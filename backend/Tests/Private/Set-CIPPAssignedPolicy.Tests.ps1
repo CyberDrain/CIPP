@@ -146,8 +146,10 @@ Describe 'Set-CIPPAssignedPolicy' {
             # is that the operator is told why, not just that something failed.
             Mock -CommandName Get-CippException -MockWith { [PSCustomObject]@{ NormalizedError = $Exception.Exception.Message } }
 
-            { Set-CIPPAssignedPolicy -GroupName $GroupName -PolicyId 'policy-1' -Type $Type -PlatformType 'deviceAppManagement' -TenantFilter $script:Tenant } |
-                Should -Throw -ExpectedMessage '*only assign app protection and app configuration policies to groups*'
+            $Thrown = { Set-CIPPAssignedPolicy -GroupName $GroupName -PolicyId 'policy-1' -Type $Type -PlatformType 'deviceAppManagement' -TenantFilter $script:Tenant } |
+                Should -Throw -ExpectedMessage '*only assign app protection and app configuration policies to groups*' -PassThru
+            # Typed, so the endpoint answers 400 for a refusal rather than 500.
+            $Thrown.Exception | Should -BeOfType ([System.ArgumentException])
 
             Should -Invoke New-GraphPOSTRequest -Times 0 -Exactly
         }

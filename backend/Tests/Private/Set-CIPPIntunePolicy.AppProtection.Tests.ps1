@@ -139,6 +139,39 @@ Describe 'Set-CIPPIntunePolicy -TemplateType AppProtection' {
         }
     }
 
+    Context 'a Windows template with appActionIfUnableToAuthenticateUser unset' {
+        BeforeAll {
+            $script:WindowsTemplate = [ordered]@{
+                '@odata.context'                    = 'https://graph.microsoft.com/beta/$metadata#deviceAppManagement/windowsManagedAppProtections/$entity'
+                displayName                         = 'Edge for Business'
+                appActionIfUnableToAuthenticateUser = $null
+                minimumRequiredOsVersion            = $null
+            } | ConvertTo-Json
+        }
+
+        It 'leaves the null enum out of an edit, and only the enum' {
+            Mock -CommandName New-GraphGETRequest -MockWith { @([PSCustomObject]@{ id = 'W_existing'; displayName = 'Edge for Business' }) }
+
+            $null = Set-CIPPIntunePolicy -TemplateType 'AppProtection' -DisplayName 'Edge for Business' `
+                -Description 'desc' -RawJSON $script:WindowsTemplate -TenantFilter $script:Tenant
+
+            Should -Invoke New-GraphPOSTRequest -Times 1 -Exactly -ParameterFilter {
+                $Sent = @(($body | ConvertFrom-Json).PSObject.Properties.Name)
+                $type -eq 'PATCH' -and $uri -like '*/windowsManagedAppProtections/W_existing' -and
+                $Sent -notcontains 'appActionIfUnableToAuthenticateUser' -and $Sent -contains 'minimumRequiredOsVersion'
+            }
+        }
+
+        It 'keeps it on create, which accepts it' {
+            $null = Set-CIPPIntunePolicy -TemplateType 'AppProtection' -DisplayName 'Edge for Business' `
+                -Description 'desc' -RawJSON $script:WindowsTemplate -TenantFilter $script:Tenant
+
+            Should -Invoke New-GraphPOSTRequest -Times 1 -Exactly -ParameterFilter {
+                $type -eq 'POST' -and @(($body | ConvertFrom-Json).PSObject.Properties.Name) -contains 'appActionIfUnableToAuthenticateUser'
+            }
+        }
+    }
+
     Context 'a template that identifies no platform' {
         It 'throws without calling Graph' {
             $RawJSON = '{"displayName":"Nameless","pinRequired":true}'

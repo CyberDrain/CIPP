@@ -31,114 +31,43 @@ function Get-CIPPIntunePolicy {
         switch ($TemplateType) {
             'AppProtection' {
                 $PlatformType = 'deviceAppManagement'
-                $AndroidTemplateTypeURL = 'androidManagedAppProtections'
-                $iOSTemplateTypeURL = 'iosManagedAppProtections'
-
-                # Define bulk request for both platforms - used by all scenarios
-                $BulkRequests = @(
-                    @{
-                        id     = 'AndroidPolicies'
-                        url    = "$PlatformType/$AndroidTemplateTypeURL"
-                        method = 'GET'
-                    },
-                    @{
-                        id     = 'iOSPolicies'
-                        url    = "$PlatformType/$iOSTemplateTypeURL"
-                        method = 'GET'
-                    },
-                    @{
-                        id     = 'AppConfigPolicies'
-                        url    = "$PlatformType/targetedManagedAppConfigurations"
-                        method = 'GET'
-                    }
-                )
-                $BulkResults = New-GraphBulkRequest -Requests $BulkRequests -tenantid $tenantFilter
-
-                $androidPolicies = ($BulkResults | Where-Object { $_.id -eq 'AndroidPolicies' }).body.value
-                $iOSPolicies = ($BulkResults | Where-Object { $_.id -eq 'iOSPolicies' }).body.value
-                $AppConfigPolicies = ($BulkResults | Where-Object { $_.id -eq 'AppConfigPolicies' }).body.value
-
-                # Reading a concrete collection makes Graph omit @odata.type from every item, but
-                # callers need the concrete type to address the policy - its assignments live under
-                # that collection. The collection a policy came from is the authoritative answer, so
-                # record it here rather than leaving each caller to infer it from the payload.
-                foreach ($Policy in $androidPolicies) {
-                    $null = $Policy | Add-Member -MemberType NoteProperty -Name '@odata.type' -Value '#microsoft.graph.androidManagedAppProtection' -Force
+                # Searched in this order; reading a concrete collection makes Graph omit @odata.type,
+                # and callers need it to address the policy, so record the collection's type here.
+                $Collections = [ordered]@{
+                    androidManagedAppProtections     = '#microsoft.graph.androidManagedAppProtection'
+                    iosManagedAppProtections         = '#microsoft.graph.iosManagedAppProtection'
+                    windowsManagedAppProtections     = '#microsoft.graph.windowsManagedAppProtection'
+                    targetedManagedAppConfigurations = '#microsoft.graph.targetedManagedAppConfiguration'
                 }
-                foreach ($Policy in $iOSPolicies) {
-                    $null = $Policy | Add-Member -MemberType NoteProperty -Name '@odata.type' -Value '#microsoft.graph.iosManagedAppProtection' -Force
+                # Target apps are a navigation property, absent unless expanded.
+                $BulkRequests = foreach ($Collection in $Collections.Keys) {
+                    @{ id = $Collection; url = "$PlatformType/$($Collection)?`$expand=apps"; method = 'GET' }
                 }
-                foreach ($Policy in $AppConfigPolicies) {
-                    $null = $Policy | Add-Member -MemberType NoteProperty -Name '@odata.type' -Value '#microsoft.graph.targetedManagedAppConfiguration' -Force
+                $BulkResults = New-GraphBulkRequest -Requests @($BulkRequests) -tenantid $tenantFilter
+
+                $allPolicies = [System.Collections.Generic.List[object]]::new()
+                foreach ($Collection in $Collections.Keys) {
+                    $Policies = ($BulkResults | Where-Object { $_.id -eq $Collection }).body.value
+                    foreach ($Policy in $Policies) {
+                        $null = $Policy | Add-Member -MemberType NoteProperty -Name '@odata.type' -Value $Collections[$Collection] -Force
+                    }
+                    $Match = if ($DisplayName) {
+                        $Policies | Where-Object -Property displayName -EQ $DisplayName | Sort-Object -Property lastModifiedDateTime -Descending | Select-Object -First 1
+                    } elseif ($PolicyId) {
+                        $Policies | Where-Object -Property id -EQ $PolicyId | Select-Object -First 1
+                    }
+                    if ($Match) {
+                        $Match | Add-Member -MemberType NoteProperty -Name 'cippconfiguration' -Value (ConvertTo-Json -InputObject $Match -Depth 100 -Compress) -Force
+                        return $Match
+                    }
+                    if ($DisplayName -or $PolicyId) { continue }
+                    foreach ($Policy in $Policies) {
+                        $Policy | Add-Member -MemberType NoteProperty -Name 'cippconfiguration' -Value (ConvertTo-Json -InputObject $Policy -Depth 100 -Compress) -Force
+                        $allPolicies.Add($Policy)
+                    }
                 }
-
-                if ($DisplayName) {
-                    $androidPolicy = $androidPolicies | Where-Object -Property displayName -EQ $DisplayName | Sort-Object -Property lastModifiedDateTime -Descending | Select-Object -First 1
-                    $iOSPolicy = $iOSPolicies | Where-Object -Property displayName -EQ $DisplayName | Sort-Object -Property lastModifiedDateTime -Descending | Select-Object -First 1
-                    $AppConfigPolicy = $AppConfigPolicies | Where-Object -Property displayName -EQ $DisplayName | Sort-Object -Property lastModifiedDateTime -Descending | Select-Object -First 1
-
-                    # Return the matching policy (Android or iOS) - using full data from bulk request
-                    if ($androidPolicy) {
-                        $policyJson = ConvertTo-Json -InputObject $androidPolicy -Depth 100 -Compress
-                        $androidPolicy | Add-Member -MemberType NoteProperty -Name 'cippconfiguration' -Value $policyJson -Force
-                        return $androidPolicy
-                    } elseif ($iOSPolicy) {
-                        $policyJson = ConvertTo-Json -InputObject $iOSPolicy -Depth 100 -Compress
-                        $iOSPolicy | Add-Member -MemberType NoteProperty -Name 'cippconfiguration' -Value $policyJson -Force
-                        return $iOSPolicy
-                    } elseif ($AppConfigPolicy) {
-                        $policyJson = ConvertTo-Json -InputObject $AppConfigPolicy -Depth 100 -Compress
-                        $AppConfigPolicy | Add-Member -MemberType NoteProperty -Name 'cippconfiguration' -Value $policyJson -Force
-                        return $AppConfigPolicy
-                    }
-                    return $null
-
-                } elseif ($PolicyId) {
-                    $androidPolicy = $androidPolicies | Where-Object -Property id -EQ $PolicyId
-                    $iOSPolicy = $iOSPolicies | Where-Object -Property id -EQ $PolicyId
-                    $AppConfigPolicy = $AppConfigPolicies | Where-Object -Property id -EQ $PolicyId
-
-                    # Return the matching policy - using full data from bulk request
-                    if ($androidPolicy) {
-                        $policyJson = ConvertTo-Json -InputObject $androidPolicy -Depth 100 -Compress
-                        $androidPolicy | Add-Member -MemberType NoteProperty -Name 'cippconfiguration' -Value $policyJson -Force
-                        return $androidPolicy
-                    } elseif ($iOSPolicy) {
-                        $policyJson = ConvertTo-Json -InputObject $iOSPolicy -Depth 100 -Compress
-                        $iOSPolicy | Add-Member -MemberType NoteProperty -Name 'cippconfiguration' -Value $policyJson -Force
-                        return $iOSPolicy
-                    } elseif ($AppConfigPolicy) {
-                        $policyJson = ConvertTo-Json -InputObject $AppConfigPolicy -Depth 100 -Compress
-                        $AppConfigPolicy | Add-Member -MemberType NoteProperty -Name 'cippconfiguration' -Value $policyJson -Force
-                        return $AppConfigPolicy
-                    }
-                    return $null
-
-                } else {
-                    # Process all Android policies
-                    foreach ($policy in $androidPolicies) {
-                        $policyJson = ConvertTo-Json -InputObject $policy -Depth 100 -Compress
-                        $policy | Add-Member -MemberType NoteProperty -Name 'cippconfiguration' -Value $policyJson -Force
-                    }
-
-                    # Process all iOS policies
-                    foreach ($policy in $iOSPolicies) {
-                        $policyJson = ConvertTo-Json -InputObject $policy -Depth 100 -Compress
-                        $policy | Add-Member -MemberType NoteProperty -Name 'cippconfiguration' -Value $policyJson -Force
-                    }
-
-                    foreach ($policy in $AppConfigPolicies) {
-                        $policyJson = ConvertTo-Json -InputObject $policy -Depth 100 -Compress
-                        $policy | Add-Member -MemberType NoteProperty -Name 'cippconfiguration' -Value $policyJson -Force
-                    }
-
-                    # Combine and return all policies
-                    $allPolicies = [System.Collections.Generic.List[object]]::new()
-                    if ($androidPolicies) { $allPolicies.AddRange($androidPolicies) }
-                    if ($iOSPolicies) { $allPolicies.AddRange($iOSPolicies) }
-                    if ($AppConfigPolicies) { $allPolicies.AddRange($AppConfigPolicies) }
-                    return $allPolicies
-                }
+                if ($DisplayName -or $PolicyId) { return $null }
+                return $allPolicies
             }
             'deviceCompliancePolicies' {
                 $PlatformType = 'deviceManagement'

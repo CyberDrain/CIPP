@@ -76,7 +76,9 @@ function Set-CIPPIntunePolicy {
                     if ($FuzzyResult.MatchType -eq 'fuzzy') {
                         Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message "Fuzzy matched policy '$($FuzzyResult.OriginalName)' for template '$DisplayName' (distance=$($FuzzyResult.Distance))" -Sev Info
                     }
-                    $CreateRequest = New-GraphPOSTRequest -uri "https://graph.microsoft.com/beta/$PlatformType/$TemplateTypeURL/$($ExistingID.Id)" -tenantid $TenantFilter -type PATCH -body $RawJSON -ApprovalAssignParams $AssignParams
+                    # Windows policies read this unset enum back as null, and accept null on create but not on PATCH.
+                    $PatchJSON = if ($null -eq $PolicyFile.appActionIfUnableToAuthenticateUser) { ConvertTo-Json -InputObject ($PolicyFile | Select-Object * -ExcludeProperty appActionIfUnableToAuthenticateUser) -Depth 20 } else { $RawJSON }
+                    $CreateRequest = New-GraphPOSTRequest -uri "https://graph.microsoft.com/beta/$PlatformType/$TemplateTypeURL/$($ExistingID.Id)" -tenantid $TenantFilter -type PATCH -body $PatchJSON -ApprovalAssignParams $AssignParams
                     $CreateRequest = $FuzzyResult.Policy
                 } else {
                     $PostType = 'added'

@@ -6,7 +6,7 @@ The report requires a single tenant. Select the client in the tenant selector in
 
 ## What the report covers
 
-The report lists 25 application questions in a fixed order. Each question has one of three sources.
+The report lists the application questions CIPP can read something for, numbered as they are on the application. Questions with nothing to read from Microsoft 365, such as firewalls and backups, are left out; add them yourself with **Add attestation question** if the application needs them. Each question has one of three sources.
 
 | Source      | Meaning                                                                                                              |
 | ----------- | -------------------------------------------------------------------------------------------------------------------- |
@@ -26,7 +26,7 @@ The report reads Microsoft 365, Entra ID, Intune and Defender only. It does not 
 
 ## Exporting the report
 
-**Export Report** opens a preview of the PDF and lets you download it. The PDF contains a summary, the 25 questions in order, the detail behind each verified answer, the questions the MSP attests to, and a scope and limitations statement.
+**Export Report** opens a preview of the PDF and lets you download it. The PDF contains a summary, the questions in order, the detail behind each verified answer, the questions the MSP attests to, the licences in use with the number of Global Administrators, and a scope and limitations statement.
 
 ## Entering an attestation
 
@@ -42,11 +42,12 @@ Use **Enter attestation** on a question to record the MSP's answer. Name the too
 | Question | The application question.                               |
 | Coverage | Where the answer comes from: Verified, Partial or Attestation. |
 | Answer   | The answer for this tenant. See below.                  |
+| Notes    | The attestation text entered for the question, if any. |
 | Attested By | Who entered the attestation for this question, if one exists. |
 
 ## Table Actions
 
-<table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>Enter attestation</td><td>Records or replaces the MSP's attestation for the question.</td><td>false</td></tr><tr><td>Set to Yes</td><td>Sets the answer to Yes for a question the MSP attests to. The attestation text is kept.</td><td>false</td></tr><tr><td>Set to No</td><td>Sets the answer to No for a question the MSP attests to. The attestation text is kept.</td><td>false</td></tr></tbody></table>
+<table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>Enter attestation</td><td>Records or replaces the MSP's attestation for the question.</td><td>false</td></tr><tr><td>Set to Yes</td><td>Sets the answer to Yes for a question the MSP attests to. The attestation text is kept.</td><td>false</td></tr><tr><td>Set to No</td><td>Sets the answer to No for a question the MSP attests to. The attestation text is kept.</td><td>false</td></tr><tr><td>Hide tenant evidence</td><td>Leaves out what CIPP found in the tenant for a question the MSP attests to, such as the backup apps it detected. The report and the PDF say the evidence was left out.</td><td>false</td></tr><tr><td>Show tenant evidence</td><td>Includes the tenant evidence for the question again.</td><td>false</td></tr></tbody></table>
 
 Select a row to see the detail behind the answer, including the figures it is based on.
 
@@ -59,6 +60,7 @@ Select a row to see the detail behind the answer, including the figures it is ba
 | Partial         | The tenant meets part of the question, or the result needs a decision. Read the detail.  |
 | Reported        | The question asks for a value, not a yes or no. The value is in the detail.              |
 | MSP attestation | The MSP answers this question. Any supporting evidence from the tenant is in the detail. |
+| Yes - manual attestation / No - manual attestation | The MSP set this answer by hand with **Set to Yes** or **Set to No**. |
 | Not licensed    | The tenant does not hold the licence needed to read this. It is not a failure.           |
 | No data         | The data has not been collected yet. Use **Sync data**.                                  |
 

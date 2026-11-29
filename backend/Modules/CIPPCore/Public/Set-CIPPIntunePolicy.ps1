@@ -63,6 +63,7 @@ function Set-CIPPIntunePolicy {
                 }
                 $Null = $PolicyFile | Add-Member -MemberType NoteProperty -Name 'description' -Value $Description -Force
                 $null = $PolicyFile | Add-Member -MemberType NoteProperty -Name 'displayName' -Value $DisplayName -Force
+                $TargetApps = @(foreach ($App in $PolicyFile.apps) { if ($App.mobileAppIdentifier) { @{ mobileAppIdentifier = $App.mobileAppIdentifier } } })
                 # Read-only properties Graph echoes back on a GET. They are carried in the template
                 # because the capture keeps the payload whole, and Graph rejects them on the way in.
                 $PolicyFile = $PolicyFile | Select-Object * -ExcludeProperty 'apps', id, createdDateTime, lastModifiedDateTime, version, '@odata.context', isAssigned, deployedAppCount
@@ -80,6 +81,11 @@ function Set-CIPPIntunePolicy {
                 } else {
                     $PostType = 'added'
                     $CreateRequest = New-GraphPOSTRequest -uri "https://graph.microsoft.com/beta/$PlatformType/$TemplateTypeURL" -tenantid $TenantFilter -type POST -body $RawJSON -ApprovalAssignParams $AssignParams
+                }
+                # Graph refuses apps on PATCH; targetApps sets them on a new or existing policy alike.
+                if ($TargetApps.Count -gt 0) {
+                    $TargetAppsBody = ConvertTo-Json -InputObject @{ appGroupType = $PolicyFile.appGroupType; apps = $TargetApps } -Depth 10 -Compress
+                    $null = New-GraphPOSTRequest -uri "https://graph.microsoft.com/beta/$PlatformType/$TemplateTypeURL/$($CreateRequest.id)/targetApps" -tenantid $TenantFilter -type POST -body $TargetAppsBody
                 }
             }
             'AppConfiguration' {

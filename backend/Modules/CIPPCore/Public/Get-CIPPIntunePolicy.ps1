@@ -45,12 +45,18 @@ function Get-CIPPIntunePolicy {
                         id     = 'iOSPolicies'
                         url    = "$PlatformType/$iOSTemplateTypeURL"
                         method = 'GET'
+                    },
+                    @{
+                        id     = 'AppConfigPolicies'
+                        url    = "$PlatformType/targetedManagedAppConfigurations"
+                        method = 'GET'
                     }
                 )
                 $BulkResults = New-GraphBulkRequest -Requests $BulkRequests -tenantid $tenantFilter
 
                 $androidPolicies = ($BulkResults | Where-Object { $_.id -eq 'AndroidPolicies' }).body.value
                 $iOSPolicies = ($BulkResults | Where-Object { $_.id -eq 'iOSPolicies' }).body.value
+                $AppConfigPolicies = ($BulkResults | Where-Object { $_.id -eq 'AppConfigPolicies' }).body.value
 
                 # Reading a concrete collection makes Graph omit @odata.type from every item, but
                 # callers need the concrete type to address the policy - its assignments live under
@@ -62,10 +68,14 @@ function Get-CIPPIntunePolicy {
                 foreach ($Policy in $iOSPolicies) {
                     $null = $Policy | Add-Member -MemberType NoteProperty -Name '@odata.type' -Value '#microsoft.graph.iosManagedAppProtection' -Force
                 }
+                foreach ($Policy in $AppConfigPolicies) {
+                    $null = $Policy | Add-Member -MemberType NoteProperty -Name '@odata.type' -Value '#microsoft.graph.targetedManagedAppConfiguration' -Force
+                }
 
                 if ($DisplayName) {
                     $androidPolicy = $androidPolicies | Where-Object -Property displayName -EQ $DisplayName | Sort-Object -Property lastModifiedDateTime -Descending | Select-Object -First 1
                     $iOSPolicy = $iOSPolicies | Where-Object -Property displayName -EQ $DisplayName | Sort-Object -Property lastModifiedDateTime -Descending | Select-Object -First 1
+                    $AppConfigPolicy = $AppConfigPolicies | Where-Object -Property displayName -EQ $DisplayName | Sort-Object -Property lastModifiedDateTime -Descending | Select-Object -First 1
 
                     # Return the matching policy (Android or iOS) - using full data from bulk request
                     if ($androidPolicy) {
@@ -76,12 +86,17 @@ function Get-CIPPIntunePolicy {
                         $policyJson = ConvertTo-Json -InputObject $iOSPolicy -Depth 100 -Compress
                         $iOSPolicy | Add-Member -MemberType NoteProperty -Name 'cippconfiguration' -Value $policyJson -Force
                         return $iOSPolicy
+                    } elseif ($AppConfigPolicy) {
+                        $policyJson = ConvertTo-Json -InputObject $AppConfigPolicy -Depth 100 -Compress
+                        $AppConfigPolicy | Add-Member -MemberType NoteProperty -Name 'cippconfiguration' -Value $policyJson -Force
+                        return $AppConfigPolicy
                     }
                     return $null
 
                 } elseif ($PolicyId) {
                     $androidPolicy = $androidPolicies | Where-Object -Property id -EQ $PolicyId
                     $iOSPolicy = $iOSPolicies | Where-Object -Property id -EQ $PolicyId
+                    $AppConfigPolicy = $AppConfigPolicies | Where-Object -Property id -EQ $PolicyId
 
                     # Return the matching policy - using full data from bulk request
                     if ($androidPolicy) {
@@ -92,6 +107,10 @@ function Get-CIPPIntunePolicy {
                         $policyJson = ConvertTo-Json -InputObject $iOSPolicy -Depth 100 -Compress
                         $iOSPolicy | Add-Member -MemberType NoteProperty -Name 'cippconfiguration' -Value $policyJson -Force
                         return $iOSPolicy
+                    } elseif ($AppConfigPolicy) {
+                        $policyJson = ConvertTo-Json -InputObject $AppConfigPolicy -Depth 100 -Compress
+                        $AppConfigPolicy | Add-Member -MemberType NoteProperty -Name 'cippconfiguration' -Value $policyJson -Force
+                        return $AppConfigPolicy
                     }
                     return $null
 
@@ -108,10 +127,16 @@ function Get-CIPPIntunePolicy {
                         $policy | Add-Member -MemberType NoteProperty -Name 'cippconfiguration' -Value $policyJson -Force
                     }
 
+                    foreach ($policy in $AppConfigPolicies) {
+                        $policyJson = ConvertTo-Json -InputObject $policy -Depth 100 -Compress
+                        $policy | Add-Member -MemberType NoteProperty -Name 'cippconfiguration' -Value $policyJson -Force
+                    }
+
                     # Combine and return all policies
                     $allPolicies = [System.Collections.Generic.List[object]]::new()
                     if ($androidPolicies) { $allPolicies.AddRange($androidPolicies) }
                     if ($iOSPolicies) { $allPolicies.AddRange($iOSPolicies) }
+                    if ($AppConfigPolicies) { $allPolicies.AddRange($AppConfigPolicies) }
                     return $allPolicies
                 }
             }

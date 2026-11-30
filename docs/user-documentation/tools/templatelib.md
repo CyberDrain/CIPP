@@ -88,6 +88,8 @@ Saving creates a scheduled task named after the tenant or repository, which perf
 Templates are compared before being written. Where a template already exists, carries the same source, and its content is unchanged, CIPP skips it rather than rewriting it, so a sync that reports no changes is working correctly.
 {% endhint %}
 
+When a tenant-based library updates a Conditional Access or Intune template that you have added `%variables%` to, the variables are kept on every setting the policy still has, and the rest of the template takes the tenant's current values. A variable on a setting the policy no longer has is dropped, and the sync results name it.
+
 ## Configured Template Libraries
 
 A table at the foot of the page lists every template library already set up, across all tenants and repositories rather than only the tenant currently selected. It refreshes itself when you create a new one.

@@ -84,8 +84,11 @@ Produces a client-ready report previewing what the configured standards would ch
 | Simulate additional baselines | Adds baselines the tenant is not assigned to, so everything they would bring appears in the report as planned changes. |
 | What Is Already In Place      | Includes the policies already deployed and the settings already enforced, with their values.                           |
 | Rollout Stages                | Includes how the remaining stages arrive and when.                                                                     |
+| Available With Better Licensing | Includes the protections the tenant is skipping because it is not licensed for them. Off by default.                 |
 
-**What Is Already In Place** and **Rollout Stages** each switch their section of the report on and off. Changes are reflected in the preview as you make them.
+**What Is Already In Place**, **Rollout Stages** and **Available With Better Licensing** each switch their section of the report on and off. Changes are reflected in the preview as you make them.
+
+**Run All Assigned Baselines** runs every baseline assigned to the tenant straight away, after confirmation, rather than waiting for the scheduled run. It behaves like the scheduled run: stages set to report only report, and stages set to remediate fix drift.
 
 While a run is in progress a tracker appears next to the view toggle, showing its progress.
 

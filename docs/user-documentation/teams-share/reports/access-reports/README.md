@@ -28,7 +28,7 @@ Microsoft sets these limits, and they apply to reports started from CIPP and fro
 | Action        | Description                                                                                                                               |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | New Report    | Starts a site permissions or user permissions report. Needs SharePoint write access.                                                      |
-| View Report   | Opens a finished report as a table you can filter and export. Only shown once the report's status is Completed.                          |
+| View Report   | Opens a finished report on [View Access Report](report.md), as a table you can filter and export. Greyed out until the report's status is Completed. |
 | Delete Report | Deletes the report in the tenant. This frees a user report slot; it does not reset the 30-day wait. Needs SharePoint write access. |
 
 ## Table Details
@@ -43,4 +43,4 @@ Microsoft sets these limits, and they apply to reports started from CIPP and fro
 | Requested Date Time | When the report was started.                                      |
 | Created Date Time  | When Microsoft finished building the report.                       |
 
-{% include "../../../../.gitbook/includes/feature-request.md" %}
+{% include "../../../../../.gitbook/includes/feature-request.md" %}

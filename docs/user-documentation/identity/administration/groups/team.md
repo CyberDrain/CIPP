@@ -32,3 +32,5 @@ The team's channels with their type, how many members a private or shared channe
 | -------------- | ------------------------------------------------------------------------------------------------------------------- |
 | View channel   | Opens the [channel page](channel.md).                                                                               |
 | Delete channel | Deletes the channel and its conversations. Greyed out for the General channel, which Teams does not let you delete. |
+
+{% include "../../../../../.gitbook/includes/feature-request.md" %}

@@ -95,6 +95,7 @@
       * [Edit Group Template](user-documentation/identity/administration/group-templates/edit.md)
     * [Administrative Units](user-documentation/identity/administration/administrative-units/README.md)
       * [Add Administrative Unit](user-documentation/identity/administration/administrative-units/add.md)
+      * [Edit Administrative Unit](user-documentation/identity/administration/administrative-units/edit.md)
     * [Devices](user-documentation/identity/administration/devices.md)
       * [View Device](user-documentation/identity/administration/devices/device.md)
     * [Deleted Items](user-documentation/identity/administration/deleted-items.md)

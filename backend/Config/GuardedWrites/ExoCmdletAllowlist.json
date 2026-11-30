@@ -16,5 +16,6 @@
   "Disable-Mailbox": ["Identity", "Archive", "Confirm"],
   "Set-TransportRule": ["Identity", "Mode", "Priority"],
   "Enable-TransportRule": ["Identity"],
-  "Disable-TransportRule": ["Identity"]
+  "Disable-TransportRule": ["Identity"],
+  "Set-MalwareFilterPolicy": ["Identity", "EnableInternalSenderAdminNotifications", "InternalSenderAdminAddress", "EnableExternalSenderAdminNotifications", "ExternalSenderAdminAddress"]
 }

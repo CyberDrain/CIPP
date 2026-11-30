@@ -346,6 +346,123 @@ function Get-CIPPExoAllowlistedCmdletPlan {
         }
         $Incoming.Identity = $IdStr
     }
+    if ($Cmdlet -eq 'Set-MalwareFilterPolicy') {
+        if (-not $Incoming.ContainsKey('Identity')) {
+            return [pscustomobject]@{ Allowed = $false; Reason = 'Set-MalwareFilterPolicy requires Identity.' }
+        }
+        $NonIdentityKeys = @($Incoming.Keys) | Where-Object { $_ -ne 'Identity' }
+        if ($NonIdentityKeys.Count -eq 0) {
+            return [pscustomobject]@{ Allowed = $false; Reason = 'Set-MalwareFilterPolicy requires at least one parameter besides Identity.' }
+        }
+        $Id = $Incoming.Identity
+        if ($Id -is [array] -or $Id -is [hashtable] -or $null -eq $Id -or ($Id -is [PSCustomObject])) {
+            return [pscustomobject]@{ Allowed = $false; Reason = 'Identity must be a scalar string.' }
+        }
+        $IdRaw = [string]$Id
+        $IdStr = $IdRaw.Trim()
+        if ($IdRaw -ne $IdStr) {
+            return [pscustomobject]@{ Allowed = $false; Reason = 'Identity must not have leading or trailing whitespace.' }
+        }
+        if ($IdStr.Length -eq 0 -or $IdStr.Length -gt 256) {
+            return [pscustomobject]@{ Allowed = $false; Reason = 'Identity must be 1 to 256 characters.' }
+        }
+        if ($IdStr -cnotmatch '\A[A-Za-z0-9 ._()-]{1,256}\z') {
+            return [pscustomobject]@{ Allowed = $false; Reason = 'Identity must contain only ASCII letters, digits, space, dot, underscore, parentheses, and hyphen.' }
+        }
+        $Incoming.Identity = $IdStr
+        if ($Incoming.ContainsKey('EnableInternalSenderAdminNotifications')) {
+            $Flag = $Incoming.EnableInternalSenderAdminNotifications
+            if ($Flag -is [array] -or $Flag -is [hashtable] -or ($Flag -is [PSCustomObject])) {
+                return [pscustomobject]@{ Allowed = $false; Reason = 'EnableInternalSenderAdminNotifications must be a scalar boolean.' }
+            }
+            $FlagStr = [string]$Flag
+            $FlagBool = $null
+            if ($FlagStr -iin @('true', '1')) {
+                $FlagBool = $true
+            } elseif ($FlagStr -iin @('false', '0')) {
+                $FlagBool = $false
+            } elseif ($Flag -is [bool]) {
+                $FlagBool = $Flag
+            } else {
+                return [pscustomobject]@{ Allowed = $false; Reason = 'EnableInternalSenderAdminNotifications must be a boolean.' }
+            }
+            $Incoming.EnableInternalSenderAdminNotifications = $FlagBool
+            if ($FlagBool -eq $true -and -not $Incoming.ContainsKey('InternalSenderAdminAddress')) {
+                return [pscustomobject]@{ Allowed = $false; Reason = 'InternalSenderAdminAddress is required when EnableInternalSenderAdminNotifications is true.' }
+            }
+        }
+        if ($Incoming.ContainsKey('EnableExternalSenderAdminNotifications')) {
+            $Flag = $Incoming.EnableExternalSenderAdminNotifications
+            if ($Flag -is [array] -or $Flag -is [hashtable] -or ($Flag -is [PSCustomObject])) {
+                return [pscustomobject]@{ Allowed = $false; Reason = 'EnableExternalSenderAdminNotifications must be a scalar boolean.' }
+            }
+            $FlagStr = [string]$Flag
+            $FlagBool = $null
+            if ($FlagStr -iin @('true', '1')) {
+                $FlagBool = $true
+            } elseif ($FlagStr -iin @('false', '0')) {
+                $FlagBool = $false
+            } elseif ($Flag -is [bool]) {
+                $FlagBool = $Flag
+            } else {
+                return [pscustomobject]@{ Allowed = $false; Reason = 'EnableExternalSenderAdminNotifications must be a boolean.' }
+            }
+            $Incoming.EnableExternalSenderAdminNotifications = $FlagBool
+            if ($FlagBool -eq $true -and -not $Incoming.ContainsKey('ExternalSenderAdminAddress')) {
+                return [pscustomobject]@{ Allowed = $false; Reason = 'ExternalSenderAdminAddress is required when EnableExternalSenderAdminNotifications is true.' }
+            }
+        }
+        if ($Incoming.ContainsKey('InternalSenderAdminAddress')) {
+            $Addr = $Incoming.InternalSenderAdminAddress
+            if ($Addr -is [array] -or $Addr -is [hashtable] -or $null -eq $Addr -or ($Addr -is [PSCustomObject])) {
+                return [pscustomobject]@{ Allowed = $false; Reason = 'InternalSenderAdminAddress must be a scalar string.' }
+            }
+            $AddrRaw = [string]$Addr
+            if ($AddrRaw -match '[\x00-\x1F\x7F]') {
+                return [pscustomobject]@{ Allowed = $false; Reason = 'InternalSenderAdminAddress must not contain control characters.' }
+            }
+            $AddrStr = $AddrRaw.Trim()
+            if ($AddrRaw -ne $AddrStr) {
+                return [pscustomobject]@{ Allowed = $false; Reason = 'InternalSenderAdminAddress must not have leading or trailing whitespace.' }
+            }
+            if ($AddrStr.Length -eq 0 -or $AddrStr.Length -gt 320) {
+                return [pscustomobject]@{ Allowed = $false; Reason = 'InternalSenderAdminAddress must be 1 to 320 characters.' }
+            }
+            if ($AddrStr -match '\*' -or $AddrStr -match '%.*%') {
+                return [pscustomobject]@{ Allowed = $false; Reason = 'InternalSenderAdminAddress must not contain wildcards or variable tokens.' }
+            }
+            $IsSMTP = $AddrStr -cmatch '\A[A-Za-z0-9!#$%&''*+/=?^_`{|}~-]+(\.[A-Za-z0-9!#$%&''*+/=?^_`{|}~-]+)*@[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+\z'
+            if (-not $IsSMTP) {
+                return [pscustomobject]@{ Allowed = $false; Reason = 'InternalSenderAdminAddress must be a valid SMTP address.' }
+            }
+            $Incoming.InternalSenderAdminAddress = $AddrStr
+        }
+        if ($Incoming.ContainsKey('ExternalSenderAdminAddress')) {
+            $Addr = $Incoming.ExternalSenderAdminAddress
+            if ($Addr -is [array] -or $Addr -is [hashtable] -or $null -eq $Addr -or ($Addr -is [PSCustomObject])) {
+                return [pscustomobject]@{ Allowed = $false; Reason = 'ExternalSenderAdminAddress must be a scalar string.' }
+            }
+            $AddrRaw = [string]$Addr
+            if ($AddrRaw -match '[\x00-\x1F\x7F]') {
+                return [pscustomobject]@{ Allowed = $false; Reason = 'ExternalSenderAdminAddress must not contain control characters.' }
+            }
+            $AddrStr = $AddrRaw.Trim()
+            if ($AddrRaw -ne $AddrStr) {
+                return [pscustomobject]@{ Allowed = $false; Reason = 'ExternalSenderAdminAddress must not have leading or trailing whitespace.' }
+            }
+            if ($AddrStr.Length -eq 0 -or $AddrStr.Length -gt 320) {
+                return [pscustomobject]@{ Allowed = $false; Reason = 'ExternalSenderAdminAddress must be 1 to 320 characters.' }
+            }
+            if ($AddrStr -match '\*' -or $AddrStr -match '%.*%') {
+                return [pscustomobject]@{ Allowed = $false; Reason = 'ExternalSenderAdminAddress must not contain wildcards or variable tokens.' }
+            }
+            $IsSMTP = $AddrStr -cmatch '\A[A-Za-z0-9!#$%&''*+/=?^_`{|}~-]+(\.[A-Za-z0-9!#$%&''*+/=?^_`{|}~-]+)*@[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+\z'
+            if (-not $IsSMTP) {
+                return [pscustomobject]@{ Allowed = $false; Reason = 'ExternalSenderAdminAddress must be a valid SMTP address.' }
+            }
+            $Incoming.ExternalSenderAdminAddress = $AddrStr
+        }
+    }
 
     return [pscustomobject]@{
         Allowed    = $true

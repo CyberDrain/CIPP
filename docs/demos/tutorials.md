@@ -55,3 +55,15 @@
 ### Previewing Baseline Changes with the What-If Report
 
 {% @storylane/embed subdomain="app" url="https://app.storylane.io/share/fwmcj82sbxcl" linkValue="fwmcj82sbxcl" %}
+
+### Checking a Security Simulations scenario and closing its gaps
+
+{% @storylane/embed subdomain="app" url="https://app.storylane.io/share/gn6rkf2efxh2" linkValue="gn6rkf2efxh2" %}
+
+### Using variables in Conditional Access templates
+
+{% @storylane/embed subdomain="app" url="https://app.storylane.io/share/d2vn3jbbe0ny" linkValue="d2vn3jbbe0ny" %}
+
+### Pricing licences and creating a client report
+
+{% @storylane/embed subdomain="app" url="https://app.storylane.io/share/td6vp2tva8g6" linkValue="td6vp2tva8g6" %}

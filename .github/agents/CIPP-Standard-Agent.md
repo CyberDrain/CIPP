@@ -41,6 +41,7 @@ code** — a standard can be hook + generic executor, or declarative read + name
 | Situation | Format |
 | --- | --- |
 | Read one cached object, compare fields, one PATCH / one cmdlet | Definition JSON only |
+| Same fields on every row of a per-object cache (each mailbox), fix the rows that differ | Definition JSON only: `read.rows` + `ExoBulkSweep` |
 | Current state needs computation (parse settingInstance trees, derive effective state, join caches, normalize values) | Add `prepare` hook |
 | Write needs logic (create-or-update, delete-and-recreate, full-array rewrites with live values, multi-endpoint sequences, per-item continue-past-failure) | Add named executor |
 | One deployed object per operator-chosen name or template | Instance model (`multiple` + `instanceIdentity`) plus hook + executor |
@@ -66,6 +67,9 @@ Anatomy (see `Defender Standards/AtpPolicyForO365.json` for a real example):
     "someProperty": true,
     "otherProperty": "%MySwitch%"
   },
+  "valueLabels": {                      // optional: plain-language names for coded values in the What-If
+    "someCode": { "0": "None", "1": "View", "2": "Edit" }   // report, for values no variable option names
+  },
   "read": { "cacheType": "ExoOrganizationConfig" },   // CIPPDb cache the engine reads
   "remediate": {                        // a GENERIC executor + its rendered spec
     "executor": "ExoRequest",
@@ -79,7 +83,13 @@ Generic executors available to declarative definitions: `GraphRequest` (ordered
 `ExoRequest` (`cmdlets[]`), `TeamsRequest`, `ExoPolicyRule`, `ExoBulkSweep`,
 `GraphBulkSweep`. `expected` supports `$anyOf` sets for properties with several acceptable
 values. `read` supports `filter`, `array`, `object` and `defaults` for descending into
-cached rows.
+cached rows, and `rows` for per-object sweeps: `"rows": { "match": { "Prop": "%Var%" }, "key": "id" }`
+grades every cached row (after `filter`) and yields `offenders`, `unreadable` and `targets` for
+`ExoBulkSweep`/`GraphBulkSweep`, exactly as a sweep prepare hook would. Match values compare as
+case-insensitive strings, blank `omitWhenBlank` variables drop out, a row with `error` or a missing
+matched field is unreadable, and all-unreadable is No Data. Pair it with
+`"expected": { "offenders": [], "unreadable": [] }` (see `Exchange Standards/MailboxComposeSettings.json`).
+Write a hook only when a row needs a join, a licence predicate or a computed value.
 
 Variable rules that bite:
 
@@ -157,18 +167,23 @@ its own policy as unmanaged.
 
 ## Non-negotiables
 
+- **Cache first.** Design the cache type and its `Set-CIPPDBCache<Type>` collector before the definition, then
+  express as much as possible declaratively. A hook that reads per user or per mailbox live runs that read in every
+  baseline run: the first ports did, and one compare took 18 minutes (121 sequential Exchange batches) where a cache
+  read takes seconds. Justify every remaining hook or named executor.
+- **Batch writes and live reads.** Graph through `New-GraphBulkRequest`; Exchange through
+  `New-ExoBulkRequest -MaxConcurrency`, sized to average no more than 45 requests per second per tenant.
 - **One function per file.** Hook and executor are separate files. Never build arrays with
   `+=` — use `[System.Collections.Generic.List[object]]`.
 - Hooks and executors run for every tenant in every baseline run: follow the PowerShell hot-path rules in
-  `.github/copilot-instructions.md` (no `| Where-Object` / `| Select-Object -First` over cached rows, lookups built
+  `AGENTS.md` (no `| Where-Object` / `| Select-Object -First` over cached rows, lookups built
   once, CippJson for JSON).
 - Baseline configuration stores tenants by `customerId` (assignments, exclusions, overrides, stage progress); work
   items and hooks receive `TenantFilter` as the current default domain. Never key new baseline data by domain. See
-  "Storing tenant references" in `.github/copilot-instructions.md`.
+  "Storing tenant references" in `AGENTS.md`.
 - When porting a classic standard, the default is an **exact port of its wire behaviour**;
-  flag questionable classic behaviour instead of silently "improving" it. Deviations
-  require sign-off and get recorded in
-  `docs/dev-documentation/cipp-dev-guide/baseline-standards-migration.md`.
+  flag questionable classic behaviour instead of silently "improving" it. A deviation needs
+  maintainer sign-off and is described in the PR.
 - Every new standard ships with tests in `backend/Tests/Baselines/` (mock the cache reads,
   pin the grading decisions and the write shapes) and the tests are **mutation-checked**:
   break each load-bearing decision in the source and confirm a test fails.

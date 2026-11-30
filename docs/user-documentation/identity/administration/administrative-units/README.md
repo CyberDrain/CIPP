@@ -21,14 +21,22 @@ Administrative units group users, groups and devices so that an admin role can b
 
 ## Table Actions
 
-<table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>Edit Administrative Unit</td><td>Opens the unit's settings and members for editing.</td><td>false</td></tr><tr><td>Where is this used</td><td>Shows the Entra and Exchange role assignments scoped to the unit, and lets you grant a time-bound scoped role through PIM (needs Entra ID P2).</td><td>false</td></tr><tr><td>Add Members</td><td>Adds users, groups or devices to an assigned unit. Adding a group adds the group itself, not its members.</td><td>true</td></tr><tr><td>Remove Members</td><td>Removes selected members from an assigned unit.</td><td>false</td></tr><tr><td>Pause dynamic membership</td><td>Stops a dynamic unit's rule. Members stay as they are until it is turned back on.</td><td>false</td></tr><tr><td>Resume dynamic membership</td><td>Turns a paused rule back on, so members are re-evaluated.</td><td>false</td></tr><tr><td>Delete Administrative Unit</td><td>Deletes the unit. Its members are kept, but every role assignment scoped to it stops applying.</td><td>false</td></tr></tbody></table>
+<table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>Edit Administrative Unit</td><td>Opens the unit's settings and members on <a href="edit.md">Edit Administrative Unit</a>.</td><td>false</td></tr><tr><td>Where is this used</td><td>Shows the Entra and Exchange role assignments scoped to the unit, and lets you grant a time-bound scoped role through PIM (needs Entra ID P2).</td><td>false</td></tr><tr><td>Add Members</td><td>Adds users, groups or devices to an assigned unit. Adding a group adds the group itself, not its members.</td><td>true</td></tr><tr><td>Remove Members</td><td>Removes selected members from an assigned unit.</td><td>false</td></tr><tr><td>Pause dynamic membership</td><td>Stops a dynamic unit's rule. Members stay as they are until it is turned back on.</td><td>false</td></tr><tr><td>Resume dynamic membership</td><td>Turns a paused rule back on, so members are re-evaluated.</td><td>false</td></tr><tr><td>Delete Administrative Unit</td><td>Deletes the unit. Its members are kept, but every role assignment scoped to it stops applying.</td><td>false</td></tr></tbody></table>
 
 ## Adding or Editing a Unit
 
-Use **Add Administrative Unit** to create one. You set the display name, description, membership visibility, membership type and whether management is restricted. Dynamic units take a membership rule instead of hand-picked members, and require Entra ID P1. A rule selects users or devices, not both, and groups cannot be added dynamically.
+**Add Administrative Unit** opens the form for a new unit, and **Edit Administrative Unit** opens an existing unit's settings and members.
+
+{% content-ref url="add.md" %}
+[add.md](add.md)
+{% endcontent-ref %}
+
+{% content-ref url="edit.md" %}
+[edit.md](edit.md)
+{% endcontent-ref %}
 
 {% hint style="warning" %}
-Check **Where is this used** before deleting a unit. A deleted unit can be restored from [Deleted Items](deleted-items.md) for 30 days.
+Check **Where is this used** before deleting a unit. A deleted unit can be restored from [Deleted Items](../deleted-items.md) for 30 days.
 {% endhint %}
 
-{% include "../../../../.gitbook/includes/feature-request.md" %}
+{% include "../../../../../.gitbook/includes/feature-request.md" %}

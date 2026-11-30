@@ -1,6 +1,6 @@
 # View Team
 
-A team is a Microsoft 365 group, so its pages are tabs of the [group page](group.md): **Team** and **Channels** appear next to **View Group** and **Intune Assignments** when the group has a team. **View Team** on the [Teams](../../../teams-share/teams/list-team/README.md) list opens the **Team** tab. Members and owners are managed on **View Group**. The switcher next to the team name moves to another team, and the header opens the team in Microsoft Teams. Each channel opens its own [channel page](channel.md).
+A team is a Microsoft 365 group, so its pages are tabs of the [group page](group.md): **Team** and [**Channels**](channels.md) appear next to **View Group** and **Intune Assignments** when the group has a team. **View Team** on the [Teams](../../../teams-share/teams/list-team/README.md) list opens the **Team** tab. Members and owners are managed on **View Group**. The switcher next to the team name moves to another team, and the header opens the team in Microsoft Teams. Each channel opens its own [channel page](channel.md).
 
 ## Actions
 
@@ -18,19 +18,6 @@ The settings are grouped into **Member permissions**, **Guest permissions**, **M
 
 ## Channels
 
-The team's channels with their type, how many members a private or shared channel has and who owns it, how many tabs it has, whether it is archived, and its description. Select a channel's name to open it. Channel names, members and tabs are shown; messages and files are not.
-
-**Add channel** creates a channel:
-
-| Type     | Who is in it                                                                                      |
-| -------- | ------------------------------------------------------------------------------------------------- |
-| Standard | Everyone in the team.                                                                             |
-| Private  | Only the people added to it. Choose a team member as its owner, then add more people on its page. |
-| Shared   | Only the people added to it. Choose an owner, then add people from the organisation on its page.  |
-
-| Action         | Description                                                                                                         |
-| -------------- | ------------------------------------------------------------------------------------------------------------------- |
-| View channel   | Opens the [channel page](channel.md).                                                                               |
-| Delete channel | Deletes the channel and its conversations. Greyed out for the General channel, which Teams does not let you delete. |
+The team's channels are listed on the [Channels](channels.md) tab, where you can add a channel or delete one. Each channel opens its own [channel page](channel.md).
 
 {% include "../../../../../.gitbook/includes/feature-request.md" %}

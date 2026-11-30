@@ -355,6 +355,7 @@
     * [Storage Report](user-documentation/teams-share/reports/storage-report.md)
     * [Permissions Report](user-documentation/teams-share/reports/permissions-report.md)
     * [Access Reports](user-documentation/teams-share/reports/access-reports/README.md)
+      * [View Access Report](user-documentation/teams-share/reports/access-reports/report.md)
     * [Teams Activity](user-documentation/teams-share/reports/teams-activity.md)
 * [Email & Exchange](user-documentation/email/README.md)
   * [Administration](user-documentation/email/administration/README.md)

@@ -20,7 +20,7 @@ Security notification reporting is via the GitHub notification and advisory syst
 
 This project is a subscription-funded open-source effort, which makes it hard to create a monetary reward without breaking the bank.
 
-For _critical_ security bugs, involving things like remote code execution or API data leaks, the project aims to offer a 50-dollar reward. For other bugs, the project may reward with some swag such as an official CyberDrain t-shirt or hoodie.
+For _critical_ security bugs, involving things like remote code execution or API data leaks, the project aims to offer up to $50 worth of official CyberDrain swag, such as a t-shirt or hoodie. Other valid reports may be rewarded with swag at the project's discretion.
 
 ## Investigating Vulnerabilities
 

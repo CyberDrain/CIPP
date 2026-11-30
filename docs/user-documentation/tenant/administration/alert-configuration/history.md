@@ -1,6 +1,6 @@
 # Alert History
 
-Every item a scripted CIPP alert reports is tracked from the moment it first appears until the alert stops reporting it. This page lists those tracked items across all tenants you can see, including items resolved in the last 90 days, so you can answer "did this fire last month?" and "how long was this open?" without digging through logs or notification emails.
+Every item a scripted CIPP alert reports is tracked from the moment it first appears until the alert stops reporting it. This page lists those tracked items across all tenants you can see, including items resolved in the last 90 days, so you can answer "did this fire last month?" and "how long was this open?" without digging through logs or notification emails. Only scheduled alerts are tracked here: audit log alerts fire as log entries arrive, and their results are on [Audit Logs](../audit-logs/README.md).
 
 ## How Alert Items Are Tracked
 

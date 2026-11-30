@@ -82,6 +82,8 @@ Permissions are defined in one of two modes, chosen with the **Simple (patterns)
 
 `CIPP.Core.Read` is the minimum needed to sign in and is added to every role automatically. It covers the dashboard and the lookups shared by every page, and nothing more: the Logbook, Report Builder, breach lookups and IP Database each have their own permission under `CIPP`, as does the Template Library, which also covers the **Catalog** page. This means a role that should only sign in and work in one area can leave those out.
 
+`Identity.PrivilegedUser.ReadWrite` is needed for sensitive actions on users who hold a privileged Entra role: resetting passwords, changing authentication methods, sign-in and session actions, deleting and restoring, changing sensitive properties, offboarding and BEC remediation. A role counts whether it is held directly, through a group, or as a PIM eligibility, and in a partner tenant the AdminAgents and HelpdeskAgents groups and GDAP groups count too. Without the permission those actions are refused for privileged users, and bulk edits, multi-user offboarding and backup restores skip them and carry on with everyone else.
+
 {% hint style="warning" %}
 Note that when creating a custom role to layer with the base role, any permission that you do not define will be evaluated as if you had selected `None`. If you want to preserve the functionality of the base role, be sure to select an option for every category.
 

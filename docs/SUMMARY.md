@@ -78,6 +78,7 @@
         * [Exchange Settings](user-documentation/identity/administration/users/user/exchange.md)
         * [OneDrive Shortcuts](user-documentation/identity/administration/users/user/onedrive-shortcuts.md)
         * [Conditional Access](user-documentation/identity/administration/users/user/conditional-access.md)
+        * [Intune Assignments](user-documentation/identity/administration/users/user/intune-assignments.md)
       * [Edit Properties Wizard](user-documentation/identity/administration/users/patch-wizard.md)
     * [User Templates](user-documentation/identity/administration/user-defaults.md)
     * [Guest Users](user-documentation/identity/administration/guest-users.md)

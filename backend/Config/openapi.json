@@ -10036,36 +10036,10 @@
                 "type": "object",
                 "properties": {
                   "AddContact": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "Exception": {
-                          "type": "object",
-                          "properties": {
-                            "Message": {
-                              "type": "string"
-                            }
-                          }
-                        }
-                      }
-                    }
+                    "type": "string"
                   },
                   "AddDevice": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "Exception": {
-                          "type": "object",
-                          "properties": {
-                            "Message": {
-                              "type": "string"
-                            }
-                          }
-                        }
-                      }
-                    }
+                    "type": "string"
                   },
                   "AddLicenses": {
                     "type": "array",
@@ -10087,14 +10061,6 @@
                             }
                           },
                           "description": "Add to group user action and edit group page sends in different formats, so we need to handle both"
-                        },
-                        "Exception": {
-                          "type": "object",
-                          "properties": {
-                            "Message": {
-                              "type": "string"
-                            }
-                          }
                         },
                         "value": {
                           "type": "string",
@@ -10279,6 +10245,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
           },
           "401": {
             "description": "Unauthorized - invalid or missing bearer token"

@@ -304,6 +304,7 @@
     * [Devices](user-documentation/endpoint/mem/devices/README.md)
       * [View Device](user-documentation/endpoint/mem/devices/device/README.md)
         * [Remediations](user-documentation/endpoint/mem/devices/device/remediations.md)
+        * [Intune Assignments](user-documentation/endpoint/mem/devices/device/intune-assignments.md)
     * [Non-Compliant Devices](user-documentation/endpoint/mem/non-compliant-devices.md)
     * [BitLocker Key Search](user-documentation/endpoint/mem/bitlocker-search.md)
     * [Configuration Policies](user-documentation/endpoint/mem/list-policies.md)

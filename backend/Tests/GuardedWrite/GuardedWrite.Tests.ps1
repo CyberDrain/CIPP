@@ -557,7 +557,9 @@ Describe 'ExecExoAllowlistedCmdlet allowlist' {
     It 'rejects Set-MalwareFilterPolicy with array and hashtable for Identity and External flag' {
         (Get-CIPPExoAllowlistedCmdletPlan -Cmdlet 'Set-MalwareFilterPolicy' -Parameters @{ Identity = @('Default'); EnableInternalSenderAdminNotifications = $true; InternalSenderAdminAddress = 'admin@contoso.com' }).Allowed | Should -BeFalse
         (Get-CIPPExoAllowlistedCmdletPlan -Cmdlet 'Set-MalwareFilterPolicy' -Parameters @{ Identity = @{ Name = 'Default' }; EnableInternalSenderAdminNotifications = $true; InternalSenderAdminAddress = 'admin@contoso.com' }).Allowed | Should -BeFalse
-        (Get-CIPPExoAllowlistedCmdletPlan -Cmdlet 'Set-MalwareFilterPolicy' -Parameters @{ Identity = 'Default'; EnableExternalSenderAdminNotifications = @($true) }).Allowed | Should -BeFalse
+        $ExternalArray = Get-CIPPExoAllowlistedCmdletPlan -Cmdlet 'Set-MalwareFilterPolicy' -Parameters @{ Identity = 'Default'; EnableExternalSenderAdminNotifications = @($true) }
+        $ExternalArray.Allowed | Should -BeFalse
+        $ExternalArray.Reason | Should -Match 'must be a scalar boolean'
         (Get-CIPPExoAllowlistedCmdletPlan -Cmdlet 'Set-MalwareFilterPolicy' -Parameters @{ Identity = 'Default'; EnableExternalSenderAdminNotifications = @{ Value = $true } }).Allowed | Should -BeFalse
     }
 
@@ -572,6 +574,9 @@ Describe 'ExecExoAllowlistedCmdlet allowlist' {
         $Cyrillic.Allowed | Should -BeFalse
         $Cyrillic.Reason | Should -Match 'ASCII letters'
         (Get-CIPPExoAllowlistedCmdletPlan -Cmdlet 'Set-MalwareFilterPolicy' -Parameters @{ Identity = 'Ｄefault'; EnableInternalSenderAdminNotifications = $true; InternalSenderAdminAddress = 'admin@contoso.com' }).Allowed | Should -BeFalse
+        $Kelvin = Get-CIPPExoAllowlistedCmdletPlan -Cmdlet 'Set-MalwareFilterPolicy' -Parameters @{ Identity = "Polic`u{212A}"; EnableInternalSenderAdminNotifications = $true; InternalSenderAdminAddress = 'admin@contoso.com' }
+        $Kelvin.Allowed | Should -BeFalse
+        $Kelvin.Reason | Should -Match 'ASCII letters'
     }
 
     It 'rejects Set-MalwareFilterPolicy Identity with commas, semicolons, U+0085, U+2028' {
@@ -587,6 +592,7 @@ Describe 'ExecExoAllowlistedCmdlet allowlist' {
         (Get-CIPPExoAllowlistedCmdletPlan -Cmdlet 'Set-MalwareFilterPolicy' -Parameters @{ Identity = 'Default (Primary)'; EnableInternalSenderAdminNotifications = $true; InternalSenderAdminAddress = 'admin@contoso.com' }).Allowed | Should -BeTrue
         (Get-CIPPExoAllowlistedCmdletPlan -Cmdlet 'Set-MalwareFilterPolicy' -Parameters @{ Identity = 'Policy-2024.01'; EnableInternalSenderAdminNotifications = $true; InternalSenderAdminAddress = 'admin@contoso.com' }).Allowed | Should -BeTrue
         (Get-CIPPExoAllowlistedCmdletPlan -Cmdlet 'Set-MalwareFilterPolicy' -Parameters @{ Identity = 'Policy_Test'; EnableInternalSenderAdminNotifications = $true; InternalSenderAdminAddress = 'admin@contoso.com' }).Allowed | Should -BeTrue
+        (Get-CIPPExoAllowlistedCmdletPlan -Cmdlet 'Set-MalwareFilterPolicy' -Parameters @{ Identity = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890'; EnableInternalSenderAdminNotifications = $true; InternalSenderAdminAddress = 'admin@contoso.com' }).Allowed | Should -BeTrue
     }
 }
 
@@ -598,12 +604,17 @@ Describe 'ExecExoAllowlistedCmdlet endpoint dryRun behavior' {
         $RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
         . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/GuardedWrite/Test-CIPPGuardedWriteRequest.ps1')
         . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/GuardedWrite/Get-CIPPExoAllowlistedCmdletPlan.ps1')
-        function Add-CIPPGuardedWriteAudit { param($Endpoint, $Tenant, $Ticket, $Caller, $Request, $Before, $After, [bool]$DryRun, [string]$Result) 'audit-1' }
+        function Add-CIPPGuardedWriteAudit {
+            param($Endpoint, $Tenant, $Ticket, $Caller, $Request, $Before, $After, [bool]$DryRun, [string]$Result)
+            $script:AuditCalls.Add([pscustomobject]@{ Endpoint = $Endpoint; Tenant = $Tenant; Ticket = $Ticket; Caller = $Caller; Request = $Request; Before = $Before; After = $After; DryRun = $DryRun; Result = $Result })
+            'audit-1'
+        }
         function Write-LogMessage { param($headers, $API, $tenant, $message, $Sev) }
         function Get-CippException { param($Exception) [pscustomobject]@{ NormalizedError = 'exchange failed' } }
         function Get-CippRequestAllowedPermissions { return @($script:AllowedPermissions) }
         $script:ForceNoArchive = $false
         $script:ForceMailboxReadError = $false
+        $script:ForceMalwareFilterGetError = $false
         $script:AllowedPermissions = @('Exchange.Security.ReadWrite', 'Exchange.TransportRule.ReadWrite')
         $script:TransportRules = @(
             [pscustomobject]@{ Name = 'RuleA'; Guid = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'; Identity = 'RuleA'; Priority = 0; State = 'Enabled'; Mode = 'Audit'; RuleErrorAction = 'Ignore' }
@@ -646,6 +657,7 @@ Describe 'ExecExoAllowlistedCmdlet endpoint dryRun behavior' {
                 return $Hit
             }
             if ($cmdlet -eq 'Get-MalwareFilterPolicy') {
+                if ($script:ForceMalwareFilterGetError) { throw 'Policy not found or permission denied' }
                 # Return updated state if Set was called before this Get
                 $LastSet = $script:ExoCalls | Where-Object { $_.Cmdlet -eq 'Set-MalwareFilterPolicy' } | Select-Object -Last 1
                 if ($LastSet) {
@@ -676,6 +688,7 @@ Describe 'ExecExoAllowlistedCmdlet endpoint dryRun behavior' {
     BeforeEach {
         $script:CIPPGuardedWriteHits = [System.Collections.Generic.List[object]]::new()
         $script:ExoCalls = [System.Collections.Generic.List[object]]::new()
+        $script:AuditCalls = [System.Collections.Generic.List[object]]::new()
         $script:AllowedPermissions = @('Exchange.Security.ReadWrite', 'Exchange.TransportRule.ReadWrite')
         $script:TransportRules = @(
             [pscustomobject]@{ Name = 'RuleA'; Guid = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'; Identity = 'RuleA'; Priority = 0; State = 'Enabled'; Mode = 'Audit'; RuleErrorAction = 'Ignore' }
@@ -875,9 +888,13 @@ Describe 'ExecExoAllowlistedCmdlet endpoint dryRun behavior' {
         $script:ExoCalls[1].Params.InternalSenderAdminAddress | Should -Be 'admin@contoso.com'
         $script:ExoCalls[1].Params.EnableExternalSenderAdminNotifications | Should -Be $true
         $script:ExoCalls[1].Params.ExternalSenderAdminAddress | Should -Be 'security@contoso.com'
+        $script:ExoCalls[2].Params.Identity | Should -Be 'Default'
         $Response.Body.After | Should -Not -BeNullOrEmpty
         $Response.Body.After.EnableInternalSenderAdminNotifications | Should -Be $true
         $Response.Body.After.InternalSenderAdminAddress | Should -Be 'admin@contoso.com'
+        $script:AuditCalls.Count | Should -Be 1
+        $script:AuditCalls[0].After | Should -Not -BeNullOrEmpty
+        $script:AuditCalls[0].After.EnableInternalSenderAdminNotifications | Should -Be $true
     }
 
     It 'rejects Set-MalwareFilterPolicy with forbidden FileTypes parameter' {
@@ -900,6 +917,54 @@ Describe 'ExecExoAllowlistedCmdlet endpoint dryRun behavior' {
         $Response.StatusCode | Should -Be 403
         $Response.Body.Status | Should -Be 'Failed'
         $Response.Body.Results | Should -Match 'not allowed'
+        @($script:ExoCalls | ForEach-Object { $_.Cmdlet }) | Should -Be @()
+    }
+
+    It 'returns Success with AfterReadError when Get-MalwareFilterPolicy fails after Set' {
+        $script:ForceMalwareFilterGetError = $true
+        $Response = Invoke-ExecExoAllowlistedCmdlet -Request @{
+            Params  = @{ CIPPEndpoint = 'ExecExoAllowlistedCmdlet' }
+            Headers = @{ 'x-ms-client-principal-name' = 'admin@msp.com' }
+            Body    = @{
+                tenantFilter = 'contoso.onmicrosoft.com'
+                ticketNumber = '3282878'
+                dryRun       = $false
+                Cmdlet       = 'Set-MalwareFilterPolicy'
+                Parameters   = @{
+                    Identity                               = 'Default'
+                    EnableInternalSenderAdminNotifications = $true
+                    InternalSenderAdminAddress             = 'admin@contoso.com'
+                }
+            }
+        } -TriggerMetadata $null
+        $script:ForceMalwareFilterGetError = $false
+        $Response.StatusCode | Should -Be 200
+        $Response.Body.Status | Should -Be 'Success'
+        $Response.Body.After | Should -BeNullOrEmpty
+        $Response.Body.AfterReadError | Should -Not -BeNullOrEmpty
+        $Response.Body.AfterReadError | Should -Match 'Could not read state'
+        $script:AuditCalls[0].After | Should -BeNullOrEmpty
+        $script:AuditCalls[0].Result | Should -Match 'After read failed'
+    }
+
+    It 'rejects Set-MalwareFilterPolicy with invalid Identity at endpoint level and returns 400' {
+        $Response = Invoke-ExecExoAllowlistedCmdlet -Request @{
+            Params  = @{ CIPPEndpoint = 'ExecExoAllowlistedCmdlet' }
+            Headers = @{ 'x-ms-client-principal-name' = 'admin@msp.com' }
+            Body    = @{
+                tenantFilter = 'contoso.onmicrosoft.com'
+                ticketNumber = '3282878'
+                dryRun       = $true
+                Cmdlet       = 'Set-MalwareFilterPolicy'
+                Parameters   = @{
+                    Identity                               = 'Default,Invalid'
+                    EnableInternalSenderAdminNotifications = $true
+                    InternalSenderAdminAddress             = 'admin@contoso.com'
+                }
+            }
+        } -TriggerMetadata $null
+        $Response.StatusCode | Should -Be 400
+        $Response.Body.Status | Should -Be 'Failed'
         @($script:ExoCalls | ForEach-Object { $_.Cmdlet }) | Should -Be @()
     }
 

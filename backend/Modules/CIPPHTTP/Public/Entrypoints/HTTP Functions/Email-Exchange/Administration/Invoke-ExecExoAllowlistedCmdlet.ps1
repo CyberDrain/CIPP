@@ -19,7 +19,7 @@ function Invoke-ExecExoAllowlistedCmdlet {
         Disable-Mailbox: Identity, Archive (must be true), and Confirm (must be false). Only archive disable is allowed; full mailbox disable is rejected.
         Set-TransportRule: Identity plus Mode (Audit|AuditAndNotify|Enforce) and/or Priority (integer >= 0). Also requires Exchange.TransportRule.ReadWrite; dryRun defaults to true for transport-rule cmdlets.
         Enable-TransportRule / Disable-TransportRule: Identity only; same TransportRule role and dryRun default.
-        Set-MalwareFilterPolicy: Identity (1-256 characters, no wildcards, no control chars, no %tokens%), EnableInternalSenderAdminNotifications (boolean), InternalSenderAdminAddress (SMTP address), EnableExternalSenderAdminNotifications (boolean), ExternalSenderAdminAddress (SMTP address). Requires at least one parameter besides Identity. If an Enable*Notifications is true, the matching *AdminAddress is required. Rejects all other parameters (FileTypes, EnableFileFilter, FileTypeAction, QuarantineTag, ZapEnabled, etc.).
+        Set-MalwareFilterPolicy: Identity (1-256 characters, ASCII letters/digits/space/dot/underscore/parentheses/hyphen [A-Za-z0-9 ._()-] only; accepts policy GUID without braces; rejects names with apostrophes, ampersands, commas, plus signs, non-English letters), EnableInternalSenderAdminNotifications (boolean), InternalSenderAdminAddress (SMTP address), EnableExternalSenderAdminNotifications (boolean), ExternalSenderAdminAddress (SMTP address). Requires at least one parameter besides Identity. If an Enable*Notifications is true, the matching *AdminAddress is required. Rejects all other parameters (FileTypes, EnableFileFilter, FileTypeAction, QuarantineTag, ZapEnabled, etc.).
     #>
     [CmdletBinding()]
     param($Request, $TriggerMetadata)
@@ -209,12 +209,15 @@ function Invoke-ExecExoAllowlistedCmdlet {
                 $After = New-ExoRequest -tenantid $Gate.Tenant -cmdlet 'Get-MalwareFilterPolicy' -cmdParams @{ Identity = $Plan.Parameters.Identity } -useSystemMailbox $true
             } catch {
                 $After = $null
+                $AfterReadError = "Could not read state after Set-MalwareFilterPolicy: $($_.Exception.Message -replace '[\r\n]+', ' ')"
             }
         }
         $Summary = "$Cmdlet completed for $($Gate.Tenant)."
         Write-LogMessage -headers $Request.Headers -API $APIName -tenant $Gate.Tenant -message $Summary -Sev 'Info'
-        $AuditId = Add-CIPPGuardedWriteAudit -Endpoint $APIName -Tenant $Gate.Tenant -Ticket $Gate.Ticket -Caller $Gate.Caller -Request $Request.Body -Before $Before -After $After -DryRun $false -Result 'Success'
+        $AuditResult = if ($AfterReadError) { "Success (After read failed: $AfterReadError)" } else { 'Success' }
+        $AuditId = Add-CIPPGuardedWriteAudit -Endpoint $APIName -Tenant $Gate.Tenant -Ticket $Gate.Ticket -Caller $Gate.Caller -Request $Request.Body -Before $Before -After $After -DryRun $false -Result $AuditResult
         $Body = @{ Results = $Summary; Status = 'Success'; AuditId = $AuditId; Before = $Before; After = $After; WhatIfPlan = @() }
+        if ($AfterReadError) { $Body.AfterReadError = $AfterReadError }
         if ($null -ne $Rollback) { $Body.Rollback = $Rollback }
         return [HttpResponseContext]@{ StatusCode = [HttpStatusCode]::OK; Body = $Body }
     } catch {

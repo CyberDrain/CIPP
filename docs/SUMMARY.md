@@ -89,6 +89,7 @@
       * [View Group](user-documentation/identity/administration/groups/group.md)
         * [View Team](user-documentation/identity/administration/groups/team.md)
           * [View Channel](user-documentation/identity/administration/groups/channel.md)
+        * [Channels](user-documentation/identity/administration/groups/channels.md)
         * [Intune Assignments](user-documentation/identity/administration/groups/intune-assignments.md)
     * [Group Templates](user-documentation/identity/administration/group-templates/README.md)
       * [Add Group Template](user-documentation/identity/administration/group-templates/add.md)

@@ -8962,6 +8962,10 @@
                   "SiteId": {
                     "type": "string"
                   },
+                  "SiteUrl": {
+                    "type": "string",
+                    "description": "Optional. The site's URL; on a Multi-Geo tenant it selects the geo the site is deleted from."
+                  },
                   "tenantFilter": {
                     "type": "string",
                     "description": "Interact with query parameters or the body of the request."
@@ -9851,7 +9855,7 @@
         "tags": [
           "Tenant > Administration > CrossTenant"
         ],
-        "description": "Updates a tenant's default cross-tenant access settings, or adds or updates a partner organisation.",
+        "description": "Updates a tenant's default cross-tenant access settings, or adds or updates a partner organisation. \nLeave partnerTenantId empty to edit the default settings. Settings left out, or set to 'unchanged', are not touched.",
         "requestBody": {
           "required": true,
           "content": {
@@ -54867,7 +54871,7 @@
         "tags": [
           "Tenant > Administration > CrossTenant"
         ],
-        "description": "Lists a tenant's cross-tenant access settings: the default settings (isDefault) and each partner organisation with its own settings. Supports UseReportDB=true to read the reporting database cache, which AllTenants always uses.",
+        "description": "Lists a tenant's cross-tenant access settings: the default settings (isDefault) and each partner organisation with its own settings.\nSupports UseReportDB=true to read the reporting database cache, which AllTenants always uses.",
         "parameters": [
           {
             "name": "manualPagination",
@@ -66458,6 +66462,47 @@
           }
         ],
         "x-cipp-role": "Exchange.Mailbox.Read"
+      }
+    },
+    "/api/ListMailProviders": {
+      "get": {
+        "summary": "ListMailProviders",
+        "operationId": "ListMailProviders",
+        "tags": [
+          "CIPP > Settings"
+        ],
+        "description": "Lists the mail providers the Domain Analyser can detect from MX records, plus Unknown for domains that match none.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Not described statically: this endpoint returns the upstream response as-is, so its fields are determined by the upstream API rather than by CIPP. Call the endpoint to see the actual shape, or add a response schema in backend/Config/openapi-overrides."
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "CIPP.Core.Read"
       }
     },
     "/api/ListMailQuarantine": {

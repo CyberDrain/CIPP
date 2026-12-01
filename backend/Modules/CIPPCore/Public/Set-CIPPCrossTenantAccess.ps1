@@ -16,7 +16,7 @@ function Set-CIPPCrossTenantAccess {
           remove the explicit capability. Anonymous calendar capabilities are default-only.
         - freeBusy, mailTips, calendarSharing, anonymousCalendarSharing: one level per feature. The
           chosen level is allowed, higher levels are blocked and lower ones removed; blocked or
-          inherit applies to every level. Don't combine with that feature's capability names.
+          inherit applies to every level.
           Capability calls are delegated: the capability service rejects app-only callers without an
           Exchange or Global Administrator role, so they run through GDAP instead.
         A partner that does not exist yet is created. Returns a result message.
@@ -69,10 +69,12 @@ function Set-CIPPCrossTenantAccess {
         $Access = "$($Settings[$Direction])"
         if ($Access -eq 'inherit' -and -not $IsDefault) {
             $Body[$Direction] = $null
-        } elseif ($Access -in 'allowed', 'blocked') {
+        }
+        elseif ($Access -in 'allowed', 'blocked') {
             $TargetProperty = if ($Direction -eq 'm365CollaborationInbound') { 'users' } else { 'usersAndGroups' }
             $Body[$Direction] = @{ $TargetProperty = @{ accessType = $Access; targets = @(@{ target = 'AllUsers'; targetType = 'user' }) } }
-        } else {
+        }
+        else {
             throw [System.ArgumentException]::new("$Direction must be allowed or blocked$(if (-not $IsDefault) { ', or inherit' }), not '$Access'.")
         }
     }
@@ -142,7 +144,8 @@ function Set-CIPPCrossTenantAccess {
 
     if ($InheritTrust) {
         $Body['inboundTrust'] = $null
-    } elseif ($SetsTrust) {
+    }
+    elseif ($SetsTrust) {
         $CurrentTrust = $Existing.inboundTrust
         if (-not $CurrentTrust) {
             $CurrentTrust = (New-GraphGetRequest -uri "$BaseUri/default?`$select=inboundTrust" -tenantid $TenantFilter -AsApp $true).inboundTrust
@@ -181,9 +184,11 @@ function Set-CIPPCrossTenantAccess {
     }
     if ($IsDefault -and $Body.Count -gt 0) {
         $null = New-GraphPostRequest -uri "$BaseUri/default" -tenantid $TenantFilter -type PATCH -body ([CIPP.CippJson]::ToJson($Body, 10)) -AsApp $true
-    } elseif (-not $IsDefault -and $Existing -and $Body.Count -gt 0) {
+    }
+    elseif (-not $IsDefault -and $Existing -and $Body.Count -gt 0) {
         $null = New-GraphPostRequest -uri $PolicyUri -tenantid $TenantFilter -type PATCH -body ([CIPP.CippJson]::ToJson($Body, 10)) -AsApp $true
-    } elseif (-not $IsDefault -and -not $Existing) {
+    }
+    elseif (-not $IsDefault -and -not $Existing) {
         $Body['tenantId'] = $PartnerTenantId
         $null = New-GraphPostRequest -uri "$BaseUri/partners" -tenantid $TenantFilter -type POST -body ([CIPP.CippJson]::ToJson($Body, 10)) -AsApp $true
     }
@@ -200,7 +205,7 @@ function Set-CIPPCrossTenantAccess {
         $CapabilityBody = @{
             '@odata.type' = "#microsoft.graph.$Name"
             inboundAccess = @{
-                isAllowed = $Changes[$Name] -eq 'allowed'
+                isAllowed      = $Changes[$Name] -eq 'allowed'
                 resourceScopes = @{
                     included = @(@{ resourceId = 'All'; resourceType = $(if ($Name -like '*CalendarSharing*') { 'group' } else { 'user' }) })
                     excluded = @()
@@ -209,7 +214,8 @@ function Set-CIPPCrossTenantAccess {
         }
         if ($Current) {
             $null = New-GraphPostRequest -uri "$PolicyUri/m365Capabilities/$CapabilityKey" -tenantid $TenantFilter -type PATCH -body ([CIPP.CippJson]::ToJson($CapabilityBody, 10))
-        } else {
+        }
+        else {
             $null = New-GraphPostRequest -uri "$PolicyUri/m365Capabilities" -tenantid $TenantFilter -type POST -body ([CIPP.CippJson]::ToJson($CapabilityBody, 10))
         }
     }

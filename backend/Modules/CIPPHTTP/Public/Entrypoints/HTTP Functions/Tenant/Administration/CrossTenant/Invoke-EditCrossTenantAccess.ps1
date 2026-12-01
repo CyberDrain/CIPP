@@ -5,7 +5,8 @@ function Invoke-EditCrossTenantAccess {
     .ROLE
         Tenant.Administration.ReadWrite
     .DESCRIPTION
-        Updates a tenant's default cross-tenant access settings, or adds or updates a partner organisation. Leave partnerTenantId empty to edit the default settings. Settings left out, or set to 'unchanged', are not touched. Microsoft 365 capabilities are written with delegated access (Policy.ReadWrite.CrossTenantCapability) and need an Exchange Administrator or Global Administrator GDAP role, plus Microsoft 365 collaboration inbound trust.
+        Updates a tenant's default cross-tenant access settings, or adds or updates a partner organisation. 
+        Leave partnerTenantId empty to edit the default settings. Settings left out, or set to 'unchanged', are not touched.
     #>
     [CmdletBinding()]
     param($Request, $TriggerMetadata)

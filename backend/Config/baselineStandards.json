@@ -8370,14 +8370,14 @@
       "NIST SP 800-171 (3.3.1)",
       "NIST SP 800-171 (3.3.2)"
     ],
-    "helpText": "Enables Mailbox auditing for all mailboxes and on tenant level. Disables audit bypass on all mailboxes. Unified Audit Log needs to be enabled for this standard to function.",
-    "docsDescription": "Enables mailbox auditing on tenant level and for all mailboxes. Disables audit bypass on all mailboxes. By default Microsoft does not enable mailbox auditing for Resource Mailboxes, Public Folder Mailboxes and DiscoverySearch Mailboxes. Unified Audit Log needs to be enabled for this standard to function.",
+    "helpText": "Enables Mailbox auditing on tenant level and on the room, equipment, discovery and Bookings mailboxes the tenant default does not cover. Disables audit bypass on all accounts. Unified Audit Log needs to be enabled for this standard to function.",
+    "docsDescription": "Enables mailbox auditing on tenant level. Microsoft only enables auditing by default for user, shared and group mailboxes, so auditing is also turned on for each room, equipment, discovery and Bookings mailbox. Public folder mailboxes are not covered. Disables audit bypass on all accounts, because actions by an account with bypass enabled are not audited. Unified Audit Log needs to be enabled for this standard to function.",
     "executiveText": "Enables comprehensive logging of all email access and modifications across all employee mailboxes, providing detailed audit trails for security investigations and compliance requirements. This helps detect unauthorized access, data breaches, and supports regulatory compliance efforts.",
     "label": "Enable Mailbox auditing",
     "impact": "Low Impact",
     "impactColour": "info",
     "addedDate": "2024-01-08",
-    "powershellEquivalent": "Set-OrganizationConfig -AuditDisabled $false",
+    "powershellEquivalent": "Set-OrganizationConfig -AuditDisabled $false; Set-Mailbox -AuditEnabled $true; Set-MailboxAuditBypassAssociation -AuditBypassEnabled $false",
     "recommendedBy": [
       "CIS",
       "CIPP"
@@ -8398,7 +8398,9 @@
     ],
     "secureScoreImpact": 3,
     "expected": {
-      "AuditDisabled": "%auditDisabled%"
+      "AuditDisabled": "%auditDisabled%",
+      "MailboxesWithoutAuditing": [],
+      "AccountsWithAuditBypass": []
     },
     "addedComponent": [
       {
@@ -14510,7 +14512,8 @@
       "CMMC (IA.L2-3.5.7)",
       "FedRAMP B-D (KSI-IAM-SUS)",
       "NIST SP 800-171 (3.1.8)",
-      "NIST SP 800-171 (3.5.7)"
+      "NIST SP 800-171 (3.5.7)",
+      "aad_password_protection"
     ],
     "helpText": "Sets the smart lockout threshold and duration, optionally on-premises password protection mode, and optionally enforces that the Microsoft global banned password check stays on.",
     "docsDescription": "Grades the four lockout values on the password-rule directory setting and, when 'Enforce the global banned password check' is on, that EnableBannedPasswordCheck is True (EIDSCA PR03). Remediation creates the setting with defaults when absent or patches only the values this standard manages, leaving the custom banned-password list to its own standard.",
@@ -14613,6 +14616,7 @@
       "mdo_bulkspamaction",
       "mdo_phisspamacation",
       "mdo_highconfidencephishaction",
+      "mdo_bulkthreshold",
       "mdo_quarantineretentionperiod",
       "mdo_zapspam",
       "mdo_zapphish",

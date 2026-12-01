@@ -105,6 +105,102 @@ Describe 'ExecGraphWrite allowlist' {
         (Get-CIPPGraphWritePlan -Method DELETE -Path "servicePrincipals/$AppId" -ApiVersion v1.0 -Body $null).Allowed | Should -BeTrue
         (Get-CIPPGraphWritePlan -Method DELETE -Path 'applications' -ApiVersion v1.0 -Body $null).Allowed | Should -BeFalse
     }
+
+    It 'accepts PATCH policies/authorizationPolicy on v1.0 and beta' {
+        $V1 = Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body @{ allowedToUseSSPR = $false }
+        $V1.Allowed | Should -BeTrue
+        $V1.Uri | Should -Be 'https://graph.microsoft.com/v1.0/policies/authorizationPolicy'
+        
+        $Beta = Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy' -ApiVersion beta -Body @{ allowedToUseSSPR = $true }
+        $Beta.Allowed | Should -BeTrue
+        $Beta.Uri | Should -Be 'https://graph.microsoft.com/beta/policies/authorizationPolicy'
+    }
+
+    It 'rejects POST, PUT, DELETE on policies/authorizationPolicy' {
+        (Get-CIPPGraphWritePlan -Method POST -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body @{}).Allowed | Should -BeFalse
+        (Get-CIPPGraphWritePlan -Method PUT -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body @{}).Allowed | Should -BeFalse
+        (Get-CIPPGraphWritePlan -Method DELETE -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body $null).Allowed | Should -BeFalse
+    }
+
+    It 'rejects subpaths of policies/authorizationPolicy' {
+        (Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy/extra' -ApiVersion v1.0 -Body @{}).Allowed | Should -BeFalse
+        (Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy/settings' -ApiVersion beta -Body @{}).Allowed | Should -BeFalse
+    }
+
+    It 'rejects query strings and traversal on policies/authorizationPolicy' {
+        (Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy?$select=id' -ApiVersion v1.0 -Body @{ allowedToUseSSPR = $false }).Allowed | Should -BeFalse
+        (Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/../authorizationPolicy' -ApiVersion v1.0 -Body @{ allowedToUseSSPR = $false }).Allowed | Should -BeFalse
+    }
+
+    It 'accepts allowedToUseSSPR with boolean true and false' {
+        $False = Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body @{ allowedToUseSSPR = $false }
+        $False.Allowed | Should -BeTrue
+        $False.Body.allowedToUseSSPR | Should -Be $false
+        $False.Body.Count | Should -Be 1
+
+        $True = Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body @{ allowedToUseSSPR = $true }
+        $True.Allowed | Should -BeTrue
+        $True.Body.allowedToUseSSPR | Should -Be $true
+        $True.Body.Count | Should -Be 1
+    }
+
+    It 'rejects missing or null body for policies/authorizationPolicy' {
+        $Null = Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body $null
+        $Null.Allowed | Should -BeFalse
+        $Null.Reason | Should -Match 'non-null object'
+    }
+
+    It 'rejects empty body for policies/authorizationPolicy' {
+        $Empty = Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body @{}
+        $Empty.Allowed | Should -BeFalse
+        $Empty.Reason | Should -Match 'allowedToUseSSPR'
+    }
+
+    It 'rejects extra fields in policies/authorizationPolicy body' {
+        $Extra = Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body @{ allowedToUseSSPR = $false; defaultUserRolePermissions = @{} }
+        $Extra.Allowed | Should -BeFalse
+        $Extra.Reason | Should -Match 'defaultUserRolePermissions'
+
+        $Multiple = Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body @{ 
+            allowedToUseSSPR = $true
+            allowInvitesFrom = 'everyone'
+            blockMsolPowerShell = $false
+        }
+        $Multiple.Allowed | Should -BeFalse
+        $Multiple.Reason | Should -Match 'allowInvitesFrom|blockMsolPowerShell'
+    }
+
+    It 'rejects wrong-case key allowedtousesspr for policies/authorizationPolicy' {
+        $WrongCase = Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body @{ allowedtousesspr = $false }
+        $WrongCase.Allowed | Should -BeFalse
+        $WrongCase.Reason | Should -Match 'exact case-sensitive'
+    }
+
+    It 'rejects non-boolean values for allowedToUseSSPR' {
+        $String = Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body @{ allowedToUseSSPR = 'false' }
+        $String.Allowed | Should -BeFalse
+        $String.Reason | Should -Match 'boolean'
+
+        $StringTrue = Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body @{ allowedToUseSSPR = 'true' }
+        $StringTrue.Allowed | Should -BeFalse
+        $StringTrue.Reason | Should -Match 'boolean'
+
+        $Zero = Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body @{ allowedToUseSSPR = 0 }
+        $Zero.Allowed | Should -BeFalse
+        $Zero.Reason | Should -Match 'boolean'
+
+        $One = Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body @{ allowedToUseSSPR = 1 }
+        $One.Allowed | Should -BeFalse
+        $One.Reason | Should -Match 'boolean'
+
+        $Array = Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body @{ allowedToUseSSPR = @() }
+        $Array.Allowed | Should -BeFalse
+        $Array.Reason | Should -Match 'boolean'
+
+        $Object = Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body @{ allowedToUseSSPR = @{} }
+        $Object.Allowed | Should -BeFalse
+        $Object.Reason | Should -Match 'boolean'
+    }
 }
 
 Describe 'ExecExoAllowlistedCmdlet allowlist' {

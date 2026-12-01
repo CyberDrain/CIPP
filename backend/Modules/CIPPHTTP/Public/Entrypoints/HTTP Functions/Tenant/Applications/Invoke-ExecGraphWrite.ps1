@@ -10,6 +10,7 @@ function Invoke-ExecGraphWrite {
         POST servicePrincipals/{id}/appRoleAssignedTo. DELETE servicePrincipals/{id}/appRoleAssignedTo/{id}.
         POST oauth2PermissionGrants. PATCH oauth2PermissionGrants/{id}. DELETE oauth2PermissionGrants/{id}.
         PATCH policies/identitySecurityDefaultsEnforcementPolicy.
+        PATCH policies/authorizationPolicy (allowedToUseSSPR only).
         POST chats/{id}/installedApps. DELETE chats/{id}/installedApps/{id}.
         DELETE appCatalogs/teamsApps/{id}. DELETE applications/{id}. DELETE servicePrincipals/{id}.
         Requires tenantFilter, ticketNumber (6 to 8 digits), and dryRun. Unknown paths return 403 and are audited.
@@ -36,34 +37,55 @@ function Invoke-ExecGraphWrite {
     }
 
     $Before = $null
+    $BeforeReadError = $null
     try {
         $Before = New-GraphGetRequest -uri $Plan.Uri -tenantid $Gate.Tenant -asApp $true -noPagination $true -SkipValueExtraction
     } catch {
         $Before = $null
+        $BeforeReadError = $_.Exception.Message
     }
 
     if ($Gate.WhatIf) {
+        $ResponseBody = @{ Results = "Would $Method $Path"; Status = 'DryRun'; AuditId = $null; Before = $Before; After = $null; WhatIfPlan = @($Plan) }
+        if ($BeforeReadError) { $ResponseBody['BeforeReadError'] = $BeforeReadError }
         $AuditId = Add-CIPPGuardedWriteAudit -Endpoint $APIName -Tenant $Gate.Tenant -Ticket $Gate.Ticket -Caller $Gate.Caller -Request $Request.Body -Before $Before -DryRun $true -Result 'DryRun'
+        $ResponseBody.AuditId = $AuditId
         return [HttpResponseContext]@{
             StatusCode = [HttpStatusCode]::OK
-            Body       = @{ Results = "Would $Method $Path"; Status = 'DryRun'; AuditId = $AuditId; Before = $Before; After = $null; WhatIfPlan = @($Plan) }
+            Body       = $ResponseBody
         }
     }
 
     try {
         $Payload = if ($null -eq $Plan.Body) { $null } else { $Plan.Body | ConvertTo-Json -Depth 20 -Compress }
+        $After = $null
+        $AfterReadError = $null
+        
         if ($Plan.Method -eq 'DELETE') {
             $null = New-GraphPOSTRequest -uri $Plan.Uri -tenantid $Gate.Tenant -type DELETE -asApp $true
             $After = $null
+        } elseif ($Plan.Method -eq 'PATCH') {
+            $PatchResponse = New-GraphPOSTRequest -uri $Plan.Uri -tenantid $Gate.Tenant -type $Plan.Method -body $Payload -asApp $true
+            try {
+                $After = New-GraphGetRequest -uri $Plan.Uri -tenantid $Gate.Tenant -asApp $true -noPagination $true -SkipValueExtraction
+            } catch {
+                $After = $PatchResponse
+                $AfterReadError = $_.Exception.Message
+            }
         } else {
             $After = New-GraphPOSTRequest -uri $Plan.Uri -tenantid $Gate.Tenant -type $Plan.Method -body $Payload -asApp $true
         }
+        
         $Summary = "$($Plan.Method) $($Plan.Uri) completed for $($Gate.Tenant)."
         Write-LogMessage -headers $Request.Headers -API $APIName -tenant $Gate.Tenant -message $Summary -Sev 'Info'
         $AuditId = Add-CIPPGuardedWriteAudit -Endpoint $APIName -Tenant $Gate.Tenant -Ticket $Gate.Ticket -Caller $Gate.Caller -Request $Request.Body -Before $Before -After $After -DryRun $false -Result 'Success'
+        
+        $ResponseBody = @{ Results = $Summary; Status = 'Success'; AuditId = $AuditId; Before = $Before; After = $After; WhatIfPlan = @() }
+        if ($AfterReadError) { $ResponseBody['AfterReadError'] = $AfterReadError }
+        
         return [HttpResponseContext]@{
             StatusCode = [HttpStatusCode]::OK
-            Body       = @{ Results = $Summary; Status = 'Success'; AuditId = $AuditId; Before = $Before; After = $After; WhatIfPlan = @() }
+            Body       = $ResponseBody
         }
     } catch {
         $Message = $_.Exception.Message

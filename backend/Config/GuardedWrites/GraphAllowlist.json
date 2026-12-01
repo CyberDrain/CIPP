@@ -7,6 +7,7 @@
   { "method": "PATCH", "path": "^oauth2PermissionGrants/[^/]+$", "apiVersion": ["v1.0", "beta"] },
   { "method": "DELETE", "path": "^oauth2PermissionGrants/[^/]+$", "apiVersion": ["v1.0", "beta"] },
   { "method": "PATCH", "path": "^policies/identitySecurityDefaultsEnforcementPolicy$", "apiVersion": ["v1.0", "beta"] },
+  { "method": "PATCH", "path": "^policies/authorizationPolicy$", "apiVersion": ["v1.0", "beta"] },
   { "method": "POST", "path": "^chats/[^/]+/installedApps$", "apiVersion": ["v1.0", "beta"] },
   { "method": "DELETE", "path": "^chats/[^/]+/installedApps/[^/]+$", "apiVersion": ["v1.0", "beta"] },
   { "method": "DELETE", "path": "^appCatalogs/teamsApps/[^/]+$", "apiVersion": ["v1.0", "beta"] },

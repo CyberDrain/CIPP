@@ -25,7 +25,9 @@ The admin role already includes every permission the API publishes. That list is
 | `ListSecurityDefaults` | `Tenant.AppGovernance.Read` |
 | `ListUserAuthMethods` | `Identity.User.Read` |
 
-`ExecGraphWrite` only accepts the method, path, and API version pairs in `backend/Config/GuardedWrites/GraphAllowlist.json`, on `v1.0` and `beta`. That list is also in the OpenAPI description. It covers app role assignment create and delete, `oauth2PermissionGrants` with `consentType` `Principal` only, security defaults, chat installed apps, and delete of a Teams catalog app, an application, or a service principal.
+`ExecGraphWrite` only accepts the method, path, and API version pairs in `backend/Config/GuardedWrites/GraphAllowlist.json`, on `v1.0` and `beta`. That list is also in the OpenAPI description. It covers app role assignment create and delete, `oauth2PermissionGrants` with `consentType` `Principal` only, security defaults, authorization policy (SSPR settings), chat installed apps, and delete of a Teams catalog app, an application, or a service principal.
+
+PATCH `policies/authorizationPolicy` accepts only the `allowedToUseSSPR` field (a boolean). All other fields (`defaultUserRolePermissions`, `allowInvitesFrom`, `blockMsolPowerShell`, `guestUserRoleId`, `allowEmailVerifiedUsersToJoinOrganization`, etc.) are rejected with 403. The field name is case-sensitive. Non-boolean values (strings, numbers, null, arrays, objects) are rejected. For PATCH operations, the endpoint reads the resource before and after the write to verify the change.
 
 For a **read-only** check of `Test-ServicePrincipalAuthorization` or `Test-ApplicationAccessPolicy`, use `ListExoRequest` with `Tenant.AppGovernance.Read` and the allowlist in `ExoReadTestAllowlist.json` — see [Exchange RBAC for applications](exchange-rbac-for-applications.md). Do not use `ExecExoAllowlistedCmdlet` dryRun for a real Test (it returns “Would run” without executing).
 

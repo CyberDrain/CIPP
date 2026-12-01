@@ -67078,6 +67078,12 @@
                       "exclusions": {
                         "x-cipp-field-source": "backend"
                       },
+                      "ExpectedText": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "ExpectedValue": {
+                        "x-cipp-field-source": "backend"
+                      },
                       "finishedDateTime": {
                         "x-cipp-field-source": "backend"
                       },
@@ -67096,13 +67102,25 @@
                       "impact": {
                         "x-cipp-field-source": "backend"
                       },
+                      "Label": {
+                        "x-cipp-field-source": "backend"
+                      },
                       "listVersion": {
                         "x-cipp-field-source": "backend"
                       },
                       "newFindings": {
                         "x-cipp-field-source": "backend"
                       },
+                      "Property": {
+                        "x-cipp-field-source": "backend"
+                      },
                       "reason": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "ReceivedText": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "ReceivedValue": {
                         "x-cipp-field-source": "backend"
                       },
                       "recommendation": {

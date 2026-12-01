@@ -85,7 +85,7 @@ What you type is sent to CyberDrain as you typed it. The request is refused when
 | Last Checked | When CIPP last asked CyberDrain about the request.       |
 | Baseline     | The baseline the request became, once it is implemented. |
 
-Selecting a row opens the **Custom Baseline Request** flyout. It shows everything you entered, any notes from the engineer, and exactly what was sent to CyberDrain. Once the baseline has been delivered, a **Guide** tab holds its implementation guide.
+Selecting a row opens the **Custom Baseline Request** flyout. It shows how far the request is, everything you entered and any notes from the engineer. Below that it lists what CyberDrain received about the tenant: every compared standard by outcome, with the settings it differs on, followed by exactly what was sent. Once the baseline has been delivered, a **Guide** tab holds its implementation guide.
 
 ### Table Actions
 

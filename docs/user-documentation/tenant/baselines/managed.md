@@ -30,7 +30,14 @@ Lists the baselines CyberDrain publishes.
 | Updated At | When CyberDrain last changed it.                                                                             |
 | Status     | **Imported** once you have added it, and **Update available** when CyberDrain has published a newer version. |
 
-Selecting a row opens the **Managed Baseline Details** flyout. The **Details** tab lists the standards in each stage. The **Guide** tab holds the implementation guide, described under [Implementation Guide](#implementation-guide).
+Selecting a row opens the **Managed Baseline Details** flyout. The **Details** tab shows:
+
+* The baseline's tags, description, number of standards and stages, version and last update.
+* **Add to My Baselines**, or **Edit Baseline** once you have added it, and **Implementation Guide**.
+* **What It Covers**: how many standards the baseline has per area, such as Exchange or Entra.
+* Each stage with the start of its guidance and every standard in it, grouped by area, with the impact of each standard. **Find a standard** narrows the lists as you type.
+
+The **Guide** tab holds the implementation guide, described under [Implementation Guide](#implementation-guide).
 
 ### Table Actions
 
@@ -139,7 +146,7 @@ A recommendation the tenant already meets, or has no licence for, is not shown.
 
 ## Implementation Guide
 
-Every managed baseline can come with a guide written by CyberDrain. It opens from the **Guide** tab of the details flyout, both on this page and for a managed baseline on the [Baselines](./) tab.
+Every managed baseline can come with a guide written by CyberDrain. It opens from the **Guide** tab of the details flyout or the **Implementation Guide** button on the Details tab, both on this page and for a managed baseline on the [Baselines](./) tab.
 
 | Part                   | Description                                                                                                                              |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |

@@ -27,6 +27,7 @@ import { CippDataTable } from '../../../../components/CippTable/CippDataTable'
 import { CippManagedBaselinesUpgrade } from '../../../../components/CippBaselines/CippManagedBaselinesUpgrade'
 import { CippManagedBaselineRequestDrawer } from '../../../../components/CippBaselines/CippManagedBaselineRequestDrawer'
 import { CippManagedBaselineGuideTabs } from '../../../../components/CippBaselines/CippManagedBaselineGuide'
+import { CippManagedBaselineDetails } from '../../../../components/CippBaselines/CippManagedBaselineDetails'
 import { CippManagedBaselineRecommendations } from '../../../../components/CippBaselines/CippManagedBaselineRecommendations'
 import { CippIcons } from '../../../../utils/icon-registry'
 import { getCippError } from '../../../../utils/get-cipp-error'
@@ -121,55 +122,6 @@ const TextSection = ({ title, text, color }) =>
       </Typography>
     </>
   ) : null
-
-// The table renders this with an empty row until one is selected.
-const TemplateDetails = ({ row }) => (
-  <Stack spacing={0}>
-    <DetailRows
-      items={[
-        { label: 'Baseline', value: row.name },
-        { label: 'Description', value: row.description },
-        { label: 'Standards', value: row.standardsCount },
-        { label: 'CyberDrain Version', value: row.version },
-        ...(row.imported
-          ? [{ label: 'Your Version', value: row.importedVersion }]
-          : []),
-        {
-          label: 'Last Updated',
-          value: formatDate(row.updatedAt),
-        },
-      ]}
-    />
-    <Stack spacing={1.5} sx={{ p: 2 }}>
-      <SectionTitle>Stages</SectionTitle>
-      {asArray(row.stages).map((stage, index) => (
-        <Box
-          key={`${stage.name}-${index}`}
-          sx={{
-            p: 1.5,
-            borderRadius: '12px',
-            border: '1px solid',
-            borderColor: 'divider',
-            bgcolor: 'background.paper',
-          }}
-        >
-          <Chip
-            variant="outlined"
-            size="small"
-            color="info"
-            label={`Stage ${index + 1}: ${stage.name}`}
-          />
-          <Typography
-            variant="caption"
-            sx={{ color: 'text.secondary', display: 'block', mt: 1 }}
-          >
-            {asArray(stage.standards).join(', ')}
-          </Typography>
-        </Box>
-      ))}
-    </Stack>
-  </Stack>
-)
 
 // Shows what was typed, where the request stands, and exactly what was sent to CyberDrain.
 const RequestDetails = ({ row }) => {
@@ -455,7 +407,12 @@ const Page = () => {
                 contentPadding: 0,
                 children: (row) => (
                   <CippManagedBaselineGuideTabs key={row.id} id={row.id}>
-                    <TemplateDetails row={row} />
+                    {({ openGuide }) => (
+                      <CippManagedBaselineDetails
+                        row={row}
+                        onOpenGuide={openGuide}
+                      />
+                    )}
                   </CippManagedBaselineGuideTabs>
                 ),
               }}

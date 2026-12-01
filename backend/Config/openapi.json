@@ -8962,6 +8962,10 @@
                   "SiteId": {
                     "type": "string"
                   },
+                  "SiteUrl": {
+                    "type": "string",
+                    "description": "Optional. The site's URL; on a Multi-Geo tenant it selects the geo the site is deleted from."
+                  },
                   "tenantFilter": {
                     "type": "string",
                     "description": "Interact with query parameters or the body of the request."
@@ -66325,6 +66329,47 @@
         "x-cipp-role": "Exchange.Mailbox.Read"
       }
     },
+    "/api/ListMailProviders": {
+      "get": {
+        "summary": "ListMailProviders",
+        "operationId": "ListMailProviders",
+        "tags": [
+          "CIPP > Settings"
+        ],
+        "description": "Lists the mail providers the Domain Analyser can detect from MX records, plus Unknown for domains that match none.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Not described statically: this endpoint returns the upstream response as-is, so its fields are determined by the upstream API rather than by CIPP. Call the endpoint to see the actual shape, or add a response schema in backend/Config/openapi-overrides."
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "CIPP.Core.Read"
+      }
+    },
     "/api/ListMailQuarantine": {
       "get": {
         "summary": "ListMailQuarantine",
@@ -66800,7 +66845,7 @@
         "tags": [
           "Tenant > Standards"
         ],
-        "description": "Returns the implementation guide CyberDrain ships with a managed baseline: an overview, and per stage the guidance and the communication examples. Ask with id (a published baseline), requestId (a custom baseline request) or GUID (a managed baseline already added to this instance).",
+        "description": "Returns the implementation guide CyberDrain ships with a managed baseline: an overview, and per stage the guidance, the communication examples and the standards in it, with the name of the template a standard deploys or of the manual task it is. Ask with id (a published baseline), requestId (a custom baseline request) or GUID (a managed baseline already added to this instance).",
         "parameters": [
           {
             "name": "GUID",
@@ -67307,6 +67352,9 @@
                       "baselineGuid": {
                         "x-cipp-field-source": "backend"
                       },
+                      "category": {
+                        "x-cipp-field-source": "backend"
+                      },
                       "description": {
                         "x-cipp-field-source": "storage,backend"
                       },
@@ -67333,10 +67381,19 @@
                       "id": {
                         "x-cipp-field-source": "backend"
                       },
+                      "impact": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "impactColour": {
+                        "x-cipp-field-source": "backend"
+                      },
                       "imported": {
                         "x-cipp-field-source": "backend"
                       },
                       "importedVersion": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "label": {
                         "x-cipp-field-source": "backend"
                       },
                       "LocalChanges": {

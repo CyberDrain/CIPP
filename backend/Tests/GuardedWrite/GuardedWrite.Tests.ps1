@@ -201,6 +201,215 @@ Describe 'ExecGraphWrite allowlist' {
         $Object.Allowed | Should -BeFalse
         $Object.Reason | Should -Match 'boolean'
     }
+
+    It 'rejects empty-string key smuggling for policies/authorizationPolicy' {
+        $EmptyKey = Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body @{ '' = 'x'; allowedToUseSSPR = $false }
+        $EmptyKey.Allowed | Should -BeFalse
+        $EmptyKey.Reason | Should -Match 'Unknown or disallowed fields'
+    }
+
+    It 'accepts PSCustomObject body for policies/authorizationPolicy' {
+        $Obj = [PSCustomObject]@{ allowedToUseSSPR = $false }
+        $Plan = Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body $Obj
+        $Plan.Allowed | Should -BeTrue
+        $Plan.Body.allowedToUseSSPR | Should -Be $false
+        $Plan.Body.Count | Should -Be 1
+
+        $ObjTrue = [PSCustomObject]@{ allowedToUseSSPR = $true }
+        $PlanTrue = Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body $ObjTrue
+        $PlanTrue.Allowed | Should -BeTrue
+        $PlanTrue.Body.allowedToUseSSPR | Should -Be $true
+    }
+
+    It 'rejects PSCustomObject with extra fields for policies/authorizationPolicy' {
+        $ObjExtra = [PSCustomObject]@{ allowedToUseSSPR = $false; defaultUserRolePermissions = @{} }
+        $PlanExtra = Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body $ObjExtra
+        $PlanExtra.Allowed | Should -BeFalse
+        $PlanExtra.Reason | Should -Match 'defaultUserRolePermissions'
+    }
+
+    It 'rejects non-object types for policies/authorizationPolicy body' {
+        (Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body 'string').Allowed | Should -BeFalse
+        (Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body 123).Allowed | Should -BeFalse
+        (Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body $true).Allowed | Should -BeFalse
+        (Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body @('array')).Allowed | Should -BeFalse
+    }
+}
+
+Describe 'ExecGraphWrite endpoint integration' {
+    BeforeAll {
+        $EntrypointPath = Join-Path $RepoRoot 'Modules/CIPPHTTP/Public/Entrypoints/HTTP Functions/Tenant/Applications/Invoke-ExecGraphWrite.ps1'
+        . $EntrypointPath
+    }
+
+    BeforeEach {
+        Mock -CommandName Test-CIPPGuardedWriteRequest -MockWith {
+            [pscustomobject]@{ Ok = $true; Tenant = 'contoso.onmicrosoft.com'; Ticket = '3282531'; Caller = 'test@example.com'; WhatIf = $Request.Body.dryRun; DryRun = $Request.Body.dryRun }
+        }
+        Mock -CommandName Get-CIPPGraphWritePlan -MockWith {
+            if ($Path -eq 'policies/authorizationPolicy' -and $Method -eq 'PATCH' -and $Body.allowedToUseSSPR -is [bool]) {
+                [pscustomobject]@{ 
+                    Allowed = $true
+                    Method = 'PATCH'
+                    Uri = 'https://graph.microsoft.com/v1.0/policies/authorizationPolicy'
+                    Body = @{ allowedToUseSSPR = $Body.allowedToUseSSPR }
+                }
+            } elseif ($Path -eq 'policies/authorizationPolicy' -and $Body.defaultUserRolePermissions) {
+                [pscustomobject]@{ Allowed = $false; Reason = 'policies/authorizationPolicy only accepts allowedToUseSSPR. Unknown or disallowed fields: defaultUserRolePermissions.' }
+            } else {
+                [pscustomobject]@{ Allowed = $false; Reason = 'Not on allowlist' }
+            }
+        }
+        Mock -CommandName New-GraphGetRequest -MockWith {
+            [pscustomobject]@{ id = 'authorizationPolicy'; allowedToUseSSPR = $true }
+        }
+        Mock -CommandName New-GraphPOSTRequest -MockWith {
+            [pscustomobject]@{ id = 'authorizationPolicy'; allowedToUseSSPR = $false }
+        }
+        Mock -CommandName Add-CIPPGuardedWriteAudit -MockWith { 'audit-123' }
+        Mock -CommandName Write-LogMessage -MockWith { }
+    }
+
+    It 'dryRun true on PATCH policies/authorizationPolicy calls GET only, no PATCH' {
+        $Request = @{
+            Body = @{
+                tenantFilter = 'contoso.onmicrosoft.com'
+                ticketNumber = '3282531'
+                dryRun = $true
+                Method = 'PATCH'
+                Path = 'policies/authorizationPolicy'
+                ApiVersion = 'v1.0'
+                Body = @{ allowedToUseSSPR = $false }
+            }
+            Headers = @{}
+            Params = @{ CIPPEndpoint = 'ExecGraphWrite' }
+        }
+
+        $Result = Invoke-ExecGraphWrite -Request $Request -TriggerMetadata @{}
+
+        $Result.StatusCode | Should -Be 200
+        $Result.Body.Status | Should -Be 'DryRun'
+        $Result.Body.Before.allowedToUseSSPR | Should -Be $true
+        $Result.Body.After | Should -Be $null
+        $Result.Body.AuditId | Should -Be 'audit-123'
+
+        Should -Invoke -CommandName New-GraphGetRequest -Times 1 -Exactly
+        Should -Invoke -CommandName New-GraphPOSTRequest -Times 0 -Exactly
+        Should -Invoke -CommandName Add-CIPPGuardedWriteAudit -Times 1 -Exactly
+    }
+
+    It 'dryRun false on PATCH policies/authorizationPolicy calls GET twice and PATCH once with strict body' {
+        Mock -CommandName New-GraphGetRequest -MockWith {
+            param($uri, $tenantid, $asApp, $noPagination, $SkipValueExtraction)
+            if ($script:GetCallCount -eq $null) { $script:GetCallCount = 0 }
+            $script:GetCallCount++
+            if ($script:GetCallCount -eq 1) {
+                [pscustomobject]@{ id = 'authorizationPolicy'; allowedToUseSSPR = $true }
+            } else {
+                [pscustomobject]@{ id = 'authorizationPolicy'; allowedToUseSSPR = $false }
+            }
+        }
+        
+        $script:PatchPayload = $null
+        Mock -CommandName New-GraphPOSTRequest -MockWith {
+            param($uri, $tenantid, $type, $body, $asApp)
+            if ($type -eq 'PATCH') {
+                $script:PatchPayload = $body
+            }
+            [pscustomobject]@{ id = 'authorizationPolicy'; allowedToUseSSPR = $false }
+        }
+
+        $Request = @{
+            Body = @{
+                tenantFilter = 'contoso.onmicrosoft.com'
+                ticketNumber = '3282531'
+                dryRun = $false
+                Method = 'PATCH'
+                Path = 'policies/authorizationPolicy'
+                ApiVersion = 'v1.0'
+                Body = @{ allowedToUseSSPR = $false }
+            }
+            Headers = @{}
+            Params = @{ CIPPEndpoint = 'ExecGraphWrite' }
+        }
+
+        $Result = Invoke-ExecGraphWrite -Request $Request -TriggerMetadata @{}
+
+        $Result.StatusCode | Should -Be 200
+        $Result.Body.Status | Should -Be 'Success'
+        $Result.Body.Before.allowedToUseSSPR | Should -Be $true
+        $Result.Body.After.allowedToUseSSPR | Should -Be $false
+        $Result.Body.AuditId | Should -Be 'audit-123'
+
+        Should -Invoke -CommandName New-GraphGetRequest -Times 2 -Exactly
+        Should -Invoke -CommandName New-GraphPOSTRequest -Times 1 -Exactly
+        
+        $script:PatchPayload | Should -Not -BeNullOrEmpty
+        $PayloadObj = $script:PatchPayload | ConvertFrom-Json
+        $PayloadObj.allowedToUseSSPR | Should -Be $false
+        @($PayloadObj.PSObject.Properties).Count | Should -Be 1
+    }
+
+    It 'surfaces AfterReadError when post-PATCH GET fails without masking PATCH success' {
+        $script:GetCallCount = 0
+        Mock -CommandName New-GraphGetRequest -MockWith {
+            $script:GetCallCount++
+            if ($script:GetCallCount -eq 1) {
+                [pscustomobject]@{ id = 'authorizationPolicy'; allowedToUseSSPR = $true }
+            } else {
+                throw 'After read failed'
+            }
+        }
+
+        $Request = @{
+            Body = @{
+                tenantFilter = 'contoso.onmicrosoft.com'
+                ticketNumber = '3282531'
+                dryRun = $false
+                Method = 'PATCH'
+                Path = 'policies/authorizationPolicy'
+                ApiVersion = 'v1.0'
+                Body = @{ allowedToUseSSPR = $false }
+            }
+            Headers = @{}
+            Params = @{ CIPPEndpoint = 'ExecGraphWrite' }
+        }
+
+        $Result = Invoke-ExecGraphWrite -Request $Request -TriggerMetadata @{}
+
+        $Result.StatusCode | Should -Be 200
+        $Result.Body.Status | Should -Be 'Success'
+        $Result.Body.AfterReadError | Should -Match 'After read failed'
+        $Result.Body.After.allowedToUseSSPR | Should -Be $false
+
+        Should -Invoke -CommandName New-GraphPOSTRequest -Times 1 -Exactly
+    }
+
+    It 'rejects disallowed extra field with 403, no PATCH call, audit recorded' {
+        $Request = @{
+            Body = @{
+                tenantFilter = 'contoso.onmicrosoft.com'
+                ticketNumber = '3282531'
+                dryRun = $false
+                Method = 'PATCH'
+                Path = 'policies/authorizationPolicy'
+                ApiVersion = 'v1.0'
+                Body = @{ allowedToUseSSPR = $false; defaultUserRolePermissions = @{} }
+            }
+            Headers = @{}
+            Params = @{ CIPPEndpoint = 'ExecGraphWrite' }
+        }
+
+        $Result = Invoke-ExecGraphWrite -Request $Request -TriggerMetadata @{}
+
+        $Result.StatusCode | Should -Be 403
+        $Result.Body.Status | Should -Be 'Failed'
+        $Result.Body.Results | Should -Match 'defaultUserRolePermissions'
+        $Result.Body.AuditId | Should -Be 'audit-123'
+
+        Should -Invoke -CommandName New-GraphPOSTRequest -Times 0 -Exactly
+        Should -Invoke -CommandName Add-CIPPGuardedWriteAudit -Times 1 -Exactly
+    }
 }
 
 Describe 'ExecExoAllowlistedCmdlet allowlist' {

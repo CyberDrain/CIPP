@@ -60,10 +60,19 @@ function Get-CIPPGraphWritePlan {
     }
 
     if ($Relative -match '^policies/authorizationPolicy$') {
-        if ($null -eq $Body -or $Body -isnot [System.Collections.IDictionary]) {
+        if ($null -eq $Body) {
             return [pscustomobject]@{ Allowed = $false; Reason = 'Body must be a non-null object for policies/authorizationPolicy.' }
         }
-        $Keys = @($Body.Keys | Where-Object { $_ })
+        
+        $Keys = @()
+        if ($Body -is [System.Collections.IDictionary]) {
+            $Keys = @($Body.Keys)
+        } elseif ($Body -is [PSCustomObject]) {
+            $Keys = @($Body.PSObject.Properties | Where-Object { $_.MemberType -eq 'NoteProperty' } | ForEach-Object { $_.Name })
+        } else {
+            return [pscustomobject]@{ Allowed = $false; Reason = 'Body must be a non-null object for policies/authorizationPolicy.' }
+        }
+        
         if ($Keys.Count -eq 0) {
             return [pscustomobject]@{ Allowed = $false; Reason = 'Body must contain the allowedToUseSSPR field for policies/authorizationPolicy.' }
         }
@@ -76,7 +85,13 @@ function Get-CIPPGraphWritePlan {
                 return [pscustomobject]@{ Allowed = $false; Reason = 'policies/authorizationPolicy requires exactly one field: allowedToUseSSPR (exact case-sensitive match).' }
             }
         }
-        $Value = $Body[$ExactKey]
+        
+        if ($Body -is [System.Collections.IDictionary]) {
+            $Value = $Body[$ExactKey]
+        } else {
+            $Value = $Body.$ExactKey
+        }
+        
         if ($Value -isnot [bool]) {
             $TypeName = if ($null -eq $Value) { 'null' } else { $Value.GetType().Name }
             return [pscustomobject]@{ Allowed = $false; Reason = "allowedToUseSSPR must be a boolean (true or false). Received: $TypeName." }

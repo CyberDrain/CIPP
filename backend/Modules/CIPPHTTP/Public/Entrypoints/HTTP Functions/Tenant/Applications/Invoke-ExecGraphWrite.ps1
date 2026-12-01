@@ -81,6 +81,7 @@ function Invoke-ExecGraphWrite {
         $AuditId = Add-CIPPGuardedWriteAudit -Endpoint $APIName -Tenant $Gate.Tenant -Ticket $Gate.Ticket -Caller $Gate.Caller -Request $Request.Body -Before $Before -After $After -DryRun $false -Result 'Success'
         
         $ResponseBody = @{ Results = $Summary; Status = 'Success'; AuditId = $AuditId; Before = $Before; After = $After; WhatIfPlan = @() }
+        if ($BeforeReadError) { $ResponseBody['BeforeReadError'] = $BeforeReadError }
         if ($AfterReadError) { $ResponseBody['AfterReadError'] = $AfterReadError }
         
         return [HttpResponseContext]@{

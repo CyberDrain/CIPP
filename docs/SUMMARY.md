@@ -469,6 +469,7 @@
     * [SIEM](user-documentation/cipp/settings/siem.md)
     * [Password Configuration](user-documentation/cipp/settings/password-config.md)
     * [BEC Remediation Defaults](user-documentation/cipp/settings/bec-remediation.md)
+    * [Mail Providers](user-documentation/cipp/settings/mail-providers.md)
   * [Logbook](user-documentation/cipp/logs/README.md)
     * [View Log Entry](user-documentation/cipp/logs/logentry.md)
   * [Setup Wizard](user-documentation/cipp/sam-setup-wizard.md)

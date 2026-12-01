@@ -301,6 +301,11 @@ Describe 'ExecGraphWrite allowlist' {
 
 Describe 'ExecGraphWrite endpoint integration' {
     BeforeAll {
+        class HttpResponseContext { [int]$StatusCode; [object]$Body; [object]$Headers }
+        $Accelerators = [PowerShell].Assembly.GetType('System.Management.Automation.TypeAccelerators')
+        if (-not $Accelerators::Get.ContainsKey('HttpStatusCode')) { $Accelerators::Add('HttpStatusCode', [System.Net.HttpStatusCode]) }
+        if (-not $Accelerators::Get.ContainsKey('HttpResponseContext')) { $Accelerators::Add('HttpResponseContext', [HttpResponseContext]) }
+        
         $EntrypointPath = Join-Path $RepoRoot 'Modules/CIPPHTTP/Public/Entrypoints/HTTP Functions/Tenant/Applications/Invoke-ExecGraphWrite.ps1'
         . $EntrypointPath
         
@@ -353,9 +358,13 @@ Describe 'ExecGraphWrite endpoint integration' {
     }
 
     It 'dryRun false on PATCH policies/authorizationPolicy calls GET twice with delegated auth and PATCH once with strict body' {
+        $script:GetCallCount = 0
+        $script:PatchPayload = $null
+        $script:AuditBefore = $null
+        $script:AuditAfter = $null
+        
         Mock -CommandName New-GraphGetRequest -MockWith {
             param($uri, $tenantid, $asApp, $noPagination, $SkipValueExtraction)
-            if ($script:GetCallCount -eq $null) { $script:GetCallCount = 0 }
             $script:GetCallCount++
             if ($script:GetCallCount -eq 1) {
                 [pscustomobject]@{ id = 'authorizationPolicy'; allowedToUseSSPR = $true }
@@ -364,13 +373,19 @@ Describe 'ExecGraphWrite endpoint integration' {
             }
         }
         
-        $script:PatchPayload = $null
         Mock -CommandName New-GraphPOSTRequest -MockWith {
             param($uri, $tenantid, $type, $body, $asApp)
             if ($type -eq 'PATCH') {
                 $script:PatchPayload = $body
             }
             [pscustomobject]@{ id = 'authorizationPolicy'; allowedToUseSSPR = $false }
+        }
+        
+        Mock -CommandName Add-CIPPGuardedWriteAudit -MockWith {
+            param($Endpoint, $Tenant, $Ticket, $Caller, $Request, $Before, $After, $DryRun, $Result)
+            $script:AuditBefore = $Before
+            $script:AuditAfter = $After
+            'audit-123'
         }
 
         $Request = @{
@@ -402,10 +417,18 @@ Describe 'ExecGraphWrite endpoint integration' {
         $PayloadObj = $script:PatchPayload | ConvertFrom-Json
         $PayloadObj.allowedToUseSSPR | Should -Be $false
         @($PayloadObj.PSObject.Properties).Count | Should -Be 1
+        
+        $script:AuditBefore | Should -Not -BeNullOrEmpty
+        $script:AuditAfter | Should -Not -BeNullOrEmpty
+        $script:AuditBefore.allowedToUseSSPR | Should -Be $true
+        $script:AuditAfter.allowedToUseSSPR | Should -Be $false
     }
 
     It 'surfaces AfterReadError when post-PATCH GET fails without masking PATCH success' {
         $script:GetCallCount = 0
+        $script:AuditBefore = $null
+        $script:AuditAfter = $null
+        
         Mock -CommandName New-GraphGetRequest -MockWith {
             $script:GetCallCount++
             if ($script:GetCallCount -eq 1) {
@@ -413,6 +436,13 @@ Describe 'ExecGraphWrite endpoint integration' {
             } else {
                 throw 'After read failed'
             }
+        }
+        
+        Mock -CommandName Add-CIPPGuardedWriteAudit -MockWith {
+            param($Endpoint, $Tenant, $Ticket, $Caller, $Request, $Before, $After, $DryRun, $Result)
+            $script:AuditBefore = $Before
+            $script:AuditAfter = $After
+            'audit-123'
         }
 
         $Request = @{
@@ -467,6 +497,9 @@ Describe 'ExecGraphWrite endpoint integration' {
 
     It 'accepts PATCH policies/identitySecurityDefaultsEnforcementPolicy with After-GET using app-only auth' {
         $script:GetCallCount = 0
+        $script:AuditBefore = $null
+        $script:AuditAfter = $null
+        
         Mock -CommandName New-GraphGetRequest -MockWith {
             $script:GetCallCount++
             if ($script:GetCallCount -eq 1) {
@@ -478,6 +511,13 @@ Describe 'ExecGraphWrite endpoint integration' {
         
         Mock -CommandName New-GraphPOSTRequest -MockWith {
             [pscustomobject]@{ id = 'identitySecurityDefaultsEnforcementPolicy'; isEnabled = $true }
+        }
+        
+        Mock -CommandName Add-CIPPGuardedWriteAudit -MockWith {
+            param($Endpoint, $Tenant, $Ticket, $Caller, $Request, $Before, $After, $DryRun, $Result)
+            $script:AuditBefore = $Before
+            $script:AuditAfter = $After
+            'audit-123'
         }
 
         $Request = @{

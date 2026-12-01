@@ -1,16 +1,16 @@
 [
-  { "method": "POST", "path": "^servicePrincipals/[^/]+/appRoleAssignments$", "apiVersion": ["v1.0", "beta"] },
-  { "method": "DELETE", "path": "^servicePrincipals/[^/]+/appRoleAssignments/[^/]+$", "apiVersion": ["v1.0", "beta"] },
-  { "method": "POST", "path": "^servicePrincipals/[^/]+/appRoleAssignedTo$", "apiVersion": ["v1.0", "beta"] },
-  { "method": "DELETE", "path": "^servicePrincipals/[^/]+/appRoleAssignedTo/[^/]+$", "apiVersion": ["v1.0", "beta"] },
+  { "method": "POST", "path": "^servicePrincipals/[A-Za-z0-9_-]+/appRoleAssignments$", "apiVersion": ["v1.0", "beta"] },
+  { "method": "DELETE", "path": "^servicePrincipals/[A-Za-z0-9_-]+/appRoleAssignments/[A-Za-z0-9_-]+$", "apiVersion": ["v1.0", "beta"] },
+  { "method": "POST", "path": "^servicePrincipals/[A-Za-z0-9_-]+/appRoleAssignedTo$", "apiVersion": ["v1.0", "beta"] },
+  { "method": "DELETE", "path": "^servicePrincipals/[A-Za-z0-9_-]+/appRoleAssignedTo/[A-Za-z0-9_-]+$", "apiVersion": ["v1.0", "beta"] },
   { "method": "POST", "path": "^oauth2PermissionGrants$", "apiVersion": ["v1.0", "beta"] },
-  { "method": "PATCH", "path": "^oauth2PermissionGrants/[^/]+$", "apiVersion": ["v1.0", "beta"] },
-  { "method": "DELETE", "path": "^oauth2PermissionGrants/[^/]+$", "apiVersion": ["v1.0", "beta"] },
+  { "method": "PATCH", "path": "^oauth2PermissionGrants/[A-Za-z0-9_-]+$", "apiVersion": ["v1.0", "beta"] },
+  { "method": "DELETE", "path": "^oauth2PermissionGrants/[A-Za-z0-9_-]+$", "apiVersion": ["v1.0", "beta"] },
   { "method": "PATCH", "path": "^policies/identitySecurityDefaultsEnforcementPolicy$", "apiVersion": ["v1.0", "beta"] },
   { "method": "PATCH", "path": "^policies/authorizationPolicy$", "apiVersion": ["v1.0", "beta"] },
-  { "method": "POST", "path": "^chats/[^/]+/installedApps$", "apiVersion": ["v1.0", "beta"] },
-  { "method": "DELETE", "path": "^chats/[^/]+/installedApps/[^/]+$", "apiVersion": ["v1.0", "beta"] },
-  { "method": "DELETE", "path": "^appCatalogs/teamsApps/[^/]+$", "apiVersion": ["v1.0", "beta"] },
-  { "method": "DELETE", "path": "^applications/[^/]+$", "apiVersion": ["v1.0", "beta"] },
-  { "method": "DELETE", "path": "^servicePrincipals/[^/]+$", "apiVersion": ["v1.0", "beta"] }
+  { "method": "POST", "path": "^chats/[A-Za-z0-9_@.:-]+/installedApps$", "apiVersion": ["v1.0", "beta"] },
+  { "method": "DELETE", "path": "^chats/[A-Za-z0-9_@.:-]+/installedApps/[A-Za-z0-9_-]+$", "apiVersion": ["v1.0", "beta"] },
+  { "method": "DELETE", "path": "^appCatalogs/teamsApps/[A-Za-z0-9_-]+$", "apiVersion": ["v1.0", "beta"] },
+  { "method": "DELETE", "path": "^applications/[A-Za-z0-9_-]+$", "apiVersion": ["v1.0", "beta"] },
+  { "method": "DELETE", "path": "^servicePrincipals/[A-Za-z0-9_-]+$", "apiVersion": ["v1.0", "beta"] }
 ]

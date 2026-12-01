@@ -106,20 +106,31 @@ Describe 'ExecGraphWrite allowlist' {
         (Get-CIPPGraphWritePlan -Method DELETE -Path 'applications' -ApiVersion v1.0 -Body $null).Allowed | Should -BeFalse
     }
 
-    It 'accepts PATCH policies/authorizationPolicy on v1.0 and beta' {
+    It 'accepts PATCH policies/authorizationPolicy on v1.0 and beta with delegated auth' {
         $V1 = Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body @{ allowedToUseSSPR = $false }
         $V1.Allowed | Should -BeTrue
         $V1.Uri | Should -Be 'https://graph.microsoft.com/v1.0/policies/authorizationPolicy'
+        $V1.AsApp | Should -Be $false
         
         $Beta = Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy' -ApiVersion beta -Body @{ allowedToUseSSPR = $true }
         $Beta.Allowed | Should -BeTrue
         $Beta.Uri | Should -Be 'https://graph.microsoft.com/beta/policies/authorizationPolicy'
+        $Beta.AsApp | Should -Be $false
     }
 
-    It 'rejects POST, PUT, DELETE on policies/authorizationPolicy' {
-        (Get-CIPPGraphWritePlan -Method POST -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body @{}).Allowed | Should -BeFalse
-        (Get-CIPPGraphWritePlan -Method PUT -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body @{}).Allowed | Should -BeFalse
-        (Get-CIPPGraphWritePlan -Method DELETE -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body $null).Allowed | Should -BeFalse
+    It 'rejects POST, PUT, DELETE on policies/authorizationPolicy with valid body' {
+        $ValidBody = @{ allowedToUseSSPR = $false }
+        $Post = Get-CIPPGraphWritePlan -Method POST -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body $ValidBody
+        $Post.Allowed | Should -BeFalse
+        $Post.Reason | Should -Match 'not on the allowlist'
+        
+        $Put = Get-CIPPGraphWritePlan -Method PUT -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body $ValidBody
+        $Put.Allowed | Should -BeFalse
+        $Put.Reason | Should -Match 'not on the allowlist'
+        
+        $Delete = Get-CIPPGraphWritePlan -Method DELETE -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body $null
+        $Delete.Allowed | Should -BeFalse
+        $Delete.Reason | Should -Match 'not on the allowlist'
     }
 
     It 'rejects subpaths of policies/authorizationPolicy' {
@@ -128,26 +139,72 @@ Describe 'ExecGraphWrite allowlist' {
     }
 
     It 'rejects query strings and traversal on policies/authorizationPolicy' {
-        (Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy?$select=id' -ApiVersion v1.0 -Body @{ allowedToUseSSPR = $false }).Allowed | Should -BeFalse
-        (Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/../authorizationPolicy' -ApiVersion v1.0 -Body @{ allowedToUseSSPR = $false }).Allowed | Should -BeFalse
+        $ValidBody = @{ allowedToUseSSPR = $false }
+        $Query = Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy?$select=id' -ApiVersion v1.0 -Body $ValidBody
+        $Query.Allowed | Should -BeFalse
+        $Query.Reason | Should -Match 'invalid characters'
+        
+        $Traversal = Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/../authorizationPolicy' -ApiVersion v1.0 -Body $ValidBody
+        $Traversal.Allowed | Should -BeFalse
+        $Traversal.Reason | Should -Match 'invalid characters'
+    }
+
+    It 'rejects path traversal and URI smuggling attempts' {
+        $ValidBody = @{ allowedToUseSSPR = $false }
+        
+        $BackslashTraversal = Get-CIPPGraphWritePlan -Method POST -Path 'oauth2PermissionGrants/foo\..\policies\authorizationPolicy' -ApiVersion v1.0 -Body $ValidBody
+        $BackslashTraversal.Allowed | Should -BeFalse
+        $BackslashTraversal.Reason | Should -Match 'invalid characters'
+        
+        $ServicePrincipalTraversal = Get-CIPPGraphWritePlan -Method DELETE -Path 'servicePrincipals/..\policies\authorizationPolicy/appRoleAssignments' -ApiVersion v1.0 -Body $null
+        $ServicePrincipalTraversal.Allowed | Should -BeFalse
+        $ServicePrincipalTraversal.Reason | Should -Match 'invalid characters'
+        
+        $Fragment = Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy#frag' -ApiVersion v1.0 -Body $ValidBody
+        $Fragment.Allowed | Should -BeFalse
+        $Fragment.Reason | Should -Match 'invalid characters'
+        
+        $PercentEncoded = Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy%2fextra' -ApiVersion v1.0 -Body $ValidBody
+        $PercentEncoded.Allowed | Should -BeFalse
+        $PercentEncoded.Reason | Should -Match 'invalid characters'
+        
+        $Whitespace = Get-CIPPGraphWritePlan -Method POST -Path 'servicePrincipals/a b/appRoleAssignments' -ApiVersion v1.0 -Body @{}
+        $Whitespace.Allowed | Should -BeFalse
+        $Whitespace.Reason | Should -Match 'invalid characters'
+        
+        $DoubleSlash = Get-CIPPGraphWritePlan -Method PATCH -Path 'policies//authorizationPolicy' -ApiVersion v1.0 -Body $ValidBody
+        $DoubleSlash.Allowed | Should -BeFalse
+        $DoubleSlash.Reason | Should -Match 'invalid characters'
+        
+        $OAuth2Traversal = Get-CIPPGraphWritePlan -Method PATCH -Path 'oauth2PermissionGrants/..\policies\authorizationPolicy' -ApiVersion v1.0 -Body $ValidBody
+        $OAuth2Traversal.Allowed | Should -BeFalse
+        $OAuth2Traversal.Reason | Should -Match 'invalid characters'
+        
+        $AppTraversal = Get-CIPPGraphWritePlan -Method DELETE -Path 'applications/..\users\00000000-0000-0000-0000-000000000001' -ApiVersion v1.0 -Body $null
+        $AppTraversal.Allowed | Should -BeFalse
+        $AppTraversal.Reason | Should -Match 'invalid characters'
+        
+        $ServicePrincipalUserTraversal = Get-CIPPGraphWritePlan -Method POST -Path 'servicePrincipals/..\users\00000000-0000-0000-0000-000000000001/appRoleAssignments' -ApiVersion v1.0 -Body @{}
+        $ServicePrincipalUserTraversal.Allowed | Should -BeFalse
+        $ServicePrincipalUserTraversal.Reason | Should -Match 'invalid characters'
     }
 
     It 'accepts allowedToUseSSPR with boolean true and false' {
-        $False = Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body @{ allowedToUseSSPR = $false }
-        $False.Allowed | Should -BeTrue
-        $False.Body.allowedToUseSSPR | Should -Be $false
-        $False.Body.Count | Should -Be 1
+        $FalseBody = Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body @{ allowedToUseSSPR = $false }
+        $FalseBody.Allowed | Should -BeTrue
+        $FalseBody.Body.allowedToUseSSPR | Should -Be $false
+        $FalseBody.Body.Count | Should -Be 1
 
-        $True = Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body @{ allowedToUseSSPR = $true }
-        $True.Allowed | Should -BeTrue
-        $True.Body.allowedToUseSSPR | Should -Be $true
-        $True.Body.Count | Should -Be 1
+        $TrueBody = Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body @{ allowedToUseSSPR = $true }
+        $TrueBody.Allowed | Should -BeTrue
+        $TrueBody.Body.allowedToUseSSPR | Should -Be $true
+        $TrueBody.Body.Count | Should -Be 1
     }
 
     It 'rejects missing or null body for policies/authorizationPolicy' {
-        $Null = Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body $null
-        $Null.Allowed | Should -BeFalse
-        $Null.Reason | Should -Match 'non-null object'
+        $NullBody = Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body $null
+        $NullBody.Allowed | Should -BeFalse
+        $NullBody.Reason | Should -Match 'non-null object'
     }
 
     It 'rejects empty body for policies/authorizationPolicy' {
@@ -173,7 +230,13 @@ Describe 'ExecGraphWrite allowlist' {
     It 'rejects wrong-case key allowedtousesspr for policies/authorizationPolicy' {
         $WrongCase = Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body @{ allowedtousesspr = $false }
         $WrongCase.Allowed | Should -BeFalse
-        $WrongCase.Reason | Should -Match 'exact case-sensitive'
+        $WrongCase.Reason | Should -Match 'exact case-sensitive|Unknown or disallowed'
+    }
+
+    It 'rejects zero-width character in key name for policies/authorizationPolicy' {
+        $ZeroWidth = Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body @{ "allowedToUseSSPR$([char]0x200B)" = $false }
+        $ZeroWidth.Allowed | Should -BeFalse
+        $ZeroWidth.Reason | Should -Match 'exact case-sensitive|Unknown or disallowed'
     }
 
     It 'rejects non-boolean values for allowedToUseSSPR' {
@@ -240,25 +303,16 @@ Describe 'ExecGraphWrite endpoint integration' {
     BeforeAll {
         $EntrypointPath = Join-Path $RepoRoot 'Modules/CIPPHTTP/Public/Entrypoints/HTTP Functions/Tenant/Applications/Invoke-ExecGraphWrite.ps1'
         . $EntrypointPath
+        
+        function New-GraphGetRequest { param($uri, $tenantid, $asApp, $noPagination, $SkipValueExtraction) }
+        function New-GraphPOSTRequest { param($uri, $tenantid, $type, $body, $asApp) }
+        function Add-CIPPGuardedWriteAudit { param($Endpoint, $Tenant, $Ticket, $Caller, $Request, $Before, $After, $DryRun, $Result) }
+        function Write-LogMessage { param($headers, $API, $tenant, $message, $Sev) }
     }
 
     BeforeEach {
         Mock -CommandName Test-CIPPGuardedWriteRequest -MockWith {
             [pscustomobject]@{ Ok = $true; Tenant = 'contoso.onmicrosoft.com'; Ticket = '3282531'; Caller = 'test@example.com'; WhatIf = $Request.Body.dryRun; DryRun = $Request.Body.dryRun }
-        }
-        Mock -CommandName Get-CIPPGraphWritePlan -MockWith {
-            if ($Path -eq 'policies/authorizationPolicy' -and $Method -eq 'PATCH' -and $Body.allowedToUseSSPR -is [bool]) {
-                [pscustomobject]@{ 
-                    Allowed = $true
-                    Method = 'PATCH'
-                    Uri = 'https://graph.microsoft.com/v1.0/policies/authorizationPolicy'
-                    Body = @{ allowedToUseSSPR = $Body.allowedToUseSSPR }
-                }
-            } elseif ($Path -eq 'policies/authorizationPolicy' -and $Body.defaultUserRolePermissions) {
-                [pscustomobject]@{ Allowed = $false; Reason = 'policies/authorizationPolicy only accepts allowedToUseSSPR. Unknown or disallowed fields: defaultUserRolePermissions.' }
-            } else {
-                [pscustomobject]@{ Allowed = $false; Reason = 'Not on allowlist' }
-            }
         }
         Mock -CommandName New-GraphGetRequest -MockWith {
             [pscustomobject]@{ id = 'authorizationPolicy'; allowedToUseSSPR = $true }
@@ -270,7 +324,7 @@ Describe 'ExecGraphWrite endpoint integration' {
         Mock -CommandName Write-LogMessage -MockWith { }
     }
 
-    It 'dryRun true on PATCH policies/authorizationPolicy calls GET only, no PATCH' {
+    It 'dryRun true on PATCH policies/authorizationPolicy calls GET only with delegated auth, no PATCH' {
         $Request = @{
             Body = @{
                 tenantFilter = 'contoso.onmicrosoft.com'
@@ -293,12 +347,12 @@ Describe 'ExecGraphWrite endpoint integration' {
         $Result.Body.After | Should -Be $null
         $Result.Body.AuditId | Should -Be 'audit-123'
 
-        Should -Invoke -CommandName New-GraphGetRequest -Times 1 -Exactly
+        Should -Invoke -CommandName New-GraphGetRequest -Times 1 -Exactly -ParameterFilter { $asApp -eq $false }
         Should -Invoke -CommandName New-GraphPOSTRequest -Times 0 -Exactly
         Should -Invoke -CommandName Add-CIPPGuardedWriteAudit -Times 1 -Exactly
     }
 
-    It 'dryRun false on PATCH policies/authorizationPolicy calls GET twice and PATCH once with strict body' {
+    It 'dryRun false on PATCH policies/authorizationPolicy calls GET twice with delegated auth and PATCH once with strict body' {
         Mock -CommandName New-GraphGetRequest -MockWith {
             param($uri, $tenantid, $asApp, $noPagination, $SkipValueExtraction)
             if ($script:GetCallCount -eq $null) { $script:GetCallCount = 0 }
@@ -341,8 +395,8 @@ Describe 'ExecGraphWrite endpoint integration' {
         $Result.Body.After.allowedToUseSSPR | Should -Be $false
         $Result.Body.AuditId | Should -Be 'audit-123'
 
-        Should -Invoke -CommandName New-GraphGetRequest -Times 2 -Exactly
-        Should -Invoke -CommandName New-GraphPOSTRequest -Times 1 -Exactly
+        Should -Invoke -CommandName New-GraphGetRequest -Times 2 -Exactly -ParameterFilter { $asApp -eq $false }
+        Should -Invoke -CommandName New-GraphPOSTRequest -Times 1 -Exactly -ParameterFilter { $asApp -eq $false -and $type -eq 'PATCH' }
         
         $script:PatchPayload | Should -Not -BeNullOrEmpty
         $PayloadObj = $script:PatchPayload | ConvertFrom-Json
@@ -409,6 +463,46 @@ Describe 'ExecGraphWrite endpoint integration' {
 
         Should -Invoke -CommandName New-GraphPOSTRequest -Times 0 -Exactly
         Should -Invoke -CommandName Add-CIPPGuardedWriteAudit -Times 1 -Exactly
+    }
+
+    It 'accepts PATCH policies/identitySecurityDefaultsEnforcementPolicy with After-GET using app-only auth' {
+        $script:GetCallCount = 0
+        Mock -CommandName New-GraphGetRequest -MockWith {
+            $script:GetCallCount++
+            if ($script:GetCallCount -eq 1) {
+                [pscustomobject]@{ id = 'identitySecurityDefaultsEnforcementPolicy'; isEnabled = $false }
+            } else {
+                [pscustomobject]@{ id = 'identitySecurityDefaultsEnforcementPolicy'; isEnabled = $true }
+            }
+        }
+        
+        Mock -CommandName New-GraphPOSTRequest -MockWith {
+            [pscustomobject]@{ id = 'identitySecurityDefaultsEnforcementPolicy'; isEnabled = $true }
+        }
+
+        $Request = @{
+            Body = @{
+                tenantFilter = 'contoso.onmicrosoft.com'
+                ticketNumber = '3282531'
+                dryRun = $false
+                Method = 'PATCH'
+                Path = 'policies/identitySecurityDefaultsEnforcementPolicy'
+                ApiVersion = 'v1.0'
+                Body = @{ isEnabled = $true }
+            }
+            Headers = @{}
+            Params = @{ CIPPEndpoint = 'ExecGraphWrite' }
+        }
+
+        $Result = Invoke-ExecGraphWrite -Request $Request -TriggerMetadata @{}
+
+        $Result.StatusCode | Should -Be 200
+        $Result.Body.Status | Should -Be 'Success'
+        $Result.Body.Before.isEnabled | Should -Be $false
+        $Result.Body.After.isEnabled | Should -Be $true
+
+        Should -Invoke -CommandName New-GraphGetRequest -Times 2 -Exactly -ParameterFilter { $asApp -eq $true }
+        Should -Invoke -CommandName New-GraphPOSTRequest -Times 1 -Exactly -ParameterFilter { $asApp -eq $true -and $type -eq 'PATCH' }
     }
 }
 

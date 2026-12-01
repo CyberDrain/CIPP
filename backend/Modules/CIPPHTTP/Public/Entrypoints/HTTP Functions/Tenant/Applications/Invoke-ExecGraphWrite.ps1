@@ -39,7 +39,7 @@ function Invoke-ExecGraphWrite {
     $Before = $null
     $BeforeReadError = $null
     try {
-        $Before = New-GraphGetRequest -uri $Plan.Uri -tenantid $Gate.Tenant -asApp $true -noPagination $true -SkipValueExtraction
+        $Before = New-GraphGetRequest -uri $Plan.Uri -tenantid $Gate.Tenant -asApp $Plan.AsApp -noPagination $true -SkipValueExtraction
     } catch {
         $Before = $null
         $BeforeReadError = $_.Exception.Message
@@ -48,7 +48,8 @@ function Invoke-ExecGraphWrite {
     if ($Gate.WhatIf) {
         $ResponseBody = @{ Results = "Would $Method $Path"; Status = 'DryRun'; AuditId = $null; Before = $Before; After = $null; WhatIfPlan = @($Plan) }
         if ($BeforeReadError) { $ResponseBody['BeforeReadError'] = $BeforeReadError }
-        $AuditId = Add-CIPPGuardedWriteAudit -Endpoint $APIName -Tenant $Gate.Tenant -Ticket $Gate.Ticket -Caller $Gate.Caller -Request $Request.Body -Before $Before -DryRun $true -Result 'DryRun'
+        $AuditResult = if ($BeforeReadError) { "DryRun (BeforeReadError: $BeforeReadError)" } else { 'DryRun' }
+        $AuditId = Add-CIPPGuardedWriteAudit -Endpoint $APIName -Tenant $Gate.Tenant -Ticket $Gate.Ticket -Caller $Gate.Caller -Request $Request.Body -Before $Before -DryRun $true -Result $AuditResult
         $ResponseBody.AuditId = $AuditId
         return [HttpResponseContext]@{
             StatusCode = [HttpStatusCode]::OK
@@ -62,23 +63,31 @@ function Invoke-ExecGraphWrite {
         $AfterReadError = $null
         
         if ($Plan.Method -eq 'DELETE') {
-            $null = New-GraphPOSTRequest -uri $Plan.Uri -tenantid $Gate.Tenant -type DELETE -asApp $true
+            $null = New-GraphPOSTRequest -uri $Plan.Uri -tenantid $Gate.Tenant -type DELETE -asApp $Plan.AsApp
             $After = $null
         } elseif ($Plan.Method -eq 'PATCH') {
-            $PatchResponse = New-GraphPOSTRequest -uri $Plan.Uri -tenantid $Gate.Tenant -type $Plan.Method -body $Payload -asApp $true
+            $PatchResponse = New-GraphPOSTRequest -uri $Plan.Uri -tenantid $Gate.Tenant -type $Plan.Method -body $Payload -asApp $Plan.AsApp
             try {
-                $After = New-GraphGetRequest -uri $Plan.Uri -tenantid $Gate.Tenant -asApp $true -noPagination $true -SkipValueExtraction
+                $After = New-GraphGetRequest -uri $Plan.Uri -tenantid $Gate.Tenant -asApp $Plan.AsApp -noPagination $true -SkipValueExtraction
             } catch {
                 $After = $PatchResponse
                 $AfterReadError = $_.Exception.Message
             }
         } else {
-            $After = New-GraphPOSTRequest -uri $Plan.Uri -tenantid $Gate.Tenant -type $Plan.Method -body $Payload -asApp $true
+            $After = New-GraphPOSTRequest -uri $Plan.Uri -tenantid $Gate.Tenant -type $Plan.Method -body $Payload -asApp $Plan.AsApp
         }
         
         $Summary = "$($Plan.Method) $($Plan.Uri) completed for $($Gate.Tenant)."
         Write-LogMessage -headers $Request.Headers -API $APIName -tenant $Gate.Tenant -message $Summary -Sev 'Info'
-        $AuditId = Add-CIPPGuardedWriteAudit -Endpoint $APIName -Tenant $Gate.Tenant -Ticket $Gate.Ticket -Caller $Gate.Caller -Request $Request.Body -Before $Before -After $After -DryRun $false -Result 'Success'
+        
+        $AuditResult = 'Success'
+        if ($BeforeReadError -or $AfterReadError) {
+            $ErrorNotes = @()
+            if ($BeforeReadError) { $ErrorNotes += "BeforeReadError: $BeforeReadError" }
+            if ($AfterReadError) { $ErrorNotes += "AfterReadError: $AfterReadError" }
+            $AuditResult = "Success ($($ErrorNotes -join '; '))"
+        }
+        $AuditId = Add-CIPPGuardedWriteAudit -Endpoint $APIName -Tenant $Gate.Tenant -Ticket $Gate.Ticket -Caller $Gate.Caller -Request $Request.Body -Before $Before -After $After -DryRun $false -Result $AuditResult
         
         $ResponseBody = @{ Results = $Summary; Status = 'Success'; AuditId = $AuditId; Before = $Before; After = $After; WhatIfPlan = @() }
         if ($BeforeReadError) { $ResponseBody['BeforeReadError'] = $BeforeReadError }

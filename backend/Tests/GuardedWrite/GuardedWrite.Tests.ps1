@@ -268,7 +268,7 @@ Describe 'ExecGraphWrite allowlist' {
     It 'rejects empty-string key smuggling for policies/authorizationPolicy' {
         $EmptyKey = Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body @{ '' = 'x'; allowedToUseSSPR = $false }
         $EmptyKey.Allowed | Should -BeFalse
-        $EmptyKey.Reason | Should -Match 'only accepts allowedToUseSSPR'
+        $EmptyKey.Reason | Should -Match 'requires exactly one field: allowedToUseSSPR'
     }
 
     It 'accepts PSCustomObject body for policies/authorizationPolicy' {
@@ -301,7 +301,7 @@ Describe 'ExecGraphWrite allowlist' {
     It 'rejects path with dot-segment (chats/./installedApps)' {
         $DotSegment = Get-CIPPGraphWritePlan -Method POST -Path 'chats/./installedApps' -ApiVersion v1.0 -Body @{}
         $DotSegment.Allowed | Should -BeFalse
-        $DotSegment.Reason | Should -Match 'invalid characters'
+        $DotSegment.Reason | Should -Match 'URI normalization detected'
     }
 
     It 'rejects path with semicolon (applications/x;y)' {

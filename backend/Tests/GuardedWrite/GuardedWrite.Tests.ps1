@@ -268,7 +268,7 @@ Describe 'ExecGraphWrite allowlist' {
     It 'rejects empty-string key smuggling for policies/authorizationPolicy' {
         $EmptyKey = Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body @{ '' = 'x'; allowedToUseSSPR = $false }
         $EmptyKey.Allowed | Should -BeFalse
-        $EmptyKey.Reason | Should -Match 'Unknown or disallowed fields'
+        $EmptyKey.Reason | Should -Match 'only accepts allowedToUseSSPR'
     }
 
     It 'accepts PSCustomObject body for policies/authorizationPolicy' {
@@ -297,6 +297,36 @@ Describe 'ExecGraphWrite allowlist' {
         (Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body $true).Allowed | Should -BeFalse
         (Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy' -ApiVersion v1.0 -Body @('array')).Allowed | Should -BeFalse
     }
+
+    It 'rejects path with dot-segment (chats/./installedApps)' {
+        $DotSegment = Get-CIPPGraphWritePlan -Method POST -Path 'chats/./installedApps' -ApiVersion v1.0 -Body @{}
+        $DotSegment.Allowed | Should -BeFalse
+        $DotSegment.Reason | Should -Match 'invalid characters'
+    }
+
+    It 'rejects path with semicolon (applications/x;y)' {
+        $Semicolon = Get-CIPPGraphWritePlan -Method DELETE -Path 'applications/x;y' -ApiVersion v1.0 -Body $null
+        $Semicolon.Allowed | Should -BeFalse
+        $Semicolon.Reason | Should -Match 'not on the allowlist'
+    }
+
+    It 'rejects uppercase path due to case-sensitive allowlist match (OAUTH2PERMISSIONGRANTS/x)' {
+        $Uppercase = Get-CIPPGraphWritePlan -Method PATCH -Path 'OAUTH2PERMISSIONGRANTS/x' -ApiVersion v1.0 -Body @{}
+        $Uppercase.Allowed | Should -BeFalse
+        $Uppercase.Reason | Should -Match 'not on the allowlist'
+    }
+
+    It 'rejects uppercase ApiVersion due to Ordinal comparison (V1.0)' {
+        $UppercaseVersion = Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy' -ApiVersion 'V1.0' -Body @{ allowedToUseSSPR = $false }
+        $UppercaseVersion.Allowed | Should -BeFalse
+        $UppercaseVersion.Reason | Should -Match "ApiVersion 'V1.0' is not allowed"
+    }
+
+    It 'rejects ApiVersion with NUL byte' {
+        $NulByte = Get-CIPPGraphWritePlan -Method PATCH -Path 'policies/authorizationPolicy' -ApiVersion "v1.0$([char]0)" -Body @{ allowedToUseSSPR = $false }
+        $NulByte.Allowed | Should -BeFalse
+        $NulByte.Reason | Should -Match "ApiVersion .* is not allowed"
+    }
 }
 
 Describe 'ExecGraphWrite endpoint integration' {
@@ -309,9 +339,9 @@ Describe 'ExecGraphWrite endpoint integration' {
         $EntrypointPath = Join-Path $RepoRoot 'Modules/CIPPHTTP/Public/Entrypoints/HTTP Functions/Tenant/Applications/Invoke-ExecGraphWrite.ps1'
         . $EntrypointPath
         
-        function New-GraphGetRequest { param($uri, $tenantid, $asApp, $noPagination, $SkipValueExtraction) }
+        function New-GraphGetRequest { param($uri, $tenantid, $asApp, [bool]$noPagination, [switch]$SkipValueExtraction) }
         function New-GraphPOSTRequest { param($uri, $tenantid, $type, $body, $asApp) }
-        function Add-CIPPGuardedWriteAudit { param($Endpoint, $Tenant, $Ticket, $Caller, $Request, $Before, $After, $DryRun, $Result) }
+        function Add-CIPPGuardedWriteAudit { param($Endpoint, $Tenant, $Ticket, $Caller, $Request, $Before, $After, [bool]$DryRun, $Result) }
         function Write-LogMessage { param($headers, $API, $tenant, $message, $Sev) }
     }
 
@@ -354,7 +384,7 @@ Describe 'ExecGraphWrite endpoint integration' {
 
         Should -Invoke -CommandName New-GraphGetRequest -Times 1 -Exactly -ParameterFilter { $asApp -eq $false }
         Should -Invoke -CommandName New-GraphPOSTRequest -Times 0 -Exactly
-        Should -Invoke -CommandName Add-CIPPGuardedWriteAudit -Times 1 -Exactly
+        Should -Invoke -CommandName Add-CIPPGuardedWriteAudit -Times 1 -Exactly -ParameterFilter { $DryRun -eq $true -and $Before -ne $null -and $After -eq $null }
     }
 
     It 'dryRun false on PATCH policies/authorizationPolicy calls GET twice with delegated auth and PATCH once with strict body' {
@@ -492,7 +522,7 @@ Describe 'ExecGraphWrite endpoint integration' {
         $Result.Body.AuditId | Should -Be 'audit-123'
 
         Should -Invoke -CommandName New-GraphPOSTRequest -Times 0 -Exactly
-        Should -Invoke -CommandName Add-CIPPGuardedWriteAudit -Times 1 -Exactly
+        Should -Invoke -CommandName Add-CIPPGuardedWriteAudit -Times 1 -Exactly -ParameterFilter { $DryRun -eq $false -and $Result -match 'defaultUserRolePermissions' }
     }
 
     It 'accepts PATCH policies/identitySecurityDefaultsEnforcementPolicy with After-GET using app-only auth' {

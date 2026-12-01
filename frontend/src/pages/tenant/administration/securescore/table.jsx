@@ -98,7 +98,7 @@ const Page = () => {
         cardButton={secureScore.controls}
         data={secureScore.translatedData.controlScores}
         isFetching={secureScore.isFetching}
-        simpleColumns={['title', 'tier', 'actionUrl', 'userImpact', 'threats']}
+        simpleColumns={['title', 'status', 'tier', 'actionUrl', 'userImpact', 'threats']}
       />
       {secureScore.syncDialog}
     </>

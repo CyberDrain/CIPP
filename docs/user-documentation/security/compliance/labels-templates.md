@@ -53,6 +53,7 @@ Be sure to check out [community-repos](../../tools/community-repos/ "mention") f
 | Comment            | The description saved with the template.                                                          |
 | Content Type       | What the label will be applicable to, such as files and emails.                                   |
 | Encryption Enabled | Whether the label will apply encryption to content it is put on.                                  |
+| Priority           | The label's position in the Purview label order when it was captured. Templates are listed in this order, with templates that have no priority last. |
 | GUID               | CIPP's identifier for the template. Quote it when raising a support request about a specific template. |
 
 {% hint style="info" %}

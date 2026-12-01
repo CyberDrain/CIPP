@@ -90,7 +90,9 @@ Shows which of CyberDrain's recommended standards apply to a tenant. You pick th
 
 CyberDrain's service supplies the list of recommendations. CIPP compares the tenant against each one and shows only those the tenant differs on. The comparison runs in your own CIPP, and nothing about the tenant is sent to CyberDrain.
 
-Conditional Access is not part of the recommendations yet.
+Recommendations are based on the tenant's settings at the time of the scan. Conditional Access is not part of the recommendations yet.
+
+Each of the three cards on the Managed Baselines page has its own link: add `?view=templates`, `?view=custom` or `?view=recommendations` to the page address.
 
 ### Scanning a Tenant
 
@@ -98,7 +100,15 @@ Conditional Access is not part of the recommendations yet.
 2. Choose the tenant in the tenant selector at the top of the page and select **Scan**, which names that tenant.
 3. The recommendations are added as they are compared, and the page shows how many are done.
 
-A tenant is only scanned when you select **Scan**. After a scan the page shows how many recommendations are new and how many were resolved since the scan before.
+After you have scanned a tenant once, CIPP scans it again every week. After a scan the page shows how many recommendations are new and how many were resolved since the scan before.
+
+### Getting Alerted on New Recommendations
+
+Add the alert **Alert on new managed baseline recommendations** for the tenant in [Alert Configuration](../administration/alert-configuration/). It reports a recommendation when a scan finds it for the first time. The first run reports every recommendation that is open. A tenant that was never scanned reports nothing.
+
+### Settings That Already Match
+
+After a scan the page also says how many recommended settings the tenant already meets. Those are not listed, but they can still be changed later. Keep them in a baseline as well, so CIPP reports it when one of them drifts.
 
 ### Table Details
 

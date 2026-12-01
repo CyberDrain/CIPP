@@ -19,3 +19,5 @@ One row per assignment: who it targets (all users, all devices or a group), whet
 ## Deployment Status
 
 The same Devices and Users install status as the **More Info** flyout on the Applications list.
+
+{% include "../../../../.gitbook/includes/feature-request.md" %}

@@ -40,6 +40,7 @@ The following properties can be used to build dynamic membership rules. The valu
 | Member of Tenant Group       | Matches tenants that belong, or do not belong, to another tenant group, letting you compose groups from other groups. | Dropdown of existing tenant groups (dynamic groups are labelled as such) | In, Not In                                                                             |
 | Custom Variable              | Matches tenants by the value of a custom variable.                                                                    | Variable Name and Expected Value fields                                  | Equals, Not Equals, Contains, Does Not Contain                                         |
 | GDAP Relationship Age (days) | Matches tenants by how many days old their GDAP relationship is.                                                      | Number of days                                                           | Greater Than, Greater Than or Equal, Less Than, Less Than or Equal, Equals, Not Equals |
+| Mail Provider                | Matches tenants by the mail provider the Domain Analyser detects for their default domain.                            | Dropdown of mail providers, plus Unknown                                 | Equals, Not Equals                                                                     |
 
 ## How Dynamic Membership Is Evaluated
 
@@ -47,6 +48,7 @@ CIPP re-evaluates dynamic groups on a schedule and updates their membership auto
 
 * Rules are combined using the Rule Logic setting (AND or OR).
 * GDAP Relationship Age is measured from the activation date of the tenant's oldest active GDAP relationship, so the age does not reset when a newer or replacement relationship is later accepted. Terminated and expired relationships are ignored. Tenants with no active GDAP relationship are never matched by an age rule, so direct tenants will not fall into a "younger than" group.
+* Mail Provider uses the latest [Domain Analyser](../../../standards/domains-analyser/README.md "mention") result for the tenant's default domain. Tenants whose default domain has not been analysed yet are left out of the evaluation and keep their current membership until a result exists.
 * Member of Tenant Group rules are resolved against current group membership, so a group can build on the results of another group.
 
 ## Saving

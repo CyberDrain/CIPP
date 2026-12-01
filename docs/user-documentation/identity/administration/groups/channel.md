@@ -46,3 +46,5 @@ The tabs pinned to the channel, with the app behind each one. A website tab also
 | Rename tab     | Changes the tab's name.                |
 | Change address | Points a website tab at a new address. |
 | Remove tab     | Removes the tab from the channel.      |
+
+{% include "../../../../../.gitbook/includes/feature-request.md" %}

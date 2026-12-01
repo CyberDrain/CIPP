@@ -75,9 +75,13 @@ The **Columns** button controls which columns are visible.
 | Menu entry                 | Description                                                                             |
 | -------------------------- | --------------------------------------------------------------------------------------- |
 | Reset to preferred columns | Restores your saved selection, or the page defaults if you have not saved one.          |
-| Save as preferred columns  | Saves the current selection so it is applied automatically whenever you open this page. |
+| Save as preferred columns  | Saves the current selection, and the current column order, so they are applied automatically whenever you open this page. |
 | Delete preferred columns   | Removes your saved selection for this page.                                             |
 | Column list                | Tick or untick individual columns to show or hide them.                                 |
+| Search columns             | Narrows the column list to the columns whose names match what you type.                 |
+| Show tenant names instead of domains | Shows tenant display names instead of domains in this table's tenant columns, overriding the setting in your [user-settings.md](menu-bar/user-settings.md "mention") for this page only. Shown only on tables with a tenant column. |
+
+To change the column order, drag a column header to a new position.
 
 Preferred columns are stored per page in your browser's local storage, so they follow the browser and profile you are working in rather than your CIPP account.
 
@@ -115,7 +119,7 @@ Below roughly 900px, tables are presented as a list of cards rather than as a ta
 
 Most tables include an **Actions** column pinned to the right of the table. Clicking the ellipsis in a row opens the actions available for that row.
 
-Ticking the checkboxes at the left of one or more rows shows a count of the selected rows in the toolbar along with a **Bulk Actions** button, which applies a single action to every row you have selected. Only actions that support bulk operation appear in this menu. Where an action only applies to certain rows, the selection is narrowed automatically to the eligible ones. Where an action is sent one row at a time, a row that fails is reported with its error alongside the rows that succeeded, and the remaining rows are still processed.
+Ticking the checkboxes at the left of one or more rows shows a count of the selected rows in the toolbar along with a **Bulk Actions** button, which applies a single action to every row you have selected. Only actions that support bulk operation appear in this menu. Where an action only applies to certain rows, the selection is narrowed automatically to the eligible ones. A selection is kept when you search or filter, so rows you ticked can drop out of view. The toolbar then shows how many selected rows are hidden, and bulk actions still include them; **Clear hidden** removes them from the selection. Where an action is sent one row at a time, a row that fails is reported with its error alongside the rows that succeeded, and the remaining rows are still processed.
 
 The selection checkbox column is pinned to the left and the actions column to the right, so both stay visible as you scroll horizontally. The column headers remain fixed as you scroll vertically.
 

@@ -33,6 +33,21 @@ Changes made by your own technicians through partner access show the technician'
 
 Changing which service plans are switched on inside a licence a user already holds is not listed, since no licence was added or removed.
 
+## Totals
+
+Select **Totals** above the table to switch from the list of changes to one row per licence, with how many times it was added and removed in the last 30 days and the users involved. Select **Changes** to go back. The All Tenants view shows one row per licence in each tenant.
+
+| Column        | Description                                                                                                  |
+| ------------- | ------------------------------------------------------------------------------------------------------------ |
+| License       | The licence the row totals.                                                                                  |
+| Added         | How many times the licence was added to a user.                                                              |
+| Removed       | How many times the licence was removed from a user.                                                          |
+| Net Change    | Added minus Removed, counted over the changes recorded in the last 30 days.                                  |
+| Added Users   | The users the licence was added to.                                                                          |
+| Removed Users | The users the licence was removed from.                                                                      |
+
+Every change counts, including those made by group-based licensing. A user who got the same licence twice counts twice in **Added** and is named once in **Added Users**. Licences bought or cancelled are not shown, only changes to which users hold them. Totals rows have no **View User** or **Undo Change** action; switch back to **Changes** for those.
+
 ## Table Actions
 
 <table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>View User</td><td>Opens the user's page in CIPP.</td><td>false</td></tr><tr><td>Undo Change</td><td>Reverses the change on the row, after you confirm. On an <strong>Added</strong> row it removes the licence; a user who also gets the licence from a group keeps it. On a <strong>Removed</strong> row it assigns the licence again, which needs a free licence in the tenant and switches on every service in the licence, whatever was switched off before. Only offered on the newest change of that licence for the user, and not on changes made by group-based licensing.</td><td>false</td></tr><tr><td>More Info</td><td>Opens the Extended Info flyout with the full details for the selected row.</td><td>false</td></tr></tbody></table>

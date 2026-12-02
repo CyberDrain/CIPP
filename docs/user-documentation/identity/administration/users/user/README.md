@@ -47,6 +47,10 @@ The card on the left holds the account's directory properties. The work, contact
 Buttons below the photo change or remove it. Uploads must be JPEG or PNG and no larger than 4 MB, and the new photo appears as soon as it has been written to Entra ID.
 {% endhint %}
 
+## OneDrive
+
+Below the user details, a card shows how much of the user's OneDrive storage is in use against their quota, and **Open OneDrive** opens it in a new tab. The usage reads N/A when the user has no OneDrive, which is usually an account whose OneDrive has not been set up yet. The card requires SharePoint site read permissions.
+
 ## Latest Logon
 
 The most recent sign-in recorded for the user, shown as success or failure along with the address it came from and the application that was signed in to. Expanding the entry adds the client app used, the operating system or browser detected, the MFA method used and any additional detail Entra recorded against the result. When the sign-in carries location data, the expanded view also plots it on a map alongside the city, state and country or region.

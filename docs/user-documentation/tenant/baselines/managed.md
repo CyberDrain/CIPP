@@ -10,6 +10,8 @@ description: Baselines maintained by CyberDrain, published for everyone or built
 
 Managed Baselines is a paid CyberDrain service. CyberDrain's engineers publish baselines you can add to your own, and on request build one custom baseline for your MSP. Either way the result is an ordinary baseline: you review it, choose its tenants, and decide when to take CyberDrain's later changes.
 
+{% @storylane/embed subdomain="app" url="https://app.storylane.io/share/frbdy8cljir8" linkValue="frbdy8cljir8" %}
+
 {% hint style="info" %}
 Until the [CyberDrain Managed Baselines](../../cipp/integrations/managed-baselines.md) integration is enabled, this page explains the service and links to the integration. Once it is enabled, the page offers the three options described below.
 {% endhint %}

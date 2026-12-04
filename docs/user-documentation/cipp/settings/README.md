@@ -164,6 +164,12 @@ Shows how many of the business email compromise containment actions are switched
 
 Selecting **Configure** opens the [bec-remediation.md](bec-remediation.md "mention") page, where each action is switched on or off.
 
+## User Preference Defaults
+
+Shows how many settings are enforced for all users, for example **1 of 4 settings enforced**.
+
+Selecting **Configure** opens the [user-defaults.md](user-defaults.md "mention") page, where the default preferences for everyone are set and individual settings can be enforced.
+
 ## Baseline Deviation & Override Expiry
 
 Sets instance-wide expiry rules for accepted deviations and tenant overrides in [Baselines](../../tenant/baselines/README.md).

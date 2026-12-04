@@ -38,6 +38,49 @@ Describe 'ConvertTo-CippReportPdf' {
             $b = @(@{ type = 'test'; title = 'MFA'; status = 'Failed'; static = $false; content = $md })
             Test-IsPdf (ConvertTo-CippReportPdf -Blocks $b) | Should -BeTrue
         }
+        It 'maps a test result to its status tone' {
+            [CIPP.Reporting.ReportComponents]::StatusTone('Passed') | Should -Be 'pass'
+            [CIPP.Reporting.ReportComponents]::StatusTone('Failed') | Should -Be 'fail'
+            [CIPP.Reporting.ReportComponents]::StatusTone('Investigate') | Should -Be 'warn'
+            [CIPP.Reporting.ReportComponents]::StatusTone('Informational') | Should -Be 'muted'
+            [CIPP.Reporting.ReportComponents]::StatusTone('Skipped') | Should -Be 'muted'
+            [CIPP.Reporting.ReportComponents]::StatusTone($null) | Should -Be 'muted'
+        }
+        It 'leads a toned result with its status glyph token' {
+            [CIPP.Reporting.ReportComponents]::StatusGlyph('pass') | Should -Be '[Pass]'
+            [CIPP.Reporting.ReportComponents]::StatusGlyph('fail') | Should -Be '[Fail]'
+            [CIPP.Reporting.ReportComponents]::StatusGlyph('warn') | Should -Be '[!]'
+            [CIPP.Reporting.ReportComponents]::StatusGlyph('muted') | Should -BeNullOrEmpty
+        }
+        It 'colours the status line by result' {
+            # The status word is drawn in the tone colour as a fill colour operator; a result with no tone stays faint.
+            $Fill = {
+                param($Hex)
+                $Parts = foreach ($i in 1, 3, 5) { ([Convert]::ToInt32($Hex.Substring($i, 2), 16) / 255).ToString('0.###', [cultureinfo]::InvariantCulture) }
+                "$($Parts -join ' ') rg"
+            }
+            $Streams = {
+                param($Status)
+                $Bytes = ConvertTo-CippReportPdf -Blocks @(@{ type = 'test'; title = 'MFA'; status = $Status; static = $false; content = 'Body.' })
+                $Pdf = [System.Text.Encoding]::Latin1.GetString($Bytes)
+                ([regex]::Matches($Pdf, '(?s)stream\n(.*?)\nendstream') | ForEach-Object { $_.Groups[1].Value }) -join "`n"
+            }
+            (& $Streams 'Failed') | Should -Match ([regex]::Escape((& $Fill '#742A2A')))
+            (& $Streams 'Passed') | Should -Match ([regex]::Escape((& $Fill '#22543D')))
+            (& $Streams 'Investigate') | Should -Match ([regex]::Escape((& $Fill '#744210')))
+            (& $Streams 'Skipped') | Should -Not -Match ([regex]::Escape((& $Fill '#742A2A')))
+        }
+        It 'colours a table cell from a status field holding a test result' {
+            $Danger = '0.455 0.165 0.165 rg'
+            $Render = {
+                param($Status)
+                $b = @(@{ type = 'richtable'; title = 'Checks'; columns = @(@{ key = 'c1'; header = 'Check' }, @{ key = 'c2'; header = 'Result'; toneField = 'Status' }); rows = @(@{ c1 = 'REG01'; c2 = $Status; Status = $Status }) })
+                [System.Text.Encoding]::Latin1.GetString((ConvertTo-CippReportPdf -Blocks $b))
+            }
+            (& $Render 'Failed') | Should -Match ([regex]::Escape($Danger))
+            (& $Render 'fail') | Should -Match ([regex]::Escape($Danger))
+            (& $Render 'Passed') | Should -Not -Match ([regex]::Escape($Danger))
+        }
         It 'renders a database markdown table block' {
             $b = @(@{ type = 'database'; title = 'Users'; format = 'text'; content = "| Name | UPN |`n|---|---|`n| Bob | bob@x.com |" })
             Test-IsPdf (ConvertTo-CippReportPdf -Blocks $b) | Should -BeTrue

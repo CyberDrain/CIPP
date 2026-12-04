@@ -30,6 +30,8 @@ An administrator sets the starting values for everyone on the [user-defaults.md]
 | Compact Navigation     | Reduces the size of the navigation menu so more of it fits on screen. |
 | Show Recent Tenants in Tenant Selector | Shows the **Recent** group in the tenant selector. Switched on by default; switch it off to list only favourites and the full tenant list. See [tenant-select.md](tenant-select.md "mention"). |
 
+Bookmark groups set by your administrator are shown above your own bookmarks and cannot be changed here.
+
 ## Offboarding Default Settings
 
 Sets which offboarding options are pre-selected when you offboard a user, so that routine offboardings do not have to be configured each time. These are defaults only and can still be changed for an individual offboarding.

@@ -70,6 +70,17 @@ Describe 'ConvertTo-CippReportPdf' {
             (& $Streams 'Investigate') | Should -Match ([regex]::Escape((& $Fill '#744210')))
             (& $Streams 'Skipped') | Should -Not -Match ([regex]::Escape((& $Fill '#742A2A')))
         }
+        It 'colours a table cell from a status field holding a test result' {
+            $Danger = '0.455 0.165 0.165 rg'
+            $Render = {
+                param($Status)
+                $b = @(@{ type = 'richtable'; title = 'Checks'; columns = @(@{ key = 'c1'; header = 'Check' }, @{ key = 'c2'; header = 'Result'; toneField = 'Status' }); rows = @(@{ c1 = 'REG01'; c2 = $Status; Status = $Status }) })
+                [System.Text.Encoding]::Latin1.GetString((ConvertTo-CippReportPdf -Blocks $b))
+            }
+            (& $Render 'Failed') | Should -Match ([regex]::Escape($Danger))
+            (& $Render 'fail') | Should -Match ([regex]::Escape($Danger))
+            (& $Render 'Passed') | Should -Not -Match ([regex]::Escape($Danger))
+        }
         It 'renders a database markdown table block' {
             $b = @(@{ type = 'database'; title = 'Users'; format = 'text'; content = "| Name | UPN |`n|---|---|`n| Bob | bob@x.com |" })
             Test-IsPdf (ConvertTo-CippReportPdf -Blocks $b) | Should -BeTrue

@@ -81,6 +81,18 @@ Describe 'Push-ExecGenerateReportBuilderReport PDF path' {
         $script:Stored['ReportBuilderReports'].Blocks | Should -BeLike '*Summary*'
     }
 
+    It 'gives a live test block the status of its latest result' {
+        Mock Get-CIPPAzDataTableEntity -ParameterFilter { $Context -eq 'CippTestResults' } {
+            @([PSCustomObject]@{ RowKey = 'CIS_1_1_3'; TestId = 'CIS_1_1_3'; Status = 'Failed'; ResultMarkdown = 'Tenant has 5 Global Administrators.' })
+        }
+        $script:Rendered = $null
+        Mock ConvertTo-CippReportPdf { $script:Rendered = $Blocks; [byte[]][System.Text.Encoding]::ASCII.GetBytes('%PDF-1.7 stub') }
+        $Live = ConvertTo-Json -InputObject @(@{ type = 'test'; testId = 'CIS_1_1_3'; title = 'Global Admins'; static = $false; status = $null; content = $null }) -Depth 10
+        $null = Push-ExecGenerateReportBuilderReport -TenantFilter 'contoso.onmicrosoft.com' -Blocks $Live -PreviewOnly
+        $script:Rendered[0].status | Should -Be 'Failed'
+        $script:Rendered[0].content | Should -Be 'Tenant has 5 Global Administrators.'
+    }
+
     It 'PreviewOnly returns bytes without persisting anything' {
         $script:Stored = @{}
         $result = Push-ExecGenerateReportBuilderReport -TenantFilter 'contoso.onmicrosoft.com' -Blocks $script:Blocks -PreviewOnly

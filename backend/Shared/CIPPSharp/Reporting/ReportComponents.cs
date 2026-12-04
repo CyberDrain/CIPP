@@ -634,6 +634,11 @@ namespace CIPP.Reporting
             _ => ReportColours.Body,
         };
 
+        // A tone field may hold a tone (pass/warn/fail/muted) or a test result word (Passed, Failed,
+        // Investigate), as a table of test results does; the result words map onto their tone.
+        private static string? AsTone(string? value)
+            => value is "pass" or "warn" or "fail" or "muted" || StatusTone(value) == "muted" ? value : StatusTone(value);
+
         private static bool RowBool(object? row, string key)
             => row is Dictionary<string, object?> d && d.TryGetValue(key, out var v) && v is bool b && b;
 
@@ -692,7 +697,7 @@ namespace CIPP.Reporting
                     var colourField = ReportNode.RowStr(col, "colourField");
                     if (!string.IsNullOrEmpty(toneField))
                     {
-                        var colour = ToneColour(ReportNode.RowStr(r, toneField));
+                        var colour = ToneColour(AsTone(ReportNode.RowStr(r, toneField)));
                         rowCells[ci] = CellRuns(text, colour, bold: false, italic: true, size: ReportStyles.StatusText);
                     }
                     else if (!string.IsNullOrEmpty(colourField))

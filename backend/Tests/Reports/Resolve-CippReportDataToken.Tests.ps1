@@ -147,6 +147,13 @@ Describe 'Resolve-CippReportDataToken' {
         $Blocks[0].rows[0].c1 | Should -Be 'Guest User'
     }
 
+    It 'carries a status field into each table row for a column coloured by it' {
+        $Blocks = Resolve-Blocks @(@{ type = 'richtable'; dataSource = @{ type = 'Devices'; filter = $null }; columns = @(@{ header = 'Device'; key = 'c1'; field = 'deviceName'; toneField = 'complianceState' }); rows = @() })
+        $Blocks[0].rows[0].c1 | Should -Be 'PC1'
+        $Blocks[0].rows[0].complianceState | Should -Be 'compliant'
+        $Blocks[0].rows[1].complianceState | Should -Be 'noncompliant'
+    }
+
     It 'keeps typed rows when the table source names nothing' {
         $Blocks = Resolve-Blocks @(@{ type = 'richtable'; dataSource = '&Nothing&'; columns = @(@{ header = 'A'; key = 'c1' }); rows = @(@{ c1 = 'typed' }) })
         $Blocks[0].rows[0].c1 | Should -Be 'typed'

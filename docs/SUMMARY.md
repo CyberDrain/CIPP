@@ -26,7 +26,7 @@
   * [Migrating Self-Hosted to the New Infrastructure](setup/maintaining-cipp/migrating-to-the-new-infrastructure.md)
 * [Implementing CIPP](setup/implementation-guide/README.md)
   * [Recommended First Steps](setup/implementation-guide/recommended-first-steps.md)
-  * [Standards Setup](setup/implementation-guide/standards-setup.md)
+  * [Baselines Setup](setup/implementation-guide/baselines-setup.md)
   * [Your route to a secure tenant](setup/implementation-guide/your-route-to-a-secure-tenant/README.md)
     * [Step 1: Technical Preparations](setup/implementation-guide/your-route-to-a-secure-tenant/step-1-technical-preparations.md)
     * [Step 2: Implementing Drift Monitoring](setup/implementation-guide/your-route-to-a-secure-tenant/step-2-collecting-tenant-information.md)

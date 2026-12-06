@@ -35,6 +35,7 @@ The card on the left holds the account's directory properties. The work, contact
 | Profile photo                                               | The user's Entra ID photo, or their initials when no photo is set.          |
 | Account Enabled                                             | Whether the account is currently able to sign in.                           |
 | Synced from AD                                              | Whether the account is synchronised from on-premises Active Directory.      |
+| Hard Deletion Protection                                    | Whether Microsoft Entra hard deletion protection (preview) is turned on.    |
 | Display Name                                                | The name shown throughout Microsoft 365.                                    |
 | Email Address                                               | The addresses on the account, taken from its proxy addresses.               |
 | User Principal Name                                         | The sign-in name for the account.                                           |

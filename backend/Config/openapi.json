@@ -115,6 +115,9 @@
       "name": "Teams-Sharepoint"
     },
     {
+      "name": "Tenant > Administration"
+    },
+    {
       "name": "Tenant > Administration > Alerts"
     },
     {
@@ -72576,6 +72579,84 @@
         "x-cipp-role": "CIPP.Scheduler.Read",
         "x-cipp-any-tenant": true,
         "x-cipp-tenant-group": true
+      }
+    },
+    "/api/ListSecureScore": {
+      "get": {
+        "summary": "Lists a tenant's Microsoft Secure Score snapshots, newest first.",
+        "operationId": "ListSecureScore",
+        "tags": [
+          "Tenant > Administration"
+        ],
+        "description": "Returns the tenant's daily Microsoft Secure Score snapshots, newest first, with select and top applied on\nthe server (Graph ignores select on secure scores, so each snapshot otherwise carries about 55 KB of control\nscores). latestFull keeps the newest snapshot whole while select trims the rest, for the current controls\nnext to a score history. Supports UseReportDB=true to read the nightly cache (the last 14 days).",
+        "parameters": [
+          {
+            "name": "latestFull",
+            "in": "query",
+            "description": "Keep every field on the newest snapshot even when select trims the others",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "select",
+            "in": "query",
+            "description": "Fields to keep on each snapshot, comma-separated (for example createdDateTime,currentScore,maxScore); omit for every field",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/tenantFilter"
+          },
+          {
+            "name": "top",
+            "in": "query",
+            "description": "Snapshots to return, newest first: 1 to 90, default 7",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "UseReportDB",
+            "in": "query",
+            "description": "Read the nightly cache instead of calling Graph",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Tenant.Administration.Read"
       }
     },
     "/api/ListSecureScoreReport": {

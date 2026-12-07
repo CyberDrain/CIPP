@@ -68740,7 +68740,7 @@
         "tags": [
           "Identity > Reports"
         ],
-        "description": "Lists users and their MFA registration status for a tenant. Supports UseReportDB=true query parameter to retrieve cached data from the reporting database for significantly better performance, especially when querying AllTenants. When manualPagination is also set, one page is returned per request as { Results, Metadata } with a continuation token in Metadata.nextLink.",
+        "description": "Lists users and their MFA registration status for a tenant. Supports UseReportDB=true to read the reporting database cache; AllTenants always reads the cache. When manualPagination is also set, one page is returned per request as { Results, Metadata } with a continuation token in Metadata.nextLink.",
         "parameters": [
           {
             "name": "manualPagination",
@@ -68783,7 +68783,7 @@
           {
             "name": "UseReportDB",
             "in": "query",
-            "description": "Serve from the reporting database cache instead of live Graph. Much faster, especially for AllTenants.",
+            "description": "Serve from the reporting database cache instead of live Graph. AllTenants always reads the cache.",
             "required": false,
             "schema": {
               "type": "boolean"
@@ -68799,24 +68799,19 @@
                   "type": "array",
                   "items": {
                     "type": "object",
-                    "description": "Derived from the fields written into the storage table it reads, and the fields the endpoint selects onto each record, and the columns the CIPP UI renders. Fields taken from the storage writers may be omitted by this endpoint, and the response may carry computed fields not listed here.",
+                    "description": "Derived from the columns the CIPP UI renders. The response may carry more; these are the ones known to exist.",
                     "properties": {
                       "AccountEnabled": {
-                        "x-cipp-field-source": "storage,frontend"
+                        "x-cipp-field-source": "frontend"
                       },
                       "CAPolicies": {
                         "x-cipp-field-source": "frontend"
                       },
                       "CoveredByCA": {
-                        "type": "string",
-                        "x-cipp-field-source": "storage,frontend"
+                        "x-cipp-field-source": "frontend"
                       },
                       "CoveredBySD": {
-                        "x-cipp-field-source": "storage,frontend"
-                      },
-                      "ETag": {
-                        "type": "string",
-                        "x-cipp-field-source": "storage"
+                        "x-cipp-field-source": "frontend"
                       },
                       "IsAdmin": {
                         "x-cipp-field-source": "frontend"
@@ -68828,30 +68823,16 @@
                         "x-cipp-field-source": "frontend"
                       },
                       "MFARegistration": {
-                        "x-cipp-field-source": "storage,frontend"
-                      },
-                      "PartitionKey": {
-                        "x-cipp-field-source": "storage"
+                        "x-cipp-field-source": "frontend"
                       },
                       "PerUser": {
-                        "type": "string",
-                        "x-cipp-field-source": "storage,frontend"
-                      },
-                      "RowKey": {
-                        "type": "string",
-                        "x-cipp-field-source": "storage"
+                        "x-cipp-field-source": "frontend"
                       },
                       "Tenant": {
-                        "type": "string",
-                        "x-cipp-field-source": "storage,frontend"
-                      },
-                      "Timestamp": {
-                        "type": "string",
-                        "x-cipp-field-source": "storage"
+                        "x-cipp-field-source": "frontend"
                       },
                       "UPN": {
-                        "type": "string",
-                        "x-cipp-field-source": "storage,backend,frontend"
+                        "x-cipp-field-source": "frontend"
                       },
                       "UserType": {
                         "x-cipp-field-source": "frontend"

@@ -60,6 +60,10 @@ Be sure to check out [community-repos](../../tools/community-repos/ "mention") f
 A template captured from a live label has its rights management template identifiers stripped, because those only mean anything in the tenant the label came from. The same applies to the parent label: CIPP stores the parent's name alongside it and matches the parent again by name in whichever tenant you deploy to.
 {% endhint %}
 
+{% hint style="info" %}
+Several templates can publish their labels through one label policy by naming it in `PolicyParams`. Only a template that also names a location, such as `ExchangeLocation`, can create that policy. A template without one deploys its label and leaves it unpublished until the policy exists; its next deploy adds the label to the policy.
+{% endhint %}
+
 ## Table Actions
 
 <table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>Save to GitHub</td><td>Publishes the selected template to a repository you have write access to, prompting for the repository and a commit message. Greyed out unless the GitHub integration is enabled.</td><td>true</td></tr><tr><td>Delete Template</td><td>Removes the selected template from CIPP. Labels already deployed from it are unaffected.</td><td>true</td></tr><tr><td>More Info</td><td>Opens the Extended Info flyout with the full details for the selected row.</td><td>false</td></tr></tbody></table>

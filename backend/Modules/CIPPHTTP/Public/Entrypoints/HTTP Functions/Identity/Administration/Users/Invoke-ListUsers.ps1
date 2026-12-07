@@ -134,7 +134,7 @@ Function Invoke-ListUsers {
         # Graph ignores the $select inside $expand=manager(...) and returns the whole manager; keep what was asked for
         if ($null -ne $User.manager) {
             $Manager = $User.manager
-            $User.manager = [PSCustomObject]@{ id = $Manager.id; userPrincipalName = $Manager.userPrincipalName; displayName = $Manager.displayName }
+            $User.manager = [ordered]@{ id = $Manager.id; userPrincipalName = $Manager.userPrincipalName; displayName = $Manager.displayName }
         }
         $User
     }

@@ -54281,12 +54281,12 @@
         "tags": [
           "Tenant > Conditional"
         ],
-        "description": "Lists Conditional Access policies for a tenant with resolved display names for users, groups, applications, and locations. When manualPagination is set on an AllTenants read, one page is returned per request with a continuation token in Metadata.nextLink.",
+        "description": "Lists Conditional Access policies for a tenant with resolved display names for users, groups, applications, and locations. UseReportDB=true reads the policies from the reporting database, for one tenant or AllTenants. When manualPagination is set on an AllTenants read, one page is returned per request with a continuation token in Metadata.nextLink.",
         "parameters": [
           {
             "name": "manualPagination",
             "in": "query",
-            "description": "Return one page per request with a continuation token in Metadata.nextLink; AllTenants reads only.",
+            "description": "Return one page per request with a continuation token in Metadata.nextLink",
             "required": false,
             "schema": {
               "type": "boolean"
@@ -54304,6 +54304,7 @@
           {
             "name": "PageSize",
             "in": "query",
+            "description": "Rows per page, clamped between 250 and 10000. Defaults to 5000.",
             "required": false,
             "schema": {
               "type": "integer"
@@ -54320,6 +54321,15 @@
           },
           {
             "$ref": "#/components/parameters/tenantGroup"
+          },
+          {
+            "name": "UseReportDB",
+            "in": "query",
+            "description": "Read the policies from the reporting database instead of Graph",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -54421,9 +54431,6 @@
           },
           "403": {
             "description": "Forbidden - caller lacks the required RBAC role"
-          },
-          "500": {
-            "description": "Internal server error"
           }
         },
         "security": [

@@ -50047,13 +50047,15 @@
                   "type": "array",
                   "items": {
                     "type": "object",
-                    "description": "Derived from the fields the endpoint selects onto each record, and the columns the CIPP UI renders. The response may carry more; these are the ones known to exist.",
+                    "description": "Derived from the Microsoft Graph entity it queries, and the fields the endpoint selects onto each record, and the columns the CIPP UI renders. The fields taken from Graph are the ones this endpoint selects, so they are what the response actually carries.",
                     "properties": {
                       "appDisplayName": {
-                        "x-cipp-field-source": "backend,frontend"
+                        "type": "string",
+                        "x-cipp-field-source": "graph,backend,frontend"
                       },
                       "appId": {
-                        "x-cipp-field-source": "backend,frontend"
+                        "type": "string",
+                        "x-cipp-field-source": "graph,backend,frontend"
                       },
                       "consentUrl": {
                         "x-cipp-field-source": "backend,frontend"

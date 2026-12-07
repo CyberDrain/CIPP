@@ -21,6 +21,7 @@ BeforeAll {
     function Start-CIPPOrchestrator { param($InputObject) }
     function Get-Tenants { param($TenantFilter, [switch]$IncludeErrors) }
     function New-GraphBulkRequest { param($Requests, $tenantid, $asapp) }
+    function New-GraphPOSTRequest { param($uri, $tenantid, $AsApp, $body) }
     function Get-NormalizedError { param($Message) $Message }
     # Real passthrough, not a Mock: the endpoint pipes rows into it, and pipeline binding
     # inside Pester mock bodies is unreliable.
@@ -229,5 +230,56 @@ Describe 'Invoke-ListConditionalAccessPolicies single tenant' {
         $response.StatusCode | Should -Be 200
         $response.Body.Results[0].includeLocations | Should -Be 'All'
         $response.Body.Results[0].excludeLocations | Should -Be 'AllTrusted,Head Office,CT-CA-Anthropic'
+    }
+
+    It 'names only the users and groups the policies reference, with one lookup and no tenant-wide read' {
+        $UserId = '33333333-3333-3333-3333-333333333333'
+        $GroupId = '44444444-4444-4444-4444-444444444444'
+        $GoneGroupId = '55555555-5555-5555-5555-555555555555'
+        Mock -CommandName New-GraphBulkRequest -MockWith {
+            @(
+                @{ id = 'policies'; status = 200; body = @{ value = @(
+                            @{
+                                id            = 'p1'
+                                displayName   = 'CA200'
+                                conditions    = @{
+                                    users        = @{
+                                        includeUsers  = @($UserId)
+                                        excludeUsers  = @('GuestsOrExternalUsers')
+                                        includeGroups = @($GroupId, $GoneGroupId)
+                                        excludeGroups = @()
+                                        includeRoles  = @('62e90394-69f5-4237-9190-012177145e10', 'aaaaaaaa-0000-0000-0000-000000000000')
+                                    }
+                                    applications = @{ includeApplications = @('00000002-0000-0ff1-ce00-000000000000', 'Office365', 'bbbbbbbb-0000-0000-0000-000000000000') }
+                                }
+                            }
+                        )
+                    }
+                }
+                @{ id = 'roleDefinitions'; status = 200; body = @{ value = @(@{ id = '62e90394-69f5-4237-9190-012177145e10'; displayName = 'Global Administrator' }) } }
+                @{ id = 'servicePrincipals'; status = 200; body = @{ value = @(@{ appId = '00000002-0000-0ff1-ce00-000000000000'; displayName = 'Office 365 Exchange Online' }) } }
+                @{ id = 'applications'; status = 200; body = @{ value = @(@{ appId = 'bbbbbbbb-0000-0000-0000-000000000000'; displayName = 'Line of business app' }) } }
+            )
+        }
+        Mock -CommandName New-GraphPOSTRequest -MockWith {
+            [pscustomobject]@{ value = @(
+                    [pscustomobject]@{ '@odata.type' = '#microsoft.graph.user'; id = $UserId; displayName = 'Ann Admin' }
+                    [pscustomobject]@{ '@odata.type' = '#microsoft.graph.group'; id = $GroupId; displayName = 'Break Glass' }
+                ) }
+        } -ParameterFilter { $uri -like '*/directoryObjects/getByIds*' }
+
+        $Response = Invoke-ListConditionalAccessPolicies -Request $Request -TriggerMetadata $null
+        $Row = $Response.Body.Results[0]
+
+        $Row.includeUsers | Should -Be ("Ann Admin" | Out-String)
+        $Row.excludeUsers | Should -Be ('GuestsOrExternalUsers' | Out-String)
+        $Row.includeGroups | Should -Be (@('Break Glass', 'No Data') | Out-String)
+        $Row.includeRoles | Should -Be (@('Global Administrator', 'aaaaaaaa-0000-0000-0000-000000000000') | Out-String)
+        $Row.includeApplications | Should -Be 'Office 365 Exchange Online,,Line of business app'
+        Should -Invoke New-GraphPOSTRequest -Times 1 -Exactly -ParameterFilter {
+            $Ids = ($body | ConvertFrom-Json).ids
+            $Ids.Count -eq 3 -and $UserId -in $Ids -and $GroupId -in $Ids -and $GoneGroupId -in $Ids
+        }
+        Should -Invoke New-GraphBulkRequest -Times 1 -Exactly -ParameterFilter { -not @($Requests).Where({ $_.id -in 'users', 'groups' }) }
     }
 }

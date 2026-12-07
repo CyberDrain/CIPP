@@ -10,108 +10,6 @@ function Invoke-ListConditionalAccessPolicies {
     [CmdletBinding()]
     param($Request, $TriggerMetadata)
 
-    #Region Helper functions
-    function Get-LocationNameFromId {
-        [CmdletBinding()]
-        param (
-            [Parameter()]
-            $ID,
-            $Locations
-        )
-        if ($id -eq 'All') {
-            return 'All'
-        }
-        $DisplayName = $Locations | Where-Object { $_.id -eq $ID } | Select-Object -ExpandProperty DisplayName
-        if ([string]::IsNullOrEmpty($displayName)) {
-            return  $ID
-        } else {
-            return $DisplayName
-        }
-    }
-
-    function Get-RoleNameFromId {
-        [CmdletBinding()]
-        param (
-            [Parameter()]
-            $ID,
-            $RoleDefinitions
-        )
-        if ($id -eq 'All') {
-            return 'All'
-        }
-        $DisplayName = $RoleDefinitions | Where-Object { $_.id -eq $ID } | Select-Object -ExpandProperty DisplayName
-        if ([string]::IsNullOrEmpty($displayName)) {
-            return $ID
-        } else {
-            return $DisplayName
-        }
-    }
-
-    function Get-UserNameFromId {
-        [CmdletBinding()]
-        param (
-            [Parameter()]
-            $ID,
-            $Users
-        )
-        if ($id -eq 'All') {
-            return 'All'
-        }
-        $DisplayName = $Users | Where-Object { $_.id -eq $ID } | Select-Object -ExpandProperty DisplayName
-        if ([string]::IsNullOrEmpty($displayName)) {
-            return $ID
-        } else {
-            return $DisplayName
-        }
-    }
-
-    function Get-GroupNameFromId {
-        param (
-            [Parameter()]
-            $ID,
-            $Groups
-        )
-        if ($id -eq 'All') {
-            return 'All'
-        }
-        $DisplayName = $Groups | Where-Object { $_.id -eq $ID } | Select-Object -ExpandProperty DisplayName
-        if ([string]::IsNullOrEmpty($displayName)) {
-            return 'No Data'
-        } else {
-            return $DisplayName
-        }
-    }
-
-    function Get-ApplicationNameFromId {
-        [CmdletBinding()]
-        param (
-            [Parameter()]
-            $ID,
-            $Applications,
-            $ServicePrincipals
-        )
-        if ($id -eq 'All') {
-            return 'All'
-        }
-
-        $return = $ServicePrincipals | Where-Object { $_.appId -eq $ID } | Select-Object -ExpandProperty DisplayName
-
-        if ([string]::IsNullOrEmpty($return)) {
-            $return = $Applications | Where-Object { $_.Appid -eq $ID } | Select-Object -ExpandProperty DisplayName
-        }
-
-        if ([string]::IsNullOrEmpty($return)) {
-            $return = $Applications | Where-Object { $_.ID -eq $ID } | Select-Object -ExpandProperty DisplayName
-        }
-
-        if ([string]::IsNullOrEmpty($return)) {
-            $return = ''
-        }
-
-        return $return
-    }
-    #EndRegion Helper functions
-
     # Interact with query parameters or the body of the request.
     $TenantFilter = $Request.Query.tenantFilter
     try {
@@ -139,16 +37,6 @@ function Invoke-ListConditionalAccessPolicies {
                     method = 'GET'
                 }
                 @{
-                    id     = 'groups'
-                    url    = 'groups?$top=999&$select=id,displayName'
-                    method = 'GET'
-                }
-                @{
-                    id     = 'users'
-                    url    = 'users?$top=999&$select=id,displayName,userPrincipalName'
-                    method = 'GET'
-                }
-                @{
                     id     = 'servicePrincipals'
                     url    = 'servicePrincipals?$top=999&$select=appId,displayName'
                     method = 'GET'
@@ -162,12 +50,41 @@ function Invoke-ListConditionalAccessPolicies {
                 throw ($PoliciesResult.body.error.message ?? "Graph returned status $($PoliciesResult.status) listing Conditional Access policies")
             }
             $ConditionalAccessPolicyOutput = $PoliciesResult.body.value
-            $AllNamedLocations = ($BulkResults | Where-Object { $_.id -eq 'namedLocations' }).body.value
-            $AllApplications = ($BulkResults | Where-Object { $_.id -eq 'applications' } ).body.value
-            $AllRoleDefinitions = ($BulkResults | Where-Object { $_.id -eq 'roleDefinitions' }).body.value
-            $GroupListOutput = ($BulkResults | Where-Object { $_.id -eq 'groups' }).body.value
-            $UserListOutput = ($BulkResults | Where-Object { $_.id -eq 'users' }).body.value
-            $AllServicePrincipals = ($BulkResults | Where-Object { $_.id -eq 'servicePrincipals' }).body.value
+
+            # Names by id, built once; the first match wins, as with the per-id scans these replace
+            $LocationNames = @{}
+            foreach ($Item in ($BulkResults | Where-Object { $_.id -eq 'namedLocations' }).body.value) { if ($Item.id -and -not $LocationNames.ContainsKey([string]$Item.id)) { $LocationNames[[string]$Item.id] = $Item.displayName } }
+            $RoleNames = @{}
+            foreach ($Item in ($BulkResults | Where-Object { $_.id -eq 'roleDefinitions' }).body.value) { if ($Item.id -and -not $RoleNames.ContainsKey([string]$Item.id)) { $RoleNames[[string]$Item.id] = $Item.displayName } }
+            $ServicePrincipalNames = @{}
+            foreach ($Item in ($BulkResults | Where-Object { $_.id -eq 'servicePrincipals' }).body.value) { if ($Item.appId -and -not $ServicePrincipalNames.ContainsKey([string]$Item.appId)) { $ServicePrincipalNames[[string]$Item.appId] = $Item.displayName } }
+            $ApplicationNames = @{}
+            foreach ($Item in ($BulkResults | Where-Object { $_.id -eq 'applications' }).body.value) { if ($Item.appId -and -not $ApplicationNames.ContainsKey([string]$Item.appId)) { $ApplicationNames[[string]$Item.appId] = $Item.displayName } }
+
+            # Only the users and groups the policies name, instead of every user and group in the tenant
+            $ReferencedIds = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+            foreach ($cap in $ConditionalAccessPolicyOutput) {
+                foreach ($Id in @($cap.conditions.users.includeUsers; $cap.conditions.users.excludeUsers; $cap.conditions.users.includeGroups; $cap.conditions.users.excludeGroups)) {
+                    if ($Id -as [guid]) { $null = $ReferencedIds.Add([string]$Id) }
+                }
+            }
+            $UserNames = @{}
+            $GroupNames = @{}
+            if ($ReferencedIds.Count -gt 0) {
+                try {
+                    $Ids = [string[]]@($ReferencedIds)
+                    # getByIds takes at most 1000 ids per call
+                    for ($Start = 0; $Start -lt $Ids.Count; $Start += 1000) {
+                        $LookupBody = ConvertTo-Json -Compress -InputObject @{ ids = @($Ids[$Start..([Math]::Min($Start + 999, $Ids.Count - 1))]); types = @('user', 'group') }
+                        $Resolved = New-GraphPOSTRequest -uri 'https://graph.microsoft.com/v1.0/directoryObjects/getByIds?$select=id,displayName' -tenantid $TenantFilter -AsApp $true -body $LookupBody
+                        foreach ($Object in @($Resolved.value)) {
+                            if ($Object.'@odata.type' -eq '#microsoft.graph.group') { $GroupNames[[string]$Object.id] = $Object.displayName } else { $UserNames[[string]$Object.id] = $Object.displayName }
+                        }
+                    }
+                } catch {
+                    Write-Information "Could not resolve Conditional Access user and group names for $TenantFilter`: $($_.Exception.Message)"
+                }
+            }
 
             foreach ($cap in $ConditionalAccessPolicyOutput) {
                 [PSCustomObject]@{
@@ -181,18 +98,18 @@ function Invoke-ListConditionalAccessPolicies {
                     clientAppTypes                              = ($cap.conditions.clientAppTypes) -join ','
                     includePlatforms                            = ($cap.conditions.platforms.includePlatforms) -join ','
                     excludePlatforms                            = ($cap.conditions.platforms.excludePlatforms) -join ','
-                    includeLocations                            = ($cap.conditions.locations.includeLocations | ForEach-Object { Get-LocationNameFromId -Locations $AllNamedLocations -id $_ }) -join ','
-                    excludeLocations                            = ($cap.conditions.locations.excludeLocations | ForEach-Object { Get-LocationNameFromId -Locations $AllNamedLocations -id $_ }) -join ','
-                    includeApplications                         = ($cap.conditions.applications.includeApplications | ForEach-Object { Get-ApplicationNameFromId -Applications $AllApplications -ServicePrincipals $AllServicePrincipals -id $_ }) -join ','
-                    excludeApplications                         = ($cap.conditions.applications.excludeApplications | ForEach-Object { Get-ApplicationNameFromId -Applications $AllApplications -ServicePrincipals $AllServicePrincipals -id $_ }) -join ','
+                    includeLocations                            = ($cap.conditions.locations.includeLocations | ForEach-Object { if ($_ -eq 'All') { 'All' } elseif ($LocationNames["$_"]) { $LocationNames["$_"] } else { $_ } }) -join ','
+                    excludeLocations                            = ($cap.conditions.locations.excludeLocations | ForEach-Object { if ($_ -eq 'All') { 'All' } elseif ($LocationNames["$_"]) { $LocationNames["$_"] } else { $_ } }) -join ','
+                    includeApplications                         = ($cap.conditions.applications.includeApplications | ForEach-Object { if ($_ -eq 'All') { 'All' } elseif ($ServicePrincipalNames["$_"]) { $ServicePrincipalNames["$_"] } elseif ($ApplicationNames["$_"]) { $ApplicationNames["$_"] } else { '' } }) -join ','
+                    excludeApplications                         = ($cap.conditions.applications.excludeApplications | ForEach-Object { if ($_ -eq 'All') { 'All' } elseif ($ServicePrincipalNames["$_"]) { $ServicePrincipalNames["$_"] } elseif ($ApplicationNames["$_"]) { $ApplicationNames["$_"] } else { '' } }) -join ','
                     includeUserActions                          = ($cap.conditions.applications.includeUserActions | Out-String)
                     includeAuthenticationContextClassReferences = ($cap.conditions.applications.includeAuthenticationContextClassReferences | Out-String)
-                    includeUsers                                = ($cap.conditions.users.includeUsers | ForEach-Object { Get-UserNameFromId -Users $UserListOutput -id $_ }) | Out-String
-                    excludeUsers                                = ($cap.conditions.users.excludeUsers | ForEach-Object { Get-UserNameFromId -Users $UserListOutput -id $_ }) | Out-String
-                    includeGroups                               = ($cap.conditions.users.includeGroups | ForEach-Object { Get-GroupNameFromId -Groups $GroupListOutput -id $_ }) | Out-String
-                    excludeGroups                               = ($cap.conditions.users.excludeGroups | ForEach-Object { Get-GroupNameFromId -Groups $GroupListOutput -id $_ }) | Out-String
-                    includeRoles                                = ($cap.conditions.users.includeRoles | ForEach-Object { Get-RoleNameFromId -RoleDefinitions $AllRoleDefinitions -id $_ }) | Out-String
-                    excludeRoles                                = ($cap.conditions.users.excludeRoles | ForEach-Object { Get-RoleNameFromId -RoleDefinitions $AllRoleDefinitions -id $_ }) | Out-String
+                    includeUsers                                = ($cap.conditions.users.includeUsers | ForEach-Object { if ($_ -eq 'All') { 'All' } elseif ($UserNames["$_"]) { $UserNames["$_"] } else { $_ } }) | Out-String
+                    excludeUsers                                = ($cap.conditions.users.excludeUsers | ForEach-Object { if ($_ -eq 'All') { 'All' } elseif ($UserNames["$_"]) { $UserNames["$_"] } else { $_ } }) | Out-String
+                    includeGroups                               = ($cap.conditions.users.includeGroups | ForEach-Object { if ($_ -eq 'All') { 'All' } elseif ($GroupNames["$_"]) { $GroupNames["$_"] } else { 'No Data' } }) | Out-String
+                    excludeGroups                               = ($cap.conditions.users.excludeGroups | ForEach-Object { if ($_ -eq 'All') { 'All' } elseif ($GroupNames["$_"]) { $GroupNames["$_"] } else { 'No Data' } }) | Out-String
+                    includeRoles                                = ($cap.conditions.users.includeRoles | ForEach-Object { if ($_ -eq 'All') { 'All' } elseif ($RoleNames["$_"]) { $RoleNames["$_"] } else { $_ } }) | Out-String
+                    excludeRoles                                = ($cap.conditions.users.excludeRoles | ForEach-Object { if ($_ -eq 'All') { 'All' } elseif ($RoleNames["$_"]) { $RoleNames["$_"] } else { $_ } }) | Out-String
                     grantControlsOperator                       = ($cap.grantControls.operator) -join ','
                     builtInControls                             = ($cap.grantControls.builtInControls) -join ','
                     customAuthenticationFactors                 = ($cap.grantControls.customAuthenticationFactors) -join ','

@@ -52838,6 +52838,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "reportDefaultsOnly",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {

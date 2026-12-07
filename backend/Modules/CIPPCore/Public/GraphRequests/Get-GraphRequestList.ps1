@@ -196,7 +196,7 @@ function Get-GraphRequestList {
                 if ($Item.Key -eq '$select' -or $Item.Key -eq 'select') {
                     $Columns = $Item.Value -split ','
                     $ActualCols = foreach ($Col in $Columns) {
-                        $Col -split '\.' | Select-Object -First 1
+                        ($Col -split '\.')[0]
                     }
                     $Value = ($ActualCols | Sort-Object -Unique) -join ','
                 } else {

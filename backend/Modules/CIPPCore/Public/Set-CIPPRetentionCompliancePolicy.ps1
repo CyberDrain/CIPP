@@ -74,7 +74,13 @@ function Set-CIPPRetentionCompliancePolicy {
         } else {
             "$PolicyName Rule"
         }
-        $RuleHash['Name'] = $RuleName
+        if ($RuleHash.ContainsKey('ApplyComplianceTag') -or $RuleHash.ContainsKey('PublishComplianceTag')) {
+            $RuleHash.Remove('Name') | Out-Null
+            $RuleText = "for label '$($RuleHash['ApplyComplianceTag'] ?? $RuleHash['PublishComplianceTag'])'"
+        } else {
+            $RuleHash['Name'] = $RuleName
+            $RuleText = "'$RuleName'"
+        }
 
         # A policy holds at most one rule, and the rule names its policy by GUID.
         $ExistingRule = if ($ExistingPolicy) { @($ExistingRules).Where({ $_.Policy -eq $ExistingPolicy.Guid }, 'First')[0] }
@@ -83,15 +89,20 @@ function Set-CIPPRetentionCompliancePolicy {
             if ($ExistingRule) {
                 $SetRuleHash = ConvertTo-CIPPComplianceSetParams -Params $RuleHash -Identity $ExistingRule.Name
                 $SetRuleHash.Remove('Policy') | Out-Null
-                $null = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Set-RetentionComplianceRule' -cmdParams $SetRuleHash -Compliance -AsApp -useSystemMailbox $true
-                $RuleResult = "Updated rule '$($ExistingRule.Name)'."
+                $SetRuleHash.Remove('PublishComplianceTag') | Out-Null
+                if ($SetRuleHash.Count -gt 1) {
+                    $null = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Set-RetentionComplianceRule' -cmdParams $SetRuleHash -Compliance -AsApp -useSystemMailbox $true
+                    $RuleResult = "Updated rule '$($ExistingRule.Name)'."
+                } else {
+                    $RuleResult = "Rule '$($ExistingRule.Name)' has nothing to update."
+                }
             } else {
                 $null = New-ExoRequest -tenantid $TenantFilter -cmdlet 'New-RetentionComplianceRule' -cmdParams $RuleHash -Compliance -AsApp -useSystemMailbox $true
-                $RuleResult = "Created rule '$RuleName'."
+                $RuleResult = "Created rule $RuleText."
             }
         } catch {
             $ErrorData = Get-CippException -Exception $_
-            $RuleResult = "Could not deploy its retention rule '$RuleName': $($ErrorData.NormalizedError)"
+            $RuleResult = "Could not deploy its retention rule $($RuleText): $($ErrorData.NormalizedError)"
         }
     }
 

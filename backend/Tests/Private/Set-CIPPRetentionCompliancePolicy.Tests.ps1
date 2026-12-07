@@ -72,6 +72,53 @@ Describe 'Set-CIPPRetentionCompliancePolicy' {
         $SetRule.Params.ContainsKey('Policy') | Should -BeFalse
     }
 
+    It 'creates a rule that applies a label without a name' {
+        $Template = & $script:NewTemplate
+        $Template.RuleParams = [PSCustomObject]@{ Name = 'Contracts rule'; ApplyComplianceTag = 'Contracts'; ContentMatchQuery = 'contract' }
+
+        $Result = Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template $Template -APIName 'Test'
+
+        $NewRule = $script:Calls.Where({ $_.Cmdlet -eq 'New-RetentionComplianceRule' })[0]
+        $NewRule.Params.ContainsKey('Name') | Should -BeFalse
+        $NewRule.Params['ApplyComplianceTag'] | Should -Be 'Contracts'
+        $NewRule.Params['Policy'] | Should -Be 'Main Retention Policy'
+        $Result | Should -BeLike "*Created rule for label 'Contracts'."
+    }
+
+    It 'creates a rule that publishes a label without a name' {
+        $Template = & $script:NewTemplate
+        $Template.RuleParams = [PSCustomObject]@{ PublishComplianceTag = 'Contracts' }
+
+        $null = Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template $Template -APIName 'Test'
+
+        $script:Calls.Where({ $_.Cmdlet -eq 'New-RetentionComplianceRule' })[0].Params.ContainsKey('Name') | Should -BeFalse
+    }
+
+    It 'does not send PublishComplianceTag to Set-RetentionComplianceRule, which has no such parameter' {
+        $script:Policies = @([PSCustomObject]@{ Name = 'Main Retention Policy'; Guid = '39aaeafc-4a55-4bd0-ac94-31e2bcdf83ae' })
+        $script:Rules = @([PSCustomObject]@{ Name = 'ctaptr-21a815d7'; Policy = '39aaeafc-4a55-4bd0-ac94-31e2bcdf83ae' })
+        $Template = & $script:NewTemplate
+        $Template.RuleParams = [PSCustomObject]@{ PublishComplianceTag = 'Contracts'; RetentionComplianceAction = 'Keep' }
+
+        $null = Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template $Template -APIName 'Test'
+
+        $SetRule = $script:Calls.Where({ $_.Cmdlet -eq 'Set-RetentionComplianceRule' })[0]
+        $SetRule.Params['Identity'] | Should -Be 'ctaptr-21a815d7'
+        $SetRule.Params.ContainsKey('PublishComplianceTag') | Should -BeFalse
+    }
+
+    It 'does not update a rule that only publishes a label, which leaves nothing to send' {
+        $script:Policies = @([PSCustomObject]@{ Name = 'Main Retention Policy'; Guid = '39aaeafc-4a55-4bd0-ac94-31e2bcdf83ae' })
+        $script:Rules = @([PSCustomObject]@{ Name = 'ctptr-cda4ad5b'; Policy = '39aaeafc-4a55-4bd0-ac94-31e2bcdf83ae' })
+        $Template = & $script:NewTemplate
+        $Template.RuleParams = [PSCustomObject]@{ PublishComplianceTag = 'Contracts' }
+
+        $Result = Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template $Template -APIName 'Test'
+
+        $script:Calls.Where({ $_.Cmdlet -eq 'Set-RetentionComplianceRule' }).Count | Should -Be 0
+        $Result | Should -BeLike "*Rule 'ctptr-cda4ad5b' has nothing to update."
+    }
+
     It 'still creates the rule of an existing policy whose update Purview refuses, then reports the refusal' {
         $script:Policies = @([PSCustomObject]@{ Name = 'Main Retention Policy'; Guid = '39aaeafc-4a55-4bd0-ac94-31e2bcdf83ae' })
         $script:FailCmdlet = 'Set-RetentionCompliancePolicy'

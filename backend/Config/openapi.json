@@ -80544,8 +80544,21 @@
         "tags": [
           "Identity > Administration > Users"
         ],
-        "description": "Retrieves an Entra ID user's profile photo as an image. With tenantFilter and UserID it returns that\nuser's photo, which needs access to the tenant. Without tenantFilter it returns the signed-in user's own photo.",
+        "description": "Retrieves an Entra ID user's profile photo as an image. With tenantFilter and UserID it returns that\nuser's photo, which needs access to the tenant. Without tenantFilter it returns the signed-in user's own photo.\nSize=small (96x96) or Size=medium (240x240) returns a smaller copy for avatars; without it, the full-size photo.",
         "parameters": [
+          {
+            "name": "Size",
+            "in": "query",
+            "description": "Avatars ask for a preset size; without one the full-size photo comes back",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "medium",
+                "small"
+              ]
+            }
+          },
           {
             "name": "tenantFilter",
             "in": "query",

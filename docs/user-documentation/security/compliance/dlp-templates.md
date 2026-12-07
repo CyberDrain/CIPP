@@ -1,6 +1,6 @@
 # DLP Policy Templates
 
-DLP policy templates are saved DLP configurations held in CIPP rather than in a tenant, so a policy you have settled on can be deployed to any number of customers without rebuilding it each time. The exception is a policy whose rules use sensitivity labels as conditions, which needs editing for each tenant (see [Sensitivity label conditions](#sensitivity-label-conditions)). Templates get here in three ways: capture one from a live policy with **Create template based on policy** on the DLP Policies page, author one from JSON in the deploy drawer, or import one from a community repository.
+DLP policy templates are saved DLP configurations held in CIPP rather than in a tenant, so a policy you have settled on can be deployed to any number of customers without rebuilding it each time. The exception is a policy whose rules use sensitivity labels as conditions, which needs editing for each tenant (see [Sensitivity label conditions](#sensitivity-label-conditions)). Templates get here in three ways: capture one from a live policy with **Create template based on policy** on the DLP Policies page, import one from a community repository, or restore one from a CIPP backup.
 
 ## Action Buttons
 
@@ -51,7 +51,18 @@ A template captured from an email, SharePoint or OneDrive policy carries:
 * every rule's conditions and exceptions, such as subject words, sender and recipient domains, sender and recipient groups, message size, file names, the sensitive information types and the sensitivity labels;
 * every rule's actions and notifications, including encryption, user overrides, quarantine, redirection, incident reports, alerts and the severity.
 
-Settings that hold Microsoft's own default are left out of a captured template, except whether the rule is turned off, whether it blocks access and for whom, and the severity: those are kept so that deploying the template puts them back. Device, Teams and Copilot settings, adaptive scopes, admin unit scopes and SharePoint's per-domain and per-user blocks are not carried. **Stop processing more rules** is not carried either: the order of rules is set in each tenant, so the same setting could stop different rules there.
+Settings that hold Microsoft's own default are left out of a captured template, except whether the rule is turned off, whether it blocks access and for whom, and the severity: those are kept so that deploying the template puts them back. Teams, device, on-premises scanner, third-party app and Power BI locations and alert settings are saved as Purview shows them, but CIPP does not copy them completely, so a template that holds them is a partial copy. Copilot settings, adaptive scopes, admin unit scopes and SharePoint's per-domain and per-user blocks are not carried. **Stop processing more rules** is not carried either: the order of rules is set in each tenant, so the same setting could stop different rules there.
+
+### Complete and Partial Templates
+
+**Create template based on policy** reads the current policy and rules from the selected tenant. CIPP saves a complete template when it can verify and copy everything the policy holds. The message shown after the capture says whether the template is complete or partial, and for a partial one it names what CIPP does not copy completely. A capture is partial when:
+
+* the policy covers Teams, devices, the on-premises scanner, third-party apps, Power BI or on-premises Exchange or SharePoint, or holds Copilot settings;
+* the policy uses adaptive scopes or admin unit scopes;
+* Purview shows a SharePoint site or a OneDrive account in the policy by its name instead of its address;
+* a rule uses **Stop processing more rules**, alert settings, a start or expiry date, a classifier other than a sensitive information type (a trainable classifier, for example, also inside a group of conditions or advanced conditions), SharePoint's per-domain or per-user blocks, or any other setting CIPP does not copy.
+
+Only a template CIPP captured itself, and that has not been changed since, is a complete copy. Every other template is partial: one sent through CIPP's API, one imported from a community repository (even when it was published from a complete template) and one restored from an uploaded backup file. A template restored from one of this CIPP's own saved backups keeps its complete copy. A complete template that is changed or rewritten in any way after the capture is partial from then on. To get a complete copy again, capture the template from the policy again. What a complete template changes is described in [Checking and Repairing a Policy](#checking-and-repairing-a-policy).
 
 Some settings name objects that belong to the tenant the template was captured from. CIPP deploys them as captured and does not look for an equivalent in the destination tenant:
 
@@ -65,20 +76,48 @@ A template saved before sites were stored by URL names each site by its title. I
 
 ## Checking and Repairing a Policy
 
-The DLP Compliance Policy Template standard compares the policy with its template:
+The DLP Compliance Policy Template standard and baseline compare the policy with its template. For a partial template:
 
 * The settings and locations earlier versions of CIPP checked are compared on both sides, so a notification, incident report or exception someone adds to a rule is reported as drift. A setting the template leaves out counts as Microsoft's default.
 * The settings added in this version (encryption, the user override, the people a policy applies to, and the newer conditions and exceptions) are compared where the template states them.
 * A rule someone added to the policy is not reported.
 
-Deploying the template, with **Deploy DLP Policy** or by remediation, applies what the template states, adds the locations and sites the policy lacks, and puts back whether a rule is turned off, whether it blocks access and for whom, and its severity when the template leaves them out. It never removes a setting, location, site, person or rule the template does not state. When the only differences are settings the deploy would not change, remediation writes nothing, says so in the log, and the difference is reported again at the next check. Remove such a setting in Purview, or add it to the template.
+A complete template owns the whole policy, so every setting, person, group, location and rule CIPP copies is compared on both sides. A rule someone added to the policy is reported as present where the template has none, and a template rule Microsoft is still deleting is reported as pending deletion. A setting CIPP knows it cannot copy that someone turns on in Purview, such as **Stop processing more rules**, a rule's start or expiry date, SharePoint's per-domain or per-user blocks, a Teams or device location, an adaptive scope or alert settings, is reported too. A setting Microsoft adds to Purview that CIPP does not know yet is not reported.
 
-CIPP checks for two cases before it writes anything, and a deploy that meets either changes nothing and reports why:
+A policy or rule description, like the notification texts, counts as different when only its capital letters differ.
+
+Deploying a template writes only the policy settings and the rules that differ from it. A policy that already matches is left untouched, and the result says nothing was written.
+
+Deploying a partial template, with **Deploy DLP Policy** or by remediation, applies what the template states, adds the locations and sites the policy lacks, and puts back whether a rule is turned off, whether it blocks access and for whom, and its severity when the template leaves them out. It never clears a setting or removes a location, site, person or rule the template does not state.
+
+Remediating from a complete template through the standard or a baseline repairs the policy to match it exactly:
+
+* A rule setting the template does not have is set back to Microsoft's default, or cleared when it has none. A setting that only applies while another one is on, such as how people are notified when the notifications are turned off, is left out together with it.
+* A policy description, sender group or sharer list the template does not have is cleared. The policy's mode is never cleared.
+* A location or site the template does not have is removed, and a policy moves between all sites and specific sites in a single change.
+
+**Deploy DLP Policy** always deploys a template as partial, because its settings can be edited in the drawer before deploying, so a deploy from the drawer never clears or removes anything.
+
+No deploy deletes a rule or a policy. When a complete template meets a rule someone added to the policy, remediation first repairs the template's own rules, then leaves the added rule in place and reports it as a failure, naming the rule, at every check. Delete the rule in Purview, or capture the template again from the policy if the rule should stay.
+
+A setting CIPP cannot copy is handled the same way: remediation repairs everything else, leaves the setting as it is and reports it as a failure, naming the setting. Turn the setting off in Purview. Capturing the template again from a policy that has the setting gives a partial template.
+
+Remediation changes the policy first, including any location it removes, and then the rules. If Microsoft refuses a rule after that, the repair is left half done: the result names what was written, and the next run continues the repair.
+
+When remediation clears a sender or recipient condition (**sender is**, **sender is a member of**, **recipient is a member of**, or an exception for one of them), CIPP reads the rule back once, because Purview can accept the change without making it. If Purview still shows the condition or CIPP cannot verify the change, the result reports a failure for that rule and continues applying the template.
+
+When remediation cannot change the drift (only settings a partial template does not state, a rule someone added, a setting CIPP cannot copy, or a policy or template rule pending deletion), it writes nothing. A baseline then marks the check as an error and logs the differences, and the standard keeps reporting the drift. Remove such a setting in Purview, or add it to the template.
+
+CIPP refuses some deployments before writing any changes.
 
 * **A rule changed to advanced conditions.** Purview cannot change a rule back from advanced conditions to the template's conditions. Delete that rule in Purview and deploy the template again.
 * **A rule name used by another policy.** Rule names are unique in a tenant. Rename the rule in the template or in the other policy.
+* **A policy pending deletion.** Wait until Microsoft has removed it, then deploy again.
+* **A template rule pending deletion.** Someone deleted the rule in Purview and Microsoft is still removing it. Wait until it is gone, then deploy again so the rule is created afresh.
+* **A complete template would remove every location, or remove a SharePoint site or OneDrive account that Purview identified by name alone.** Check the template's locations and confirm the sites and accounts in Purview.
+* **Purview may ignore clearing a recipient condition when the rule keeps no other condition.** Review the rule's conditions in Purview.
 
-Microsoft does not let a location hold **All** together with specific sites or accounts, and a deploy never removes a location. So a template cannot move an existing policy from all sites to specific sites, or back: Microsoft refuses the change and nothing is written. Change the policy's locations in Purview, then deploy.
+Microsoft does not let a location hold **All** together with specific sites or accounts. A partial template never removes a location, so it cannot move an existing policy from all sites to specific sites, or back: Microsoft refuses the change and nothing is written. Change the policy's locations in Purview, then deploy, or use a complete template through remediation.
 
 When Microsoft refuses part of a deploy for another reason, the result names what failed and what was written before it. The policy and any rules written before that point stay as deployed, so a new policy whose first rule is refused is left without rules: correct the template and deploy again, or delete the policy.
 

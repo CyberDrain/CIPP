@@ -121,6 +121,46 @@ Microsoft does not let a location hold **All** together with specific sites or a
 
 When Microsoft refuses part of a deploy for another reason, the result names what failed and what was written before it. The policy and any rules written before that point stay as deployed, so a new policy whose first rule is refused is left without rules: correct the template and deploy again, or delete the policy.
 
+## Per-Tenant Values
+
+A template can hold CIPP custom variables, so one template serves many tenants that each need their own values: a different alert mailbox, a different list of trusted domains, or test mode on one tenant and enforcement on another. Give each variable a value on [global-variables.md](../../tenant/administration/tenants/global-variables.md "mention"), on a tenant group, or in each tenant's [#custom-variables](../../tenant/manage/edit.md#custom-variables "mention"). Deploying the template and checking it both use the tenant's own value, so a policy deployed from a template with variables checks as Compliant until something really changes.
+
+A variable can stand in any text of the template: the policy name, its description (`Comment`), its mode, the locations, the people and groups a policy applies to and their exceptions, sender and recipient addresses and domains, the notification and incident report addresses and texts, and the values inside advanced conditions.
+
+A template captured from a policy holds that tenant's actual values. To reuse it with variables, edit the template JSON in your community repository, then import it with **Browse Catalog**. You can also enter JSON with variables directly in **Deploy DLP Policy** for a one-time deployment.
+
+### Mode
+
+Write the mode as a variable, for example `"Mode": "%dlpmode%"`, and give the variable the value `Enable`, `TestWithNotifications`, `TestWithoutNotifications` or `Disable`. A global value sets the mode for every tenant, and a tenant group's or a tenant's own value overrides it. When the variable has no value for a tenant, has a value that is not one of the four modes, or gives a list, CIPP refuses the deploy before anything is written and the check reports an error instead of a result.
+
+### Names
+
+A variable in the policy name or in a rule name must give one piece of text. When it gives a list or an empty value for a tenant, CIPP refuses the deploy before anything is written and the check reports an error. Rule names must also remain distinct after CIPP fills in variables.
+
+### Settings that are true or false, or a number
+
+Use a variable of the **Boolean** type for a setting that is true or false, such as `BlockAccess`, and the **Integer** type for a number. A **String** variable holding `true` is sent as text, and the check can then report a difference on every run.
+
+### Lists
+
+Use a variable of the **List** type for several values. Each entry of the list variable becomes an entry of the list it stands in, next to any entries written in the template, in advanced conditions too. For example, with `dlptrusteddomains` holding `["contoso.com","fabrikam.com"]`, the condition `{"ConditionName":"RecipientDomainIs","Value":["%dlptrusteddomains%"]}` is sent as two domains. Inside a longer text, the entries are joined with a comma and a space. A list variable must not fill on its own a setting that takes one value, such as a description, a notification text or a severity level: it is sent as a list, which Microsoft refuses.
+
+Do not use a **Collection** or **JSON** variable for several values. A Collection variable repeats or removes the whole object around it, which in a DLP template means whole rules or conditions. CIPP refuses the deploy, and the check reports an error, when a variable changes the number of rules or advanced conditions, empties a whole rule, or leaves an advanced condition or another setting written as JSON that is no longer valid JSON.
+
+Give a list variable at least one entry. CIPP refuses the deploy before anything is written, and the check reports an error, when a setting that holds a variable says nothing once the variables are filled in: a list that ends up empty, a location that resolves to no usable location, an empty text, or a setting written as JSON whose entries all end up empty or false. A value list inside an advanced condition that ends up empty is refused too. A list that also holds entries written in the template keeps those entries when the variable beside them is empty. Leaving out a list can drop the restriction it states: an empty list of sender groups would apply the policy to every mailbox, and an empty list of blocked domains could block mail to every outside domain.
+
+### A variable the tenant does not have
+
+Set every variable for every tenant the template goes to before you deploy. A variable with no value at the tenant, its groups or globally is sent exactly as written, as in every other CIPP template. There are three exceptions. The mode, and a setting written as JSON that is only the variable (such as `AdvancedRule` or `ModifySubject`), are refused before anything is written, and the check reports an error. A SharePoint site location is refused by the deploy, because CIPP reads it as a site title it cannot find; the check reports the policy as missing, not as an error.
+
+Where Microsoft expects an address or a domain it refuses the rule, so a new policy is left without that rule and the check reports the rule as missing. In free text, such as the description, a notification or a policy tip, the variable's name appears as typed and the check reports the policy as Compliant, because the policy holds exactly what the template gives. A misspelt variable name behaves the same way. After the first deploy to a tenant, read the deployed texts to confirm every variable was filled in.
+
+### Microsoft's own placeholders
+
+Microsoft's notification placeholders, such as `%%AppliedActions%%`, `%%ContentURL%%`, `%%MatchedConditions%%`, `%%BlockedMessageInfo%%`, `%%FileName%%` and `%%PolicyName%%`, are not CIPP variables. CIPP recognises them in any combination of capital and small letters, leaves them as written when it fills in variables, and checks them as written.
+
+Do not give a custom variable the same name as a placeholder, whatever its capital letters. The deploy then replaces the placeholder with the variable's value, and the check reports the rule as changed on every run. The names most likely to match a variable you already have are `SiteAdmin`, `UserEmail`, `PolicyName`, `FileName`, `FileOwner`, `EmailSubject`, `EmailRecipients`, `Workload` and `ContentURL`. Such a variable must also not stand directly between two other variables without a separator: in `%client%%policyname%%env%`, CIPP reads the middle as Microsoft's placeholder and fills in none of the three.
+
 ## Sensitivity Label Conditions
 
 DLP rules refer to sensitivity labels by GUID, and each tenant's labels have their own GUIDs, even where the label names match. CIPP saves and deploys a template's rule conditions exactly as they were captured, so a rule that uses a sensitivity label as a condition still points at the label in the tenant the template came from. The same applies when the template is deployed through the DLP Compliance Policy Template standard.

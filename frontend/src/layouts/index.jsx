@@ -151,7 +151,7 @@ export const Layout = (props) => {
     !!urlGroup &&
     groupList.isSuccess &&
     !(groupList.data?.Results ?? []).some((group) => group.Id === urlGroup)
-  const urlTenantPending =
+  const urlTenantMismatch =
     (!!urlTenant &&
       !urlTenantUnavailable &&
       !tenantList.isError &&
@@ -160,6 +160,14 @@ export const Layout = (props) => {
       !urlGroupUnavailable &&
       !groupList.isError &&
       currentTenant !== toTenantGroup(urlGroup))
+  // Wait only when the URL moved ahead of the selection; a row action scoping to its tenant leaves the URL behind
+  const urlSelection = `${urlTenant ?? ''}|${urlGroup ?? ''}`
+  const [appliedUrlSelection, setAppliedUrlSelection] = useState(null)
+  if (!urlTenantMismatch && appliedUrlSelection !== urlSelection) {
+    setAppliedUrlSelection(urlSelection)
+  }
+  const urlTenantPending =
+    urlTenantMismatch && urlSelection !== appliedUrlSelection
   const [hideSidebar, setHideSidebar] = useState(false)
 
   const swaStatus = ApiGetCall({

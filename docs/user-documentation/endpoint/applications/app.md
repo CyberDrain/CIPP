@@ -20,4 +20,8 @@ One row per assignment: who it targets (all users, all devices or a group), whet
 
 The same Devices and Users install status as the **More Info** flyout on the Applications list.
 
+## Install Failures
+
+The **Install Failures** tab shows where this application failed to install, read from Intune when you open it. It opens grouped by error code, with what each code means and how many devices it affects; select a row for what to try and the devices behind it. Switch to **By device** to list each failed device with its error, where the row actions open, sync or restart the device. The Intune policy and app alert links to this tab for each failing application. [App Install Failures](install-failures.md) shows the same for every application in the tenant.
+
 {% include "../../../../.gitbook/includes/feature-request.md" %}

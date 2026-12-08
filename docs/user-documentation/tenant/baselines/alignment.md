@@ -92,7 +92,7 @@ Produces a client-ready report previewing what the configured standards would ch
 
 **Run All Assigned Baselines** runs every baseline assigned to the tenant straight away, after confirmation, rather than waiting for the scheduled run. It behaves like the scheduled run: stages set to report only report, and stages set to remediate fix drift.
 
-While a run is in progress a tracker appears next to the view toggle, showing its progress.
+When you start a run from this page, from **Run All Assigned Baselines** or from a row action in any view, a tracker appears next to the view toggle and follows that run. It stays in place when you change view or tenant, and comes back after a reload while your run is still going. Open it to see each check or to cancel the run; the page refreshes when the run finishes.
 
 ### Filters
 

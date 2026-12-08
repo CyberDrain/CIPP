@@ -57,7 +57,7 @@ Be sure to check out [community-repos](../../tools/community-repos/ "mention") f
 | GUID               | CIPP's identifier for the template. Quote it when raising a support request about a specific template. |
 
 {% hint style="info" %}
-A template captured from a live label has its rights management template identifiers stripped, because those only mean anything in the tenant the label came from. The same applies to the parent label: CIPP stores the parent's name alongside it and matches the parent again by name in whichever tenant you deploy to.
+A template captured from a live label has its rights management template identifiers stripped, because those only mean anything in the tenant the label came from. The same applies to the parent label: CIPP stores the parent's name alongside it and matches the parent again by name in whichever tenant you deploy to. A label deployed before its parent stays at the top level until the parent exists; the next deploy moves it under the parent. In the modern label scheme the parent must be a label group, and Microsoft refuses any other parent.
 {% endhint %}
 
 {% hint style="info" %}

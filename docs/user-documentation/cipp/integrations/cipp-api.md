@@ -30,6 +30,10 @@ The IP Range list supports both IPv4 and IPv6 addresses as standalone IP address
 Custom Roles will limit which API endpoints each API Client can access. This can be used to limit all API calls to read only for example.
 {% endhint %}
 
+{% hint style="info" %}
+You can give an API client any role that stays within your own permissions, as long as none of your custom roles limits tenants, blocks endpoints, or blocks the All Tenants view or tenant groups. If one of them does, you can only give a client one of your own custom roles, and that role must block every endpoint your other roles block. The same applies when you change, reset the secret of or delete an existing client. Ask a CIPP admin if a client needs a different role.
+{% endhint %}
+
 ## API Usage
 
 {% hint style="info" %}

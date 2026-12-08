@@ -78,7 +78,7 @@ function Invoke-ExecApiClient {
                     }
                 }
             }
-            $RoleGrant = Test-CippApiClientRoleGrant -Request $Request -Role $RolesToAuthorize
+            $RoleGrant = Test-CippApiClientRoleGrant -Role $RolesToAuthorize
             if (-not $RoleGrant.Allowed) {
                 Write-LogMessage -headers $Request.Headers -API 'ExecApiClient' -message "Blocked API client role assignment: $($RoleGrant.Message)" -Sev 'Warning'
                 $StatusCode = [HttpStatusCode]::Forbidden
@@ -333,7 +333,7 @@ function Invoke-ExecApiClient {
             } else {
                 # Block resetting the secret of a client whose role outranks the caller;
                 # otherwise an editor could harvest a working superadmin secret.
-                $RoleGrant = Test-CippApiClientRoleGrant -Request $Request -Role ([string]$Client.Role)
+                $RoleGrant = Test-CippApiClientRoleGrant -Role ([string]$Client.Role)
                 if (-not $RoleGrant.Allowed) {
                     Write-LogMessage -headers $Request.Headers -API 'ExecApiClient' -message "Blocked API client secret reset for $($Request.Body.ClientId): $($RoleGrant.Message)" -Sev 'Warning'
                     $StatusCode = [HttpStatusCode]::Forbidden
@@ -415,7 +415,7 @@ function Invoke-ExecApiClient {
                     # Block deleting a client whose role outranks the caller (tamper/DoS).
                     $ExistingClientForAuth = Get-CIPPAzDataTableEntity @Table -Filter "RowKey eq '$(ConvertTo-CIPPODataFilterValue -Value $ClientId)'"
                     if ($ExistingClientForAuth) {
-                        $RoleGrant = Test-CippApiClientRoleGrant -Request $Request -Role ([string]$ExistingClientForAuth.Role)
+                        $RoleGrant = Test-CippApiClientRoleGrant -Role ([string]$ExistingClientForAuth.Role)
                         if (-not $RoleGrant.Allowed) {
                             Write-LogMessage -headers $Request.Headers -API 'ExecApiClient' -message "Blocked API client deletion for $($ClientId): $($RoleGrant.Message)" -Sev 'Warning'
                             $StatusCode = [HttpStatusCode]::Forbidden

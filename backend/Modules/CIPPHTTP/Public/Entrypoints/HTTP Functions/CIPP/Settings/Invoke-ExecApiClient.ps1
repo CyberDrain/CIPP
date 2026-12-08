@@ -88,6 +88,16 @@ function Invoke-ExecApiClient {
                     })
                 break
             }
+            if ([bool]($Request.Body.MCPAllowed ?? $false) -and "$($ExistingClientForAuth.MCPAllowed)" -ne 'True') {
+                try {
+                    Assert-CippTenantAccess -Request $Request -TenantFilter 'AllTenants' -RequiredPermission 'CIPP.AppSettings.ReadWrite'
+                } catch {
+                    Write-LogMessage -headers $Request.Headers -API 'ExecApiClient' -tenant 'Global' -message 'Blocked turning on MCP Access for an API client: no role of the caller holds CIPP.AppSettings.ReadWrite for all tenants.' -Sev 'Warning'
+                    $StatusCode = Get-CippErrorStatusCode -ErrorRecord $_
+                    $Body = @{ Results = @(@{ resultText = 'Turning on MCP Access needs a role that holds CIPP.AppSettings.ReadWrite for all tenants. Ask a CIPP admin to turn it on for this client.'; state = 'error' }) }
+                    break
+                }
+            }
 
             if ($Request.Body.ClientId -or $Request.Body.AppName) {
                 $ClientId = $Request.Body.ClientId.value ?? $Request.Body.ClientId
@@ -546,6 +556,14 @@ function Invoke-ExecApiClient {
             if ([string]::IsNullOrWhiteSpace($TargetClientId)) {
                 $StatusCode = [HttpStatusCode]::BadRequest
                 $Body = @{ Results = @{ resultText = 'No ClientId provided.'; state = 'error' } }
+                break
+            }
+            try {
+                Assert-CippTenantAccess -Request $Request -TenantFilter 'AllTenants' -RequiredPermission 'CIPP.AppSettings.ReadWrite'
+            } catch {
+                Write-LogMessage -headers $Request.Headers -API 'ExecApiClient' -tenant 'Global' -message "Blocked MCP redirect URI update for $TargetClientId : no role of the caller holds CIPP.AppSettings.ReadWrite for all tenants." -Sev 'Warning'
+                $StatusCode = Get-CippErrorStatusCode -ErrorRecord $_
+                $Body = @{ Results = @{ resultText = 'Changing MCP connector callbacks needs a role that holds CIPP.AppSettings.ReadWrite for all tenants. Ask a CIPP admin to save them.'; state = 'error' } }
                 break
             }
             # Only ever patch an app registration that is a CIPP-managed, MCP-enabled API client -

@@ -18,7 +18,7 @@ If you're using a **hosted CIPP instance**, you can follow the instructions belo
       2. Select the API Client from the list. The CIPP-SAM and CIPP-SSO applications are never offered here and cannot be added, reset or deleted as API clients; manage them from [credentials.md](../advanced/authentication/credentials.md "mention") instead.
    3. Ensure that you Enable the client in order to save it to the Function App authentication settings.
    4. Optionally set the [#custom-roles](../../../setup/setting-up-cipp/roles.md#custom-roles "mention") and Allowed IP Ranges for additional security.
-   5. Select if you want MCP Access Allowed for this client. Enabling MCP Access sets this client up as an MCP connector app (the app your AI signs in as); CIPP automatically creates and manages a separate shared **CIPP-MCP** resource app that the tokens are issued for. You can enable MCP Access on more than one client. Connectors that sign a user in run with that user's own CIPP role; the client's role and IP range only apply when the client calls with its own secret and no user. MCP Access is only supported on the latest CIPP infrastructure. See [#enable-the-mcp-feature](cipp-api.md#enable-the-mcp-feature "mention") for more information.
+   5. Select if you want MCP Access Allowed for this client. Enabling MCP Access sets this client up as an MCP connector app (the app your AI signs in as); CIPP automatically creates and manages a separate shared **CIPP-MCP** resource app that the tokens are issued for. You can enable MCP Access on more than one client. Connectors that sign a user in run with that user's own CIPP role; the client's role and IP range only apply when the client calls with its own secret and no user. Turning MCP Access on needs a role that holds the `CIPP.AppSettings.ReadWrite` permission for all tenants, as the **admin** and **superadmin** roles do; other roles can still edit a client that already has it. MCP Access is only supported on the latest CIPP infrastructure. See [#enable-the-mcp-feature](cipp-api.md#enable-the-mcp-feature "mention") for more information.
    6. Submit the form to create the client. Remember to copy the Application secret to a secure location.
 3. Once you have the API Client(s) configured, click Actions > Save to Azure, this updates the Function App authentication settings with the new Client IDs.
 
@@ -32,6 +32,10 @@ Custom Roles will limit which API endpoints each API Client can access. This can
 
 {% hint style="info" %}
 You can give an API client any role that stays within your own permissions, as long as none of your custom roles limits tenants, blocks endpoints, or blocks the All Tenants view or tenant groups. If one of them does, you can only give a client one of your own custom roles, and that role must block every endpoint your other roles block. The same applies when you change, reset the secret of or delete an existing client. Ask a CIPP admin if a client needs a different role.
+{% endhint %}
+
+{% hint style="info" %}
+API client app registrations and the **CIPP-MCP** app are managed from this page. The application pages under Tenant Administration will not change or delete them.
 {% endhint %}
 
 ## API Usage
@@ -145,7 +149,7 @@ In CIPP: **CIPP → Application Settings → Features** → turn on **MCP Server
 
 ### Create the MCP API Client
 
-Open the [cipp-api.md](cipp-api.md "mention") page and **Create New Client** (or edit an existing one). Set:
+Open the [cipp-api.md](cipp-api.md "mention") page and **Create New Client** (or edit an existing one). Turning **MCP Access Allowed** on needs a role that holds the `CIPP.AppSettings.ReadWrite` permission for all tenants, as the **admin** and **superadmin** roles do. Set:
 
 | Field                  | Value                                                                                            |
 | ---------------------- | ------------------------------------------------------------------------------------------------ |
@@ -231,6 +235,8 @@ Add the provider's callback URL to the **MCP client app** (the API client you fl
 
 CIPP writes each box to the matching Entra platform and always keeps the built-in provider callbacks. A callback under the wrong platform fails at the end of sign-in: a secret-less client under Web returns `AADSTS7000218` / `AADSTS9002327`, and a secret-based client under Mobile & desktop returns `AADSTS700025`. **Allow public client flows** stays **Yes** (Save to Azure sets this).
 
+Saving callbacks needs a role that holds the `CIPP.AppSettings.ReadWrite` permission for all tenants, as the **admin** and **superadmin** roles do; other roles can see the callbacks but not change them. The MCP tab lists every custom callback saved for a client, so check the list from time to time and remove any callback you no longer use.
+
 In Azure instead: **Entra ID → App registrations →** your MCP client app **→ Authentication → Add a platform →** pick **Mobile and desktop applications** (public / PKCE) or **Web** (secret-based) → paste the callback → **Configure**.
 
 </details>
@@ -301,7 +307,7 @@ In your agent: **Tools → Add a tool → Model Context Protocol**. Set:
 Click **Create / Save**. Copilot Studio generates a **Redirect / callback URL**.
 
 - If it's `https://global.consent.azure-apim.net/redirect`, CIPP already registered it on the MCP client app during Save to Azure, so there is nothing to do.
-- If Copilot Studio shows a different (per-connector) URL, add it on the **API Clients** page → **MCP** tab: in that client's section, paste it into the **Web callbacks** box and **Save Redirect URIs**. (In Azure instead: your MCP client app → **Authentication → Add a platform → Web** → paste it → **Configure / Save**.)
+- If Copilot Studio shows a different (per-connector) URL, add it on the **API Clients** page → **MCP** tab: in that client's section, paste it into the **Web callbacks** box and **Save Redirect URIs** (this needs a role that holds `CIPP.AppSettings.ReadWrite` for all tenants, such as **admin**). (In Azure instead: your MCP client app → **Authentication → Add a platform → Web** → paste it → **Configure / Save**.)
 
 {% hint style="warning" %}
 For Copilot Studio the callback goes on the **Web** platform, the opposite of the other AI clients (which use **Mobile and desktop applications**). A secret-based sign-in from a Mobile/desktop registration fails with `AADSTS700025`; a callback that was never added fails with `AADSTS50011`.

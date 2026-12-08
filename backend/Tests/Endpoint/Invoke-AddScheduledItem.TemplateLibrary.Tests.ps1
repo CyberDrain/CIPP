@@ -23,6 +23,7 @@ BeforeAll {
     function Update-AzDataTableEntity { param($TableName, $Entity, [switch]$Force) }
     function Add-CIPPScheduledTask { param($Task, $Headers, $Hidden, $DisallowDuplicateName, $DesiredStartTime, $RowKey, [switch]$RunNow) }
     function Write-LogMessage { param($headers, $API, $tenant, $message, $Sev) }
+    function Get-CIPPSchedulerBlockedCommands { }
     function Test-CippTenantInScope { param($Tenant) $true }
     function Get-CippApiClient { param($AppId) }
     function Test-IpInRange { param($IPAddress, $Range) $false }

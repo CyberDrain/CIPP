@@ -71,6 +71,23 @@ function New-CIPPBackup {
                         'BecResults'
                         'NhiReports'
                         'NhiResults'
+                        'Settings'
+                        'trustedIps'
+                        'FeatureFlags'
+                        'SAMRoles'
+                        'CustomDataMappings'
+                        'CippMapping'
+                        'Extensionsconfig'
+                        'CveExceptions'
+                        'CyberInsuranceAttestations'
+                        'ShadowAIConfig'
+                        'AuditLogUserExclusions'
+                        'LicensePricing'
+                        'CippReportTemplates'
+                        'DiagnosticsPresets'
+                        'AlertSnooze'
+                        'UserSettings'
+                        'tenantMode'
                     )
                     $CSVfile = foreach ($CSVTable in $BackupTables) {
                         $Table = Get-CippTable -tablename $CSVTable

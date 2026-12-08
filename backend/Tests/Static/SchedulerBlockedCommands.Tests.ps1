@@ -17,6 +17,8 @@ BeforeAll {
         'Test-CIPPAccessUserRole', 'Set-CIPPSharePointLibraryCopyOperation', 'Get-CIPPSharePointLibraryCopyOperation', 'Update-CIPPSharePointLibraryCopyStatus', 'New-CippStandardsDriftClone', 'Get-CIPPReusableSettingsFromPolicy', 'Repair-CIPPIntuneTemplateNesting'
         'Start-UpdateTokensTimer', 'Set-CIPPGDAPAutoExtend', 'Set-CIPPGDAPInviteGroups', 'New-CIPPApplicationCopy', 'Clear-CIPPQueueData', 'Test-CIPPRerun', 'New-CIPPRestoreTask', 'Send-CIPPStats', 'Get-CIPPSharePointCopyJobProgress'
         'Get-TenantProperties', 'Get-CippApiClient', 'Test-CIPPAccessPermissions', 'Test-CIPPGDAPRelationships', 'New-CIPPReportAttachmentLink', 'Repair-CIPPTable', 'Push-CIPPTemplateToRepo', 'Push-CIPPBaselineToRepo', 'Export-CIPPBaselineTemplate'
+        'Add-CIPPWin32LobAppContent', 'Add-CIPPPackagedApplication', 'Test-CIPPAccess', 'Send-CIPPScheduledTaskAlert', 'Test-CIPPAuditLogRules', 'Invoke-CippPartnerWebhookProcessing'
+        'Get-CIPPStatsLicenseTotals', 'Get-CIPPStatsEnterpriseApps', 'Get-CIPPStatsAutopilotModels', 'Get-CIPPStatsBaselines', 'Get-DeltaQueryUrl', 'Get-CippProtectedAppId'
     )
 }
 

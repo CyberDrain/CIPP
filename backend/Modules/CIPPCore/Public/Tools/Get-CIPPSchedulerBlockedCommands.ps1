@@ -116,6 +116,7 @@ function Get-CIPPSchedulerBlockedCommands {
         'Set-CIPPAccessRole'
         'Test-CIPPAccessUserRole'
         'Get-CippApiClient'
+        'Test-CIPPAccess'
 
         # Tenant enumeration - would reveal full tenant list
         'Get-Tenants'
@@ -128,6 +129,7 @@ function Get-CIPPSchedulerBlockedCommands {
         'Get-CippSamPermissions'
         'Get-CIPPRolePermissions'
         'Test-CIPPAccessPermissions'
+        'Get-CippProtectedAppId'
 
         # Direct storage access - bypasses CIPP data access controls
         'Get-CIPPTable'
@@ -147,6 +149,8 @@ function Get-CIPPSchedulerBlockedCommands {
         'Clear-CIPPAzStorageQueue'
         'Repair-CIPPTable'
         'New-CIPPReportAttachmentLink'
+        'Add-CIPPWin32LobAppContent'
+        'Add-CIPPPackagedApplication'
 
         # Reporting-cache helpers - free table, partition and row key parameters reach other tenants and tables
         'Add-CIPPDbItem'
@@ -160,6 +164,8 @@ function Get-CIPPSchedulerBlockedCommands {
         'Get-CIPPSharePointLibraryCopyOperation'
         'Update-CIPPSharePointLibraryCopyStatus'
         'Test-CIPPRerun'
+        'Test-CIPPAuditLogRules'
+        'Get-DeltaQueryUrl'
 
         # Infrastructure control - denial of service
         'Request-CIPPRestart'
@@ -203,11 +209,16 @@ function Get-CIPPSchedulerBlockedCommands {
         'Sync-CippContainerUpdateState'
         'Set-CIPPOffloadFunctionTriggers'
         'Initialize-CIPPAuth'
+        'Get-CIPPStatsLicenseTotals'
+        'Get-CIPPStatsEnterpriseApps'
+        'Get-CIPPStatsAutopilotModels'
+        'Get-CIPPStatsBaselines'
 
         # SAM credentials & notification routing
         'Get-CIPPSAMCredentials'
         'Set-CIPPNotificationConfig'
         'Send-CIPPAlert'
+        'Send-CIPPScheduledTaskAlert'
 
         # Graph helpers with no tenant check or a caller-supplied URL.
         # New-CIPPGraphRetry stays schedulable: the request helper schedules it itself.
@@ -236,5 +247,6 @@ function Get-CIPPSchedulerBlockedCommands {
         'Push-CIPPBaselineToRepo'
         'Export-CIPPBaselineTemplate'
         'Invoke-CippWebhookProcessing'
+        'Invoke-CippPartnerWebhookProcessing'
     )
 }

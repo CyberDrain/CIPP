@@ -13,7 +13,7 @@ BeforeAll {
     function Get-CIPPTextReplacement { param($TenantFilter, $Text, [switch]$EscapeForJson) $Text }
     function Get-CIPPTable { param($tablename) @{ TableName = $tablename } }
     function Get-CippTable { param($tablename) @{ TableName = $tablename } }
-    function Add-CIPPAzDataTableEntity { param($TableName, $Entity, [switch]$Force) if ($script:SaveFails) { throw 'The table service is unavailable' } }
+    function Add-CIPPAzDataTableEntity { param($TableName, $Entity, [switch]$Force) if ($script:SaveFails) { throw "Storage could not authenticate the request.`nContent: SYNTHETIC_REQUEST_SIGNATURE" } }
     function Get-CIPPAzDataTableEntity { param($TableName, $Filter, $Property) [pscustomobject]@{ JSON = '{"Name":"Finance DLP","RuleParams":[{"Name":"Finance Rule"}]}' } }
     function ConvertTo-CIPPODataFilterValue { param($Value, $Type) "$Value" }
     function Write-Information { param($MessageData) }
@@ -64,7 +64,7 @@ BeforeAll {
         param($Endpoint, $Body = @{}, $Query = @{})
         [pscustomobject]@{ Params = @{ CIPPEndpoint = $Endpoint }; Headers = @{}; Body = [pscustomobject]$Body; Query = [pscustomobject]$Query }
     }
-    $script:Reason = '*Failed to get the Compliance URL for contoso.example: The table service is unavailable*'
+    $script:Reason = '*Could not save the Microsoft Purview address for contoso.example. Check CIPP storage and try again.*'
 }
 
 Describe 'Callers of New-ExoRequest -Compliance when the compliance address cannot be saved' {
@@ -118,6 +118,7 @@ Describe 'Callers of New-ExoRequest -Compliance when the compliance address cann
             $script:SaveFails = $true
             $Failed = Invoke-ListSensitivityLabel -Request $Request -TriggerMetadata $null
             $Failed.StatusCode | Should -Be 500
+            "$($Failed.Body)" | Should -Not -Match 'SYNTHETIC_REQUEST_SIGNATURE'
             "$($Failed.Body)" | Should -BeLike $script:Reason
 
             $script:SaveFails = $false

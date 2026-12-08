@@ -123,8 +123,9 @@ only writes a generic `CIPP`-attributed completion line. Every user-initiated or
 outcome with `Write-LogMessage`:
 
 - **Log both success and failure:** call `Write-LogMessage` with `-Sev Info` on every mutating success (including
-  queued multi-tenant jobs) and `-Sev Error` (with `-LogData (Get-CippException -Exception $_)`) in every
-  error-handling `catch`.
+  queued multi-tenant jobs), and in every error-handling `catch` (with `-LogData (Get-CippException -Exception $_)`)
+  use `-Sev Error` for a 5xx failure and `-Sev Warning` for refused input or access (4xx). `Error` rows trigger log
+  notifications, so a rejected request must not page anyone.
 - **Always pass `-headers $Headers` and `-tenant $TenantFilter`** (or `'Global'` for instance-wide settings) so the
   logbook attributes the action to the acting technician and tenant.
 - **Cover every branch:** in `switch` / `if`/`elseif`/`else` endpoints, verify every write branch (`Create`, `Update`,
@@ -133,8 +134,9 @@ outcome with `Write-LogMessage`:
   back to `CIPP`) or `if ($GraphResult)` (`PATCH`/`DELETE` often return 204 / `$null`).
 - **Delegated helpers:** if the endpoint relies on a helper to log, verify *every* branch's helper logs (not just one
   branch, e.g. a scheduled branch that calls `Add-CIPPScheduledTask`), and keep an error `Write-LogMessage` in the
-  endpoint's own `catch` for failures before the helper is reached. Write helpers in `CIPPCore` that can be scheduled
-  directly must log their own writes.
+  endpoint's own `catch` for failures before the helper is reached. Pass `-Headers $Request.Headers` to the helper so
+  its entries name the technician, and don't log the same success again in the endpoint. Write helpers in `CIPPCore`
+  that can be scheduled directly must log their own writes.
 
 ---
 

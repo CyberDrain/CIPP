@@ -25,6 +25,7 @@ BeforeAll {
     function Add-CIPPAzDataTableEntity { param($TableName, $Entity, [switch]$Force) }
     function Update-AzDataTableEntity { param($TableName, $Entity, [switch]$Force) }
     function Add-CIPPScheduledTask { param($Task, $Headers, $Hidden, $DisallowDuplicateName, $DesiredStartTime, $RowKey, [switch]$RunNow) 'queued' }
+    function Resolve-CIPPCommand { param($Name) [pscustomobject]@{ Name = $Name; ModuleName = 'CIPPAlerts' } }
     function Write-LogMessage { param($headers, $API, $message, $Sev, $LogData, $tenant) }
     function Get-CIPPUserSettings { param($Username) }
     function Get-CippException { param($Exception) @{ NormalizedError = "$Exception" } }
@@ -189,7 +190,7 @@ Describe 'stored row tenant scope' {
         }
         It 'edits the caller''s own task' {
             $script:Rows = [pscustomobject]@{ PartitionKey = 'ScheduledTask'; RowKey = $Id; Tenant = 'contoso.com' }
-            (Send Invoke-AddScheduledItem @{ RowKey = $Id; tenantFilter = @{ value = 'contoso.com' } }).StatusCode | Should -Be 200
+            (Send Invoke-AddScheduledItem @{ RowKey = $Id; Command = @{ value = 'Get-CIPPAlertFixture' }; tenantFilter = @{ value = 'contoso.com' } }).StatusCode | Should -Be 200
             Should -Invoke Add-CIPPScheduledTask -Times 1
         }
     }

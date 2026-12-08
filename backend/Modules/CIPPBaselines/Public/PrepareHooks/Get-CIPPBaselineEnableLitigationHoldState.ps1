@@ -13,7 +13,7 @@ function Get-CIPPBaselineEnableLitigationHoldState {
     [CmdletBinding()]
     param($Item, $TenantFilter)
 
-    $Mailboxes = @(@(New-CIPPDbRequest -TenantFilter $TenantFilter -Type 'Mailboxes' -Fields 'UPN', 'LicensedForLitigationHold', 'LitigationHoldEnabled', 'LitigationHoldDuration').Where({ $_ }))
+    $Mailboxes = @(@(New-CIPPDbRequest -TenantFilter $TenantFilter -Type 'Mailboxes' -Fields 'UPN', 'ExchangeGuid', 'LicensedForLitigationHold', 'LitigationHoldEnabled', 'LitigationHoldDuration').Where({ $_ }))
     if ($Mailboxes.Count -eq 0) { return @{ Current = $null } }
 
     $Days = 0
@@ -24,14 +24,14 @@ function Get-CIPPBaselineEnableLitigationHoldState {
     $Offending = @($Mailboxes.Where({
             $_.LicensedForLitigationHold -eq $true -and ($_.LitigationHoldEnabled -eq $false -or
                 (-not $GradeDuration -and $_.LitigationHoldEnabled -ne $true) -or
-                ($GradeDuration -and $_.LitigationHoldEnabled -eq $true -and
-                [timespan]::TryParse("$($_.LitigationHoldDuration)", $Culture, [ref]$Held) -and ($Unlimited -or $Held.TotalDays -lt $Days)))
+                ($GradeDuration -and $_.LitigationHoldEnabled -eq $true -and "$($_.LitigationHoldDuration)" -ne 'Unlimited' -and
+                (-not [timespan]::TryParse("$($_.LitigationHoldDuration)", $Culture, [ref]$Held) -or $Unlimited -or $Held.TotalDays -lt $Days)))
         }))
 
     @{
         Current = [PSCustomObject]@{
             offenders = @($Offending.UPN | Sort-Object)
-            targets   = @($Offending | ForEach-Object { [PSCustomObject]@{ id = "$($_.UPN)" } })
+            targets   = @($Offending | ForEach-Object { [PSCustomObject]@{ id = "$($_.UPN)"; guid = "$($_.ExchangeGuid)" } })
             days      = $GradeDuration ? ($Unlimited ? 'Unlimited' : $Days) : $null
         }
     }

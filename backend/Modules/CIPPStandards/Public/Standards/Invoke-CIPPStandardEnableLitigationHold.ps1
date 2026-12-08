@@ -47,16 +47,30 @@ function Invoke-CIPPStandardEnableLitigationHold {
     $Unlimited = "$($Settings.days)" -eq 'Unlimited'
     $Culture = [cultureinfo]::InvariantCulture
     $GradeDuration = $Unlimited -or ([int]::TryParse("$($Settings.days)", [Globalization.NumberStyles]::Integer, $Culture, [ref]$Days) -and $Days -gt 0)
-    $MailboxRequest = if ($GradeDuration) { @{ Select = 'UserPrincipalName,PersistedCapabilities,LitigationHoldEnabled,LitigationHoldDuration' } } else { @{ cmdParams = @{ Filter = 'LitigationHoldEnabled -eq "False"' }; Select = 'UserPrincipalName,PersistedCapabilities,LitigationHoldEnabled' } }
+    $MailboxRequest = if ($GradeDuration) {
+        @{
+            cmdParams = @{ ResultSize = 'Unlimited' }
+            Select    = 'UserPrincipalName,PersistedCapabilities,LitigationHoldEnabled,LitigationHoldDuration'
+        }
+    } else {
+        @{
+            cmdParams = @{ Filter = 'LitigationHoldEnabled -eq "False"' }
+            Select    = 'UserPrincipalName,PersistedCapabilities,LitigationHoldEnabled'
+        }
+    }
     $Held = [ref][timespan]::Zero
+    $UnreadDuration = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     try {
         $MailboxesNoLitHold = New-ExoRequest -tenantid $Tenant -cmdlet 'Get-Mailbox' @MailboxRequest -StreamPages | & {
             process {
                 foreach ($Mailbox in $_.Value) {
-                    if (($Mailbox.PersistedCapabilities -contains 'EXCHANGE_S_ARCHIVE_ADDON' -or $Mailbox.PersistedCapabilities -contains 'BPOS_S_ArchiveAddOn' -or $Mailbox.PersistedCapabilities -contains 'EXCHANGE_S_ENTERPRISE' -or $Mailbox.PersistedCapabilities -contains 'BPOS_S_DlpAddOn' -or $Mailbox.PersistedCapabilities -contains 'BPOS_S_Enterprise') -and
-                        (-not $GradeDuration -or $Mailbox.LitigationHoldEnabled -eq $false -or
-                        ($Mailbox.LitigationHoldEnabled -eq $true -and
-                        [timespan]::TryParse([string]$Mailbox.LitigationHoldDuration, $Culture, $Held) -and ($Unlimited -or $Held.Value.TotalDays -lt $Days)))) {
+                    if (-not ($Mailbox.PersistedCapabilities -contains 'EXCHANGE_S_ARCHIVE_ADDON' -or $Mailbox.PersistedCapabilities -contains 'BPOS_S_ArchiveAddOn' -or $Mailbox.PersistedCapabilities -contains 'EXCHANGE_S_ENTERPRISE' -or $Mailbox.PersistedCapabilities -contains 'BPOS_S_DlpAddOn' -or $Mailbox.PersistedCapabilities -contains 'BPOS_S_Enterprise')) { continue }
+                    if (-not $GradeDuration -or $Mailbox.LitigationHoldEnabled -eq $false) { $Mailbox; continue }
+                    if ($Mailbox.LitigationHoldEnabled -ne $true -or [string]$Mailbox.LitigationHoldDuration -eq 'Unlimited') { continue }
+                    if (-not [timespan]::TryParse([string]$Mailbox.LitigationHoldDuration, $Culture, $Held)) {
+                        $null = $UnreadDuration.Add($Mailbox.UserPrincipalName)
+                        $Mailbox
+                    } elseif ($Unlimited -or $Held.Value.TotalDays -lt $Days) {
                         $Mailbox
                     }
                 }
@@ -67,6 +81,9 @@ function Invoke-CIPPStandardEnableLitigationHold {
         Write-LogMessage -API 'Standards' -Tenant $Tenant -Message "Could not get the EnableLitigationHold state for $Tenant. Error: $ErrorMessage" -Sev Error
         return
     }
+    if ($UnreadDuration.Count -gt 0) {
+        Write-LogMessage -API 'Standards' -tenant $Tenant -message "Litigation Hold is on but its duration could not be read for $($UnreadDuration.Count) mailboxes, so they are reported and not changed: $(@($UnreadDuration)[0..([Math]::Min(9, $UnreadDuration.Count - 1))] -join ', ')" -sev Warning
+    }
 
     if ($Settings.remediate -eq $true) {
         if ($null -eq $MailboxesNoLitHold) {
@@ -75,6 +92,7 @@ function Invoke-CIPPStandardEnableLitigationHold {
             try {
                 $Duration = if ($GradeDuration) { $Unlimited ? 'Unlimited' : $Days.ToString($Culture) }
                 $Request = foreach ($Mailbox in $MailboxesNoLitHold) {
+                    if ($UnreadDuration.Contains($Mailbox.UserPrincipalName)) { continue }
                     $params = @{
                         CmdletInput = @{
                             CmdletName = 'Set-Mailbox'
@@ -87,7 +105,7 @@ function Invoke-CIPPStandardEnableLitigationHold {
                     $params
                 }
 
-                $BatchResults = New-ExoBulkRequest -tenantid $Tenant -cmdletArray @($Request)
+                $BatchResults = if ($null -ne $Request) { New-ExoBulkRequest -tenantid $Tenant -cmdletArray @($Request) }
                 foreach ($Result in $BatchResults) {
                     if ($Result.error) {
                         $ErrorMessage = Get-NormalizedError -Message $Result.error

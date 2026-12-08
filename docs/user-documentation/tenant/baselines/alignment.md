@@ -13,6 +13,8 @@ This page shows how tenants measure up against the baselines assigned to them, a
 | Baseline View | See which tenants a baseline covers, and how far each has progressed its stages. |
 | Historic View | Read every recorded run and operator decision for the selected tenant.           |
 
+Next to the toggle, a countdown shows when the next scheduled baseline run starts, in your local time. Hover over it to see when the last run started.
+
 ## Deviation States
 
 Every row in the Tenant and Standard views carries a state.

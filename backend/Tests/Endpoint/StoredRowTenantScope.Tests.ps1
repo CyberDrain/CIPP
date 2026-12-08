@@ -26,6 +26,7 @@ BeforeAll {
     function Update-AzDataTableEntity { param($TableName, $Entity, [switch]$Force) }
     function Add-CIPPScheduledTask { param($Task, $Headers, $Hidden, $DisallowDuplicateName, $DesiredStartTime, $RowKey, [switch]$RunNow) 'queued' }
     function Resolve-CIPPCommand { param($Name) [pscustomobject]@{ Name = $Name; ModuleName = 'CIPPAlerts' } }
+    function Get-CIPPSchedulerBlockedCommands { }
     function Write-LogMessage { param($headers, $API, $message, $Sev, $LogData, $tenant) }
     function Get-CIPPUserSettings { param($Username) }
     function Get-CippException { param($Exception) @{ NormalizedError = "$Exception" } }

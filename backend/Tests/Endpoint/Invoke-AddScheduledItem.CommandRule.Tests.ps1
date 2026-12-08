@@ -1,6 +1,7 @@
 # Saving a scheduled task takes the command from the request. The endpoint accepts the commands the scheduler
 # form offers (CIPPCore functions tagged neither Internal nor Entrypoint), CIPP alerts and the report builder
-# report, and answers 400 for anything else without calling Get-Help or loading another module.
+# report, and answers 400 for anything else, and for a command on the scheduler's blocked list, without calling
+# Get-Help or loading another module.
 
 BeforeAll {
     $RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
@@ -16,9 +17,11 @@ BeforeAll {
     function Test-CippTenantInScope { param($Tenant) $true }
     function ConvertTo-CIPPODataFilterValue { param($Value) $Value }
     function Resolve-CIPPCommand { param($Name) }
+    function Get-CIPPSchedulerBlockedCommands { 'Get-FixtureBlocked' }
 
     $script:CoreFixture = New-Module -Name CIPPCore -ScriptBlock {
         function New-FixtureTask { param($TenantFilter) }
+        function Get-FixtureBlocked { param($TenantFilter) }
         function Get-FixtureReport {
             <#
             .SYNOPSIS
@@ -65,6 +68,7 @@ BeforeAll {
 
     $script:CommandModules = @{
         'New-FixtureTask'                      = 'CIPPCore'
+        'Get-FixtureBlocked'                   = 'CIPPCore'
         'Get-FixtureReport'                    = 'CIPPCore'
         'Set-FixtureInternal'                  = 'CIPPCore'
         'Invoke-FixtureEntrypoint'             = 'CIPPCore'
@@ -135,6 +139,7 @@ Describe 'Invoke-AddScheduledItem command rule' {
 
     Context 'commands a task may not run' {
         It 'answers 400 for <Name>' -ForEach @(
+            @{ Name = 'a CIPPCore command on the blocked list that the form offers'; Command = 'Get-FixtureBlocked' }
             @{ Name = 'a CIPPCore command tagged Internal'; Command = 'Set-FixtureInternal' }
             @{ Name = 'a CIPPCore command tagged Entrypoint'; Command = 'Invoke-FixtureEntrypoint' }
             @{ Name = 'a CIPPCore command whose tag is followed by other text'; Command = 'Write-FixtureTaggedWithText' }

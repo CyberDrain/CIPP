@@ -1,5 +1,6 @@
 # The scheduler form lists the CIPPCore functions tagged neither Internal nor Entrypoint, and CIPP's own pages
-# post a few commands by name. Saving a task must accept exactly those plus the alerts.
+# post a few commands by name. Saving a task must accept exactly those plus the alerts, except a command on the
+# scheduler's blocked list.
 
 BeforeAll {
     $BackendRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
@@ -49,6 +50,7 @@ BeforeAll {
     Set-Alias -Name Write-LogMessage -Value Write-FixtureLogMessage
     . ([ScriptBlock]::Create("using namespace System.Net`n" + (Get-Content -LiteralPath (Join-Path $ModulesRoot 'CIPPHTTP/Public/Entrypoints/HTTP Functions/CIPP/Scheduler/Invoke-AddScheduledItem.ps1') -Raw)))
 
+    $script:Blocked = Get-CIPPSchedulerBlockedCommands
     $script:LoadedModules = (Get-Module).Name
 
     function Get-SaveStatus {
@@ -63,12 +65,13 @@ AfterAll {
 }
 
 Describe 'Scheduler command sources' {
-    It 'saves every CIPPCore command the scheduler form offers and no other' {
+    It 'saves every CIPPCore command the scheduler form offers that is not blocked, and no other' {
         $script:CoreCommands.Count | Should -BeGreaterThan 900
         @($script:CoreCommands.Where({ $_.Offered })).Count | Should -BeGreaterThan 300
+        @($script:CoreCommands.Where({ $_.Offered -and $_.Name -in $script:Blocked })).Count | Should -BeGreaterThan 0
 
         $Offenders = foreach ($Command in $script:CoreCommands) {
-            $Expected = $Command.Offered -or $Command.Name -eq 'Push-ExecGenerateReportBuilderReport' ? 200 : 400
+            $Expected = ($Command.Offered -or $Command.Name -eq 'Push-ExecGenerateReportBuilderReport') -and $Command.Name -notin $script:Blocked ? 200 : 400
             $Status = Get-SaveStatus $Command.Name
             if ($Status -ne $Expected) { "$($Command.Name): $Status, expected $Expected" }
         }
@@ -80,7 +83,7 @@ Describe 'Scheduler command sources' {
         $script:OtherCommands.Count | Should -BeGreaterThan 1000
 
         $Offenders = foreach ($Command in $script:OtherCommands) {
-            $Expected = $Command.Module -eq 'CIPPAlerts' -and $Command.Name -match '^Get-CIPPAlert\w+$' ? 200 : 400
+            $Expected = $Command.Module -eq 'CIPPAlerts' -and $Command.Name -match '^Get-CIPPAlert\w+$' -and $Command.Name -notin $script:Blocked ? 200 : 400
             $Status = Get-SaveStatus $Command.Name
             if ($Status -ne $Expected) { "$($Command.Module)\$($Command.Name): $Status, expected $Expected" }
         }

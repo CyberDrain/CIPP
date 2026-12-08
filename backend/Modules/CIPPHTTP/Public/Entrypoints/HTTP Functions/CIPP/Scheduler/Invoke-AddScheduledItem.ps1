@@ -65,7 +65,7 @@ function Invoke-AddScheduledItem {
                 $Schedulable = $Command.Name -eq 'Push-ExecGenerateReportBuilderReport' -or $Definition.GetHelpContent().Functionality -notmatch 'Internal|Entrypoint'
             }
         }
-        if (-not $Schedulable) {
+        if (-not $Schedulable -or $Command.Name -in (Get-CIPPSchedulerBlockedCommands)) {
             Write-LogMessage -headers $Headers -API 'ScheduledTask' -message "Refused to schedule command: $RequestedCommand" -Sev 'Warning'
             return ([HttpResponseContext]@{
                     StatusCode = [HttpStatusCode]::BadRequest

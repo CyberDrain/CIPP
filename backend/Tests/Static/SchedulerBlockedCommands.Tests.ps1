@@ -12,7 +12,7 @@ BeforeAll {
         'Set-CippMcpResourcePreAuth', 'Set-CIPPMCPClientApp', 'New-CIPPMcpResourceApp', 'Compare-CIPPSAMCredentialSnapshot', 'Get-CIPPAppPackageStorage'
         'Get-CIPPSharePointCopyJobQueueLogs', 'Get-CIPPIntuneReportExportRows', 'New-CIPPGraphSubscription', 'Get-ApplicationInsightsQuery', 'Send-CIPPAlert'
         'Set-CIPPFeatureFlag', 'Clear-CippDurables', 'Set-CIPPIntuneTemplate', 'Import-CommunityTemplate', 'Import-CIPPBaselineTemplate', 'Invoke-CippWebhookProcessing'
-        'Test-CIPPAccessUserRole', 'Set-CIPPSharePointLibraryCopyOperation', 'Get-CIPPSharePointLibraryCopyOperation', 'Update-CIPPSharePointLibraryCopyStatus'
+        'Test-CIPPAccessUserRole', 'Set-CIPPSharePointLibraryCopyOperation', 'Get-CIPPSharePointLibraryCopyOperation', 'Update-CIPPSharePointLibraryCopyStatus', 'New-CippStandardsDriftClone', 'Get-CIPPReusableSettingsFromPolicy', 'Repair-CIPPIntuneTemplateNesting'
     )
 }
 

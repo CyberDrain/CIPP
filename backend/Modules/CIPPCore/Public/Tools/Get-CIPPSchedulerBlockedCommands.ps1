@@ -196,6 +196,9 @@ function Get-CIPPSchedulerBlockedCommands {
         'Set-CIPPIntuneTemplate'
         'Import-CommunityTemplate'
         'Import-CIPPBaselineTemplate'
+        'New-CippStandardsDriftClone'
+        'Get-CIPPReusableSettingsFromPolicy'
+        'Repair-CIPPIntuneTemplateNesting'
         'Invoke-CippWebhookProcessing'
     )
 }

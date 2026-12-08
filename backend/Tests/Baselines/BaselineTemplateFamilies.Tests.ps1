@@ -139,6 +139,12 @@ Describe 'Get-CIPPBaselineRetentionCompliancePolicyTemplateState' {
         (Get-Verdict -Expected $Prepared.Expected -Current $Prepared.Current).Count | Should -Be 0
     }
 
+    It 'is compliant when the policy is a Teams (app retention) policy' {
+        Mock New-CIPPDbRequest { @(@{ Name = '7 Year Retention'; Type = 'AppRetention'; Applications = @('User:TeamsChatUserInteractions') } | ConvertTo-Cached) }
+        $Prepared = Get-CIPPBaselineRetentionCompliancePolicyTemplateState -Item $script:RetentionItem -TenantFilter $script:Tenant
+        (Get-Verdict -Expected $Prepared.Expected -Current $Prepared.Current).Count | Should -Be 0
+    }
+
     It 'reports a policy the tenant does not have as drift' {
         Mock New-CIPPDbRequest { @(@{ Name = 'Something Else' } | ConvertTo-Cached) }
         $Prepared = Get-CIPPBaselineRetentionCompliancePolicyTemplateState -Item $script:RetentionItem -TenantFilter $script:Tenant

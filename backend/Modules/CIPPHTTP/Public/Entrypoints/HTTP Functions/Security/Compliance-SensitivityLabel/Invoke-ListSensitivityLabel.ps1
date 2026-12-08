@@ -15,10 +15,24 @@ Function Invoke-ListSensitivityLabel {
         $Labels = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-Label' -Compliance | Select-Object * -ExcludeProperty *odata*, *data.type*
         $Policies = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-LabelPolicy' -Compliance | Select-Object * -ExcludeProperty *odata*, *data.type*
 
+        $PoliciesByLabel = @{}
+        foreach ($Policy in $Policies) {
+            foreach ($Key in @($Policy.Labels; $Policy.ScopedLabels)) {
+                if (-not $Key) { continue }
+                if (-not $PoliciesByLabel.ContainsKey("$Key")) { $PoliciesByLabel["$Key"] = [System.Collections.Generic.List[string]]::new() }
+                if (-not $PoliciesByLabel["$Key"].Contains($Policy.Name)) { $PoliciesByLabel["$Key"].Add($Policy.Name) }
+            }
+        }
+
         $GraphRequest = $Labels | Select-Object *,
             @{l = 'PublishedInPolicies'; e = {
-                    $labelGuid = $_.Guid
-                    @($Policies | Where-Object { $_.Labels -contains $labelGuid -or $_.Labels -contains $_.ImmutableId }) | Select-Object -ExpandProperty Name
+                    $Found = [System.Collections.Generic.HashSet[string]]::new()
+                    foreach ($Key in @($_.Name, $_.Guid, $_.ImmutableId)) {
+                        if (-not $Key -or -not $PoliciesByLabel.ContainsKey("$Key")) { continue }
+                        foreach ($PolicyName in $PoliciesByLabel["$Key"]) {
+                            if ($Found.Add($PolicyName)) { $PolicyName }
+                        }
+                    }
                 }
             },
             @{l = 'Color'; e = {

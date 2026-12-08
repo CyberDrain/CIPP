@@ -8,6 +8,8 @@ BeforeAll {
     . (Join-Path $script:ModulesRoot 'CIPPCore/Public/Tools/Get-CIPPSchedulerBlockedCommands.ps1')
     $script:Blocked = Get-CIPPSchedulerBlockedCommands
     $script:Helpers = @(
+        'Start-AppPackageCleanup', 'Start-BackupRetentionCleanup', 'Start-CIPPGraphSubscriptionRenewalTimer', 'Start-CIPPManagedBaselineSyncTimer', 'Start-CIPPStatsTimer', 'Start-ContainerUpdateCheck', 'Start-InstanceHealthSample', 'Start-LogRetentionCleanup'
+        'Start-ReportAttachmentRetentionCleanup', 'Start-SAMCredentialMonitorTimer', 'Start-TableCleanup', 'Start-WebhookOrchestrator', 'Invoke-CippGraphWebhookRenewal', 'Sync-CippContainerUpdateState', 'Set-CIPPOffloadFunctionTriggers', 'Initialize-CIPPAuth'
         'Invoke-CippMcpApiRequest', 'Get-CippMcpToolResult', 'Get-CIPPTenantLookup', 'Grant-CippAppGraphConsent', 'New-CIPPSSOApp', 'Update-CIPPSSOPreconsent'
         'Set-CippMcpResourcePreAuth', 'Set-CIPPMCPClientApp', 'New-CIPPMcpResourceApp', 'Compare-CIPPSAMCredentialSnapshot', 'Get-CIPPAppPackageStorage'
         'Get-CIPPSharePointCopyJobQueueLogs', 'Get-CIPPIntuneReportExportRows', 'New-CIPPGraphSubscription', 'Get-ApplicationInsightsQuery', 'Send-CIPPAlert'

@@ -186,6 +186,24 @@ function Get-CIPPSchedulerBlockedCommands {
         'Invoke-CippMcpApiRequest'
         'Get-CippMcpToolResult'
 
+        # Timer & start-up jobs - CIPP runs these itself, outside the scheduler
+        'Start-AppPackageCleanup'
+        'Start-BackupRetentionCleanup'
+        'Start-CIPPGraphSubscriptionRenewalTimer'
+        'Start-CIPPManagedBaselineSyncTimer'
+        'Start-CIPPStatsTimer'
+        'Start-ContainerUpdateCheck'
+        'Start-InstanceHealthSample'
+        'Start-LogRetentionCleanup'
+        'Start-ReportAttachmentRetentionCleanup'
+        'Start-SAMCredentialMonitorTimer'
+        'Start-TableCleanup'
+        'Start-WebhookOrchestrator'
+        'Invoke-CippGraphWebhookRenewal'
+        'Sync-CippContainerUpdateState'
+        'Set-CIPPOffloadFunctionTriggers'
+        'Initialize-CIPPAuth'
+
         # SAM credentials & notification routing
         'Get-CIPPSAMCredentials'
         'Set-CIPPNotificationConfig'

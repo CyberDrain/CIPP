@@ -101,6 +101,11 @@ foreach ($cmd in @('Get-CIPPTable', 'Get-CIPPAzDataTableEntity')) {
     Assert-True "Blocklist contains $cmd" ($cmd -in $blocked)
 }
 
+# Timer and start-up jobs
+foreach ($cmd in @('Start-AppPackageCleanup', 'Start-BackupRetentionCleanup', 'Start-CIPPGraphSubscriptionRenewalTimer', 'Start-CIPPManagedBaselineSyncTimer', 'Start-CIPPStatsTimer', 'Start-ContainerUpdateCheck', 'Start-InstanceHealthSample', 'Start-LogRetentionCleanup', 'Start-ReportAttachmentRetentionCleanup', 'Start-SAMCredentialMonitorTimer', 'Start-TableCleanup', 'Start-WebhookOrchestrator', 'Invoke-CippGraphWebhookRenewal', 'Sync-CippContainerUpdateState', 'Set-CIPPOffloadFunctionTriggers', 'Initialize-CIPPAuth')) {
+    Assert-True "Blocklist contains $cmd" ($cmd -in $blocked)
+}
+
 # Verify safe scheduler commands are NOT on the blocklist (regression check)
 $safeCmds = @(
     'Set-CIPPSignInState'

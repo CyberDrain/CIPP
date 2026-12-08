@@ -18,12 +18,14 @@ function Get-CIPPBaselineEnableLitigationHoldState {
 
     $Days = 0
     $Unlimited = "$($Item.Variables.days)" -eq 'Unlimited'
-    $GradeDuration = $Unlimited -or ([int]::TryParse("$($Item.Variables.days)", [ref]$Days) -and $Days -gt 0)
+    $Culture = [cultureinfo]::InvariantCulture
+    $GradeDuration = $Unlimited -or ([int]::TryParse("$($Item.Variables.days)", [Globalization.NumberStyles]::Integer, $Culture, [ref]$Days) -and $Days -gt 0)
     $Held = [timespan]::Zero
     $Offending = @($Mailboxes.Where({
-            $_.LicensedForLitigationHold -eq $true -and ($_.LitigationHoldEnabled -ne $true -or
-                ($GradeDuration -and [timespan]::TryParse("$($_.LitigationHoldDuration)", [cultureinfo]::InvariantCulture, [ref]$Held) -and
-                ($Unlimited -or $Held.TotalDays -lt $Days)))
+            $_.LicensedForLitigationHold -eq $true -and ($_.LitigationHoldEnabled -eq $false -or
+                (-not $GradeDuration -and $_.LitigationHoldEnabled -ne $true) -or
+                ($GradeDuration -and $_.LitigationHoldEnabled -eq $true -and
+                [timespan]::TryParse("$($_.LitigationHoldDuration)", $Culture, [ref]$Held) -and ($Unlimited -or $Held.TotalDays -lt $Days)))
         }))
 
     @{

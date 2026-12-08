@@ -45,13 +45,22 @@ function Invoke-CIPPStandardEnableLitigationHold {
 
     $Days = 0
     $Unlimited = "$($Settings.days)" -eq 'Unlimited'
-    $GradeDuration = $Unlimited -or ([int]::TryParse("$($Settings.days)", [ref]$Days) -and $Days -gt 0)
+    $Culture = [cultureinfo]::InvariantCulture
+    $GradeDuration = $Unlimited -or ([int]::TryParse("$($Settings.days)", [Globalization.NumberStyles]::Integer, $Culture, [ref]$Days) -and $Days -gt 0)
     $MailboxRequest = if ($GradeDuration) { @{ Select = 'UserPrincipalName,PersistedCapabilities,LitigationHoldEnabled,LitigationHoldDuration' } } else { @{ cmdParams = @{ Filter = 'LitigationHoldEnabled -eq "False"' }; Select = 'UserPrincipalName,PersistedCapabilities,LitigationHoldEnabled' } }
-    $Held = [timespan]::Zero
+    $Held = [ref][timespan]::Zero
     try {
-        $MailboxesNoLitHold = foreach ($Mailbox in New-ExoRequest -tenantid $Tenant -cmdlet 'Get-Mailbox' @MailboxRequest) {
-            if (($Mailbox.PersistedCapabilities -contains 'EXCHANGE_S_ARCHIVE_ADDON' -or $Mailbox.PersistedCapabilities -contains 'BPOS_S_ArchiveAddOn' -or $Mailbox.PersistedCapabilities -contains 'EXCHANGE_S_ENTERPRISE' -or $Mailbox.PersistedCapabilities -contains 'BPOS_S_DlpAddOn' -or $Mailbox.PersistedCapabilities -contains 'BPOS_S_Enterprise') -and
-                ($Mailbox.LitigationHoldEnabled -ne $true -or ([timespan]::TryParse("$($Mailbox.LitigationHoldDuration)", [cultureinfo]::InvariantCulture, [ref]$Held) -and ($Unlimited -or $Held.TotalDays -lt $Days)))) { $Mailbox }
+        $MailboxesNoLitHold = New-ExoRequest -tenantid $Tenant -cmdlet 'Get-Mailbox' @MailboxRequest -StreamPages | & {
+            process {
+                foreach ($Mailbox in $_.Value) {
+                    if (($Mailbox.PersistedCapabilities -contains 'EXCHANGE_S_ARCHIVE_ADDON' -or $Mailbox.PersistedCapabilities -contains 'BPOS_S_ArchiveAddOn' -or $Mailbox.PersistedCapabilities -contains 'EXCHANGE_S_ENTERPRISE' -or $Mailbox.PersistedCapabilities -contains 'BPOS_S_DlpAddOn' -or $Mailbox.PersistedCapabilities -contains 'BPOS_S_Enterprise') -and
+                        (-not $GradeDuration -or $Mailbox.LitigationHoldEnabled -eq $false -or
+                        ($Mailbox.LitigationHoldEnabled -eq $true -and
+                        [timespan]::TryParse([string]$Mailbox.LitigationHoldDuration, $Culture, $Held) -and ($Unlimited -or $Held.Value.TotalDays -lt $Days)))) {
+                        $Mailbox
+                    }
+                }
+            }
         }
     } catch {
         $ErrorMessage = Get-NormalizedError -Message $_.Exception.Message
@@ -64,6 +73,7 @@ function Invoke-CIPPStandardEnableLitigationHold {
             Write-LogMessage -API 'Standards' -tenant $Tenant -message 'Litigation Hold already enabled for all accounts' -sev Info
         } else {
             try {
+                $Duration = if ($GradeDuration) { $Unlimited ? 'Unlimited' : $Days.ToString($Culture) }
                 $Request = foreach ($Mailbox in $MailboxesNoLitHold) {
                     $params = @{
                         CmdletInput = @{
@@ -71,11 +81,8 @@ function Invoke-CIPPStandardEnableLitigationHold {
                             Parameters = @{ Identity = $Mailbox.UserPrincipalName; LitigationHoldEnabled = $true }
                         }
                     }
-                    if ($null -ne $Settings.days) {
-                        $Days = [int]::TryParse($Settings.days, [ref]$null) ? $Settings.days : $null
-                        if ($Days -gt 0 -or $Settings.days -eq 'Unlimited') {
-                            $params.CmdletInput.Parameters['LitigationHoldDuration'] = $Settings.days
-                        }
+                    if ($GradeDuration) {
+                        $params.CmdletInput.Parameters['LitigationHoldDuration'] = $Duration
                     }
                     $params
                 }
@@ -97,8 +104,9 @@ function Invoke-CIPPStandardEnableLitigationHold {
 
     if ($Settings.alert -eq $true) {
         if (($MailboxesNoLitHold | Measure-Object).Count -gt 0) {
-            Write-StandardsAlert -message "Mailboxes without Litigation Hold: $($MailboxesNoLitHold.Count)" -object $MailboxesNoLitHold -tenant $Tenant -standardName 'EnableLitigationHold' -standardId $Settings.standardId
-            Write-LogMessage -API 'Standards' -tenant $Tenant -message "Mailboxes without Litigation Hold: $($MailboxesNoLitHold.Count)" -sev Info
+            $AlertMessage = "$($GradeDuration ? 'Mailboxes without Litigation Hold or with a shorter hold than set' : 'Mailboxes without Litigation Hold'): $($MailboxesNoLitHold.Count)"
+            Write-StandardsAlert -message $AlertMessage -object $MailboxesNoLitHold -tenant $Tenant -standardName 'EnableLitigationHold' -standardId $Settings.standardId
+            Write-LogMessage -API 'Standards' -tenant $Tenant -message $AlertMessage -sev Info
         } else {
             Write-LogMessage -API 'Standards' -tenant $Tenant -message 'All mailboxes have Litigation Hold enabled' -sev Info
         }

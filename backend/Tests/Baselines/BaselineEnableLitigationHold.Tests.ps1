@@ -10,6 +10,8 @@ BeforeAll {
         [PSCustomObject]@{ UPN = 'equal@contoso.com'; LicensedForLitigationHold = $true; LitigationHoldEnabled = $true; LitigationHoldDuration = '3650.00:00:00' }
         [PSCustomObject]@{ UPN = 'long@contoso.com'; LicensedForLitigationHold = $true; LitigationHoldEnabled = $true; LitigationHoldDuration = '7300.00:00:00' }
         [PSCustomObject]@{ UPN = 'forever@contoso.com'; LicensedForLitigationHold = $true; LitigationHoldEnabled = $true; LitigationHoldDuration = 'Unlimited' }
+        [PSCustomObject]@{ UPN = 'unknown-status@contoso.com'; LicensedForLitigationHold = $true; LitigationHoldEnabled = $null; LitigationHoldDuration = '7300.00:00:00' }
+        [PSCustomObject]@{ UPN = 'unknown-duration@contoso.com'; LicensedForLitigationHold = $true; LitigationHoldEnabled = $true; LitigationHoldDuration = $null }
         [PSCustomObject]@{ UPN = 'unlicensed@contoso.com'; LicensedForLitigationHold = $false; LitigationHoldEnabled = $true; LitigationHoldDuration = '30.00:00:00' }
     )
     function Invoke-Hook {
@@ -23,8 +25,8 @@ Describe 'Get-CIPPBaselineEnableLitigationHoldState' {
         Mock New-CIPPDbRequest { $script:Mailboxes }
     }
 
-    It 'grades only the hold when no days are set' {
-        @(Invoke-Hook '') | Should -Be @('none@contoso.com')
+    It 'keeps the previous hold-only verdict when no days are set' {
+        @(Invoke-Hook '') | Should -Be @('none@contoso.com', 'unknown-status@contoso.com')
     }
 
     It 'flags a hold shorter than the set days and never a longer one' {

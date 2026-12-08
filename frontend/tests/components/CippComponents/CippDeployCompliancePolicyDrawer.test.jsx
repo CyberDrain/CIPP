@@ -1,5 +1,5 @@
 import React from 'react'
-import { screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '../../test-utils'
 import {
@@ -149,6 +149,30 @@ describe('CippDeployCompliancePolicyDrawer', () => {
     expect(mutate).toHaveBeenCalledTimes(1)
   }, 30000)
 
+  it('uses each confirmation once even if Deploy is activated twice before the request updates', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(
+      <CippDeployCompliancePolicyDrawer mode="RetentionCompliancePolicy" />
+    )
+    await openWithJson(user, 'Deploy Retention Policy')
+    await user.click(
+      screen.getByLabelText('Apply Preservation Lock (permanent)')
+    )
+    await user.click(
+      screen.getByLabelText('I understand this cannot be undone')
+    )
+
+    const deploy = screen.getByRole('button', { name: 'Deploy' })
+    expect(deploy).toBeEnabled()
+    await act(async () => {
+      deploy.click()
+      deploy.click()
+    })
+
+    expect(api.post.mutate).toHaveBeenCalledTimes(1)
+    expect(deploy).toBeDisabled()
+  }, 30000)
+
   it('says a lock on a new policy may need a second deploy', async () => {
     const user = userEvent.setup()
     renderWithProviders(
@@ -161,7 +185,7 @@ describe('CippDeployCompliancePolicyDrawer', () => {
 
     expect(
       screen.getByText(
-        /only after the policy has finished distributing, so a second deploy with this switch on may be needed\. On an existing policy, CIPP locks it as it is and changes nothing else\./
+        /only after the policy has finished distributing, so a second deploy with this switch on may be needed\. On an existing policy, CIPP checks the enabled setting and retention rule settings/
       )
     ).toBeInTheDocument()
   }, 30000)

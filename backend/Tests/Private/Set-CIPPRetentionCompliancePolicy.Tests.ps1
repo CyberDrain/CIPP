@@ -320,7 +320,7 @@ Describe 'Set-CIPPRetentionCompliancePolicy' {
         $Lock.Params['Identity'] | Should -Be 'Main Retention Policy'
         $Lock.Params['RestrictiveRetention'] | Should -BeOfType [bool]
         $Lock.Params['RestrictiveRetention'] | Should -BeTrue
-        $Result | Should -BeLike "*Created rule 'Main Retention Policy'. Preservation Lock applied: this policy can no longer be disabled, deleted or reduced by anyone."
+        $Result | Should -BeLike "*Created rule 'Main Retention Policy'. Preservation Lock applied. Nobody can disable or delete this policy, remove locations or make it less restrictive."
     }
 
     It 'does not apply Preservation Lock when the rule could not be deployed' {
@@ -383,15 +383,34 @@ Describe 'Set-CIPPRetentionCompliancePolicy' {
         Mock Write-LogMessage {}
 
         { Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template (& $script:NewTemplate) -APIName 'Test' -PreservationLock } |
-            Should -Throw "Created retention compliance policy 'Main Retention Policy' in $($script:Tenant). Created rule 'Main Retention Policy'. Preservation Lock was not applied yet: Microsoft applies it only after the policy has finished distributing. When it has, deploy again with Apply Preservation Lock (permanent) turned on. That applies the lock and changes nothing else."
+            Should -Throw "Created retention compliance policy 'Main Retention Policy' in $($script:Tenant). Created rule 'Main Retention Policy'. Preservation Lock was not applied yet: Microsoft applies it only after the policy has finished distributing. When it has, deploy again with Apply Preservation Lock (permanent) turned on. CIPP will check the existing policy and rule before requesting the lock."
         Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $sev -eq 'Warn' }
+    }
+
+    It 'stops a confirmed deploy before any write when the policy read fails (<Failure>)' -ForEach @(
+        @{ Failure = 'terminating' }
+        @{ Failure = 'non-terminating' }
+        @{ Failure = 'warning-only response' }
+    ) {
+        switch ($Failure) {
+            'terminating' { $script:FailCmdlet = 'Get-RetentionCompliancePolicy' }
+            'non-terminating' {
+                $ErrorActionPreference = 'Continue'
+                $script:NonTerminatingFailure = 'Get-RetentionCompliancePolicy'
+            }
+            'warning-only response' { $script:Policies = @('Microsoft returned an admin API warning') }
+        }
+
+        { Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template (& $script:NewTemplate) -APIName 'Test' -PreservationLock } |
+            Should -Throw '*Could not check retention compliance policy*'
+        $script:Calls.Where({ $_.Cmdlet -notlike 'Get-*' }).Count | Should -Be 0
     }
 }
 
 Describe 'Set-CIPPRetentionCompliancePolicy Preservation Lock on an existing policy' {
     BeforeEach {
         $script:Calls = [System.Collections.Generic.List[object]]::new()
-        $script:Policies = @([PSCustomObject]@{ Name = 'Main Retention Policy'; Guid = '39aaeafc-4a55-4bd0-ac94-31e2bcdf83ae'; RestrictiveRetention = $false })
+        $script:Policies = @([PSCustomObject]@{ Name = 'Main Retention Policy'; Guid = '39aaeafc-4a55-4bd0-ac94-31e2bcdf83ae'; RestrictiveRetention = $false; Enabled = $true })
         $script:Rules = @(
             [PSCustomObject]@{ Name = 'Other Rule'; Policy = 'a705c7a0-2179-4385-ae80-b1711b8c0f67'; RetentionDuration = '1'; RetentionComplianceAction = 'Delete'; ExpirationDateOption = '' }
             [PSCustomObject]@{ Name = 'Portal Rule'; Policy = '39aaeafc-4a55-4bd0-ac94-31e2bcdf83ae'; RetentionDuration = '2555'; RetentionComplianceAction = 'Keep'; ExpirationDateOption = 'ModificationAgeInDays' }
@@ -399,9 +418,14 @@ Describe 'Set-CIPPRetentionCompliancePolicy Preservation Lock on an existing pol
         $script:Labels = @([PSCustomObject]@{ Name = 'Contracts'; Guid = '6d4a7515-ed5e-4784-b093-2728dd6234a4' })
         $script:FailCmdlet = $null
         $script:NoPayloadCmdlet = $null
+        $script:NonTerminatingFailure = $null
         $script:FailMessage = 'The policy is being deployed.'
         Mock New-ExoRequest {
             $script:Calls.Add(@{ Cmdlet = $cmdlet; Params = $cmdParams })
+            if ($cmdlet -eq $script:NonTerminatingFailure) {
+                Write-Error 'Failed to get the Compliance URL.'
+                return
+            }
             if ($cmdlet -eq $script:FailCmdlet) { throw $script:FailMessage }
             if ($cmdlet -eq 'Get-ComplianceTag') { return $script:Labels }
             $Rows = @(
@@ -421,9 +445,9 @@ Describe 'Set-CIPPRetentionCompliancePolicy Preservation Lock on an existing pol
         $Writes.Count | Should -Be 1
         $Writes[0].Cmdlet | Should -Be 'Set-RetentionCompliancePolicy'
         $Writes[0].Params.Count | Should -Be 2
-        $Writes[0].Params['Identity'] | Should -Be 'Main Retention Policy'
+        $Writes[0].Params['Identity'] | Should -Be '39aaeafc-4a55-4bd0-ac94-31e2bcdf83ae'
         $Writes[0].Params['RestrictiveRetention'] | Should -BeTrue
-        $Result | Should -Be "Retention compliance policy 'Main Retention Policy' in $($script:Tenant) was not updated: its settings and locations were not changed. Preservation Lock applied to the policy as it is in the tenant. Now permanent: content is kept for 2555 days, counted from when it was last modified. Nobody can disable or delete this policy, remove its locations or shorten its retention."
+        $Result | Should -Be "Found retention compliance policy 'Main Retention Policy' in $($script:Tenant). Preservation Lock applied without changing its settings or locations. Now locked: content is kept for 2555 days, counted from when it was last modified. Nobody can disable or delete this policy, remove locations or make it less restrictive."
     }
 
     It 'describes the permanent rule in plain words (<Action> <Duration>)' -ForEach @(
@@ -433,10 +457,13 @@ Describe 'Set-CIPPRetentionCompliancePolicy Preservation Lock on an existing pol
         @{ Action = 'Keep'; Duration = $null; Option = ''; Text = "the retention rule 'Portal Rule' as it is in the tenant" }
     ) {
         $script:Rules = @([PSCustomObject]@{ Name = 'Portal Rule'; Policy = '39aaeafc-4a55-4bd0-ac94-31e2bcdf83ae'; RetentionDuration = $Duration; RetentionComplianceAction = $Action; ExpirationDateOption = $Option })
-        $Template = '{"name":"Main Retention Policy","RuleParams":{"ContentMatchQuery":"subject:records"}}' | ConvertFrom-Json
+        $Template = & $script:NewTemplate
+        $Template.RuleParams.RetentionDuration = $Duration
+        $Template.RuleParams.RetentionComplianceAction = $Action
+        $Template.RuleParams.ExpirationDateOption = $Option
 
         Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template $Template -APIName 'Test' -PreservationLock |
-            Should -BeLike "*Now permanent: $Text. Nobody*"
+            Should -BeLike "*Now locked: $Text. Nobody*"
     }
 
     It 'refuses before any write when the tenant rule differs from the template (<Field>)' -ForEach @(
@@ -447,7 +474,7 @@ Describe 'Set-CIPPRetentionCompliancePolicy Preservation Lock on an existing pol
         $script:Rules[1].$Field = $Live
 
         { Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template (& $script:NewTemplate) -APIName 'Test' -PreservationLock } |
-            Should -Throw "Preservation Lock was not applied to retention compliance policy 'Main Retention Policy' in $($script:Tenant), and nothing was changed. The policy in the tenant differs from the template: $Text. Deploy the template without Preservation Lock first, wait until the policy has finished distributing, then deploy it again with Apply Preservation Lock (permanent) turned on." -ExceptionType ([System.ArgumentException])
+            Should -Throw "Preservation Lock was not applied to retention compliance policy 'Main Retention Policy' in $($script:Tenant), and nothing was changed. The policy in the tenant differs from the template: $Text. To lock it, change the template to match the tenant, or deploy the template without Preservation Lock and wait until the policy has finished distributing. Then deploy again with Apply Preservation Lock (permanent) turned on." -ExceptionType ([System.ArgumentException])
         $script:Calls.Where({ $_.Cmdlet -notlike 'Get-*' }).Count | Should -Be 0
     }
 
@@ -461,11 +488,89 @@ Describe 'Set-CIPPRetentionCompliancePolicy Preservation Lock on an existing pol
         $script:Calls.Where({ $_.Cmdlet -notlike 'Get-*' }).Count | Should -Be 1
     }
 
+    It 'refuses to lock a live policy that is disabled when the template enables it' {
+        $script:Policies[0].Enabled = $false
+
+        { Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template (& $script:NewTemplate) -APIName 'Test' -PreservationLock } |
+            Should -Throw "*Enabled is 'False' in the tenant and 'True' in the template*" -ExceptionType ([System.ArgumentException])
+        $script:Calls.Where({ $_.Cmdlet -notlike 'Get-*' }).Count | Should -Be 0
+    }
+
+    It 'refuses to lock a rule with a different <Field> even when period and action match' -ForEach @(
+        @{ Field = 'ContentMatchQuery'; Live = 'subject:invoices'; Requested = 'subject:contracts' }
+        @{ Field = 'ApplyComplianceTag'; Live = 'Seven years'; Requested = 'One year' }
+        @{ Field = 'ContentDateFrom'; Live = '2025-01-01'; Requested = '2026-01-01' }
+        @{ Field = 'ContentDateTo'; Live = '2025-01-01'; Requested = '2026-01-01' }
+    ) {
+        $Template = & $script:NewTemplate
+        $Template.RuleParams | Add-Member -NotePropertyName $Field -NotePropertyValue $Requested
+        $script:Rules[1] | Add-Member -NotePropertyName $Field -NotePropertyValue $Live
+        $script:Labels = @([PSCustomObject]@{ Name = $Requested; Guid = 'c2552c00-4837-4a25-9c1c-f46e54d767af' })
+
+        { Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template $Template -APIName 'Test' -PreservationLock } |
+            Should -Throw "*$Field is '$Live' in the tenant and '$Requested' in the template*" -ExceptionType ([System.ArgumentException])
+        $script:Calls.Where({ $_.Cmdlet -notlike 'Get-*' }).Count | Should -Be 0
+    }
+
+    It 'refuses a lock on an existing label policy and sends nothing (<Field>, template holds <Form>)' -ForEach @(
+        @{ Field = 'PublishComplianceTag'; Form = 'Contracts'; Live = '6d4a7515-ed5e-4784-b093-2728dd6234a4,Contracts' }
+        @{ Field = 'PublishComplianceTag'; Form = '6d4a7515-ed5e-4784-b093-2728dd6234a4,Contracts'; Live = '6d4a7515-ed5e-4784-b093-2728dd6234a4,Contracts' }
+        @{ Field = 'ApplyComplianceTag'; Form = 'Contracts'; Live = '6d4a7515-ed5e-4784-b093-2728dd6234a4' }
+        @{ Field = 'ApplyComplianceTag'; Form = '6d4a7515-ed5e-4784-b093-2728dd6234a4'; Live = '6d4a7515-ed5e-4784-b093-2728dd6234a4' }
+    ) {
+        $Template = & $script:NewTemplate
+        $Template.RuleParams = [PSCustomObject]@{ $Field = $Form }
+        $script:Rules[1] | Add-Member -NotePropertyName $Field -NotePropertyValue $Live
+
+        { Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template $Template -APIName 'Test' -PreservationLock } |
+            Should -Throw "Preservation Lock was not applied to retention compliance policy 'Main Retention Policy' in $($script:Tenant), and nothing was changed. The policy in the tenant differs from the template: $Field is '$Live' in the tenant and 'Contracts' in the template.*" -ExceptionType ([System.ArgumentException])
+        $script:Calls.Where({ $_.Cmdlet -notlike 'Get-*' }).Count | Should -Be 0
+    }
+
+    It 'sends no lock when the label checks refuse (<Refusal>)' -ForEach @(
+        @{ Refusal = 'label not in the tenant, new policy'; New = $true; Rule = @{ ApplyComplianceTag = 'Missing label' }; Live = $null; NoPayload = $null; Text = "*Retention label 'Missing label' was not found*" }
+        @{ Refusal = 'label not in the tenant, existing policy'; New = $false; Rule = @{ ApplyComplianceTag = 'Missing label' }; Live = $null; NoPayload = $null; Text = "*Retention label 'Missing label' was not found*" }
+        @{ Refusal = 'policy does not publish the label'; New = $false; Rule = @{ PublishComplianceTag = 'Contracts' }; Live = 'b2a4e0c1-0a5e-4c1f-8f43-5d0f9e7a1c11,Public'; NoPayload = $null; Text = "*does not publish 'Contracts'*" }
+        @{ Refusal = 'rule publishes a label the template does not name'; New = $false; Rule = $null; Live = '6d4a7515-ed5e-4784-b093-2728dd6234a4,Contracts'; NoPayload = $null; Text = '*publishes a retention label and cannot be updated*' }
+        @{ Refusal = 'applied label with a date range, new policy'; New = $true; Rule = @{ ApplyComplianceTag = 'Contracts'; ContentDateFrom = '2020-01-01T00:00:00'; ContentDateTo = '2021-01-01T00:00:00' }; Live = $null; NoPayload = $null; Text = 'Nothing was deployed to*date range*' }
+        @{ Refusal = 'applied label with a date range, existing policy'; New = $false; Rule = @{ ApplyComplianceTag = 'Contracts'; ContentDateFrom = '2020-01-01T00:00:00'; ContentDateTo = '2021-01-01T00:00:00' }; Live = $null; NoPayload = $null; Text = 'Nothing was deployed to*date range*' }
+        @{ Refusal = 'policy list without a payload'; New = $false; Rule = $null; Live = $null; NoPayload = 'Get-RetentionCompliancePolicy'; Text = '*Purview did not return a retention policy list.' }
+        @{ Refusal = 'rule list without a payload'; New = $false; Rule = $null; Live = $null; NoPayload = 'Get-RetentionComplianceRule'; Text = '*Purview did not return a retention rule list.' }
+    ) {
+        $Template = & $script:NewTemplate
+        if ($Rule) { $Template.RuleParams = [PSCustomObject]$Rule }
+        if ($New) { $script:Policies = @() }
+        if ($Live) { $script:Rules[1] | Add-Member -NotePropertyName PublishComplianceTag -NotePropertyValue $Live }
+        $script:NoPayloadCmdlet = $NoPayload
+
+        { Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template $Template -APIName 'Test' -PreservationLock } |
+            Should -Throw $Text
+        $script:Calls.Where({ $_.Cmdlet -notlike 'Get-*' }).Count | Should -Be 0
+        $script:Calls.Where({ $_.Params -and $_.Params.ContainsKey('RestrictiveRetention') }).Count | Should -Be 0
+    }
+
+    It 'reports a non-terminating rule read error without treating it as a missing rule' {
+        $ErrorActionPreference = 'Continue'
+        $script:NonTerminatingFailure = 'Get-RetentionComplianceRule'
+
+        { Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template (& $script:NewTemplate) -APIName 'Test' -PreservationLock } |
+            Should -Throw '*Could not check retention compliance policy*Failed to get the Compliance URL.'
+        $script:Calls.Where({ $_.Cmdlet -notlike 'Get-*' }).Count | Should -Be 0
+    }
+
+    It 'reports an admin API warning from the rule read without treating it as a missing rule' {
+        $script:Rules = @('Microsoft returned an admin API warning')
+
+        { Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template (& $script:NewTemplate) -APIName 'Test' -PreservationLock } |
+            Should -Throw '*Could not check retention compliance policy*'
+        $script:Calls.Where({ $_.Cmdlet -notlike 'Get-*' }).Count | Should -Be 0
+    }
+
     It 'refuses before any write when the policy has no retention rule' {
         $script:Rules = @($script:Rules[0])
 
         { Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template (& $script:NewTemplate) -APIName 'Test' -PreservationLock } |
-            Should -Throw '*nothing was changed. The policy has no retention rule in the tenant, so a lock would keep nothing.*' -ExceptionType ([System.ArgumentException])
+            Should -Throw "Preservation Lock was not applied to retention compliance policy 'Main Retention Policy' in $($script:Tenant), and nothing was changed. The policy has no retention rule in the tenant. To add it, deploy the template without Preservation Lock and wait until the policy has finished distributing. Then deploy again with Apply Preservation Lock (permanent) turned on." -ExceptionType ([System.ArgumentException])
         $script:Calls.Where({ $_.Cmdlet -notlike 'Get-*' }).Count | Should -Be 0
     }
 
@@ -483,6 +588,17 @@ Describe 'Set-CIPPRetentionCompliancePolicy Preservation Lock on an existing pol
         Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template (& $script:NewTemplate) -APIName 'Test' -PreservationLock |
             Should -Be "Retention compliance policy 'Main Retention Policy' in $($script:Tenant) already has Preservation Lock. Nothing was changed."
         $script:Calls.Where({ $_.Cmdlet -notlike 'Get-*' }).Count | Should -Be 0
+        @($script:Calls.Cmdlet) | Should -Be @('Get-RetentionCompliancePolicy')
+    }
+
+    It 'answers a locked policy before any rule or label read, even for a label template' {
+        $script:Policies[0].RestrictiveRetention = $true
+        $Template = & $script:NewTemplate
+        $Template.RuleParams = [PSCustomObject]@{ PublishComplianceTag = 'Missing label' }
+
+        Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template $Template -APIName 'Test' -PreservationLock |
+            Should -Be "Retention compliance policy 'Main Retention Policy' in $($script:Tenant) already has Preservation Lock. Nothing was changed."
+        @($script:Calls.Cmdlet) | Should -Be @('Get-RetentionCompliancePolicy')
     }
 
     It 'reports a refused update of a locked policy as a failure when no lock was asked for' {
@@ -503,8 +619,8 @@ Describe 'Set-CIPPRetentionCompliancePolicy Preservation Lock on an existing pol
     }
 
     It 'tells a lock Microsoft defers until distribution apart from a failed one, on an existing policy (<Case>)' -ForEach @(
-        @{ Case = 'conflict'; Message = "|Microsoft.Exchange.Management.UnifiedPolicy.PolicyLockConflictException|Previous changes to the policy are being deployed."; Text = '*was not updated: its settings and locations were not changed. Preservation Lock was not applied yet: Microsoft applies it only after the policy has finished distributing.*' }
-        @{ Case = 'other'; Message = 'Access denied.'; Text = '*was not updated: its settings and locations were not changed. Could not confirm Preservation Lock. Check the policy in Purview before retrying. Access denied.' }
+        @{ Case = 'conflict'; Message = "|Microsoft.Exchange.Management.UnifiedPolicy.PolicyLockConflictException|Previous changes to the policy are being deployed."; Text = '*in target.onmicrosoft.com. Preservation Lock was not applied yet: Microsoft applies it only after the policy has finished distributing.*' }
+        @{ Case = 'other'; Message = 'Access denied.'; Text = '*in target.onmicrosoft.com. Could not confirm Preservation Lock. Check the policy in Purview before retrying. Access denied.' }
     ) {
         $script:FailCmdlet = 'Set-RetentionCompliancePolicy'
         $script:FailMessage = $Message
@@ -536,7 +652,7 @@ Describe 'Set-CIPPRetentionCompliancePolicy sends RestrictiveRetention only in t
             if ($cmdlet -eq $script:Fail) { throw 'Refused.' }
             if ($script:Fail -eq 'conflict' -and $cmdParams.RestrictiveRetention) { throw '|Microsoft.Exchange.Management.UnifiedPolicy.PolicyLockConflictException|Previous changes are being deployed.' }
             $Rows = @(
-                if ($cmdlet -eq 'Get-RetentionCompliancePolicy' -and $script:Exists) { [PSCustomObject]@{ Name = 'Main Retention Policy'; Guid = '39aaeafc-4a55-4bd0-ac94-31e2bcdf83ae'; RestrictiveRetention = $script:Locked } }
+                if ($cmdlet -eq 'Get-RetentionCompliancePolicy' -and $script:Exists) { [PSCustomObject]@{ Name = 'Main Retention Policy'; Guid = '39aaeafc-4a55-4bd0-ac94-31e2bcdf83ae'; RestrictiveRetention = $script:Locked; Enabled = $true } }
                 if ($cmdlet -eq 'Get-RetentionComplianceRule' -and $script:Exists) { [PSCustomObject]@{ Name = 'Portal Rule'; Policy = '39aaeafc-4a55-4bd0-ac94-31e2bcdf83ae'; RetentionDuration = '2555'; RetentionComplianceAction = 'Keep'; ExpirationDateOption = 'ModificationAgeInDays' } }
             )
             if ($StreamPages) { return [PSCustomObject]@{ Value = $Rows } }

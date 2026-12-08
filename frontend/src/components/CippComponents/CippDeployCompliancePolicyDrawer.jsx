@@ -202,12 +202,6 @@ export const CippDeployCompliancePolicyDrawer = ({
   });
 
   useEffect(() => {
-    if (deployPolicy.isError) {
-      formControl.setValue("PreservationLockConfirmed", false);
-    }
-  }, [deployPolicy.isError, formControl]);
-
-  useEffect(() => {
     if (deployPolicy.isSuccess) {
       formControl.reset({
         selectedTenants: [],
@@ -225,6 +219,7 @@ export const CippDeployCompliancePolicyDrawer = ({
   }
 
   const handleSubmit = () => {
+    if (deployPolicy.isPending) return;
     formControl.trigger();
     if (!isValid) return;
     const { labelColor, PreservationLock, PreservationLockConfirmed, ...values } =
@@ -232,6 +227,7 @@ export const CippDeployCompliancePolicyDrawer = ({
     if (config.supportsPreservationLock) {
       if (PreservationLock === true && PreservationLockConfirmed !== true) return;
       values.PreservationLock = PreservationLock === true;
+      if (values.PreservationLock) formControl.setValue("PreservationLockConfirmed", false);
     }
     if (config.supportsLabelColor && labelColor) {
       // Merge the picked color into the JSON as the 'color' advanced setting; an explicit color
@@ -386,13 +382,15 @@ export const CippDeployCompliancePolicyDrawer = ({
                   shorten its retention period, in any of the tenants selected above. On a new
                   policy, Microsoft applies the lock only after the policy has finished
                   distributing, so a second deploy with this switch on may be needed. On an existing
-                  policy, CIPP locks it as it is and changes nothing else.
+                  policy, CIPP checks the enabled setting and retention rule settings in the
+                  template before locking the policy with its existing locations.
                 </Alert>
                 <CippFormComponent
                   type="switch"
                   label="I understand this cannot be undone"
                   name="PreservationLockConfirmed"
                   formControl={formControl}
+                  disabled={deployPolicy.isPending}
                 />
               </CippFormCondition>
             </Grid>

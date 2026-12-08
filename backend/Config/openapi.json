@@ -12577,20 +12577,10 @@
                     "type": "string"
                   },
                   "tenantGroups": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "groupId": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          },
-                          "description": "Only allow adding to static groups; dynamic group membership is managed by the orchestrator"
-                        },
-                        "groupName": {
-                          "type": "string"
-                        }
+                    "type": "object",
+                    "properties": {
+                      "groupId": {
+                        "type": "string"
                       }
                     }
                   }
@@ -18581,6 +18571,10 @@
                   },
                   "data": {
                     "type": "string"
+                  },
+                  "dateFormat": {
+                    "type": "string",
+                    "description": "How the preset's reports print dates; see the Set action."
                   },
                   "footerText": {
                     "type": "string"
@@ -78140,6 +78134,15 @@
             "name": "includeUsage",
             "in": "query",
             "description": "Include, per group, the standards templates and scheduled tasks that reference it.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "MembershipPicker",
+            "in": "query",
+            "description": "For the Edit Tenant group picker: also list, by name only, the static groups the caller cannot see but may add a tenant to",
             "required": false,
             "schema": {
               "type": "boolean"

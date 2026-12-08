@@ -92,8 +92,8 @@ function Set-CIPPRetentionCompliancePolicy {
         Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message $Result -sev Error -LogData $ErrorData
         throw $Result
     }
-    if ($RuleHash['ApplyComplianceTag'] -and -not $ExistingRule -and ($RuleHash.ContainsKey('ContentDateFrom') -or $RuleHash.ContainsKey('ContentDateTo'))) {
-        $Result = "Nothing was deployed to $($TenantFilter): the template limits label '$LabelName' to a date range, and Microsoft cannot create a rule that applies a label with ContentDateFrom or ContentDateTo. To deploy the rule for every date, remove both from the template."
+    if ($RuleHash['ApplyComplianceTag'] -and ($RuleHash.ContainsKey('ContentDateFrom') -or $RuleHash.ContainsKey('ContentDateTo'))) {
+        $Result = "Nothing was deployed to $($TenantFilter): the template limits label '$LabelName' to a date range, and Microsoft does not accept ContentDateFrom or ContentDateTo on a retention rule. To deploy the rule for every date, remove both from the template."
         Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message $Result -sev Error
         throw [System.ArgumentException]::new($Result)
     }

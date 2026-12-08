@@ -195,17 +195,15 @@ Describe 'Set-CIPPRetentionCompliancePolicy' {
         $script:Calls.Where({ $_.Cmdlet -notlike 'Get-*' }).Count | Should -Be 0
     }
 
-    It 'updates an existing apply-label rule with the template date range' {
+    It 'sends no writes for an apply-label template with a date range when the rule exists' {
         $script:Policies = @([PSCustomObject]@{ Name = 'Main Retention Policy'; Guid = '39aaeafc-4a55-4bd0-ac94-31e2bcdf83ae' })
         $script:Rules = @([PSCustomObject]@{ Name = 'ctaptr-63eda552'; Policy = '39aaeafc-4a55-4bd0-ac94-31e2bcdf83ae' })
         $Template = & $script:NewTemplate
         $Template.RuleParams = [PSCustomObject]@{ ApplyComplianceTag = 'Contracts'; ContentDateFrom = '2020-01-01T00:00:00'; ContentDateTo = '2021-01-01T00:00:00' }
 
-        $null = Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template $Template -APIName 'Test'
-
-        $SetRule = $script:Calls.Where({ $_.Cmdlet -eq 'Set-RetentionComplianceRule' })[0]
-        $SetRule.Params['ContentDateFrom'] | Should -Be '2020-01-01T00:00:00'
-        $SetRule.Params['ContentDateTo'] | Should -Be '2021-01-01T00:00:00'
+        { Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template $Template -APIName 'Test' } |
+            Should -Throw "Nothing was deployed to $($script:Tenant): the template limits label 'Contracts' to a date range*remove both from the template."
+        $script:Calls.Where({ $_.Cmdlet -notlike 'Get-*' }).Count | Should -Be 0
     }
 
     It 'sends a one-label <Kind> template exactly as before' -ForEach @(

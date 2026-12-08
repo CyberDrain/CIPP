@@ -48,7 +48,7 @@ function Set-CIPPBaselineResult {
         SourceTemplate      = "$($Item.SourceTemplate)"
         Stage               = [int]($Item.Stage ?? 1)
         StageName           = "$($Item.StageName)"
-        ExpectedValue       = [string](ConvertTo-Json -Compress -Depth 100 -InputObject $Result.ExpectedValue)
+        ExpectedValue       = [string]$(if ($Result.KeepStoredSnapshot) { $Prior.ExpectedValue ?? '' } else { ConvertTo-Json -Compress -Depth 100 -InputObject $Result.ExpectedValue })
         CurrentValue        = [string]$(if ($null -ne $Result.CurrentValue) { ConvertTo-Json -Compress -Depth 100 -InputObject $Result.CurrentValue } else { $Prior.CurrentValue ?? '' })
         Compliant           = [bool]$Result.Compliant
         PendingVerification = [bool]$Result.PendingVerification
@@ -56,7 +56,7 @@ function Set-CIPPBaselineResult {
         Inheritance         = [string](ConvertTo-Json -Compress -Depth 100 -InputObject @($Result.Inheritance))
         # The engine's per-property deviations (pre-acceptance): the frontend renders
         # these verbatim instead of re-deriving compares - single source of truth.
-        Diff                = [string](ConvertTo-Json -Compress -Depth 100 -InputObject @($Result.RowDiff ?? @()))
+        Diff                = [string]$(if ($Result.KeepStoredSnapshot) { $Prior.Diff ?? '' } else { ConvertTo-Json -Compress -Depth 100 -InputObject @($Result.RowDiff ?? @()) })
         # Manual tasks: the rendered task block, so the UI can show what the operator
         # must do (name, instructions, documentation link).
         Manual              = [string]$(if ($Result.Manual) { ConvertTo-Json -Compress -Depth 20 -InputObject $Result.Manual } else { $Prior.Manual ?? '' })

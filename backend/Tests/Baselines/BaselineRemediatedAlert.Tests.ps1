@@ -213,11 +213,6 @@ Describe 'A standard that rewrites every run, on the run after an Error' {
         (Invoke-Run -PriorStatus 'Error' -PriorDiff '' -CacheEnabled $true).AlertEvent | Should -BeNullOrEmpty
     }
 
-    It 'deliberately raises no alert after an acceptance expired during a failed read, then grades compliant' {
-        # The expired acceptance became Error with no stored diff (the error path), as above.
-        (Invoke-Run -PriorStatus 'Error' -PriorDiff '[]' -CacheEnabled $true).AlertEvent | Should -BeNullOrEmpty
-    }
-
     It 'keeps the alerts the maintainers pin: first sight and a prior Drift row, both graded compliant' {
         (Invoke-Run -PriorStatus $null -PriorDiff $null -CacheEnabled $true).AlertEvent | Should -Be 'Remediated'
         (Invoke-Run -PriorStatus 'Drift' -PriorDiff $script:DriftDiff -CacheEnabled $true).AlertEvent | Should -Be 'Remediated'

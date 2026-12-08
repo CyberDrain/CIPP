@@ -285,7 +285,6 @@ function Invoke-CIPPBaselineStandard {
             if ($null -eq $Prior -or [int64]($PriorRow.LastRun ?? 0) -gt [int64]($Prior.LastRun ?? 0)) { $Prior = $PriorRow }
         }
         $PriorStatus = $Prior.Status
-        $Expires = if ("$($Prior.DeviationExpires)" -match '^\d+$') { [int64]$Prior.DeviationExpires } else { 0 }
 
         # Per-property verdicts default to 'accept' (tolerate); 'denyDelete' marks the path's
         # object for deletion. Both filter the diff; deny-delete parks the row at Delete
@@ -565,10 +564,7 @@ function Invoke-CIPPBaselineStandard {
                     try { $Prepared = & $Prepare -Item $Item -TenantFilter $TenantFilter } catch { $PrepareError = $_ }
                 }
             }
-            if ($PrepareError) {
-                if ($GradeOnly) { Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "Baseline run failed for $($Item.Standard) on ${TenantFilter}: $($PrepareError.Exception.Message)" -Sev 'Error' }
-                $Prepared = @{ Current = $null; NoDataReason = $PrepareError.Exception.Message; ConfigError = $true }
-            }
+            if ($PrepareError) { $Prepared = @{ Current = $null; NoDataReason = $PrepareError.Exception.Message; ConfigError = $true } }
             $PrepareNoDataReason = if ($Prepared.NoDataReason) { "$($Prepared.NoDataReason)" } elseif ($Prepared.ConfigError) { "this standard's settings in the baseline are incomplete or invalid - edit the baseline and fill in its settings" }
             if ($null -ne $Prepared.Expected) {
                 $ExpectedTemplate = $Prepared.Expected
@@ -610,16 +606,12 @@ function Invoke-CIPPBaselineStandard {
         # A prepare hook that names why it cannot grade leaves nothing to compare or act on. The tenant is
         # licensed by now, so that is an error, and the executor must not run against no data.
         if ($null -eq $Current -and $PrepareNoDataReason) {
-            if (-not $GradeOnly -or -not $Prepared.ConfigError) { Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "$($Item.Standard): $PrepareNoDataReason - Run $RunId" -Sev 'Error' }
+            if (-not $GradeOnly -or -not $Prepared.ConfigError -or $PrepareError) { Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "$($Item.Standard): $PrepareNoDataReason - Run $RunId" -Sev 'Error' }
             $Result.Outcome = 'Error'
-            $AcceptActive = $PriorStatus -eq 'Accepted' -and ($Expires -eq 0 -or $Now -lt $Expires)
-            $Result.Status = if ("$PriorStatus".StartsWith('Denied') -or $AcceptActive -or $PriorStatus -in @('Partially Accepted', 'Drift')) { $PriorStatus } else { 'Error' }
+            $Result.Status = if ("$PriorStatus".StartsWith('Denied') -or $PriorStatus -in @('Accepted', 'Partially Accepted', 'Drift')) { $PriorStatus } else { 'Error' }
             if (-not $GradeOnly) {
-                # A kept verdict keeps the expected value and diff it was decided on.
-                if ($Result.Status -ne 'Error') {
-                    $Result.ExpectedValue = $(try { $Prior.ExpectedValue | ConvertFrom-Json -ErrorAction Stop } catch { $null })
-                    $Result.RowDiff = @(if ($Prior.Diff) { try { $Prior.Diff | ConvertFrom-Json -ErrorAction Stop } catch { @() } })
-                }
+                # A kept verdict keeps the expected value and diff it was decided on, as stored.
+                if ($Result.Status -ne 'Error') { $Result.PSObject.Properties.Add([psnoteproperty]::new('KeepStoredSnapshot', $true)) }
                 $Result.PendingVerification = [bool]$Prior.PendingVerification
                 Set-CIPPBaselineResult -Result $Result -Prior $Prior -RunId $RunId -Detail "Error: $PrepareNoDataReason"
             }
@@ -786,6 +778,7 @@ function Invoke-CIPPBaselineStandard {
             }
         }
 
+        $Expires = if ("$($Prior.DeviationExpires)" -match '^\d+$') { [int64]$Prior.DeviationExpires } else { 0 }
         # A row accepted property by property tolerates only those properties.
         $AcceptActive = $PriorStatus -eq 'Accepted' -and ($Expires -eq 0 -or $Now -lt $Expires) -and -not ($AcceptedKeys.Count -gt 0 -and $Differences.Count -gt 0)
         $RemediateOnExpire = $PriorStatus -eq 'Accepted' -and $Expires -gt 0 -and $Now -ge $Expires -and [bool]$Prior.RemediateOnExpire

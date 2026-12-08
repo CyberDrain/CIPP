@@ -174,6 +174,16 @@ function Get-CIPPSchedulerBlockedCommands {
         'Get-CIPPBackup'
         'New-CIPPRestoreTask'
 
+        # Job progress & shared lookups - a free job, template or object id reaches rows outside the task's tenant
+        'Get-CIPPAsyncDeployment'
+        'New-CIPPAsyncDeployment'
+        'Set-CIPPAsyncDeploymentStatus'
+        'Set-CIPPAsyncDeploymentStep'
+        'Add-CIPPAsyncDeploymentStep'
+        'ConvertFrom-CIPPLicenseAuditEvent'
+        'Get-CIPPAppApprovalPermissions'
+        'Get-CIPPStandardsTemplateScope'
+
         # Queueing functions - would allow attackers to create new scheduled tasks with blocked commands
         'Add-CippQueueMessage'
         'New-CippQueueEntry'

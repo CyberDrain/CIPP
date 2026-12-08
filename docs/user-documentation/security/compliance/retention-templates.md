@@ -15,6 +15,7 @@ Opens a drawer that creates a retention policy in one or more tenants from a tem
 | Select Tenants | The tenants to create the policy in. At least one is required, and you can pick several to deploy the same policy across a group of customers in one go. |
 | Select a template (optional) | Picks a saved retention policy template. Choosing one fills **Parameters (JSON)** with that template's stored settings, which you can then edit before deploying. |
 | Parameters (JSON) | The policy settings as JSON. Required. A worked example is shown in the field until you type into it, covering the policy name, workload locations and a nested `RuleParams` block holding the retention duration and action. |
+| Apply Preservation Lock (permanent) | Off by default. Turn it on only to lock the policy in every selected tenant. It shows a warning and a second switch, **I understand this cannot be undone**, which must be on before **Deploy** is available. Changing the selected tenants, template or policy JSON clears the confirmation. Include the retention rule settings in **Parameters (JSON)**. CIPP requests the lock after the policy and rule deploy successfully. If CIPP cannot confirm the lock, check the policy in Purview before retrying. A template's own **Restrictive Retention** value never turns this on. |
 
 </details>
 
@@ -50,13 +51,13 @@ Be sure to check out [community-repos](../../tools/community-repos/ "mention") f
 | Name                  | The template name, taken from the policy it was captured from or the name in the JSON it was authored with. |
 | Comments              | The description saved with the template.                                                                    |
 | Enabled               | Whether the policy will be created switched on.                                                             |
-| Restrictive Retention | Whether the policy will be created with Preservation Lock set.                                               |
+| Restrictive Retention | Whether the policy the template was captured from had Preservation Lock set. Deploying the template does not apply it. |
 | GUID                  | CIPP's identifier for the template. Quote it when raising a support request about a specific template.       |
 
 {% hint style="danger" %}
-A template with **Restrictive Retention** set applies Preservation Lock to every tenant you deploy it to, and the lock cannot be undone. Once it is set, nobody, including a Global Administrator, can disable or delete that policy, remove locations from it, or shorten its retention period.
+Preservation Lock cannot be undone. Once it is set, nobody, including a Global Administrator, can disable or delete that policy, remove locations from it, or shorten its retention period.
 
-Microsoft does not offer this setting in the Purview portal at all, specifically to guard against it being applied by accident, and deploying from here does not ask you to confirm. Check this column before deploying a template, and before saving one captured from a policy that already has the lock. See [Preservation Lock](https://learn.microsoft.com/purview/retention-preservation-lock) for Microsoft's guidance.
+A template's **Restrictive Retention** value never applies the lock: deploying a template from the drawer, a baseline or a standard leaves it off, and the result says so when the template has it set. To apply it, deploy from **Deploy Retention Policy** with **Apply Preservation Lock (permanent)** turned on and **I understand this cannot be undone** confirmed. Microsoft does not offer this setting in the Purview portal at all, specifically to guard against it being applied by accident. See [Preservation Lock](https://learn.microsoft.com/purview/retention-preservation-lock) for Microsoft's guidance.
 {% endhint %}
 
 ## Table Actions

@@ -27,8 +27,13 @@ Describe 'Set-CIPPRetentionCompliancePolicy' {
         $script:Labels = @([PSCustomObject]@{ Name = 'Contracts'; Guid = '6d4a7515-ed5e-4784-b093-2728dd6234a4' })
         $script:FailCmdlet = $null
         $script:NoPayloadCmdlet = $null
+        $script:NonTerminatingFailure = $null
         Mock New-ExoRequest {
             $script:Calls.Add(@{ Cmdlet = $cmdlet; Params = $cmdParams })
+            if ($cmdlet -eq $script:NonTerminatingFailure) {
+                Write-Error 'Failed to get the Compliance URL.'
+                return
+            }
             if ($cmdlet -eq $script:FailCmdlet) { throw 'The policy is being deployed.' }
             if ($cmdlet -eq 'Get-ComplianceTag') { return $script:Labels }
             $Rows = @(
@@ -277,5 +282,103 @@ Describe 'Set-CIPPRetentionCompliancePolicy' {
         { Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template (& $script:NewTemplate) -APIName 'Test' } |
             Should -Throw "Could not update retention compliance policy 'Main Retention Policy' in $($script:Tenant): The policy is being deployed. Created rule 'Main Retention Policy'."
         $script:Calls.Where({ $_.Cmdlet -eq 'New-RetentionComplianceRule' }).Count | Should -Be 1
+    }
+
+    It 'never sends Preservation Lock without the confirmation (<Cmdlet>, template holds <Held>)' -ForEach @(
+        @{ Cmdlet = 'New-RetentionCompliancePolicy'; Held = $true }
+        @{ Cmdlet = 'Set-RetentionCompliancePolicy'; Held = 'True' }
+        @{ Cmdlet = 'New-RetentionCompliancePolicy'; Held = $false }
+        @{ Cmdlet = 'Set-RetentionCompliancePolicy'; Held = $false }
+    ) {
+        if ($Cmdlet -like 'Set-*') { $script:Policies = @([PSCustomObject]@{ Name = 'Main Retention Policy'; Guid = '39aaeafc-4a55-4bd0-ac94-31e2bcdf83ae' }) }
+        $Template = & $script:NewTemplate
+        $Template.RestrictiveRetention = $Held
+
+        $null = Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template $Template -APIName 'Test'
+
+        $script:Calls.Where({ $_.Cmdlet -eq $Cmdlet })[0].Params.ContainsKey('RestrictiveRetention') | Should -BeFalse
+    }
+
+    It 'says when the template holds Preservation Lock and it was not applied' {
+        $Template = & $script:NewTemplate
+        $Template.RestrictiveRetention = $true
+
+        $Result = Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template $Template -APIName 'Test'
+
+        $Result | Should -Be "Created retention compliance policy 'Main Retention Policy' in $($script:Tenant). Created rule 'Main Retention Policy'. The template has Preservation Lock set, but it was not applied. To apply it, deploy from Deploy Retention Policy with Apply Preservation Lock (permanent) turned on."
+    }
+
+    It 'applies Preservation Lock as its own last call, after the policy and its rule (<Cmdlet>)' -ForEach @(
+        @{ Cmdlet = 'New-RetentionCompliancePolicy' }
+        @{ Cmdlet = 'Set-RetentionCompliancePolicy' }
+    ) {
+        if ($Cmdlet -like 'Set-*') { $script:Policies = @([PSCustomObject]@{ Name = 'Main Retention Policy'; Guid = '39aaeafc-4a55-4bd0-ac94-31e2bcdf83ae' }) }
+
+        $Result = Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template (& $script:NewTemplate) -APIName 'Test' -PreservationLock
+
+        $script:Calls.Where({ $_.Cmdlet -eq $Cmdlet })[0].Params.ContainsKey('RestrictiveRetention') | Should -BeFalse
+        $script:Calls[-2].Cmdlet | Should -Be 'New-RetentionComplianceRule'
+        $Lock = $script:Calls[-1]
+        $Lock.Cmdlet | Should -Be 'Set-RetentionCompliancePolicy'
+        $Lock.Params.Count | Should -Be 2
+        $Lock.Params['Identity'] | Should -Be 'Main Retention Policy'
+        $Lock.Params['RestrictiveRetention'] | Should -BeOfType [bool]
+        $Lock.Params['RestrictiveRetention'] | Should -BeTrue
+        $Result | Should -BeLike "*Created rule 'Main Retention Policy'. Preservation Lock applied: this policy can no longer be disabled, deleted or reduced by anyone."
+    }
+
+    It 'does not apply Preservation Lock when the rule could not be deployed' {
+        $script:FailCmdlet = 'New-RetentionComplianceRule'
+
+        { Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template (& $script:NewTemplate) -APIName 'Test' -PreservationLock } |
+            Should -Throw '*Preservation Lock was not applied, because the deployment did not complete.'
+        $script:Calls.Where({ $_.Params -and $_.Params.ContainsKey('RestrictiveRetention') }).Count | Should -Be 0
+    }
+
+    It 'refuses a confirmed deployment without retention rule settings (<Case>)' -ForEach @(
+        @{ Case = 'missing rule'; Json = '{"name":"Main Retention Policy","ExchangeLocation":"All"}' }
+        @{ Case = 'empty rule'; Json = '{"name":"Main Retention Policy","ExchangeLocation":"All","RuleParams":{}}' }
+        @{ Case = 'rule name only'; Json = '{"name":"Main Retention Policy","ExchangeLocation":"All","RuleParams":{"Name":"Portal Rule"}}' }
+    ) {
+        $Template = $Json | ConvertFrom-Json
+
+        { Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template $Template -APIName 'Test' -PreservationLock } |
+            Should -Throw '*Add the retention rule settings to the policy JSON*'
+        Should -Invoke New-ExoRequest -Times 0 -Exactly
+    }
+
+    It 'deploys a policy without a rule when no lock was requested' {
+        $Template = '{"name":"Main Retention Policy","ExchangeLocation":"All"}' | ConvertFrom-Json
+
+        Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template $Template -APIName 'Test' |
+            Should -Be "Created retention compliance policy 'Main Retention Policy' in $($script:Tenant)."
+        $script:Calls[-1].Cmdlet | Should -Be 'New-RetentionCompliancePolicy'
+    }
+
+    It 'does not apply Preservation Lock after a non-terminating error from <Cmdlet>' -ForEach @(
+        @{ Cmdlet = 'New-RetentionCompliancePolicy' }
+        @{ Cmdlet = 'New-RetentionComplianceRule' }
+    ) {
+        $ErrorActionPreference = 'Continue'
+        $script:NonTerminatingFailure = $Cmdlet
+
+        { Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template (& $script:NewTemplate) -APIName 'Test' -PreservationLock } |
+            Should -Throw '*Failed to get the Compliance URL.*Preservation Lock was not applied, because the deployment did not complete.'
+        $script:Calls.Where({ $_.Params -and $_.Params.ContainsKey('RestrictiveRetention') }).Count | Should -Be 0
+    }
+
+    It 'reports a Preservation Lock that Purview refuses as a failure' {
+        $script:FailCmdlet = 'Set-RetentionCompliancePolicy'
+
+        { Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template (& $script:NewTemplate) -APIName 'Test' -PreservationLock } |
+            Should -Throw "*Created rule 'Main Retention Policy'. Could not confirm Preservation Lock.*The policy is being deployed."
+    }
+
+    It 'reports a non-terminating lock error as a failure' {
+        $ErrorActionPreference = 'Continue'
+        $script:NonTerminatingFailure = 'Set-RetentionCompliancePolicy'
+
+        { Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template (& $script:NewTemplate) -APIName 'Test' -PreservationLock } |
+            Should -Throw '*Could not confirm Preservation Lock. Check the policy in Purview before retrying. Failed to get the Compliance URL.'
     }
 }

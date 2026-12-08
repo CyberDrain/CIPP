@@ -15,6 +15,7 @@ Opens a drawer that creates a retention policy in one or more tenants from a tem
 | Select Tenants | The tenants to create the policy in. At least one is required, and you can pick several to deploy the same policy across a group of customers in one go. |
 | Select a template (optional) | Picks a saved retention policy template. Choosing one fills **Parameters (JSON)** with that template's stored settings, which you can then edit before deploying. |
 | Parameters (JSON) | The policy settings as JSON. Required. A worked example is shown in the field until you type into it, covering the policy name, workload locations and a nested `RuleParams` block holding the retention duration and action. |
+| Apply Preservation Lock (permanent) | Off by default. Turn it on only to lock the policy in every selected tenant. It shows a warning and a second switch, **I understand this cannot be undone**, which must be on before **Deploy** is available. Changing the selected tenants, template or policy JSON clears the confirmation. Include the retention rule settings in **Parameters (JSON)**. CIPP requests the lock after the policy and rule deploy successfully. If CIPP cannot confirm the lock, check the policy in Purview before retrying. A template's own **Restrictive Retention** value never turns this on. |
 
 </details>
 
@@ -37,7 +38,7 @@ The Extended Info flyout also breaks **Scoped Locations** out into its individua
 {% hint style="danger" %}
 Preservation Lock cannot be undone. Once it is set on a policy, nobody, including a Global Administrator, can disable or delete that policy, remove locations from it, or shorten its retention period. Locations can still be added and the retention period extended, but nothing can be taken back. **Disable Policy** and **Delete Policy** will fail against a locked policy.
 
-Microsoft does not offer this setting in the Purview portal at all, specifically to guard against it being applied by accident. In CIPP it is reachable through the deploy drawer, and a template carrying it applies it to every tenant you deploy to without a confirmation step. Check what a template sets before deploying it. See [Preservation Lock](https://learn.microsoft.com/purview/retention-preservation-lock) for Microsoft's guidance.
+Microsoft does not offer this setting in the Purview portal at all, specifically to guard against it being applied by accident. In the CIPP deploy drawer, turn on **Apply Preservation Lock (permanent)** and confirm **I understand this cannot be undone** to request the lock for the policy in every selected tenant. Templates, baselines and standards never apply it. See [Preservation Lock](https://learn.microsoft.com/purview/retention-preservation-lock) for Microsoft's guidance.
 {% endhint %}
 
 {% hint style="info" %}

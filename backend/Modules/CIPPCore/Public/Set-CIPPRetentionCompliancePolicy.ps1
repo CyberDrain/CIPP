@@ -15,11 +15,12 @@ function Set-CIPPRetentionCompliancePolicy {
         [Parameter(Mandatory)] [string] $TenantFilter,
         [Parameter(Mandatory)] $Template,
         [Parameter(Mandatory)] [string] $APIName,
-        $Headers
+        $Headers,
+        [switch] $PreservationLock
     )
 
     $PolicyAllowedFields = @(
-        'Name', 'Comment', 'Enabled', 'RestrictiveRetention',
+        'Name', 'Comment', 'Enabled',
         'ExchangeLocation', 'ExchangeLocationException',
         'SharePointLocation', 'SharePointLocationException',
         'OneDriveLocation', 'OneDriveLocationException',
@@ -47,6 +48,9 @@ function Set-CIPPRetentionCompliancePolicy {
     $PolicyName = $PolicyParams.Name
     $ErrorData = $null
     $RuleHash = if ($RuleSource) { Format-CIPPCompliancePolicyParams -Source $RuleSource -AllowedFields $RuleAllowedFields } else { @{} }
+    if ($PreservationLock -and (-not $RuleHash -or -not $RuleHash.Keys.Where({ $_ -notin 'Name', 'Policy', 'Comment' }, 'First'))) {
+        throw [System.ArgumentException]::new('Add the retention rule settings to the policy JSON before applying Preservation Lock.')
+    }
     $PublishTagPrefix = '^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12},'
     $PublishLabel = $RuleHash['PublishComplianceTag'] -replace $PublishTagPrefix, ''
     $LabelName = $RuleHash['ApplyComplianceTag'] ?? $PublishLabel
@@ -101,10 +105,10 @@ function Set-CIPPRetentionCompliancePolicy {
     try {
         if ($ExistingPolicy) {
             $SetParams = ConvertTo-CIPPComplianceSetParams -Params $PolicyParams -Identity $PolicyName -AddPrefixFields $LocationFields
-            $null = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Set-RetentionCompliancePolicy' -cmdParams $SetParams -Compliance -AsApp -useSystemMailbox $true
+            $null = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Set-RetentionCompliancePolicy' -cmdParams $SetParams -Compliance -AsApp -useSystemMailbox $true -ErrorAction Stop
             $PolicyResult = "Updated retention compliance policy '$PolicyName' in $TenantFilter."
         } else {
-            $null = New-ExoRequest -tenantid $TenantFilter -cmdlet 'New-RetentionCompliancePolicy' -cmdParams $PolicyParams -Compliance -AsApp -useSystemMailbox $true
+            $null = New-ExoRequest -tenantid $TenantFilter -cmdlet 'New-RetentionCompliancePolicy' -cmdParams $PolicyParams -Compliance -AsApp -useSystemMailbox $true -ErrorAction Stop
             $PolicyResult = "Created retention compliance policy '$PolicyName' in $TenantFilter."
         }
     } catch {
@@ -139,11 +143,11 @@ function Set-CIPPRetentionCompliancePolicy {
                 } else {
                     $SetRuleHash = ConvertTo-CIPPComplianceSetParams -Params $RuleHash -Identity $ExistingRule.Name
                     $SetRuleHash.Remove('Policy') | Out-Null
-                    $null = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Set-RetentionComplianceRule' -cmdParams $SetRuleHash -Compliance -AsApp -useSystemMailbox $true
+                    $null = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Set-RetentionComplianceRule' -cmdParams $SetRuleHash -Compliance -AsApp -useSystemMailbox $true -ErrorAction Stop
                     $RuleResult = "Updated rule '$($ExistingRule.Name)'."
                 }
             } else {
-                $null = New-ExoRequest -tenantid $TenantFilter -cmdlet 'New-RetentionComplianceRule' -cmdParams $RuleHash -Compliance -AsApp -useSystemMailbox $true
+                $null = New-ExoRequest -tenantid $TenantFilter -cmdlet 'New-RetentionComplianceRule' -cmdParams $RuleHash -Compliance -AsApp -useSystemMailbox $true -ErrorAction Stop
                 $RuleResult = "Created rule $RuleText."
             }
         } catch {
@@ -154,6 +158,19 @@ function Set-CIPPRetentionCompliancePolicy {
     }
 
     $Result = "$PolicyResult $RuleResult".Trim()
+    if ($PreservationLock -and $ErrorData) {
+        $Result = "$Result Preservation Lock was not applied, because the deployment did not complete."
+    } elseif ($PreservationLock) {
+        try {
+            $null = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Set-RetentionCompliancePolicy' -cmdParams @{ Identity = $PolicyName; RestrictiveRetention = $true } -Compliance -AsApp -useSystemMailbox $true -ErrorAction Stop
+            $Result = "$Result Preservation Lock applied: this policy can no longer be disabled, deleted or reduced by anyone."
+        } catch {
+            $ErrorData = Get-CippException -Exception $_
+            $Result = "$Result Could not confirm Preservation Lock. Check the policy in Purview before retrying. $($ErrorData.NormalizedError)"
+        }
+    } elseif ([string]$Template.RestrictiveRetention -eq 'true') {
+        $Result = "$Result The template has Preservation Lock set, but it was not applied. To apply it, deploy from Deploy Retention Policy with Apply Preservation Lock (permanent) turned on."
+    }
     if ($ErrorData) {
         Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message $Result -sev Error -LogData $ErrorData
         throw $Result

@@ -4,57 +4,113 @@ description: Set up your Conditional Access policies for CIPP.
 
 # Conditional Access Configuration
 
-To make sure CIPP is able to access your tenants securely we recommend the usage of Conditional Access. Both your, and your clients Conditional Access Policies will need to be configured for optimal usage.
+CIPP is affected by Conditional Access in three places: the CIPP service account in your partner tenant, your technicians signing in to CIPP, and the Conditional Access policies in each client tenant. Each needs its own configuration, covered in the sections below.
 
-## Setup of Your Conditional Access Policies
+| Policy                     | Applies to                                             | Protects                                                                                                         |
+| -------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| CIPP service account       | The CIPP service account only                          | The account that authorises CIPP's access to your tenants when you run the Setup Wizard or refresh permissions. |
+| CIPP sign-in               | Your technicians and anyone else listed as a CIPP user | Sign-in to the CIPP portal itself, through the `CIPP-SSO` enterprise app.                                       |
+| Client tenant exclusions   | Your partner tenant, in each client's policies         | CIPP's access to client tenants through GDAP.                                                                    |
+
+## Your CIPP Service Account Policy
+
+The CIPP service account signs in interactively only when you run the [executing-the-setup-wizard.md](executing-the-setup-wizard.md "mention") or refresh CIPP's permissions. Everything CIPP does afterwards runs through the CIPP-SAM app and your GDAP relationships. The account gets a dedicated policy so that nothing else in your tenant weakens or blocks it.
+
+{% hint style="warning" %}
+The service account must use **Microsoft** MFA. Third-party MFA providers such as Duo do not satisfy Microsoft's partner security requirements. See [creating-the-cipp-service-account-gdap-ready.md](creating-the-cipp-service-account-gdap-ready.md "mention").
+{% endhint %}
 
 {% stepper %}
 {% step %}
-### Open Azure
+### Open Conditional Access
 
-Browse to the [Conditional Access Policies](https://portal.azure.com/#view/Microsoft_AAD_ConditionalAccess/ConditionalAccessBlade/~/Policies) blade in Azure.
+Browse to the [Conditional Access Policies](https://entra.microsoft.com/#view/Microsoft_AAD_ConditionalAccess/ConditionalAccessBlade/~/Policies) page in the Microsoft Entra admin center.
 {% endstep %}
 
 {% step %}
-### Edit Existing Conditional Access Policies
+### Exclude the Service Account From Existing Policies
 
-Exclude the CIPP service account from **each** existing policy, this way we have a dedicated policy for the CIPP service account
+Open **each** existing policy and add the CIPP service account under **Users** > **Exclude**. The dedicated policy in the next step then becomes the only policy that applies to it.
 {% endstep %}
 
 {% step %}
-### Create CIPP Specific Policy
+### Create the Service Account Policy
 
-Create a new policy and include the CIPP user. Enforce Azure Multi-Factor Authentication for each logon (set sign in frequency under session to every time) and for all cloud applications. Do not add any exclusions or trusted locations.
+Create a new policy named **CIPP Service Account Conditional Access Policy** with these settings:
 
-Save this policy under the name "CIPP Service Account Conditional Access Policy"
+| Setting           | Value                                                                                         |
+| ----------------- | --------------------------------------------------------------------------------------------- |
+| Users             | **Include** > **Select users and groups** > the CIPP service account. No exclusions.          |
+| Target resources  | **Resources** > **Include** > **All resources**. In older Entra screens this is **All cloud apps**. |
+| Network           | Not configured. Do not exclude trusted locations.                                             |
+| Grant             | **Grant access** > **Require authentication strength** > **Multifactor authentication**.      |
+| Session           | **Sign-in frequency** > **Every time**.                                                       |
+
+Set **Enable policy** to **On** and save.
 {% endstep %}
 {% endstepper %}
 
-## Setup of Clients' Conditional Access Policies
+{% hint style="info" %}
+**Require authentication strength** replaces the older **Require multifactor authentication** grant control. The built-in **Multifactor authentication** strength is the direct equivalent. If you choose a stronger built-in strength, such as **Phishing-resistant MFA**, make sure whoever runs the Setup Wizard can complete it with the service account.
+{% endhint %}
 
-GDAP is affected by your clients' conditional access policies. To make sure you can access your clients using your CIPP integration user we recommend excluding the MSP from the Conditional Access Policy per [Microsoft's Documentation](https://learn.microsoft.com/en-us/partner-center/gdap-faq#what-is-the-recommended-next-step-if-the-conditional-access-policy-set-by-the-customer-blocks-all-external-access-including-csps-access-aobo-to-the-customers-tenant)
+## Your CIPP Sign-in Policy
+
+Technicians sign in to CIPP through the `CIPP-SSO` app registration in your partner tenant. Your existing policies that target all resources already apply to it. A policy that targets `CIPP-SSO` lets you add requirements for CIPP alone, such as a compliant device, a named location, or phishing-resistant MFA.
+
+`CIPP-SSO` only confirms who is signing in. It has no access to tenant data, so a policy on it controls who can reach the portal and has no effect on the work CIPP does in your tenants. See [sso.md](../../user-documentation/cipp/advanced/authentication/sso.md "mention").
 
 {% stepper %}
 {% step %}
-### Open Azure
+### Create the Sign-in Policy
 
-Browse to your client's [Conditional Access Policies](https://portal.azure.com/#view/Microsoft_AAD_ConditionalAccess/ConditionalAccessBlade/~/Policies) blade in Azure.
+Create a new policy, for example **CIPP Sign-in**, with these settings:
+
+| Setting           | Value                                                                                                     |
+| ----------------- | --------------------------------------------------------------------------------------------------------- |
+| Users             | **Include** the technicians who use CIPP, or a group containing them. Exclude your break-glass accounts. |
+| Target resources  | **Resources** > **Include** > **Select resources** > **CIPP-SSO**.                                       |
+| Conditions        | Optional. For example, locations, device platforms, or sign-in risk.                                      |
+| Grant             | **Grant access** > **Require authentication strength**, plus any device requirements you use.            |
+
+Set **Enable policy** to **On** and save.
 {% endstep %}
 
 {% step %}
-### Edit Conditional Access Policies
+### Check the Policy Applies
 
-For each policy listed. Add an exclusion to "Users and Groups" with the following settings:
+Sign in to CIPP with a technician account, then open the sign-in logs in the Microsoft Entra admin center. The sign-in shows **CIPP-SSO** as the application, and the **Conditional Access** tab lists your new policy.
+{% endstep %}
+{% endstepper %}
 
-* Guest or external users
-* Service Provider Users
-* Selected
-* Enter your tenant ID. If you do not know what your tenant ID is, you can look this up [here](https://whatismytenantid.com/).
+{% hint style="info" %}
+`CIPP-SSO` exists only on instances that have completed authentication setup. If you cannot find it, see [sso.md](../../user-documentation/cipp/advanced/authentication/sso.md "mention").
+{% endhint %}
+
+## Clients' Conditional Access Policies
+
+GDAP is affected by your clients' Conditional Access policies. To make sure CIPP can reach your clients, exclude your partner tenant from each client policy, as [Microsoft recommends](https://learn.microsoft.com/en-us/partner-center/gdap-faq#what-is-the-recommended-next-step-if-the-conditional-access-policy-set-by-the-customer-blocks-all-external-access-including-csps-access-aobo-to-the-customers-tenant).
+
+{% stepper %}
+{% step %}
+### Open the Client's Conditional Access
+
+Browse to your client's [Conditional Access Policies](https://entra.microsoft.com/#view/Microsoft_AAD_ConditionalAccess/ConditionalAccessBlade/~/Policies) page in the Microsoft Entra admin center.
+{% endstep %}
+
+{% step %}
+### Add the Service Provider Exclusion
+
+For each policy, add an exclusion under **Users** > **Exclude** with these settings:
+
+* **Guest or external users**
+* **Service provider users**
+* **Select**, then enter your partner tenant ID. If you do not know your tenant ID, you can look it up at [whatismytenantid.com](https://whatismytenantid.com/).
 {% endstep %}
 {% endstepper %}
 
 {% hint style="warning" %}
-Optional: If you are running in Direct Tenant mode, exclude the CIPP service account for this tenant instead of the tenant exclusion. A direct tenant that uses Security Defaults has nothing to exclude: see [#direct-tenants-with-security-defaults](gdap-invite-wizard.md#direct-tenants-with-security-defaults "mention").
+If you run a tenant in Direct Tenant mode, exclude the CIPP service account for that tenant instead of adding the tenant exclusion. A direct tenant that uses Security Defaults has nothing to exclude: see [#direct-tenants-with-security-defaults](gdap-invite-wizard.md#direct-tenants-with-security-defaults "mention").
 
-Optional: If you have already onboarded the tenant and see access issues, you can use the action "Add service provider exception to policy" on [list-policies](../../user-documentation/tenant/conditional/list-policies/ "mention").
+If you have already onboarded the tenant and see access issues, you can use the **Add service provider exception to policy** action on [list-policies](../../user-documentation/tenant/conditional/list-policies/ "mention").
 {% endhint %}

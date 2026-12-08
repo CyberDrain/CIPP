@@ -5,6 +5,7 @@ import { Grid } from "@mui/system";
 import { useForm, useFormState, useWatch } from "react-hook-form";
 import { CippOffCanvas } from "./CippOffCanvas";
 import CippFormComponent from "./CippFormComponent";
+import { CippFormCondition } from "./CippFormCondition";
 import { CippFormTenantSelector } from "./CippFormTenantSelector";
 import { CippApiResults } from "./CippApiResults";
 import { ApiPostCall } from "../../api/ApiCall";
@@ -201,6 +202,12 @@ export const CippDeployCompliancePolicyDrawer = ({
   });
 
   useEffect(() => {
+    if (deployPolicy.isError) {
+      formControl.setValue("PreservationLockConfirmed", false);
+    }
+  }, [deployPolicy.isError, formControl]);
+
+  useEffect(() => {
     if (deployPolicy.isSuccess) {
       formControl.reset({
         selectedTenants: [],
@@ -367,21 +374,27 @@ export const CippDeployCompliancePolicyDrawer = ({
                 name="PreservationLock"
                 formControl={formControl}
               />
-              {preservationLock && (
-                <>
-                  <Alert severity="error" sx={{ my: 1 }}>
-                    Preservation Lock cannot be undone. Once it is set, nobody, including a Global
-                    Administrator, can disable or delete this policy, remove locations from it, or
-                    shorten its retention period, in any of the tenants selected above.
-                  </Alert>
-                  <CippFormComponent
-                    type="switch"
-                    label="I understand this cannot be undone"
-                    name="PreservationLockConfirmed"
-                    formControl={formControl}
-                  />
-                </>
-              )}
+              <CippFormCondition
+                field="PreservationLock"
+                compareType="is"
+                compareValue={true}
+                formControl={formControl}
+              >
+                <Alert severity="error" sx={{ my: 1 }}>
+                  Preservation Lock cannot be undone. Once it is set, nobody, including a Global
+                  Administrator, can disable or delete this policy, remove locations from it, or
+                  shorten its retention period, in any of the tenants selected above. On a new
+                  policy, Microsoft applies the lock only after the policy has finished
+                  distributing, so a second deploy with this switch on may be needed. On an existing
+                  policy, CIPP locks it as it is and changes nothing else.
+                </Alert>
+                <CippFormComponent
+                  type="switch"
+                  label="I understand this cannot be undone"
+                  name="PreservationLockConfirmed"
+                  formControl={formControl}
+                />
+              </CippFormCondition>
             </Grid>
           )}
         </Grid>

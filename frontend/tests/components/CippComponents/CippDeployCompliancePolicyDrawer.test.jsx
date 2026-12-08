@@ -45,12 +45,21 @@ describe('CippDeployCompliancePolicyDrawer', () => {
   beforeEach(() => {
     const tenants = getResult({
       data: [
-        { displayName: 'Test tenant', defaultDomainName: 'testdomain.com', customerId: 'test' },
-        { displayName: 'Fabrikam', defaultDomainName: 'fabrikam.com', customerId: 'fabrikam' },
+        {
+          displayName: 'Test tenant',
+          defaultDomainName: 'testdomain.com',
+          customerId: 'test',
+        },
+        {
+          displayName: 'Fabrikam',
+          defaultDomainName: 'fabrikam.com',
+          customerId: 'fabrikam',
+        },
       ],
     })
     const groups = getResult()
-    api.get = ({ url }) => (url.startsWith('/api/ListTenants') ? tenants : groups)
+    api.get = ({ url }) =>
+      url.startsWith('/api/ListTenants') ? tenants : groups
     api.paginated = paginatedResult()
     api.post = postResult()
   })
@@ -108,6 +117,55 @@ describe('CippDeployCompliancePolicyDrawer', () => {
     expect(data).not.toHaveProperty('PreservationLockConfirmed')
   }, 30000)
 
+  it('asks for a fresh confirmation after a deploy that did not apply the lock', async () => {
+    const mutate = vi.fn()
+    api.post = function useFailingDeploy() {
+      const [isError, setIsError] = React.useState(false)
+      mutate.mockImplementation(() => setIsError(true))
+      return postResult({ mutate, isError })
+    }
+    const user = userEvent.setup()
+    renderWithProviders(
+      <CippDeployCompliancePolicyDrawer mode="RetentionCompliancePolicy" />
+    )
+    await openWithJson(user, 'Deploy Retention Policy')
+    await user.click(
+      screen.getByLabelText('Apply Preservation Lock (permanent)')
+    )
+    await user.click(
+      screen.getByLabelText('I understand this cannot be undone')
+    )
+    await user.click(screen.getByRole('button', { name: 'Deploy' }))
+
+    await waitFor(() =>
+      expect(
+        screen.getByLabelText('I understand this cannot be undone')
+      ).not.toBeChecked()
+    )
+    expect(
+      screen.getByLabelText('Apply Preservation Lock (permanent)')
+    ).toBeChecked()
+    expect(screen.getByRole('button', { name: 'Deploy' })).toBeDisabled()
+    expect(mutate).toHaveBeenCalledTimes(1)
+  }, 30000)
+
+  it('says a lock on a new policy may need a second deploy', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(
+      <CippDeployCompliancePolicyDrawer mode="RetentionCompliancePolicy" />
+    )
+    await openWithJson(user, 'Deploy Retention Policy')
+    await user.click(
+      screen.getByLabelText('Apply Preservation Lock (permanent)')
+    )
+
+    expect(
+      screen.getByText(
+        /only after the policy has finished distributing, so a second deploy with this switch on may be needed\. On an existing policy, CIPP locks it as it is and changes nothing else\./
+      )
+    ).toBeInTheDocument()
+  }, 30000)
+
   it('clears the confirmation when the lock is switched off', async () => {
     const user = userEvent.setup()
     renderWithProviders(
@@ -144,24 +202,38 @@ describe('CippDeployCompliancePolicyDrawer', () => {
       )
       await openWithJson(user, 'Deploy Retention Policy')
 
-      const applyLock = screen.getByLabelText('Apply Preservation Lock (permanent)')
+      const applyLock = screen.getByLabelText(
+        'Apply Preservation Lock (permanent)'
+      )
       await user.click(applyLock)
-      const confirm = screen.getByLabelText('I understand this cannot be undone')
+      const confirm = screen.getByLabelText(
+        'I understand this cannot be undone'
+      )
       await user.click(confirm)
       const deploy = screen.getByRole('button', { name: 'Deploy' })
       expect(deploy).toBeEnabled()
 
       if (changedField === 'the template') {
-        await user.click(screen.getByRole('combobox', { name: 'Select a template (optional)' }))
-        await user.click(await screen.findByRole('option', { name: 'Seven years locked' }))
+        await user.click(
+          screen.getByRole('combobox', { name: 'Select a template (optional)' })
+        )
+        await user.click(
+          await screen.findByRole('option', { name: 'Seven years locked' })
+        )
       } else if (changedField === 'the policy JSON') {
-        const parameters = screen.getByRole('textbox', { name: 'Parameters (JSON)' })
+        const parameters = screen.getByRole('textbox', {
+          name: 'Parameters (JSON)',
+        })
         await user.clear(parameters)
         await user.click(parameters)
         await user.paste('{"Name":"Different policy","ExchangeLocation":"All"}')
       } else {
-        await user.click(screen.getByRole('combobox', { name: 'Select Tenants' }))
-        await user.click(await screen.findByRole('option', { name: 'Fabrikam (fabrikam.com)' }))
+        await user.click(
+          screen.getByRole('combobox', { name: 'Select Tenants' })
+        )
+        await user.click(
+          await screen.findByRole('option', { name: 'Fabrikam (fabrikam.com)' })
+        )
       }
 
       expect(applyLock).toBeChecked()
@@ -172,7 +244,9 @@ describe('CippDeployCompliancePolicyDrawer', () => {
       await user.click(confirm)
       await user.click(deploy)
       expect(api.post.mutate).toHaveBeenCalledWith(
-        expect.objectContaining({ data: expect.objectContaining({ PreservationLock: true }) })
+        expect.objectContaining({
+          data: expect.objectContaining({ PreservationLock: true }),
+        })
       )
     },
     30000

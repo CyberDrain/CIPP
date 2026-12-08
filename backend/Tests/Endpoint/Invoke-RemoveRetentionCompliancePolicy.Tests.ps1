@@ -52,11 +52,13 @@ Describe 'Invoke-RemoveRetentionCompliancePolicy' {
         Should -Invoke New-ExoRequest -Times 1 -Exactly -ParameterFilter { $cmdlet -eq 'Remove-AppRetentionCompliancePolicy' -and $cmdParams['ForceDeletion'] -eq $true }
     }
 
-    It 'answers 404 when Microsoft cannot find the named <Type> policy' -ForEach @(
-        @{ Type = 'AppRetention' }
-        @{ Type = 'Hold' }
+    It 'answers 404 when Microsoft cannot find the named <Type> policy (<Kind>)' -ForEach @(
+        @{ Type = 'AppRetention'; Kind = 'read'; Message = "Ex6F9304|Microsoft.Exchange.Configuration.Tasks.ManagementObjectNotFoundException|The operation couldn't be performed because object 'Teams chats' couldn't be found on 'FfoConfigurationSession'." }
+        @{ Type = 'Hold'; Kind = 'read'; Message = "Ex6F9304|Microsoft.Exchange.Configuration.Tasks.ManagementObjectNotFoundException|The operation couldn't be performed because object 'Teams chats' couldn't be found on 'FfoConfigurationSession'." }
+        @{ Type = 'AppRetention'; Kind = 'write'; Message = '|Microsoft.Exchange.Management.UnifiedPolicy.ErrorPolicyNotFoundException|Policy "Teams chats" wasn''t found.  Make sure you typed the policy name correctly.' }
+        @{ Type = 'Hold'; Kind = 'write'; Message = '|Microsoft.Exchange.Management.UnifiedPolicy.ErrorPolicyNotFoundException|Policy "Teams chats" wasn''t found.  Make sure you typed the policy name correctly.' }
     ) {
-        Mock New-ExoRequest { throw "Ex6F9304|Microsoft.Exchange.Configuration.Tasks.ManagementObjectNotFoundException|The operation couldn't be performed because object 'Teams chats' couldn't be found on 'FfoConfigurationSession'." }
+        Mock New-ExoRequest { throw $Message }
 
         $Response = Invoke-Remove -Json ('{"tenantFilter":"contoso.com","Identity":"Teams chats","Type":"' + $Type + '"}')
 

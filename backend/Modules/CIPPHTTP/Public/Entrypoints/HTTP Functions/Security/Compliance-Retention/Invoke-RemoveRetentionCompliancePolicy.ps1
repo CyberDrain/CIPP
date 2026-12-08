@@ -32,7 +32,7 @@ Function Invoke-RemoveRetentionCompliancePolicy {
         $ErrorMessage = Get-CippException -Exception $_
         $Result = "Failed to delete Retention compliance policy $Identity - $($ErrorMessage.NormalizedError)"
         Write-LogMessage -Headers $Headers -API $APIName -tenant $TenantFilter -message $Result -Sev Error -LogData $ErrorMessage
-        $StatusCode = if ($_.Exception.Message -match 'ManagementObjectNotFoundException') { [HttpStatusCode]::NotFound } else { [HttpStatusCode]::InternalServerError }
+        $StatusCode = if ($_.Exception.Message -match 'ManagementObjectNotFoundException|ErrorPolicyNotFoundException') { [HttpStatusCode]::NotFound } else { [HttpStatusCode]::InternalServerError }
     }
     return ([HttpResponseContext]@{
             StatusCode = $StatusCode

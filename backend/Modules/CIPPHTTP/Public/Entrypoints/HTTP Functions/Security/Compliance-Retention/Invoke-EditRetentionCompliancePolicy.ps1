@@ -39,7 +39,7 @@ Function Invoke-EditRetentionCompliancePolicy {
         $ErrorMessage = Get-CippException -Exception $_
         $Result = "Failed updating Retention compliance policy $Identity. Error: $($ErrorMessage.NormalizedError)"
         Write-LogMessage -Headers $Request.Headers -API $APIName -tenant $TenantFilter -message $Result -Sev Error -LogData $ErrorMessage
-        $StatusCode = if ($_.Exception.Message -match 'ManagementObjectNotFoundException') { [HttpStatusCode]::NotFound } else { [HttpStatusCode]::InternalServerError }
+        $StatusCode = if ($_.Exception.Message -match 'ManagementObjectNotFoundException|ErrorPolicyNotFoundException') { [HttpStatusCode]::NotFound } else { [HttpStatusCode]::InternalServerError }
     }
     return ([HttpResponseContext]@{
             StatusCode = $StatusCode

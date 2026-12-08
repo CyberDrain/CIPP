@@ -24,7 +24,7 @@ Function Invoke-RemoveRetentionCompliancePolicy {
         if ($ForceRemoval) { $Params['ForceDeletion'] = $true }
 
         $Cmdlet = if ($Type -eq 'AppRetention') { 'Remove-AppRetentionCompliancePolicy' } else { 'Remove-RetentionCompliancePolicy' }
-        $null = New-ExoRequest -tenantid $TenantFilter -cmdlet $Cmdlet -cmdParams $Params -Compliance -AsApp -useSystemMailbox $true
+        $null = New-ExoRequest -tenantid $TenantFilter -cmdlet $Cmdlet -cmdParams $Params -Compliance -AsApp -useSystemMailbox $true -ErrorAction Stop
         $Result = "Deleted Retention compliance policy $Identity"
         Write-LogMessage -Headers $Headers -API $APIName -tenant $TenantFilter -message $Result -Sev Info
         $StatusCode = [HttpStatusCode]::OK

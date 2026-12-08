@@ -67,3 +67,22 @@ Describe 'Invoke-EditRetentionCompliancePolicy policy type' {
         $Response.Body.Results | Should -BeLike 'Failed updating*Policy is locked*'
     }
 }
+
+Describe 'Invoke-EditRetentionCompliancePolicy when Exchange setup fails' {
+    BeforeAll {
+        function New-ExoRequest {
+            [CmdletBinding()]
+            param($tenantid, $cmdlet, $cmdParams, [switch]$Compliance, [switch]$AsApp, $useSystemMailbox)
+            Write-Error 'Failed to get the Compliance URL'
+        }
+    }
+
+    It 'answers 500 when Exchange writes a non-terminating error before disabling an app policy' {
+        $ErrorActionPreference = 'Continue'
+
+        $Response = Invoke-Edit -Json '{"tenantFilter":"contoso.com","Identity":"Teams chats","State":"disable","Type":"AppRetention"}' 2>$null
+
+        $Response.StatusCode | Should -Be 500
+        $Response.Body.Results | Should -BeLike 'Failed updating*Failed to get the Compliance URL*'
+    }
+}

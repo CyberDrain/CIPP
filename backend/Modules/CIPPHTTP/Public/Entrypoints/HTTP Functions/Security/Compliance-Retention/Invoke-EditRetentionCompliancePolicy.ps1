@@ -31,7 +31,7 @@ Function Invoke-EditRetentionCompliancePolicy {
         }
 
         $Cmdlet = if ($Type -eq 'AppRetention') { 'Set-AppRetentionCompliancePolicy' } else { 'Set-RetentionCompliancePolicy' }
-        $null = New-ExoRequest -tenantid $TenantFilter -cmdlet $Cmdlet -cmdParams $Params -Compliance -AsApp -useSystemMailbox $true
+        $null = New-ExoRequest -tenantid $TenantFilter -cmdlet $Cmdlet -cmdParams $Params -Compliance -AsApp -useSystemMailbox $true -ErrorAction Stop
         $Result = "Updated Retention compliance policy $Identity"
         Write-LogMessage -Headers $Request.Headers -API $APIName -tenant $TenantFilter -message $Result -Sev Info
         $StatusCode = [HttpStatusCode]::OK

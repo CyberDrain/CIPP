@@ -72,3 +72,22 @@ Describe 'Invoke-RemoveRetentionCompliancePolicy' {
         $Response.Body.Results | Should -BeLike 'Failed to delete*Policy is locked*'
     }
 }
+
+Describe 'Invoke-RemoveRetentionCompliancePolicy when Exchange setup fails' {
+    BeforeAll {
+        function New-ExoRequest {
+            [CmdletBinding()]
+            param($tenantid, $cmdlet, $cmdParams, [switch]$Compliance, [switch]$AsApp, $useSystemMailbox)
+            Write-Error 'Failed to get the Compliance URL'
+        }
+    }
+
+    It 'answers 500 when Exchange writes a non-terminating error before deleting an app policy' {
+        $ErrorActionPreference = 'Continue'
+
+        $Response = Invoke-Remove -Json '{"tenantFilter":"contoso.com","Identity":"Teams chats","Type":"AppRetention"}' 2>$null
+
+        $Response.StatusCode | Should -Be 500
+        $Response.Body.Results | Should -BeLike 'Failed to delete*Failed to get the Compliance URL*'
+    }
+}

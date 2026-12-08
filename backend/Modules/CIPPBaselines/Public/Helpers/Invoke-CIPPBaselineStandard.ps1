@@ -285,6 +285,7 @@ function Invoke-CIPPBaselineStandard {
             if ($null -eq $Prior -or [int64]($PriorRow.LastRun ?? 0) -gt [int64]($Prior.LastRun ?? 0)) { $Prior = $PriorRow }
         }
         $PriorStatus = $Prior.Status
+        $Expires = if ("$($Prior.DeviationExpires)" -match '^\d+$') { [int64]$Prior.DeviationExpires } else { 0 }
 
         # Per-property verdicts default to 'accept' (tolerate); 'denyDelete' marks the path's
         # object for deletion. Both filter the diff; deny-delete parks the row at Delete
@@ -544,7 +545,8 @@ function Invoke-CIPPBaselineStandard {
             if (-not $Definition.read.rows -and ($Definition.prepare -notmatch '^Get-CIPPBaseline[A-Za-z0-9]+$' -or -not (Get-CIPPBaselineCommand -Name $Definition.prepare))) {
                 throw "Prepare function $($Definition.prepare) is not available."
             }
-            $Prepared = & $Prepare -Item $Item -TenantFilter $TenantFilter
+            $PrepareError = $null
+            try { $Prepared = & $Prepare -Item $Item -TenantFilter $TenantFilter } catch { $PrepareError = $_ }
             # Capabilities only the selected item needs (any-of), e.g. a CA template with risk conditions needs P2.
             if ($Prepared.RequiredCapabilities -and $Mode -ne 'oneoff') {
                 $Capabilities ??= $(try { Get-CIPPTenantCapabilities -TenantFilter $TenantFilter } catch { $null })
@@ -552,14 +554,20 @@ function Invoke-CIPPBaselineStandard {
             }
             # ConfigError: the hook cannot grade because of the baseline's own settings, so fresh data
             # would not help and re-collecting (a full per-object read for some caches) is skipped.
-            if ($null -eq $Prepared.Current -and $CacheCollector -and -not $JustRefreshed -and -not $Prepared.ConfigError) {
+            if (-not $PrepareError -and $null -eq $Prepared.Current -and $CacheCollector -and -not $JustRefreshed -and -not $Prepared.ConfigError) {
                 try {
                     $null = & $CacheCollector @CollectorArgs
-                    $Prepared = & $Prepare -Item $Item -TenantFilter $TenantFilter
                 } catch {
                     $CollectorFailure = $_.Exception.Message
                     Write-Information "Baselines: cache collection for $($Definition.read.cacheType) on $TenantFilter failed: $($_.Exception.Message)"
                 }
+                if ($null -eq $CollectorFailure) {
+                    try { $Prepared = & $Prepare -Item $Item -TenantFilter $TenantFilter } catch { $PrepareError = $_ }
+                }
+            }
+            if ($PrepareError) {
+                if ($GradeOnly) { Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "Baseline run failed for $($Item.Standard) on ${TenantFilter}: $($PrepareError.Exception.Message)" -Sev 'Error' }
+                $Prepared = @{ Current = $null; NoDataReason = $PrepareError.Exception.Message; ConfigError = $true }
             }
             $PrepareNoDataReason = if ($Prepared.NoDataReason) { "$($Prepared.NoDataReason)" } elseif ($Prepared.ConfigError) { "this standard's settings in the baseline are incomplete or invalid - edit the baseline and fill in its settings" }
             if ($null -ne $Prepared.Expected) {
@@ -604,8 +612,17 @@ function Invoke-CIPPBaselineStandard {
         if ($null -eq $Current -and $PrepareNoDataReason) {
             if (-not $GradeOnly -or -not $Prepared.ConfigError) { Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "$($Item.Standard): $PrepareNoDataReason - Run $RunId" -Sev 'Error' }
             $Result.Outcome = 'Error'
-            $Result.Status = if ("$PriorStatus".StartsWith('Denied')) { $PriorStatus } else { 'Error' }
-            if (-not $GradeOnly) { Set-CIPPBaselineResult -Result $Result -Prior $Prior -RunId $RunId -Detail "Error: $PrepareNoDataReason" }
+            $AcceptActive = $PriorStatus -eq 'Accepted' -and ($Expires -eq 0 -or $Now -lt $Expires)
+            $Result.Status = if ("$PriorStatus".StartsWith('Denied') -or $AcceptActive -or $PriorStatus -in @('Partially Accepted', 'Drift')) { $PriorStatus } else { 'Error' }
+            if (-not $GradeOnly) {
+                # A kept verdict keeps the expected value and diff it was decided on.
+                if ($Result.Status -ne 'Error') {
+                    $Result.ExpectedValue = $(try { $Prior.ExpectedValue | ConvertFrom-Json -ErrorAction Stop } catch { $null })
+                    $Result.RowDiff = @(if ($Prior.Diff) { try { $Prior.Diff | ConvertFrom-Json -ErrorAction Stop } catch { @() } })
+                }
+                $Result.PendingVerification = [bool]$Prior.PendingVerification
+                Set-CIPPBaselineResult -Result $Result -Prior $Prior -RunId $RunId -Detail "Error: $PrepareNoDataReason"
+            }
             return $Result
         }
 
@@ -769,7 +786,6 @@ function Invoke-CIPPBaselineStandard {
             }
         }
 
-        $Expires = if ("$($Prior.DeviationExpires)" -match '^\d+$') { [int64]$Prior.DeviationExpires } else { 0 }
         # A row accepted property by property tolerates only those properties.
         $AcceptActive = $PriorStatus -eq 'Accepted' -and ($Expires -eq 0 -or $Now -lt $Expires) -and -not ($AcceptedKeys.Count -gt 0 -and $Differences.Count -gt 0)
         $RemediateOnExpire = $PriorStatus -eq 'Accepted' -and $Expires -gt 0 -and $Now -ge $Expires -and [bool]$Prior.RemediateOnExpire

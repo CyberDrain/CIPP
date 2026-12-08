@@ -128,6 +128,289 @@ Describe 'Engine: a prepare hook that cannot grade' {
     }
 }
 
+Describe 'Engine: a prepare hook that throws' {
+    BeforeEach {
+        Mock Get-CIPPBaselineDefinition { $script:Definition }
+        Mock Get-CIPPAzDataTableEntity { @() }
+        Mock Set-CIPPBaselineResult {}
+        Mock Add-CIPPBaselineHistoryEvent {}
+        Mock Send-CIPPBaselineAlert {}
+        Mock Write-LogMessage {}
+        Mock Set-CIPPDBCacheOneDriveQuotas {}
+        Mock Get-CIPPTenantCapabilities { [PSCustomObject]@{ SHAREPOINTENTERPRISE = $true } }
+        Mock Invoke-CIPPBaselineOneDriveLicensedQuota {}
+        Mock Get-CIPPBaselineOneDriveLicensedQuotaState { throw 'boom' }
+    }
+
+    It 'records an Error with the message and never runs the executor (<Mode>, <TriggeredBy>)' -ForEach @(
+        @{ Mode = 'run'; TriggeredBy = 'schedule' }
+        @{ Mode = 'oneoff'; TriggeredBy = 'manual' }
+        @{ Mode = 'compare'; TriggeredBy = 'verification' }
+    ) {
+        $Result = Invoke-CIPPBaselineStandard -Item (New-EngineItem) -Mode $Mode -TriggeredBy $TriggeredBy
+
+        $Result.Outcome | Should -Be 'Error'
+        $Result.Status | Should -Be 'Error'
+        $Result.Remediated | Should -BeFalse
+        Should -Invoke Invoke-CIPPBaselineOneDriveLicensedQuota -Times 0 -Exactly
+        Should -Invoke Set-CIPPBaselineResult -Times 1 -Exactly -ParameterFilter { $Detail -eq 'Error: boom' }
+    }
+
+    It 'does not keep a Compliant row green' {
+        Mock Get-CIPPAzDataTableEntity { [PSCustomObject]@{ RowKey = 'OneDriveLicensedQuota'; Status = 'Compliant'; LastRun = 1 } }
+
+        (Invoke-CIPPBaselineStandard -Item (New-EngineItem) -Mode 'run').Status | Should -Be 'Error'
+    }
+
+    It 'records a failed verification without clearing the pending verification flag' {
+        Mock Get-CIPPAzDataTableEntity { [PSCustomObject]@{ RowKey = 'OneDriveLicensedQuota'; Status = 'Compliant'; PendingVerification = $true; LastRun = 1 } }
+
+        $Result = Invoke-CIPPBaselineStandard -Item (New-EngineItem) -Mode 'compare' -TriggeredBy 'verification'
+
+        $Result.Status | Should -Be 'Error'
+        $Result.PendingVerification | Should -BeTrue
+        Should -Invoke Set-CIPPBaselineResult -Times 1 -Exactly -ParameterFilter { $Result.PendingVerification -and $Detail -eq 'Error: boom' }
+    }
+
+    It 'does not re-collect, as a hook that throws never did' {
+        Invoke-CIPPBaselineStandard -Item (New-EngineItem) -Mode 'run' | Out-Null
+
+        Should -Invoke Set-CIPPDBCacheOneDriveQuotas -Times 0 -Exactly
+        Should -Invoke Get-CIPPBaselineOneDriveLicensedQuotaState -Times 1 -Exactly
+    }
+
+    It 'records a prepare failure after cache collection instead of remediating from the initial empty read' {
+        $script:CacheCollected = $false
+        Mock Set-CIPPDBCacheOneDriveQuotas { $script:CacheCollected = $true }
+        Mock Get-CIPPBaselineOneDriveLicensedQuotaState {
+            if ($script:CacheCollected) { throw 'fresh cache could not be read' }
+            @{ Current = $null }
+        }
+
+        $Result = Invoke-CIPPBaselineStandard -Item (New-EngineItem) -Mode 'run'
+
+        $Result.Outcome | Should -Be 'Error'
+        Should -Invoke Get-CIPPBaselineOneDriveLicensedQuotaState -Times 2 -Exactly
+        Should -Invoke Set-CIPPBaselineResult -Times 1 -Exactly -ParameterFilter { $Detail -eq 'Error: fresh cache could not be read' }
+        Should -Invoke Invoke-CIPPBaselineOneDriveLicensedQuota -Times 0 -Exactly
+    }
+
+    It 'grades as an error without writing a row when only grading, and still logs the failure once' {
+        $Result = Invoke-CIPPBaselineStandard -Item (New-EngineItem) -Mode 'compare' -GradeOnly
+
+        $Result.Status | Should -Be 'Error'
+        Should -Invoke Set-CIPPBaselineResult -Times 0 -Exactly
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $Sev -eq 'Error' }
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $Sev -eq 'Error' -and $message -like 'Baseline run failed for OneDriveLicensedQuota*boom' }
+    }
+
+    It 'logs the failure exactly once on a normal run' {
+        Invoke-CIPPBaselineStandard -Item (New-EngineItem) -Mode 'run' | Out-Null
+
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $Sev -eq 'Error' }
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $Sev -eq 'Error' -and $message -like 'OneDriveLicensedQuota: boom*' }
+    }
+}
+
+Describe 'Engine callers: a prepare hook that throws' {
+    BeforeAll {
+        function Set-CippUserAgentContext { param($Source, $TemplateId) }
+        function Update-CippQueueEntry { param($RowKey, $Status, $Name) }
+        . (Join-Path $script:RepoRoot 'Modules/CIPPActivityTriggers/Public/Entrypoints/Activity Triggers/Baselines/Push-CIPPBaselineStandard.ps1')
+        . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/Helpers/Get-CIPPBaselineStandardGrade.ps1')
+    }
+    BeforeEach {
+        Mock Get-CIPPBaselineDefinition { $script:Definition }
+        Mock Get-CIPPAzDataTableEntity { @() }
+        Mock Set-CIPPBaselineResult {}
+        Mock Write-LogMessage {}
+        Mock Get-CIPPTenantCapabilities { [PSCustomObject]@{ SHAREPOINTENTERPRISE = $true } }
+        Mock Invoke-CIPPBaselineOneDriveLicensedQuota {}
+        Mock Get-CIPPBaselineOneDriveLicensedQuotaState { throw 'boom' }
+    }
+
+    It 'the baseline activity records the Error and returns no record to verify' {
+        $Records = @(Push-CIPPBaselineStandard -Item @{ RunId = 'run-1'; Mode = 'run'; TriggeredBy = 'schedule'; Item = (New-EngineItem) })
+
+        $Records.Count | Should -Be 0
+        Should -Invoke Set-CIPPBaselineResult -Times 1 -Exactly -ParameterFilter { $Result.Status -eq 'Error' -and $Detail -eq 'Error: boom' }
+        Should -Invoke Invoke-CIPPBaselineOneDriveLicensedQuota -Times 0 -Exactly
+    }
+
+    It 'a managed baseline grade reads No Data and writes nothing' {
+        $Grade = Get-CIPPBaselineStandardGrade -TenantFilter 'contoso.onmicrosoft.com' -Standard 'OneDriveLicensedQuota'
+
+        $Grade.Status | Should -Be 'No Data'
+        Should -Invoke Get-CIPPBaselineOneDriveLicensedQuotaState -Times 1 -Exactly
+        Should -Invoke Set-CIPPBaselineResult -Times 0 -Exactly
+    }
+}
+
+Describe 'Engine: a hook that cannot grade keeps an operator decision' {
+    BeforeEach {
+        Mock Get-CIPPBaselineDefinition { $script:Definition }
+        Mock Set-CIPPBaselineResult {}
+        Mock Add-CIPPBaselineHistoryEvent {}
+        Mock Send-CIPPBaselineAlert {}
+        Mock Write-LogMessage {}
+        Mock Set-CIPPDBCacheOneDriveQuotas {}
+        Mock Get-CIPPTenantCapabilities { [PSCustomObject]@{ SHAREPOINTENTERPRISE = $true } }
+        Mock Invoke-CIPPBaselineOneDriveLicensedQuota {}
+    }
+
+    It 'keeps the <Status> verdict and records the error when the hook <Case>' -ForEach @(
+        @{ Status = 'Accepted'; Case = 'gives a reason'; Hook = { @{ Current = $null; NoDataReason = 'the read failed' } } }
+        @{ Status = 'Partially Accepted'; Case = 'gives a reason'; Hook = { @{ Current = $null; NoDataReason = 'the read failed' } } }
+        @{ Status = 'Accepted'; Case = 'throws'; Hook = { throw 'boom' } }
+        @{ Status = 'Denied - Remediate Pending'; Case = 'gives a reason'; Hook = { @{ Current = $null; NoDataReason = 'the read failed' } } }
+        @{ Status = 'Drift'; Case = 'gives a reason'; Hook = { @{ Current = $null; NoDataReason = 'the read failed' } } }
+        @{ Status = 'Drift'; Case = 'throws'; Hook = { throw 'boom' } }
+    ) {
+        $PriorStatus = $Status
+        Mock Get-CIPPAzDataTableEntity { [PSCustomObject]@{ RowKey = 'OneDriveLicensedQuota'; Status = $PriorStatus; LastRun = 1; DeviationReason = 'agreed with the client' } }
+        Mock Get-CIPPBaselineOneDriveLicensedQuotaState $Hook
+
+        $Result = Invoke-CIPPBaselineStandard -Item (New-EngineItem) -Mode 'run'
+
+        $Result.Outcome | Should -Be 'Error'
+        $Result.Status | Should -Be $Status
+        Should -Invoke Invoke-CIPPBaselineOneDriveLicensedQuota -Times 0 -Exactly
+        Should -Invoke Set-CIPPBaselineResult -Times 1 -Exactly -ParameterFilter { $Result.Status -eq $Status -and $Result.Outcome -eq 'Error' -and $Detail -like 'Error: *' }
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $Sev -eq 'Error' }
+        Should -Invoke Send-CIPPBaselineAlert -Times 0 -Exactly
+    }
+
+    It 'does not keep an acceptance that has expired' {
+        $Past = [DateTimeOffset]::UtcNow.AddDays(-1).ToUnixTimeSeconds()
+        Mock Get-CIPPAzDataTableEntity { [PSCustomObject]@{ RowKey = 'OneDriveLicensedQuota'; Status = 'Accepted'; LastRun = 1; DeviationReason = 'agreed with the client'; DeviationExpires = $Past } }
+        Mock Get-CIPPBaselineOneDriveLicensedQuotaState { throw 'boom' }
+
+        (Invoke-CIPPBaselineStandard -Item (New-EngineItem) -Mode 'run').Status | Should -Be 'Error'
+        Should -Invoke Set-CIPPBaselineResult -Times 1 -Exactly -ParameterFilter { $Result.Status -eq 'Error' }
+    }
+
+    It 'keeps an acceptance that has not expired yet' {
+        $Future = [DateTimeOffset]::UtcNow.AddDays(1).ToUnixTimeSeconds()
+        Mock Get-CIPPAzDataTableEntity { [PSCustomObject]@{ RowKey = 'OneDriveLicensedQuota'; Status = 'Accepted'; LastRun = 1; DeviationReason = 'agreed with the client'; DeviationExpires = $Future } }
+        Mock Get-CIPPBaselineOneDriveLicensedQuotaState { throw 'boom' }
+
+        (Invoke-CIPPBaselineStandard -Item (New-EngineItem) -Mode 'run').Status | Should -Be 'Accepted'
+    }
+
+    It 'turns a <Label> row into Error when the hook <Case>' -ForEach @(
+        @{ Label = 'Compliant'; Status = 'Compliant'; Case = 'gives a reason'; Hook = { @{ Current = $null; NoDataReason = 'the read failed' } } }
+        @{ Label = 'Compliant'; Status = 'Compliant'; Case = 'throws'; Hook = { throw 'boom' } }
+        @{ Label = 'new'; Status = $null; Case = 'gives a reason'; Hook = { @{ Current = $null; NoDataReason = 'the read failed' } } }
+    ) {
+        $PriorStatus = $Status
+        Mock Get-CIPPAzDataTableEntity { if ($PriorStatus) { [PSCustomObject]@{ RowKey = 'OneDriveLicensedQuota'; Status = $PriorStatus; LastRun = 1 } } }
+        Mock Get-CIPPBaselineOneDriveLicensedQuotaState $Hook
+
+        (Invoke-CIPPBaselineStandard -Item (New-EngineItem) -Mode 'run').Status | Should -Be 'Error'
+        Should -Invoke Set-CIPPBaselineResult -Times 1 -Exactly -ParameterFilter { $Result.Status -eq 'Error' -and $Detail -like 'Error: *' }
+    }
+}
+
+Describe 'Engine: the row a kept verdict is written to' {
+    BeforeAll {
+        . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/Helpers/Set-CIPPBaselineResult.ps1')
+        function Add-CIPPAzDataTableEntity { param($Entity, [switch]$Force) }
+        $script:Diff = '[{"Property":"offenders.0","ExpectedValue":"","ReceivedValue":"adele@contoso.com"}]'
+    }
+    BeforeEach {
+        $script:Written = $null
+        Mock Get-CIPPBaselineDefinition { $script:Definition }
+        Mock Add-CIPPAzDataTableEntity { $script:Written = $Entity }
+        Mock Add-CIPPBaselineHistoryEvent {}
+        Mock Remove-CIPPAzDataTableEntity {}
+        Mock Send-CIPPBaselineAlert {}
+        Mock Write-LogMessage {}
+        Mock Get-CIPPTenantCapabilities { [PSCustomObject]@{ SHAREPOINTENTERPRISE = $true } }
+        Mock Invoke-CIPPBaselineOneDriveLicensedQuota {}
+        Mock Get-CIPPBaselineOneDriveLicensedQuotaState { throw 'boom' }
+    }
+
+    It 'rewrites a kept Drift row with its own diff, expected and current value, for the current stage and run' {
+        Mock Get-CIPPAzDataTableEntity { [PSCustomObject]@{ RowKey = 'OneDriveLicensedQuota'; StandardName = 'OneDriveLicensedQuota'; Status = 'Drift'; Stage = 1; LastRun = 1; ExpectedValue = '{"offenders":[]}'; CurrentValue = '{"offenders":["adele@contoso.com"]}'; Diff = $script:Diff } }
+        $Item = New-EngineItem
+        $Item.Stage = 2; $Item.StageName = 'Second'
+
+        $null = Invoke-CIPPBaselineStandard -Item $Item -Mode 'run' -RunId 'run-2'
+
+        $script:Written.Status | Should -Be 'Drift'
+        $script:Written.Diff | Should -Be $script:Diff
+        $script:Written.ExpectedValue | Should -Be '{"offenders":[]}'
+        $script:Written.CurrentValue | Should -Be '{"offenders":["adele@contoso.com"]}'
+        $script:Written.Stage | Should -Be 2
+        $script:Written.StageName | Should -Be 'Second'
+        $script:Written.LastRun | Should -BeGreaterThan 1
+        Should -Invoke Add-CIPPBaselineHistoryEvent -Times 1 -Exactly -ParameterFilter { $Outcome -eq 'Error' -and $Detail -eq 'Error: boom' -and $RunId -eq 'run-2' }
+    }
+
+    It 'moves a kept acceptance from a legacy row key to the current one with its reason, expiry and diff' {
+        $Future = [DateTimeOffset]::UtcNow.AddDays(30).ToUnixTimeSeconds()
+        Mock Get-CIPPAzDataTableEntity { [PSCustomObject]@{ RowKey = 'OneDriveLicensedQuota-template'; StandardName = 'OneDriveLicensedQuota'; Status = 'Accepted'; LastRun = 1; DeviationReason = 'agreed with the client'; DeviationBy = 'tech'; DeviationExpires = $Future; ExpectedValue = '{"offenders":[]}'; Diff = $script:Diff } }
+
+        $null = Invoke-CIPPBaselineStandard -Item (New-EngineItem) -Mode 'run'
+
+        Should -Invoke Remove-CIPPAzDataTableEntity -Times 1 -Exactly
+        $script:Written.RowKey | Should -Be 'OneDriveLicensedQuota'
+        $script:Written.Status | Should -Be 'Accepted'
+        $script:Written.DeviationReason | Should -Be 'agreed with the client'
+        $script:Written.DeviationExpires | Should -Be $Future
+        $script:Written.Diff | Should -Be $script:Diff
+    }
+
+    It 'writes an empty diff, never a null entry, when the kept row had none stored' {
+        Mock Get-CIPPAzDataTableEntity { [PSCustomObject]@{ RowKey = 'OneDriveLicensedQuota'; Status = 'Drift'; LastRun = 1; ExpectedValue = ''; Diff = '' } }
+
+        $null = Invoke-CIPPBaselineStandard -Item (New-EngineItem) -Mode 'run'
+
+        $script:Written.Status | Should -Be 'Drift'
+        $script:Written.Diff | Should -Be '[]'
+    }
+}
+
+Describe 'Engine: a drifted row whose read fails and then recovers' {
+    BeforeEach {
+        $script:Row = [PSCustomObject]@{ RowKey = 'OneDriveLicensedQuota'; Status = 'Drift'; LastRun = 1 }
+        Mock Get-CIPPBaselineDefinition { $script:Definition }
+        Mock Get-CIPPAzDataTableEntity { $script:Row }
+        Mock Set-CIPPBaselineResult { $script:Row.Status = $Result.Status }
+        Mock Add-CIPPBaselineHistoryEvent {}
+        Mock Send-CIPPBaselineAlert {}
+        Mock Write-LogMessage {}
+        Mock Set-CIPPDBCacheOneDriveQuotas {}
+        Mock Get-CIPPTenantCapabilities { [PSCustomObject]@{ SHAREPOINTENTERPRISE = $true } }
+        Mock Invoke-CIPPBaselineOneDriveLicensedQuota {}
+        $script:AlertItem = @{ TenantFilter = 'contoso.onmicrosoft.com'; Standard = 'OneDriveLicensedQuota'; BaseName = 'OneDriveLicensedQuota'; Variables = [PSCustomObject]@{}; Tiers = @(); AlertEnabled = $true; RemediateEnabled = $false }
+    }
+
+    It 'sends no second drift alert when the next good run still drifts' {
+        Mock Get-CIPPBaselineOneDriveLicensedQuotaState { throw 'boom' }
+        $null = Invoke-CIPPBaselineStandard -Item $script:AlertItem -Mode 'run'
+        Mock Get-CIPPBaselineOneDriveLicensedQuotaState { @{ Current = [PSCustomObject]@{ offenders = @('adele@contoso.com'); targets = @() } } }
+
+        $Result = Invoke-CIPPBaselineStandard -Item $script:AlertItem -Mode 'run'
+
+        $Result.Status | Should -Be 'Drift'
+        $Result.AlertEvent | Should -BeNullOrEmpty
+        Should -Invoke Send-CIPPBaselineAlert -Times 0 -Exactly
+    }
+
+    It 'grades Compliant as today when the next good run no longer drifts' {
+        Mock Get-CIPPBaselineOneDriveLicensedQuotaState { @{ Current = $null; NoDataReason = 'the read failed' } }
+        $null = Invoke-CIPPBaselineStandard -Item $script:AlertItem -Mode 'run'
+        Mock Get-CIPPBaselineOneDriveLicensedQuotaState { @{ Current = [PSCustomObject]@{ offenders = @(); targets = @() } } }
+
+        $Result = Invoke-CIPPBaselineStandard -Item $script:AlertItem -Mode 'run'
+
+        $Result.Status | Should -Be 'Compliant'
+        $script:Row.Status | Should -Be 'Compliant'
+        Should -Invoke Send-CIPPBaselineAlert -Times 0 -Exactly
+    }
+}
+
 Describe 'Engine: capabilities the prepared item needs' {
     BeforeEach {
         Mock Get-CIPPBaselineDefinition { $script:Definition }

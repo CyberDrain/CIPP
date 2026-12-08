@@ -106,20 +106,28 @@ function Get-CIPPSchedulerBlockedCommands {
         'Set-CIPPMCPClientApp'
         'New-CIPPMcpResourceApp'
         'Compare-CIPPSAMCredentialSnapshot'
+        'Start-UpdateTokensTimer'
+        'Set-CIPPGDAPAutoExtend'
+        'Set-CIPPGDAPInviteGroups'
+        'New-CIPPApplicationCopy'
 
         # CIPP RBAC - would allow privilege escalation within CIPP
         'Get-CIPPAccessRole'
         'Set-CIPPAccessRole'
         'Test-CIPPAccessUserRole'
+        'Get-CippApiClient'
 
         # Tenant enumeration - would reveal full tenant list
         'Get-Tenants'
         'Get-CIPPPartnerTenantList'
         'Get-CIPPTenantLookup'
+        'Get-TenantProperties'
+        'Test-CIPPGDAPRelationships'
 
         # SAM permission enumeration - exposes which permissions the SAM app holds
         'Get-CippSamPermissions'
         'Get-CIPPRolePermissions'
+        'Test-CIPPAccessPermissions'
 
         # Direct storage access - bypasses CIPP data access controls
         'Get-CIPPTable'
@@ -137,6 +145,8 @@ function Get-CIPPSchedulerBlockedCommands {
         'Get-CIPPAzStorageQueueMessage'
         'Get-CIPPAzStorageQueueAnalysis'
         'Clear-CIPPAzStorageQueue'
+        'Repair-CIPPTable'
+        'New-CIPPReportAttachmentLink'
 
         # Reporting-cache helpers - free table, partition and row key parameters reach other tenants and tables
         'Add-CIPPDbItem'
@@ -149,12 +159,14 @@ function Get-CIPPSchedulerBlockedCommands {
         'Set-CIPPSharePointLibraryCopyOperation'
         'Get-CIPPSharePointLibraryCopyOperation'
         'Update-CIPPSharePointLibraryCopyStatus'
+        'Test-CIPPRerun'
 
         # Infrastructure control - denial of service
         'Request-CIPPRestart'
 
         # Backup & restore
         'Get-CIPPBackup'
+        'New-CIPPRestoreTask'
 
         # Queueing functions - would allow attackers to create new scheduled tasks with blocked commands
         'Add-CippQueueMessage'
@@ -162,6 +174,7 @@ function Get-CIPPSchedulerBlockedCommands {
         'Set-CippQueueTask'
         'Update-CippQueueEntry'
         'Add-CIPPScheduledTask'
+        'Clear-CIPPQueueData'
 
         # Dispatchers - run a second command or a script taken from their own parameters
         'Push-TableCleanupTask'
@@ -189,6 +202,8 @@ function Get-CIPPSchedulerBlockedCommands {
         'Get-CIPPIntuneReportExportRows'
         'New-CIPPGraphSubscription'
         'Get-ApplicationInsightsQuery'
+        'Get-CIPPSharePointCopyJobProgress'
+        'Send-CIPPStats'
 
         # Instance settings & shared templates
         'Set-CIPPFeatureFlag'
@@ -199,6 +214,9 @@ function Get-CIPPSchedulerBlockedCommands {
         'New-CippStandardsDriftClone'
         'Get-CIPPReusableSettingsFromPolicy'
         'Repair-CIPPIntuneTemplateNesting'
+        'Push-CIPPTemplateToRepo'
+        'Push-CIPPBaselineToRepo'
+        'Export-CIPPBaselineTemplate'
         'Invoke-CippWebhookProcessing'
     )
 }

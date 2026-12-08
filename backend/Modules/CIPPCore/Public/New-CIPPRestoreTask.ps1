@@ -1,4 +1,8 @@
 function New-CIPPRestoreTask {
+    <#
+    .FUNCTIONALITY
+        Internal
+    #>
     [CmdletBinding()]
     param (
         $Task,

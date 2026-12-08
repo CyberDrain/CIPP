@@ -88,6 +88,11 @@ function New-CIPPBackup {
                         'AlertSnooze'
                         'UserSettings'
                         'tenantMode'
+                        'IntegratedAppPackages'
+                        'BaselineAlignment'
+                        'tenantDrift'
+                        'GDAPInvites'
+                        'OffboardingSnapshots'
                     )
                     $CSVfile = foreach ($CSVTable in $BackupTables) {
                         $Table = Get-CippTable -tablename $CSVTable

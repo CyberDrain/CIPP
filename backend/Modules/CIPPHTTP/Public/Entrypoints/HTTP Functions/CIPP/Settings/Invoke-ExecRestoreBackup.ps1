@@ -23,7 +23,8 @@ function Invoke-ExecRestoreBackup {
         'TenantGroups', 'TenantGroupMembers', 'PartnerTenants', 'BaselineRollouts', 'Baselines', 'BaselineRolloutState',
         'BecReports', 'BecResults', 'NhiReports', 'NhiResults', 'Settings', 'trustedIps', 'FeatureFlags', 'SAMRoles',
         'CveExceptions', 'CyberInsuranceAttestations', 'ShadowAIConfig', 'AuditLogUserExclusions', 'LicensePricing',
-        'CippReportTemplates', 'DiagnosticsPresets', 'AlertSnooze', 'UserSettings', 'tenantMode', 'Tenants',
+        'CippReportTemplates', 'DiagnosticsPresets', 'AlertSnooze', 'UserSettings', 'tenantMode',
+        'IntegratedAppPackages', 'BaselineAlignment', 'tenantDrift', 'GDAPInvites', 'OffboardingSnapshots', 'Tenants',
         'AccessIPRanges', 'allowedUsers'
     )
     $RestrictedTables = @('AccessRoleGroups', 'allowedAppRoles', 'AccessIPRanges', 'allowedUsers', 'ApiClients', 'CustomRoles', 'SAMRoles', 'tenantMode') # tables that require superadmin to restore

@@ -38,7 +38,7 @@ The Extended Info flyout also breaks **Scoped Locations** out into its individua
 {% hint style="danger" %}
 Preservation Lock cannot be undone. Once it is set on a policy, nobody, including a Global Administrator, can disable or delete that policy, remove locations from it, or shorten its retention period. Locations can still be added and the retention period extended, but nothing can be taken back. **Disable Policy** and **Delete Policy** will fail against a locked policy.
 
-Microsoft does not offer this setting in the Purview portal at all, specifically to guard against it being applied by accident. In the CIPP deploy drawer, turn on **Apply Preservation Lock (permanent)** and confirm **I understand this cannot be undone** to request the lock for the policy in every selected tenant. Templates, baselines and standards never apply it. See [Preservation Lock](https://learn.microsoft.com/purview/retention-preservation-lock) for Microsoft's guidance.
+Microsoft does not offer this setting in the Purview portal at all, specifically to guard against it being applied by accident. In the CIPP deploy drawer, turn on **Apply Preservation Lock (permanent)** and confirm **I understand this cannot be undone** to request the lock for the policy in every selected tenant. Templates, baselines and standards never apply it, and the API that edits a policy refuses it. See [Preservation Lock](https://learn.microsoft.com/purview/retention-preservation-lock) for Microsoft's guidance.
 {% endhint %}
 
 {% hint style="info" %}

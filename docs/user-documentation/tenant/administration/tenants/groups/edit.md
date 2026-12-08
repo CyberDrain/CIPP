@@ -12,6 +12,8 @@ These settings apply to every group, regardless of type.
 | Group Description | An optional description recording the purpose of the group.                                                                                                                                 |
 | Group Type        | Choose Static to pick member tenants by hand, or Dynamic to build membership from rules. This choice determines which settings appear below.                                                |
 
+The **Excluded onboarded tenants** group is managed by tenant onboarding, so its name, description and type are locked and only its members can be changed. Remove tenants from it to return them to your All Tenants standards and baselines.
+
 ## Static Group Members
 
 Shown when Group Type is set to Static.

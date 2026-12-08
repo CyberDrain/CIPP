@@ -157,9 +157,9 @@ Where Microsoft expects an address or a domain it refuses the rule, so a new pol
 
 ### Microsoft's own placeholders
 
-Microsoft's notification placeholders, such as `%%AppliedActions%%`, `%%ContentURL%%`, `%%MatchedConditions%%`, `%%BlockedMessageInfo%%`, `%%FileName%%` and `%%PolicyName%%`, are not CIPP variables. CIPP recognises them in any combination of capital and small letters, leaves them as written when it fills in variables, and checks them as written.
+Microsoft's notification placeholders include `%%AppliedActions%%`, `%%ContentURL%%`, `%%MatchedConditions%%`, `%%BlockedMessageInfo%%`, `%%FileName%%` and `%%PolicyName%%`. CIPP recognises placeholders written directly in the template in any combination of capital and small letters and preserves them even when a custom variable has the same name. When a variable supplies the notification text, CIPP can still replace a placeholder within that text if a custom variable shares the placeholder's name.
 
-The deploy sends placeholders to Microsoft as written, also when a custom variable has the same name. A variable named like a placeholder must not stand directly between two other variables without a separator: in `%client%%policyname%%env%`, CIPP reads the middle as Microsoft's placeholder and fills in none of the three.
+Use a separator when a variable named like a placeholder sits between two other variables. In `%client%%policyname%%env%`, CIPP reads the middle as Microsoft's placeholder and fills in none of the three.
 
 ## Sensitivity Label Conditions
 

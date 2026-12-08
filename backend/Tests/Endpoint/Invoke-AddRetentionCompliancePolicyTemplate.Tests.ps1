@@ -9,7 +9,10 @@ BeforeAll {
     function Add-CIPPAzDataTableEntity { param([switch]$Force, $Entity) $script:LastEntity = $Entity }
     function Write-LogMessage { param($headers, $API, $tenant, $message, $Sev, $LogData) }
     function Get-CippException { param($Exception) [pscustomobject]@{ NormalizedError = "$($Exception.Exception.Message)" } }
-    function New-ExoRequest { param($tenantid, $cmdlet, $cmdParams, [switch]$Compliance, [switch]$AsApp) }
+    function New-ExoRequest {
+        [CmdletBinding()]
+        param($tenantid, $cmdlet, $cmdParams, [switch]$Compliance, [switch]$AsApp, [switch]$StreamPages)
+    }
 
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Format-CIPPCompliancePolicyParams.ps1')
     $EndpointPath = Join-Path $RepoRoot 'Modules/CIPPHTTP/Public/Entrypoints/HTTP Functions/Security/Compliance-Retention/Invoke-AddRetentionCompliancePolicyTemplate.ps1'
@@ -31,11 +34,47 @@ Describe 'Invoke-AddRetentionCompliancePolicyTemplate' {
     BeforeEach {
         $script:LastEntity = $null
         $script:Rule = $null
+        $script:RuleReadFailure = $false
+        $script:RuleReadBlank = $false
         Mock New-ExoRequest {
             if ($cmdlet -eq 'Get-RetentionCompliancePolicy') { return $script:Policy }
-            if ($cmdlet -eq 'Get-RetentionComplianceRule') { return $script:Rule }
+            if ($cmdlet -eq 'Get-RetentionComplianceRule') {
+                if ($script:RuleReadFailure) { throw 'Purview could not read the rules.' }
+                if ($StreamPages) {
+                    $Rows = @(if ($null -ne $script:Rule) { $script:Rule })
+                    if ($script:RuleReadBlank) { $Rows = $null }
+                    return [pscustomobject]@{ Value = $Rows }
+                }
+                return $script:Rule
+            }
             if ($cmdlet -eq 'Get-ComplianceTag') { return $script:Labels }
         }
+    }
+
+    It 'does not save a policy-only template if the source rule read fails' {
+        $script:RuleReadFailure = $true
+
+        $Response = Invoke-AddRetentionCompliancePolicyTemplate -Request $script:Request -TriggerMetadata $null
+
+        $Response.StatusCode | Should -Be 500
+        $Response.Body.Results | Should -BeLike '*Purview could not read the rules.*'
+        $script:LastEntity | Should -BeNullOrEmpty
+    }
+
+    It 'creates a policy-only template when Purview confirms the policy has no rules' {
+        $Response = Invoke-AddRetentionCompliancePolicyTemplate -Request $script:Request -TriggerMetadata $null
+
+        $Response.StatusCode | Should -Be 200
+        ($script:LastEntity.JSON | ConvertFrom-Json).RuleParams | Should -BeNullOrEmpty
+    }
+
+    It 'does not save a policy-only template when the source rule response is blank' {
+        $script:RuleReadBlank = $true
+
+        $Response = Invoke-AddRetentionCompliancePolicyTemplate -Request $script:Request -TriggerMetadata $null
+
+        $Response.StatusCode | Should -Be 500
+        $script:LastEntity | Should -BeNullOrEmpty
     }
 
     It 'stores the name of the label an apply-label rule applies, not its GUID' {

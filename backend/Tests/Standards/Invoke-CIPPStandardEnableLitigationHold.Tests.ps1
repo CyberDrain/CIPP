@@ -5,7 +5,7 @@ BeforeAll {
     function Test-CIPPStandardLicense { [CmdletBinding()] param($StandardName, $TenantFilter, $Preset) $true }
     function New-ExoRequest { [CmdletBinding()] param($tenantid, $cmdlet, $cmdParams, $Select, [switch]$StreamPages) }
     function New-ExoBulkRequest { [CmdletBinding()] param($tenantid, $cmdletArray) }
-    function Write-LogMessage { [CmdletBinding()] param($API, $tenant, $message, $sev) }
+    function Write-LogMessage { [CmdletBinding()] param($API, $tenant, $message, $sev, $LogData) }
     function Write-StandardsAlert { [CmdletBinding()] param($message, $object, $tenant, $standardName, $standardId) }
     function Set-CIPPStandardsCompareField { [CmdletBinding()] param($FieldName, $CurrentValue, $ExpectedValue, $Tenant) }
     function Get-NormalizedError { [CmdletBinding()] param($Message) $Message }
@@ -98,22 +98,29 @@ Describe 'Invoke-CIPPStandardEnableLitigationHold' {
         @($script:Sent.CmdletInput.Parameters.Identity) | Should -Be @('short@contoso.com')
     }
 
-    It 'reports and alerts on a hold shorter than the days set' {
+    It 'reports and alerts on missing, short and unreadable holds' {
         Invoke-CIPPStandardEnableLitigationHold -Tenant 'contoso.onmicrosoft.com' -Settings ([pscustomobject]@{ report = $true; alert = $true; days = '3650' })
 
         Should -Invoke Write-StandardsAlert -Times 1 -Exactly -ParameterFilter {
-            $message -eq 'Mailboxes without Litigation Hold or with a shorter hold than set: 3' -and @($object.UserPrincipalName) -join ',' -eq 'none@contoso.com,short@contoso.com,unknown-duration@contoso.com'
+            $message -eq 'Mailboxes with missing, short or unreadable Litigation Hold: 4' -and @($object.UserPrincipalName) -join ',' -eq 'none@contoso.com,short@contoso.com,unknown-status@contoso.com,unknown-duration@contoso.com'
         }
-        Should -Invoke Set-CIPPStandardsCompareField -Times 1 -Exactly -ParameterFilter { @($CurrentValue.EnableLitigationHold.UserPrincipalName) -join ',' -eq 'none@contoso.com,short@contoso.com,unknown-duration@contoso.com' }
+        Should -Invoke Set-CIPPStandardsCompareField -Times 1 -Exactly -ParameterFilter { @($CurrentValue.EnableLitigationHold.UserPrincipalName) -join ',' -eq 'none@contoso.com,short@contoso.com,unknown-status@contoso.com,unknown-duration@contoso.com' }
         Should -Invoke New-ExoBulkRequest -Times 0 -Exactly
     }
 
-    It 'reports a held mailbox whose duration cannot be read, logs it once and never writes it' {
+    It 'reports mailboxes whose hold status or duration cannot be read and never writes them' {
         Invoke-CIPPStandardEnableLitigationHold -Tenant 'contoso.onmicrosoft.com' -Settings ([pscustomobject]@{ remediate = $true; report = $true; days = '3650' })
 
-        Should -Invoke Set-CIPPStandardsCompareField -Times 1 -Exactly -ParameterFilter { @($CurrentValue.EnableLitigationHold.UserPrincipalName) -contains 'unknown-duration@contoso.com' }
+        Should -Invoke Set-CIPPStandardsCompareField -Times 1 -Exactly -ParameterFilter {
+            $CurrentValue.EnableLitigationHold.UserPrincipalName -contains 'unknown-status@contoso.com' -and
+            $CurrentValue.EnableLitigationHold.UserPrincipalName -contains 'unknown-duration@contoso.com'
+        }
+        @($script:Sent.CmdletInput.Parameters.Identity) | Should -Not -Contain 'unknown-status@contoso.com'
         @($script:Sent.CmdletInput.Parameters.Identity) | Should -Not -Contain 'unknown-duration@contoso.com'
-        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $sev -eq 'Warning' -and $message -like '*duration could not be read for 1 mailboxes*unknown-duration@contoso.com' }
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter {
+            $sev -eq 'Warning' -and $message -like '*status or duration could not be read for 2 mailboxes*' -and
+            $message -like '*unknown-status@contoso.com*' -and $message -like '*unknown-duration@contoso.com*'
+        }
     }
 
     It 'sends nothing when the only mailbox to fix has a duration that cannot be read' {
@@ -122,6 +129,29 @@ Describe 'Invoke-CIPPStandardEnableLitigationHold' {
         Invoke-CIPPStandardEnableLitigationHold -Tenant 'contoso.onmicrosoft.com' -Settings ([pscustomobject]@{ remediate = $true; days = '3650' })
 
         Should -Invoke New-ExoBulkRequest -Times 0 -Exactly
+    }
+
+    It 'logs each mailbox it is about to change with its hold before the change' {
+        Invoke-CIPPStandardEnableLitigationHold -Tenant 'contoso.onmicrosoft.com' -Settings ([pscustomobject]@{ remediate = $true; days = '3650' })
+
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter {
+            $sev -eq 'Info' -and $message -eq 'EnableLitigationHold: changing 2 mailboxes, hold before the change: none@contoso.com (no hold), short@contoso.com (30.00:00:00)' -and
+            (@($LogData) -join '|') -eq 'none@contoso.com (no hold)|short@contoso.com (30.00:00:00)'
+        }
+    }
+
+    It 'names the first 100 mailboxes in the change line and keeps all of them in its log data' {
+        Mock New-ExoRequest {
+            [pscustomobject]@{ Value = @(foreach ($i in 1..101) { [pscustomobject]@{ UserPrincipalName = "u$i@contoso.com"; PersistedCapabilities = @('EXCHANGE_S_ENTERPRISE'); LitigationHoldEnabled = $true; LitigationHoldDuration = '30.00:00:00' } }) }
+        }
+
+        Invoke-CIPPStandardEnableLitigationHold -Tenant 'contoso.onmicrosoft.com' -Settings ([pscustomobject]@{ remediate = $true; days = '3650' })
+
+        @($script:Sent).Count | Should -Be 101
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter {
+            $message -like 'EnableLitigationHold: changing 101 mailboxes*u100@contoso.com (30.00:00:00) and 1 more (all in this entry''s log data)' -and
+            $message -notlike '*u101@*' -and @($LogData).Count -eq 101
+        }
     }
 
     It 'keeps the alert text when no days are set' {

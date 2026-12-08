@@ -36,11 +36,11 @@ Describe 'Get-CIPPBaselineEnableLitigationHoldState' {
     }
 
     It 'flags every limited hold when the days are Unlimited' {
-        @(Invoke-Hook 'Unlimited') | Should -Be @('equal@contoso.com', 'garbled-duration@contoso.com', 'long@contoso.com', 'none@contoso.com', 'short@contoso.com', 'unknown-duration@contoso.com')
+        @(Invoke-Hook 'Unlimited') | Should -Be @('equal@contoso.com', 'garbled-duration@contoso.com', 'long@contoso.com', 'none@contoso.com', 'short@contoso.com', 'unknown-duration@contoso.com', 'unknown-status@contoso.com')
     }
 
-    It 'flags a held mailbox whose duration cannot be read when days are set' {
-        @(Invoke-Hook '3650') | Should -Be @('garbled-duration@contoso.com', 'none@contoso.com', 'short@contoso.com', 'unknown-duration@contoso.com')
+    It 'flags a mailbox whose hold status or duration cannot be read when days are set' {
+        @(Invoke-Hook '3650') | Should -Be @('garbled-duration@contoso.com', 'none@contoso.com', 'short@contoso.com', 'unknown-duration@contoso.com', 'unknown-status@contoso.com')
     }
 }
 
@@ -204,10 +204,12 @@ Describe 'EnableLitigationHold remediation' {
         }
     }
 
-    It 'records Compliant, not an error, when one mailbox could not be read and the other is left alone' {
+    It 'records an error when one mailbox could not be read and the other is left alone' {
         $Result = Invoke-Run -Days '3650' -Cached @(@('a@contoso.com', $false, 'Unlimited'), @('b@contoso.com', $true, '30.00:00:00')) -Live @{ 'b@contoso.com' = @($true, '7300.00:00:00') }
         $script:Writes.Count | Should -Be 0
-        $Result.Outcome | Should -Be 'Compliant'
+        $Result.Outcome | Should -Be 'Error'
+        $Result.Remediated | Should -BeFalse
+        Should -Invoke New-ExoBulkRequest -Times 0 -Exactly
         Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $Sev -eq 'Warning' -and $message -like '*1 mailboxes not changed*a@contoso.com' }
     }
 
@@ -230,6 +232,12 @@ Describe 'EnableLitigationHold remediation' {
         $Result = Invoke-Run -Days '3650' -Cached @(, @('a@contoso.com', $true, '30.00:00:00')) -Live @{ 'a@contoso.com' = @($true, $Duration) }
         $script:Writes.Count | Should -Be 0
         $Result.Outcome | Should -Be 'Error'
+    }
+
+    It 'reports an error and sends no writes when the cached and live hold status is missing' {
+        $Result = Invoke-Run -Days '3650' -Cached @(, @('a@contoso.com', $null, 'Unlimited')) -Live @{ 'a@contoso.com' = @($null, 'Unlimited') }
+        $Result.Outcome | Should -Be 'Error'
+        Should -Invoke New-ExoBulkRequest -Times 0 -Exactly
     }
 
     It 'makes no live read when only reporting' {

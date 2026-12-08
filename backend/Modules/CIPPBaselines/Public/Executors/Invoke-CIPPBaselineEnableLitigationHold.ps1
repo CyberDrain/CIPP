@@ -62,7 +62,7 @@ function Invoke-CIPPBaselineEnableLitigationHold {
         Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "EnableLitigationHold: $($Unread.Count) mailboxes not changed, their live hold could not be read; the next run checks them again: $($Unread.GetRange(0, [Math]::Min(100, $Unread.Count)) -join ', ')" -Sev 'Warning'
     }
     if ($null -eq $Confirmed) {
-        if ($Unread.Count -eq $Targets.Count) { throw "EnableLitigationHold: nothing written, the live hold of none of $($Targets.Count) mailboxes could be read." }
+        if ($Unread.Count -gt 0) { throw "EnableLitigationHold: nothing written, the live hold could not be read for $($Unread.Count) of $($Targets.Count) target mailboxes." }
         return [PSCustomObject]@{ Changed = $false }
     }
 

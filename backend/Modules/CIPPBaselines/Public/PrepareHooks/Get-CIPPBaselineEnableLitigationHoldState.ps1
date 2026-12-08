@@ -1,7 +1,7 @@
 function Get-CIPPBaselineEnableLitigationHoldState {
     <#
     .SYNOPSIS
-        Prepare hook for EnableLitigationHold: licensed mailboxes without litigation hold.
+        Prepare hook for EnableLitigationHold: licensed mailboxes with missing, short or unreadable holds.
     .DESCRIPTION
         Licensing is the whole difficulty here - litigation hold needs an archiving or
         enterprise plan, and enabling it without one fails per mailbox. Set-CIPPDBCacheMailboxes
@@ -22,9 +22,8 @@ function Get-CIPPBaselineEnableLitigationHoldState {
     $GradeDuration = $Unlimited -or ([int]::TryParse("$($Item.Variables.days)", [Globalization.NumberStyles]::Integer, $Culture, [ref]$Days) -and $Days -gt 0)
     $Held = [timespan]::Zero
     $Offending = @($Mailboxes.Where({
-            $_.LicensedForLitigationHold -eq $true -and ($_.LitigationHoldEnabled -eq $false -or
-                (-not $GradeDuration -and $_.LitigationHoldEnabled -ne $true) -or
-                ($GradeDuration -and $_.LitigationHoldEnabled -eq $true -and "$($_.LitigationHoldDuration)" -ne 'Unlimited' -and
+            $_.LicensedForLitigationHold -eq $true -and ($_.LitigationHoldEnabled -ne $true -or
+                ($GradeDuration -and "$($_.LitigationHoldDuration)" -ne 'Unlimited' -and
                 (-not [timespan]::TryParse("$($_.LitigationHoldDuration)", $Culture, [ref]$Held) -or $Unlimited -or $Held.TotalDays -lt $Days)))
         }))
 

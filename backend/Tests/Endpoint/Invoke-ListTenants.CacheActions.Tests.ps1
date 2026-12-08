@@ -158,6 +158,14 @@ Describe 'Invoke-ListTenants cache clear and tenant refresh' {
             Should -Invoke Start-CIPPOrchestrator -Times 0 -Exactly
         }
 
+        It 'refuses a refresh that names a blank tenant, as a refresh of all tenants' {
+            $Response = Invoke-ListTenantsAs -Role 'settings-a' -Query @{ TriggerRefresh = 'true'; tenantFilter = ' ' }
+
+            $Response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::Forbidden)
+            Should -Invoke Get-Tenants -Times 0 -Exactly -ParameterFilter { $TriggerRefresh }
+            Should -Invoke Start-CIPPOrchestrator -Times 0 -Exactly
+        }
+
         It 'refuses a refresh of a tenant outside its list' {
             $Response = Invoke-ListTenantsAs -Role 'settings-a' -Query @{ TriggerRefresh = 'true'; tenantFilter = 'b.example' }
 

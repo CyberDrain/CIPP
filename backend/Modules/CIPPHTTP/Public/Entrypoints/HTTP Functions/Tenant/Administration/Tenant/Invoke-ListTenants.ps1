@@ -35,7 +35,7 @@ function Invoke-ListTenants {
                     Body       = @{ Results = 'Clearing the cache and refreshing tenants are not available through the MCP server. Use the CIPP portal instead.' }
                 })
         }
-        $OneTenant = -not ($Request.Body.ClearCache -eq $true) -and $Request.Query.TenantFilter -and $Request.Query.TenantFilter -ne 'AllTenants'
+        $OneTenant = -not ($Request.Body.ClearCache -eq $true) -and -not [string]::IsNullOrWhiteSpace($Request.Query.TenantFilter) -and $Request.Query.TenantFilter -ne 'AllTenants'
         try {
             Assert-CippTenantAccess -Request $Request -TenantFilter ($OneTenant ? $Request.Query.TenantFilter : 'AllTenants') -RequiredPermission 'CIPP.AppSettings.ReadWrite'
         } catch {
@@ -77,7 +77,7 @@ function Invoke-ListTenants {
     # Re-reads the tenant given in tenantFilter, or queues a refresh of all tenants when omitted. Returns a Results message instead of the tenant list.
     if ($Request.Query.TriggerRefresh) {
         $TenantFilter = $Request.Query.TenantFilter
-        if ($TenantFilter -and $TenantFilter -ne 'AllTenants') {
+        if (-not [string]::IsNullOrWhiteSpace($TenantFilter) -and $TenantFilter -ne 'AllTenants') {
             $Refreshed = @(Get-Tenants -TriggerRefresh -TenantFilter $TenantFilter)
             $Results = if ($Refreshed) {
                 "Refreshed tenant $($Refreshed[0].displayName) ($($Refreshed[0].defaultDomainName))."

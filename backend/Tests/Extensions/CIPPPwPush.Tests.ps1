@@ -290,6 +290,20 @@ Describe 'CIPPPwPush' {
             $Sent.deletable_by_viewer | Should -BeExactly $false
         }
 
+        It 'sends the default passphrase <Name>' -ForEach @(
+            @{ Name = 'read from the key store when the settings hold the marker'; Saved = 'SentToKeyVault'; Expected = 'placeholder-passphrase-1' }
+            @{ Name = 'as saved when the settings still hold the value'; Saved = 'placeholder-passphrase-2'; Expected = 'placeholder-passphrase-2' }
+        ) {
+            $script:Secrets.PWPushDefaultPassphrase = 'placeholder-passphrase-1'
+            Set-TestPwPushConfig @{ Enabled = $true; BaseUrl = 'https://push.example'; DefaultPassphrase = $Saved }
+            $script:Queue.Enqueue([pscustomobject]@{ url_token = 't'; html_url = 'https://push.example/p/t' })
+
+            $null = New-PwPushLink -Payload 'x'
+
+            ($script:Calls[-1].Body | ConvertFrom-Json).password.passphrase | Should -Be $Expected
+            if ($Saved -eq 'SentToKeyVault') { $script:KeyAddress.PWPushDefaultPassphrase | Should -Be 'https://push.example' }
+        }
+
         It 'returns $false on failure and rethrows with -ThrowOnError' {
             Set-TestPwPushConfig @{ Enabled = $true; BaseUrl = 'https://push.example' }
             $script:Queue.Enqueue((New-HttpError 401))

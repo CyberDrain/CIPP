@@ -52,8 +52,8 @@ function Invoke-ExecExtensionsConfig {
             @{ Name = 'Cloudflare webhook'; Fields = @(); Secrets = { param($c) if ($c.CFZTNA.WebhookEnabled -eq $true -and $c.CFZTNA.Enabled -eq $true) { 'CFZTNA' } } }
         )
         foreach ($Route in $SecretRoutes) {
-            # No address means nothing is sent anywhere (PWPush falls back to pwpush.com).
-            if ($Route.Fields -and -not ($Route.Fields | Where-Object { "$($Body.($Route.Name).$_)".Trim() })) { continue }
+            # No address means nothing is sent anywhere, except for PWPush, which falls back to pwpush.com.
+            if ($Route.Name -ne 'PWPush' -and $Route.Fields -and -not ($Route.Fields | Where-Object { "$($Body.($Route.Name).$_)".Trim() })) { continue }
             $Moved = $false
             foreach ($Field in $Route.Fields) {
                 $New = "$($Body.($Route.Name).$Field)".Trim()
@@ -73,6 +73,9 @@ function Invoke-ExecExtensionsConfig {
                     $Refusals.Add("The $($Route.Name) settings change where the $KeyName is sent, so the stored key is not reused. Enter a new $KeyName to save.")
                 }
             }
+            if ($Moved -and $Route.Name -eq 'PWPush' -and $Body.PWPush.DefaultPassphrase -eq 'SentToKeyVault') {
+                $Refusals.Add('The PWPush settings change where the default passphrase is sent, so the stored passphrase is not reused. Enter the default passphrase again, or clear it, to save.')
+            }
         }
         if ($Body.ExternalCSP.Enabled -eq $true) {
             # One CSP provider serves purchases at a time; the licence endpoints dispatch on whichever is enabled.
@@ -85,6 +88,7 @@ function Invoke-ExecExtensionsConfig {
                 }
             }
         }
+        $SecretFields = @{ PWPush = 'DefaultPassphrase'; Sherweb = 'SubscriptionKey'; Gradient = 'VendorKey' }
         # What this save changes, for the logbook. Key values are never recorded, only that a new one was entered.
         $Changes = [ordered]@{}
         $Shown = { param($Value) if ($null -eq $Value) { '' } elseif ($Value -is [string] -or $Value -is [valuetype]) { "$Value" } else { ConvertTo-Json -InputObject $Value -Compress -Depth 5 } }
@@ -95,6 +99,12 @@ function Invoke-ExecExtensionsConfig {
                 if ($Field -eq 'APIKey') {
                     if ($Body.$Extension.APIKey -and $Body.$Extension.APIKey -ne 'SentToKeyVault') {
                         $Changes["$Extension.APIKey"] = 'new key entered'
+                    }
+                    continue
+                }
+                if ($Field -eq $SecretFields[$Extension]) {
+                    if ($Body.$Extension.$Field -and $Body.$Extension.$Field -ne 'SentToKeyVault') {
+                        $Changes["$Extension.$Field"] = 'new value entered'
                     }
                     continue
                 }
@@ -166,6 +176,17 @@ function Invoke-ExecExtensionsConfig {
                 }
             }
             $Body.$APIKey = $Body.$APIKey | Select-Object * -ExcludeProperty ResetPassword
+        }
+        foreach ($Extension in $SecretFields.Keys) {
+            $Field = $SecretFields[$Extension]
+            $Value = $Body.$Extension.$Field
+            if ($Value -eq 'SentToKeyVault') { $Value = $StoredConfig.$Extension.$Field }
+            if ($Value -and $Value -ne 'SentToKeyVault') {
+                $null = Set-ExtensionAPIKey -Extension "$Extension$Field" -APIKey $Value
+                $Body.$Extension.$Field = 'SentToKeyVault'
+            } elseif (-not $Value -and $StoredConfig.$Extension.$Field -eq 'SentToKeyVault') {
+                $null = Remove-ExtensionAPIKey -Extension "$Extension$Field"
+            }
         }
         $Body = $Body | Select-Object * -ExcludeProperty APIKey, Enabled | ConvertTo-Json -Depth 10 -Compress
         $Config = @{

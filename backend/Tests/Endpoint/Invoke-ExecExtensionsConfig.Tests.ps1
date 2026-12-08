@@ -21,7 +21,8 @@ BeforeAll {
         if ($null -eq $script:SavedConfig) { throw 'Configuration must be saved before scheduling.' }
         $script:ScheduleCalls += @{ Reschedule = $Reschedule.IsPresent; NextSync = $NextSync; Extensions = $Extensions }
     }
-    function Set-ExtensionAPIKey { param($Extension, $APIKey) $script:KeyWrites.Add($Extension) }
+    $script:KeyValues = @{}
+    function Set-ExtensionAPIKey { param($Extension, $APIKey) $script:KeyWrites.Add($Extension); $script:KeyValues[$Extension] = $APIKey; if ($Extension -in 'PWPushDefaultPassphrase', 'SherwebSubscriptionKey', 'GradientVendorKey') { $true } }
     # It reads the stored config itself, so record what was saved when it ran.
     function Initialize-NinjaOneCredentialField { $script:InitCalls.Add($script:SavedConfig.NinjaOne) }
     . "$PSScriptRoot/../../Modules/CIPPHTTP/Public/Entrypoints/HTTP Functions/CIPP/Extensions/Invoke-ExecExtensionsConfig.ps1"
@@ -474,5 +475,140 @@ Describe 'External CSP validation on save' {
         [int]$response.StatusCode | Should -Be 200
         $script:SavedConfig.ExternalCSP.AuthHeaderName | Should -Be 'x-vendor-key'
         $script:KeyWrites.Count | Should -Be 0
+    }
+}
+
+Describe 'Passphrase and key settings are stored as secrets' {
+    BeforeAll {
+        function Remove-ExtensionAPIKey { param($Extension) $script:KeyRemovals.Add($Extension) }
+    }
+    BeforeEach {
+        $script:KeyRemovals = [System.Collections.Generic.List[string]]::new()
+        $script:SavedConfig = $null
+        $script:StoredConfig = $null
+        $script:ScheduleCalls = @()
+        $script:InitCalls = [System.Collections.Generic.List[object]]::new()
+        $script:KeyWrites = [System.Collections.Generic.List[string]]::new()
+        $script:KeyValues.Clear()
+        $script:Logs.Clear()
+        $script:Save = {
+            param($Body)
+            Invoke-ExecExtensionsConfig -Request @{ Params = @{ CIPPEndpoint = 'ExecExtensionsConfig' }; Headers = @{ 'x-ms-original-url' = 'https://cipp.contoso.com/api/ExecExtensionsConfig' }; Body = [PSCustomObject]$Body } 6>&1
+        }
+    }
+
+    It 'stores <_> in the key store and saves only the marker' -ForEach @('PWPush.DefaultPassphrase', 'Sherweb.SubscriptionKey', 'Gradient.VendorKey') {
+        $Extension, $Field = $_ -split '\.'
+        $Output = & $script:Save @{ $Extension = [PSCustomObject]@{ $Field = 'placeholder-value-1' } }
+
+        $script:KeyValues["$Extension$Field"] | Should -Be 'placeholder-value-1'
+        $script:SavedConfig.$Extension.$Field | Should -Be 'SentToKeyVault'
+        $Output.Body.Results | Should -BeOfType [string]
+        $Entry = $script:Logs | Where-Object Sev -EQ 'Info' | Select-Object -Last 1
+        $Entry.LogData["$Extension.$Field"] | Should -Be 'new value entered'
+        ($script:Logs | ConvertTo-Json -Depth 6) | Should -Not -Match 'placeholder-value-1'
+        ($Output | Out-String) | Should -Not -Match 'placeholder-value-1'
+    }
+
+    It 'keeps every password field of the settings form out of the saved settings and the logbook' {
+        $Extensions = Get-Content -LiteralPath "$PSScriptRoot/../../../frontend/src/data/Extensions.json" -Raw | ConvertFrom-Json
+        # Pax8.clientId is an identifier shown masked, not a secret.
+        $Names = @($Extensions.SettingOptions | Where-Object { $_.type -eq 'password' -and $_.name -ne 'Pax8.clientId' } | ForEach-Object name | Select-Object -Unique)
+        $Names | Should -Contain 'Sherweb.SubscriptionKey'
+        $Names | Should -Contain 'Gradient.VendorKey'
+        foreach ($Name in $Names) {
+            $Extension, $Field = $Name -split '\.'
+            $script:Logs.Clear()
+            $null = & $script:Save @{ $Extension = [PSCustomObject]@{ $Field = 'placeholder-value-1' } }
+
+            $script:SavedConfig.$Extension.$Field | Should -Be 'SentToKeyVault' -Because $Name
+            ($script:Logs | ConvertTo-Json -Depth 6) | Should -Not -Match 'placeholder-value-1' -Because $Name
+        }
+    }
+
+    It 'logs only that a new value was entered when the save is <Name>' -ForEach @(
+        @{ Name = 'refused'; Url = 'http://pwpush.contoso.com'; Status = 400; Sev = 'Warning' }
+        @{ Name = 'accepted'; Url = 'https://pwpush.contoso.com'; Status = 200; Sev = 'Info' }
+    ) {
+        $script:StoredConfig = @{ PWPush = @{ Enabled = $true; BaseUrl = ''; DefaultPassphrase = 'placeholder-value-1' } }
+        $Output = & $script:Save @{ PWPush = [PSCustomObject]@{ Enabled = $true; BaseUrl = $Url; DefaultPassphrase = 'placeholder-value-2' } }
+
+        @($Output)[-1].StatusCode | Should -Be $Status
+        $Entry = $script:Logs | Where-Object Sev -EQ $Sev | Select-Object -Last 1
+        $Entry.LogData['PWPush.DefaultPassphrase'] | Should -Be 'new value entered'
+        ($script:Logs | ConvertTo-Json -Depth 6) | Should -Not -Match 'placeholder-value'
+    }
+
+    It 'moves a value saved before this change to the key store when the marker is posted' {
+        $script:StoredConfig = @{ PWPush = @{ Enabled = $true; DefaultPassphrase = 'placeholder-value-1' } }
+        $null = & $script:Save @{ PWPush = [PSCustomObject]@{ Enabled = $true; DefaultPassphrase = 'SentToKeyVault' } }
+
+        $script:KeyValues['PWPushDefaultPassphrase'] | Should -Be 'placeholder-value-1'
+        $script:SavedConfig.PWPush.DefaultPassphrase | Should -Be 'SentToKeyVault'
+        ($script:Logs | ConvertTo-Json -Depth 6) | Should -Not -Match 'placeholder-value-1'
+    }
+
+    It 'writes nothing to the key store when the stored marker is posted as <Name>' -ForEach @(
+        @{ Name = 'the marker'; Posted = 'SentToKeyVault'; Removed = @() }
+        @{ Name = 'blank'; Posted = ''; Removed = @('PWPushDefaultPassphrase') }
+    ) {
+        $script:StoredConfig = @{ PWPush = @{ Enabled = $true; DefaultPassphrase = 'SentToKeyVault' } }
+        $null = & $script:Save @{ PWPush = [PSCustomObject]@{ Enabled = $true; DefaultPassphrase = $Posted } }
+
+        $script:KeyWrites.Count | Should -Be 0
+        $script:SavedConfig.PWPush.DefaultPassphrase | Should -Be $Posted
+        @($script:KeyRemovals) | Should -Be $Removed
+    }
+
+    It 'requires the default passphrase again when the PWPush address changes and the passphrase is <Name>' -ForEach @(
+        @{ Name = 'left as saved'; Stored = 'SentToKeyVault' }
+        @{ Name = 'still held in the settings from before this change'; Stored = 'placeholder-value-1' }
+    ) {
+        $script:StoredConfig = @{ PWPush = @{ Enabled = $true; BaseUrl = 'https://pwpush.contoso.com'; DefaultPassphrase = $Stored } }
+        $Output = & $script:Save @{ PWPush = [PSCustomObject]@{ Enabled = $true; BaseUrl = 'https://pwpush2.contoso.com'; DefaultPassphrase = 'SentToKeyVault' } }
+
+        @($Output)[-1].StatusCode | Should -Be 400
+        @($Output)[-1].Body.Results | Should -Match 'Enter the default passphrase again, or clear it'
+        $script:SavedConfig | Should -BeNullOrEmpty
+        $script:KeyWrites.Count | Should -Be 0
+    }
+
+    It 'requires the default passphrase again when a self-hosted PWPush address is cleared' {
+        $script:StoredConfig = @{ PWPush = @{ Enabled = $true; BaseUrl = 'https://pwpush.contoso.com'; DefaultPassphrase = 'SentToKeyVault' } }
+        $Output = & $script:Save @{ PWPush = [PSCustomObject]@{ Enabled = $true; BaseUrl = ''; DefaultPassphrase = 'SentToKeyVault' } }
+
+        @($Output)[-1].StatusCode | Should -Be 400
+        @($Output)[-1].Body.Results | Should -Match 'Enter the default passphrase again, or clear it'
+        $script:SavedConfig | Should -BeNullOrEmpty
+        $script:KeyWrites.Count | Should -Be 0
+    }
+
+    It 'requires the PWPush key again when a self-hosted address is cleared with bearer auth on' {
+        $script:StoredConfig = @{ PWPush = @{ Enabled = $true; BaseUrl = 'https://pwpush.contoso.com'; UseBearerAuth = $true; APIKey = 'SentToKeyVault' } }
+        $Output = & $script:Save @{ PWPush = [PSCustomObject]@{ Enabled = $true; BaseUrl = ''; UseBearerAuth = $true; APIKey = 'SentToKeyVault' } }
+
+        @($Output)[-1].StatusCode | Should -Be 400
+        @($Output)[-1].Body.Results | Should -Match 'Enter a new PWPush API key'
+        $script:SavedConfig | Should -BeNullOrEmpty
+    }
+
+    It 'still saves PWPush with no address of its own when nothing moved' {
+        $script:StoredConfig = @{ PWPush = @{ Enabled = $true; BaseUrl = ''; UseBearerAuth = $true; APIKey = 'SentToKeyVault'; DefaultPassphrase = 'SentToKeyVault' } }
+        $Output = & $script:Save @{ PWPush = [PSCustomObject]@{ Enabled = $true; BaseUrl = ''; UseBearerAuth = $true; APIKey = 'SentToKeyVault'; DefaultPassphrase = 'SentToKeyVault' } }
+
+        @($Output)[-1].StatusCode | Should -Be 200
+    }
+
+    It 'saves a changed PWPush address when the default passphrase is <Name>' -ForEach @(
+        @{ Name = 'entered again'; Posted = 'placeholder-value-2'; Saved = 'SentToKeyVault'; Writes = @('PWPushDefaultPassphrase'); Removed = @() }
+        @{ Name = 'cleared'; Posted = ''; Saved = ''; Writes = @(); Removed = @('PWPushDefaultPassphrase') }
+    ) {
+        $script:StoredConfig = @{ PWPush = @{ Enabled = $true; BaseUrl = 'https://pwpush.contoso.com'; DefaultPassphrase = 'SentToKeyVault' } }
+        $Output = & $script:Save @{ PWPush = [PSCustomObject]@{ Enabled = $true; BaseUrl = 'https://pwpush2.contoso.com'; DefaultPassphrase = $Posted } }
+
+        @($Output)[-1].StatusCode | Should -Be 200
+        $script:SavedConfig.PWPush.DefaultPassphrase | Should -Be $Saved
+        @($script:KeyWrites) | Should -Be $Writes
+        @($script:KeyRemovals) | Should -Be $Removed
     }
 }

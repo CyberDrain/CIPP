@@ -94,7 +94,7 @@
         }
       },
       {
-        "type": "textField",
+        "type": "password",
         "name": "Sherweb.SubscriptionKey",
         "label": "Subscription Key",
         "placeholder": "Enter your Sherweb Subscription Key",
@@ -264,7 +264,7 @@
         "label": "Enable Integration"
       },
       {
-        "type": "textField",
+        "type": "password",
         "name": "Gradient.VendorKey",
         "label": "Gradient Vendor API Key",
         "placeholder": "Enter your Gradient Vendor Key.",

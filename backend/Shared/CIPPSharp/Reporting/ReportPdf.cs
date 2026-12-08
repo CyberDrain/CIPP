@@ -33,6 +33,8 @@ namespace CIPP.Reporting
             var blocks = ReportNode.ParseTree(blocksJson);
             var branding = BrandingInput.FromJson(brandingJson);
             var theme = ReportTheme.Create(branding);
+            var font = ReportFont.FromBranding(branding.Font, branding.FontBold);
+            using var activeFont = ReportFont.Use(font);
 
             var variables = ParseVariables(variablesJson);
             variables["tenantname"] = tenantName ?? "Organization";
@@ -83,16 +85,30 @@ namespace CIPP.Reporting
             // The client's mark is a centred text box as wide as the page, so a mark wider than that (its 4pt
             // letter spacing counted) breaks into lines. OfficeIMO draws one line: it is handed the lines joined,
             // with room behind them for the line moves LiftWatermark writes in their place.
-            var markLines = ReportComponents.WrapLines(watermark, ReportStyles.ContentWidth(pageSize, landscape) + 2 * ReportStyles.PagePadding, WatermarkSize, bold: true, tracking: 4);
+            var markLines = ReportComponents.WrapLines(watermark, ReportStyles.ContentWidth(pageSize, landscape) + 2 * ReportStyles.PagePadding, WatermarkSize, bold: ReportFont.MarkIsBold, tracking: 4);
             if (markLines.Count > 1) watermark = string.Join(" ", markLines) + new string(' ', MarkLineRoom * (markLines.Count - 1));
             // The report is written as laid out: OfficeIMO counts a glyph it cannot measure as loss (the standard
             // fonts' Euro has no ink box) and refuses the save, and a save that allows loss skips its diagnostics.
-            byte[] Finish(PdfDocument doc) => chrome ? LiftWatermark(doc.ToBytes(SaveAsLaidOut), watermark, markLines) : doc.ToBytes(SaveAsLaidOut);
-            try { return Finish(Compose(Context(logo), groups, chrome, watermark)); }
-            catch when (logo is not null) { return Finish(Compose(Context(null), groups, chrome, watermark)); }
+            byte[] Finish(PdfDocument doc) => chrome ? LiftWatermark(doc.ToBytes(SaveAsLaidOut), watermark, markLines, font is not null) : doc.ToBytes(SaveAsLaidOut);
+            try { return Finish(Compose(Context(logo), groups, chrome, watermark, font)); }
+            catch (ArgumentException ex) when (font is not null && ex.GetType().Name == "PdfTextEncodingPreflightException")
+            {
+                // Text the branding font cannot draw must not sink the report either: render it in Helvetica.
+                // (OfficeIMO's preflight exception type is internal, so it is matched by name.)
+                return Render(blocksJson, WithoutFont(brandingJson), variablesJson, tenantName!, reportName!, generatedOn!, pageSize, landscape, chrome);
+            }
+            catch when (logo is not null) { return Finish(Compose(Context(null), groups, chrome, watermark, font)); }
         }
 
-        private static PdfDocument Compose(ReportContext ctx, List<PageGroup> groups, bool chrome, string watermark)
+        private static string WithoutFont(string brandingJson)
+        {
+            var node = System.Text.Json.Nodes.JsonNode.Parse(brandingJson)!.AsObject();
+            node.Remove("font");
+            node.Remove("fontBold");
+            return node.ToJsonString();
+        }
+
+        private static PdfDocument Compose(ReportContext ctx, List<PageGroup> groups, bool chrome, string watermark, ReportFont? font)
         {
             var theme = ctx.Theme;
             var variables = ctx.Variables;
@@ -149,7 +165,7 @@ namespace CIPP.Reporting
                             // The client's watermarkTextOnDark: the same mark in the divider's text colour and a
                             // little stronger, since an 8% brand-colour mark disappears on a dark page.
                             if (!string.IsNullOrEmpty(watermark))
-                                p.Watermark(watermark.ToUpperInvariant(), fontSize: Points(WatermarkSize), color: ReportComponents.Pdf(ctx.Theme.OnInfographic), opacity: 0.12, rotationAngle: DividerWatermarkAngle, bold: true);
+                                p.Watermark(watermark.ToUpperInvariant(), fontSize: Points(WatermarkSize), color: ReportComponents.Pdf(ctx.Theme.OnInfographic), opacity: 0.12, rotationAngle: DividerWatermarkAngle, bold: ReportFont.MarkIsBold);
                             p.Content(cc => cc.Item(i => ReportComponents.RenderHeroDrawing(ctx, i, group.Block!)));
                         });
                         continue;
@@ -184,7 +200,7 @@ namespace CIPP.Reporting
                         }));
                     });
                 }
-            }, BuildOptions());
+            }, BuildOptions(font));
         }
 
         // PDF options carrying the emoji fallback font: the standard fonts have no glyph for any emoji, so a
@@ -194,9 +210,10 @@ namespace CIPP.Reporting
         // everything else renders in the surrounding text colour.
         private static readonly PdfSaveOptions SaveAsLaidOut = new() { AllowLoss = true };
 
-        private static PdfCreateOptions BuildOptions()
+        private static PdfCreateOptions BuildOptions(ReportFont? font)
         {
             var options = new PdfCreateOptions { EmbedDefaultFonts = false, CompressContentStreams = false, TextKerning = false, SplitWordsAtLineEnd = false };
+            if (font is not null) options.RegisterFontFamily(PdfStandardFont.Helvetica, font.Family);
             if (EmojiFallbacks.Value is { } fallbacks)
             {
                 options.CompressEmbeddedFonts = true;
@@ -328,7 +345,7 @@ namespace CIPP.Reporting
             var n = text.Length;
             while (n > 0 && (ReportComponents.TextEm(text[..n], bold: false) + 1) * size > width) n--;
             if (n > 0 && char.IsHighSurrogate(text[n - 1])) n--; // never split an emoji's surrogate pair
-            return text[..n].TrimEnd() + "…";
+            return text[..n].TrimEnd() + ReportMarkdown.Sanitize("…");
         }
 
         private static void ApplyContentChrome(PdfPageBuilder p, ReportContext ctx, string footerText, string watermark)
@@ -376,7 +393,7 @@ namespace CIPP.Reporting
             // Watermark(text, 0.08, colour) asks for a 0.08pt watermark - drawn, but invisible. The values
             // mirror the client's watermarkText style: 72pt bold, uppercase, 8% opacity.
             if (!string.IsNullOrEmpty(watermark))
-                p.Watermark(watermark.ToUpperInvariant(), fontSize: Points(WatermarkSize), color: ReportComponents.Pdf(ctx.Theme.Palette["watermark"]), opacity: 0.08, rotationAngle: WatermarkAngle, bold: true);
+                p.Watermark(watermark.ToUpperInvariant(), fontSize: Points(WatermarkSize), color: ReportComponents.Pdf(ctx.Theme.Palette["watermark"]), opacity: 0.08, rotationAngle: WatermarkAngle, bold: ReportFont.MarkIsBold);
         }
 
         // The client's mark is rotated -45deg in CSS, rising from bottom left to top right; OfficeIMO turns a
@@ -398,12 +415,14 @@ namespace CIPP.Reporting
         /// 45 degree text matrix) is moved to the end of each page's content stream in place: the same
         /// bytes in a different order, so no length or offset in the file changes. On the way its text
         /// matrix is rewritten, space-padded to the same length, to put the mark where the client's is
-        /// (<see cref="PlaceWatermark"/>). A stream the block cannot be found in is left as written.
+        /// (<see cref="PlaceWatermark"/>). A stream the block cannot be found in is left as written. A branding
+        /// font writes the mark as glyph ids rather than WinAnsi bytes, so with one the mark is found by the
+        /// ActualText span OfficeIMO puts in front of it.
         /// </summary>
-        internal static byte[] LiftWatermark(byte[] pdf, string watermark, IReadOnlyList<string> lines)
+        internal static byte[] LiftWatermark(byte[] pdf, string watermark, IReadOnlyList<string> lines, bool embeddedFont = false)
         {
             if (string.IsNullOrEmpty(watermark)) return pdf;
-            var marker = Encoding.ASCII.GetBytes(Hex(watermark) + " Tj");
+            var marker = Encoding.ASCII.GetBytes(embeddedFont ? "/ActualText " + Hex(watermark) + " >> BDC\n<" : Hex(watermark) + " Tj");
             var streamTag = Encoding.ASCII.GetBytes("stream\n");
             var lengthTag = Encoding.ASCII.GetBytes("/Length ");
             var open = Encoding.ASCII.GetBytes("q\n");
@@ -412,6 +431,15 @@ namespace CIPP.Reporting
             var at = 0;
             while ((at = IndexOf(pdf, marker, at, pdf.Length)) >= 0)
             {
+                var textAt = at;
+                var textLength = marker.Length;
+                if (embeddedFont)
+                {
+                    textAt = at + marker.Length - 1;
+                    var textEnd = IndexOf(pdf, Encoding.ASCII.GetBytes("> Tj"), textAt, pdf.Length);
+                    if (textEnd < 0) break;
+                    textLength = textEnd + 4 - textAt;
+                }
                 var streamAt = LastIndexOf(pdf, streamTag, at);
                 var lengthAt = streamAt < 0 ? -1 : LastIndexOf(pdf, lengthTag, streamAt);
                 if (streamAt < 0 || lengthAt < 0 || streamAt - lengthAt > 64) { at += marker.Length; continue; }
@@ -430,7 +458,7 @@ namespace CIPP.Reporting
                 var divider = rotationAt < 0;
                 if (divider) rotationAt = IndexOf(pdf, DividerWatermarkRotation, blockStart, blockEnd);
                 if (rotationAt < 0) { at = dataEnd; continue; }
-                PlaceWatermark(pdf, rotationAt, blockEnd, divider, watermark, lines, at, marker.Length);
+                PlaceWatermark(pdf, rotationAt, blockEnd, divider, watermark, lines, textAt, textLength);
 
                 var block = pdf[blockStart..blockEnd];
                 // Same length: the block's trailing newline becomes the separator in front of it. The tail
@@ -459,6 +487,12 @@ namespace CIPP.Reporting
         /// </summary>
         private static void PlaceWatermark(byte[] pdf, int at, int end, bool divider, string watermark, IReadOnlyList<string> lines, int textAt, int textLength)
         {
+            // The mark's text operand as written, one fixed-width code a character (a WinAnsi byte, or a
+            // two-byte glyph id in a branding font), so each line is cut from it at the line's offset in
+            // `watermark`, where the lines stand joined by single spaces.
+            var codes = Encoding.ASCII.GetString(pdf, textAt + 1, Math.Max(0, IndexOf(pdf, Encoding.ASCII.GetBytes(">"), textAt, textAt + textLength) - textAt - 1));
+            if (codes.Length == 0 || codes.Length % watermark.Length != 0) return;
+            var digits = codes.Length / watermark.Length;
             var tm = IndexOf(pdf, Encoding.ASCII.GetBytes(" Tm"), at, end);
             var operands = tm < 0 ? Array.Empty<string>() : Encoding.ASCII.GetString(pdf, at, tm - at).Split(' ');
             if (operands.Length != 6
@@ -466,15 +500,22 @@ namespace CIPP.Reporting
                 || !double.TryParse(operands[5], NumberStyles.Float, CultureInfo.InvariantCulture, out var f)) return;
             var lineBox = divider ? 1.1 * WatermarkSize : 14;
             var pitch = 1.1 * WatermarkSize;
-            double Width(string s) => ReportComponents.TextEm(s, bold: true) * WatermarkSize;
+            double Width(string s) => ReportComponents.TextEm(s, bold: ReportFont.MarkIsBold) * WatermarkSize;
             string Num(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
 
             byte[]? text = null;
             if (lines.Count > 1)
             {
-                var sb = new StringBuilder(Hex(lines[0]) + " Tj");
+                var offset = 0;
+                string LineHex(int i)
+                {
+                    var hex = "<" + codes.Substring(offset * digits, lines[i].Length * digits) + ">";
+                    offset += lines[i].Length + 1;
+                    return hex;
+                }
+                var sb = new StringBuilder(LineHex(0) + " Tj");
                 for (var i = 1; i < lines.Count; i++)
-                    sb.Append('\n').Append(Num((Width(lines[i - 1]) - Width(lines[i])) / 2)).Append(' ').Append(Num(-pitch)).Append(" Td ").Append(Hex(lines[i])).Append(" Tj");
+                    sb.Append('\n').Append(Num((Width(lines[i - 1]) - Width(lines[i])) / 2)).Append(' ').Append(Num(-pitch)).Append(" Td ").Append(LineHex(i)).Append(" Tj");
                 text = Encoding.ASCII.GetBytes(sb.ToString());
                 if (text.Length > textLength) return;
             }
@@ -517,6 +558,7 @@ namespace CIPP.Reporting
         private static string DrawableMark(string text)
         {
             var upper = ReportMarkdown.Sanitize(text).ToUpperInvariant();
+            if (ReportFont.Current is { } font) upper = font.Fit(upper);
             var sb = new StringBuilder(upper.Length);
             foreach (var ch in upper) sb.Append(ReportComponents.WinAnsiCode(ch) >= 0 ? ch : '?');
             return sb.ToString();

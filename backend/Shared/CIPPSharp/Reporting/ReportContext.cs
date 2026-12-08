@@ -23,6 +23,8 @@ namespace CIPP.Reporting
         public string? Logo { get; init; }        // data-URL
         public string? CoverImage { get; init; }   // data-URL (an uploaded cover)
         public string? CoverStock { get; init; }   // a bundled /reportImages/ path, or "none"
+        public string? Font { get; init; }         // data-URL TrueType face used in place of Helvetica
+        public string? FontBold { get; init; }     // data-URL bold face; without one the regular is emboldened
         private Dictionary<string, string> RoleColours { get; init; } = new();
         private Dictionary<string, string> FlatColours { get; init; } = new();
 
@@ -72,6 +74,8 @@ namespace CIPP.Reporting
                 Logo = Str("logo"),
                 CoverImage = Str("coverImage"),
                 CoverStock = Str("coverStock"),
+                Font = Str("font"),
+                FontBold = Str("fontBold"),
                 RoleColours = roles,
                 FlatColours = flat,
             };

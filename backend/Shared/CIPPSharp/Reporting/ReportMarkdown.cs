@@ -295,12 +295,19 @@ namespace CIPP.Reporting
         /// tokens (a monochrome filled circle can't tell red from green), then keep anything the fonts can
         /// draw - at or below U+00FF, the CP1252 punctuation set, or, when a fallback font is bundled, an
         /// emoji that font actually carries (BMP or astral). Any remaining non-encodable character becomes
-        /// '?' so OfficeIMO's encoding preflight never throws. Control characters (a vertical tab or form
+        /// '?' so OfficeIMO's encoding preflight never throws; with a branding font, a character it has no
+        /// glyph for gets a stand-in (<see cref="ReportFont.Fit"/>). Control characters (a vertical tab or form
         /// feed left in stored text, a stray NUL, a C1 control) have no glyph and the preflight rejects
         /// them outright: whitespace-like ones collapse to a single space and the rest are dropped. A line
         /// feed is kept: the kit's runs use it as their line break.
         /// </summary>
         public static string Sanitize(string? s)
+        {
+            var safe = SanitizeForStandardFonts(s);
+            return ReportFont.Current is { } font ? font.Fit(safe) : safe;
+        }
+
+        private static string SanitizeForStandardFonts(string? s)
         {
             if (string.IsNullOrEmpty(s)) return s ?? string.Empty;
             foreach (var g in GlyphMap) s = s.Replace(g.from, g.to);

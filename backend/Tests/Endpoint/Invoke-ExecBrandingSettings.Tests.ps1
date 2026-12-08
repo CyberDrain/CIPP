@@ -37,6 +37,14 @@ BeforeAll {
     function Get-CIPPImage { param($PartitionKey, [string[]]$Id) if ($script:KnownImages -contains @($Id)[0]) { @{ id = @($Id)[0]; data = 'x' } } else { $null } }
     function Add-CIPPImage { param($PartitionKey, $Data) @{ id = 'new-image' } }
     function Remove-CIPPImage { param($PartitionKey, $Id) }
+    function Set-CIPPImageName { param($PartitionKey, $Id, $Name) $script:ImageNames["$PartitionKey/$Id"] = $Name }
+
+    # UploadFont validates the file with the report kit.
+    $Bin = Join-Path $RepoRoot 'Shared/CIPPSharp/bin'
+    [void][System.Reflection.Assembly]::LoadFrom((Join-Path $Bin 'OfficeIMO.Core.dll'))
+    [void][System.Reflection.Assembly]::LoadFrom((Join-Path $Bin 'OfficeIMO.Pdf.dll'))
+    [void][System.Reflection.Assembly]::LoadFrom((Join-Path $Bin 'CIPPSharp.dll'))
+    $script:FontUrl = 'data:font/ttf;base64,' + [Convert]::ToBase64String([System.IO.File]::ReadAllBytes((Join-Path $RepoRoot 'Tests/Fixtures/Fonts/CippTestSans-AsciiOnly.ttf')))
     function ConvertTo-CIPPCoverImageIdList {
         param($Value)
         if ($null -eq $Value -or $Value -eq '') { return , [string[]]@() }
@@ -78,8 +86,9 @@ Describe 'Invoke-ExecBrandingSettings' {
         $script:SavedEntity = $null
         $script:RemovedEntity = $null
         $script:Presets = @()
-        $script:KnownImages = @('logo-1', 'cover-1')
+        $script:KnownImages = @('logo-1', 'cover-1', 'font-1', 'font-2')
         $script:LastFilter = $null
+        $script:ImageNames = @{}
     }
 
     Context 'Set — accent colour' {
@@ -453,6 +462,97 @@ Describe 'Invoke-ExecBrandingSettings' {
             Invoke-ExecBrandingSettings -Request (New-Request @{ Action = 'DeletePreset'; id = 'preset-1' }) | Out-Null
 
             Should -Invoke Remove-CIPPImage -Times 0
+        }
+    }
+
+    Context 'Report font' {
+        It 'stores an uploaded font in the font gallery, named from the file' {
+            $Response = Invoke-ExecBrandingSettings -Request (New-Request @{ Action = 'UploadFont'; data = $script:FontUrl })
+
+            $Response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::OK)
+            $Response.Body.Results.name | Should -Be 'CippTestSans Regular'
+            $Response.Body.Results.weight | Should -Be 400
+            $Id = $Response.Body.Results.id
+            $Font = Get-Saved -PartitionKey 'brandingFont'
+            $Font.RowKey | Should -Be $Id
+            $Font.contentType | Should -Be 'font/ttf'
+            $Font.data | Should -BeLike 'data:font/ttf;base64,*'
+            $script:ImageNames["brandingFont/$Id"] | Should -Be 'CippTestSans Regular'
+            (Get-Saved).fontImageIds | ConvertFrom-Json | Should -Be @($Id)
+        }
+
+        It 'rejects a file that is not a usable font, saying why, and stores nothing' {
+            $Bytes = [System.Text.Encoding]::ASCII.GetBytes('wOFF and some more bytes')
+            $Response = Invoke-ExecBrandingSettings -Request (New-Request @{ Action = 'UploadFont'; data = 'data:font/woff;base64,' + [Convert]::ToBase64String($Bytes) })
+
+            $Response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::BadRequest)
+            $Response.Body.Results | Should -BeLike 'Error: Web fonts*'
+            $script:SavedEntities.Count | Should -Be 0
+        }
+
+        It 'rejects data that is not base64' {
+            $Response = Invoke-ExecBrandingSettings -Request (New-Request @{ Action = 'UploadFont'; data = 'data:font/ttf;base64,%%%' })
+            $Response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::BadRequest)
+            $script:SavedEntities.Count | Should -Be 0
+        }
+
+        It 'selects a stored font and its bold face' {
+            $Response = Invoke-ExecBrandingSettings -Request (New-Request @{ Action = 'Set'; fontImageId = 'font-1'; fontBoldImageId = 'font-2' })
+
+            $Response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::OK)
+            (Get-Saved).fontImageId | Should -Be 'font-1'
+            (Get-Saved).fontBoldImageId | Should -Be 'font-2'
+        }
+
+        It 'goes back to Helvetica when given an empty font id' {
+            $script:Rows[0] | Add-Member -NotePropertyName fontImageId -NotePropertyValue 'font-1'
+            Invoke-ExecBrandingSettings -Request (New-Request @{ Action = 'Set'; fontImageId = '' }) | Out-Null
+            (Get-Saved).fontImageId | Should -Be ''
+        }
+
+        It 'rejects a font id that is not in the gallery and saves nothing' {
+            $Response = Invoke-ExecBrandingSettings -Request (New-Request @{ Action = 'Set'; colour = '#006666'; fontBoldImageId = 'gone' })
+
+            $Response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::BadRequest)
+            $Response.Body.Results | Should -BeLike '*fontBoldImageId was not found*'
+            $script:SavedEntities.Count | Should -Be 0
+        }
+
+        It 'clears the selection when the selected font is deleted' {
+            $script:Rows[0] | Add-Member -NotePropertyMembers @{ fontImageIds = '["font-1","font-2"]'; fontImageId = 'font-1'; fontBoldImageId = 'font-2' }
+            Mock Remove-CIPPImage {}
+
+            $Response = Invoke-ExecBrandingSettings -Request (New-Request @{ Action = 'DeleteImage'; kind = 'font'; id = 'font-2' })
+
+            $Response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::OK)
+            Should -Invoke Remove-CIPPImage -Times 1 -ParameterFilter { $PartitionKey -eq 'brandingFont' -and $Id -eq 'font-2' }
+            (Get-Saved).fontImageIds | ConvertFrom-Json | Should -Be @('font-1')
+            (Get-Saved).fontImageId | Should -Be 'font-1'
+            (Get-Saved).fontBoldImageId | Should -Be ''
+        }
+
+        It 'stores the font on a preset' {
+            Invoke-ExecBrandingSettings -Request (New-Request @{ Action = 'SavePreset'; name = 'Client'; fontImageId = 'font-1'; fontBoldImageId = 'font-2' }) | Out-Null
+
+            $Saved = Get-Saved -PartitionKey 'BrandingPresets'
+            $Saved.fontImageId | Should -Be 'font-1'
+            $Saved.fontBoldImageId | Should -Be 'font-2'
+        }
+
+        It 'rejects a preset font that is not in the gallery' {
+            $Response = Invoke-ExecBrandingSettings -Request (New-Request @{ Action = 'SavePreset'; name = 'Client'; fontImageId = 'gone' })
+            $Response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::BadRequest)
+            $Response.Body.Results | Should -BeLike '*report font was not found*'
+        }
+
+        It 'removes the uploaded fonts on Reset' {
+            $script:Rows[0] | Add-Member -NotePropertyMembers @{ fontImageIds = '["font-1"]'; fontImageId = 'font-1' }
+            Mock Remove-CIPPImage {}
+
+            Invoke-ExecBrandingSettings -Request (New-Request @{ Action = 'Reset' }) | Out-Null
+
+            Should -Invoke Remove-CIPPImage -Times 1 -ParameterFilter { $PartitionKey -eq 'brandingFont' }
+            (Get-Saved).fontImageId | Should -Be ''
         }
     }
 

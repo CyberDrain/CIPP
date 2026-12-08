@@ -78,6 +78,9 @@ Function Invoke-ExecBrandingSettings {
                 watermarkEnabled = $false
                 reportDefaults   = '{}'
                 roleColours      = '{}'
+                fontImageId      = ''
+                fontBoldImageId  = ''
+                fontImageIds     = '[]'
             }
         }
 
@@ -126,6 +129,53 @@ Function Invoke-ExecBrandingSettings {
                     "Error: $($_.Exception.Message)"
                 }
             }
+            'UploadFont' {
+                # A TrueType face, as a data URL, that reports draw in instead of Helvetica.
+                try {
+                    $FontBytes = [Convert]::FromBase64String(("$($Request.Body.data)" -replace '^data:[^,]*;base64,', ''))
+                } catch {
+                    $StatusCode = [HttpStatusCode]::BadRequest
+                    'Error: The font file could not be read. Upload a .ttf file.'
+                    break
+                }
+                try {
+                    $FontInfo = [CIPP.Reporting.ReportFont]::Inspect($FontBytes)
+                } catch {
+                    $StatusCode = [HttpStatusCode]::BadRequest
+                    $Reason = if ($_.Exception.InnerException) { $_.Exception.InnerException.Message } else { $_.Exception.Message }
+                    "Error: $Reason"
+                    break
+                }
+
+                try {
+                    $FontId = [guid]::NewGuid().ToString()
+                    $ImagesTable = Get-CIPPTable -TableName 'Images'
+                    Add-CIPPAzDataTableEntity @ImagesTable -Force -Entity @{
+                        PartitionKey = 'brandingFont'
+                        RowKey       = $FontId
+                        data         = "data:$($FontInfo.ContentType);base64,$([Convert]::ToBase64String($FontBytes))"
+                        contentType  = $FontInfo.ContentType
+                        created      = (Get-Date).ToUniversalTime().ToString('o')
+                    } | Out-Null
+                    Set-CIPPImageName -PartitionKey 'brandingFont' -Id $FontId -Name $FontInfo.Name
+
+                    $CurrentIds = @($FontId) + @(ConvertTo-CIPPCoverImageIdList -Value $BrandingConfig.fontImageIds)
+                    $BrandingConfig | Add-Member -MemberType NoteProperty -Name 'fontImageIds' -Value (ConvertTo-IdListJson -Value $CurrentIds) -Force
+                    $BrandingConfig.PartitionKey = 'BrandingSettings'
+                    $BrandingConfig.RowKey = 'BrandingSettings'
+                    Add-CIPPAzDataTableEntity @Table -Entity $BrandingConfig -Force | Out-Null
+                    Write-LogMessage -API $APIName -tenant 'Global' -headers $Request.Headers -message "Uploaded branding font '$($FontInfo.Name)' ($FontId)" -Sev 'Info'
+                    @{
+                        id     = $FontId
+                        name   = $FontInfo.Name
+                        weight = $FontInfo.Weight
+                        italic = $FontInfo.Italic
+                    }
+                } catch {
+                    $StatusCode = [HttpStatusCode]::InternalServerError
+                    "Error: $($_.Exception.Message)"
+                }
+            }
             'DeleteImage' {
                 $Kind = "$($Request.Body.kind)".ToLowerInvariant()
                 $ImageId = "$($Request.Body.id)"
@@ -157,9 +207,18 @@ Function Invoke-ExecBrandingSettings {
                         $BrandingConfig | Add-Member -MemberType NoteProperty -Name 'coverImageId' -Value '' -Force
                         $BrandingConfig | Add-Member -MemberType NoteProperty -Name 'coverStock' -Value 'none' -Force
                     }
+                } elseif ($Kind -eq 'font') {
+                    Remove-CIPPImage -PartitionKey 'brandingFont' -Id $ImageId
+                    $CurrentIds = [string[]]@((ConvertTo-CIPPCoverImageIdList -Value $BrandingConfig.fontImageIds).Where({ $_ -ne $ImageId }))
+                    $BrandingConfig | Add-Member -MemberType NoteProperty -Name 'fontImageIds' -Value (ConvertTo-IdListJson -Value $CurrentIds) -Force
+                    foreach ($Slot in @('fontImageId', 'fontBoldImageId')) {
+                        if ("$($BrandingConfig.$Slot)" -eq $ImageId) {
+                            $BrandingConfig | Add-Member -MemberType NoteProperty -Name $Slot -Value '' -Force
+                        }
+                    }
                 } else {
                     $StatusCode = [HttpStatusCode]::BadRequest
-                    'Error: kind must be logo or cover.'
+                    'Error: kind must be logo, cover or font.'
                     break
                 }
 
@@ -404,6 +463,19 @@ Function Invoke-ExecBrandingSettings {
                     }
                 }
 
+                # The report font (fontImageId) and its bold face (fontBoldImageId); an empty id means Helvetica / an emboldened regular face.
+                foreach ($Slot in @('fontImageId', 'fontBoldImageId')) {
+                    if ($ErrorMessage -or $Request.Body.PSObject.Properties.Name -notcontains $Slot) { continue }
+                    $FontId = "$($Request.Body.$Slot)"
+                    if ($FontId -eq '' -or (Test-ImageIdsExist -PartitionKey 'brandingFont' -Ids @($FontId))) {
+                        $BrandingConfig | Add-Member -MemberType NoteProperty -Name $Slot -Value $FontId -Force
+                        $Updated = $true
+                    } else {
+                        $StatusCode = [HttpStatusCode]::BadRequest
+                        $ErrorMessage = "Error: $Slot was not found."
+                    }
+                }
+
                 # Clear legacy inline blobs on any successful modern Set
                 if (-not $ErrorMessage -and $Updated) {
                     foreach ($LegacyProp in @('logo', 'coverImage', 'coverUploads', 'logoUploads')) {
@@ -439,6 +511,10 @@ Function Invoke-ExecBrandingSettings {
                 if ($CoverIds.Count -gt 0) {
                     Remove-CIPPImage -PartitionKey 'brandingCover' -Id $CoverIds
                 }
+                $FontIds = ConvertTo-CIPPCoverImageIdList -Value $BrandingConfig.fontImageIds
+                if ($FontIds.Count -gt 0) {
+                    Remove-CIPPImage -PartitionKey 'brandingFont' -Id $FontIds
+                }
 
                 $DefaultConfig = @{
                     PartitionKey     = 'BrandingSettings'
@@ -462,6 +538,9 @@ Function Invoke-ExecBrandingSettings {
                     watermarkEnabled = $false
                     reportDefaults   = '{}'
                 roleColours      = '{}'
+                    fontImageId      = ''
+                    fontBoldImageId  = ''
+                    fontImageIds     = '[]'
                 }
 
                 Add-CIPPAzDataTableEntity @Table -Entity $DefaultConfig -Force | Out-Null
@@ -548,6 +627,15 @@ Function Invoke-ExecBrandingSettings {
                     break
                 }
 
+                $PresetFontId = "$($Request.Body.fontImageId)"
+                $PresetFontBoldId = "$($Request.Body.fontBoldImageId)"
+                $MissingFont = @($PresetFontId, $PresetFontBoldId).Where({ $_ -and -not (Test-ImageIdsExist -PartitionKey 'brandingFont' -Ids @($_)) }, 'First')
+                if ($MissingFont.Count -gt 0) {
+                    $StatusCode = [HttpStatusCode]::BadRequest
+                    'Error: The selected report font was not found.'
+                    break
+                }
+
                 $PresetFooter = "$($Request.Body.footerText)"
                 if ($PresetFooter.Length -gt 200) {
                     $StatusCode = [HttpStatusCode]::BadRequest
@@ -623,6 +711,8 @@ Function Invoke-ExecBrandingSettings {
                     tenantLabel      = $PresetTenantLabel
                     dateFormat       = $PresetDateFormat
                     roleColours      = $PresetRoles
+                    fontImageId      = $PresetFontId
+                    fontBoldImageId  = $PresetFontBoldId
                 } | Out-Null
 
                 Write-LogMessage -API $APIName -tenant 'Global' -headers $Request.Headers -message "Saved branding preset '$PresetName'" -Sev 'Info'

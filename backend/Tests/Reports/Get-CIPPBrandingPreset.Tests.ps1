@@ -182,6 +182,22 @@ Describe 'Get-CIPPBrandingPreset' {
         }
     }
 
+    Context 'Report font' {
+        It 'returns the preset font and its bold face' {
+            $script:Rows = @([pscustomobject]@{ PartitionKey = 'BrandingPresets'; RowKey = 'p1'; name = 'A'; fontImageId = 'font-1'; fontBoldImageId = 'font-2' })
+            $Preset = Get-CIPPBrandingPreset -SkipImageData
+            $Preset.fontImageId | Should -Be 'font-1'
+            $Preset.fontBoldImageId | Should -Be 'font-2'
+        }
+
+        It 'returns no bold face without a regular one' {
+            $script:Rows = @([pscustomobject]@{ PartitionKey = 'BrandingPresets'; RowKey = 'p1'; name = 'A'; fontBoldImageId = 'font-2' })
+            $Preset = Get-CIPPBrandingPreset -SkipImageData
+            $Preset.fontImageId | Should -BeNullOrEmpty
+            $Preset.fontBoldImageId | Should -BeNullOrEmpty
+        }
+    }
+
     Context 'Filtering and ordering' {
         It 'filters to a single preset by id' {
             $script:Rows = @(New-PresetRow)

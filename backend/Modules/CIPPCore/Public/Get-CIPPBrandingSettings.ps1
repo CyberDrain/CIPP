@@ -69,6 +69,9 @@ function Get-CIPPBrandingSettings {
             coverFade        = $true
             reportDefaults   = [pscustomobject]@{}
             roleColours      = [pscustomobject]@{}
+            fontImageId      = $null
+            fontBoldImageId  = $null
+            fonts            = @()
         }
     }
 
@@ -280,6 +283,14 @@ function Get-CIPPBrandingSettings {
             [pscustomobject]@{ id = [string]$Cid; name = if ($CoverNames.ContainsKey([string]$Cid)) { $CoverNames[[string]$Cid] } else { '' } }
         })
 
+    # The uploaded report fonts by id and name, without their data: a font is only read when a report renders.
+    $FontNames = Get-CIPPImageNameMap -PartitionKey 'brandingFont'
+    $Fonts = @(foreach ($Fid in (ConvertTo-CIPPCoverImageIdList -Value $BrandingConfig.fontImageIds)) {
+            if ($FontNames.ContainsKey([string]$Fid)) { [pscustomobject]@{ id = [string]$Fid; name = $FontNames[[string]$Fid] } }
+        })
+    $FontImageId = if ($Fonts.id -contains "$($BrandingConfig.fontImageId)") { "$($BrandingConfig.fontImageId)" } else { $null }
+    $FontBoldImageId = if ($FontImageId -and $Fonts.id -contains "$($BrandingConfig.fontBoldImageId)") { "$($BrandingConfig.fontBoldImageId)" } else { $null }
+
     return [pscustomobject]@{
         colour           = if ($BrandingConfig.colour) { $BrandingConfig.colour } else { '#F77F00' }
         secondaryColour  = $SecondaryColour
@@ -306,5 +317,9 @@ function Get-CIPPBrandingSettings {
         dateFormat       = Get-CippReportDateFormat -Branding @{ dateFormat = $BrandingConfig.dateFormat }
         # Which of the tenant's names a report prints; 'alias' is the name CIPP shows, the old behaviour.
         tenantLabel      = if (@('alias', 'name', 'domain') -contains "$($BrandingConfig.tenantLabel)") { "$($BrandingConfig.tenantLabel)" } else { 'alias' }
+        # The report font in place of Helvetica, and its bold face; null for Helvetica / an emboldened regular face.
+        fontImageId      = $FontImageId
+        fontBoldImageId  = $FontBoldImageId
+        fonts            = $Fonts
     }
 }

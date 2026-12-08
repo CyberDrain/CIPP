@@ -157,6 +157,37 @@ Describe 'Get-CIPPBrandingSettings' {
         }
     }
 
+    Context 'Report font' {
+        It 'lists the uploaded fonts by id and name, and the selected faces' {
+            $script:Rows = @(New-ConfigRow @{ fontImageIds = '["font-1","font-2"]'; fontImageId = 'font-1'; fontBoldImageId = 'font-2' })
+            $script:ImageNames = @{ 'font-1' = 'Poppins Regular'; 'font-2' = 'Poppins Bold' }
+
+            $Result = Get-CIPPBrandingSettings
+
+            $Result.fonts.id | Should -Be @('font-1', 'font-2')
+            $Result.fonts.name | Should -Be @('Poppins Regular', 'Poppins Bold')
+            $Result.fontImageId | Should -Be 'font-1'
+            $Result.fontBoldImageId | Should -Be 'font-2'
+        }
+
+        It 'drops a font that no longer exists, and its selection' {
+            $script:Rows = @(New-ConfigRow @{ fontImageIds = '["font-1","gone"]'; fontImageId = 'gone'; fontBoldImageId = 'font-1' })
+            $script:ImageNames = @{ 'font-1' = 'Poppins Regular' }
+
+            $Result = Get-CIPPBrandingSettings
+
+            $Result.fonts.id | Should -Be @('font-1')
+            $Result.fontImageId | Should -BeNullOrEmpty
+            $Result.fontBoldImageId | Should -BeNullOrEmpty
+        }
+
+        It 'reports Helvetica when nothing is configured' {
+            $Result = Get-CIPPBrandingSettings
+            $Result.fontImageId | Should -BeNullOrEmpty
+            @($Result.fonts).Count | Should -Be 0
+        }
+    }
+
     Context 'Named covers' {
         It 'lists the gallery covers by id with the names they were given' {
             $script:Rows = @(New-ConfigRow -Overrides @{ coverImageIds = '["c1","c2"]' })

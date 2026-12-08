@@ -345,7 +345,7 @@ namespace CIPP.Reporting
         }
 
         public static void Bullets(ReportContext ctx, PdfContentBuilder item, IEnumerable<string> items, double? size = null)
-            => BulletParagraphs(ctx, item, new List<string>(items), size ?? ReportStyles.BulletText, _ => "•  ");
+            => BulletParagraphs(ctx, item, new List<string>(items), size ?? ReportStyles.BulletText, _ => San("•  "));
 
         // A bullet/numbered list drawn as one paragraph per item (marker + emoji-aware text) rather than
         // item.Bullets, so an emoji in a list item renders as an inline colour image. Marker in the heading
@@ -418,7 +418,7 @@ namespace CIPP.Reporting
 
             var coverLabel = (ctx.Variables.TryGetValue("coverlabel", out var cl) && !string.IsNullOrWhiteSpace(cl)) ? cl : "ASSESSMENT REPORT";
             coverLabel = San(coverLabel).ToUpperInvariant();
-            var chipW = Math.Min(w - leftPad * 2, 26 + coverLabel.Length * 6.4);
+            var chipW = Math.Min(w - leftPad * 2, 26 + (ReportFont.Current is null ? coverLabel.Length * 6.4 : TextEm(coverLabel, bold: true) * ReportStyles.CoverLabel));
             // Client coverLabel: the 10pt label on its natural line inside 8pt of padding, so a 27pt pill.
             var chipH = 8 + ReportStyles.CoverLabel * lineBox + 8;
             var y = headerTop + headerH + headerGap + heroPad;   // client coverHero content top (chip)
@@ -442,8 +442,9 @@ namespace CIPP.Reporting
                 accent = words.Length > 1 ? words[^1] : string.Empty;
             }
             // A long line shrinks to fit rather than running off the page ("QUARTERLY SECURITY" did):
-            // Helvetica Bold capitals average about 0.7em, so the size that fits is the box over that.
-            double FitTitle(string s) => Math.Min(ReportStyles.CoverTitle, (w - leftPad) / Math.Max(1, s.Length * 0.7));
+            // Helvetica Bold capitals average about 0.7em, so the size that fits is the box over that; a
+            // branding font is measured.
+            double FitTitle(string s) => Math.Min(ReportStyles.CoverTitle, (w - leftPad) / Math.Max(1, ReportFont.Current is null ? s.Length * 0.7 : TextEm(s, bold: true)));
             var titleSize = Math.Min(FitTitle(lead), FitTitle(accent));
             if (!string.IsNullOrEmpty(lead)) { Line(lead, leftPad, y, w - leftPad, titleSize, coverText, OfficeTextAlignment.Left, true); y += titleSize * lineBox; }
             if (!string.IsNullOrEmpty(accent)) { Line(accent, leftPad, y, w - leftPad, titleSize, primary, OfficeTextAlignment.Left, true); y += titleSize * lineBox; }
@@ -561,7 +562,7 @@ namespace CIPP.Reporting
                 var label = ReportNode.RowStr(it, "label");
                 var text = ReportNode.RowStr(it, "text") ?? string.Empty;
                 var marker = ReportNode.RowStr(it, "marker"); // custom marker (e.g. "1.") else a bullet dot
-                marker = string.IsNullOrEmpty(marker) ? "•" : San(marker);
+                marker = San(string.IsNullOrEmpty(marker) ? "•" : marker);
                 var hang = TextEm(marker, bold: true) * markerSize + markerGap;
                 var copy = string.IsNullOrEmpty(label) ? text : label + " " + text;
                 // ponytail: the label is measured as regular text, a hair narrow for its bold face.
@@ -1380,6 +1381,7 @@ namespace CIPP.Reporting
         // A run of text's advance in em.
         internal static double TextEm(string s, bool bold)
         {
+            if (ReportFont.Current is { } font) return font.TextEm(s, bold);
             var widths = bold ? HelveticaBoldWidths : HelveticaWidths;
             var em = 0.0;
             foreach (var ch in s)
@@ -1395,7 +1397,7 @@ namespace CIPP.Reporting
         internal static int WrappedLines(string text, double width, double size, bool bold)
         {
             var lines = 0;
-            var space = 0.278 * size;
+            var space = TextEm(" ", bold) * size;
             foreach (var line in text.Replace("\r", "").Split('\n'))
             {
                 lines++;
@@ -1446,15 +1448,15 @@ namespace CIPP.Reporting
         // The client lets a long figure run into the card's padding; the kit would break it inside the
         // digits ("SEK 105,62" / "6"), so it scales the figure down to fit instead. A shrunk figure keeps
         // one 20pt space (StatCard's strut), so that space is left out of the scaling. An emoji is 0.55em.
-        private const double SpaceEm = 0.278;
         private static double StatValueSize(string value, double maxWidth)
         {
+            var spaceEm = TextEm(" ", bold: true);
             var em = 0.0;
             foreach (var seg in SegmentEmoji(San(value)))
                 em += seg.Kind == EmojiSegKind.Text ? TextEm(seg.Text, bold: true) : 0.55;
             if (em * ReportStyles.StatNumber <= maxWidth) return ReportStyles.StatNumber;
-            var scaled = StatStrutAt(value) >= 0 ? em - SpaceEm : em;
-            return Math.Max(ReportStyles.StatLabel, (maxWidth - SpaceEm * ReportStyles.StatNumber) / scaled);
+            var scaled = StatStrutAt(value) >= 0 ? em - spaceEm : em;
+            return Math.Max(ReportStyles.StatLabel, (maxWidth - spaceEm * ReportStyles.StatNumber) / scaled);
         }
 
         // Where a shrunk figure's 20pt strut goes: its first space ("KRW 13,580,460"), else -1 (appended).
@@ -1478,7 +1480,7 @@ namespace CIPP.Reporting
                 var at = StatStrutAt(value);
                 var head = at < 0 ? value : value[..at];
                 EmitRuns(runs, head, colour, size, bold: true, emojiSize: size * 0.55, emojiOffset: size * -0.18);
-                runs.Add(new PdfTextRun("\u00A0", true, false, Pdf(colour), false, false, Points(ReportStyles.StatNumber)));
+                runs.Add(new PdfTextRun(San("\u00A0"), true, false, Pdf(colour), false, false, Points(ReportStyles.StatNumber)));
                 if (at >= 0) EmitRuns(runs, value[(at + 1)..], colour, size, bold: true, emojiSize: size * 0.55, emojiOffset: size * -0.18);
             }
             else
@@ -2143,7 +2145,7 @@ namespace CIPP.Reporting
                     // the list is drawn as one styled paragraph with a marker per line - matching the
                     // client, which renders callout bullets as a single text block. Elsewhere the real
                     // list renderer is used.
-                    if (textStyle is { } bts) BulletLines(ctx, item, StringItems(node), bts, _ => "•  ");
+                    if (textStyle is { } bts) BulletLines(ctx, item, StringItems(node), bts, _ => San("•  "));
                     else Bullets(ctx, item, StringItems(node));
                     break;
                 case "numbered":

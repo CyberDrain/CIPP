@@ -143,6 +143,11 @@ const SUPPORTED_IMAGE_TYPES = [
   "image/svg+xml",
 ];
 
+const FONT_TOOLTIP =
+  "A TrueType font (.ttf, max 5MB) that reports use for all their text instead of Helvetica. Upload the regular style, and optionally the bold style so headings and emphasis use the real bold. Variable and web fonts are not supported, and the font's licence must allow embedding. Use Preview full report to see it.";
+
+const MAX_FONT_BYTES = 5 * 1024 * 1024;
+
 const readImageFile = (file, onSuccess) => {
   if (!file) return;
   if (!SUPPORTED_IMAGE_TYPES.includes(file.type)) {
@@ -303,11 +308,20 @@ const CippBrandingSettings = () => {
       setCoverNames(Object.fromEntries(list.map((image) => [image.id, image.name || ""])));
     }
   }, [brandingQuery.data]);
+  // The uploaded report fonts ({ id, name }), shared by every scope like the image galleries.
+  const [fonts, setFonts] = useState([]);
+  const [fontImageId, setFontImageId] = useState(null);
+  const [fontBoldImageId, setFontBoldImageId] = useState(null);
+  useEffect(() => {
+    const list = brandingQuery.data?.fonts;
+    if (list !== undefined) setFonts(Array.isArray(list) ? list : list ? [list] : []);
+  }, [brandingQuery.data]);
   const [uploadPending, setUploadPending] = useState(false);
   const [coversReady, setCoversReady] = useState(false);
   // Last selection chosen in this UI — prevents stale ListUserSettings from restoring an old pick.
   const pinnedCoverSelectionRef = useRef(null);
   const pinnedLogoSelectionRef = useRef(null);
+  const pinnedFontSelectionRef = useRef(null);
 
   /* ── Presets ──────────────────────────────────────────────
    * The editor below has one scope at a time: the default branding, or a named preset. A preset is
@@ -410,6 +424,15 @@ const CippBrandingSettings = () => {
     };
   };
 
+  const selectFonts = (nextFontImageId, nextFontBoldImageId) => {
+    setFontImageId(nextFontImageId || null);
+    setFontBoldImageId(nextFontImageId ? nextFontBoldImageId || null : null);
+    pinnedFontSelectionRef.current = {
+      fontImageId: nextFontImageId || null,
+      fontBoldImageId: nextFontImageId ? nextFontBoldImageId || null : null,
+    };
+  };
+
   // Sync gallery from ListUserSettings; selection is id-based (pinned in-session).
   useEffect(() => {
     if (!brandingQuery.isSuccess || uploadPending) return;
@@ -469,6 +492,10 @@ const CippBrandingSettings = () => {
       setCoverImageId(nextCoverId);
       setCoverStock(nextStock);
     }
+
+    const pinnedFonts = pinnedFontSelectionRef.current;
+    setFontImageId(pinnedFonts ? pinnedFonts.fontImageId : next.fontImageId || null);
+    setFontBoldImageId(pinnedFonts ? pinnedFonts.fontBoldImageId : next.fontBoldImageId || null);
 
     // Per-report preset assignments belong to the default branding, not to whichever scope is being
     // edited, so they sync regardless.
@@ -607,6 +634,8 @@ const CippBrandingSettings = () => {
       logoUploads: nextLogoUploads,
       coverImage: coverIndex >= 0 ? nextCoverUploads[coverIndex] || null : null,
       coverUploads: nextCoverUploads,
+      fontImageId: fontImageId || "",
+      fontBoldImageId: fontImageId ? fontBoldImageId || "" : "",
     };
   };
 
@@ -797,6 +826,74 @@ const CippBrandingSettings = () => {
     }
   };
 
+  const handleFontUpload = (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!/\.(ttf|otf)$/i.test(file.name)) {
+      alert("Upload a TrueType font file (.ttf).");
+      return;
+    }
+    if (file.size > MAX_FONT_BYTES) {
+      alert("Font files must be smaller than 5MB.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      setUploadPending(true);
+      try {
+        const response = await brandingApi.mutateAsync({
+          url: "/api/ExecBrandingSettings",
+          data: { Action: "UploadFont", data: e.target.result },
+          queryKey: "BrandingFontUpload",
+        });
+        const uploaded = response?.data?.Results;
+        if (!uploaded?.id) {
+          throw new Error("Upload did not return a font id");
+        }
+        setFonts((prev) => [
+          { id: uploaded.id, name: uploaded.name },
+          ...prev.filter((font) => font.id !== uploaded.id),
+        ]);
+        // A bold face fills the bold slot once there is a text font; any other face becomes the text font.
+        if (uploaded.weight >= 600 && fontImageId) {
+          selectFonts(fontImageId, uploaded.id);
+        } else {
+          selectFonts(uploaded.id, fontBoldImageId);
+        }
+      } catch (error) {
+        console.error("Failed to upload font", error);
+        alert(error?.response?.data?.Results || error.message || "Failed to upload font");
+      } finally {
+        setUploadPending(false);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleFontDelete = async (id) => {
+    if (!id) return;
+    setUploadPending(true);
+    try {
+      await brandingApi.mutateAsync({
+        url: "/api/ExecBrandingSettings",
+        data: { Action: "DeleteImage", kind: "font", id },
+        queryKey: "BrandingFontDelete",
+      });
+      setFonts((prev) => prev.filter((font) => font.id !== id));
+      if (fontImageId === id) {
+        selectFonts(null, null);
+      } else {
+        selectFonts(fontImageId, fontBoldImageId === id ? null : fontBoldImageId);
+      }
+    } catch (error) {
+      console.error("Failed to delete font", error);
+      alert(error?.response?.data?.Results || error.message || "Failed to delete font");
+    } finally {
+      setUploadPending(false);
+    }
+  };
+
   /**
    * Point the editor at the default branding or at a preset.
    *
@@ -818,6 +915,7 @@ const CippBrandingSettings = () => {
     setCoverStock(source?.coverStock || (presetId ? COVER_STOCK_NONE : DEFAULT_COVER_STOCK));
     pinLogoSelection(source?.logoImageId || null);
     pinCoverSelection(source?.coverImageId || null, source?.coverStock || COVER_STOCK_NONE);
+    selectFonts(source?.fontImageId, source?.fontBoldImageId);
   };
 
   const savePreset = (name, id) => {
@@ -844,6 +942,8 @@ const CippBrandingSettings = () => {
           tenantLabel: brandingData.tenantLabel,
           dateFormat: brandingData.dateFormat,
           roleColours: brandingData.roleColours,
+          fontImageId: brandingData.fontImageId,
+          fontBoldImageId: brandingData.fontBoldImageId,
         },
         queryKey: "BrandingPresetSave",
       },
@@ -935,6 +1035,8 @@ const CippBrandingSettings = () => {
         tenantLabel: brandingData.tenantLabel,
         dateFormat: brandingData.dateFormat,
         roleColours: brandingData.roleColours,
+        fontImageId: brandingData.fontImageId,
+        fontBoldImageId: brandingData.fontBoldImageId,
         reportDefaults,
       },
       queryKey: "BrandingSettingsPost",
@@ -973,6 +1075,8 @@ const CippBrandingSettings = () => {
     setCoverStock(DEFAULT_COVER_STOCK);
     pinLogoSelection(null);
     pinCoverSelection(null, DEFAULT_COVER_STOCK);
+    setFonts([]);
+    selectFonts(null, null);
     formControl.reset({
       ...reportChromeValues({}),
       previewReportType: formControl.getValues("previewReportType") || reportTypeOptions[0],
@@ -989,6 +1093,10 @@ const CippBrandingSettings = () => {
 
   const busy = brandingApi.isPending || uploadPending;
 
+  const fontOptions = fonts.map((font) => ({ label: font.name || "Uploaded font", value: font.id }));
+  const textFontOptions = [{ label: "Helvetica (default)", value: "" }, ...fontOptions];
+  const boldFontOptions = [{ label: "Bold version of the text font", value: "" }, ...fontOptions];
+
   // What the full-report preview renders against: the unsaved editor state, not what is stored, so
   // a colour or footer can be judged before committing it.
   const previewBranding = useMemo(
@@ -999,9 +1107,11 @@ const CippBrandingSettings = () => {
       coverImage: coverPreview,
       coverImageId: coverPreview ? coverImageId : null,
       coverStock,
+      fontImageId,
+      fontBoldImageId: fontImageId ? fontBoldImageId : null,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- watch() is re-read on every render
-    [formControl.watch(), logoPreview, coverPreview, coverImageId, coverStock]
+    [formControl.watch(), logoPreview, coverPreview, coverImageId, coverStock, fontImageId, fontBoldImageId]
   );
 
   return (
@@ -1389,6 +1499,91 @@ const CippBrandingSettings = () => {
                 label="Fade cover image"
                 formControl={formControl}
               />
+            </Box>
+
+            <Box>
+              <Stack
+                direction="row"
+                spacing={0.5}
+                sx={{
+                  alignItems: "center",
+                  mb: 1
+                }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: "bold" }}>
+                  Report Font
+                </Typography>
+                <CippInfoTooltip title={FONT_TOOLTIP} />
+              </Stack>
+              <input
+                accept=".ttf,.otf,font/ttf,font/otf"
+                style={{ display: "none" }}
+                id="font-upload"
+                type="file"
+                onChange={handleFontUpload}
+                disabled={busy}
+              />
+              <Grid container spacing={2}>
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <CippAutoComplete
+                    size="small"
+                    label="Text font"
+                    multiple={false}
+                    creatable={false}
+                    disableClearable={true}
+                    disabled={busy}
+                    options={textFontOptions}
+                    value={
+                      textFontOptions.find((option) => option.value === (fontImageId || "")) ??
+                      textFontOptions[0]
+                    }
+                    onChange={(option) => selectFonts(option?.value, fontBoldImageId)}
+                  />
+                </Grid>
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <CippAutoComplete
+                    size="small"
+                    label="Bold text font"
+                    multiple={false}
+                    creatable={false}
+                    disableClearable={true}
+                    disabled={busy || !fontImageId}
+                    options={boldFontOptions}
+                    value={
+                      boldFontOptions.find((option) => option.value === (fontBoldImageId || "")) ??
+                      boldFontOptions[0]
+                    }
+                    onChange={(option) => selectFonts(fontImageId, option?.value)}
+                  />
+                </Grid>
+              </Grid>
+              <Stack
+                direction="row"
+                spacing={1}
+                useFlexGap
+                sx={{
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  mt: 1.5
+                }}>
+                {fonts.map((font) => (
+                  <Chip
+                    key={font.id}
+                    label={font.name || "Uploaded font"}
+                    size="small"
+                    variant="outlined"
+                    disabled={busy}
+                    onDelete={() => handleFontDelete(font.id)}
+                  />
+                ))}
+                <Button
+                  size="small"
+                  startIcon={<CippIcons.Upload />}
+                  onClick={() => document.getElementById("font-upload")?.click()}
+                  disabled={busy}
+                >
+                  Upload font
+                </Button>
+              </Stack>
             </Box>
 
             {/* One results panel for the whole page — settings, presets and images all report

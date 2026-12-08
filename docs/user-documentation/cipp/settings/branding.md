@@ -89,6 +89,24 @@ Uploaded covers can be removed with the delete icon on their tile. Deleting the 
 
 **Fade cover image** (on by default) draws the cover at around 50% opacity so the cover text stays readable. Switch it off to print a designed cover page at full strength, for example one that already carries your own artwork and colours.
 
+## Report Font
+
+Reports print their text in Helvetica unless you upload a font of your own. Select **Upload font** to add a font file, then choose it under **Text font**. Every report using this branding then prints all of its text in that font, and the font is embedded in the PDF so it displays the same on any computer. Code samples stay in a fixed-width font.
+
+Upload the regular style first. If the font also has a bold style, upload that too and choose it under **Bold text font**, so headings and emphasis use the real bold. Without one, reports make the regular style bolder. An uploaded file whose style is bold goes into **Bold text font** automatically once a text font is chosen.
+
+| Requirement  | Detail                                                                                                                                       |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Format       | A TrueType font file (.ttf). OpenType files with TrueType outlines are also accepted.                                                       |
+| Not accepted | Variable fonts, web fonts (.woff, .woff2), font collections (.ttc) and OpenType fonts with PostScript (CFF) outlines. Use the static .ttf instead. |
+| Maximum size | 5MB.                                                                                                                                         |
+| Characters   | The font must include the basic Latin letters, digits and punctuation.                                                                      |
+| Licence      | The font's licence must allow embedding in documents. CIPP refuses fonts marked as not embeddable.                                           |
+
+If the font has no character for something a report prints, such as an accented letter or the euro sign, the report prints the nearest plain character instead (`e` for `é`, `EUR` for `€`). Use **Preview full report** to check how your font looks before saving.
+
+Uploaded fonts are listed under the pickers and can be removed with the delete icon on their chip. Removing the font that is in use puts reports back on Helvetica. Fonts are shared between the default branding and presets, and each preset picks its own.
+
 ## Cover Preview
 
 Renders a sample cover page using your current logo, cover image, colours, cover note and watermark, so you can judge the combination before saving.
@@ -193,7 +211,7 @@ Text is limited to 40 characters. The limit applies to the finished mark as well
 
 ## Saving and Resetting
 
-Uploading and deleting images take effect immediately, as do the Default Preset Per Report selectors. Everything else on the page is only stored when you select **Save Branding**. While a preset is selected the button reads **Save** followed by the preset's name, and saves to the preset rather than to the default branding.
+Uploading and deleting images and fonts take effect immediately, as do the Default Preset Per Report selectors. Everything else on the page is only stored when you select **Save Branding**. While a preset is selected the button reads **Save** followed by the preset's name, and saves to the preset rather than to the default branding.
 
 {% hint style="warning" %}
 Leaving the page after uploading an image but before saving keeps the uploaded file in the gallery, but the selection reverts to whatever was last saved. Upload, select, then save.
@@ -202,7 +220,7 @@ Leaving the page after uploading an image but before saving keeps the uploaded f
 **Reset** returns the default branding to its defaults, restoring the `#F77F00` brand colour and the SOC stock cover, and clearing the accent colour, footer, watermark and per-role colours. It is only offered on the Default scope, since deleting a preset is the equivalent action for a preset.
 
 {% hint style="danger" %}
-Reset permanently deletes every logo and cover image you have uploaded, not just the active selection. There is no confirmation prompt and the files cannot be recovered. Presets survive a reset, but any preset pointing at a deleted image loses it. Keep copies of any custom artwork outside CIPP.
+Reset permanently deletes every logo, cover image and font you have uploaded, not just the active selection. There is no confirmation prompt and the files cannot be recovered. Presets survive a reset, but any preset pointing at a deleted image loses it. Keep copies of any custom artwork outside CIPP.
 {% endhint %}
 
 {% include "../../../../.gitbook/includes/feature-request.md" %}

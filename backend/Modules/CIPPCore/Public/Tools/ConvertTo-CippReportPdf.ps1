@@ -69,6 +69,17 @@ function ConvertTo-CippReportPdf {
         }
     }
 
+    # The branding font is stored by id and the renderer takes its bytes, read here and added to the branding JSON
+    # after the %variable% replacement below rather than run through it. A font that is gone leaves Helvetica.
+    $FontData = [ordered]@{}
+    if ($Branding -isnot [string] -and $Branding.fontImageId) {
+        foreach ($Slot in @(@('font', $Branding.fontImageId), @('fontBold', $Branding.fontBoldImageId))) {
+            if (-not $Slot[1]) { continue }
+            $Font = try { Get-CIPPImage -PartitionKey 'brandingFont' -Id ([string]$Slot[1]) } catch { $null }
+            if ($Font.data) { $FontData[$Slot[0]] = [string]$Font.data }
+        }
+    }
+
     # Accept objects or pre-serialised JSON for each structured input.
     $BlocksJson = if ($Blocks -is [string]) { $Blocks } else { ConvertTo-Json -InputObject @($Blocks) -Depth 20 -Compress }
     $BrandingJson = if ($null -eq $Branding) { '{}' } elseif ($Branding -is [string]) { $Branding } else { ConvertTo-Json -InputObject $Branding -Depth 10 -Compress }
@@ -88,6 +99,12 @@ function ConvertTo-CippReportPdf {
         }
         $BrandingJson = Get-CIPPTextReplacement -TenantFilter $TenantFilter -Text $BrandingJson -EscapeForJson
         $VariablesJson = Get-CIPPTextReplacement -TenantFilter $TenantFilter -Text $VariablesJson -EscapeForJson
+    }
+
+    if ($FontData.Count -gt 0) {
+        $BrandingNode = [System.Text.Json.Nodes.JsonNode]::Parse($BrandingJson)
+        foreach ($Key in $FontData.Keys) { $BrandingNode[$Key] = [System.Text.Json.Nodes.JsonValue]::Create($FontData[$Key]) }
+        $BrandingJson = $BrandingNode.ToJsonString()
     }
 
     # Unary comma: return the byte[] as a single object so PowerShell does not unroll it into a stream

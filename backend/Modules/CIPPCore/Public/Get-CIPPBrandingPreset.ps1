@@ -104,6 +104,8 @@ function Get-CIPPBrandingPreset {
             dateFormat       = Get-CippReportDateFormat -Branding @{ dateFormat = $Entity.dateFormat }
             tenantLabel      = if (@('alias', 'name', 'domain') -contains "$($Entity.tenantLabel)") { "$($Entity.tenantLabel)" } else { 'alias' }
             roleColours      = $RoleColours
+            fontImageId      = if ($Entity.fontImageId) { "$($Entity.fontImageId)" } else { $null }
+            fontBoldImageId  = if ($Entity.fontImageId -and $Entity.fontBoldImageId) { "$($Entity.fontBoldImageId)" } else { $null }
         }
     }
 

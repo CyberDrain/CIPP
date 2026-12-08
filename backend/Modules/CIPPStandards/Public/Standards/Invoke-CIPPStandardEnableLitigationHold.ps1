@@ -43,9 +43,16 @@ function Invoke-CIPPStandardEnableLitigationHold {
         return $true
     } #we're done.
 
+    $Days = 0
+    $Unlimited = "$($Settings.days)" -eq 'Unlimited'
+    $GradeDuration = $Unlimited -or ([int]::TryParse("$($Settings.days)", [ref]$Days) -and $Days -gt 0)
+    $MailboxRequest = if ($GradeDuration) { @{ Select = 'UserPrincipalName,PersistedCapabilities,LitigationHoldEnabled,LitigationHoldDuration' } } else { @{ cmdParams = @{ Filter = 'LitigationHoldEnabled -eq "False"' }; Select = 'UserPrincipalName,PersistedCapabilities,LitigationHoldEnabled' } }
+    $Held = [timespan]::Zero
     try {
-        $MailboxesNoLitHold = New-ExoRequest -tenantid $Tenant -cmdlet 'Get-Mailbox' -cmdParams @{ Filter = 'LitigationHoldEnabled -eq "False"' } -Select 'UserPrincipalName,PersistedCapabilities,LitigationHoldEnabled' |
-            Where-Object { $_.PersistedCapabilities -contains 'EXCHANGE_S_ARCHIVE_ADDON' -or $_.PersistedCapabilities -contains 'BPOS_S_ArchiveAddOn' -or $_.PersistedCapabilities -contains 'EXCHANGE_S_ENTERPRISE' -or $_.PersistedCapabilities -contains 'BPOS_S_DlpAddOn' -or $_.PersistedCapabilities -contains 'BPOS_S_Enterprise' }
+        $MailboxesNoLitHold = foreach ($Mailbox in New-ExoRequest -tenantid $Tenant -cmdlet 'Get-Mailbox' @MailboxRequest) {
+            if (($Mailbox.PersistedCapabilities -contains 'EXCHANGE_S_ARCHIVE_ADDON' -or $Mailbox.PersistedCapabilities -contains 'BPOS_S_ArchiveAddOn' -or $Mailbox.PersistedCapabilities -contains 'EXCHANGE_S_ENTERPRISE' -or $Mailbox.PersistedCapabilities -contains 'BPOS_S_DlpAddOn' -or $Mailbox.PersistedCapabilities -contains 'BPOS_S_Enterprise') -and
+                ($Mailbox.LitigationHoldEnabled -ne $true -or ([timespan]::TryParse("$($Mailbox.LitigationHoldDuration)", [cultureinfo]::InvariantCulture, [ref]$Held) -and ($Unlimited -or $Held.TotalDays -lt $Days)))) { $Mailbox }
+        }
     } catch {
         $ErrorMessage = Get-NormalizedError -Message $_.Exception.Message
         Write-LogMessage -API 'Standards' -Tenant $Tenant -Message "Could not get the EnableLitigationHold state for $Tenant. Error: $ErrorMessage" -Sev Error

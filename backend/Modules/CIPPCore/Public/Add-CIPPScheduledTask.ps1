@@ -222,6 +222,11 @@ function Add-CIPPScheduledTask {
                 }
             }
 
+            if ([string]::IsNullOrWhiteSpace(-join @($tenantFilter).ForEach({ "$_" }))) {
+                Write-LogMessage -headers $Headers -API 'ScheduledTask' -message "Task $($task.Name) was not saved: no tenant was selected" -Sev 'Warning'
+                return 'Error - Choose a tenant, a tenant group or All Tenants for this task.'
+            }
+
             # Stored parameters are user input: strip any tenant-identifying parameter so the
             # authorized task tenant is injected at execution instead of a stored value, and log
             # when the stored value pointed somewhere other than the picked tenant.

@@ -68,6 +68,17 @@ function Start-UserTasksOrchestrator {
                 $task.Parameters = $task.Parameters | ConvertFrom-Json -AsHashtable
                 if (!$task.Parameters) { $task.Parameters = @{} }
 
+                if ([string]::IsNullOrWhiteSpace($tenant)) {
+                    Write-LogMessage -API 'Scheduler_UserTasks' -message "Task $($task.Name) was not run: it has no tenant" -Sev 'Warning'
+                    $null = Update-AzDataTableEntity -Force @Table -Entity @{
+                        PartitionKey = $task.PartitionKey
+                        RowKey       = $task.RowKey
+                        Results      = 'Task not run: this task has no tenant. Edit the task and choose a tenant, a tenant group or All Tenants.'
+                        TaskState    = 'Failed'
+                    }
+                    continue
+                }
+
                 $CommandInfo = $ExecutionContext.InvokeCommand.GetCommand($task.Command, 'All')
                 if (-not $CommandInfo) {
                     # Resolve the required module from standardised command name patterns
@@ -190,10 +201,12 @@ function Start-UserTasksOrchestrator {
                     Write-Information "Task $($task.Name): $(@($TargetTenants).Count) tenants in scope, $($ExcludedTenants.Count) excluded"
                     $FanOutCommands = foreach ($Tenant in $TargetTenants | Where-Object { $_.defaultDomainName -notin $ExcludedTenants }) {
                         $NewParams = $task.Parameters.Clone()
-                        if ($HasTenantFilter) {
+                        if ($HasTenantFilter -or $task.TenantGroup) {
                             # TenantFilter always carries the execution tenant context; it is stripped
                             # before splatting if the command does not declare it
                             $NewParams.TenantFilter = $Tenant.defaultDomainName
+                        }
+                        if ($HasTenantFilter) {
                             $NewParams.$PrimaryTenantParam = $Tenant.defaultDomainName
                         }
                         # Clone TaskInfo to prevent shared object references

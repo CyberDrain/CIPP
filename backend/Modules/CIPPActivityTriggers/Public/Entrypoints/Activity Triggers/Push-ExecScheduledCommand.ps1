@@ -46,6 +46,7 @@ function Push-ExecScheduledCommand {
 
     # Detect if this is a multi-tenant task that should store results per-tenant
     $IsMultiTenantTask = ($task.Tenant -eq 'AllTenants' -or $task.TenantGroup)
+    if (!$IsMultiTenantTask) { $Tenant = $task.Tenant }
 
     # Detect if this is an individual tenant execution within a multi-tenant task
     # In this case, skip parent task state updates - the PostExecution function will handle it
@@ -307,30 +308,61 @@ function Push-ExecScheduledCommand {
         }
     }
 
-    # The same rule applies below the top level: activity functions take the tenant inside an object parameter
-    # (-Item), so a tenant carried anywhere in the stored parameters is forced to the task tenant as well. An
-    # all-tenants task is left alone - its creator already had every tenant.
+    # The same rule applies to every other tenant value in the stored parameters, at the top level (-customerId)
+    # and inside an object parameter (-Item): each is forced to the task tenant as well. An all-tenants task is
+    # left alone - its creator already had every tenant.
     if ($Tenant -and $Tenant -ne 'AllTenants') {
         $OwnTenantValues = @($Tenant, $TenantInfo.customerId, $TenantInfo.defaultDomainName) | Where-Object { $_ }
         $ForeignTenants = [System.Collections.Generic.List[string]]::new()
         $Pending = [System.Collections.Generic.Stack[object]]::new()
-        foreach ($Value in @($commandParameters.Values)) { $Pending.Push($Value) }
+        $Pending.Push($commandParameters)
+        $CommandText = $null
         while ($Pending.Count -gt 0) {
             $Node = $Pending.Pop()
             if ($Node -is [System.Collections.IDictionary]) {
                 foreach ($Key in @($Node.Keys)) {
                     $Child = $Node[$Key]
-                    if ($Key -notin 'TenantFilter', 'Tenant', 'TenantId', 'customerId') {
+                    if ($Key -notin 'TenantFilter', 'Tenant', 'TenantId', 'customerId', 'defaultDomainName', 'TenantGUID') {
                         if ($null -ne $Child -and $Child -isnot [string]) { $Pending.Push($Child) }
                         continue
                     }
+                    # Below the top level a key is read by its exact spelling, so it is passed as the command spells it.
+                    if ($Node -ne $commandParameters) {
+                        $CommandText ??= $Function.Definition
+                        if ($CommandText -cnotmatch "\.$Key\b" -and $CommandText -match "\.($Key)\b" -and -not $Node.Contains($Matches[1])) {
+                            $Node[$Matches[1]] = $Child
+                            $Node.Remove($Key)
+                            $Key = $Matches[1]
+                        }
+                    }
                     # A tenant picked in the UI is stored as a selector object; its value is what a command reads.
-                    $Holder, $Name = if ($Child -is [System.Collections.IDictionary] -and $Child.Contains('value')) { $Child, 'value' } else { $Node, $Key }
-                    $Stored = [string]$Holder[$Name]
-                    if ([string]::IsNullOrWhiteSpace($Stored) -or $Stored -in $OwnTenantValues) { continue }
-                    if ($Holder[$Name] -isnot [string]) { $Pending.Push($Child); continue }
-                    $ForeignTenants.Add($Stored)
-                    $Holder[$Name] = if ($Key -in 'TenantId', 'customerId' -and $TenantInfo.customerId) { $TenantInfo.customerId } else { $Tenant }
+                    $Holder, $Names = $Node, @($Key)
+                    if ($Child -is [System.Collections.IDictionary]) {
+                        $Pending.Push($Child)
+                        $Holder, $Names = $Child, @(foreach ($Name in @($Child.Keys)) { if ($Name -eq 'value') { $Name } })
+                    }
+                    # A task has one tenant, so a value that names any other tenant is replaced whole.
+                    foreach ($Name in $Names) {
+                        $Stored = [System.Collections.Generic.List[string]]::new()
+                        $Entries = [System.Collections.Generic.Stack[object]]::new()
+                        $Entries.Push($Holder[$Name])
+                        while ($Entries.Count -gt 0) {
+                            $Entry = $Entries.Pop()
+                            if ($Entry -is [System.Collections.IDictionary]) {
+                                $Values = @(foreach ($Inner in @($Entry.Keys)) { if ($Inner -eq 'value') { , $Entry[$Inner] } })
+                                if ($Values.Count -gt 0) { $Entry = $Values }
+                            }
+                            if ($Entry -is [System.Collections.IList]) {
+                                foreach ($Inner in $Entry) { $Entries.Push($Inner) }
+                                continue
+                            }
+                            $Text = [string]$Entry
+                            if (-not [string]::IsNullOrWhiteSpace($Text) -and $Text -notin $OwnTenantValues) { $Stored.Add($Text) }
+                        }
+                        if ($Stored.Count -eq 0) { continue }
+                        $ForeignTenants.AddRange($Stored)
+                        $Holder[$Name] = if ($Key -in 'TenantId', 'customerId', 'TenantGUID' -and $TenantInfo.customerId) { $TenantInfo.customerId } else { $Tenant }
+                    }
                 }
             } elseif ($Node -is [System.Collections.IEnumerable] -and $Node -isnot [string]) {
                 foreach ($Entry in $Node) { if ($null -ne $Entry -and $Entry -isnot [string]) { $Pending.Push($Entry) } }

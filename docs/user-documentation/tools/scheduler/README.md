@@ -81,6 +81,8 @@ Both task types then share a **Command & Parameters** section. Choose a command 
 
 Where a command takes something the form cannot render, **Use advanced parameters** replaces the generated fields with an **Advanced Parameters (JSON Input)** box for supplying the parameters as JSON.
 
+Unless the task is for All Tenants, a different tenant named in the parameters is replaced with the tenant the task runs for, and the logbook records it. A task for a tenant group runs once for each tenant in the group. A task that has no tenant does not run: it is marked as failed until it is edited and given one.
+
 Each section shows a one-line summary of its current settings in its header, so a collapsed drawer still reads as a complete description of the task.
 
 </details>

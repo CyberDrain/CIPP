@@ -37,6 +37,12 @@ function Invoke-AddScheduledItem {
     }
 
     if ($ExistingTask -and $Request.Body.RunNow -eq $true) {
+        if ([string]::IsNullOrWhiteSpace($ExistingTask.Tenant)) {
+            return ([HttpResponseContext]@{
+                    StatusCode = [HttpStatusCode]::BadRequest
+                    Body       = @{ Results = 'This task has no tenant, so it cannot run. Edit the task and choose a tenant, a tenant group or All Tenants.' }
+                })
+        }
         # Clear ExecutedTime so the one-time task rerun guard in Push-ExecScheduledCommand does not block re-execution
         $null = Update-AzDataTableEntity -Force @Table -Entity @{
             PartitionKey = $ExistingTask.PartitionKey

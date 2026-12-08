@@ -164,6 +164,30 @@ For example `D MMMM YYYY` prints 4 December 2026 (the default), `MMMM D, YYYY` p
 
 Month names are in English. Tables and charts shorten a full month name where space is tight. Times are shown as AM/PM when the format puts the month before the day and the year last, and on a 24 hour clock otherwise.
 
+## Fonts
+
+PDF reports use the built-in Helvetica unless you choose your own fonts. **Heading font** sets the cover title, section titles and headings; **Body font** sets everything else. Page footers, page numbers, watermarks and code are always in the built-in fonts. Each preset has its own choice of fonts.
+
+Select **Manage fonts** to see the fonts you have added, with where each came from, its styles, its size and who added it, and to add or delete fonts. There are three ways to add one:
+
+| Option           | What you do |
+| ---------------- | ----------- |
+| Google Fonts     | Search the list of fonts from [fonts.google.com](https://fonts.google.com), most popular first, pick one and CIPP downloads it for you. If a font is not listed, type its exact name, for example `Open Sans`, and choose **Add option**. CIPP tells you when a font has no bold or italic style of its own. Fonts on Google Fonts are open-licensed. |
+| Zip file         | Upload the zip file of one font family, such as the download from Google Fonts, up to 25 MB. CIPP takes the regular, bold, italic and bold italic files from it. The font name is optional; left blank, it comes from the font files. |
+| Individual files | Give the family a name and pick its regular file, plus bold, italic and bold italic files if you have them. |
+
+A style without its own file is drawn from the regular one. Up to 20 families can be added and every preset picks from the same list.
+
+The requirements below apply to the files you upload, whether on their own or inside a zip file:
+
+| Requirement | Detail |
+| ----------- | ------ |
+| File type   | TTF or OTF, one file per style. Web fonts (WOFF, WOFF2), font collections (TTC) and variable fonts cannot be used. |
+| File size   | 5 MB per file. |
+| Licence     | You must hold a licence that permits embedding the font in PDF documents. CIPP refuses a font whose own licence settings forbid embedding. |
+
+To delete a font, use **Delete font** from its row in the list; select several rows to delete them together. Deleting a font takes it out of the default branding and any preset that uses it; those go back to Helvetica.
+
 ## Page Footer
 
 Controls the strip at the bottom of every report page.

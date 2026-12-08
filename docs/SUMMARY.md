@@ -130,6 +130,7 @@
     * [Risk Detections](user-documentation/identity/reports/risk-detections.md)
     * [Group Usage Report](user-documentation/identity/reports/group-usage.md)
     * [Privileged Access Report](user-documentation/identity/reports/privileged-access.md)
+    * [Privilege Escalation Paths](user-documentation/identity/reports/privilege-escalation-paths.md)
 * [Tenant Administration](user-documentation/tenant/README.md)
   * [Administration](user-documentation/tenant/administration/README.md)
     * [Tenants](user-documentation/tenant/administration/tenants/README.md)

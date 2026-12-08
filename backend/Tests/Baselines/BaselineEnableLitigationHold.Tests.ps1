@@ -174,34 +174,41 @@ Describe 'EnableLitigationHold remediation' {
         $Result.Outcome | Should -Be 'Remediated'
         $Result.Status | Should -Be 'Compliant'
         $Result.PendingVerification | Should -BeTrue
-        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $Sev -eq 'Warning' -and $message -like '*1 of 2 mailboxes not changed*a@contoso.com -> live hold could not be read*' }
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $Sev -eq 'Warning' -and $message -like '*1 mailboxes not changed, their live hold could not be read*: a@contoso.com' }
     }
 
-    It 'reports an error when the one written mailbox fails and the other could not be read' {
-        $Result = Invoke-Run -Days '3650' -WriteErrors @('b@contoso.com') -Cached @(@('a@contoso.com', $false, 'Unlimited'), @('b@contoso.com', $true, '30.00:00:00')) -Live @{ 'b@contoso.com' = @($true, '30.00:00:00') }
-        $Result.Outcome | Should -Be 'Error'
-        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $Sev -eq 'Warning' -and $message -like '*2 of 2 mailboxes not changed*' }
-    }
-
-    It 'does not count a mailbox left alone as a failure or a change' {
+    It 'logs a mailbox left alone at Info and does not write it' {
         $Result = Invoke-Run -Days '3650' -Cached @(@('a@contoso.com', $true, '30.00:00:00'), @('b@contoso.com', $true, '30.00:00:00')) -Live @{ 'a@contoso.com' = @($true, '7300.00:00:00'); 'b@contoso.com' = @($true, '30.00:00:00') }
         @($script:Writes.Identity) | Should -Be @('b@contoso.com')
         $Result.Outcome | Should -Be 'Remediated'
         Should -Invoke Write-LogMessage -Times 0 -Exactly -ParameterFilter { $Sev -eq 'Warning' }
-        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $Sev -eq 'Info' -and $message -like '*1 of 2 mailboxes left alone*a@contoso.com (7300.00:00:00)*' }
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $Sev -eq 'Info' -and $message -like '*1 mailboxes left alone*: a@contoso.com (7300.00:00:00)' }
     }
 
-    It 'reports an error when Exchange returns no reply to the writes' {
-        $Result = Invoke-Run -Days '3650' -Replies 'none' -Cached @(@('a@contoso.com', $false, 'Unlimited'), @('b@contoso.com', $true, '30.00:00:00')) -Live @{ 'a@contoso.com' = @($false, 'Unlimited'); 'b@contoso.com' = @($true, '30.00:00:00') }
-        $script:Writes.Count | Should -Be 2
-        $Result.Outcome | Should -Be 'Error'
-        Should -Invoke Set-CIPPDBCacheMailboxes -Times 0 -Exactly
+    It 'logs each mailbox it is about to change with its hold before the change' {
+        $null = Invoke-Run -Days '3650' -Cached @(@('a@contoso.com', $false, 'Unlimited'), @('b@contoso.com', $true, '30.00:00:00'), @('c@contoso.com', $true, '30.00:00:00')) -Live @{ 'a@contoso.com' = @($false, 'Unlimited'); 'b@contoso.com' = @($true, '30.00:00:00'); 'c@contoso.com' = @($true, '7300.00:00:00') }
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter {
+            $Sev -eq 'Info' -and $message -eq 'EnableLitigationHold: changing 2 mailboxes, hold before the change: a@contoso.com (no hold), b@contoso.com (30.00:00:00)' -and
+            (@($LogData) -join '|') -eq 'a@contoso.com (no hold)|b@contoso.com (30.00:00:00)'
+        }
     }
 
-    It 'counts a write with no reply as failed' {
-        $Result = Invoke-Run -Days '3650' -Replies 'first only' -Cached @(@('a@contoso.com', $false, 'Unlimited'), @('b@contoso.com', $true, '30.00:00:00')) -Live @{ 'a@contoso.com' = @($false, 'Unlimited'); 'b@contoso.com' = @($true, '30.00:00:00') }
-        $Result.Outcome | Should -Be 'Remediated'
-        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $Sev -eq 'Warning' -and $message -like '*1 of 2 mailboxes not changed*b@contoso.com -> no reply from Exchange*' }
+    It 'names the first 100 mailboxes in the change line and keeps all of them in its log data' {
+        $Cached = @(foreach ($i in 1..101) { , @("u$i@contoso.com", $true, '30.00:00:00') })
+        $Live = @{}; foreach ($i in 1..101) { $Live["u$i@contoso.com"] = @($true, '30.00:00:00') }
+        $null = Invoke-Run -Days '3650' -Cached $Cached -Live $Live
+        $script:Writes.Count | Should -Be 101
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter {
+            $message -like 'EnableLitigationHold: changing 101 mailboxes*u100@contoso.com (30.00:00:00) and 1 more (all in this entry''s log data)' -and
+            $message -notlike '*u101@*' -and @($LogData).Count -eq 101 -and @($LogData)[100] -eq 'u101@contoso.com (30.00:00:00)'
+        }
+    }
+
+    It 'records Compliant, not an error, when one mailbox could not be read and the other is left alone' {
+        $Result = Invoke-Run -Days '3650' -Cached @(@('a@contoso.com', $false, 'Unlimited'), @('b@contoso.com', $true, '30.00:00:00')) -Live @{ 'b@contoso.com' = @($true, '7300.00:00:00') }
+        $script:Writes.Count | Should -Be 0
+        $Result.Outcome | Should -Be 'Compliant'
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $Sev -eq 'Warning' -and $message -like '*1 mailboxes not changed*a@contoso.com' }
     }
 
     It 'with no days set writes what dev writes to a mailbox still off, and leaves one switched on since the cache read' {

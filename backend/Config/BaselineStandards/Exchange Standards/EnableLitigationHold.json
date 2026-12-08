@@ -47,6 +47,14 @@
   "prepare": "Get-CIPPBaselineEnableLitigationHoldState",
   "remediate": {
     "executor": "EnableLitigationHold",
+    "refreshCache": [
+      "Mailboxes"
+    ],
+    "refreshCacheArgs": {
+      "Mailboxes": {
+        "Types": "None"
+      }
+    },
     "writes": [
       {
         "cmdlet": "Set-Mailbox",

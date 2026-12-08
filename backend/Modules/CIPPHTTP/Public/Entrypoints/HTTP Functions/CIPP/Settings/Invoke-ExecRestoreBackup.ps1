@@ -20,7 +20,8 @@ function Invoke-ExecRestoreBackup {
         'CustomData', 'CustomRoles', 'Config', 'CommunityRepos', 'Domains', 'GraphPresets', 'GDAPRoles', 'GDAPRoleTemplates',
         'ExcludedLicenses', 'templates', 'standards', 'SchedulerConfig', 'Extensions', 'WebhookRules', 'ScheduledTasks',
         'DeltaQueries', 'TenantProperties', 'TenantGroups', 'TenantGroupMembers', 'PartnerTenants', 'BaselineRollouts',
-        'Baselines', 'BaselineRolloutState', 'Tenants', 'AccessIPRanges', 'allowedUsers'
+        'Baselines', 'BaselineRolloutState', 'BecReports', 'BecResults', 'NhiReports', 'NhiResults', 'Tenants',
+        'AccessIPRanges', 'allowedUsers'
     )
     $RestrictedTables = @('AccessRoleGroups', 'allowedAppRoles', 'AccessIPRanges', 'allowedUsers', 'ApiClients', 'CustomRoles') # tables that require superadmin to restore
     $SkippedTables = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)

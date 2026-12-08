@@ -157,6 +157,23 @@ frontend's retry and render logic keys off the status. A failure returned as 200
 - Frontend: no retry on 4xx except 408/429. Multi-row actions report a failed row (`onResult(row, { failed: true })`)
   and keep going. 207 is a success to axios, and each item's `state` decides how it renders.
 
+### Logbook (`Write-LogMessage`)
+`New-CippCoreRequest` only logs at `-Sev Debug` (dropped unless `DebugMode` is enabled), and `Push-ExecScheduledCommand`
+only writes a generic `CIPP`-attributed completion line. Every user-initiated or user-scheduled write (`Add`, `Edit`,
+`Remove`, `Exec`, `Set`, `Push`, or any `CIPPCore`/`CippExtensions` write helper that can be scheduled) must record
+its own audit entry with `Write-LogMessage`:
+
+- Log **both** outcomes: `-Sev Info` when a write succeeds (or queues work) and `-Sev Error` (with `-LogData`) in
+  every error-handling `catch`. Always pass `-headers $Headers` and `-tenant $TenantFilter` (or `'Global'`).
+- Cover **every** mutating branch in a `switch` or `if`/`elseif`/`else` (e.g., `Update`, `Delete`, `Cancel`,
+  handover, and queued multi-tenant paths — not just `Create`).
+- Never gate `Write-LogMessage` on `if ($Headers)` (`Write-LogMessage` handles null headers) or on a truthy Graph
+  response (`PATCH`/`DELETE` often return 204 / `$null`).
+- When an endpoint relies on a helper to log, verify **every** branch's helper logs, and still log in the endpoint's
+  own `catch` for errors thrown before the helper runs.
+- Tenant-mutating `CIPPCore` helpers (`Set-*`, `Add-*`, `New-*`, `Remove-*`, `Invoke-*`) should log their own writes
+  so they remain audited when scheduled directly via the task scheduler.
+
 ### Permissions
 `.ROLE` is extracted **at runtime by Craft** into `backend/Config/function-permissions.json`
 (gitignored, regenerated on container start; never hand-edit it). Role→permission mapping for the

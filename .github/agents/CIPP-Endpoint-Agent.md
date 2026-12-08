@@ -14,6 +14,7 @@ Write or change an HTTP endpoint so that it:
 
 - returns the body shape the frontend expects,
 - returns a status code that tells the truth about what happened,
+- records every write and failure in the logbook via `Write-LogMessage`,
 - documents its request contract through code the OpenAPI generator can read.
 
 Status codes are not cosmetic in CIPP:
@@ -112,6 +113,28 @@ Rules that follow from the table:
   tenants follows the same rule: partial data is 207, nothing is 500.
 - **Polled status endpoints and protocol endpoints** (JSON-RPC, OAuth token passthrough) can carry an error inside a
   200 when the client depends on that. Leave them that way on purpose, and add them to the guard's allow-list with a reason.
+
+---
+
+## Logbook
+
+`New-CippCoreRequest` only writes `-Sev Debug` (dropped unless `DebugMode` is enabled), and `Push-ExecScheduledCommand`
+only writes a generic `CIPP`-attributed completion line. Every user-initiated or user-scheduled write must log its own
+outcome with `Write-LogMessage`:
+
+- **Log both success and failure:** call `Write-LogMessage` with `-Sev Info` on every mutating success (including
+  queued multi-tenant jobs) and `-Sev Error` (with `-LogData (Get-CippException -Exception $_)`) in every
+  error-handling `catch`.
+- **Always pass `-headers $Headers` and `-tenant $TenantFilter`** (or `'Global'` for instance-wide settings) so the
+  logbook attributes the action to the acting technician and tenant.
+- **Cover every branch:** in `switch` / `if`/`elseif`/`else` endpoints, verify every write branch (`Create`, `Update`,
+  `Delete`, `Cancel`, fallback/handover paths) logs — and no early `return` skips it.
+- **Never gate logging on fragile conditions:** do not wrap `Write-LogMessage` in `if ($Headers)` (null headers fall
+  back to `CIPP`) or `if ($GraphResult)` (`PATCH`/`DELETE` often return 204 / `$null`).
+- **Delegated helpers:** if the endpoint relies on a helper to log, verify *every* branch's helper logs (not just one
+  branch, e.g. a scheduled branch that calls `Add-CIPPScheduledTask`), and keep an error `Write-LogMessage` in the
+  endpoint's own `catch` for failures before the helper is reached. Write helpers in `CIPPCore` that can be scheduled
+  directly must log their own writes.
 
 ---
 

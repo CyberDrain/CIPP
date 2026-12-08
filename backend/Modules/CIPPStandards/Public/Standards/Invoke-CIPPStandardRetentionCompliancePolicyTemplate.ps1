@@ -63,7 +63,6 @@ function Invoke-CIPPStandardRetentionCompliancePolicyTemplate {
     $ExistingPolicyNames = @(
         New-ExoRequest -tenantid $Tenant -cmdlet 'Get-RetentionCompliancePolicy' -Compliance -AsApp -ErrorAction Stop | Select-Object -ExpandProperty Name
         New-ExoRequest -tenantid $Tenant -cmdlet 'Get-RetentionCompliancePolicy' -cmdParams @{ TeamsPolicyOnly = $true } -Compliance -AsApp -ErrorAction Stop | Select-Object -ExpandProperty Name
-        New-ExoRequest -tenantid $Tenant -cmdlet 'Get-AppRetentionCompliancePolicy' -Compliance -AsApp -ErrorAction Stop | Select-Object -ExpandProperty Name
     )
 
     $MissingPolicies = @(foreach ($Template in @($Templates)) {

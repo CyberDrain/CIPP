@@ -36,7 +36,7 @@ function Get-CIPPBaselineDlpCompliancePolicyTemplateState {
     } catch {
         return @{ Current = $null; NoDataReason = "Could not compare DLP policy '$($Template.Name ?? $Template.name)': $($_.Exception.Message)" }
     }
-    if (-not $Comparison) { return @{ Current = $null } }
+    if (-not $Comparison) { return @{ Current = $null; NoDataReason = "Could not compare DLP policy '$($Template.Name ?? $Template.name)': the compare returned no result" } }
 
     $NonCompliant = @(if ("$($Comparison.State)" -ne 'InSync') {
             [PSCustomObject]@{

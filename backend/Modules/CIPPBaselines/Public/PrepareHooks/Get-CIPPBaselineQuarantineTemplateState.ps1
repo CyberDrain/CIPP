@@ -78,8 +78,7 @@ function Get-CIPPBaselineQuarantineTemplateState {
     $ExistingPermissions = try {
         Convert-QuarantinePermissionsValue -InputObject $Existing.EndUserQuarantinePermissions -ErrorAction Stop
     } catch {
-        Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "Could not decode quarantine permissions for policy '$PolicyName': $($_.Exception.Message)" -Sev 'Error'
-        return @{ Current = $null }
+        return @{ Current = $null; NoDataReason = "Could not decode quarantine permissions for policy '$PolicyName': $($_.Exception.Message)" }
     }
 
     $Current = [PSCustomObject]@{

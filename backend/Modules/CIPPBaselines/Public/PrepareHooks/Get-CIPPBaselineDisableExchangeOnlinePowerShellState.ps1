@@ -10,7 +10,7 @@ function Get-CIPPBaselineDisableExchangeOnlinePowerShellState {
         stripping their PowerShell access is exactly the outage this standard must not cause,
         so the expansion is read live like the classic standard did.
 
-        If the admin lookup fails the hook returns a null Current rather than an offender set:
+        If the admin lookup fails the hook reports why it could not compare the mailboxes:
         an empty admin list would sweep every administrator in the tenant.
     .FUNCTIONALITY
         Internal
@@ -24,6 +24,7 @@ function Get-CIPPBaselineDisableExchangeOnlinePowerShellState {
     $Mailboxes = @(@(New-CIPPDbRequest -TenantFilter $TenantFilter -Type 'Mailboxes' -Fields 'UPN', 'Guid', 'RemotePowerShellEnabled').Where({ $_ }))
     if ($Mailboxes.Count -eq 0) { return @{ Current = $null } }
 
+    $BulkResults = @()
     try {
         $RoleAssignments = New-GraphGetRequest -uri 'https://graph.microsoft.com/v1.0/roleManagement/directory/roleAssignments?$select=id,principalId,roleDefinitionId,directoryScopeId&$expand=principal($select=id,userPrincipalName)' -tenantid $TenantFilter
         $AdminUPNs = @(($RoleAssignments | Where-Object { $_.principal.'@odata.type' -eq '#microsoft.graph.user' }).principal.userPrincipalName)
@@ -32,16 +33,24 @@ function Get-CIPPBaselineDisableExchangeOnlinePowerShellState {
             $BulkRequests = foreach ($GroupId in $AdminGroupIds) {
                 @{ id = $GroupId; method = 'GET'; url = "groups/$GroupId/transitiveMembers/microsoft.graph.user?`$select=userPrincipalName" }
             }
-            $BulkResults = New-GraphBulkRequest -tenantid $TenantFilter -Requests @($BulkRequests) -Version 'v1.0'
-            $AdminUPNs += @($BulkResults.body.value.userPrincipalName)
+            $BulkResults = @(New-GraphBulkRequest -tenantid $TenantFilter -Requests @($BulkRequests) -Version 'v1.0')
+            foreach ($Response in $BulkResults) {
+                if ([int]$Response.status -lt 200 -or [int]$Response.status -gt 299) {
+                    return @{ Current = $null; NoDataReason = "the admin group membership lookup returned $($Response.status) for $($Response.id), so no mailbox was compared" }
+                }
+                if ($Response.PagingIncomplete) {
+                    return @{ Current = $null; NoDataReason = "the admin group membership lookup for $($Response.id) was incomplete, so no mailbox was compared: $($Response.PagingError)" }
+                }
+            }
         }
     } catch {
-        Write-Information "Baselines: admin-role lookup on $TenantFilter failed, refusing to sweep: $($_.Exception.Message)"
-        return @{ Current = $null }
+        return @{ Current = $null; NoDataReason = "the admin role lookup failed, so no mailbox was compared: $($_.Exception.Message)" }
     }
 
     $Admins = @{}
-    foreach ($UPN in ($AdminUPNs | Where-Object { $_ })) { $Admins["$UPN"] = $true }
+    foreach ($UPN in @($AdminUPNs; $BulkResults.body.value.userPrincipalName)) {
+        if ($UPN) { $Admins["$UPN"] = $true }
+    }
 
     $Offending = @($Mailboxes.Where({
             $_.RemotePowerShellEnabled -eq $true -and -not $Admins.ContainsKey("$($_.UPN)")

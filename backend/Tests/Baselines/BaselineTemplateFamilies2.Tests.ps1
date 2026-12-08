@@ -129,6 +129,14 @@ Describe 'Get-CIPPBaselineReusableSettingsTemplateState' {
         (Get-Verdict -Expected $Prepared.Expected -Current $Prepared.Current).Count | Should -BeGreaterThan 0
     }
 
+    It 'reports why it cannot grade when the compare fails, rather than leaving the executor to run' {
+        Mock New-CIPPDbRequest { @(@{ id = 'rs1'; displayName = 'Cert Path' } | ConvertTo-Cached) }
+        Mock Compare-CIPPIntuneObject { throw 'unsupported setting shape' }
+        $Prepared = Get-CIPPBaselineReusableSettingsTemplateState -Item $script:RsItem -TenantFilter $script:Tenant
+        $Prepared.Current | Should -BeNullOrEmpty
+        $Prepared.NoDataReason | Should -Be "Could not compare reusable setting 'Cert Path': unsupported setting shape"
+    }
+
     It 'PUTs over the existing object and POSTs a new one' {
         Mock New-GraphPostRequest { }
         Invoke-CIPPBaselineReusableSettingsTemplate -Remediate $null -TenantFilter $script:Tenant -Current ([PSCustomObject]@{ rawJSON = '{"a":1}'; existingId = 'rs1' })
@@ -519,6 +527,14 @@ Describe 'Get-CIPPBaselineQuarantineTemplateState' {
         $Prepared.Current | Should -BeNullOrEmpty
         $Prepared.ConfigError | Should -BeTrue
         $Prepared.NoDataReason | Should -BeLike '*built-in*custom name*'
+    }
+
+    It 'reports why it cannot grade when the permissions cannot be decoded, rather than leaving the executor to run' {
+        Mock New-CIPPDbRequest { @($script:QPolicy | ConvertTo-Cached) }
+        Mock Convert-QuarantinePermissionsValue { throw 'unknown permission value' }
+        $Prepared = Get-CIPPBaselineQuarantineTemplateState -Item $script:QItem -TenantFilter $script:Tenant
+        $Prepared.Current | Should -BeNullOrEmpty
+        $Prepared.NoDataReason | Should -Be "Could not decode quarantine permissions for policy 'CIPP Quarantine': unknown permission value"
     }
 
     It 'maps the release action to exactly one of the two release permissions on the write' {

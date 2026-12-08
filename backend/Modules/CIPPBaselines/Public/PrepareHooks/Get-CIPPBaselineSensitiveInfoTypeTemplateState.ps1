@@ -19,9 +19,8 @@ function Get-CIPPBaselineSensitiveInfoTypeTemplateState {
         BuiltIn: a Microsoft SIT cannot be modified, so a template that collides with one is
         left alone rather than reported as a failure forever.
 
-        Only Missing and Drift are remediable. Invalid means the TEMPLATE is broken -
-        neither Pattern nor FileDataBase64 - so deploying it would fail; it is reported and
-        left, and remediableTemplates stays empty.
+        Only Missing and Drift are remediable. A template without a readable rule package
+        is reported as an error and left.
 
         Template resolution is written out here rather than shared: PartitionKey
         'SensitiveInfoTypeTemplate', RowKey alone.
@@ -49,12 +48,14 @@ function Get-CIPPBaselineSensitiveInfoTypeTemplateState {
     $Comparison = try {
         Compare-CIPPSensitiveInfoType -TenantFilter $TenantFilter -Template $Template -ErrorAction Stop
     } catch {
-        Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "Could not compare Sensitive Information Type '$($Template.Name)': $($_.Exception.Message)" -Sev 'Error'
-        return @{ Current = $null }
+        return @{ Current = $null; NoDataReason = "Could not compare Sensitive Information Type '$($Template.Name)': $($_.Exception.Message)" }
     }
-    if (-not $Comparison) { return @{ Current = $null } }
+    if (-not $Comparison) { return @{ Current = $null; NoDataReason = "Could not compare Sensitive Information Type '$($Template.Name)': the compare returned no result" } }
+    if ("$($Comparison.State)" -eq 'Invalid') {
+        return @{ Current = $null; NoDataReason = "the template for Sensitive Information Type '$($Template.Name)' has no readable rule package. Check the pattern or uploaded rule package file."; ConfigError = $true }
+    }
 
-    $NonCompliant = @(if ("$($Comparison.State)" -in @('Missing', 'Drift', 'Invalid')) { $Comparison })
+    $NonCompliant = @(if ("$($Comparison.State)" -in @('Missing', 'Drift')) { $Comparison })
     $Remediable = @(if ("$($Comparison.State)" -in @('Missing', 'Drift')) { $Template })
 
     $Current = [PSCustomObject]@{ nonCompliantSensitiveInfoTypes = @($NonCompliant) }

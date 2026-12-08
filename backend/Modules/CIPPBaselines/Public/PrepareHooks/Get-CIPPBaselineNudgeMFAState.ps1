@@ -65,7 +65,7 @@ function Get-CIPPBaselineNudgeMFAState {
 
     if ($IncludeEntries.Count -gt 0) {
         $RemediationInclude = & $Resolve $IncludeEntries
-        if ($null -eq $RemediationInclude -or @($RemediationInclude).Count -eq 0) { return @{ Current = $null } }
+        if ($null -eq $RemediationInclude -or @($RemediationInclude).Count -eq 0) { return @{ Current = $null; NoDataReason = "an include target ($($IncludeEntries -join ', ')) does not resolve to a group in this tenant, so the registration campaign was not compared" } }
         $DesiredIncludeIds = @($RemediationInclude | ForEach-Object { $_.id })
     } else {
         $RemediationInclude = $null
@@ -74,7 +74,7 @@ function Get-CIPPBaselineNudgeMFAState {
     }
     if ($ExcludeEntries.Count -gt 0) {
         $RemediationExclude = & $Resolve $ExcludeEntries
-        if ($null -eq $RemediationExclude) { return @{ Current = $null } }
+        if ($null -eq $RemediationExclude) { return @{ Current = $null; NoDataReason = "an exclude target ($($ExcludeEntries -join ', ')) does not resolve to a group in this tenant, so the registration campaign was not compared" } }
         $DesiredExcludeIds = @($RemediationExclude | ForEach-Object { $_.id })
     } else {
         $RemediationExclude = $null

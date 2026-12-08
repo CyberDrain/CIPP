@@ -286,6 +286,13 @@ Describe 'Get-CIPPBaselineDlpCompliancePolicyTemplateState' {
         $Prepared.NoDataReason | Should -BeLike '*Finance DLP*Could not list DLP policies*'
     }
 
+    It 'passes a compare that returned nothing to the baseline runner as an error reason, not as nothing deployed' {
+        Mock Compare-CIPPDlpCompliancePolicy { }
+        $Prepared = Get-CIPPBaselineDlpCompliancePolicyTemplateState -Item $script:DlpItem -TenantFilter $script:Tenant
+        $Prepared.Current | Should -BeNullOrEmpty
+        $Prepared.NoDataReason | Should -Be "Could not compare DLP policy 'Finance DLP': the compare returned no result"
+    }
+
     It 'Drift grades non-compliant with the compact Scope/Field projection and carries the template' {
         Mock Compare-CIPPDlpCompliancePolicy { [PSCustomObject]@{ Name = 'Finance DLP'; State = 'Drift'; Differences = @(
                     [PSCustomObject]@{ Scope = 'Policy'; Field = 'Mode'; Expected = 'Enable'; Current = 'TestWithoutNotifications' }

@@ -13,8 +13,8 @@ function Get-CIPPBaselineUsageLocationState {
         a group id only exists in one. Names resolve against the Groups cache (collected on a
         miss) and expand LIVE to transitive user members - the cache holds direct members
         only and nothing for dynamic groups, and a nested group's users are still members.
-        A name that resolves to no group, or a membership lookup that fails, returns a null
-        Current (No Data): sweeping with a half-resolved exclusion list is how an overseas
+        A name that resolves to no group, or a membership lookup that fails, records an
+        error: sweeping with a half-resolved exclusion list is how an overseas
         office ends up with the wrong country and broken licences.
 
         'onlyWhenBlank' turns the compare from 'equals the configured country' into 'has any
@@ -64,8 +64,7 @@ function Get-CIPPBaselineUsageLocationState {
         # this just makes the intent explicit for the reader.
         $Unresolved = @(@(@($IncludeNames) + @($ExcludeNames)).Where({ -not $GroupIdsByName.ContainsKey($_) }))
         if ($Unresolved.Count -gt 0) {
-            Write-Information "Baselines: UsageLocation on $TenantFilter cannot resolve group(s) $($Unresolved -join ', ') - refusing to sweep with a partial scope."
-            return @{ Current = $null }
+            return @{ Current = $null; NoDataReason = "the configured groups ($($Unresolved -join ', ')) could not be resolved in this tenant, so no user was compared" }
         }
 
         $Requests = [System.Collections.Generic.List[hashtable]]::new()
@@ -83,13 +82,14 @@ function Get-CIPPBaselineUsageLocationState {
         try {
             $Responses = @(New-GraphBulkRequest -tenantid $TenantFilter -Requests @($Requests) -asapp $true -Version 'v1.0')
         } catch {
-            Write-Information "Baselines: UsageLocation group membership lookup on $TenantFilter failed, refusing to sweep: $($_.Exception.Message)"
-            return @{ Current = $null }
+            return @{ Current = $null; NoDataReason = "the group membership lookup failed, so no user was compared: $($_.Exception.Message)" }
         }
         foreach ($Response in $Responses) {
             if ([int]$Response.status -lt 200 -or [int]$Response.status -gt 299) {
-                Write-Information "Baselines: UsageLocation group membership lookup on $TenantFilter returned $($Response.status) for $($Response.id), refusing to sweep."
-                return @{ Current = $null }
+                return @{ Current = $null; NoDataReason = "the group membership lookup returned $($Response.status) for $($Response.id), so no user was compared" }
+            }
+            if ($Response.PagingIncomplete) {
+                return @{ Current = $null; NoDataReason = "the group membership lookup for $($Response.id) was incomplete, so no user was compared: $($Response.PagingError)" }
             }
             $Bucket = if ("$($Response.id)".StartsWith('include-')) { $IncludedIds } else { $ExcludedIds }
             foreach ($MemberId in @(@($Response.body.value.id).Where({ $_ }))) { $Bucket["$MemberId"] = $true }

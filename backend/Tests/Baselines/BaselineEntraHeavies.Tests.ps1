@@ -65,12 +65,17 @@ Describe 'Get-CIPPBaselineNudgeMFAState' {
         (Get-Verdict -Expected $Prepared.Expected -Current $Prepared.Current).Count | Should -BeGreaterThan 0
     }
 
-    It 'reports No Data when a configured group entry resolves to nothing' {
+    It 'reports an error when a configured <Field> group resolves to nothing, so the executor never runs on it' -ForEach @(
+        @{ Field = 'includeTargets' }
+        @{ Field = 'excludeTargets' }
+    ) {
         Mock New-CIPPDbRequest {
             if ($Type -eq 'AuthenticationMethodsPolicy') { @($script:Campaign | ConvertTo-Cached) } else { @(@{ id = 'g1'; displayName = 'Some Other Group' } | ConvertTo-Cached) }
         }
-        $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ state = 'enabled'; snoozeDurationInDays = 1; enforceRegistrationAfterAllowedSnoozes = $true; includeTargets = 'Nonexistent Group' } }
-        (Get-CIPPBaselineNudgeMFAState -Item $Item -TenantFilter $script:Tenant).Current | Should -BeNullOrEmpty
+        $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ state = 'enabled'; snoozeDurationInDays = 1; enforceRegistrationAfterAllowedSnoozes = $true; $Field = 'Nonexistent Group' } }
+        $Prepared = Get-CIPPBaselineNudgeMFAState -Item $Item -TenantFilter $script:Tenant
+        $Prepared.Current | Should -BeNullOrEmpty
+        $Prepared.NoDataReason | Should -BeLike "an $($Field -replace 'Targets', '') target (Nonexistent Group) does not resolve to a group in this tenant*"
     }
 
     It 'an exact group name match excludes groups that only share its prefix' {

@@ -578,3 +578,33 @@ Describe 'Get-CIPPBaselineAutopilotStatusPageState' {
         (Get-Verdict -Expected $State.Expected -Current $State.Current).Count | Should -Be 2
     }
 }
+
+Describe 'Get-CIPPBaselineDisableExchangeOnlinePowerShellState' {
+    BeforeAll {
+        . (Join-Path $Baselines 'PrepareHooks/Get-CIPPBaselineDisableExchangeOnlinePowerShellState.ps1')
+        function New-CIPPDbRequest { param($TenantFilter, $Type, $Fields) }
+        function New-GraphGetRequest { param($uri, $tenantid) }
+        function New-GraphBulkRequest { param($tenantid, $Requests, $Version) }
+    }
+    BeforeEach { Mock New-CIPPDbRequest { @(@{ UPN = 'bob@contoso.com'; Guid = 'g1'; RemotePowerShellEnabled = $true } | ConvertTo-Cached) } }
+
+    It 'reports why it cannot grade when the admin role lookup fails, rather than leaving the executor to run' {
+        Mock New-GraphGetRequest { throw 'Graph is down' }
+        $Prepared = Get-CIPPBaselineDisableExchangeOnlinePowerShellState -Item $null -TenantFilter $script:Tenant
+        $Prepared.Current | Should -BeNullOrEmpty
+        $Prepared.NoDataReason | Should -Be 'the admin role lookup failed, so no mailbox was compared: Graph is down'
+    }
+
+    It 'refuses to sweep if an admin group membership lookup is <Case>' -ForEach @(
+        @{ Case = 'forbidden'; Reply = { [PSCustomObject]@{ id = 'group-1'; status = 403 } } }
+        @{ Case = 'partially paged'; Reply = { [PSCustomObject]@{ id = 'group-1'; status = 200; PagingIncomplete = $true; PagingError = 'continuation page returned 503' } } }
+    ) {
+        Mock New-GraphGetRequest { [PSCustomObject]@{ principal = [PSCustomObject]@{ id = 'group-1'; '@odata.type' = '#microsoft.graph.group' } } }
+        Mock New-GraphBulkRequest $Reply
+
+        $Prepared = Get-CIPPBaselineDisableExchangeOnlinePowerShellState -Item $null -TenantFilter $script:Tenant
+
+        $Prepared.Current | Should -BeNullOrEmpty
+        $Prepared.NoDataReason | Should -BeLike '*no mailbox was compared*'
+    }
+}

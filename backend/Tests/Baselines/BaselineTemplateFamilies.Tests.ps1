@@ -200,19 +200,29 @@ Describe 'Get-CIPPBaselineSensitiveInfoTypeTemplateState' {
         @($Prepared.Current.remediableTemplates).Count | Should -Be 1
     }
 
-    It 'reports an invalid template but never hands it to the executor' {
+    It 'reports an invalid template as an error and never hands it to the executor' {
         # Invalid is a broken TEMPLATE - neither Pattern nor rule pack - so deploying fails.
         Mock Compare-CIPPSensitiveInfoType { [PSCustomObject]@{ Name = 'Employee ID'; State = 'Invalid'; Differences = @([PSCustomObject]@{ Scope = 'Template'; Field = 'source' }) } }
         $Prepared = Get-CIPPBaselineSensitiveInfoTypeTemplateState -Item $script:SitItem -TenantFilter $script:Tenant
-        (Get-Verdict -Expected $Prepared.Expected -Current $Prepared.Current).Count | Should -BeGreaterThan 0
-        @($Prepared.Current.remediableTemplates).Count | Should -Be 0
+        $Prepared.Current | Should -BeNullOrEmpty
+        $Prepared.ConfigError | Should -BeTrue
+        $Prepared.NoDataReason | Should -BeLike "*'Employee ID' has no readable rule package*"
     }
 
     It 'reports unknown when the tenant read fails, rather than reporting the SIT broken' {
         # A failed read is not drift. Grading it as drift would hand the executor a rewrite
         # on the strength of an outage.
         Mock Compare-CIPPSensitiveInfoType { throw 'compliance endpoint unavailable' }
-        (Get-CIPPBaselineSensitiveInfoTypeTemplateState -Item $script:SitItem -TenantFilter $script:Tenant).Current | Should -BeNullOrEmpty
+        $Prepared = Get-CIPPBaselineSensitiveInfoTypeTemplateState -Item $script:SitItem -TenantFilter $script:Tenant
+        $Prepared.Current | Should -BeNullOrEmpty
+        $Prepared.NoDataReason | Should -Be "Could not compare Sensitive Information Type 'Employee ID': compliance endpoint unavailable"
+    }
+
+    It 'reports why it cannot grade when the compare returned nothing, not that the SIT is missing' {
+        Mock Compare-CIPPSensitiveInfoType { }
+        $Prepared = Get-CIPPBaselineSensitiveInfoTypeTemplateState -Item $script:SitItem -TenantFilter $script:Tenant
+        $Prepared.Current | Should -BeNullOrEmpty
+        $Prepared.NoDataReason | Should -Be "Could not compare Sensitive Information Type 'Employee ID': the compare returned no result"
     }
 
     It 'reports unknown when the selected template no longer resolves' {
@@ -439,5 +449,52 @@ Describe 'Instance row labeling' {
         }
         $Row = Convert-CIPPBaselineResolvedEntity -Entity $Entity -Definitions @($script:TransportDefinition) -ResolveTemplateName $script:Lookup
         $Row.standardLabel | Should -Be 'Transport Rule Template'
+    }
+}
+
+Describe 'Engine: a Sensitive Information Type template that cannot be compared' {
+    # The real engine, hook and compare: a template whose Confidence is text makes the compare
+    # throw before any Exchange call. That is an error, not a deploy of nothing.
+    BeforeAll {
+        function Set-CippBaselineRunContext { param($RunId) }
+        function Remove-CIPPAzDataTableEntity { param($Entity, [switch]$Force) }
+        function Add-CIPPBaselineHistoryEvent { param($TenantFilter, $Standard, $Mode, $TriggeredBy, $Outcome, $Detail, $RunId, $Remediated) }
+        function Set-CIPPBaselineResult { param($Result, $Prior, $RunId, $Detail) }
+        function Send-CIPPBaselineAlert { param($Result) }
+        function Get-CIPPTenantCapabilities { param($TenantFilter) }
+        function Get-CIPPBaselineDefinition { param($Name) }
+        function Wait-CIPPBaselineCacheReady { param($TenantFilter, $Definition, $RunId) $false }
+        function Get-CippException { param($Exception) }
+        function Invoke-CIPPBaselineSensitiveInfoTypeTemplate { param($Remediate, $TenantFilter, $Current) }
+        . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Compare-CIPPSensitiveInfoType.ps1')
+        . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/New-CIPPSitRulePackXml.ps1')
+        . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/Helpers/Expand-CIPPBaselineToken.ps1')
+        . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/Helpers/Invoke-CIPPBaselineStandard.ps1')
+        $script:SitDefinition = Get-Content (Join-Path $script:RepoRoot 'Config/BaselineStandards/Templates/SensitiveInfoTypeTemplate.json') -Raw | ConvertFrom-Json
+    }
+    BeforeEach {
+        Mock Get-CIPPBaselineDefinition { $script:SitDefinition }
+        Mock Get-CIPPAzDataTableEntity { @() }
+        Mock Get-CIPPAzDataTableEntity -ParameterFilter { $Filter -like "PartitionKey eq 'SensitiveInfoTypeTemplate'*" } { [PSCustomObject]@{ RowKey = 'tpl-s'; JSON = '{"Name":"Employee ID","Description":"test","Pattern":"EMP-\\d{6}","Confidence":"high"}' } }
+        Mock Set-CIPPBaselineResult {}
+        Mock Send-CIPPBaselineAlert {}
+        Mock Write-LogMessage {}
+        Mock New-ExoRequest {}
+        Mock Invoke-CIPPBaselineSensitiveInfoTypeTemplate {}
+    }
+
+    It 'records an Error with the reason, never runs the executor and logs no change' {
+        $Item = @{ TenantFilter = $script:Tenant; Standard = 'SensitiveInfoTypeTemplate#tpl-s'; BaseName = 'SensitiveInfoTypeTemplate'; Variables = [PSCustomObject]@{ sensitiveInfoTypeTemplate = 'tpl-s' }; Tiers = @(); AlertEnabled = $true; AlertOnRemediate = $true; RemediateEnabled = $true }
+
+        $Result = Invoke-CIPPBaselineStandard -Item $Item -Mode 'run'
+
+        $Result.Outcome | Should -Be 'Error'
+        $Result.Status | Should -Be 'Error'
+        $Result.Remediated | Should -BeFalse
+        $Result.AlertEvent | Should -BeNullOrEmpty
+        Should -Invoke Invoke-CIPPBaselineSensitiveInfoTypeTemplate -Times 0 -Exactly
+        Should -Invoke New-ExoRequest -Times 0 -Exactly
+        Should -Invoke Write-LogMessage -Times 0 -Exactly -ParameterFilter { $message -like 'Successfully changed*' }
+        Should -Invoke Set-CIPPBaselineResult -Times 1 -Exactly -ParameterFilter { $Detail -like "Error: Could not compare Sensitive Information Type 'Employee ID': Cannot convert value `"high`" to type `"System.Int32`"*" }
     }
 }

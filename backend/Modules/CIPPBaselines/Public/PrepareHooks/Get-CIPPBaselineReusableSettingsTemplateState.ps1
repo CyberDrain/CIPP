@@ -64,8 +64,7 @@ function Get-CIPPBaselineReusableSettingsTemplateState {
         @(Compare-CIPPIntuneObject -ReferenceObject $Body -DifferenceObject $ExistingSanitized -compareType 'ReusablePolicySetting' -ErrorAction Stop | Where-Object { $_ })
     } catch {
         # A failed compare is not drift - report unknown rather than inventing a verdict.
-        Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "Could not compare reusable setting '$DisplayName': $($_.Exception.Message)" -Sev 'Error'
-        return @{ Current = $null }
+        return @{ Current = $null; NoDataReason = "Could not compare reusable setting '$DisplayName': $($_.Exception.Message)" }
     }
 
     $Current = [PSCustomObject]@{

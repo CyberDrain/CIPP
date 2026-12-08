@@ -101,22 +101,34 @@ Describe 'Get-CIPPBaselineUsageLocationState' {
             @($Prepared.Current.offenders) | Should -Be @('bob@contoso.com')
         }
 
-        It 'reports No Data rather than sweeping when a configured group does not exist in the tenant' {
+        It 'reports an error rather than sweeping when a configured group does not exist in the tenant' {
             $Prepared = Invoke-Hook ([PSCustomObject]@{ usageLocation = 'US'; excludeGroups = @('Does Not Exist') })
             $Prepared.Current | Should -BeNullOrEmpty
+            $Prepared.NoDataReason | Should -BeLike '*Does Not Exist*'
             Should -Invoke New-GraphBulkRequest -Times 0
         }
 
-        It 'reports No Data when the membership lookup throws' {
+        It 'reports an error when the membership lookup throws' {
             Mock New-GraphBulkRequest { throw 'Graph is down' }
             $Prepared = Invoke-Hook ([PSCustomObject]@{ usageLocation = 'US'; excludeGroups = @('Overseas Staff') })
             $Prepared.Current | Should -BeNullOrEmpty
+            $Prepared.NoDataReason | Should -Be 'the group membership lookup failed, so no user was compared: Graph is down'
         }
 
-        It 'reports No Data when one membership request in the batch fails' {
+        It 'reports an error when one membership request in the batch fails' {
             Mock New-GraphBulkRequest { @([PSCustomObject]@{ id = 'exclude-grp-overseas'; status = 403; body = [PSCustomObject]@{ error = [PSCustomObject]@{ message = 'Forbidden' } } }) }
             $Prepared = Invoke-Hook ([PSCustomObject]@{ usageLocation = 'US'; excludeGroups = @('Overseas Staff') })
             $Prepared.Current | Should -BeNullOrEmpty
+            $Prepared.NoDataReason | Should -Be 'the group membership lookup returned 403 for exclude-grp-overseas, so no user was compared'
+        }
+
+        It 'refuses to sweep when an exclusion group membership page could not be read' {
+            Mock New-GraphBulkRequest { [PSCustomObject]@{ id = 'exclude-grp-overseas'; status = 200; PagingIncomplete = $true; PagingError = 'continuation page returned 503' } }
+
+            $Prepared = Invoke-Hook ([PSCustomObject]@{ usageLocation = 'US'; excludeGroups = @('Overseas Staff') })
+
+            $Prepared.Current | Should -BeNullOrEmpty
+            $Prepared.NoDataReason | Should -BeLike '*continuation page returned 503*'
         }
     }
 

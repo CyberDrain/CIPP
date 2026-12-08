@@ -12,15 +12,15 @@ Function Invoke-ListSensitivityLabel {
     $TenantFilter = $Request.Query.tenantFilter
 
     try {
-        $Labels = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-Label' -Compliance | Select-Object * -ExcludeProperty *odata*, *data.type*
-        $Policies = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-LabelPolicy' -Compliance | Select-Object * -ExcludeProperty *odata*, *data.type*
+        $Labels = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-Label' -Compliance -ErrorAction Stop | Select-Object * -ExcludeProperty *odata*, *data.type*
+        $Policies = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-LabelPolicy' -Compliance -ErrorAction Stop | Select-Object * -ExcludeProperty *odata*, *data.type*
 
         $PoliciesByLabel = @{}
         foreach ($Policy in $Policies) {
             foreach ($Key in @($Policy.Labels; $Policy.ScopedLabels)) {
                 if (-not $Key) { continue }
                 if (-not $PoliciesByLabel.ContainsKey("$Key")) { $PoliciesByLabel["$Key"] = [System.Collections.Generic.List[string]]::new() }
-                if (-not $PoliciesByLabel["$Key"].Contains($Policy.Name)) { $PoliciesByLabel["$Key"].Add($Policy.Name) }
+                $PoliciesByLabel["$Key"].Add($Policy.Name)
             }
         }
 

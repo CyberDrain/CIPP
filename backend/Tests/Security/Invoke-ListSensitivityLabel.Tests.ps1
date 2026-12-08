@@ -14,7 +14,12 @@ BeforeAll {
 
     function Get-NormalizedError { param($Message) $Message }
     function New-ExoRequest {
+        [CmdletBinding()]
         param($tenantid, $cmdlet, [switch]$Compliance)
+        if ($cmdlet -eq $script:FailedRead) {
+            Write-Error 'Failed to get the Compliance URL'
+            return
+        }
         if ($cmdlet -eq 'Get-Label') { $script:Labels } else { $script:Policies }
     }
 
@@ -32,6 +37,7 @@ BeforeAll {
 
 Describe 'Invoke-ListSensitivityLabel PublishedInPolicies' {
     BeforeEach {
+        $script:FailedRead = $null
         $script:Labels = @(
             # Created by CIPP: Name is the display name, Guid is different
             [pscustomobject]@{ DisplayName = 'Internal'; Name = 'Internal'; Guid = '11111111-1111-1111-1111-111111111111'; ImmutableId = '11111111-1111-1111-1111-111111111111' }
@@ -84,6 +90,19 @@ Describe 'Invoke-ListSensitivityLabel PublishedInPolicies' {
             [pscustomobject]@{ Name = 'Guids only'; ScopedLabels = @('11111111-1111-1111-1111-111111111111') }
         )
         (Get-PublishedIn)['Internal'] | Should -Be @('Names only', 'Guids only')
+    }
+
+    It 'returns an error when <FailedRead> reports a non-terminating error' -ForEach @(
+        @{ FailedRead = 'Get-Label' }
+        @{ FailedRead = 'Get-LabelPolicy' }
+    ) {
+        $script:FailedRead = $FailedRead
+        $Request = [pscustomobject]@{ Query = [pscustomobject]@{ tenantFilter = 'contoso.onmicrosoft.com' } }
+
+        $Response = Invoke-ListSensitivityLabel -Request $Request -TriggerMetadata $null -ErrorAction Continue
+
+        $Response.StatusCode | Should -Be 500
+        $Response.Body | Should -Be 'Failed to get the Compliance URL'
     }
 
     It 'answers 200 with every label empty when the tenant has no policies' {

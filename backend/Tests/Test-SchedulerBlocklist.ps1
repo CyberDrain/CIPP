@@ -83,6 +83,11 @@ foreach ($cmd in @('Push-TableCleanupTask', 'Push-CIPPOffboardingTask', 'Push-Ex
     Assert-True "Blocklist contains $cmd" ($cmd -in $blocked)
 }
 
+# Instance, sign-in and template helpers
+foreach ($cmd in @('Invoke-CippMcpApiRequest', 'Get-CippMcpToolResult', 'Get-CIPPTenantLookup', 'Grant-CippAppGraphConsent', 'New-CIPPSSOApp', 'Update-CIPPSSOPreconsent', 'Set-CippMcpResourcePreAuth', 'Set-CIPPMCPClientApp', 'New-CIPPMcpResourceApp', 'Compare-CIPPSAMCredentialSnapshot', 'Get-CIPPAppPackageStorage', 'Get-CIPPSharePointCopyJobQueueLogs', 'Get-CIPPIntuneReportExportRows', 'New-CIPPGraphSubscription', 'Get-ApplicationInsightsQuery', 'Send-CIPPAlert', 'Set-CIPPFeatureFlag', 'Clear-CippDurables', 'Set-CIPPIntuneTemplate', 'Import-CommunityTemplate', 'Import-CIPPBaselineTemplate', 'Invoke-CippWebhookProcessing')) {
+    Assert-True "Blocklist contains $cmd" ($cmd -in $blocked)
+}
+
 # The Graph retry is scheduled by the request helper itself and must stay schedulable
 Assert-True 'Blocklist does not contain New-CIPPGraphRetry' ('New-CIPPGraphRetry' -notin $blocked)
 

@@ -73,6 +73,7 @@ function Get-CIPPSchedulerBlockedCommands {
         'Remove-ExtensionAPIKey'
         'Get-CIPPOmaSettingDecryptedValue'
         'Get-CIPPVapidKeys'
+        'Get-CIPPAppPackageStorage'
 
         # End-tenant secret material - recovery keys & admin passwords, PostExecution would exfiltrate them
         'Get-CIPPLAPSPassword'
@@ -98,6 +99,13 @@ function Get-CIPPSchedulerBlockedCommands {
         'Get-CippApiAuth'
         'Set-CippApiAuth'
         'Repair-CippApiIdentifierUri'
+        'Grant-CippAppGraphConsent'
+        'New-CIPPSSOApp'
+        'Update-CIPPSSOPreconsent'
+        'Set-CippMcpResourcePreAuth'
+        'Set-CIPPMCPClientApp'
+        'New-CIPPMcpResourceApp'
+        'Compare-CIPPSAMCredentialSnapshot'
 
         # CIPP RBAC - would allow privilege escalation within CIPP
         'Get-CIPPAccessRole'
@@ -106,6 +114,7 @@ function Get-CIPPSchedulerBlockedCommands {
         # Tenant enumeration - would reveal full tenant list
         'Get-Tenants'
         'Get-CIPPPartnerTenantList'
+        'Get-CIPPTenantLookup'
 
         # SAM permission enumeration - exposes which permissions the SAM app holds
         'Get-CippSamPermissions'
@@ -157,10 +166,13 @@ function Get-CIPPSchedulerBlockedCommands {
         'Start-CIPPOrchestrator'
         'Invoke-CippSandboxScript'
         'New-CippCustomScriptExecution'
+        'Invoke-CippMcpApiRequest'
+        'Get-CippMcpToolResult'
 
         # SAM credentials & notification routing
         'Get-CIPPSAMCredentials'
         'Set-CIPPNotificationConfig'
+        'Send-CIPPAlert'
 
         # Graph helpers with no tenant check or a caller-supplied URL.
         # New-CIPPGraphRetry stays schedulable: the request helper schedules it itself.
@@ -169,5 +181,17 @@ function Get-CIPPSchedulerBlockedCommands {
         'New-CIPPMFAConnectorToken'
         'Get-CIPPIntuneReportRows'
         'Get-CIPPAuditLogContent'
+        'Get-CIPPSharePointCopyJobQueueLogs'
+        'Get-CIPPIntuneReportExportRows'
+        'New-CIPPGraphSubscription'
+        'Get-ApplicationInsightsQuery'
+
+        # Instance settings & shared templates
+        'Set-CIPPFeatureFlag'
+        'Clear-CippDurables'
+        'Set-CIPPIntuneTemplate'
+        'Import-CommunityTemplate'
+        'Import-CIPPBaselineTemplate'
+        'Invoke-CippWebhookProcessing'
     )
 }

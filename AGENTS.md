@@ -448,7 +448,8 @@ load: re-run that file alone before calling it a regression. Conventions:
 ### Pull requests
 All PRs target **`dev`**; `main` is release-only. Keep PRs focused (a fix and a feature are separate PRs). When a
 change alters what a user sees or can do, update the matching page under `docs/` in the same PR
-(`docs/dev-documentation/contributing-to-the-documentation.md`).
+(`docs/dev-documentation/contributing-to-the-documentation.md`). A new page for a feature that is not released yet
+starts with `hidden: true` and `noIndex: true` frontmatter, so it stays out of the GitBook sidebar until release.
 
 ### Commit messages
 **Conventional Commits**, enforced by CI: `<type>(<optional scope>): <description>`.

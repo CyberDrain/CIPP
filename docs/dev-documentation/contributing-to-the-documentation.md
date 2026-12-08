@@ -43,6 +43,15 @@ Follow the structure and style rules below. Keep the change to documentation onl
 ### Add it to the navigation
 
 Add or update the entry in `docs/SUMMARY.md`, in the position the page should appear in the sidebar.
+
+A new page for a feature that has not been released yet still goes in `docs/SUMMARY.md`, but starts hidden, so it does not show in the sidebar before the feature reaches users. Put this at the very top of the page, and remove it when the feature is released:
+
+```
+---
+hidden: true
+noIndex: true
+---
+```
 {% endstep %}
 
 {% step %}
@@ -237,6 +246,7 @@ Shared snippets live in `.gitbook/includes/` at the root of the repository. Only
 ## Before You Submit
 
 * The page is listed in `docs/SUMMARY.md`.
+* A new page for an unreleased feature has `hidden: true` and `noIndex: true` frontmatter.
 * For user documentation, the file path matches the UI route exactly.
 * Every claim is grounded in the code or in vendor documentation.
 * Prose is British English, product names and UI labels are verbatim, and there are no em dashes.

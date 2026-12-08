@@ -30,7 +30,7 @@ Changes made here are saved with **Save Changes** and apply immediately across C
 | Tenant Alias | A custom name shown in place of the tenant's display name throughout CIPP. Useful where the registered organisation name differs from the name you know the client by. |
 | Add Group    | Adds the tenant to a static tenant group. Groups the tenant already belongs to, and dynamic groups, are not offered.                                                   |
 
-The group list below shows each group's Name, Description, Group Type and whether its membership can be changed here. Use the Remove action to take the tenant out of a group. Dynamic groups cannot be removed here because membership is determined by the group's own rules.
+The group list below shows each group's Name, Description, Group Type and whether its membership can be changed here. Use the Remove action to take the tenant out of a group. This is also how you return a tenant to your All Tenants standards and baselines after onboarding placed it in **Excluded onboarded tenants**. Dynamic groups cannot be removed here because membership is determined by the group's own rules.
 
 Anyone who can edit the tenant can add it to a static group or remove it. A role limited to particular tenants is offered those groups by name only, without their members or description. The exception is a group that a custom role uses in its **Allowed Tenants** or **Blocked Tenants**, or a group whose members feed a dynamic group used that way. Changing those changes who can access the tenant, so they are shown as locked unless your own role has unrestricted tenant access or names that group.
 

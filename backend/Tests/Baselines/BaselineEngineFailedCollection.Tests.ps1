@@ -10,6 +10,7 @@ BeforeAll {
     function Get-CIPPTable { param($tablename) @{} }
     function ConvertTo-CIPPODataFilterValue { param($Value, $Type) "$Value" }
     function Get-CIPPAzDataTableEntity { param($Filter) }
+    function Add-CIPPAzDataTableEntity { param($Entity) }
     function Remove-CIPPAzDataTableEntity { param($Entity, [switch]$Force) }
     function Add-CIPPBaselineHistoryEvent { param($TenantFilter, $Standard, $Mode, $TriggeredBy, $Outcome, $Detail, $RunId, $Remediated) }
     function Set-CIPPBaselineResult { param($Result, $Prior, $RunId, $Detail) }
@@ -19,7 +20,6 @@ BeforeAll {
     function Get-CIPPTextReplacement { param($TenantFilter, $Text, [switch]$EscapeForJson) $Text }
     function Get-CIPPTenantCapabilities { param($TenantFilter) }
     function Get-CIPPBaselineDefinition { param($Name) }
-    function Wait-CIPPBaselineCacheReady { param($TenantFilter, $Definition, $RunId) $false }
     function Get-CippException { param($Exception) }
     function Set-CIPPDBCacheSPOTenant { param($TenantFilter) }
     function Set-CIPPDBCacheActivityBasedTimeoutPolicy { param($TenantFilter) }
@@ -32,21 +32,31 @@ BeforeAll {
     function Set-CIPPDBCacheOneDriveQuotas { param($TenantFilter) }
     function Get-CIPPBaselineOneDriveLicensedQuotaState { param($Item, $TenantFilter) }
     function Invoke-CIPPBaselineOneDriveLicensedQuota { param($Remediate, $TenantFilter, $Current) }
+    function Set-CIPPDBCacheIntunePolicies { param($TenantFilter) }
+    function Repair-CIPPIntuneTemplateNesting { param($Template, $Table) $Template }
+    function Sync-CIPPReusablePolicySettings { param($TemplateInfo, $Tenant) }
+    function Set-CIPPIntunePolicy { param($TemplateType, $Description, $DisplayName, $RawJSON, $AssignTo, $ExcludeGroup, $TenantFilter, $AssignmentMode) }
 
     . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Get-CIPPIntuneCompareExclusions.ps1')
     . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Compare-CIPPIntuneObject.ps1')
     . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Set-CIPPSPOTenant.ps1')
+    . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Get-CIPPIntuneTemplateType.ps1')
+    . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Get-CIPPIntunePolicyName.ps1')
+    . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Get-CIPPIntuneAssignTarget.ps1')
     . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/Helpers/Get-CIPPBaselineCommand.ps1')
     . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/Helpers/Expand-CIPPBaselineToken.ps1')
     . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/Helpers/Test-CIPPBaselineCacheCollected.ps1')
     . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/Helpers/Get-CIPPBaselineCacheRows.ps1')
+    . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/Helpers/Wait-CIPPBaselineCacheReady.ps1')
     . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/Helpers/Invoke-CIPPBaselineStandard.ps1')
     . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/Executors/Invoke-CIPPBaselineSPOTenant.ps1')
+    . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/Executors/Invoke-CIPPBaselineIntuneTemplate.ps1')
     . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/PrepareHooks/Get-CIPPBaselineActivityBasedTimeoutState.ps1')
     . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/PrepareHooks/Get-CIPPBaselineTransportRuleTemplateState.ps1')
+    . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/PrepareHooks/Get-CIPPBaselineIntuneTemplateState.ps1')
 
     $script:Definitions = @{}
-    foreach ($Name in 'SPDisableStoreAccess', 'ActivityBasedTimeout', 'TransportRuleTemplate', 'OneDriveLicensedQuota') {
+    foreach ($Name in 'SPDisableStoreAccess', 'ActivityBasedTimeout', 'TransportRuleTemplate', 'OneDriveLicensedQuota', 'IntuneTemplate') {
         $File = Get-ChildItem -Recurse -Filter "$Name.json" (Join-Path $script:RepoRoot 'Config/BaselineStandards') | Select-Object -First 1
         $script:Definitions[$Name] = Get-Content $File.FullName -Raw | ConvertFrom-Json
     }
@@ -160,6 +170,7 @@ Describe 'Engine: a cache that could not be read' {
     }
 
     It 'creates without another read when the required-cache check already found the cache collected' {
+        Mock Wait-CIPPBaselineCacheReady { $false }
         Mock Get-CIPPBaselineOneDriveLicensedQuotaState { @{ Current = $null } }
         Mock Invoke-CIPPBaselineOneDriveLicensedQuota {}
 
@@ -168,5 +179,44 @@ Describe 'Engine: a cache that could not be read' {
         Should -Invoke Invoke-CIPPBaselineOneDriveLicensedQuota -Times 1 -Exactly
         Should -Invoke Get-CIPPDbItem -Times 0 -Exactly
         $Result.Outcome | Should -Be 'Remediated'
+    }
+
+    Context 'Intune settings catalog template after a partial refresh' {
+        BeforeEach {
+            $script:IntuneCatalogCollected = $false
+            Mock Get-CIPPTenantCapabilities { [PSCustomObject]@{ MICROSOFTINTUNEPLAN1 = $true } }
+            Mock Get-CIPPAzDataTableEntity {
+                [PSCustomObject]@{ RowKey = 'tpl-1'; JSON = '{"Type":"Catalog","Displayname":"Example","RAWJson":"{\"name\":\"Example\",\"settings\":[]}"}' }
+            } -ParameterFilter { $Filter -eq "PartitionKey eq 'IntuneTemplate'" }
+            Mock Get-CIPPDbItem {
+                if ($Type -eq 'IntuneDeviceConfigurations' -or ($Type -eq 'IntuneConfigurationPolicies' -and $script:IntuneCatalogCollected)) {
+                    [PSCustomObject]@{ RowKey = "$Type-Count"; DataCount = 0; Timestamp = Get-Date }
+                }
+            }
+            Mock Set-CIPPDBCacheIntunePolicies {}
+            Mock Set-CIPPIntunePolicy {}
+            $script:IntuneItem = New-EngineItem -Name 'IntuneTemplate' -Variables ([PSCustomObject]@{ intuneTemplate = 'tpl-1'; assignTo = 'On' })
+        }
+
+        It 'skips the deploy when only the representative family was collected (<Mode>)' -ForEach @(
+            @{ Mode = 'run' }
+            @{ Mode = 'oneoff' }
+        ) {
+            $Result = Invoke-CIPPBaselineStandard -Item $script:IntuneItem -Mode $Mode -Force
+
+            Should -Invoke Set-CIPPDBCacheIntunePolicies -Times 1 -Exactly
+            Should -Invoke Set-CIPPIntunePolicy -Times 0 -Exactly
+            Should -Invoke Set-CIPPBaselineResult -Times 1 -Exactly -ParameterFilter { $Detail -like 'No Data: the IntuneConfigurationPolicies cache *' }
+            $Result.Outcome | Should -Be 'Skipped-NoCache'
+        }
+
+        It 'deploys when the template family refreshed successfully and is empty' {
+            Mock Set-CIPPDBCacheIntunePolicies { $script:IntuneCatalogCollected = $true }
+
+            $Result = Invoke-CIPPBaselineStandard -Item $script:IntuneItem -Mode 'run'
+
+            Should -Invoke Set-CIPPIntunePolicy -Times 1 -Exactly
+            $Result.Outcome | Should -Be 'Remediated'
+        }
     }
 }

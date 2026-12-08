@@ -521,7 +521,8 @@ function Invoke-CIPPBaselineStandard {
             $CollectorArgs[$Argument.Name] = $Argument.Value
         }
         $CacheReady = $false
-        if ($CacheCollector -and @(@($Definition.read.requiredCaches).Where({ $_ })).Count -gt 0) {
+        $RequiredCaches = @(@($Definition.read.requiredCaches).Where({ $_ }))
+        if ($CacheCollector -and $RequiredCaches.Count -gt 0) {
             $JustRefreshed = Wait-CIPPBaselineCacheReady -TenantFilter $TenantFilter -Definition $Definition -RunId $RunId
             $CacheReady = -not $JustRefreshed
         }
@@ -825,10 +826,26 @@ function Invoke-CIPPBaselineStandard {
         $RemediationAllowed = (($Mode -eq 'oneoff') -or ($Mode -eq 'run' -and ($Item.RemediateEnabled -or $RemediateOnExpire -or $DeniedRemediate))) -and -not $TriageHold
         $WriteNeeded = (-not $Compliant) -or $Force.IsPresent -or (-not $CheckBeforeRun)
 
+        $RunExecutor = $Mode -ne 'compare' -and $RemediationAllowed -and $WriteNeeded -and $Definition.remediate
+        $UncollectedCache = $null
+        if ($RunExecutor -and $null -eq $Current -and $CacheCollector) {
+            if ($CollectorFailure) {
+                $RunExecutor = $false
+            } elseif (-not $CacheReady) {
+                # A partial refresh can leave a required family unread even when the representative cache exists.
+                $CachesToCheck = if ($RequiredCaches.Count -gt 0) { $RequiredCaches } else { $FreshnessType }
+                foreach ($CacheType in $CachesToCheck) {
+                    if (-not (Test-CIPPBaselineCacheCollected -TenantFilter $TenantFilter -Type $CacheType)) {
+                        $UncollectedCache = $CacheType
+                        $RunExecutor = $false
+                        break
+                    }
+                }
+            }
+        }
+
         # Detect standards carry no remediate executor by design - report-only tripwires.
-        # A cache whose collection failed or never happened is unread, not empty: No Data, never a write.
-        if ($Mode -ne 'compare' -and $RemediationAllowed -and $WriteNeeded -and $Definition.remediate -and
-            -not ($null -eq $Current -and $CacheCollector -and ($CollectorFailure -or (-not $CacheReady -and -not (Test-CIPPBaselineCacheCollected -TenantFilter $TenantFilter -Type $FreshnessType))))) {
+        if ($RunExecutor) {
             $ExpectedJson = ConvertTo-Json -Compress -Depth 100 -InputObject $Expected
             try {
                 $Rendered = & $Render $Definition.remediate $Item.Variables
@@ -898,7 +915,7 @@ function Invoke-CIPPBaselineStandard {
             } elseif (-not $CacheCollector) {
                 "no collector exists for the $($Definition.read.cacheType) cache"
             } else {
-                "the $($Definition.read.cacheType) cache has no data for this tenant after collection - check the CIPPDBCache log entries for this tenant for the collection error"
+                "the $($UncollectedCache ?? $Definition.read.cacheType) cache has no data for this tenant after collection - check the CIPPDBCache log entries for this tenant for the collection error"
             }
             Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "$($Item.Standard): $NoDataReason - reported as No Data, remediation does not apply. - Run $RunId" -Sev 'Info'
             $Result.Outcome = 'Skipped-NoCache'

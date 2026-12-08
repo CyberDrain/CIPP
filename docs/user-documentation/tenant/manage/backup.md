@@ -69,11 +69,11 @@ Each backup is shown as a card, most recent first. Use the refresh button to pul
 
 ## Restore Configuration Backup
 
-Restoring writes the selected components from a backup back into the tenant. The restore is queued as a task rather than run immediately, so the result appears once the task has executed.
+Restoring writes the selected components from a backup back into the tenant. The restore is queued as a task rather than run immediately, so the result appears once the task has executed. A backup can only be restored into the tenant it was taken from: a restore task that names another tenant's backup fails and changes nothing.
 
 | Setting                    | Description                                                                                                                                           |
 | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Backups for \<tenant>      | The backup to restore from. Opening the flyout from a backup card pre-selects that backup.                                                            |
+| Backups for \<tenant>      | The backup to restore from. Opening the flyout from a backup card pre-selects that backup. With All Tenants selected, the list holds the backups of that card's tenant. |
 | Restore Settings           | The components to restore, matching the component list used when scheduling a backup. Switch off anything you do not want written back.               |
 | Choose Items               | Shown once a backup is selected. Every item in the backup is restored by default; select **Choose individual items** to load the backup, then open a component to search its contents and tick only the users, groups, policies or other items you want back. A component with nothing ticked is skipped. |
 | Overwrite existing entries | Replaces existing objects with the versions held in the backup. Leave this off to skip anything that already exists and restore only what is missing. |

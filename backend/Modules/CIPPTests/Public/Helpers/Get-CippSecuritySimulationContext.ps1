@@ -171,6 +171,12 @@ function Get-CippSecuritySimulationContext {
                         $State.detail = 'This standard needs its settings chosen in a baseline before it can be checked.'
                         break
                     }
+                    if ($Graded.Outcome -eq 'Error') {
+                        $State.status = 'Could not evaluate'
+                        $State.compliant = $null
+                        $State.detail = 'CIPP could not check this standard for this tenant.'
+                        break
+                    }
                     if ($Graded.Compliant -eq $true) {
                         $State.status = 'Compliant'
                         $State.compliant = $true

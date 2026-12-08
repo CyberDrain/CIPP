@@ -246,6 +246,46 @@ Describe 'Engine callers: a prepare hook that throws' {
     }
 }
 
+Describe 'Engine callers: the Security Simulation grade of a standard that cannot be graded' {
+    BeforeAll {
+        function Test-CIPPStandardLicense { param($StandardName, $TenantFilter, $RequiredCapabilities, $Preset, [switch]$SkipLog) $true }
+        . (Join-Path $script:RepoRoot 'Modules/CIPPTests/Public/Helpers/Get-CippSecuritySimulationContext.ps1')
+        $script:SimRoot = Join-Path ([IO.Path]::GetTempPath()) ('secsim-' + [guid]::NewGuid().ToString('N'))
+        $ScenarioDir = Join-Path $script:SimRoot 'Modules/CIPPTests/Public/Tests/SecuritySimulations'
+        $null = New-Item -ItemType Directory -Path $ScenarioDir -Force
+        Set-Content -Path (Join-Path $ScenarioDir 'scenarios.json') -Value '[{"id":"S1","steps":[{"id":"a","standards":[{"name":"OneDriveLicensedQuota"}]}]}]'
+        $script:OldRoot = $env:CIPPRootPath
+        $env:CIPPRootPath = $script:SimRoot
+    }
+    AfterAll {
+        $env:CIPPRootPath = $script:OldRoot
+        Remove-Item -Path $script:SimRoot -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    BeforeEach {
+        $script:CippSecuritySimulationContext = $null
+        Mock Get-CIPPBaselineDefinition { $script:Definition }
+        Mock Get-CIPPAzDataTableEntity { @() }
+        Mock Set-CIPPBaselineResult {}
+        Mock Write-LogMessage {}
+        Mock Get-CIPPTenantCapabilities { [PSCustomObject]@{ SHAREPOINTENTERPRISE = $true } }
+        Mock Invoke-CIPPBaselineOneDriveLicensedQuota {}
+    }
+
+    It 'reads Could not evaluate, neither secure nor insecure, when the hook <Case>' -ForEach @(
+        @{ Case = 'throws'; Hook = { throw 'boom' } }
+        @{ Case = 'gives a reason'; Hook = { @{ Current = $null; NoDataReason = 'the read failed' } } }
+    ) {
+        Mock Get-CIPPBaselineOneDriveLicensedQuotaState $Hook
+
+        $State = @((Get-CippSecuritySimulationContext -Tenant 'contoso.onmicrosoft.com').Standards.Values)[0]
+
+        $State.status | Should -Be 'Could not evaluate'
+        $State.compliant | Should -BeNullOrEmpty
+        Should -Invoke Get-CIPPBaselineOneDriveLicensedQuotaState -Times 1
+        Should -Invoke Set-CIPPBaselineResult -Times 0 -Exactly
+    }
+}
+
 Describe 'Engine: a hook that cannot grade keeps an operator decision' {
     BeforeEach {
         Mock Get-CIPPBaselineDefinition { $script:Definition }

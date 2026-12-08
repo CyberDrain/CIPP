@@ -87,7 +87,7 @@ function Add-CIPPScheduledTask {
                 return "Error - The command '$RequestedCommand' is not permitted to run as a scheduled task."
             }
 
-            if ($RequestedCommand -in (Get-CIPPSchedulerBlockedCommands)) {
+            if ($Command.Name -in (Get-CIPPSchedulerBlockedCommands)) {
                 Write-LogMessage -headers $Headers -API 'ScheduledTask' -message "Blocked attempt to schedule restricted command: $RequestedCommand" -Sev 'Warning'
                 return "Error - The command '$RequestedCommand' is not permitted to run as a scheduled task."
             }
@@ -237,7 +237,7 @@ function Add-CIPPScheduledTask {
 
             if ($PrivilegedUserRestricted -and $tenantFilter -ne 'AllTenants' -and $originalTenantFilter.type -ne 'Group') {
                 try {
-                    $Targets = @(Get-CIPPPrivilegedUserTaskTarget -Command $RequestedCommand -Parameters $Parameters -TenantFilter $tenantFilter)
+                    $Targets = @(Get-CIPPPrivilegedUserTaskTarget -Command $Command.Name -Parameters $Parameters -TenantFilter $tenantFilter)
                     if ($Targets.Count -gt 0) { Assert-CippPrivilegedUserAccess -TenantFilter $tenantFilter -UserId $Targets -Enforce }
                 } catch {
                     return "Error - $($_.Exception.Message)"

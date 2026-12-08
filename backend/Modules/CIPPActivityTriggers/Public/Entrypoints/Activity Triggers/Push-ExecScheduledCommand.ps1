@@ -256,7 +256,7 @@ function Push-ExecScheduledCommand {
         Remove-Variable -Name ScheduledTaskId -Scope Script -ErrorAction SilentlyContinue
         return
     }
-    if ($Item.Command -in (Get-CIPPSchedulerBlockedCommands)) {
+    if ($Command.Name -in (Get-CIPPSchedulerBlockedCommands)) {
         $Results = "Task blocked: '$($Item.Command)' is not permitted to run as a scheduled task."
         $State = 'Failed'
         Write-LogMessage -API 'Scheduler_UserTasks' -tenant $Tenant -tenantid $TenantInfo.customerId -message "Blocked execution of restricted command '$($Item.Command)' in task $($task.Name)" -sev Warning
@@ -394,7 +394,7 @@ function Push-ExecScheduledCommand {
                 $LoggedParameters.Remove('Headers')
                 Write-CippResultLog -Prefix "Executing command $($Item.Command) for individual matched data item with parameters" -Value $LoggedParameters
                 if ($PrivilegedUserRestricted) {
-                    $Targets = @(Get-CIPPPrivilegedUserTaskTarget -Command $Item.Command -Parameters $individualCommandParameters -TenantFilter $Tenant)
+                    $Targets = @(Get-CIPPPrivilegedUserTaskTarget -Command $Command.Name -Parameters $individualCommandParameters -TenantFilter $Tenant)
                     if ($Targets.Count -gt 0) { Assert-CippPrivilegedUserAccess -TenantFilter $Tenant -UserId $Targets -Enforce }
                 }
                 & $Item.Command @individualCommandParameters
@@ -427,7 +427,7 @@ function Push-ExecScheduledCommand {
                 $LoggedParameters.Remove('TaskInfo')
                 Write-CippResultLog -Prefix "Starting task: $($Item.Command) for tenant: $Tenant with parameters" -Value $LoggedParameters
                 if ($PrivilegedUserRestricted) {
-                    $Targets = @(Get-CIPPPrivilegedUserTaskTarget -Command $Item.Command -Parameters $commandParameters -TenantFilter $Tenant)
+                    $Targets = @(Get-CIPPPrivilegedUserTaskTarget -Command $Command.Name -Parameters $commandParameters -TenantFilter $Tenant)
                     if ($Targets.Count -gt 0) { Assert-CippPrivilegedUserAccess -TenantFilter $Tenant -UserId $Targets -Enforce }
                 }
                 $results = & $Item.Command @commandParameters

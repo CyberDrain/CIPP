@@ -68,17 +68,6 @@ function Start-UserTasksOrchestrator {
                 $task.Parameters = $task.Parameters | ConvertFrom-Json -AsHashtable
                 if (!$task.Parameters) { $task.Parameters = @{} }
 
-                if ($task.Command -in (Get-CIPPSchedulerBlockedCommands)) {
-                    Write-LogMessage -API 'Scheduler_UserTasks' -tenant $tenant -message "Blocked execution of restricted command '$($task.Command)' in task $($task.Name)" -Sev 'Warning'
-                    $null = Update-AzDataTableEntity -Force @Table -Entity @{
-                        PartitionKey = $task.PartitionKey
-                        RowKey       = $task.RowKey
-                        Results      = "Task blocked: '$($task.Command)' is not permitted to run as a scheduled task."
-                        TaskState    = 'Failed'
-                    }
-                    continue
-                }
-
                 $CommandInfo = $ExecutionContext.InvokeCommand.GetCommand($task.Command, 'All')
                 if (-not $CommandInfo) {
                     # Resolve the required module from standardised command name patterns
@@ -108,6 +97,17 @@ function Start-UserTasksOrchestrator {
                     } else {
                         throw "Command '$($task.Command)' not found and no module could be resolved from the command name for scheduled task '$($task.Name)'."
                     }
+                }
+
+                if ($CommandInfo.Name -in (Get-CIPPSchedulerBlockedCommands)) {
+                    Write-LogMessage -API 'Scheduler_UserTasks' -tenant $tenant -message "Blocked execution of restricted command '$($task.Command)' in task $($task.Name)" -Sev 'Warning'
+                    $null = Update-AzDataTableEntity -Force @Table -Entity @{
+                        PartitionKey = $task.PartitionKey
+                        RowKey       = $task.RowKey
+                        Results      = "Task blocked: '$($task.Command)' is not permitted to run as a scheduled task."
+                        TaskState    = 'Failed'
+                    }
+                    continue
                 }
                 # The task's authorized tenant is injected into the most specific tenant-identifying
                 # parameter the command declares - stored parameter values must never select the tenant.

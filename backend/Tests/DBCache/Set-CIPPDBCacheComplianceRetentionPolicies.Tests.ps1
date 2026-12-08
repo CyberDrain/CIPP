@@ -67,9 +67,10 @@ Describe 'Set-CIPPDBCacheComplianceRetentionPolicies' {
         Should -Invoke Add-CIPPDbItem -Times 1 -Exactly -ParameterFilter { $ClearOnEmpty -and @($Data).Count -eq 0 }
     }
 
-    It 'writes nothing and logs a warning when the <Read> read fails' -ForEach @(
-        @{ Read = 'app'; Filter = { $cmdlet -eq 'Get-AppRetentionCompliancePolicy' } }
+    It 'keeps the stored rows and logs a warning when the <Read> read fails' -ForEach @(
+        @{ Read = 'classic'; Filter = { $cmdlet -eq 'Get-RetentionCompliancePolicy' -and -not $cmdParams.TeamsPolicyOnly } }
         @{ Read = 'Teams-only'; Filter = { $cmdlet -eq 'Get-RetentionCompliancePolicy' -and $cmdParams.TeamsPolicyOnly } }
+        @{ Read = 'app'; Filter = { $cmdlet -eq 'Get-AppRetentionCompliancePolicy' } }
     ) {
         Mock New-ExoRequest { throw 'Forbidden' } -ParameterFilter $Filter
 
@@ -87,5 +88,36 @@ Describe 'Set-CIPPDBCacheComplianceRetentionPolicies' {
         Should -Invoke Add-CIPPDbItem -Times 1 -Exactly -ParameterFilter { $ClearOnEmpty -and @($Data).Count -eq 0 }
         Should -Invoke Test-CIPPStandardLicense -Times 1 -Exactly -ParameterFilter { $Preset -eq 'Compliance' }
         Should -Invoke New-ExoRequest -Times 0
+    }
+}
+
+Describe 'Set-CIPPDBCacheComplianceRetentionPolicies when a read writes a non-terminating error' {
+    BeforeAll {
+        function New-ExoRequest {
+            [CmdletBinding()]
+            param($TenantId, $cmdlet, $cmdParams, [switch]$Compliance, [switch]$AsApp)
+            if (& $script:FailWhen) { Write-Error 'Forbidden'; return }
+            [pscustomobject]@{ Name = "$cmdlet $($cmdParams.TeamsPolicyOnly)"; Guid = [guid]::NewGuid().ToString(); Type = 'Hold' }
+        }
+    }
+    BeforeEach {
+        Mock Test-CIPPStandardLicense { $true }
+        Mock Get-Tenants { [pscustomobject]@{ customerId = 'cid-1'; defaultDomainName = 'contoso.onmicrosoft.com' } }
+        Mock Write-LogMessage {}
+        Mock Add-CIPPDbItem {}
+    }
+
+    It 'keeps the stored rows and logs a warning when the <Read> read fails' -ForEach @(
+        @{ Read = 'classic'; Filter = { $cmdlet -eq 'Get-RetentionCompliancePolicy' -and -not $cmdParams.TeamsPolicyOnly } }
+        @{ Read = 'Teams-only'; Filter = { $cmdlet -eq 'Get-RetentionCompliancePolicy' -and $cmdParams.TeamsPolicyOnly } }
+        @{ Read = 'app'; Filter = { $cmdlet -eq 'Get-AppRetentionCompliancePolicy' } }
+    ) {
+        $ErrorActionPreference = 'Continue'
+        $script:FailWhen = $Filter
+
+        Set-CIPPDBCacheComplianceRetentionPolicies -TenantFilter 'contoso.onmicrosoft.com' 2>$null
+
+        Should -Invoke Add-CIPPDbItem -Times 0
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $sev -eq 'Warning' -and $message -like '*Forbidden*' }
     }
 }

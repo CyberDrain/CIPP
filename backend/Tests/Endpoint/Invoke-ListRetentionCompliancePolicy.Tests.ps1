@@ -128,16 +128,52 @@ Describe 'Invoke-ListRetentionCompliancePolicy' {
         $Row.RetentionDuration | Should -BeNullOrEmpty
     }
 
-    It 'answers 500 instead of a list without app retention policies when the <Read> read fails' -ForEach @(
-        @{ Read = 'Get-AppRetentionCompliancePolicy' }
-        @{ Read = 'Get-AppRetentionComplianceRule' }
+    It 'answers 500 with no rows when the <Label> read fails' -ForEach @(
+        @{ Label = 'retention policies'; Filter = { $cmdlet -eq 'Get-RetentionCompliancePolicy' -and -not $cmdParams.TeamsPolicyOnly } }
+        @{ Label = 'Teams-only retention policies'; Filter = { $cmdlet -eq 'Get-RetentionCompliancePolicy' -and $cmdParams.TeamsPolicyOnly } }
+        @{ Label = 'Teams, Viva Engage and Copilot retention policies'; Filter = { $cmdlet -eq 'Get-AppRetentionCompliancePolicy' } }
+        @{ Label = 'retention rules'; Filter = { $cmdlet -eq 'Get-RetentionComplianceRule' } }
+        @{ Label = 'Teams, Viva Engage and Copilot retention rules'; Filter = { $cmdlet -eq 'Get-AppRetentionComplianceRule' } }
     ) {
-        $script:FailingRead = $Read
-        Mock New-ExoRequest { throw 'The app retention read failed' } -ParameterFilter { $cmdlet -eq $script:FailingRead }
+        Mock New-ExoRequest { throw 'Access denied' } -ParameterFilter $Filter
 
         $Response = Invoke-List
 
         $Response.StatusCode | Should -Be 500
-        "$($Response.Body)" | Should -BeLike '*app retention read failed*'
+        @($Response.Body).Count | Should -Be 1
+        @($Response.Body)[0] | Should -Be "Could not read the $($Label): Access denied"
+    }
+}
+
+Describe 'Invoke-ListRetentionCompliancePolicy when a read writes a non-terminating error' {
+    BeforeAll {
+        function New-ExoRequest {
+            [CmdletBinding()]
+            param($tenantid, $cmdlet, $cmdParams, [switch]$Compliance, [switch]$AsApp, $useSystemMailbox)
+            if (& $script:FailWhen) { Write-Error 'Access denied'; return }
+            switch ($cmdlet) {
+                'Get-RetentionCompliancePolicy' { if (-not $cmdParams.TeamsPolicyOnly) { $script:ClassicPolicy } }
+                'Get-AppRetentionCompliancePolicy' { $script:AppPolicy }
+                'Get-RetentionComplianceRule' { $script:ClassicRule }
+                'Get-AppRetentionComplianceRule' { $script:AppRule }
+            }
+        }
+    }
+
+    It 'answers 500 with no rows when the <Label> read fails' -ForEach @(
+        @{ Label = 'retention policies'; Filter = { $cmdlet -eq 'Get-RetentionCompliancePolicy' -and -not $cmdParams.TeamsPolicyOnly } }
+        @{ Label = 'Teams-only retention policies'; Filter = { $cmdlet -eq 'Get-RetentionCompliancePolicy' -and $cmdParams.TeamsPolicyOnly } }
+        @{ Label = 'Teams, Viva Engage and Copilot retention policies'; Filter = { $cmdlet -eq 'Get-AppRetentionCompliancePolicy' } }
+        @{ Label = 'retention rules'; Filter = { $cmdlet -eq 'Get-RetentionComplianceRule' } }
+        @{ Label = 'Teams, Viva Engage and Copilot retention rules'; Filter = { $cmdlet -eq 'Get-AppRetentionComplianceRule' } }
+    ) {
+        $ErrorActionPreference = 'Continue'
+        $script:FailWhen = $Filter
+
+        $Response = Invoke-List 2>$null
+
+        $Response.StatusCode | Should -Be 500
+        @($Response.Body).Count | Should -Be 1
+        @($Response.Body)[0] | Should -Be "Could not read the $($Label): Access denied"
     }
 }

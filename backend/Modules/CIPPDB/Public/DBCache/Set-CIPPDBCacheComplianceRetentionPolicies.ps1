@@ -36,9 +36,9 @@ function Set-CIPPDBCacheComplianceRetentionPolicies {
         Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message 'Caching retention compliance policies' -sev Debug
 
         $Tenant = @(Get-Tenants -TenantFilter $TenantFilter)[0]
-        $ClassicPolicies = New-ExoRequest -TenantId $Tenant.customerId -cmdlet 'Get-RetentionCompliancePolicy' -Compliance -AsApp | Select-Object * -ExcludeProperty '*odata*', '*data.type*'
-        $TeamsPolicies = New-ExoRequest -TenantId $Tenant.customerId -cmdlet 'Get-RetentionCompliancePolicy' -cmdParams @{ TeamsPolicyOnly = $true } -Compliance -AsApp | Select-Object * -ExcludeProperty '*odata*', '*data.type*'
-        $AppPolicies = New-ExoRequest -TenantId $Tenant.customerId -cmdlet 'Get-AppRetentionCompliancePolicy' -Compliance -AsApp | Select-Object * -ExcludeProperty '*odata*', '*data.type*'
+        $ClassicPolicies = New-ExoRequest -TenantId $Tenant.customerId -cmdlet 'Get-RetentionCompliancePolicy' -Compliance -AsApp -ErrorAction Stop | Select-Object * -ExcludeProperty '*odata*', '*data.type*'
+        $TeamsPolicies = New-ExoRequest -TenantId $Tenant.customerId -cmdlet 'Get-RetentionCompliancePolicy' -cmdParams @{ TeamsPolicyOnly = $true } -Compliance -AsApp -ErrorAction Stop | Select-Object * -ExcludeProperty '*odata*', '*data.type*'
+        $AppPolicies = New-ExoRequest -TenantId $Tenant.customerId -cmdlet 'Get-AppRetentionCompliancePolicy' -Compliance -AsApp -ErrorAction Stop | Select-Object * -ExcludeProperty '*odata*', '*data.type*'
 
         $SeenGuids = [System.Collections.Generic.HashSet[string]]::new()
         $Policies = foreach ($Policy in @($ClassicPolicies; $TeamsPolicies; $AppPolicies)) {

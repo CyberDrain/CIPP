@@ -51,20 +51,24 @@ Function Invoke-ListRetentionCompliancePolicy {
 
     try {
         # Teams-scoped retention policies are not returned by the default call - they require -TeamsPolicyOnly.
-        # Fetch both sets (with distribution detail for the real location data) and merge, de-duped by Guid.
-        $Policies = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-RetentionCompliancePolicy' -cmdParams @{ DistributionDetail = $true } -Compliance -AsApp | Select-Object * -ExcludeProperty *odata*, *data.type*
-        $TeamsPolicies = try {
-            New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-RetentionCompliancePolicy' -cmdParams @{ DistributionDetail = $true; TeamsPolicyOnly = $true } -Compliance -AsApp | Select-Object * -ExcludeProperty *odata*, *data.type*
-        } catch { @() }
-        $AppPolicies = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-AppRetentionCompliancePolicy' -cmdParams @{ DistributionDetail = $true } -Compliance -AsApp | Select-Object * -ExcludeProperty *odata*, *data.type*
+        # Fetch every set (with distribution detail for the real location data) and merge, de-duped by Guid.
+        $Read = 'retention policies'
+        $Policies = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-RetentionCompliancePolicy' -cmdParams @{ DistributionDetail = $true } -Compliance -AsApp -ErrorAction Stop | Select-Object * -ExcludeProperty *odata*, *data.type*
+        $Read = 'Teams-only retention policies'
+        $TeamsPolicies = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-RetentionCompliancePolicy' -cmdParams @{ DistributionDetail = $true; TeamsPolicyOnly = $true } -Compliance -AsApp -ErrorAction Stop | Select-Object * -ExcludeProperty *odata*, *data.type*
+        $Read = 'Teams, Viva Engage and Copilot retention policies'
+        $AppPolicies = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-AppRetentionCompliancePolicy' -cmdParams @{ DistributionDetail = $true } -Compliance -AsApp -ErrorAction Stop | Select-Object * -ExcludeProperty *odata*, *data.type*
 
         $SeenGuids = [System.Collections.Generic.HashSet[string]]::new()
         $AllPolicies = foreach ($Policy in @($Policies; $TeamsPolicies; $AppPolicies)) {
             if ($Policy -and $SeenGuids.Add([string]$Policy.Guid)) { $Policy }
         }
 
-        $Rules = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-RetentionComplianceRule' -Compliance -AsApp | Select-Object * -ExcludeProperty *odata*, *data.type*
-        $AppRules = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-AppRetentionComplianceRule' -Compliance -AsApp | Select-Object * -ExcludeProperty *odata*, *data.type*
+        $Read = 'retention rules'
+        $Rules = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-RetentionComplianceRule' -Compliance -AsApp -ErrorAction Stop | Select-Object * -ExcludeProperty *odata*, *data.type*
+        $Read = 'Teams, Viva Engage and Copilot retention rules'
+        $AppRules = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-AppRetentionComplianceRule' -Compliance -AsApp -ErrorAction Stop | Select-Object * -ExcludeProperty *odata*, *data.type*
+        $Read = $null
 
         # Each family's rules join only its own policies, so a rule returned by both reads is never counted twice.
         $RulesByPolicy = @{}
@@ -124,7 +128,7 @@ Function Invoke-ListRetentionCompliancePolicy {
     } catch {
         $ErrorMessage = Get-NormalizedError -Message $_.Exception.Message
         $StatusCode = [HttpStatusCode]::InternalServerError
-        $GraphRequest = $ErrorMessage
+        $GraphRequest = if ($Read) { "Could not read the $($Read): $ErrorMessage" } else { $ErrorMessage }
     }
 
     return ([HttpResponseContext]@{

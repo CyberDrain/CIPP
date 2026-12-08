@@ -18,6 +18,7 @@ BeforeAll {
         Set-Variable -Name $StatusCodeVariable -Value $(if ($Next) { $script:RedirectStatus } else { $Status }) -Scope 1
         Set-Variable -Name $ResponseHeadersVariable -Value $(if ($Next) { @{ Location = $Next } } else { @{} }) -Scope 1
     }
+    function Get-ExtensionAPIKey { param($Extension, $Address) "placeholder-secret-for-$Address" }
 
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Assert-CIPPWebhookDestination.ps1')
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Send-CIPPAlert.ps1')
@@ -48,6 +49,15 @@ Describe 'Send-CIPPAlert -Type webhook' {
         $script:Sent.Count | Should -Be 1
         $script:Sent[0].Uri | Should -Be 'https://8.8.8.8/hook'
         $script:Sent[0].MaximumRedirection | Should -Be 0
+    }
+
+    It 'reads the Cloudflare secret for the saved webhook address' {
+        Mock Get-CIPPAzDataTableEntity {
+            if ($Filter -like '*CippNotifications*') { return $script:Config }
+            [pscustomobject]@{ config = '{"CFZTNA":{"Enabled":true,"WebhookEnabled":true,"ClientId":"placeholder-client"}}' }
+        }
+        Send-CIPPAlert -Type 'webhook' -Title 'T' -JSONContent '{"a":1}' -TenantFilter 'contoso.onmicrosoft.com' | Out-Null
+        $script:Sent[0].Headers.'CF-Access-Client-Secret' | Should -Be 'placeholder-secret-for-https://8.8.8.8/hook'
     }
 
     It 'drops sign-in, forwarding and host headers but keeps the others' {

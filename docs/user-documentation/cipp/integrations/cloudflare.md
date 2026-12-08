@@ -39,7 +39,7 @@ Enter the **CloudFlare Tunnel Service Account Client ID** and **CloudFlare Tunne
 {% step %}
 ### Turn it on where it is needed
 
-Enable the corresponding option in each integration that sits behind the tunnel, as listed below. Nothing uses these credentials until you do.
+Enable the corresponding option in each integration that sits behind the tunnel, as listed below. Nothing uses these credentials until you do. Hudu, Password Pusher and the webhook option on this page ask for the client secret again when you turn them on, so keep it to hand.
 {% endstep %}
 {% endstepper %}
 
@@ -52,7 +52,7 @@ Enable the corresponding option in each integration that sits behind the tunnel,
 | Webhook alerts                                   | Use CloudFlare Service Account credentials with webhooks.                       | Sends the Access headers with alerts delivered to the webhook endpoint set in Notifications. |
 
 {% hint style="info" %}
-The per-integration toggles only appear once this integration is enabled and saved, so configure this page first. Both the toggle on the other integration and **Enable Integration** here must be on before the headers are sent.
+The per-integration toggles only appear once this integration is enabled and saved, so configure this page first. Both the toggle on the other integration and **Enable Integration** here must be on before the headers are sent. If you turn **Enable Integration** back on while Hudu, Password Pusher or the webhook option is still on, enter the client secret again in the same save.
 {% endhint %}
 
 {% hint style="warning" %}

@@ -24,6 +24,7 @@ If your Password Pusher instance sits behind a Cloudflare Zero Trust tunnel, set
 | Click to retrieve password (recommended if passphrase is not set)                       | Adds an interstitial page requiring a deliberate click before the password is shown, which prevents link preview scanners in mail and chat clients from consuming a view.              |
 | Allow deletion of passwords                                                             | Allows the recipient to delete the push once they have retrieved it.                                                                                                                   |
 | Behind a CF-ZTNA Tunnel                                                                 | Sends the Cloudflare Access service token with every request to Password Pusher. Only appears when the Cloudflare integration is enabled.                                              |
+| CloudFlare Tunnel Service Account Client Secret                                         | The Cloudflare client secret, shown when the option above is on. Enter it when you turn the option on, or when you change the PWPush URL while it is on. Stored securely and masked once saved. |
 
 {% hint style="warning" %}
 Enable **Click to retrieve password** whenever no default passphrase is set. Without one of the two, a mail security product that follows links in a message can consume the view before the recipient ever opens it, and the password is then gone.

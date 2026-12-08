@@ -192,7 +192,7 @@ On the NinjaOne integration page in CIPP, turn on **Enable Ticketing**, choose t
 {% step %}
 ### Connect as a technician
 
-Select **Connect NinjaOne** and sign in to NinjaOne in the popup. The page then reports that ticketing is signed in and when. **Disconnect** removes the sign-in; **Reconnect** replaces it, for example when the technician leaves. Tickets are created by the technician who connected, so a dedicated NinjaOne technician account makes CIPP's tickets easy to tell apart.
+Select **Connect NinjaOne** and sign in to NinjaOne in the popup. The page then reports that ticketing is signed in and when. **Disconnect** removes the sign-in; **Reconnect** replaces it, for example when the technician leaves. Saving a different instance hostname or API client ID also removes the sign-in, and the save result says so: select **Connect NinjaOne** again afterwards. Tickets are created by the technician who connected, so a dedicated NinjaOne technician account makes CIPP's tickets easy to tell apart.
 {% endstep %}
 {% endstepper %}
 

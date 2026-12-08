@@ -49,27 +49,28 @@ function Invoke-ExecExtensionsConfig {
             @{ Name = 'NinjaOne'; Fields = @('Instance'); Secrets = { param($c) 'NinjaOne' } }
             @{ Name = 'Syncro'; Fields = @('Subdomain'); Secrets = { param($c) 'Syncro' } }
             @{ Name = 'ExternalCSP'; Fields = @('TestUrl', 'CatalogUrl', 'SubscriptionsUrl', 'OrderUrl', 'QuantityUrl', 'CancelUrl'); Url = $true; Secrets = { param($c) 'ExternalCSP' } }
+            @{ Name = 'Cloudflare webhook'; Fields = @(); Secrets = { param($c) if ($c.CFZTNA.WebhookEnabled -eq $true -and $c.CFZTNA.Enabled -eq $true) { 'CFZTNA' } } }
         )
         foreach ($Route in $SecretRoutes) {
             # No address means nothing is sent anywhere (PWPush falls back to pwpush.com).
-            if (-not ($Route.Fields | Where-Object { "$($Body.($Route.Name).$_)".Trim() })) { continue }
+            if ($Route.Fields -and -not ($Route.Fields | Where-Object { "$($Body.($Route.Name).$_)".Trim() })) { continue }
             $Moved = $false
             foreach ($Field in $Route.Fields) {
                 $New = "$($Body.($Route.Name).$Field)".Trim()
                 if ($New.TrimEnd('/') -eq "$($StoredConfig.($Route.Name).$Field)".Trim().TrimEnd('/')) { continue }
                 $Moved = $true
                 $Parsed = $null
-                if ($Route.Url -and $New -and (-not [uri]::TryCreate($New, [System.UriKind]::Absolute, [ref]$Parsed) -or $Parsed.Scheme -ne 'https' -or $Parsed.UserInfo)) {
+                if ($Route.Url -and $New -and ($New -match '\s' -or -not [uri]::TryCreate($New, [System.UriKind]::Absolute, [ref]$Parsed) -or $Parsed.Scheme -ne 'https' -or $Parsed.UserInfo)) {
                     $Refusals.Add("$($Route.Name) $Field must be an https URL without embedded credentials.")
                 }
             }
-            # Cloudflare Access only adds headers to the same request, so switching it on needs no new key.
             $OldSecrets = if ($StoredConfig) { @(& $Route.Secrets $StoredConfig) } else { @() }
             foreach ($Secret in @(& $Route.Secrets $Body)) {
                 $Key = $Body.$Secret.APIKey
-                $Started = $Secret -ne 'CFZTNA' -and $OldSecrets -notcontains $Secret
+                $Started = $OldSecrets -notcontains $Secret
                 if ((-not $Key -or $Key -eq 'SentToKeyVault') -and ($Moved -or $Started)) {
-                    $Refusals.Add("The $($Route.Name) settings change where the $Secret API key is sent, so the stored key is not reused. Enter a new $Secret API key to save.")
+                    $KeyName = if ($Secret -eq 'CFZTNA') { 'Cloudflare client secret' } else { "$Secret API key" }
+                    $Refusals.Add("The $($Route.Name) settings change where the $KeyName is sent, so the stored key is not reused. Enter a new $KeyName to save.")
                 }
             }
         }
@@ -126,6 +127,19 @@ function Invoke-ExecExtensionsConfig {
             }
             $AddedText = " Next sync will be at $Timestamp."
             $Body.Hudu.NextSync = ''
+        }
+
+        # A ticketing sign-in belongs to the NinjaOne instance and API client it was made with.
+        $OldNinja = "$("$($StoredConfig.NinjaOne.Instance)".Trim()) $("$($StoredConfig.NinjaOne.ClientID)".Trim())"
+        $NewNinja = "$("$($NinjaOneSettings.Instance)".Trim()) $("$($NinjaOneSettings.ClientID)".Trim())"
+        if ($OldNinja.Trim() -and $OldNinja -ne $NewNinja) {
+            $null = Remove-ExtensionAPIKey -Extension 'NinjaOneRefreshToken'
+            $OAuthTable = Get-CIPPTable -TableName ExtensionOAuth
+            $Connection = Get-CIPPAzDataTableEntity @OAuthTable -Filter "PartitionKey eq 'Connection' and RowKey eq 'NinjaOne'"
+            if ($Connection) {
+                Remove-CIPPAzDataTableEntity @OAuthTable -Entity $Connection -Force
+                $AddedText = "$AddedText The NinjaOne instance or API client ID changed, so the ticketing sign-in was removed. Select Connect NinjaOne on the integration page to sign in again."
+            }
         }
 
         # The property name becomes the stored secret's name, so only the extensions the settings form posts may store one.

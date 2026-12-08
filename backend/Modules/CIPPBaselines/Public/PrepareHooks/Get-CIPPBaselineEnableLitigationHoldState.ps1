@@ -32,6 +32,7 @@ function Get-CIPPBaselineEnableLitigationHoldState {
         Current = [PSCustomObject]@{
             offenders = @($Offending.UPN | Sort-Object)
             targets   = @($Offending | ForEach-Object { [PSCustomObject]@{ id = "$($_.UPN)" } })
+            days      = $GradeDuration ? ($Unlimited ? 'Unlimited' : $Days) : $null
         }
     }
 }

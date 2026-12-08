@@ -5,6 +5,10 @@ BeforeAll {
 
     function Get-CIPPTable { param($TableName) }
     function Get-CIPPAzDataTableEntity { param($Context, $Filter) }
+    function Add-CIPPAzDataTableEntity { param($Entity) }
+    function Get-CippKeyVaultName { 'vault' }
+    function Get-CippKeyVaultSecret { 'placeholder-token' }
+    function Remove-ExtensionAPIKey { param($Extension) }
     function Write-LogMessage { param($API, $tenant, $message, $sev, $headers, $LogData) }
     function Get-CIPPTextReplacement { param($TenantFilter, $Text, [switch]$EscapeForJson) $Text }
     function Get-CippException { param($Exception) @{ NormalizedError = "$Exception" } }
@@ -22,6 +26,7 @@ BeforeAll {
 
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Assert-CIPPWebhookDestination.ps1')
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Send-CIPPAlert.ps1')
+    . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Set-CIPPNotificationConfig.ps1')
 }
 
 Describe 'Send-CIPPAlert -Type webhook' {
@@ -148,6 +153,24 @@ Describe 'Send-CIPPAlert -Type webhook' {
         $script:Config = [pscustomobject]@{ webhook = 'https://8.8.8.8/hook'; webhookAuthType = 'bearer'; webhookAuthToken = 'stored-token' }
         Send-CIPPAlert -Type 'webhook' -Title 'T' -JSONContent '{"a":1}' -TenantFilter 'contoso.onmicrosoft.com' -altWebhook 'https://8.8.8.8/hook' | Out-Null
         $script:Sent[0].Headers.Authorization | Should -Be 'Bearer stored-token'
+    }
+
+    It 'sends the stored token only to the address it was saved for when a new address is saved <Name>' -ForEach @(
+        @{ Name = 'without entering it again'; Type = 'Bearer'; Uri = 'https://8.8.8.8/hook'; Authorization = 'Bearer placeholder-token' }
+        @{ Name = 'with authentication set to None'; Type = 'None'; Uri = 'https://1.1.1.1/hook'; Authorization = $null }
+    ) {
+        $script:Config = [pscustomobject]@{ webhook = 'https://8.8.8.8/hook'; webhookAuthType = 'bearer'; webhookAuthToken = 'SentToKeyVault' }
+        Mock Get-CIPPAzDataTableEntity {
+            if ($Filter -like '*CIPPNotificationsWebhookAuthToken*') { return [pscustomobject]@{ APIKey = 'placeholder-token' } }
+            if ($Filter -like '*CippNotifications*') { return $script:Config }
+        }
+        Mock Add-CIPPAzDataTableEntity { $script:Config = [pscustomobject]$Entity }
+
+        $null = Set-CIPPNotificationConfig -webhook 'https://1.1.1.1/hook' -webhookAuthType $Type -webhookAuthToken 'SentToKeyVault'
+        Send-CIPPAlert -Type 'webhook' -Title 'T' -JSONContent '{"a":1}' -TenantFilter 'contoso.onmicrosoft.com' | Out-Null
+
+        $script:Sent[0].Uri | Should -Be $Uri
+        $script:Sent[0].Headers.Authorization | Should -Be $Authorization
     }
 
     It 'retries after a 500 answer' {

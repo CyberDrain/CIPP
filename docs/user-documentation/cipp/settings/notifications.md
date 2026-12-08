@@ -82,6 +82,14 @@ You are optionally able to set authentication on webhooks sent to your automatio
 | Webhook API Key Header Value  | The value for that header. Masked input.                                                                                                                              |
 | Webhook Custom Headers (JSON) | A full JSON object of key/value header pairs. Must be valid JSON. Example: `{"Authorization":"Bearer token","x-api-key":"value"}`. Masked input, stored as a secret.  |
 
+{% hint style="info" %}
+A stored token, password, header value or set of custom headers is kept for the webhook URL it was saved with. If you change the webhook URL, enter the credential for the selected authentication method again in the same save, or set the method to None. Otherwise the save is refused and nothing changes. Stored credentials of the other methods are no longer used after the URL changes, and the result message lists them.
+{% endhint %}
+
+{% hint style="info" %}
+If the [Cloudflare](../integrations/cloudflare.md) integration sends its credentials with webhooks, a changed webhook URL is refused while that option is on. Turn the option off on the Cloudflare integration and save, save the new webhook URL here, then turn the option on again and enter the client secret.
+{% endhint %}
+
 ## Log and Severity Settings
 
 ### Log Alerts

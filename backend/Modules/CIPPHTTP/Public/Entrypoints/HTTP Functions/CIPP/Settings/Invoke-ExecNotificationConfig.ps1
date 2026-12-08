@@ -36,7 +36,7 @@ Function Invoke-ExecNotificationConfig {
     $body = [pscustomobject]@{'Results' = $Results }
 
     return ([HttpResponseContext]@{
-            StatusCode = [HttpStatusCode]::OK
+            StatusCode = if ($Results -like 'Failed*The webhook address changed*') { [HttpStatusCode]::BadRequest } else { [HttpStatusCode]::OK }
             Body       = $body
         })
 

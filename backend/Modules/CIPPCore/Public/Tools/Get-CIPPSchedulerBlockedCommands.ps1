@@ -147,6 +147,8 @@ function Get-CIPPSchedulerBlockedCommands {
         'Clear-CIPPDbCache'
         'Push-CIPPBackupReplication'
         'Set-CIPPSharePointLibraryCopyOperation'
+        'Get-CIPPSharePointLibraryCopyOperation'
+        'Update-CIPPSharePointLibraryCopyStatus'
 
         # Infrastructure control - denial of service
         'Request-CIPPRestart'

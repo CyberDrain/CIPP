@@ -122,6 +122,17 @@ Describe 'Get-CIPPBaselineUsageLocationState' {
             $Prepared.NoDataReason | Should -Be 'the group membership lookup returned 403 for exclude-grp-overseas, so no user was compared'
         }
 
+        It 'refuses to sweep when the batch answers the include group but omits the exclusion group' {
+            Mock New-GraphBulkRequest {
+                [PSCustomObject]@{ id = 'include-grp-overseas'; status = 200; body = @{ value = @(@{ id = 'bob' }) } }
+            }
+
+            $Prepared = Invoke-Hook ([PSCustomObject]@{ usageLocation = 'US'; includeGroups = @('Overseas Staff'); excludeGroups = @('Overseas Staff') })
+
+            $Prepared.Current | Should -BeNullOrEmpty
+            $Prepared.NoDataReason | Should -BeLike '*missing*exclude-grp-overseas*'
+        }
+
         It 'refuses to sweep when an exclusion group membership page could not be read' {
             Mock New-GraphBulkRequest { [PSCustomObject]@{ id = 'exclude-grp-overseas'; status = 200; PagingIncomplete = $true; PagingError = 'continuation page returned 503' } }
 

@@ -84,6 +84,7 @@ function Get-CIPPBaselineUsageLocationState {
         } catch {
             return @{ Current = $null; NoDataReason = "the group membership lookup failed, so no user was compared: $($_.Exception.Message)" }
         }
+        $MissingIds = [System.Collections.Generic.HashSet[string]]::new([string[]]$Requests.id, [System.StringComparer]::OrdinalIgnoreCase)
         foreach ($Response in $Responses) {
             if ([int]$Response.status -lt 200 -or [int]$Response.status -gt 299) {
                 return @{ Current = $null; NoDataReason = "the group membership lookup returned $($Response.status) for $($Response.id), so no user was compared" }
@@ -92,7 +93,11 @@ function Get-CIPPBaselineUsageLocationState {
                 return @{ Current = $null; NoDataReason = "the group membership lookup for $($Response.id) was incomplete, so no user was compared: $($Response.PagingError)" }
             }
             $Bucket = if ("$($Response.id)".StartsWith('include-')) { $IncludedIds } else { $ExcludedIds }
+            $null = $MissingIds.Remove([string]$Response.id)
             foreach ($MemberId in @(@($Response.body.value.id).Where({ $_ }))) { $Bucket["$MemberId"] = $true }
+        }
+        if ($MissingIds.Count -gt 0) {
+            return @{ Current = $null; NoDataReason = "the group membership lookup is missing replies for $($MissingIds -join ', '), so no user was compared" }
         }
     }
 

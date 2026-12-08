@@ -595,6 +595,20 @@ Describe 'Get-CIPPBaselineDisableExchangeOnlinePowerShellState' {
         $Prepared.NoDataReason | Should -Be 'the admin role lookup failed, so no mailbox was compared: Graph is down'
     }
 
+    It 'refuses to sweep when the batch omits an admin group membership response' {
+        Mock New-GraphGetRequest {
+            foreach ($Id in 'group-1', 'group-2') {
+                [PSCustomObject]@{ principal = [PSCustomObject]@{ id = $Id; '@odata.type' = '#microsoft.graph.group' } }
+            }
+        }
+        Mock New-GraphBulkRequest { [PSCustomObject]@{ id = 'group-1'; status = 200; body = @{ value = @() } } }
+
+        $Prepared = Get-CIPPBaselineDisableExchangeOnlinePowerShellState -Item $null -TenantFilter $script:Tenant
+
+        $Prepared.Current | Should -BeNullOrEmpty
+        $Prepared.NoDataReason | Should -BeLike '*missing*group-2*'
+    }
+
     It 'refuses to sweep if an admin group membership lookup is <Case>' -ForEach @(
         @{ Case = 'forbidden'; Reply = { [PSCustomObject]@{ id = 'group-1'; status = 403 } } }
         @{ Case = 'partially paged'; Reply = { [PSCustomObject]@{ id = 'group-1'; status = 200; PagingIncomplete = $true; PagingError = 'continuation page returned 503' } } }

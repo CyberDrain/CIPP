@@ -34,6 +34,7 @@ function Get-CIPPBaselineDisableExchangeOnlinePowerShellState {
                 @{ id = $GroupId; method = 'GET'; url = "groups/$GroupId/transitiveMembers/microsoft.graph.user?`$select=userPrincipalName" }
             }
             $BulkResults = @(New-GraphBulkRequest -tenantid $TenantFilter -Requests @($BulkRequests) -Version 'v1.0')
+            $MissingIds = [System.Collections.Generic.HashSet[string]]::new([string[]]$AdminGroupIds, [System.StringComparer]::OrdinalIgnoreCase)
             foreach ($Response in $BulkResults) {
                 if ([int]$Response.status -lt 200 -or [int]$Response.status -gt 299) {
                     return @{ Current = $null; NoDataReason = "the admin group membership lookup returned $($Response.status) for $($Response.id), so no mailbox was compared" }
@@ -41,6 +42,10 @@ function Get-CIPPBaselineDisableExchangeOnlinePowerShellState {
                 if ($Response.PagingIncomplete) {
                     return @{ Current = $null; NoDataReason = "the admin group membership lookup for $($Response.id) was incomplete, so no mailbox was compared: $($Response.PagingError)" }
                 }
+                $null = $MissingIds.Remove([string]$Response.id)
+            }
+            if ($MissingIds.Count -gt 0) {
+                return @{ Current = $null; NoDataReason = "the admin group membership lookup is missing replies for $($MissingIds -join ', '), so no mailbox was compared" }
             }
         }
     } catch {

@@ -211,6 +211,11 @@
     "description": "Delegated permission grants added in the last 30 days and who added them, a user or an app (Entra ID P1)"
   },
   {
+    "type": "LicenseChanges",
+    "friendlyName": "Licence Changes",
+    "description": "Licences added to and removed from users in the last 30 days and who made the change, a user or an app (Entra ID P1)"
+  },
+  {
     "type": "OAuth2PermissionGrants",
     "friendlyName": "OAuth2 Permission Grants",
     "description": "OAuth2 permission grants"
@@ -331,6 +336,11 @@
     "description": "Exchange Online sharing policies"
   },
   {
+    "type": "ExoOrganizationRelationship",
+    "friendlyName": "Exchange Organization Relationship",
+    "description": "Exchange Online organization relationships (cross-tenant free/busy and MailTips)"
+  },
+  {
     "type": "ExoAdminAuditLogConfig",
     "friendlyName": "Exchange Admin Audit Log Config",
     "description": "Exchange Online admin audit log configuration"
@@ -379,6 +389,11 @@
     "type": "ExoCASMailboxSmtpAuth",
     "friendlyName": "CAS Mailbox SMTP AUTH Overrides",
     "description": "Mailboxes with SMTP AUTH explicitly enabled despite the tenant default"
+  },
+  {
+    "type": "ExoMailboxAuditBypass",
+    "friendlyName": "Mailbox Audit Bypass",
+    "description": "Accounts with mailbox audit bypass enabled, whose actions are not written to mailbox audit logs"
   },
   {
     "type": "MailboxMessageConfiguration",

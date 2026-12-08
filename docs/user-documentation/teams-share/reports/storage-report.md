@@ -84,7 +84,7 @@ Once a scan has run, sites with an opportunity show a **Cleanup** value and an e
 Selecting **Cleanup…** on a site, or on a flagged row from the chip row, opens the storage cleanup drawer for that site:
 
 * A composition breakdown, estimating how the site's storage divides between current files, previous file versions, and the recycle bin.
-* A **Versions** tab listing the top libraries by estimated version storage, with a **Configure version cleanup…** button, and the status of any job already running or completed for the site.
+* A **Versions** tab listing the top libraries by estimated version storage, with a **Configure version cleanup…** button, and the details of the site's most recent cleanup job: its status and mode, when it was created, last processed and finished, how many files were processed and versions deleted, and how much storage was released.
 * A **Recycle** tab summarising the first-stage and second-stage recycle bin, with a button to empty it entirely.
 
 {% hint style="info" %}

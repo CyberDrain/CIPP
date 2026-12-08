@@ -14,7 +14,7 @@ Opens a drawer that creates a DLP policy in one or more tenants from a template 
 | ----- | ----------- |
 | Select Tenants | The tenants to create the policy in. At least one is required, and you can pick several to deploy the same policy across a group of customers in one go. |
 | Select a template (optional) | Picks a saved DLP policy template. Choosing one fills **Parameters (JSON)** with that template's stored settings, which you can then edit before deploying. |
-| Parameters (JSON) | The policy settings as JSON. Required. A worked example is shown in the field until you type into it, covering the policy name, mode, workload locations and a nested `RuleParams` block for the rule created alongside the policy. |
+| Parameters (JSON) | The policy settings as JSON. Required. A worked example is shown in the field until you type into it, covering the policy name, mode, workload locations and a nested `RuleParams` block for the rule created alongside the policy. `Comment` sets the policy's description in Purview; `comments` is only the note shown in CIPP's template list. |
 
 </details>
 
@@ -42,6 +42,45 @@ Be sure to check out [community-repos](../../tools/community-repos/ "mention") f
 {% endhint %}
 
 </details>
+
+## What a Template Carries
+
+A template captured from an email, SharePoint or OneDrive policy carries:
+
+* who the policy applies to: the SharePoint sites (by URL), and the sender groups for email and the users or groups whose OneDrive files are covered, including the exceptions to each (by email address, or by directory object ID for a security group that has no email address);
+* every rule's conditions and exceptions, such as subject words, sender and recipient domains, sender and recipient groups, message size, file names, the sensitive information types and the sensitivity labels;
+* every rule's actions and notifications, including encryption, user overrides, quarantine, redirection, incident reports, alerts and the severity.
+
+Settings that hold Microsoft's own default are left out of a captured template, except whether the rule is turned off, whether it blocks access and for whom, and the severity: those are kept so that deploying the template puts them back. Device, Teams and Copilot settings, adaptive scopes, admin unit scopes and SharePoint's per-domain and per-user blocks are not carried. **Stop processing more rules** is not carried either: the order of rules is set in each tenant, so the same setting could stop different rules there.
+
+Some settings name objects that belong to the tenant the template was captured from. CIPP deploys them as captured and does not look for an equivalent in the destination tenant:
+
+* **Encryption templates.** The built-in **Encrypt** and **Do Not Forward** templates exist in every tenant. Any other encryption template comes from a sensitivity label and only exists in its own tenant.
+* **Sensitivity labels** used as conditions (see [Sensitivity label conditions](#sensitivity-label-conditions)).
+* **Users, groups and sites.** Email addresses, site URLs and the directory object IDs of security groups without an email address are deployed as written, so they must exist in the destination tenant. An object ID only ever exists in its own tenant. A newly created group can take a few minutes before Microsoft accepts it in a policy.
+
+Sensitive information types in a rule's conditions are deployed by name, so a custom type deploys to any tenant that has a type with the same name. A rule built with advanced conditions keeps its types exactly as captured, so a custom type there still points at the tenant the template came from.
+
+A template saved before sites were stored by URL names each site by its title. It still checks and deploys against a policy that already has those sites. To deploy it to a tenant that does not have the policy yet, create the template again from the policy.
+
+## Checking and Repairing a Policy
+
+The DLP Compliance Policy Template standard compares the policy with its template:
+
+* The settings and locations earlier versions of CIPP checked are compared on both sides, so a notification, incident report or exception someone adds to a rule is reported as drift. A setting the template leaves out counts as Microsoft's default.
+* The settings added in this version (encryption, the user override, the people a policy applies to, and the newer conditions and exceptions) are compared where the template states them.
+* A rule someone added to the policy is not reported.
+
+Deploying the template, with **Deploy DLP Policy** or by remediation, applies what the template states, adds the locations and sites the policy lacks, and puts back whether a rule is turned off, whether it blocks access and for whom, and its severity when the template leaves them out. It never removes a setting, location, site, person or rule the template does not state. When the only differences are settings the deploy would not change, remediation writes nothing, says so in the log, and the difference is reported again at the next check. Remove such a setting in Purview, or add it to the template.
+
+CIPP checks for two cases before it writes anything, and a deploy that meets either changes nothing and reports why:
+
+* **A rule changed to advanced conditions.** Purview cannot change a rule back from advanced conditions to the template's conditions. Delete that rule in Purview and deploy the template again.
+* **A rule name used by another policy.** Rule names are unique in a tenant. Rename the rule in the template or in the other policy.
+
+Microsoft does not let a location hold **All** together with specific sites or accounts, and a deploy never removes a location. So a template cannot move an existing policy from all sites to specific sites, or back: Microsoft refuses the change and nothing is written. Change the policy's locations in Purview, then deploy.
+
+When Microsoft refuses part of a deploy for another reason, the result names what failed and what was written before it. The policy and any rules written before that point stay as deployed, so a new policy whose first rule is refused is left without rules: correct the template and deploy again, or delete the policy.
 
 ## Sensitivity Label Conditions
 

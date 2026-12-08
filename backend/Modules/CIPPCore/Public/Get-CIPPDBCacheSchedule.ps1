@@ -90,6 +90,7 @@ function Get-CIPPDBCacheSchedule {
                 'ExoQuarantinePolicy'
                 'ExoRemoteDomain'
                 'ExoSharingPolicy'
+                'ExoOrganizationRelationship'
                 'ExoAdminAuditLogConfig'
                 'ExoPresetSecurityPolicy'
                 'ExoTenantAllowBlockList'
@@ -122,6 +123,7 @@ function Get-CIPPDBCacheSchedule {
             License = 'Exchange'
             Types   = @(
                 'CASMailboxes'
+                'ExoMailboxAuditBypass'
                 'MailboxUsage'
                 'MailTrafficSummary'
                 'OfficeActivations'
@@ -138,6 +140,7 @@ function Get-CIPPDBCacheSchedule {
                 'AppCredentialChanges'
                 'ServicePrincipalRoleChanges'
                 'DelegatedGrantChanges'
+                'LicenseChanges'
                 'NetworkAccess'
                 'NetworkAccessFiltering'
             )

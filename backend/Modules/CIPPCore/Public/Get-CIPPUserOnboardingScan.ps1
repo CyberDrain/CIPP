@@ -48,14 +48,17 @@ function Get-CIPPUserOnboardingScan {
     }
 
     if ($Core['user'].status -eq 404) {
-        # A deleted user's UPN is prefixed with its object id, so match on the tail as well.
-        $Deleted = @(New-GraphGetRequest -uri "https://graph.microsoft.com/beta/directory/deletedItems/microsoft.graph.user?`$select=id,displayName,userPrincipalName,mail,deletedDateTime,onPremisesSyncEnabled&`$top=999" -tenantid $TenantFilter).Where({
-                $_.id -eq $UserId -or $_.mail -eq $UserId -or ([string]$_.userPrincipalName).EndsWith($UserId, [System.StringComparison]::OrdinalIgnoreCase)
-            }, 'First')
-        if ($Deleted.Count -eq 0) {
+        # A deleted user's UPN is its original UPN behind the 32-character object id; compare the original.
+        $DeletedUser = $null
+        foreach ($Candidate in @(New-GraphGetRequest -uri "https://graph.microsoft.com/beta/directory/deletedItems/microsoft.graph.user?`$select=id,displayName,userPrincipalName,mail,deletedDateTime,onPremisesSyncEnabled&`$top=999" -tenantid $TenantFilter)) {
+            $OriginalUpn = [string]$Candidate.userPrincipalName -replace '^[0-9a-fA-F]{32}(?=.+@)', ''
+            if ($Candidate.id -ne $UserId -and $Candidate.mail -ne $UserId -and $OriginalUpn -ne $UserId) { continue }
+            # The same address deleted more than once: the latest deletion is the account being brought back.
+            if (-not $DeletedUser -or ($Candidate.deletedDateTime -as [datetime]) -gt ($DeletedUser.deletedDateTime -as [datetime])) { $DeletedUser = $Candidate }
+        }
+        if (-not $DeletedUser) {
             throw [System.Management.Automation.ItemNotFoundException]::new("User $UserId was not found in $TenantFilter, including deleted users.")
         }
-        $DeletedUser = $Deleted[0]
         $Upn = [string]$DeletedUser.userPrincipalName -replace '^[0-9a-fA-F]{32}(?=.+@)', ''
         $Findings.Add([pscustomobject]@{
                 Id       = 'SoftDeleted'
@@ -92,10 +95,16 @@ function Get-CIPPUserOnboardingScan {
 
     #region Account
     if ($SignInBlocked) {
+        # Set-CIPPSignInState reports a synced user as failed, and the next sync blocks the account again.
+        $SignInDetail = if ($IsSynced) {
+            'The account is disabled, so the user cannot sign in. It is synced from Active Directory, so enable it there.'
+        } else {
+            'The account is disabled, so the user cannot sign in.'
+        }
         $Findings.Add([pscustomobject]@{
                 Id = 'SignInBlocked'; Category = 'Account'; Title = 'Sign-in is blocked'
-                Detail = 'The account is disabled, so the user cannot sign in.'; Note = $null
-                Fix = @{ Key = 'EnableSignIn'; Label = 'Enable sign-in'; Default = $true; Params = @{} }
+                Detail = $SignInDetail; Note = $null
+                Fix = @{ Key = 'EnableSignIn'; Label = 'Enable sign-in'; Default = -not $IsSynced; Params = @{} }
             })
     }
     $PasswordDetail = if ($IsSynced) {
@@ -390,12 +399,15 @@ function Get-CIPPUserOnboardingScan {
             $SavedGroups = @($Saved.Groups | Where-Object { $_.id })
             $LiveGroups = @{}
             if ($SavedGroups.Count -gt 0) {
-                $GroupRequests = @($SavedGroups | ForEach-Object { @{ id = [string]$_.id; method = 'GET'; url = "groups/$($_.id)?`$select=id,displayName,onPremisesSyncEnabled,membershipRule" } })
+                $GroupRequests = @($SavedGroups | ForEach-Object { @{ id = [string]$_.id; method = 'GET'; url = "groups/$($_.id)?`$select=id,displayName,onPremisesSyncEnabled,membershipRule,isAssignableToRole" } })
                 $GroupResponses = @(New-GraphBulkRequest -tenantid $TenantFilter -Requests $GroupRequests)
                 foreach ($Response in $GroupResponses) {
                     $LiveGroups[[string]$Response.id] = $Response
                 }
             }
+            # The onboarding job refuses these groups for a caller who cannot manage privileged users.
+            $AllowedPermissions = Get-CippRequestAllowedPermissions
+            $CanAddRoleGroups = $null -eq $AllowedPermissions -or $AllowedPermissions -contains 'Identity.PrivilegedUser.ReadWrite'
             $SnapshotGroups = @(foreach ($Group in $SavedGroups) {
                     $Live = $LiveGroups[[string]$Group.id]
                     $SkipReason = if ($Live.status -eq 404) { 'This group has been deleted since the offboarding.' }
@@ -403,6 +415,7 @@ function Get-CIPPUserOnboardingScan {
                     elseif ($CurrentGroupIds.Contains([string]$Group.id)) { 'The user is already a member of this group.' }
                     elseif (-not [string]::IsNullOrWhiteSpace($Live.body.membershipRule)) { 'This is a dynamic group. Its membership rule adds the user.' }
                     elseif ($Live.body.onPremisesSyncEnabled) { 'This group is synced from Active Directory. Add the user on-premises.' }
+                    elseif ($Live.body.isAssignableToRole -eq $true -and -not $CanAddRoleGroups) { 'This group grants admin roles to its members. Adding to it needs the Identity.PrivilegedUser.ReadWrite permission.' }
                     [pscustomobject]@{
                         id          = $Group.id
                         displayName = ($Live.body.displayName ?? $Group.displayName)

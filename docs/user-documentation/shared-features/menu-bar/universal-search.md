@@ -25,18 +25,21 @@ Where the navigation has collapsed behind the menu button, the two icons are not
 | Licences     | SKU ID, part number, licence name, or service plan.                                     | Opens a flyout with the full licence details.                                 |
 | BitLocker    | Recovery key ID or device ID, chosen from a second dropdown that appears for this type. | Opens a flyout with the recovery key details.                                 |
 | Pages        | Page names, tab names, paths, and whether a page is tenant-scoped or global.            | Navigates to that page.                                                       |
+| Actions      | The actions on record pages, such as a user, mailbox, device, group, team or application, by action name or page name. | Opens the record page and starts the action. If you are not already on a record, the page asks you to pick one first. |
 
 A tenant search lists each tenant with the tenant groups it belongs to, and a tenant that matches only through one of its groups is listed after those matching directly, so searching for a group name shows its members. The tenant already selected is marked **Current**. At most 50 tenants are listed, so keep typing to narrow a longer list.
 
 The licence search returns a description, its service plans, and the tenants holding it, which is useful for identifying a licence when you only have a partial reference such as a SKU part number from elsewhere.
 
 {% hint style="info" %}
-The **Pages** search only returns pages your CIPP permissions allow you to open, so the results differ between users.
+The **Pages** search only returns pages your CIPP permissions allow you to open, so the results differ between users. The **Actions** search works the same way, and leaves out actions your permissions do not allow.
 {% endhint %}
+
+An **Actions** search for something like `reset password` or `sync device` lists each matching action with the page it belongs to. When you are already viewing a record, choosing an action runs it against that record. Under All Tenants, most actions are not listed, because picking a record needs a single tenant; select a tenant to see them.
 
 ## Running a Search
 
-For **Tenants**, **Pages**, and **Licences**, matches appear as you type, because all three are matched against data already held in the browser.
+For **Tenants**, **Pages**, **Actions** and **Licences**, matches appear as you type, because they are matched against data already held in the browser.
 
 For **Users**, **Groups**, **Applications** and **BitLocker**, type your terms and then press Enter or click **Search**. These types query across every tenant, so they run only when you ask rather than on each keystroke.
 

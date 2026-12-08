@@ -63,3 +63,7 @@
 ### Using variables in Conditional Access templates
 
 {% @storylane/embed subdomain="app" url="https://app.storylane.io/share/d2vn3jbbe0ny" linkValue="d2vn3jbbe0ny" %}
+
+### Pricing licences and creating a client report
+
+{% @storylane/embed subdomain="app" url="https://app.storylane.io/share/td6vp2tva8g6" linkValue="td6vp2tva8g6" %}

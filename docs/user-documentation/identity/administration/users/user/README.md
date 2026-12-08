@@ -1,6 +1,6 @@
 # View Individual User
 
-This page brings together everything CIPP knows about a single user, and is where most investigation starts before an action is taken. The header shows the user's display name along with their user principal name, object ID and creation date, each of which can be copied, and a **View in Entra** button that opens the same account in the Microsoft Entra admin center. The display name is also a switcher, opening the tenant's user list so you can move to another account without going back to the Users table: see [entity-switcher.md](../../../../shared-features/entity-switcher.md "mention"). The **Actions** menu in the header offers the same [#table-actions](../#table-actions "mention") available from the Users list, minus the ones that navigate elsewhere: View User and Edit User are reachable from the tabs instead.
+This page brings together everything CIPP knows about a single user, and is where most investigation starts before an action is taken. The header shows the user's display name along with their user principal name, object ID and creation date, each of which can be copied, and a **View in Entra** button that opens the same account in the Microsoft Entra admin center. The display name is also a switcher, opening the tenant's user list so you can move to another account without going back to the Users table: see [entity-switcher.md](../../../../shared-features/entity-switcher.md "mention"). The header also shows the user's last successful sign-in, interactive or not, with the exact date and time on hover. It reads **No successful sign-in recorded** when Microsoft holds none, which also covers an account last used before December 2023, and it is left out on tenants without Microsoft Entra ID P1 or higher. The **Actions** menu in the header offers the same [#table-actions](../#table-actions "mention") available from the Users list, minus the ones that navigate elsewhere: View User and Edit User are reachable from the tabs instead.
 
 Apart from the profile photo, the MFA method controls and the role removal action described below, everything on this page is read only. Use the Edit User tab to change the account.
 
@@ -35,6 +35,7 @@ The card on the left holds the account's directory properties. The work, contact
 | Profile photo                                               | The user's Entra ID photo, or their initials when no photo is set.          |
 | Account Enabled                                             | Whether the account is currently able to sign in.                           |
 | Synced from AD                                              | Whether the account is synchronised from on-premises Active Directory.      |
+| Hard Deletion Protection                                    | Whether Microsoft Entra hard deletion protection (preview) is turned on.    |
 | Display Name                                                | The name shown throughout Microsoft 365.                                    |
 | Email Address                                               | The addresses on the account, taken from its proxy addresses.               |
 | User Principal Name                                         | The sign-in name for the account.                                           |
@@ -46,6 +47,10 @@ The card on the left holds the account's directory properties. The work, contact
 {% hint style="info" %}
 Buttons below the photo change or remove it. Uploads must be JPEG or PNG and no larger than 4 MB, and the new photo appears as soon as it has been written to Entra ID.
 {% endhint %}
+
+## OneDrive
+
+Below the user details, a card shows how much of the user's OneDrive storage is in use against their quota, and **Open OneDrive** opens it in a new tab. The usage reads N/A when the user has no OneDrive, which is usually an account whose OneDrive has not been set up yet. The card requires SharePoint site read permissions.
 
 ## Latest Logon
 

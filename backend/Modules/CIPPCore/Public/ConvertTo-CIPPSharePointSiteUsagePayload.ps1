@@ -47,6 +47,7 @@ function ConvertTo-CIPPSharePointSiteUsagePayload {
         archivedFileDiskUsedGigabytes = $ArchiveGb
         allowFileArchive              = $Site.allowFileArchive
         archiveStatus                 = $Site.archiveStatus
+        dataLocation                  = $Site.dataLocation
         AutoMapUrl                    = $Site.AutoMapUrl
     }
 

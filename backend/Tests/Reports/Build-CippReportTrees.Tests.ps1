@@ -12,6 +12,7 @@ BeforeAll {
     Get-ChildItem -Path $Reporting.FullName -Filter '*.ps1' | ForEach-Object { . $_.FullName }
     . (Get-ChildItem -Path (Join-Path $RepoRoot 'Modules') -Recurse -Filter 'ConvertTo-CippReportPdf.ps1' | Select-Object -First 1 -ExpandProperty FullName)
     function Get-CIPPBrandingSettings { @{ colour = '#F77F00' } }
+    . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/BEC/Get-CIPPBecAnalysisWindow.ps1')
 
     function Test-Report($Report, [string]$Label) {
         $Report.Blocks.Count | Should -BeGreaterThan 0
@@ -56,6 +57,32 @@ Describe 'Report tree builders' {
         $r.Variables.covermetanote | Should -Be 'Version history: ~60.00 GB (60% of library storage)'
         @($r.Blocks.Where({ $_.type -eq 'alertbox' -and $_.title -like '1 library with no time limit*' })).Count | Should -Be 1
         Test-Report $r 'Storage Review'
+    }
+
+    It 'Storage: shows the tenant quota, and flags a tenant that is over it' {
+        $G = 1GB
+        $Sites = @([pscustomobject]@{ displayName = 'Finance'; webUrl = 'https://c.sharepoint.com/sites/fin'; storageUsedInBytes = 100 * $G; rootWebTemplate = 'Team site'; lastActivityDate = '2020-01-01' })
+        $r = Build-CippStorageReportTree -Data @{ TenantName = 'Contoso'; sites = $Sites; quota = @{ usedMB = 512000; totalMB = 1048576 } }
+        $QuotaRow = @($r.Blocks.Where({ $_.type -eq 'scorecard' -and $_.stats.label -contains 'SharePoint Quota' }))
+        $QuotaRow.Count | Should -Be 1
+        ($QuotaRow[0].stats | Where-Object label -EQ 'SharePoint Quota').value | Should -Be '1.00 TB'
+        ($QuotaRow[0].stats | Where-Object label -Like 'Used Storage*').label | Should -Be 'Used Storage (48.8%)'
+        ($QuotaRow[0].stats | Where-Object label -EQ 'Available Storage').value | Should -Be '524.00 GB'
+        @($r.Blocks.Where({ $_.type -eq 'alertbox' -and $_.title -like '*over its SharePoint storage quota*' })).Count | Should -Be 0
+        @($r.Blocks.Where({ $_.type -eq 'page' -and $_.title -eq 'Largest OneDrive Accounts' })).Count | Should -Be 1
+        Test-Report $r 'Storage Review'
+
+        $Over = Build-CippStorageReportTree -Data @{ TenantName = 'Contoso'; sites = $Sites; quota = @{ usedMB = 5421137; totalMB = 3502244 } }
+        $OverRow = @($Over.Blocks.Where({ $_.type -eq 'scorecard' -and $_.stats.label -contains 'SharePoint Quota' }))[0]
+        ($OverRow.stats | Where-Object label -EQ 'Over Quota').value | Should -Be '1.83 TB'
+        $OverRow.stats.label | Should -Not -Contain 'Available Storage'
+        @($Over.Blocks.Where({ $_.type -eq 'alertbox' -and $_.title -like '*over its SharePoint storage quota*' })).Count | Should -Be 1
+        Test-Report $Over 'Storage Review'
+    }
+
+    It 'Storage: leaves the quota row out when no quota is known' {
+        $r = Build-CippStorageReportTree -Data @{ TenantName = 'Contoso'; quota = $null }
+        @($r.Blocks.Where({ $_.type -eq 'scorecard' -and $_.stats.label -contains 'SharePoint Quota' })).Count | Should -Be 0
     }
 
     It 'Storage: renders without a cleanup scan or any usage data' {
@@ -279,6 +306,38 @@ Describe 'Report tree builders' {
         ($r.Blocks | Where-Object { $_.type -eq 'alertbox' -and $_.title -like 'Case Level:*' }).title | Should -Be 'Case Level: Low'
         $Actions = @(($r.Blocks | Where-Object { $_.type -eq 'richtable' -and $_.columns[0].header -eq 'Priority' }).rows)
         @($Actions.tag) | Should -Be @('Monitor')
+        ($r.Blocks | Where-Object { $_.type -eq 'clearbox' -and $_.title -eq '[Pass] No indicators of compromise' }) | Should -Not -BeNullOrEmpty
+        Test-Report $r 'Security Incident Report'
+    }
+
+    It 'NHI: states every scored signal in What We Found and never shows the pass box for a case that scored' {
+        $In = '2026-11-25T10:00:00Z'
+        $Data = [pscustomobject]@{
+            DisplayName      = 'Sync App'; AppId = 'a1'; ExtractedAt = '2026-11-27T00:00:00Z'; StartDate = '2026-11-20T00:00:00Z'
+            Score            = [pscustomobject]@{ Level = 'Critical'; Breakdown = @(
+                    [pscustomobject]@{ Signal = 'AccessGranted'; Description = 'A permission, consent or directory role was given to the app in the window'; Weight = 2; Count = 1; Applied = $true }
+                    [pscustomobject]@{ Signal = 'CriticalDirectoryActions'; Description = 'The app changed domain federation, roles, Conditional Access, tenant policy or app ownership'; Weight = 5; Count = 1; Applied = $true }
+                    [pscustomobject]@{ Signal = 'FlaggedDirectoryActions'; Description = 'The app created, changed or reset users, groups, consents or security info'; Weight = 2; Count = 1; Applied = $true }
+                    [pscustomobject]@{ Signal = 'NewApp'; Description = 'The app was added to the tenant in the window'; Weight = 1; Count = 1; Applied = $true }
+                )
+            }
+            Changes          = @([pscustomobject]@{ ActivityDateTime = $In; Activity = 'Add delegated permission grant'; Kind = 'Grant'; InitiatedBy = 'admin@contoso.com'; InWindow = $true; Flagged = $true })
+            DirectoryActions = @(
+                [pscustomobject]@{ ActivityDateTime = $In; Activity = 'Update policy'; Kind = 'Directory'; Severity = 'Critical'; InWindow = $true; Targets = @([pscustomobject]@{ DisplayName = 'CrossTenantAccessPolicy' }) }
+                [pscustomobject]@{ ActivityDateTime = $In; Activity = 'Update user'; Kind = 'Directory'; Severity = 'Flagged'; InWindow = $true; Targets = @([pscustomobject]@{ UserPrincipalName = 'bob@contoso.com' }) }
+            )
+        }
+        $r = Build-CippNhiReportTree -TenantName 'Contoso' -NhiData $Data
+        ($r.Blocks | Where-Object { $_.type -eq 'clearbox' -and $_.title -eq '[Pass] No indicators of compromise' }) | Should -BeNullOrEmpty
+        $Heading = [array]::FindIndex(@($r.Blocks), [Predicate[object]] { param($b) $b.type -eq 'blank' -and $b.title -eq 'What We Found' })
+        $Found = @(($r.Blocks[($Heading + 1)..($r.Blocks.Count - 1)] | Where-Object { $_.type -eq 'richbullets' } | Select-Object -First 1).items.text)
+        $Found | Should -Contain 'The app made 1 critical directory change(s) in the window (Update policy: CrossTenantAccessPolicy): domain federation, roles, Conditional Access, tenant policy or app ownership.'
+        $Found | Should -Contain 'The app created, changed or reset users, groups, consents or security info 1 time(s) in the window (Update user: bob@contoso.com).'
+        $Found | Should -Contain '1 permission(s), consent(s) or role(s) were given to the app in the window, by admin@contoso.com.'
+        $Found | Should -Contain 'The app was added to the tenant in the window.' -Because 'a signal without its own sentence uses the score description'
+        $Glance = @(($r.Blocks | Where-Object { $_.type -eq 'richtable' -and $_.columns[0].header -eq 'Check' }).rows)
+        ($Glance | Where-Object area -EQ 'Permissions granted to the app (in window)').result | Should -Be '1 flagged'
+        ($Glance | Where-Object area -EQ 'Changes to the app (in window)').result | Should -Be 'Clear' -Because 'a grant is counted once, as a permission'
         Test-Report $r 'Security Incident Report'
     }
 }

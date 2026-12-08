@@ -22,7 +22,7 @@ function Invoke-ListManagedBaselineRequests {
             if (-not $Row) { throw [System.Management.Automation.ItemNotFoundException]::new('That request was not found.') }
 
             if ("$($Request.Query.includeBaseline)" -eq 'true') {
-                $Package = (Invoke-ManagedBaselinesRequest -Path "requests/$RequestId").package
+                $Package = (Invoke-ManagedBaselinesRequest -Path 'PartnerRequest' -Query @{ requestId = $RequestId }).package
                 if (-not $Package.Baseline) {
                     throw [System.ArgumentException]::new('CyberDrain has not delivered a baseline for this request yet.')
                 }
@@ -91,7 +91,26 @@ function Invoke-ListManagedBaselineRequests {
                     }
                 }
             } else {
-                $Body = @{ Results = (Get-CIPPManagedBaselineRequestBody -Row $Row) }
+                # Results stays exactly what was sent; the names to show it with travel beside it.
+                $Sent = Get-CIPPManagedBaselineRequestBody -Row $Row
+                $Definitions = @{}
+                foreach ($Definition in @(Get-CIPPBaselineDefinition)) {
+                    if ($Definition.name) { $Definitions["$($Definition.name)"] = $Definition }
+                }
+                $Names = [ordered]@{}
+                $Settings = [ordered]@{}
+                foreach ($Entry in @($Sent.standards)) {
+                    $Definition = $Definitions["$($Entry.standard)"]
+                    if (-not $Definition) { continue }
+                    $Names["$($Entry.standard)"] = "$($Definition.label ?? $Entry.standard)"
+                    $SettingNames = [ordered]@{}
+                    foreach ($Property in @($Entry.differsOn)) {
+                        $Label = "$((Get-CIPPBaselineSettingVariable -Definition $Definition -Property "$Property").label)"
+                        if ($Label -and $Label -notmatch '\?\s*$') { $SettingNames["$Property"] = $Label }
+                    }
+                    if ($SettingNames.Count -gt 0) { $Settings["$($Entry.standard)"] = $SettingNames }
+                }
+                $Body = @{ Results = $Sent; Metadata = @{ standardLabels = $Names; settingLabels = $Settings } }
             }
         } else {
             $Rows = @(Get-CIPPAzDataTableEntity @Table -Filter "PartitionKey eq 'request'" | Select-CippAllowedTenantData -TenantProperty 'TenantFilter')

@@ -4,7 +4,7 @@ description: View and amend the settings for your CIPP instance.
 
 # Application Settings
 
-The General tab of the application settings brings together the instance-wide controls for your CIPP deployment: version information, password generation, DNS resolution, domain analyser exclusions, caching, backups, retention periods, JIT admin limits and approval, the default BEC containment actions, and baseline expiry limits. Each card operates independently and saves on its own, so there is no single submit action for the page.
+The General tab of the application settings brings together the instance-wide controls for your CIPP deployment: version information, password generation, DNS resolution, domain analyser exclusions, mail providers, caching, backups, retention periods, JIT admin limits and approval, the default BEC containment actions, and baseline expiry limits. Each card operates independently and saves on its own, so there is no single submit action for the page.
 
 ## Version
 
@@ -67,6 +67,12 @@ A set of common service domains, such as those used by email signature services 
 {% hint style="warning" %}
 The list applies to every tenant, so only users whose role reaches every tenant can change it.
 {% endhint %}
+
+## Mail Providers
+
+Shows how many mail providers CIPP can detect, for example **14 providers**. Mail providers are how the [domains-analyser](../../tenant/standards/domains-analyser/ "mention") recognises a domain's mail service from its DNS records.
+
+Selecting **Configure** opens the [mail-providers.md](mail-providers.md "mention") page, where you can add, override and test mail providers.
 
 ## Cache
 
@@ -157,6 +163,12 @@ If the technicians who request JIT Admin access also hold an approver role, they
 Shows how many of the business email compromise containment actions are switched on by default, for example **6 of 21 actions on by default**. The defaults decide which actions start selected when a compromised user is contained, and which run when a user is contained automatically.
 
 Selecting **Configure** opens the [bec-remediation.md](bec-remediation.md "mention") page, where each action is switched on or off.
+
+## User Preference Defaults
+
+Shows how many settings are enforced for all users, for example **1 of 4 settings enforced**.
+
+Selecting **Configure** opens the [user-defaults.md](user-defaults.md "mention") page, where the default preferences for everyone are set and individual settings can be enforced.
 
 ## Baseline Deviation & Override Expiry
 

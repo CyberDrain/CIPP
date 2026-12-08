@@ -84,6 +84,8 @@ The account-only wipe is issued before sessions are revoked, sign-in is disabled
 | Grant Send As Access           | Lets the selected users send mail as the offboarded user, so it appears to come from them.                                                    |
 | Grant Send on Behalf Access    | Lets the selected users send mail on the offboarded user's behalf, which recipients see as sent by them on behalf of the leaver.              |
 | Grant OneDrive Full Access     | Gives the selected users full access to the user's OneDrive.                                                                                  |
+| Copy OneDrive to user(s)       | Copies the user's OneDrive into a folder named after them in each selected user's OneDrive. Leave blank if not needed.                         |
+| Copy to a document library     | Copies the user's OneDrive into a SharePoint document library instead of, or as well as, other users. Pick the site, then the library, and optionally a folder. |
 | Disable Email Forwarding       | Clears any forwarding already set on the mailbox. Turning this on empties the forwarding fields below, since the two work against each other. |
 | Forward Email To               | The recipient the user's mail is forwarded to.                                                                                                |
 | Keep a copy of forwarded mail  | Delivers the message to the offboarded mailbox as well as forwarding it.                                                                      |
@@ -93,8 +95,12 @@ The account-only wipe is issued before sessions are revoked, sign-in is disabled
 When the account is being deleted, its OneDrive is retained for 30 days by default, so granting OneDrive access is still worth doing if the contents may be needed.
 {% endhint %}
 
+{% hint style="warning" %}
+A OneDrive copy needs the account blocked, so choosing a copy destination turns on **Disable Sign in** and greys it out. If **Remove Licenses** is also on, the licences are removed only once the copy completes. Existing files at the destination are kept. CIPP starts SharePoint copy jobs and reports what SharePoint returns, so copy time and any file SharePoint fails to copy are outside CIPP's control. Follow progress on [OneDrive Copies](../../teams-share/onedrive-copies.md).
+{% endhint %}
+
 {% hint style="info" %}
-Selecting **Delete user** greys out the mailbox access, forwarding and out of office settings, since the mailbox goes with the account. OneDrive access stays available.
+Selecting **Delete user** greys out the mailbox access, forwarding and out of office settings, since the mailbox goes with the account. It also greys out the OneDrive copy settings. OneDrive access stays available.
 {% endhint %}
 
 ## Scheduling & Notifications

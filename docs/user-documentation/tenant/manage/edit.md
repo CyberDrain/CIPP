@@ -30,7 +30,9 @@ Changes made here are saved with **Save Changes** and apply immediately across C
 | Tenant Alias | A custom name shown in place of the tenant's display name throughout CIPP. Useful where the registered organisation name differs from the name you know the client by. |
 | Add Group    | Adds the tenant to a static tenant group. Groups the tenant already belongs to, and dynamic groups, are not offered.                                                   |
 
-The group list below shows each group's Name, Description and Group Type. Use the Remove action to take the tenant out of a group. Dynamic groups cannot be removed here because membership is determined by the group's own rules.
+The group list below shows each group's Name, Description, Group Type and whether its membership can be changed here. Use the Remove action to take the tenant out of a group. Dynamic groups cannot be removed here because membership is determined by the group's own rules.
+
+Anyone who can edit the tenant can add it to a static group or remove it. A role limited to particular tenants is offered those groups by name only, without their members or description. The exception is a group that a custom role uses in its **Allowed Tenants** or **Blocked Tenants**, or a group whose members feed a dynamic group used that way. Changing those changes who can access the tenant, so they are shown as locked unless your own role has unrestricted tenant access or names that group.
 
 ## Tenant Offboarding Defaults
 
@@ -60,6 +62,8 @@ These settings pre-select the offboarding options used when a user in this tenan
 | Clear Immutable ID                            | Clears the immutable ID, which is needed where the account is to be rematched or moved out of directory synchronisation. |
 | Disable OneDrive Sharing Links                | Disables the sharing links the user created from their OneDrive.                                                         |
 | Out of Office Message                         | The automatic reply set on the leaver's mailbox. Left blank, automatic replies are not touched. CIPP `%variable%` tokens, such as `%tenantname%` and this tenant's custom variables, stay literal in the editor and are resolved when the offboarding runs. See [offboarding-wizard.md](../../identity/administration/offboarding-wizard.md "mention"). |
+
+**Copy leavers' OneDrive to a document library** pre-selects a SharePoint site, document library and optional folder for the offboarding wizard's OneDrive copy. A library belongs to one tenant, so this default is only offered here and not in your personal defaults. See the OneDrive copy notes on [offboarding-wizard.md](../../identity/administration/offboarding-wizard.md "mention").
 
 The tenant's saved defaults are applied in full, so an empty Out of Office message here is applied too, and a message saved in your own defaults is not used for this tenant.
 
@@ -104,6 +108,8 @@ Use **Add Variable** to create one. The name picker offers variables already def
 <table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>Edit</td><td>Changes the value, type or description of the variable. Global variables cannot be edited from a tenant, only overridden.</td><td>false</td></tr><tr><td>Override for this tenant</td><td>Gives an inherited variable a value that applies only to this tenant. Available on rows with a Global, Group or Conflict scope.</td><td>false</td></tr><tr><td>Revert to inherited value</td><td>Removes this tenant's own value so the tenant group or global value applies again. Available on rows with an Overridden scope.</td><td>false</td></tr><tr><td>View usage</td><td>Opens a flyout listing every tenant the variable is defined on, its value and type in each place, and a warning where the same name has been given different types.</td><td>false</td></tr><tr><td>Delete</td><td>Deletes the variable from this tenant. Not offered on inherited or overridden rows, which use Revert to inherited value instead.</td><td>true</td></tr></tbody></table>
 
 {% hint style="info" %}
+**Test Variables** shows how a piece of text resolves for this tenant before you put it in a template. Enter text containing variables, such as `mail+%initialdomainprefix%@example.com`, and the result shows it with this tenant's values filled in. Text that is valid JSON is escaped the way templates are, and variables the tenant does not have are left as typed.
+
 If you want to see how to combine Custom Variables and Tenant Groups to provide a way to "graduate" tenants through standards, see [#using-custom-variables-to-manage-standards-templates](../../../demos/tutorials.md#using-custom-variables-to-manage-standards-templates "mention").
 {% endhint %}
 

@@ -20,11 +20,14 @@ const liveApiData = {
   Endpoint: 'users',
   manualPagination: true,
   $select:
-    'id,accountEnabled,businessPhones,city,createdDateTime,companyName,country,department,displayName,faxNumber,givenName,isResourceAccount,jobTitle,mail,mailNickname,mobilePhone,officeLocation,otherMails,postalCode,preferredDataLocation,preferredLanguage,proxyAddresses,showInAddressList,state,streetAddress,surname,usageLocation,userPrincipalName,userType,assignedLicenses,licenseAssignmentStates,onPremisesSyncEnabled,OnPremisesImmutableId,onPremisesLastSyncDateTime,onPremisesDistinguishedName,onPremisesDomainName,onPremisesSamAccountName,onPremisesSecurityIdentifier,onPremisesUserPrincipalName',
+    'id,accountEnabled,businessPhones,city,createdDateTime,companyName,country,department,displayName,faxNumber,givenName,isResourceAccount,jobTitle,mail,mailNickname,mobilePhone,officeLocation,otherMails,postalCode,preferredDataLocation,preferredLanguage,proxyAddresses,showInAddressList,state,streetAddress,surname,usageLocation,userPrincipalName,userType,assignedLicenses,licenseAssignmentStates,onPremisesSyncEnabled,OnPremisesImmutableId,onPremisesLastSyncDateTime,onPremisesDistinguishedName,onPremisesDomainName,onPremisesSamAccountName,onPremisesSecurityIdentifier,onPremisesUserPrincipalName,isHardDeleteProtectionEnabled',
   $count: true,
   $orderby: 'displayName',
   $top: 999,
 }
+
+// Cached mode reads only the fields live mode selects; a cached user row is otherwise about twice as large
+const cachedApiData = { select: liveApiData.$select }
 
 const Page = () => {
   const userActions = useCippUserActions()
@@ -41,9 +44,11 @@ const Page = () => {
     apiUrl: '/api/ListDBCache?type=Users',
     queryKey: 'ListDBCache-Users',
     cacheName: 'Users',
+    apiData: cachedApiData,
     syncTitle: 'Sync Users Report',
     allowToggle: true,
     defaultCached: false,
+    allowAllTenantsLive: true,
     allowAllTenantSync: true,
     serverPagination: true,
     // Reporting-DB rows carry no per-row cache timestamp.
@@ -86,6 +91,7 @@ const Page = () => {
       'onPremisesDistinguishedName', // OnPrem DN
       'otherMails', // Alternate Email Addresses
       'licenseAssignmentStates', // License Assignment States
+      'isHardDeleteProtectionEnabled', // Hard Deletion Protection
     ],
     actions: userActions,
   }

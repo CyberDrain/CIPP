@@ -26,11 +26,18 @@ const CippMap = dynamic(
 )
 import {
   Button,
+  Card,
+  CardHeader,
   Dialog,
   DialogTitle,
   DialogContent,
+  Divider,
   IconButton,
+  Skeleton,
 } from '@mui/material'
+import { PropertyList } from '../../../../../components/property-list'
+import { PropertyListItem } from '../../../../../components/property-list-item'
+import { LinearProgressWithLabel } from '../../../../../components/linearProgressWithLabel'
 import { CippPropertyList } from '../../../../../components/CippComponents/CippPropertyList'
 import { CippCodeBlock } from '../../../../../components/CippComponents/CippCodeBlock'
 import { CippHead } from '../../../../../components/CippComponents/CippHead'
@@ -302,6 +309,20 @@ const Page = () => {
   })
   const roleAssignmentActions = useCippRoleAssignmentActions()
 
+  const canReadSharePoint = checkPermissions(['Sharepoint.Site.Read'])
+  const oneDriveTenant = router.query.tenantFilter ?? userSettingsDefaults.currentTenant
+  // A user without a OneDrive answers 404, which leaves data empty and the card on N/A
+  const oneDriveRequest = ApiGetCall({
+    url: '/api/ListUserOneDriveUsage',
+    data: { userId, tenantFilter: oneDriveTenant },
+    queryKey: `ListUserOneDriveUsage-${oneDriveTenant}-${userId}`,
+    waiting: waiting && canReadSharePoint,
+  })
+  // Ignore the cached row once the lookup has failed, so an old link and bar do not linger
+  const oneDrive = oneDriveRequest.isError ? undefined : oneDriveRequest.data?.[0]
+  const oneDriveFailed =
+    oneDriveRequest.isError && oneDriveRequest.error?.response?.status !== 404
+
   const userPrincipalName = userRequest.data?.[0]?.userPrincipalName
 
   function refreshFunction() {
@@ -324,6 +345,11 @@ const Page = () => {
       {
         id: 'managedDevices',
         url: `/users/${userId}/managedDevices`,
+        method: 'GET',
+      },
+      {
+        id: 'signInActivity',
+        url: `/users/${userId}?$select=signInActivity`,
         method: 'GET',
       },
     ]
@@ -372,6 +398,11 @@ const Page = () => {
   // It can 403/404 on some tenants; everything downstream falls back to the unmarked state.
   const signInPrefs = signInPrefsData?.body ?? {}
 
+  // Graph refuses signInActivity without Entra ID P1, and the header then leaves the entry out.
+  // The id check keeps the previous user's value out of the header after a user switch.
+  const signInActivityData = bulkData?.find((item) => item.id === 'signInActivity')
+  const lastSuccessfulSignIn = signInActivityData?.body?.signInActivity?.lastSuccessfulSignInDateTime
+
   const signInLogs = signInLogsData?.body?.value || []
   const userMemberOf = userMemberOfData?.body?.value || []
   const mfaDevices = mfaDevicesData?.body?.value || []
@@ -408,6 +439,20 @@ const Page = () => {
             </>
           ),
         },
+        ...(signInActivityData?.status === 200 && signInActivityData.body?.id === userId
+          ? [
+              {
+                icon: <CippIcons.Login />,
+                text: lastSuccessfulSignIn ? (
+                  <>
+                    Last successful sign-in: <CippTimeAgo data={lastSuccessfulSignIn} />
+                  </>
+                ) : (
+                  'No successful sign-in recorded'
+                ),
+              },
+            ]
+          : []),
         {
           icon: <CippIcons.Launch />,
           text: (
@@ -1095,11 +1140,60 @@ const Page = () => {
             {/* Stacked below lg — at phone widths a 4/8 split leaves both columns too
                 narrow to hold a label, breaking the text one word per line. */}
             <Grid size={{ xs: 12, lg: 4 }}>
-              <CippUserInfoCard
-                user={data}
-                tenant={userSettingsDefaults.currentTenant}
-                isFetching={userRequest.isLoading}
-              />
+              <Stack spacing={2}>
+                <CippUserInfoCard
+                  user={data}
+                  tenant={userSettingsDefaults.currentTenant}
+                  isFetching={userRequest.isLoading}
+                />
+                {canReadSharePoint && (
+                  <Card>
+                    <CardHeader
+                      title="OneDrive"
+                      action={
+                        oneDrive?.webUrl ? (
+                          <Button
+                            size="small"
+                            startIcon={<CippIcons.Launch />}
+                            href={oneDrive.webUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            Open OneDrive
+                          </Button>
+                        ) : undefined
+                      }
+                    />
+                    <Divider />
+                    <PropertyList>
+                      <PropertyListItem
+                        label="OneDrive Usage"
+                        value={
+                          oneDriveRequest.isLoading ? (
+                            <Skeleton variant="text" width={80} />
+                          ) : oneDriveFailed ? (
+                            'Could not load OneDrive usage'
+                          ) : oneDrive?.storageUsedInBytes != null &&
+                            oneDrive.storageAllocatedInBytes > 0 ? (
+                            <LinearProgressWithLabel
+                              sx={{ width: '100%' }}
+                              variant="determinate"
+                              addedLabel={`(${(oneDrive.storageUsedInBytes / 1024 ** 3).toFixed(1)} GB of ${Math.round(
+                                oneDrive.storageAllocatedInBytes / 1024 ** 3
+                              )} GB)`}
+                              value={
+                                (oneDrive.storageUsedInBytes / oneDrive.storageAllocatedInBytes) * 100
+                              }
+                            />
+                          ) : (
+                            'N/A'
+                          )
+                        }
+                      />
+                    </PropertyList>
+                  </Card>
+                )}
+              </Stack>
             </Grid>
             <Grid size={{ xs: 12, lg: 8 }}>
               <Stack spacing={3}>

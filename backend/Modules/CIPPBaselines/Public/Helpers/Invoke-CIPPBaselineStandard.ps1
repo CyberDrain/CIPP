@@ -602,7 +602,7 @@ function Invoke-CIPPBaselineStandard {
         # A prepare hook that names why it cannot grade leaves nothing to compare or act on. The tenant is
         # licensed by now, so that is an error, and the executor must not run against no data.
         if ($null -eq $Current -and $PrepareNoDataReason) {
-            Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "$($Item.Standard): $PrepareNoDataReason - Run $RunId" -Sev 'Error'
+            if (-not $GradeOnly -or -not $Prepared.ConfigError) { Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "$($Item.Standard): $PrepareNoDataReason - Run $RunId" -Sev 'Error' }
             $Result.Outcome = 'Error'
             $Result.Status = if ("$PriorStatus".StartsWith('Denied')) { $PriorStatus } else { 'Error' }
             if (-not $GradeOnly) { Set-CIPPBaselineResult -Result $Result -Prior $Prior -RunId $RunId -Detail "Error: $PrepareNoDataReason" }
@@ -853,7 +853,8 @@ function Invoke-CIPPBaselineStandard {
                 $Result.Outcome = 'Compliant'
                 $Result.Status = 'Compliant'
             } else {
-                Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "Successfully changed `"$Label`" to $ExpectedJson - Run $RunId" -Sev 'Info'
+                $ChangedFrom = if (-not $Compliant -and $null -ne $Result.CurrentValue) { " from $(ConvertTo-Json -Compress -Depth 100 -InputObject $Result.CurrentValue)" }
+                Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "Successfully changed `"$Label`"$ChangedFrom to $ExpectedJson - Run $RunId" -Sev 'Info'
                 # Optimistic post-write: the next run's cache read verifies it.
                 $Result.CurrentValue = $Expected
                 $Result.Compliant = $true

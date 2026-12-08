@@ -325,6 +325,14 @@ function Resolve-CippReportDataToken {
                             $From = if ($Column.field) { "$($Column.field)" } else { "$($Column.header)" }
                             $Cells[$Key] = (@(& $ValueOf $Row $From | ForEach-Object { "$_" }) -join ', ')
                         }
+                        # A column coloured by a status field reads that field from the row too, so the
+                        # renderer can colour the cell (e.g. a test result's Status: Passed, Failed...)
+                        foreach ($Column in $Columns) {
+                            $ToneField = "$($Column.toneField)"
+                            if ($ToneField -and -not $Cells.Contains($ToneField)) {
+                                $Cells[$ToneField] = (@(& $ValueOf $Row $ToneField | ForEach-Object { "$_" }) | Select-Object -First 1)
+                            }
+                        }
                         $Cells
                     })
                 & $SetProperty $Block 'rows' @($TableRows)

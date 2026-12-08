@@ -126,6 +126,8 @@ function Push-ExecGenerateReportBuilderReport {
                         } elseif ($TestResult.ResultMarkdown) {
                             $Block | Add-Member -NotePropertyName 'content' -NotePropertyValue $TestResult.ResultMarkdown -Force
                         }
+                        # The status line under the title; without it a scheduled report showed none
+                        if ($TestResult.Status) { $Block | Add-Member -NotePropertyName 'status' -NotePropertyValue $TestResult.Status -Force }
                     }
                 }
 

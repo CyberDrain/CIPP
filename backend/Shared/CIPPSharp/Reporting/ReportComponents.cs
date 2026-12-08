@@ -634,6 +634,11 @@ namespace CIPP.Reporting
             _ => ReportColours.Body,
         };
 
+        // A tone field may hold a tone (pass/warn/fail/muted) or a test result word (Passed, Failed,
+        // Investigate), as a table of test results does; the result words map onto their tone.
+        private static string? AsTone(string? value)
+            => value is "pass" or "warn" or "fail" or "muted" || StatusTone(value) == "muted" ? value : StatusTone(value);
+
         private static bool RowBool(object? row, string key)
             => row is Dictionary<string, object?> d && d.TryGetValue(key, out var v) && v is bool b && b;
 
@@ -692,7 +697,7 @@ namespace CIPP.Reporting
                     var colourField = ReportNode.RowStr(col, "colourField");
                     if (!string.IsNullOrEmpty(toneField))
                     {
-                        var colour = ToneColour(ReportNode.RowStr(r, toneField));
+                        var colour = ToneColour(AsTone(ReportNode.RowStr(r, toneField)));
                         rowCells[ci] = CellRuns(text, colour, bold: false, italic: true, size: ReportStyles.StatusText);
                     }
                     else if (!string.IsNullOrEmpty(colourField))
@@ -867,7 +872,45 @@ namespace CIPP.Reporting
         // indented to the table's inner padding.
         public static void Note(ReportContext ctx, PdfContentBuilder item, string text)
             => item.AddParagraph(b => { b.RunDefaults.Italic = true; b.RunDefaults.FontSize = Points(ReportStyles.TableCell); EmitInline(b, text, ReportColours.Faint, ReportStyles.TableCell); },
-                OfficeAlignment.Left, null, new PdfParagraphStyle { LeftIndent = Points(12), SpacingAfter = Points(4), LineSpacing = Leading(1.4, ReportStyles.TableCell) });
+                OfficeAlignment.Left, null, NoteStyle());
+
+        // A test block's status line: the Note line, with the result led by its status glyph and set bold in
+        // its tone colour, so a failure stands out when skimming a long report. A result with no tone
+        // (Informational, Skipped...) stays faint and plain, as the whole line was before.
+        public static void StatusNote(ReportContext ctx, PdfContentBuilder item, string status)
+        {
+            var tone = StatusTone(status);
+            var glyph = StatusGlyph(tone);
+            item.AddParagraph(b =>
+            {
+                b.RunDefaults.Italic = true; b.RunDefaults.FontSize = Points(ReportStyles.TableCell);
+                EmitInline(b, "Status: ", ReportColours.Faint, ReportStyles.TableCell);
+                EmitInline(b, glyph is null ? status : glyph + " " + status,
+                    tone == "muted" ? ReportColours.Faint : ToneColour(tone), ReportStyles.TableCell, bold: tone != "muted");
+            }, OfficeAlignment.Left, null, NoteStyle());
+        }
+
+        // The status token the fixed reports use for a tone; Sanitize promotes it to its colour glyph (or leaves
+        // the token when the emoji font is not bundled). Null for a result with no tone.
+        public static string? StatusGlyph(string tone) => tone switch
+        {
+            "pass" => "[Pass]",
+            "fail" => "[Fail]",
+            "warn" => "[!]",
+            _ => null,
+        };
+
+        // A test result's status word mapped onto the shared tone vocabulary (see ToneColour).
+        public static string StatusTone(string? status) => status?.Trim().ToLowerInvariant() switch
+        {
+            "passed" or "pass" => "pass",
+            "failed" or "fail" => "fail",
+            "investigate" => "warn",
+            _ => "muted",
+        };
+
+        private static PdfParagraphStyle NoteStyle()
+            => new() { LeftIndent = Points(12), SpacingAfter = Points(4), LineSpacing = Leading(1.4, ReportStyles.TableCell) };
 
         // -- callouts (InfoBox / AlertBox / ClearBox) --
         // Callouts are drawn as a single-cell bordered TABLE, not a Panel: OfficeIMO panels apply a fixed
@@ -2248,9 +2291,9 @@ namespace CIPP.Reporting
                 SectionTitle(ctx, item, title);
             }
 
-            // Test-block status line (Passed/Failed/Investigate/Skipped).
+            // Test-block status line (Passed/Failed/Investigate/Skipped), the result coloured by its tone.
             if (block.Type == "test" && !string.IsNullOrEmpty(block.Str("status")))
-                Note(ctx, item, "Status: " + block.Str("status"));
+                StatusNote(ctx, item, block.Str("status")!);
 
             switch (block.Type)
             {

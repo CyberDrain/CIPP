@@ -92,6 +92,11 @@ function Set-CIPPRetentionCompliancePolicy {
         Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message $Result -sev Error -LogData $ErrorData
         throw $Result
     }
+    if ($RuleHash['ApplyComplianceTag'] -and -not $ExistingRule -and ($RuleHash.ContainsKey('ContentDateFrom') -or $RuleHash.ContainsKey('ContentDateTo'))) {
+        $Result = "Nothing was deployed to $($TenantFilter): the template limits label '$LabelName' to a date range, and Microsoft cannot create a rule that applies a label with ContentDateFrom or ContentDateTo. To deploy the rule for every date, remove both from the template."
+        Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message $Result -sev Error
+        throw [System.ArgumentException]::new($Result)
+    }
 
     try {
         if ($ExistingPolicy) {
@@ -117,8 +122,10 @@ function Set-CIPPRetentionCompliancePolicy {
         }
         $LabelNote = if ($LabelName -and $RuleHash.ContainsKey('RetentionDuration')) { " Label '$LabelName' sets how long content is kept, so the template's retention period was not used." }
         if ($LabelName) {
-            foreach ($Field in 'Name', 'Comment', 'RetentionDuration', 'ContentDateFrom', 'ContentDateTo') { $RuleHash.Remove($Field) }
-            if (-not $RuleHash.ContainsKey('ApplyComplianceTag')) { $RuleHash.Remove('ContentMatchQuery') }
+            foreach ($Field in 'Name', 'Comment', 'RetentionDuration') { $RuleHash.Remove($Field) }
+            if (-not $RuleHash.ContainsKey('ApplyComplianceTag')) {
+                foreach ($Field in 'ContentMatchQuery', 'ContentDateFrom', 'ContentDateTo') { $RuleHash.Remove($Field) }
+            }
             $RuleText = "for label '$LabelName'"
         } else {
             $RuleHash['Name'] = $RuleName

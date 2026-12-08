@@ -76,7 +76,11 @@ Function Invoke-AddRetentionCompliancePolicyTemplate {
             if ($RulePages.Count -eq 0 -or $RulePages.Where({ $_.Value -isnot [array] }, 'First').Count) {
                 throw "Purview did not return the retention rules for policy '$Identity'."
             }
-            $Rule = @(foreach ($Page in $RulePages) { $Page.Value })[0]
+            $Rules = @(foreach ($Page in $RulePages) { $Page.Value })
+            if ($Rules.Count -gt 1) {
+                throw [System.ArgumentException]::new("Retention policy '$Identity' has $($Rules.Count) rules, and a CIPP template holds one rule. Policies with several rules, such as one that publishes several labels, cannot be captured yet.")
+            }
+            $Rule = $Rules[0]
             $Source = $Policy
         } else {
             $Source = if ($Request.Body.PowerShellCommand) {
@@ -139,7 +143,7 @@ Function Invoke-AddRetentionCompliancePolicyTemplate {
         $ErrorMessage = Get-CippException -Exception $_
         $Result = "Failed to create Retention Compliance Policy Template: $($ErrorMessage.NormalizedError)"
         Write-LogMessage -headers $Headers -API $APIName -tenant 'Global' -message $Result -Sev 'Error' -LogData $ErrorMessage
-        $StatusCode = [HttpStatusCode]::InternalServerError
+        $StatusCode = Get-CippErrorStatusCode -ErrorRecord $_
     }
 
     return ([HttpResponseContext]@{

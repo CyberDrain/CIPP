@@ -15,6 +15,7 @@ BeforeAll {
     }
 
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Format-CIPPCompliancePolicyParams.ps1')
+    . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Get-CippErrorStatusCode.ps1')
     $EndpointPath = Join-Path $RepoRoot 'Modules/CIPPHTTP/Public/Entrypoints/HTTP Functions/Security/Compliance-Retention/Invoke-AddRetentionCompliancePolicyTemplate.ps1'
     . ([ScriptBlock]::Create("using namespace System.Net`n" + (Get-Content -LiteralPath $EndpointPath -Raw)))
 
@@ -41,7 +42,7 @@ Describe 'Invoke-AddRetentionCompliancePolicyTemplate' {
             if ($cmdlet -eq 'Get-RetentionComplianceRule') {
                 if ($script:RuleReadFailure) { throw 'Purview could not read the rules.' }
                 if ($StreamPages) {
-                    $Rows = @(if ($null -ne $script:Rule) { $script:Rule })
+                    $Rows = @(foreach ($Row in $script:Rule) { $Row })
                     if ($script:RuleReadBlank) { $Rows = $null }
                     return [pscustomobject]@{ Value = $Rows }
                 }
@@ -97,6 +98,22 @@ Describe 'Invoke-AddRetentionCompliancePolicyTemplate' {
         $RuleParams = ($script:LastEntity.JSON | ConvertFrom-Json).RuleParams
         $RuleParams.PublishComplianceTag | Should -Be 'Contracts'
         @($RuleParams.PSObject.Properties.Name | Sort-Object) | Should -Be @('Name', 'PublishComplianceTag', 'RetentionComplianceAction')
+    }
+
+    It 'stores no template for a policy with <Kind>' -ForEach @(
+        @{ Kind = 'two publish rules'; Second = [pscustomobject]@{ Name = 'ctptr-cda4ad5c'; PublishComplianceTag = '6d4a7515-ed5e-4784-b093-2728dd6234a4,Contracts'; RetentionComplianceAction = 'Delete' } }
+        @{ Kind = 'a publish rule and an apply rule'; Second = [pscustomobject]@{ Name = 'ctaptr-63eda552'; ApplyComplianceTag = '6d4a7515-ed5e-4784-b093-2728dd6234a4'; RetentionComplianceAction = 'Delete' } }
+    ) {
+        $script:Rule = @(
+            [pscustomobject]@{ Name = 'ctptr-cda4ad5b'; PublishComplianceTag = 'b2a4e0c1-0a5e-4c1f-8f43-5d0f9e7a1c11,Public'; RetentionComplianceAction = 'Delete' }
+            $Second
+        )
+
+        $Response = Invoke-AddRetentionCompliancePolicyTemplate -Request $script:Request -TriggerMetadata $null
+
+        $Response.StatusCode | Should -Be 400
+        $Response.Body.Results | Should -BeLike "*has 2 rules, and a CIPP template holds one rule.*cannot be captured yet."
+        $script:LastEntity | Should -BeNullOrEmpty
     }
 
     It 'stores no template when the applied label cannot be found' {

@@ -94,17 +94,70 @@ Describe 'Set-CIPPRetentionCompliancePolicy' {
         $script:Calls.Where({ $_.Cmdlet -eq 'New-RetentionComplianceRule' })[0].Params.ContainsKey('Name') | Should -BeFalse
     }
 
-    It 'does not send PublishComplianceTag to Set-RetentionComplianceRule, which has no such parameter' {
+    It 'does not update a rule that publishes a label, which Set-RetentionComplianceRule cannot change, even with other settings' {
         $script:Policies = @([PSCustomObject]@{ Name = 'Main Retention Policy'; Guid = '39aaeafc-4a55-4bd0-ac94-31e2bcdf83ae' })
-        $script:Rules = @([PSCustomObject]@{ Name = 'ctaptr-21a815d7'; Policy = '39aaeafc-4a55-4bd0-ac94-31e2bcdf83ae' })
+        $script:Rules = @([PSCustomObject]@{ Name = 'ctptr-cda4ad5b'; Policy = '39aaeafc-4a55-4bd0-ac94-31e2bcdf83ae' })
         $Template = & $script:NewTemplate
-        $Template.RuleParams = [PSCustomObject]@{ PublishComplianceTag = 'Contracts'; RetentionComplianceAction = 'Keep' }
+        $Template.RuleParams = [PSCustomObject]@{ Name = 'ctptr-cda4ad5b'; PublishComplianceTag = 'Contracts'; RetentionComplianceAction = 'Delete' }
+
+        $Result = Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template $Template -APIName 'Test'
+
+        $script:Calls.Where({ $_.Cmdlet -eq 'Set-RetentionComplianceRule' }).Count | Should -Be 0
+        $Result | Should -BeLike "*Rule 'ctptr-cda4ad5b' has nothing to update."
+    }
+
+    It 'creates a captured apply-label rule with only the settings Microsoft takes beside a label' {
+        $Template = & $script:NewTemplate
+        $Template.RuleParams = [PSCustomObject]@{ Name = 'ctaptr-63eda552'; ApplyComplianceTag = 'Contracts'; ContentMatchQuery = 'contract'; RetentionComplianceAction = 'Delete'; Comment = 'Contracts'; ContentDateFrom = '2020-01-01' }
+
+        $null = Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template $Template -APIName 'Test'
+
+        $NewRule = $script:Calls.Where({ $_.Cmdlet -eq 'New-RetentionComplianceRule' })[0]
+        @($NewRule.Params.Keys | Sort-Object) | Should -Be @('ApplyComplianceTag', 'ContentMatchQuery', 'Policy', 'RetentionComplianceAction')
+    }
+
+    It 'creates a publish-label rule without a content query, which Microsoft does not take beside a published label' {
+        $Template = & $script:NewTemplate
+        $Template.RuleParams = [PSCustomObject]@{ Name = 'ctptr-cda4ad5b'; PublishComplianceTag = 'Contracts'; RetentionComplianceAction = 'Delete'; ContentMatchQuery = 'contract' }
+
+        $null = Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template $Template -APIName 'Test'
+
+        $NewRule = $script:Calls.Where({ $_.Cmdlet -eq 'New-RetentionComplianceRule' })[0]
+        @($NewRule.Params.Keys | Sort-Object) | Should -Be @('Policy', 'PublishComplianceTag', 'RetentionComplianceAction')
+    }
+
+    It 'updates an apply-label rule with the same settings it was created with' {
+        $script:Policies = @([PSCustomObject]@{ Name = 'Main Retention Policy'; Guid = '39aaeafc-4a55-4bd0-ac94-31e2bcdf83ae' })
+        $script:Rules = @([PSCustomObject]@{ Name = 'ctaptr-63eda552'; Policy = '39aaeafc-4a55-4bd0-ac94-31e2bcdf83ae' })
+        $Template = & $script:NewTemplate
+        $Template.RuleParams = [PSCustomObject]@{ Name = 'ctaptr-63eda552'; ApplyComplianceTag = 'Contracts'; ContentMatchQuery = 'contract'; RetentionComplianceAction = 'Delete'; Comment = 'Contracts' }
 
         $null = Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template $Template -APIName 'Test'
 
         $SetRule = $script:Calls.Where({ $_.Cmdlet -eq 'Set-RetentionComplianceRule' })[0]
-        $SetRule.Params['Identity'] | Should -Be 'ctaptr-21a815d7'
-        $SetRule.Params.ContainsKey('PublishComplianceTag') | Should -BeFalse
+        @($SetRule.Params.Keys | Sort-Object) | Should -Be @('ApplyComplianceTag', 'ContentMatchQuery', 'Identity', 'RetentionComplianceAction')
+        $SetRule.Params['Identity'] | Should -Be 'ctaptr-63eda552'
+    }
+
+    It 'says the label decides the retention period when the template also holds one' {
+        $Template = & $script:NewTemplate
+        $Template.RuleParams = [PSCustomObject]@{ ApplyComplianceTag = 'Contracts'; RetentionDuration = '2555' }
+
+        $Result = Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template $Template -APIName 'Test'
+
+        $script:Calls.Where({ $_.Cmdlet -eq 'New-RetentionComplianceRule' })[0].Params.ContainsKey('RetentionDuration') | Should -BeFalse
+        $Result | Should -BeLike "*Created rule for label 'Contracts'. Label 'Contracts' sets how long content is kept, so the template's retention period was not used."
+    }
+
+    It 'keeps every setting of a rule with a retention period' {
+        $Template = & $script:NewTemplate
+        $Template.RuleParams | Add-Member -NotePropertyMembers @{ Comment = 'Seven years'; ContentMatchQuery = 'contract' }
+
+        $Result = Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template $Template -APIName 'Test'
+
+        $NewRule = $script:Calls.Where({ $_.Cmdlet -eq 'New-RetentionComplianceRule' })[0]
+        @($NewRule.Params.Keys | Sort-Object) | Should -Be @('Comment', 'ContentMatchQuery', 'ExpirationDateOption', 'Name', 'Policy', 'RetentionComplianceAction', 'RetentionDuration')
+        $Result | Should -BeLike "*Created rule 'Main Retention Policy'."
     }
 
     It 'does not update a rule that only publishes a label, which leaves nothing to send' {

@@ -101,6 +101,15 @@ Function Invoke-AddRetentionCompliancePolicyTemplate {
         if ($Rule) {
             $RuleClean = Format-CIPPCompliancePolicyParams -Source $Rule -AllowedFields $RuleAllowedFields
             $RuleClean.Remove('Policy') | Out-Null  # added at deploy time, not stored
+            if ($RuleClean.ContainsKey('PublishComplianceTag')) {
+                $RuleClean['PublishComplianceTag'] = "$($RuleClean['PublishComplianceTag'])" -replace '^[0-9a-fA-F-]{36},', ''
+            }
+            if ($RuleClean.ContainsKey('ApplyComplianceTag')) {
+                $LabelId = "$($RuleClean['ApplyComplianceTag'])"
+                $Labels = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-ComplianceTag' -cmdParams @{ Identity = $LabelId } -Compliance -AsApp
+                $RuleClean['ApplyComplianceTag'] = @($Labels).Where({ "$($_.Guid)" -eq $LabelId -or $_.Name -eq $LabelId }, 'First')[0].Name
+                if (-not $RuleClean['ApplyComplianceTag']) { throw "Retention label '$LabelId' applied by the rule was not found in tenant $TenantFilter." }
+            }
             $Clean['RuleParams'] = [pscustomobject]$RuleClean
         } elseif ($Source.RuleParams) {
             $Clean['RuleParams'] = $Source.RuleParams

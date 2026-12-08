@@ -74,9 +74,12 @@ function Set-CIPPRetentionCompliancePolicy {
         } else {
             "$PolicyName Rule"
         }
-        if ($RuleHash.ContainsKey('ApplyComplianceTag') -or $RuleHash.ContainsKey('PublishComplianceTag')) {
-            $RuleHash.Remove('Name') | Out-Null
-            $RuleText = "for label '$($RuleHash['ApplyComplianceTag'] ?? $RuleHash['PublishComplianceTag'])'"
+        $LabelName = $RuleHash['ApplyComplianceTag'] ?? $RuleHash['PublishComplianceTag']
+        $LabelNote = if ($LabelName -and $RuleHash.ContainsKey('RetentionDuration')) { " Label '$LabelName' sets how long content is kept, so the template's retention period was not used." }
+        if ($LabelName) {
+            foreach ($Field in 'Name', 'Comment', 'RetentionDuration', 'ContentDateFrom', 'ContentDateTo') { $RuleHash.Remove($Field) }
+            if (-not $RuleHash.ContainsKey('ApplyComplianceTag')) { $RuleHash.Remove('ContentMatchQuery') }
+            $RuleText = "for label '$LabelName'"
         } else {
             $RuleHash['Name'] = $RuleName
             $RuleText = "'$RuleName'"
@@ -89,8 +92,7 @@ function Set-CIPPRetentionCompliancePolicy {
             if ($ExistingRule) {
                 $SetRuleHash = ConvertTo-CIPPComplianceSetParams -Params $RuleHash -Identity $ExistingRule.Name
                 $SetRuleHash.Remove('Policy') | Out-Null
-                $SetRuleHash.Remove('PublishComplianceTag') | Out-Null
-                if ($SetRuleHash.Count -gt 1) {
+                if ($SetRuleHash.Count -gt 1 -and -not $SetRuleHash.ContainsKey('PublishComplianceTag')) {
                     $null = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Set-RetentionComplianceRule' -cmdParams $SetRuleHash -Compliance -AsApp -useSystemMailbox $true
                     $RuleResult = "Updated rule '$($ExistingRule.Name)'."
                 } else {
@@ -104,6 +106,7 @@ function Set-CIPPRetentionCompliancePolicy {
             $ErrorData = Get-CippException -Exception $_
             $RuleResult = "Could not deploy its retention rule $($RuleText): $($ErrorData.NormalizedError)"
         }
+        $RuleResult = "$RuleResult$LabelNote"
     }
 
     $Result = "$PolicyResult $RuleResult".Trim()

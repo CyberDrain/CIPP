@@ -13667,7 +13667,7 @@
     "name": "standards.SPSensitivityLabels",
     "cat": "SharePoint Standards",
     "tag": [],
-    "helpText": "Requires SharePoint and a plan that includes sensitivity labels (Azure Information Protection or Microsoft Purview Information Protection, for example Business Premium or Microsoft 365 E3/E5); tenants without them are skipped as unlicensed. Turns on sensitivity label support for Office files in SharePoint and OneDrive, so users can apply labels in Office for the web and SharePoint can open files encrypted by a label for search, co-authoring, eDiscovery and DLP. The optional settings for PDF files, OneNote, video files and library default labels default to \"Do not change\", which leaves the tenant's current value alone and out of the drift check.",
+    "helpText": "Requires SharePoint and a plan that includes sensitivity labels (Azure Information Protection or Microsoft Purview Information Protection, for example Business Premium or Microsoft 365 E3/E5). Baseline runs and comparisons skip tenants without those capabilities. Remediate Now and Deploy To All Tenants bypass the licence check. Turns on sensitivity label support for Office files in SharePoint and OneDrive, so users can apply labels in Office for the web and SharePoint can open files encrypted by a label for search, co-authoring, eDiscovery and DLP. The optional settings for PDF files, OneNote, video files and library default labels default to \"Do not change\", which leaves the tenant's current value alone and out of the drift check.",
     "docsDescription": "Grades EnableAIPIntegration as true, plus EnableSensitivityLabelForPDF, EnableSensitivityLabelForOneNote, EnableSensitivityLabelForVideoFiles and DisableDocumentLibraryDefaultLabeling when the baseline picks a value. The PDF, OneNote and video settings and library default labels only take effect while EnableAIPIntegration is on, so the standard always turns it on. Remediation sends the graded values in one SharePoint tenant update. Default labels on document libraries also need a premium Purview licence; without one, site owners still cannot set a library default label.",
     "executiveText": "Makes sensitivity labels work on files stored in SharePoint, OneDrive and Teams, so protected documents stay searchable, can be edited together and remain covered by data loss prevention. Without it, files protected by a label cannot be opened in the browser or found by search.",
     "label": "Enable sensitivity labels for files in SharePoint and OneDrive",
@@ -13683,6 +13683,7 @@
         "SHAREPOINTDESKLESS",
         "SHAREPOINTENTERPRISE",
         "SHAREPOINTENTERPRISE_EDU",
+        "SHAREPOINTENTERPRISE_GOV",
         "ONEDRIVE_BASIC",
         "ONEDRIVE_ENTERPRISE"
       ],

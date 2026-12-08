@@ -54,6 +54,10 @@ Use **Add a condition** to build the rule. Each condition is a property, an oper
 | is              | The comparison to apply: `Equals to`, `Not Equals to`, `Like`, `Not like`, `Does not match`, `Greater than`, `Less than`, `In`, or `Not In`. `Like` and `Not like` accept wildcards: `*` matches any run of characters and `?` matches a single character, so `UserId` `Not like` `*@contoso.com` leaves out every user in that domain. Without a wildcard they only match the exact value. `Does not match` takes a regular expression. |
 | Input           | The value to compare against. This is a free-text box for most properties, a picker when the property has a known set of values, and a multi-value picker when the operator is In or Not In. |
 
+#### Using variables in conditions
+
+The Input accepts custom variables and tenant variables such as `%defaultdomain%`, resolved separately for each tenant the alert covers, so one alert can match different values per tenant. Type `%` to pick from the list. A list variable is meant for `In` or `Not In`: `UserId` `In` `%breakglassaccounts%` matches any of that tenant's accounts. A tenant without the variable keeps the typed text, so that condition matches nothing there. Variables do not work in the Operation property.
+
 #### Alerting on failed sign-ins
 
 With the Azure AD log source, a failed sign-in (operation `UserLoginFailed`) carries two properties that say why it failed:

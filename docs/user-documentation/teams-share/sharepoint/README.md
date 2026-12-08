@@ -14,7 +14,7 @@ If activity, storage and file count are blank for every site, the site list itse
 
 ## Tenant Storage
 
-A storage bar above the table shows how much of the tenant's overall SharePoint storage pool is in use, with the used, free and total figures alongside. These figures come from the tenant's quota in SharePoint rather than from usage reporting, so they are unaffected by report anonymisation. They reflect the quota as of CIPP's last collection of the tenant's data, and the bar does not follow the page's switch between live and cached data. The bar appears for a single tenant when you have SharePoint administration read access; if the quota cannot be read, it is replaced with a note that tenant storage usage is unavailable.
+A storage bar above the table shows how much of the tenant's overall SharePoint storage pool is in use, with the used, free and total figures alongside. These figures come from the tenant's quota in SharePoint rather than from usage reporting, so they are unaffected by report anonymisation. The bar follows the page's switch between live and cached data: in live mode the figures are read from SharePoint when the page loads, and in cached mode they are as current as the last sync. Syncing the report or refreshing the table updates the bar as well. The bar appears for a single tenant when you have SharePoint administration read access; if the quota cannot be read, it is replaced with a note that tenant storage usage is unavailable.
 
 With All Tenants selected, the bar is replaced by a **Tenant Storage** table with one row per tenant, sorted with the fullest pool first. The columns are **Tenant**, **% of Quota**, **Storage Used In Gigabytes**, **Storage Free In Gigabytes**, **Storage Allocated In Gigabytes**, and **Geo Locations**.
 

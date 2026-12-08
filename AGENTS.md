@@ -12,6 +12,7 @@ This is the single source of guidance for contributors and AI coding agents (Cla
 | New standards (Baselines) | `.github/agents/CIPP-Standard-Agent.md` |
 | Scripted alerts (`Get-CIPPAlert*`) and their `alerts.json` entry | `.github/agents/CIPP-Alert-Agent.md` |
 | In-app compliance tests (`Invoke-CippTest*`) and the custom-test sandbox | `.github/agents/CIPP-Test-Agent.md` |
+| Frontend pages, forms, tables, dialogs and layout, and checking them in a browser | `.github/agents/CIPP-Frontend-Agent.md` |
 
 ## What CIPP will not build: browsing user content
 
@@ -325,7 +326,7 @@ Always via `src/api/ApiCall.jsx`, never raw `axios`/`fetch`:
 `PermissionButton` from `utils/permissions` for permission-gated buttons.
 
 ### Navigation
-New pages **must** be added to `src/layouts/config.js` (`nativeMenuItems`) to appear in the sidebar.
+New pages **must** be added to `src/layouts/config.jsx` (`nativeMenuItems`) to appear in the sidebar.
 Each entry carries a `permissions: ['Identity.User.*']` array that hides it from unauthorized users.
 
 ### Frontend design rules

@@ -130,7 +130,7 @@ Colours individual parts of a report. Each one follows the brand colour until yo
 | Watermark              | The diagonal mark across each page. Drawn at low opacity.                    |
 
 {% hint style="warning" %}
-Report Colors are stored with the default branding only. A preset holds the brand and accent colours, logo, cover, tenant name, footer and watermark, but not the per-role colours, so setting them while a preset is selected has no effect.
+Report Colors are stored with the default branding only. A preset holds the brand and accent colours, logo, cover, tenant name, date format, footer and watermark, but not the per-role colours, so setting them while a preset is selected has no effect.
 {% endhint %}
 
 ## Tenant Name
@@ -142,6 +142,27 @@ Chooses how reports refer to the tenant: on the cover, in the text, and wherever
 | Name as shown in CIPP (alias when set) | The name the tenant has in CIPP, which is its alias when one is set. The default.    |
 | Microsoft 365 organisation name        | The organisation name held in Microsoft 365, regardless of any alias set in CIPP.    |
 | Default domain                         | The tenant's default domain.                                                         |
+
+## Date Format
+
+Chooses how dates are written in PDF reports, including the date on the cover and `%reportdate%`. Pick one of the listed formats or type your own.
+
+A format is made of a day, a month and a year, separated by spaces, commas, dots, slashes or dashes:
+
+| Letters | Prints                          |
+| ------- | ------------------------------- |
+| D       | Day, `4`                        |
+| DD      | Day with a leading zero, `04`   |
+| M       | Month number, `12`              |
+| MM      | Month number with a leading zero |
+| MMM     | Short month name, `Dec`         |
+| MMMM    | Full month name, `December`     |
+| YY      | Two digit year, `26`            |
+| YYYY    | Four digit year, `2026`         |
+
+For example `D MMMM YYYY` prints 4 December 2026 (the default), `MMMM D, YYYY` prints December 4, 2026 and `DD.MM.YYYY` prints 04.12.2026.
+
+Month names are in English. Tables and charts shorten a full month name where space is tight. Times are shown as AM/PM when the format puts the month before the day and the year last, and on a 24 hour clock otherwise.
 
 ## Page Footer
 

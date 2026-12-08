@@ -235,6 +235,12 @@ selector's `ListTenantGroups?TenantSelector=true` lists no groups and the dispat
   A page that never uses the selected tenant (settings, templates) sets `usesTenant={false}` on its layout: with a
   group selected it is not blocked and runs as it does with All Tenants. Any other page without `tenantGroupSupport`
   shows a "pick a tenant or All Tenants" notice.
+- **Membership:** `EditTenant` adds or removes one tenant for anyone who reaches that tenant, except on groups that
+  scope a custom role (`Get-CippRoleScopeGroupId`), which also need access to the group itself. Group settings and bulk
+  membership (`ExecTenantGroup`) need unrestricted group access. `ListTenantGroups` reports both to the frontend as
+  `MembershipLocked` per group and `CanManageGroups`. `ListTenantGroups?MembershipPicker=true` (Edit Tenant only) and
+  `ListTenantDetails` add name-only entries (`Get-CippTenantGroupStub`) for groups outside the caller's scope that
+  `EditTenant` lets them change; what those two show and what `EditTenant` removes by omission must stay the same set.
 
 ---
 

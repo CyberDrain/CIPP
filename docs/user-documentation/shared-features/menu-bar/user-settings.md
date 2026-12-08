@@ -1,8 +1,8 @@
 # User Preferences
 
-The Preferences page holds the interface settings that control how CIPP looks and behaves for you, along with defaults used elsewhere in the application. Most settings on this page can be saved either for your own account or for all users of the instance, chosen from the Actions card before saving. Where a setting is saved for all users, an individual user's own preference takes precedence over it.
+The Preferences page holds the interface settings that control how CIPP looks and behaves for you, along with defaults used elsewhere in the application. Everything you save here applies to your own account only.
 
-The page opens on whichever scope currently applies to you: your own settings if you have saved any, and the all-users settings if you have not.
+An administrator sets the starting values for everyone on the [user-defaults.md](../../cipp/settings/user-defaults.md "mention") page. Until you change a setting it follows that default, and it keeps following it if the administrator changes the default later. An administrator can also enforce some settings: those are greyed out here and carry a **Set by your administrator** label.
 
 ## General Settings
 
@@ -10,7 +10,7 @@ The page opens on whichever scope currently applies to you: your own settings if
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Default usage location for users          | The country pre-selected as the usage location when creating a new user. Required.                                                                                                                                                                                                                                                                                                           |
 | Default Page Size                         | How many rows tables show per page by default, chosen from 25, 50, 100, or 250. Required.                                                                                                                                                                                                                                                                                                    |
-| Table view on small screens               | How tables present themselves when the window is narrow: **Automatic (cards on mobile)** shows a card list below roughly 900px and the classic table above it, **Always card list** shows cards at every width, and **Always classic table** keeps the table at every width. See [mobile-layout.md](../mobile-layout.md "mention").                                                                             |
+| Table view on small screens               | Saved in the browser you are using, so it can differ per device. How tables present themselves when the window is narrow: **Automatic (cards on mobile)** shows a card list below roughly 900px and the classic table above it, **Always card list** shows cards at every width, and **Always classic table** keeps the table at every width. See [mobile-layout.md](../mobile-layout.md "mention").                                                                             |
 | Default test suite on the Home page       | The test suite whose results are shown on the Home page by default, chosen from your saved test reports.                                                                                                                                                                                                                                                                                     |
 | Added Attributes when creating a new user | Additional user attributes to make available on the new user form. Anything selected here appears as an extra field when creating a user. The available attributes are `consentProvidedForMinor`, `employeeId`, `employeeHireDate`, `employeeLeaveDateTime`, `employeeType`, `faxNumber`, `legalAgeGroupClassification`, `officeLocation`, `otherMails`, `showInAddressList`, and `sponsor`. |
 | Save last used table filter               | When enabled, the filter you last applied to a table is remembered and re-applied the next time you open it.                                                                                                                                                                                                                                                                                 |
@@ -30,11 +30,13 @@ The page opens on whichever scope currently applies to you: your own settings if
 | Compact Navigation     | Reduces the size of the navigation menu so more of it fits on screen. |
 | Show Recent Tenants in Tenant Selector | Shows the **Recent** group in the tenant selector. Switched on by default; switch it off to list only favourites and the full tenant list. See [tenant-select.md](tenant-select.md "mention"). |
 
+Bookmark groups set by your administrator are shown above your own bookmarks and cannot be changed here.
+
 ## Offboarding Default Settings
 
 Sets which offboarding options are pre-selected when you offboard a user, so that routine offboardings do not have to be configured each time. These are defaults only and can still be changed for an individual offboarding.
 
-A label on the card indicates which defaults are currently in effect: **Using Tenant Defaults**, **Using User Defaults**, **Using All Users Defaults**, or **Using Default Settings** where none have been saved.
+A label on the card indicates which defaults are currently in effect: **Using Tenant Defaults**, **Using User Defaults**, **Using All Users Defaults**, **Set by your administrator** when the defaults are enforced, or **Using Default Settings** where none have been saved.
 
 | Setting                                       | Description                                                            |
 | --------------------------------------------- | ---------------------------------------------------------------------- |
@@ -61,7 +63,7 @@ A label on the card indicates which defaults are currently in effect: **Using Te
 | Disable OneDrive Sharing Links                | Disables the sharing links the user created in OneDrive.               |
 | Out of Office Message                         | Default automatic reply for offboardings. Leave blank to not set. Supports CIPP `%variable%` tokens (for example `%tenantname%` and tenant custom variables), which are resolved when the offboarding job runs. `%username%` is not the offboarded user. |
 
-An Out of Office message alone is enough for these defaults to count as configured for the user vs all-users precedence.
+An Out of Office message alone is enough for your own defaults to count as configured and replace the organisation defaults.
 
 A **Send results to** section chooses where the outcome of an offboarding is reported, with options for Webhook, E-mail, PSA, and Push notification.
 
@@ -96,7 +98,7 @@ Chooses which Microsoft portal shortcuts appear in the tenant information flyout
 
 The available portals are M365, Exchange, Entra, Teams, Azure, Intune, SharePoint, Security, Purview, Power Platform, and Power BI. The **Manage Tenant** entry is always shown and cannot be switched off. See [tenant-select.md](tenant-select.md "mention").
 
-**Preselect my account (login_hint)** is switched off by default. Turn it on and the Microsoft portal links in the tenant selector and on the dashboard open with the account you signed in to CIPP with preselected, instead of whichever account the browser or device last used.
+**Preselect my account on Microsoft portal links (login_hint)**, in General Settings, is switched off by default and stays your own choice even when the portal list is enforced. Turn it on and the Microsoft portal links in the tenant selector and on the dashboard open with the account you signed in to CIPP with preselected, instead of whichever account the browser or device last used.
 
 ## Developer Options
 
@@ -117,11 +119,6 @@ A read-only card lists the CIPP roles held by the account you are signed in as, 
 
 ## Saving Your Preferences
 
-The Actions card controls who your changes apply to and commits them.
-
-| Control       | Description                                                                                                                                                                     |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| User selector | Chooses whether the settings are saved for Current User or for All Users. Selecting a different option reloads the page's values to show the settings that apply to that scope. |
-| Save Changes  | Saves the settings for the selected scope. The button is unavailable while any required field is empty or invalid, and a message confirms the save or reports an error.         |
+**Save Changes** on the Actions card saves the settings for your account. The button is unavailable while any required field is empty or invalid, and a message confirms the save or reports an error. Enforced settings are not changed by a save.
 
 {% include "../../../../.gitbook/includes/feature-request.md" %}

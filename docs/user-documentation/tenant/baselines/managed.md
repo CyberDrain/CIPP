@@ -5,10 +5,12 @@ description: Baselines maintained by CyberDrain, published for everyone or built
 # Managed Baselines
 
 {% hint style="warning" %}
-**Closed beta.** Managed Baselines is in closed beta. The **Managed** tab and the integration already appear in CIPP, but only MSPs in the beta can use the service until it opens to everyone.
+**Closed beta.** Managed Baselines is in closed beta. The **Managed** tab and the integration already appear in CIPP, but only MSPs in the beta can use the service until it opens to everyone. CIPP subscribers can apply to join through the [Managed Baselines beta sign-up form](https://go.cyberdrain.com/managed-baselines-beta).
 {% endhint %}
 
 Managed Baselines is a paid CyberDrain service. CyberDrain's engineers publish baselines you can add to your own, and on request build one custom baseline for your MSP. Either way the result is an ordinary baseline: you review it, choose its tenants, and decide when to take CyberDrain's later changes.
+
+{% @storylane/embed subdomain="app" url="https://app.storylane.io/share/frbdy8cljir8" linkValue="frbdy8cljir8" %}
 
 {% hint style="info" %}
 Until the [CyberDrain Managed Baselines](../../cipp/integrations/managed-baselines.md) integration is enabled, this page explains the service and links to the integration. Once it is enabled, the page offers the three options described below.
@@ -30,7 +32,14 @@ Lists the baselines CyberDrain publishes.
 | Updated At | When CyberDrain last changed it.                                                                             |
 | Status     | **Imported** once you have added it, and **Update available** when CyberDrain has published a newer version. |
 
-Selecting a row opens the **Managed Baseline Details** flyout. The **Details** tab lists the standards in each stage. The **Guide** tab holds the implementation guide, described under [Implementation Guide](#implementation-guide).
+Selecting a row opens the **Managed Baseline Details** flyout. The **Details** tab shows:
+
+* The baseline's tags, description, number of standards and stages, version and last update.
+* **Add to My Baselines**, or **Edit Baseline** once you have added it, and **Implementation Guide**.
+* **What It Covers**: how many standards the baseline has per area, such as Exchange or Entra.
+* Each stage with the start of its guidance and every standard in it, grouped by area, with the impact of each standard. **Find a standard** narrows the lists as you type.
+
+The **Guide** tab holds the implementation guide, described under [Implementation Guide](#implementation-guide).
 
 ### Table Actions
 
@@ -78,7 +87,7 @@ What you type is sent to CyberDrain as you typed it. The request is refused when
 | Last Checked | When CIPP last asked CyberDrain about the request.       |
 | Baseline     | The baseline the request became, once it is implemented. |
 
-Selecting a row opens the **Custom Baseline Request** flyout. It shows everything you entered, any notes from the engineer, and exactly what was sent to CyberDrain. Once the baseline has been delivered, a **Guide** tab holds its implementation guide.
+Selecting a row opens the **Custom Baseline Request** flyout. It shows how far the request is, everything you entered and any notes from the engineer. Below that it lists what CyberDrain received about the tenant: every compared standard by outcome, with the settings it differs on, followed by exactly what was sent. Once the baseline has been delivered, a **Guide** tab holds its implementation guide.
 
 ### Table Actions
 
@@ -139,7 +148,7 @@ A recommendation the tenant already meets, or has no licence for, is not shown.
 
 ## Implementation Guide
 
-Every managed baseline can come with a guide written by CyberDrain. It opens from the **Guide** tab of the details flyout, both on this page and for a managed baseline on the [Baselines](./) tab.
+Every managed baseline can come with a guide written by CyberDrain. It opens from the **Guide** tab of the details flyout or the **Implementation Guide** button on the Details tab, both on this page and for a managed baseline on the [Baselines](./) tab.
 
 | Part                   | Description                                                                                                                              |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |

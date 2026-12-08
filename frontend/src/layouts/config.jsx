@@ -139,6 +139,16 @@ export const nativeMenuItems = [
             path: '/identity/reports/group-usage',
             permissions: ['Identity.Group.*'],
           },
+          {
+            title: 'Privileged Access Report',
+            path: '/identity/reports/privileged-access',
+            permissions: ['Identity.Role.*'],
+          },
+          {
+            title: 'Privilege Escalation Paths',
+            path: '/identity/reports/privilege-escalation-paths',
+            permissions: ['Identity.Role.*'],
+          },
         ],
       },
     ],
@@ -608,6 +618,7 @@ export const nativeMenuItems = [
             title: 'Application Queue',
             path: '/endpoint/applications/queue',
             permissions: ['Endpoint.Application.*'],
+            scope: 'global',
           },
           {
             title: 'Application Templates',
@@ -822,6 +833,7 @@ export const nativeMenuItems = [
         title: 'SharePoint Templates',
         path: '/teams-share/sharepoint-templates',
         permissions: ['Sharepoint.Admin.*'],
+        scope: 'global',
       },
       {
         title: 'Deleted Sites',

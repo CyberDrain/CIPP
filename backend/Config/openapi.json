@@ -115,6 +115,9 @@
       "name": "Teams-Sharepoint"
     },
     {
+      "name": "Tenant > Administration"
+    },
+    {
       "name": "Tenant > Administration > Alerts"
     },
     {
@@ -2519,11 +2522,20 @@
               }
             }
           },
+          "207": {
+            "description": "Partial success - some items failed; per-item results are in the body"
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
           "401": {
             "description": "Unauthorized - invalid or missing bearer token"
           },
           "403": {
             "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
           }
         },
         "security": [
@@ -2575,9 +2587,6 @@
           },
           "403": {
             "description": "Forbidden - caller lacks the required RBAC role"
-          },
-          "500": {
-            "description": "Internal server error"
           }
         },
         "security": [
@@ -4063,6 +4072,7 @@
         "tags": [
           "Email-Exchange > Transport"
         ],
+        "description": "Saves an Exchange connector template, either from a connector row or from a PowerShellCommand parameter set. GUID with PowerShellCommand overwrites that template.",
         "requestBody": {
           "required": true,
           "content": {
@@ -4071,11 +4081,18 @@
                 "type": "object",
                 "properties": {
                   "cippconnectortype": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "Inbound or Outbound"
+                  },
+                  "GUID": {
+                    "type": "string",
+                    "description": "GUID overwrites that template, honoured only alongside PowerShellCommand: a posted connector row carries the connector's own Guid."
                   },
                   "name": {
-                    "type": "string",
-                    "description": "Posted from the row action; without a name the template lists blank."
+                    "type": "string"
+                  },
+                  "PowerShellCommand": {
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -4099,14 +4116,14 @@
               }
             }
           },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
           "401": {
             "description": "Unauthorized - invalid or missing bearer token"
           },
           "403": {
             "description": "Forbidden - caller lacks the required RBAC role"
-          },
-          "500": {
-            "description": "Internal server error"
           }
         },
         "security": [
@@ -4794,7 +4811,7 @@
                     "type": "string"
                   },
                   "sendInvite": {
-                    "type": "string"
+                    "type": "boolean"
                   },
                   "tenantFilter": {
                     "type": "string"
@@ -8627,7 +8644,7 @@
                     "description": "Contact fields"
                   },
                   "MustChangePass": {
-                    "type": "string"
+                    "type": "boolean"
                   },
                   "otherMails": {
                     "type": "string"
@@ -8636,7 +8653,7 @@
                     "type": "string"
                   },
                   "perUserMfa": {
-                    "type": "string"
+                    "type": "boolean"
                   },
                   "postalCode": {
                     "type": "string"
@@ -10008,6 +10025,9 @@
                   "Identity": {
                     "type": "string"
                   },
+                  "Mode": {
+                    "type": "string"
+                  },
                   "Name": {
                     "type": "string"
                   },
@@ -10039,6 +10059,14 @@
             }
           },
           {
+            "name": "Mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "State",
             "in": "query",
             "required": false,
@@ -10060,6 +10088,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
           },
           "401": {
             "description": "Unauthorized - invalid or missing bearer token"
@@ -10155,6 +10186,7 @@
         "tags": [
           "Email-Exchange > Transport"
         ],
+        "description": "Enables or disables an Exchange Online connector (State), or updates its settings with the connector fields supplied in the body.",
         "requestBody": {
           "required": true,
           "content": {
@@ -10172,7 +10204,8 @@
                     "type": "string"
                   },
                   "Type": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "Inbound or Outbound"
                   }
                 },
                 "required": [
@@ -10186,7 +10219,7 @@
           {
             "name": "GUID",
             "in": "query",
-            "required": false,
+            "required": true,
             "schema": {
               "type": "string"
             }
@@ -10205,6 +10238,7 @@
           {
             "name": "Type",
             "in": "query",
+            "description": "Inbound or Outbound",
             "required": false,
             "schema": {
               "type": "string"
@@ -10222,14 +10256,14 @@
               }
             }
           },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
           "401": {
             "description": "Unauthorized - invalid or missing bearer token"
           },
           "403": {
             "description": "Forbidden - caller lacks the required RBAC role"
-          },
-          "500": {
-            "description": "Internal server error"
           }
         },
         "security": [
@@ -16038,6 +16072,77 @@
         "x-cipp-role": "Endpoint.Application.ReadWrite"
       }
     },
+    "/api/ExecArchiveSite": {
+      "post": {
+        "summary": "Archive a whole SharePoint site with Microsoft 365 Archive.",
+        "operationId": "ExecArchiveSite",
+        "tags": [
+          "Teams-Sharepoint"
+        ],
+        "description": "Moves a SharePoint site into Microsoft 365 Archive. Nobody can open the site or its files until it is\nreactivated, which is instant for the first 7 days and can take up to 24 hours after that. The site stops\ncounting towards SharePoint storage. Hub sites must be unregistered first, and private or shared channel\nsites of a team are not archived with it.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "SiteId": {
+                    "type": "string",
+                    "description": "Site collection id (the row's siteId). With WebId it saves a lookup of the site."
+                  },
+                  "SiteUrl": {
+                    "type": "string",
+                    "description": "Full web address of the site (the row's webUrl)."
+                  },
+                  "tenantFilter": {
+                    "type": "string"
+                  },
+                  "WebId": {
+                    "type": "string",
+                    "description": "Web id (the row's webId)."
+                  }
+                },
+                "required": [
+                  "SiteUrl",
+                  "tenantFilter"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Sharepoint.Site.ReadWrite"
+      }
+    },
     "/api/ExecAssignAPDevice": {
       "post": {
         "summary": "ExecAssignAPDevice",
@@ -17177,6 +17282,9 @@
                     "CredentialVersion": {
                       "x-cipp-field-source": "storage"
                     },
+                    "DkimComment": {
+                      "x-cipp-field-source": "storage"
+                    },
                     "DomainExclusions": {
                       "x-cipp-field-source": "storage"
                     },
@@ -17216,6 +17324,19 @@
                     "MaxDuration": {
                       "x-cipp-field-source": "storage"
                     },
+                    "MinimumSelectorPass": {
+                      "type": "integer",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "MxComment": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "MxMatch": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "Name": {
+                      "x-cipp-field-source": "storage"
+                    },
                     "PartitionKey": {
                       "x-cipp-field-source": "storage"
                     },
@@ -17244,6 +17365,10 @@
                       "type": "string",
                       "x-cipp-field-source": "storage"
                     },
+                    "Selectors": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
                     "showFooter": {
                       "x-cipp-field-source": "storage"
                     },
@@ -17251,6 +17376,19 @@
                       "x-cipp-field-source": "storage"
                     },
                     "Source": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "SpfComment": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "SpfInclude": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "SpfMatch": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "SpfReplace": {
+                      "type": "string",
                       "x-cipp-field-source": "storage"
                     },
                     "StandardsExcludeAllTenants": {
@@ -17745,7 +17883,7 @@
         "tags": [
           "Identity > Administration > Users"
         ],
-        "description": "Queues one BEC investigation per user, each its own sequential orchestration, with a queue entry for progress. Accepts either an array of { UserIds, tenantFilter } items (the Users table bulk action) or one object with UserIds[]. An optional windowDays (1-30) sets how many days of history every run covers, ending now; omitted, a run covers 7 days, or 30 when the user holds Entra ID P1/P2. Each run gets its own case id; results appear on the BEC Reports page and each user's Compromise Remediation tab.",
+        "description": "Queues one BEC investigation per user, each its own sequential orchestration, with a queue entry for progress. Accepts either an array of { UserIds, tenantFilter } items (the Users table bulk action) or one object with UserIds[]. An optional window applies to every run: windowDays (1-30, ending now), windowHours (1-23, ending now), or windowStart with an optional windowEnd (ISO 8601 UTC); omitted, a run covers 7 days, or 30 when the tenant has Entra ID P1/P2. Every source is read over the whole window; without Entra ID P1/P2 sign-in logs are unavailable and directory audit logs only go back 7 days (30 with), which the results note. Each run gets its own case id; results appear on the BEC Reports page and each user's Compromise Remediation tab.",
         "responses": {
           "200": {
             "description": "Success",
@@ -17763,9 +17901,6 @@
           },
           "403": {
             "description": "Forbidden - caller lacks the required RBAC role"
-          },
-          "500": {
-            "description": "Internal server error"
           }
         },
         "security": [
@@ -17783,7 +17918,7 @@
         "tags": [
           "Identity > Administration > Users"
         ],
-        "description": "GET with GUID (or caseId) returns that run: while it is queued or running { Waiting = true, Progress } where Progress is the job status (queued until a worker picks it up, then running) and the per-step state the page renders; { Error, Progress } when it failed; otherwise the results payload with the server-side Score, per-collector Completeness and a Run block. GET without a GUID returns the user's latest run as { GUID, Status } and starts nothing (GUID is null when the user has no runs). POST with tenantFilter, userid and userName queues a new run and returns its { GUID }; windowDays (1-30) sets how many days of history it covers, ending now, and defaults to 7 days (30 when the user holds Entra ID P1/P2). Every run is the full investigation and is kept in the BecReports table; metadata only, never message content.",
+        "description": "GET with GUID (or caseId) returns that run: while it is queued or running { Waiting = true, Progress } where Progress is the job status (queued until a worker picks it up, then running) and the per-step state the page renders; { Error, Progress } when it failed; otherwise the results payload with the server-side Score, per-collector Completeness and a Run block. GET without a GUID returns the user's latest run as { GUID, Status } and starts nothing (GUID is null when the user has no runs). POST with tenantFilter, userid and userName queues a new run and returns its { GUID }; the window is one of windowDays (1-30, ending now), windowHours (1-23, ending now) or windowStart with an optional windowEnd (ISO 8601 UTC, end defaults to now, at most 30 days back, at least 15 minutes long); omitted, it covers 7 days (30 when the tenant has Entra ID P1/P2). Every source is read over the whole window; without Entra ID P1/P2 sign-in logs are unavailable and directory audit logs only go back 7 days (30 with), which the results note. Every run is the full investigation and is kept in the BecReports table; metadata only, never message content.",
         "requestBody": {
           "required": true,
           "content": {
@@ -17804,7 +17939,19 @@
                   },
                   "windowDays": {
                     "type": "string",
-                    "description": "Days of history the run covers, ending now (1-30); omitted = 7 days, or 30 when the user holds Entra ID P1/P2"
+                    "description": "Days of history the run covers, ending now (1-30); omitted = 7 days, or 30 when the tenant has Entra ID P1/P2"
+                  },
+                  "windowEnd": {
+                    "type": "string",
+                    "description": "End of the custom range (ISO 8601, UTC); now when omitted"
+                  },
+                  "windowHours": {
+                    "type": "string",
+                    "description": "Hours of history the run covers, ending now (1-23), instead of windowDays"
+                  },
+                  "windowStart": {
+                    "type": "string",
+                    "description": "Start of a custom range (ISO 8601, UTC), instead of windowDays or windowHours"
                   }
                 },
                 "required": [
@@ -17857,7 +18004,34 @@
           {
             "name": "windowDays",
             "in": "query",
-            "description": "Days of history the run covers, ending now (1-30); omitted = 7 days, or 30 when the user holds Entra ID P1/P2",
+            "description": "Days of history the run covers, ending now (1-30); omitted = 7 days, or 30 when the tenant has Entra ID P1/P2",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "windowEnd",
+            "in": "query",
+            "description": "End of the custom range (ISO 8601, UTC); now when omitted",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "windowHours",
+            "in": "query",
+            "description": "Hours of history the run covers, ending now (1-23), instead of windowDays",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "windowStart",
+            "in": "query",
+            "description": "Start of a custom range (ISO 8601, UTC), instead of windowDays or windowHours",
             "required": false,
             "schema": {
               "type": "string"
@@ -17901,9 +18075,6 @@
           },
           "403": {
             "description": "Forbidden - caller lacks the required RBAC role"
-          },
-          "500": {
-            "description": "Internal server error"
           }
         },
         "security": [
@@ -18643,6 +18814,9 @@
                     "CredentialVersion": {
                       "x-cipp-field-source": "storage"
                     },
+                    "DkimComment": {
+                      "x-cipp-field-source": "storage"
+                    },
                     "DomainExclusions": {
                       "x-cipp-field-source": "storage"
                     },
@@ -18682,6 +18856,19 @@
                     "MaxDuration": {
                       "x-cipp-field-source": "storage"
                     },
+                    "MinimumSelectorPass": {
+                      "type": "integer",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "MxComment": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "MxMatch": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "Name": {
+                      "x-cipp-field-source": "storage"
+                    },
                     "PartitionKey": {
                       "x-cipp-field-source": "storage"
                     },
@@ -18710,6 +18897,10 @@
                       "type": "string",
                       "x-cipp-field-source": "storage"
                     },
+                    "Selectors": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
                     "showFooter": {
                       "x-cipp-field-source": "storage"
                     },
@@ -18717,6 +18908,19 @@
                       "x-cipp-field-source": "storage"
                     },
                     "Source": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "SpfComment": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "SpfInclude": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "SpfMatch": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "SpfReplace": {
+                      "type": "string",
                       "x-cipp-field-source": "storage"
                     },
                     "StandardsExcludeAllTenants": {
@@ -22075,9 +22279,6 @@
                   "AllowedRolesTemplate": {
                     "type": "string"
                   },
-                  "AllowedTenants": {
-                    "type": "string"
-                  },
                   "AppRoleTenants": {
                     "type": "string"
                   },
@@ -22085,9 +22286,6 @@
                     "type": "boolean"
                   },
                   "BlockedEndpoints": {
-                    "type": "string"
-                  },
-                  "BlockedTenants": {
                     "type": "string"
                   },
                   "BlockTenantGroups": {
@@ -22153,6 +22351,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
           },
           "401": {
             "description": "Unauthorized - invalid or missing bearer token"
@@ -23696,6 +23897,9 @@
                   "Action": {
                     "type": "string"
                   },
+                  "DkimComment": {
+                    "type": "string"
+                  },
                   "Domain": {
                     "type": "string"
                   },
@@ -23703,10 +23907,48 @@
                     "type": "string",
                     "description": "Wildcard patterns (*.voice.example.com) the Domain Analyser and DKIM baseline skip, comma or newline separated"
                   },
+                  "Hostname": {
+                    "type": "string",
+                    "description": "MX host name to identify, for example contoso-com.mail.protection.outlook.com"
+                  },
+                  "MinimumSelectorPass": {
+                    "type": "integer"
+                  },
+                  "MxComment": {
+                    "type": "string"
+                  },
+                  "MxMatch": {
+                    "type": "string",
+                    "description": "Regular expression matched against each MX host name"
+                  },
+                  "Name": {
+                    "type": "string",
+                    "description": "Display name shown as the detected mail provider"
+                  },
                   "Resolver": {
                     "type": "string"
                   },
+                  "RowKey": {
+                    "type": "string",
+                    "description": "Existing provider row to update or remove; omitted on AddMailProvider to create a new one"
+                  },
                   "Selector": {
+                    "type": "string"
+                  },
+                  "Selectors": {
+                    "type": "string"
+                  },
+                  "SpfComment": {
+                    "type": "string"
+                  },
+                  "SpfInclude": {
+                    "type": "string"
+                  },
+                  "SpfMatch": {
+                    "type": "string",
+                    "description": "Regular expression matched against SPF include domains when the include varies per customer"
+                  },
+                  "SpfReplace": {
                     "type": "string"
                   }
                 }
@@ -23722,10 +23964,13 @@
             "schema": {
               "type": "string",
               "enum": [
+                "AddMailProvider",
                 "GetConfig",
                 "RemoveDomain",
+                "RemoveMailProvider",
                 "SetConfig",
-                "SetDkimConfig"
+                "SetDkimConfig",
+                "TestMailProvider"
               ]
             }
           },
@@ -23785,6 +24030,9 @@
           },
           "403": {
             "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "404": {
+            "description": "Not found"
           },
           "500": {
             "description": "Internal server error"
@@ -28793,7 +29041,7 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "boolean"
             }
           },
           {
@@ -29260,6 +29508,70 @@
         ],
         "x-cipp-role": "CIPP.Extension.ReadWrite",
         "x-cipp-any-tenant": true
+      }
+    },
+    "/api/ExecHardDeleteProtection": {
+      "post": {
+        "summary": "ExecHardDeleteProtection",
+        "operationId": "ExecHardDeleteProtection",
+        "tags": [
+          "Identity > Administration > Users"
+        ],
+        "description": "Enables Microsoft Entra hard deletion protection (preview) on a user, group, application or service principal. The protection cannot be removed once enabled.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "displayName": {
+                    "type": "string"
+                  },
+                  "ID": {
+                    "type": "string"
+                  },
+                  "tenantFilter": {
+                    "type": "string"
+                  },
+                  "Type": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "tenantFilter"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Tenant.Directory.ReadWrite"
       }
     },
     "/api/ExecHideFromGAL": {
@@ -30105,6 +30417,9 @@
                     "CredentialVersion": {
                       "x-cipp-field-source": "storage"
                     },
+                    "DkimComment": {
+                      "x-cipp-field-source": "storage"
+                    },
                     "DomainExclusions": {
                       "x-cipp-field-source": "storage"
                     },
@@ -30144,6 +30459,19 @@
                     "MaxDuration": {
                       "x-cipp-field-source": "storage"
                     },
+                    "MinimumSelectorPass": {
+                      "type": "integer",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "MxComment": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "MxMatch": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "Name": {
+                      "x-cipp-field-source": "storage"
+                    },
                     "PartitionKey": {
                       "x-cipp-field-source": "storage"
                     },
@@ -30169,6 +30497,10 @@
                       "type": "string",
                       "x-cipp-field-source": "storage"
                     },
+                    "Selectors": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
                     "showFooter": {
                       "x-cipp-field-source": "storage"
                     },
@@ -30176,6 +30508,19 @@
                       "x-cipp-field-source": "storage"
                     },
                     "Source": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "SpfComment": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "SpfInclude": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "SpfMatch": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "SpfReplace": {
+                      "type": "string",
                       "x-cipp-field-source": "storage"
                     },
                     "StandardsExcludeAllTenants": {
@@ -30879,6 +31224,9 @@
                     "CredentialVersion": {
                       "x-cipp-field-source": "storage"
                     },
+                    "DkimComment": {
+                      "x-cipp-field-source": "storage"
+                    },
                     "DomainExclusions": {
                       "x-cipp-field-source": "storage"
                     },
@@ -30918,6 +31266,19 @@
                     "MaxDuration": {
                       "x-cipp-field-source": "storage"
                     },
+                    "MinimumSelectorPass": {
+                      "type": "integer",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "MxComment": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "MxMatch": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "Name": {
+                      "x-cipp-field-source": "storage"
+                    },
                     "PartitionKey": {
                       "x-cipp-field-source": "storage"
                     },
@@ -30946,6 +31307,10 @@
                       "type": "string",
                       "x-cipp-field-source": "storage"
                     },
+                    "Selectors": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
                     "showFooter": {
                       "x-cipp-field-source": "storage"
                     },
@@ -30953,6 +31318,19 @@
                       "x-cipp-field-source": "storage"
                     },
                     "Source": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "SpfComment": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "SpfInclude": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "SpfMatch": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "SpfReplace": {
+                      "type": "string",
                       "x-cipp-field-source": "storage"
                     },
                     "StandardsExcludeAllTenants": {
@@ -35743,6 +36121,90 @@
         "x-cipp-role": "Identity.User.ReadWrite"
       }
     },
+    "/api/ExecOrgBookmarks": {
+      "post": {
+        "summary": "ExecOrgBookmarks",
+        "operationId": "ExecOrgBookmarks",
+        "tags": [
+          "CIPP > Settings"
+        ],
+        "description": "Lists or saves the organisation's bookmark groups and the CIPP roles each group is shown to.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "groups": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "bookmarks": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "category": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "roles": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "CIPP.AppSettings.ReadWrite",
+        "x-cipp-any-tenant": true
+      }
+    },
     "/api/ExecPartnerMode": {
       "post": {
         "summary": "ExecPartnerMode",
@@ -35927,6 +36389,9 @@
                     "CredentialVersion": {
                       "x-cipp-field-source": "storage"
                     },
+                    "DkimComment": {
+                      "x-cipp-field-source": "storage"
+                    },
                     "DomainExclusions": {
                       "x-cipp-field-source": "storage"
                     },
@@ -35969,6 +36434,19 @@
                     "Metadata": {
                       "x-cipp-field-source": "backend"
                     },
+                    "MinimumSelectorPass": {
+                      "type": "integer",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "MxComment": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "MxMatch": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "Name": {
+                      "x-cipp-field-source": "storage"
+                    },
                     "PartitionKey": {
                       "x-cipp-field-source": "storage"
                     },
@@ -35997,6 +36475,10 @@
                       "type": "string",
                       "x-cipp-field-source": "storage"
                     },
+                    "Selectors": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
                     "showFooter": {
                       "x-cipp-field-source": "storage"
                     },
@@ -36004,6 +36486,19 @@
                       "x-cipp-field-source": "storage"
                     },
                     "Source": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "SpfComment": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "SpfInclude": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "SpfMatch": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "SpfReplace": {
+                      "type": "string",
                       "x-cipp-field-source": "storage"
                     },
                     "StandardsExcludeAllTenants": {
@@ -36869,8 +37364,8 @@
           "403": {
             "description": "Forbidden - caller lacks the required RBAC role"
           },
-          "500": {
-            "description": "Internal server error"
+          "404": {
+            "description": "Not found"
           }
         },
         "security": [
@@ -38474,6 +38969,9 @@
                     "CredentialVersion": {
                       "x-cipp-field-source": "storage"
                     },
+                    "DkimComment": {
+                      "x-cipp-field-source": "storage"
+                    },
                     "DomainExclusions": {
                       "x-cipp-field-source": "storage"
                     },
@@ -38513,6 +39011,19 @@
                     "MaxDuration": {
                       "x-cipp-field-source": "storage"
                     },
+                    "MinimumSelectorPass": {
+                      "type": "integer",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "MxComment": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "MxMatch": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "Name": {
+                      "x-cipp-field-source": "storage"
+                    },
                     "PartitionKey": {
                       "x-cipp-field-source": "storage"
                     },
@@ -38541,6 +39052,10 @@
                       "type": "string",
                       "x-cipp-field-source": "storage"
                     },
+                    "Selectors": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
                     "showFooter": {
                       "x-cipp-field-source": "storage"
                     },
@@ -38548,6 +39063,19 @@
                       "x-cipp-field-source": "storage"
                     },
                     "Source": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "SpfComment": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "SpfInclude": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "SpfMatch": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "SpfReplace": {
+                      "type": "string",
                       "x-cipp-field-source": "storage"
                     },
                     "StandardsExcludeAllTenants": {
@@ -39997,6 +40525,9 @@
                     "CredentialVersion": {
                       "x-cipp-field-source": "storage"
                     },
+                    "DkimComment": {
+                      "x-cipp-field-source": "storage"
+                    },
                     "DomainExclusions": {
                       "x-cipp-field-source": "storage"
                     },
@@ -40036,6 +40567,19 @@
                     "MaxDuration": {
                       "x-cipp-field-source": "storage"
                     },
+                    "MinimumSelectorPass": {
+                      "type": "integer",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "MxComment": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "MxMatch": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "Name": {
+                      "x-cipp-field-source": "storage"
+                    },
                     "PartitionKey": {
                       "x-cipp-field-source": "storage"
                     },
@@ -40061,6 +40605,10 @@
                       "type": "string",
                       "x-cipp-field-source": "storage"
                     },
+                    "Selectors": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
                     "showFooter": {
                       "x-cipp-field-source": "storage"
                     },
@@ -40068,6 +40616,19 @@
                       "x-cipp-field-source": "storage"
                     },
                     "Source": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "SpfComment": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "SpfInclude": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "SpfMatch": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "SpfReplace": {
+                      "type": "string",
                       "x-cipp-field-source": "storage"
                     },
                     "StandardsExcludeAllTenants": {
@@ -40428,7 +40989,7 @@
                     ]
                   },
                   "KeepCopy": {
-                    "type": "string"
+                    "type": "boolean"
                   },
                   "postExecution": {
                     "type": "string"
@@ -41896,7 +42457,7 @@
                     "type": "string"
                   },
                   "isCloudManaged": {
-                    "type": "string"
+                    "type": "boolean"
                   },
                   "tenantFilter": {
                     "type": "string",
@@ -42978,7 +43539,7 @@
                     "description": "User to assign the alert to"
                   },
                   "AssignToSelf": {
-                    "type": "string",
+                    "type": "boolean",
                     "description": "Assign the alert to the caller. Without it (or Assigned) the current assignee is left alone."
                   },
                   "Classification": {
@@ -43021,7 +43582,7 @@
             "description": "Assign the alert to the caller. Without it (or Assigned) the current assignee is left alone.",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "boolean"
             }
           },
           {
@@ -43582,7 +44143,7 @@
                 "type": "object",
                 "properties": {
                   "AssignToSelf": {
-                    "type": "string"
+                    "type": "boolean"
                   },
                   "Classification": {
                     "type": "string"
@@ -43754,7 +44315,7 @@
         "tags": [
           "Teams-Sharepoint"
         ],
-        "description": "Sets admin-level properties on a single SharePoint site (sharing, lifecycle, version\npolicy) through Set-CIPPSPOSite. Only whitelisted properties are accepted; enum values\narrive as friendly names (matching Invoke-ListSiteProperties output) and are converted\nto their numeric CSOM values here.",
+        "description": "Sets admin-level properties on a single SharePoint site (sharing, lifecycle, version\npolicy, file archiving) through Set-CIPPSPOSite. Only whitelisted properties are accepted; enum values\narrive as friendly names (matching Invoke-ListSiteProperties output) and are converted\nto their numeric CSOM values here.",
         "requestBody": {
           "required": true,
           "content": {
@@ -44856,7 +45417,7 @@
                     "type": "string"
                   },
                   "KeepVisible": {
-                    "type": "string"
+                    "type": "boolean"
                   },
                   "Reason": {
                     "type": "string"
@@ -44865,7 +45426,7 @@
                     "type": "string"
                   },
                   "UntilResolved": {
-                    "type": "string"
+                    "type": "boolean"
                   }
                 }
               }
@@ -46322,7 +46883,7 @@
                 "type": "object",
                 "properties": {
                   "Disabled": {
-                    "type": "string"
+                    "type": "boolean"
                   },
                   "EventType": {
                     "type": "string",
@@ -46342,7 +46903,7 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "boolean"
             }
           },
           {
@@ -47456,13 +48017,14 @@
         "x-cipp-any-tenant": true
       }
     },
-    "/api/ExecUserSettings": {
+    "/api/ExecUserDefaults": {
       "post": {
-        "summary": "ExecUserSettings",
-        "operationId": "ExecUserSettings",
+        "summary": "ExecUserDefaults",
+        "operationId": "ExecUserDefaults",
         "tags": [
           "CIPP > Settings"
         ],
+        "description": "Saves the organisation's default user preferences and which of them users cannot change.",
         "requestBody": {
           "required": false,
           "content": {
@@ -47473,9 +48035,65 @@
                   "currentSettings": {
                     "type": "string"
                   },
-                  "user": {
-                    "type": "string",
-                    "description": "Saves either the shared allUsers row or the caller's own, never another user's"
+                  "enforcedSettings": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Setting names users are not allowed to change for themselves"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "CIPP.AppSettings.ReadWrite",
+        "x-cipp-any-tenant": true
+      }
+    },
+    "/api/ExecUserSettings": {
+      "post": {
+        "summary": "ExecUserSettings",
+        "operationId": "ExecUserSettings",
+        "tags": [
+          "CIPP > Settings"
+        ],
+        "description": "Saves the signed-in user's own preferences. Settings enforced by an administrator are ignored.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "currentSettings": {
+                    "type": "string"
                   }
                 }
               }
@@ -48606,7 +49224,7 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "boolean"
             }
           },
           {
@@ -49576,13 +50194,15 @@
                   "type": "array",
                   "items": {
                     "type": "object",
-                    "description": "Derived from the fields the endpoint selects onto each record, and the columns the CIPP UI renders. The response may carry more; these are the ones known to exist.",
+                    "description": "Derived from the Microsoft Graph entity it queries, and the fields the endpoint selects onto each record, and the columns the CIPP UI renders. The fields taken from Graph are the ones this endpoint selects, so they are what the response actually carries.",
                     "properties": {
                       "appDisplayName": {
-                        "x-cipp-field-source": "backend,frontend"
+                        "type": "string",
+                        "x-cipp-field-source": "graph,backend,frontend"
                       },
                       "appId": {
-                        "x-cipp-field-source": "backend,frontend"
+                        "type": "string",
+                        "x-cipp-field-source": "graph,backend,frontend"
                       },
                       "consentUrl": {
                         "x-cipp-field-source": "backend,frontend"
@@ -51804,6 +52424,93 @@
         "x-cipp-any-tenant": true
       }
     },
+    "/api/ListBaselineOverrides": {
+      "get": {
+        "summary": "List tenant overrides",
+        "operationId": "ListBaselineOverrides",
+        "tags": [
+          "Tenant > Standards"
+        ],
+        "description": "Lists the tenant overrides stored for one tenant as they are configured: the variable values\nthat replace what the baselines apply, whether the override remediates and alerts, its reason\nand its expiry. Read from the stored override on every call, so a new or changed override\nshows before the next baseline run.",
+        "parameters": [
+          {
+            "name": "standard",
+            "in": "query",
+            "description": "Limits the list to one standard, instance key included (ConditionalAccessTemplate#<id>)",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/tenantFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Derived from the fields the endpoint selects onto each record. The response may carry more; these are the ones known to exist.",
+                    "properties": {
+                      "alertEnabled": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "alertOnRemediate": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "expires": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "id": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "reason": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "remediateEnabled": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "standardName": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "updatedAt": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "updatedBy": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "variables": {
+                        "x-cipp-field-source": "backend"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Tenant.Baselines.Read"
+      }
+    },
     "/api/ListBaselines": {
       "get": {
         "summary": "ListBaselines",
@@ -52360,6 +53067,14 @@
         "parameters": [
           {
             "name": "includeGallery",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reportDefaultsOnly",
             "in": "query",
             "required": false,
             "schema": {
@@ -53797,15 +54512,15 @@
         "tags": [
           "Tenant > Conditional"
         ],
-        "description": "Lists Conditional Access policies for a tenant with resolved display names for users, groups, applications, and locations. When manualPagination is set on an AllTenants read, one page is returned per request with a continuation token in Metadata.nextLink.",
+        "description": "Lists Conditional Access policies for a tenant with resolved display names for users, groups, applications, and locations. UseReportDB=true reads the policies from the reporting database, for one tenant or AllTenants. When manualPagination is set on an AllTenants read, one page is returned per request with a continuation token in Metadata.nextLink.",
         "parameters": [
           {
             "name": "manualPagination",
             "in": "query",
-            "description": "Return one page per request with a continuation token in Metadata.nextLink; AllTenants reads only.",
+            "description": "Return one page per request with a continuation token in Metadata.nextLink",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "boolean"
             }
           },
           {
@@ -53820,6 +54535,7 @@
           {
             "name": "PageSize",
             "in": "query",
+            "description": "Rows per page, clamped between 250 and 10000. Defaults to 5000.",
             "required": false,
             "schema": {
               "type": "integer"
@@ -53836,6 +54552,15 @@
           },
           {
             "$ref": "#/components/parameters/tenantGroup"
+          },
+          {
+            "name": "UseReportDB",
+            "in": "query",
+            "description": "Read the policies from the reporting database instead of Graph",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -53937,9 +54662,6 @@
           },
           "403": {
             "description": "Forbidden - caller lacks the required RBAC role"
-          },
-          "500": {
-            "description": "Internal server error"
           }
         },
         "security": [
@@ -57221,16 +57943,10 @@
                       "complianceState": {
                         "x-cipp-field-source": "frontend"
                       },
-                      "deviceCount": {
-                        "x-cipp-field-source": "frontend"
-                      },
                       "deviceName": {
                         "x-cipp-field-source": "frontend"
                       },
                       "errorCode": {
-                        "x-cipp-field-source": "frontend"
-                      },
-                      "errorCount": {
                         "x-cipp-field-source": "frontend"
                       },
                       "os": {
@@ -60864,7 +61580,7 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "boolean"
             }
           },
           {
@@ -60929,7 +61645,7 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "boolean"
             }
           },
           {
@@ -60938,7 +61654,7 @@
             "description": "Return just the number of matching records instead of the records themselves. The cheapest way to size a collection before deciding whether to fetch it.",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "boolean"
             }
           },
           {
@@ -60964,7 +61680,7 @@
             "description": "AllTenants only: queue just the tenants missing from a partial cache, serving the cached rows meanwhile.",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "boolean"
             }
           },
           {
@@ -60998,7 +61714,7 @@
             "description": "Return one page plus its @odata.nextLink in the response metadata, so the caller can fetch the next page itself by passing that link back as nextLink. Use this to walk a large collection in bounded steps rather than pulling it all at once.",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "boolean"
             }
           },
           {
@@ -61025,7 +61741,7 @@
             "description": "Return only the first page and stop. The default follows every @odata.nextLink until the collection is exhausted, which on a large tenant is both slow and very large - use this with $top when a sample is enough.",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "boolean"
             }
           },
           {
@@ -61050,7 +61766,7 @@
             "description": "AllTenants only: query every tenant again although a cache exists, serving the cached rows until each is replaced.",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "boolean"
             }
           },
           {
@@ -61058,7 +61774,7 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "boolean"
             }
           },
           {
@@ -61074,7 +61790,7 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "boolean"
             }
           },
           {
@@ -61269,7 +61985,7 @@
             "description": "Return one page per request as { Results, Metadata } with a continuation token in Metadata.nextLink; cached reads only.",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "boolean"
             }
           },
           {
@@ -62346,7 +63062,7 @@
             "description": "Return one page per request as { Results, Metadata } with a continuation token in Metadata.nextLink; cached reads only.",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "boolean"
             }
           },
           {
@@ -63360,7 +64076,7 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "boolean"
             }
           },
           {
@@ -64799,6 +65515,148 @@
         "x-cipp-any-tenant": true
       }
     },
+    "/api/ListLicenseChanges": {
+      "get": {
+        "summary": "List licences added to and removed from users in the last 30 days",
+        "operationId": "ListLicenseChanges",
+        "tags": [
+          "Tenant > Reports"
+        ],
+        "description": "Lists one row per licence added to or removed from a user in the last 30 days, with who made the change (a user or an app such as group-based licensing), read from the Entra directory audit log. The audit log needs Entra ID P1. Supports UseReportDB=true to serve cached data from the reporting database; AllTenants always uses the cache.",
+        "parameters": [
+          {
+            "name": "tenantFilter",
+            "in": "query",
+            "description": "Target tenant: the tenant's default domain, its tenant ID, or 'AllTenants'. Required unless tenantGroup is sent instead; never send both.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/tenantGroup"
+          },
+          {
+            "name": "Totals",
+            "in": "query",
+            "description": "Return one row per licence with how many times it was added and removed and the users involved, instead of one row per change",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "UseReportDB",
+            "in": "query",
+            "description": "Serve from the reporting database cache instead of the live audit log. AllTenants always uses the cache.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Derived from the Microsoft Graph entity it queries, and the columns the CIPP UI renders. This endpoint returns the Graph response as-is without selecting fields, so these are the properties the entity CAN carry (x-cipp-field-source: graph-entity) rather than a proven projection - Graph returns a default subset unless asked otherwise.",
+                    "properties": {
+                      "activityDateTime": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "activityDisplayName": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "added": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "addedUsers": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "additionalDetails": {
+                        "type": "array",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "category": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "correlationId": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "id": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "initiatedBy": {
+                        "type": "object",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "license": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "loggedByService": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "netChange": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "operationType": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "removed": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "removedUsers": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "result": {
+                        "type": "object",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "resultReason": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "targetResources": {
+                        "type": "array",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "Tenant": {
+                        "x-cipp-field-source": "frontend"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Tenant.Directory.Read",
+        "x-cipp-tenant-group": true
+      }
+    },
     "/api/ListLicenseOptimization": {
       "get": {
         "summary": "ListLicenseOptimization",
@@ -65658,7 +66516,7 @@
             "description": "Return one page per request as { Results, Metadata } with a continuation token in Metadata.nextLink; cached reads only. Always on for AllTenants.",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "boolean"
             }
           },
           {
@@ -66471,7 +67329,18 @@
         "tags": [
           "CIPP > Settings"
         ],
-        "description": "Lists the mail providers the Domain Analyser can detect from MX records, plus Unknown for domains that match none.",
+        "description": "Lists the mail providers the Domain Analyser can detect from MX records, with their matching patterns.",
+        "parameters": [
+          {
+            "name": "includeUnknown",
+            "in": "query",
+            "description": "Add Unknown, the value the Domain Analyser stores when no provider matches, for pickers that filter on it",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -66481,7 +67350,177 @@
                   "type": "array",
                   "items": {
                     "type": "object",
-                    "description": "Not described statically: this endpoint returns the upstream response as-is, so its fields are determined by the upstream API rather than by CIPP. Call the endpoint to see the actual shape, or add a response schema in backend/Config/openapi-overrides."
+                    "description": "Derived from the fields written into the storage table it reads. Fields taken from the storage writers may be omitted by this endpoint, and the response may carry computed fields not listed here.",
+                    "properties": {
+                      "Actor": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "ApplicationId": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "colour": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "coverFooterText": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "coverImage": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "coverImageId": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "coverImageIds": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "coverStock": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "coverUploads": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "CreatedAt": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "CreatedBy": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "CredentialVersion": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "DkimComment": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "DomainExclusions": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Enabled": {
+                        "type": "boolean",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "ETag": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "FlaggedAt": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "FlaggedBy": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "footerText": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Label": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "logo": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "logoImageId": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "logoImageIds": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "logoUploads": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "MaxDuration": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "MinimumSelectorPass": {
+                        "type": "integer",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "MxComment": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "MxMatch": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Name": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "PartitionKey": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "reportDefaults": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Resolver": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "RetentionDays": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "roleColours": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "RowKey": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "secondaryColour": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "SecretKeyId": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Selectors": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "showFooter": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "showPageNumbers": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Source": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "SpfComment": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "SpfInclude": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "SpfMatch": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "SpfReplace": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "StandardsExcludeAllTenants": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Timestamp": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Timezone": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "TimezoneSource": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Value": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "watermarkEnabled": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "watermarkText": {
+                        "x-cipp-field-source": "storage"
+                      }
+                    }
                   }
                 }
               }
@@ -66528,7 +67567,7 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "boolean"
             }
           },
           {
@@ -66980,7 +68019,7 @@
         "tags": [
           "Tenant > Standards"
         ],
-        "description": "Returns the implementation guide CyberDrain ships with a managed baseline: an overview, and per stage the guidance and the communication examples. Ask with id (a published baseline), requestId (a custom baseline request) or GUID (a managed baseline already added to this instance).",
+        "description": "Returns the implementation guide CyberDrain ships with a managed baseline: an overview, and per stage the guidance, the communication examples and the standards in it, with the name of the template a standard deploys or of the manual task it is. Ask with id (a published baseline), requestId (a custom baseline request) or GUID (a managed baseline already added to this instance).",
         "parameters": [
           {
             "name": "GUID",
@@ -67213,6 +68252,12 @@
                       "exclusions": {
                         "x-cipp-field-source": "backend"
                       },
+                      "ExpectedText": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "ExpectedValue": {
+                        "x-cipp-field-source": "backend"
+                      },
                       "finishedDateTime": {
                         "x-cipp-field-source": "backend"
                       },
@@ -67231,13 +68276,25 @@
                       "impact": {
                         "x-cipp-field-source": "backend"
                       },
+                      "Label": {
+                        "x-cipp-field-source": "backend"
+                      },
                       "listVersion": {
                         "x-cipp-field-source": "backend"
                       },
                       "newFindings": {
                         "x-cipp-field-source": "backend"
                       },
+                      "Property": {
+                        "x-cipp-field-source": "backend"
+                      },
                       "reason": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "ReceivedText": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "ReceivedValue": {
                         "x-cipp-field-source": "backend"
                       },
                       "recommendation": {
@@ -67487,6 +68544,9 @@
                       "baselineGuid": {
                         "x-cipp-field-source": "backend"
                       },
+                      "category": {
+                        "x-cipp-field-source": "backend"
+                      },
                       "description": {
                         "x-cipp-field-source": "storage,backend"
                       },
@@ -67513,10 +68573,19 @@
                       "id": {
                         "x-cipp-field-source": "backend"
                       },
+                      "impact": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "impactColour": {
+                        "x-cipp-field-source": "backend"
+                      },
                       "imported": {
                         "x-cipp-field-source": "backend"
                       },
                       "importedVersion": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "label": {
                         "x-cipp-field-source": "backend"
                       },
                       "LocalChanges": {
@@ -68004,7 +69073,7 @@
         "tags": [
           "Identity > Reports"
         ],
-        "description": "Lists users and their MFA registration status for a tenant. Supports UseReportDB=true query parameter to retrieve cached data from the reporting database for significantly better performance, especially when querying AllTenants. When manualPagination is also set, one page is returned per request as { Results, Metadata } with a continuation token in Metadata.nextLink.",
+        "description": "Lists users and their MFA registration status for a tenant. Supports UseReportDB=true to read the reporting database cache; AllTenants always reads the cache. When manualPagination is also set, one page is returned per request as { Results, Metadata } with a continuation token in Metadata.nextLink.",
         "parameters": [
           {
             "name": "manualPagination",
@@ -68012,7 +69081,7 @@
             "description": "Return one page per request as { Results, Metadata } with a continuation token in Metadata.nextLink; cached reads only.",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "boolean"
             }
           },
           {
@@ -68047,7 +69116,7 @@
           {
             "name": "UseReportDB",
             "in": "query",
-            "description": "Serve from the reporting database cache instead of live Graph. Much faster, especially for AllTenants.",
+            "description": "Serve from the reporting database cache instead of live Graph. AllTenants always reads the cache.",
             "required": false,
             "schema": {
               "type": "boolean"
@@ -68063,24 +69132,19 @@
                   "type": "array",
                   "items": {
                     "type": "object",
-                    "description": "Derived from the fields written into the storage table it reads, and the fields the endpoint selects onto each record, and the columns the CIPP UI renders. Fields taken from the storage writers may be omitted by this endpoint, and the response may carry computed fields not listed here.",
+                    "description": "Derived from the columns the CIPP UI renders. The response may carry more; these are the ones known to exist.",
                     "properties": {
                       "AccountEnabled": {
-                        "x-cipp-field-source": "storage,frontend"
+                        "x-cipp-field-source": "frontend"
                       },
                       "CAPolicies": {
                         "x-cipp-field-source": "frontend"
                       },
                       "CoveredByCA": {
-                        "type": "string",
-                        "x-cipp-field-source": "storage,frontend"
+                        "x-cipp-field-source": "frontend"
                       },
                       "CoveredBySD": {
-                        "x-cipp-field-source": "storage,frontend"
-                      },
-                      "ETag": {
-                        "type": "string",
-                        "x-cipp-field-source": "storage"
+                        "x-cipp-field-source": "frontend"
                       },
                       "IsAdmin": {
                         "x-cipp-field-source": "frontend"
@@ -68092,30 +69156,16 @@
                         "x-cipp-field-source": "frontend"
                       },
                       "MFARegistration": {
-                        "x-cipp-field-source": "storage,frontend"
-                      },
-                      "PartitionKey": {
-                        "x-cipp-field-source": "storage"
+                        "x-cipp-field-source": "frontend"
                       },
                       "PerUser": {
-                        "type": "string",
-                        "x-cipp-field-source": "storage,frontend"
-                      },
-                      "RowKey": {
-                        "type": "string",
-                        "x-cipp-field-source": "storage"
+                        "x-cipp-field-source": "frontend"
                       },
                       "Tenant": {
-                        "type": "string",
-                        "x-cipp-field-source": "storage,frontend"
-                      },
-                      "Timestamp": {
-                        "type": "string",
-                        "x-cipp-field-source": "storage"
+                        "x-cipp-field-source": "frontend"
                       },
                       "UPN": {
-                        "type": "string",
-                        "x-cipp-field-source": "storage,backend,frontend"
+                        "x-cipp-field-source": "frontend"
                       },
                       "UserType": {
                         "x-cipp-field-source": "frontend"
@@ -69597,7 +70647,7 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "boolean"
             }
           },
           {
@@ -70004,6 +71054,142 @@
           }
         ],
         "x-cipp-role": "Endpoint.Application.Read"
+      }
+    },
+    "/api/ListPrivilegedAccess": {
+      "get": {
+        "summary": "List everyone who holds a privileged Entra directory role, directly or through a group.",
+        "operationId": "ListPrivilegedAccess",
+        "tags": [
+          "Identity > Reports"
+        ],
+        "description": "Returns one row per user, service principal or other holder of a privileged Entra directory role, with the roles held, how each is held (directly, as a member of a group that holds the role, or as someone eligible to join or own that group through PIM for Groups), whether any of it is permanent, and one detail row per role in Assignments. Groups that hold a role are replaced by their members; a group that cannot be expanded (no members cached, or a partner GDAP group in another tenant) is listed itself. Privileged means CIPP's privileged role list plus every role Entra flags as privileged in the tenant. Always served from the reporting database cache: sync RolesAndAssignments, Groups and PIMGroupEligibilitySchedules to refresh it.",
+        "parameters": [
+          {
+            "name": "manualPagination",
+            "in": "query",
+            "description": "Return one page per request as { Results, Metadata } with a continuation token in Metadata.nextLink.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "nextLink",
+            "in": "query",
+            "description": "Continuation token from the previous page's Metadata.nextLink; opaque to callers.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "PageSize",
+            "in": "query",
+            "description": "Cached rows per page, clamped between 250 and 10000. Defaults to 5000. Pages hold whole tenants.",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "tenantFilter",
+            "in": "query",
+            "description": "Target tenant: the tenant's default domain, its tenant ID, or 'AllTenants'. Required unless tenantGroup is sent instead; never send both.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/tenantGroup"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Derived from the columns the CIPP UI renders. The response may carry more; these are the ones known to exist.",
+                    "properties": {
+                      "Access": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "AssignmentType": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "AssignmentTypes": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "DisplayName": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "EndDateTime": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "Group": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "Groups": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "HasPermanentAccess": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "HeldThrough": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "PrincipalType": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "Role": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "RoleCount": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "Roles": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "Scope": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "Tenant": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "UserPrincipalName": {
+                        "x-cipp-field-source": "frontend"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Identity.Role.Read",
+        "x-cipp-tenant-group": true
       }
     },
     "/api/ListPushSubscriptions": {
@@ -71715,6 +72901,84 @@
         "x-cipp-tenant-group": true
       }
     },
+    "/api/ListSecureScore": {
+      "get": {
+        "summary": "Lists a tenant's Microsoft Secure Score snapshots, newest first.",
+        "operationId": "ListSecureScore",
+        "tags": [
+          "Tenant > Administration"
+        ],
+        "description": "Returns the tenant's daily Microsoft Secure Score snapshots, newest first, with select and top applied on\nthe server (Graph ignores select on secure scores, so each snapshot otherwise carries about 55 KB of control\nscores). latestFull keeps the newest snapshot whole while select trims the rest, for the current controls\nnext to a score history. Supports UseReportDB=true to read the nightly cache (the last 14 days).",
+        "parameters": [
+          {
+            "name": "latestFull",
+            "in": "query",
+            "description": "Keep every field on the newest snapshot even when select trims the others",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "select",
+            "in": "query",
+            "description": "Fields to keep on each snapshot, comma-separated (for example createdDateTime,currentScore,maxScore); omit for every field",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/tenantFilter"
+          },
+          {
+            "name": "top",
+            "in": "query",
+            "description": "Snapshots to return, newest first: 1 to 90, default 7",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "UseReportDB",
+            "in": "query",
+            "description": "Read the nightly cache instead of calling Graph",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Tenant.Administration.Read"
+      }
+    },
     "/api/ListSecureScoreReport": {
       "get": {
         "summary": "ListSecureScoreReport",
@@ -72935,6 +74199,75 @@
           }
         ],
         "x-cipp-role": "CIPP.Core.Read"
+      }
+    },
+    "/api/ListSharePointArchiveSettings": {
+      "get": {
+        "summary": "List a tenant's Microsoft 365 Archive settings and usage.",
+        "operationId": "ListSharePointArchiveSettings",
+        "tags": [
+          "Teams-Sharepoint"
+        ],
+        "description": "Returns whether Microsoft 365 Archive is turned on for the tenant, whether users may archive files, whether new\nsites allow it, how much storage is archived at file level, and the tenant storage quota. Read from the cached\nSharePoint tenant configuration, so it is as current as the last tenant data collection.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/tenantFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Derived from the fields the endpoint selects onto each record. The response may carry more; these are the ones known to exist.",
+                    "properties": {
+                      "allowFileArchive": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "allowFileArchiveOnNewSites": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "archivedFileStorageInBytes": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "archiveEnabled": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "lastRefresh": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "storageQuotaInBytes": {
+                        "x-cipp-field-source": "backend"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Sharepoint.Admin.Read"
       }
     },
     "/api/ListSharePointExternalUsers": {
@@ -77753,7 +79086,7 @@
         "tags": [
           "Email-Exchange > Transport"
         ],
-        "description": "Lists mail flow (transport) rules configured in Exchange Online, with optional detailed view by rule ID.",
+        "description": "Lists mail flow (transport) rules configured in Exchange Online, with optional detailed view by rule ID. Supports UseReportDB=true to read the reporting database cache; AllTenants always reads the cache.",
         "parameters": [
           {
             "name": "id",
@@ -77761,6 +79094,32 @@
             "required": false,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "manualPagination",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "nextLink",
+            "in": "query",
+            "description": "Continuation token from the previous page's Metadata.nextLink; opaque to callers.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "PageSize",
+            "in": "query",
+            "description": "Cached rows per page, clamped between 250 and 10000. Defaults to 5000. Pages hold whole tenants.",
+            "required": false,
+            "schema": {
+              "type": "integer"
             }
           },
           {
@@ -77774,6 +79133,15 @@
           },
           {
             "$ref": "#/components/parameters/tenantGroup"
+          },
+          {
+            "name": "UseReportDB",
+            "in": "query",
+            "description": "Serve from the reporting database cache instead of live Exchange. Required for AllTenants.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -77785,17 +79153,10 @@
                   "type": "array",
                   "items": {
                     "type": "object",
-                    "description": "Derived from the fields written into the storage table it reads, and the fields the endpoint selects onto each record, and the columns the CIPP UI renders. Fields taken from the storage writers may be omitted by this endpoint, and the response may carry computed fields not listed here.",
+                    "description": "Derived from the fields the endpoint selects onto each record, and the columns the CIPP UI renders. The response may carry more; these are the ones known to exist.",
                     "properties": {
                       "Comments": {
                         "x-cipp-field-source": "frontend"
-                      },
-                      "ETag": {
-                        "type": "string",
-                        "x-cipp-field-source": "storage"
-                      },
-                      "Metadata": {
-                        "x-cipp-field-source": "backend"
                       },
                       "Mode": {
                         "x-cipp-field-source": "frontend"
@@ -77803,33 +79164,14 @@
                       "Name": {
                         "x-cipp-field-source": "frontend"
                       },
-                      "PartitionKey": {
-                        "x-cipp-field-source": "storage"
-                      },
                       "Results": {
                         "x-cipp-field-source": "backend"
-                      },
-                      "RowKey": {
-                        "type": "string",
-                        "x-cipp-field-source": "storage"
                       },
                       "RuleErrorAction": {
                         "x-cipp-field-source": "frontend"
                       },
                       "State": {
                         "x-cipp-field-source": "frontend"
-                      },
-                      "Tenant": {
-                        "type": "string",
-                        "x-cipp-field-source": "storage,frontend"
-                      },
-                      "Timestamp": {
-                        "type": "string",
-                        "x-cipp-field-source": "storage"
-                      },
-                      "TransportRule": {
-                        "type": "string",
-                        "x-cipp-field-source": "storage"
                       },
                       "WhenChanged": {
                         "x-cipp-field-source": "frontend"
@@ -77845,9 +79187,6 @@
           },
           "403": {
             "description": "Forbidden - caller lacks the required RBAC role"
-          },
-          "500": {
-            "description": "Internal server error"
           }
         },
         "security": [
@@ -79272,6 +80611,402 @@
         "x-cipp-role": "Identity.User.Read"
       }
     },
+    "/api/ListUserOneDriveUsage": {
+      "get": {
+        "summary": "ListUserOneDriveUsage",
+        "operationId": "ListUserOneDriveUsage",
+        "tags": [
+          "Identity > Administration > Users"
+        ],
+        "description": "Returns the storage used, the storage quota and the web address of one user's OneDrive. Answers 404 when the user has no OneDrive.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/tenantFilter"
+          },
+          {
+            "name": "userId",
+            "in": "query",
+            "description": "The user's object ID or user principal name.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Derived from the Microsoft Graph entity it queries, and the fields the endpoint selects onto each record. This endpoint returns the Graph response as-is without selecting fields, so these are the properties the entity CAN carry (x-cipp-field-source: graph-entity) rather than a proven projection - Graph returns a default subset unless asked otherwise.",
+                    "properties": {
+                      "aboutMe": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "accountEnabled": {
+                        "type": "boolean",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "ageGroup": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "assignedLicenses": {
+                        "type": "array",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "assignedPlans": {
+                        "type": "array",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "authorizationInfo": {
+                        "type": "object",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "birthday": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "businessPhones": {
+                        "type": "array",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "city": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "companyName": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "consentProvidedForMinor": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "country": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "createdDateTime": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "creationType": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "customSecurityAttributes": {
+                        "type": "object",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "deletedDateTime": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "department": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "deviceEnrollmentLimit": {
+                        "type": "integer",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "displayName": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "employeeHireDate": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "employeeId": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "employeeLeaveDateTime": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "employeeOrgData": {
+                        "type": "object",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "employeeType": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "externalUserState": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "externalUserStateChangeDateTime": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "faxNumber": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "givenName": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "hireDate": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "id": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "identities": {
+                        "type": "array",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "identityParentId": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "imAddresses": {
+                        "type": "array",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "interests": {
+                        "type": "array",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "isManagementRestricted": {
+                        "type": "boolean",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "isResourceAccount": {
+                        "type": "boolean",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "jobTitle": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "lastPasswordChangeDateTime": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "legalAgeGroupClassification": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "licenseAssignmentStates": {
+                        "type": "array",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "mail": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "mailboxSettings": {
+                        "type": "object",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "mailNickname": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "mobilePhone": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "mySite": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "officeLocation": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "onPremisesDistinguishedName": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "onPremisesDomainName": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "onPremisesExtensionAttributes": {
+                        "type": "object",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "onPremisesImmutableId": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "onPremisesLastSyncDateTime": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "onPremisesProvisioningErrors": {
+                        "type": "array",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "onPremisesSamAccountName": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "onPremisesSecurityIdentifier": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "onPremisesSyncEnabled": {
+                        "type": "boolean",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "onPremisesUserPrincipalName": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "otherMails": {
+                        "type": "array",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "passwordPolicies": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "passwordProfile": {
+                        "type": "object",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "pastProjects": {
+                        "type": "array",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "postalCode": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "preferredDataLocation": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "preferredLanguage": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "preferredName": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "print": {
+                        "type": "object",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "provisionedPlans": {
+                        "type": "array",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "proxyAddresses": {
+                        "type": "array",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "responsibilities": {
+                        "type": "array",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "schools": {
+                        "type": "array",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "securityIdentifier": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "serviceProvisioningErrors": {
+                        "type": "array",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "showInAddressList": {
+                        "type": "boolean",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "signInActivity": {
+                        "type": "object",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "signInSessionsValidFromDateTime": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "skills": {
+                        "type": "array",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "state": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "storageAllocatedInBytes": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "storageUsedInBytes": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "streetAddress": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "surname": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "usageLocation": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "userPrincipalName": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "userType": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph-entity"
+                      },
+                      "webUrl": {
+                        "x-cipp-field-source": "backend"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Sharepoint.Site.Read"
+      }
+    },
     "/api/ListUserPhoto": {
       "get": {
         "summary": "ListUserPhoto",
@@ -79279,8 +81014,21 @@
         "tags": [
           "Identity > Administration > Users"
         ],
-        "description": "Retrieves an Entra ID user's profile photo as an image. With tenantFilter and UserID it returns that\nuser's photo, which needs access to the tenant. Without tenantFilter it returns the signed-in user's own photo.",
+        "description": "Retrieves an Entra ID user's profile photo as an image. With tenantFilter and UserID it returns that\nuser's photo, which needs access to the tenant. Without tenantFilter it returns the signed-in user's own photo.\nSize=small (96x96) or Size=medium (240x240) returns a smaller copy for avatars; without it, the full-size photo.",
         "parameters": [
+          {
+            "name": "Size",
+            "in": "query",
+            "description": "Avatars ask for a preset size; without one the full-size photo comes back",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "medium",
+                "small"
+              ]
+            }
+          },
           {
             "name": "tenantFilter",
             "in": "query",
@@ -79934,7 +81682,7 @@
             "description": "Return one page per request as { Results, Metadata } with a continuation token in Metadata.nextLink; cached reads only.",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "boolean"
             }
           },
           {
@@ -79993,7 +81741,7 @@
                   "type": "array",
                   "items": {
                     "type": "object",
-                    "description": "Derived from the Microsoft Graph entity it queries, and the fields the endpoint selects onto each record. This endpoint returns the Graph response as-is without selecting fields, so these are the properties the entity CAN carry (x-cipp-field-source: graph-entity) rather than a proven projection - Graph returns a default subset unless asked otherwise.",
+                    "description": "Derived from the Microsoft Graph entity it queries, and the fields written into the storage table it reads, and the fields the endpoint selects onto each record. This endpoint returns the Graph response as-is without selecting fields, so these are the properties the entity CAN carry (x-cipp-field-source: graph-entity) rather than a proven projection - Graph returns a default subset unless asked otherwise.",
                     "properties": {
                       "aboutMe": {
                         "type": "string",
@@ -80103,6 +81851,10 @@
                         "type": "string",
                         "x-cipp-field-source": "graph-entity"
                       },
+                      "ETag": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
                       "externalUserState": {
                         "type": "string",
                         "x-cipp-field-source": "graph-entity"
@@ -80166,6 +81918,10 @@
                       "jobTitle": {
                         "type": "string",
                         "x-cipp-field-source": "graph-entity"
+                      },
+                      "JSON": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
                       },
                       "lastPasswordChangeDateTime": {
                         "type": "string",
@@ -80266,6 +82022,9 @@
                         "type": "array",
                         "x-cipp-field-source": "graph-entity"
                       },
+                      "PartitionKey": {
+                        "x-cipp-field-source": "storage"
+                      },
                       "passwordPolicies": {
                         "type": "string",
                         "x-cipp-field-source": "graph-entity"
@@ -80314,6 +82073,10 @@
                         "type": "array",
                         "x-cipp-field-source": "graph-entity"
                       },
+                      "RowKey": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
                       "schools": {
                         "type": "array",
                         "x-cipp-field-source": "graph-entity"
@@ -80353,6 +82116,10 @@
                       "surname": {
                         "type": "string",
                         "x-cipp-field-source": "graph-entity"
+                      },
+                      "Timestamp": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
                       },
                       "usageLocation": {
                         "type": "string",

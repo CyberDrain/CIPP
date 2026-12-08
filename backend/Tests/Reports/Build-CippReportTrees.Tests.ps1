@@ -12,6 +12,7 @@ BeforeAll {
     Get-ChildItem -Path $Reporting.FullName -Filter '*.ps1' | ForEach-Object { . $_.FullName }
     . (Get-ChildItem -Path (Join-Path $RepoRoot 'Modules') -Recurse -Filter 'ConvertTo-CippReportPdf.ps1' | Select-Object -First 1 -ExpandProperty FullName)
     function Get-CIPPBrandingSettings { @{ colour = '#F77F00' } }
+    . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/BEC/Get-CIPPBecAnalysisWindow.ps1')
 
     function Test-Report($Report, [string]$Label) {
         $Report.Blocks.Count | Should -BeGreaterThan 0
@@ -56,6 +57,32 @@ Describe 'Report tree builders' {
         $r.Variables.covermetanote | Should -Be 'Version history: ~60.00 GB (60% of library storage)'
         @($r.Blocks.Where({ $_.type -eq 'alertbox' -and $_.title -like '1 library with no time limit*' })).Count | Should -Be 1
         Test-Report $r 'Storage Review'
+    }
+
+    It 'Storage: shows the tenant quota, and flags a tenant that is over it' {
+        $G = 1GB
+        $Sites = @([pscustomobject]@{ displayName = 'Finance'; webUrl = 'https://c.sharepoint.com/sites/fin'; storageUsedInBytes = 100 * $G; rootWebTemplate = 'Team site'; lastActivityDate = '2020-01-01' })
+        $r = Build-CippStorageReportTree -Data @{ TenantName = 'Contoso'; sites = $Sites; quota = @{ usedMB = 512000; totalMB = 1048576 } }
+        $QuotaRow = @($r.Blocks.Where({ $_.type -eq 'scorecard' -and $_.stats.label -contains 'SharePoint Quota' }))
+        $QuotaRow.Count | Should -Be 1
+        ($QuotaRow[0].stats | Where-Object label -EQ 'SharePoint Quota').value | Should -Be '1.00 TB'
+        ($QuotaRow[0].stats | Where-Object label -Like 'Used Storage*').label | Should -Be 'Used Storage (48.8%)'
+        ($QuotaRow[0].stats | Where-Object label -EQ 'Available Storage').value | Should -Be '524.00 GB'
+        @($r.Blocks.Where({ $_.type -eq 'alertbox' -and $_.title -like '*over its SharePoint storage quota*' })).Count | Should -Be 0
+        @($r.Blocks.Where({ $_.type -eq 'page' -and $_.title -eq 'Largest OneDrive Accounts' })).Count | Should -Be 1
+        Test-Report $r 'Storage Review'
+
+        $Over = Build-CippStorageReportTree -Data @{ TenantName = 'Contoso'; sites = $Sites; quota = @{ usedMB = 5421137; totalMB = 3502244 } }
+        $OverRow = @($Over.Blocks.Where({ $_.type -eq 'scorecard' -and $_.stats.label -contains 'SharePoint Quota' }))[0]
+        ($OverRow.stats | Where-Object label -EQ 'Over Quota').value | Should -Be '1.83 TB'
+        $OverRow.stats.label | Should -Not -Contain 'Available Storage'
+        @($Over.Blocks.Where({ $_.type -eq 'alertbox' -and $_.title -like '*over its SharePoint storage quota*' })).Count | Should -Be 1
+        Test-Report $Over 'Storage Review'
+    }
+
+    It 'Storage: leaves the quota row out when no quota is known' {
+        $r = Build-CippStorageReportTree -Data @{ TenantName = 'Contoso'; quota = $null }
+        @($r.Blocks.Where({ $_.type -eq 'scorecard' -and $_.stats.label -contains 'SharePoint Quota' })).Count | Should -Be 0
     }
 
     It 'Storage: renders without a cleanup scan or any usage data' {

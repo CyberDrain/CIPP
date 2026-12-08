@@ -520,8 +520,10 @@ function Invoke-CIPPBaselineStandard {
         foreach ($Argument in ($Definition.read.collectorArgs ?? [PSCustomObject]@{}).PSObject.Properties) {
             $CollectorArgs[$Argument.Name] = $Argument.Value
         }
+        $CacheReady = $false
         if ($CacheCollector -and @(@($Definition.read.requiredCaches).Where({ $_ })).Count -gt 0) {
             $JustRefreshed = Wait-CIPPBaselineCacheReady -TenantFilter $TenantFilter -Definition $Definition -RunId $RunId
+            $CacheReady = -not $JustRefreshed
         }
 
         # A cache older than a pending remediation still holds the pre-write state and would report the
@@ -824,7 +826,9 @@ function Invoke-CIPPBaselineStandard {
         $WriteNeeded = (-not $Compliant) -or $Force.IsPresent -or (-not $CheckBeforeRun)
 
         # Detect standards carry no remediate executor by design - report-only tripwires.
-        if ($Mode -ne 'compare' -and $RemediationAllowed -and $WriteNeeded -and $Definition.remediate) {
+        # A cache whose collection failed or never happened is unread, not empty: No Data, never a write.
+        if ($Mode -ne 'compare' -and $RemediationAllowed -and $WriteNeeded -and $Definition.remediate -and
+            -not ($null -eq $Current -and $CacheCollector -and ($CollectorFailure -or (-not $CacheReady -and -not (Test-CIPPBaselineCacheCollected -TenantFilter $TenantFilter -Type $FreshnessType))))) {
             $ExpectedJson = ConvertTo-Json -Compress -Depth 100 -InputObject $Expected
             try {
                 $Rendered = & $Render $Definition.remediate $Item.Variables

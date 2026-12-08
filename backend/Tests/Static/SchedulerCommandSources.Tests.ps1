@@ -45,9 +45,11 @@ BeforeAll {
     function Get-FixtureTable { param($TableName) @{} }
     function Add-FixtureScheduledTask { param($Task, $Headers, $Hidden, $DisallowDuplicateName, $DesiredStartTime) 'Task saved' }
     function Write-FixtureLogMessage { param($headers, $API, $message, $Sev) }
+    function Assert-FixtureTenantAccess { param($Request, $TenantFilter, $RequiredPermission) }
     Set-Alias -Name Get-CIPPTable -Value Get-FixtureTable
     Set-Alias -Name Add-CIPPScheduledTask -Value Add-FixtureScheduledTask
     Set-Alias -Name Write-LogMessage -Value Write-FixtureLogMessage
+    Set-Alias -Name Assert-CippTenantAccess -Value Assert-FixtureTenantAccess
     . ([ScriptBlock]::Create("using namespace System.Net`n" + (Get-Content -LiteralPath (Join-Path $ModulesRoot 'CIPPHTTP/Public/Entrypoints/HTTP Functions/CIPP/Scheduler/Invoke-AddScheduledItem.ps1') -Raw)))
 
     $script:Blocked = Get-CIPPSchedulerBlockedCommands

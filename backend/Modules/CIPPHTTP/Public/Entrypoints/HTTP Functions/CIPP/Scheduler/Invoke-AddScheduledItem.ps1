@@ -72,6 +72,24 @@ function Invoke-AddScheduledItem {
                     Body       = @{ Results = "The command '$RequestedCommand' cannot be saved as a scheduled task. A task CIPP created for its own jobs can still be run now or deleted." }
                 })
         }
+        if ($Command.Name -eq 'New-CIPPTemplateRun') {
+            try {
+                Assert-CippTenantAccess -Request $Request -TenantFilter $Request.Body.TenantFilter -RequiredPermission 'CIPP.TemplateLibrary.ReadWrite'
+            } catch {
+                return ([HttpResponseContext]@{
+                        StatusCode = Get-CippErrorStatusCode -ErrorRecord $_
+                        Body       = @{ Results = "A template library needs the Template Library permission as well as the Scheduler permission. $($_.Exception.Message)" }
+                    })
+            }
+            # Community repository a template library imports from, as picked on the Template Library page
+            $TemplateRepo = $Request.Body.Parameters.TemplateSettings.templateRepo
+            if ($TemplateRepo -and ($TemplateRepo.value -isnot [string] -or -not (Test-CIPPCommunityRepo -FullName $TemplateRepo.value))) {
+                return ([HttpResponseContext]@{
+                        StatusCode = [HttpStatusCode]::BadRequest
+                        Body       = @{ Results = "The repository '$($TemplateRepo.value)' is not one of this instance's community repositories. Add it on the Catalog page first, then pick it for the template library." }
+                    })
+            }
+        }
         $ScheduledTask = @{
             Task                  = $Request.Body
             Headers               = $Headers

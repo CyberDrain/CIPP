@@ -26,7 +26,7 @@ CIPP recommends using a Customer Development Experience tenant for developing yo
 
 Choose a repository registered with your instance. Once selected, a **Repository Branch** section appears with a **Select Branch** field, prefilled with the repository's default branch and changeable if the templates you want live elsewhere.
 
-Repositories are managed on the [README.md](community-repos/README.md "mention") page, where you can register your own alongside the built-in ones. CIPP ships with five repositories registered:
+Repositories are managed on the [README.md](community-repos/README.md "mention") page, where you can register your own alongside the built-in ones. A library only imports from a registered repository: if its repository is removed from that page, the library stops importing and its results say so until the repository is added again. CIPP ships with five repositories registered:
 
 | Repository                                                                         | Contents                                                                                        |
 | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |

@@ -2,6 +2,8 @@ function Set-CIPPSharePointLibraryCopyOperation {
     <#
     .SYNOPSIS
         Persists a SharePointLibraryCopy operation, splitting large handle payloads across rows.
+    .FUNCTIONALITY
+        Internal
     #>
     [CmdletBinding()]
     param(

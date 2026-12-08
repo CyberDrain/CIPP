@@ -84,7 +84,7 @@ foreach ($cmd in @('Push-TableCleanupTask', 'Push-CIPPOffboardingTask', 'Push-Ex
 }
 
 # Instance, sign-in and template helpers
-foreach ($cmd in @('Invoke-CippMcpApiRequest', 'Get-CippMcpToolResult', 'Get-CIPPTenantLookup', 'Grant-CippAppGraphConsent', 'New-CIPPSSOApp', 'Update-CIPPSSOPreconsent', 'Set-CippMcpResourcePreAuth', 'Set-CIPPMCPClientApp', 'New-CIPPMcpResourceApp', 'Compare-CIPPSAMCredentialSnapshot', 'Get-CIPPAppPackageStorage', 'Get-CIPPSharePointCopyJobQueueLogs', 'Get-CIPPIntuneReportExportRows', 'New-CIPPGraphSubscription', 'Get-ApplicationInsightsQuery', 'Send-CIPPAlert', 'Set-CIPPFeatureFlag', 'Clear-CippDurables', 'Set-CIPPIntuneTemplate', 'Import-CommunityTemplate', 'Import-CIPPBaselineTemplate', 'Invoke-CippWebhookProcessing')) {
+foreach ($cmd in @('Invoke-CippMcpApiRequest', 'Get-CippMcpToolResult', 'Get-CIPPTenantLookup', 'Grant-CippAppGraphConsent', 'New-CIPPSSOApp', 'Update-CIPPSSOPreconsent', 'Set-CippMcpResourcePreAuth', 'Set-CIPPMCPClientApp', 'New-CIPPMcpResourceApp', 'Compare-CIPPSAMCredentialSnapshot', 'Get-CIPPAppPackageStorage', 'Get-CIPPSharePointCopyJobQueueLogs', 'Get-CIPPIntuneReportExportRows', 'New-CIPPGraphSubscription', 'Get-ApplicationInsightsQuery', 'Send-CIPPAlert', 'Set-CIPPFeatureFlag', 'Clear-CippDurables', 'Set-CIPPIntuneTemplate', 'Import-CommunityTemplate', 'Import-CIPPBaselineTemplate', 'Invoke-CippWebhookProcessing', 'Test-CIPPAccessUserRole', 'Set-CIPPSharePointLibraryCopyOperation')) {
     Assert-True "Blocklist contains $cmd" ($cmd -in $blocked)
 }
 

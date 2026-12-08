@@ -110,6 +110,7 @@ function Get-CIPPSchedulerBlockedCommands {
         # CIPP RBAC - would allow privilege escalation within CIPP
         'Get-CIPPAccessRole'
         'Set-CIPPAccessRole'
+        'Test-CIPPAccessUserRole'
 
         # Tenant enumeration - would reveal full tenant list
         'Get-Tenants'
@@ -145,6 +146,7 @@ function Get-CIPPSchedulerBlockedCommands {
         'Remove-CIPPDbItem'
         'Clear-CIPPDbCache'
         'Push-CIPPBackupReplication'
+        'Set-CIPPSharePointLibraryCopyOperation'
 
         # Infrastructure control - denial of service
         'Request-CIPPRestart'

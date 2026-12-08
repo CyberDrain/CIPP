@@ -12,11 +12,12 @@ BeforeAll {
         'Set-CippMcpResourcePreAuth', 'Set-CIPPMCPClientApp', 'New-CIPPMcpResourceApp', 'Compare-CIPPSAMCredentialSnapshot', 'Get-CIPPAppPackageStorage'
         'Get-CIPPSharePointCopyJobQueueLogs', 'Get-CIPPIntuneReportExportRows', 'New-CIPPGraphSubscription', 'Get-ApplicationInsightsQuery', 'Send-CIPPAlert'
         'Set-CIPPFeatureFlag', 'Clear-CippDurables', 'Set-CIPPIntuneTemplate', 'Import-CommunityTemplate', 'Import-CIPPBaselineTemplate', 'Invoke-CippWebhookProcessing'
+        'Test-CIPPAccessUserRole', 'Set-CIPPSharePointLibraryCopyOperation'
     )
 }
 
 Describe 'Scheduler blocked commands' {
-    It 'lists the instance, sign-in and template helpers' {
+    It 'lists the instance, sign-in, template, role lookup and copy operation helpers' {
         $CoreFunctions = (Get-ChildItem -Path (Join-Path $script:ModulesRoot 'CIPPCore/Public') -Filter '*.ps1' -File -Recurse).BaseName
         $Missing = foreach ($Name in $script:Helpers) {
             if ($Name -notin $script:Blocked -or $Name -notin $CoreFunctions) { $Name }

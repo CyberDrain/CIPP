@@ -78,9 +78,11 @@ Describe 'Invoke-ListRetentionCompliancePolicy' {
     }
 
     It 'shows <Applications> as <Expected>' -ForEach @(
-        @{ Applications = @('User:TeamsChatUserInteractions', 'Group:MicrosoftTeams'); Expected = 'Teams Chats, Teams (teams and groups)' }
-        @{ Applications = @('User:MicrosoftTeamsChannelMessages'); Expected = 'Teams Channel Messages' }
+        @{ Applications = @('Group:MicrosoftTeams'); Expected = 'Teams Channel Messages' }
+        @{ Applications = @('User:MicrosoftTeamsChannelMessages'); Expected = 'Teams Private Channel Messages' }
+        @{ Applications = @('User:MicrosoftTeamsCallLog'); Expected = 'Teams Call Logs and Call Data Records' }
         @{ Applications = @('User:M365Copilot,CopilotStudio,SQLCopilot'); Expected = 'Microsoft Copilot Experiences' }
+        @{ Applications = @('User:MicrosoftCopilotMemory'); Expected = 'Microsoft Copilot Memory' }
         @{ Applications = @('User:Yammer', 'Group:Yammer'); Expected = 'Viva Engage' }
         @{ Applications = @('User:MicrosoftTeams'); Expected = 'User:MicrosoftTeams' }
     ) {
@@ -90,6 +92,40 @@ Describe 'Invoke-ListRetentionCompliancePolicy' {
 
         $Row.ScopedLocations | Should -Be $Expected
         $Row.RuleCount | Should -Be 0
+    }
+
+    It 'lists a policy the portal made for Teams chats and channel messages together, with its one rule' {
+        $script:Reads.App = @([pscustomobject]@{
+                Name = 'Teams 7 years'; Guid = '697e8af2-c2db-4a47-89d7-2873a148da5f'; Type = 'AppRetention'; HasRules = $false
+                Applications = @('Group:MicrosoftTeams', 'User:TeamsChatUserInteractions')
+                ExchangeLocation = @('Adele Vance'); ModernGroupLocation = @('Mark8ProjectTeam')
+            })
+        $script:Reads.AppRules = @([pscustomobject]@{
+                Name = 'Teams 7 years'; Guid = '4bd2a6e7-0000-0000-0000-000000000001'; Policy = '697e8af2-c2db-4a47-89d7-2873a148da5f'
+                RetentionDuration = '2555'; ExpirationDateOption = 'CreationAgeInDays'; RetentionComplianceAction = 'Keep'
+            })
+
+        $Row = @((Invoke-List).Body).Where({ $_.Name -eq 'Teams 7 years' })[0]
+
+        $Row.ScopedLocations | Should -Be 'Teams Channel Messages, Teams Chats'
+        $Row.RuleCount | Should -Be 1
+        $Row.AssociatedRules.Name | Should -Be 'Teams 7 years'
+        $Row.RetentionAction | Should -Be 'Keep'
+        $Row.RetentionDuration | Should -Be '2555'
+    }
+
+    It 'lists an app policy that has no rule without a rule, action or duration' {
+        $script:Reads.AppRules = $null
+
+        $Response = Invoke-List
+
+        $Response.StatusCode | Should -Be 200
+        $Row = @($Response.Body).Where({ $_.Name -eq 'Teams chats 7 years' })[0]
+        $Row.ScopedLocations | Should -Be 'Teams Chats'
+        $Row.RuleCount | Should -Be 0
+        @($Row.AssociatedRules).Count | Should -Be 0
+        $Row.RetentionAction | Should -BeNullOrEmpty
+        $Row.RetentionDuration | Should -BeNullOrEmpty
     }
 
     It 'answers 500 instead of a list without app retention policies when the <Read> read fails' -ForEach @(

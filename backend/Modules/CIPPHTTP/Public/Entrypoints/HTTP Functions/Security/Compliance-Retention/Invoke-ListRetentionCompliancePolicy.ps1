@@ -28,9 +28,9 @@ Function Invoke-ListRetentionCompliancePolicy {
     }
     $ApplicationLabels = @{
         'User:TeamsChatUserInteractions'           = 'Teams Chats'
-        'User:MicrosoftTeamsChannelMessages'       = 'Teams Channel Messages'
-        'Group:MicrosoftTeams'                     = 'Teams (teams and groups)'
-        'User:MicrosoftTeamsCallLog'               = 'Teams Call Logs'
+        'Group:MicrosoftTeams'                     = 'Teams Channel Messages'
+        'User:MicrosoftTeamsChannelMessages'       = 'Teams Private Channel Messages'
+        'User:MicrosoftTeamsCallLog'               = 'Teams Call Logs and Call Data Records'
         Yammer                                     = 'Viva Engage'
         VivaEngage                                 = 'Viva Engage'
         M365Copilot                                = 'Microsoft Copilot Experiences'
@@ -39,7 +39,7 @@ Function Invoke-ListRetentionCompliancePolicy {
         CopilotinFabricPowerBI                     = 'Microsoft Copilot Experiences'
         CopilotinBusinessApplicationplatformsSales = 'Microsoft Copilot Experiences'
         SQLCopilot                                 = 'Microsoft Copilot Experiences'
-        MicrosoftCopilotMemory                     = 'Microsoft Copilot Experiences'
+        MicrosoftCopilotMemory                     = 'Microsoft Copilot Memory'
         Entrabased3PAIApps                         = 'Enterprise AI Apps'
         ChatGPTEnterprise                          = 'Enterprise AI Apps'
         AzureAIServices                            = 'Enterprise AI Apps'

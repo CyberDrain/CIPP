@@ -27,6 +27,7 @@ Describe 'Invoke-CIPPStandardRetentionCompliancePolicyTemplate report' {
             [pscustomobject]@{ JSON = '{"name":"Not deployed"}' }
         }
         Mock Set-CIPPStandardsCompareField {}
+        Mock Write-StandardsAlert {}
     }
 
     It 'counts Teams-only and app retention policies as deployed' {
@@ -36,5 +37,23 @@ Describe 'Invoke-CIPPStandardRetentionCompliancePolicyTemplate report' {
             (@($CurrentValue.MissingPolicies) -join '|') -eq 'Not deployed'
         }
         Should -Invoke New-ExoRequest -Times 1 -Exactly -ParameterFilter { $cmdlet -eq 'Get-AppRetentionCompliancePolicy' -and $tenantid -eq 'contoso.onmicrosoft.com' -and $AsApp }
+    }
+
+    It 'does not publish a partial comparison when the <Read> read fails' -ForEach @(
+        @{ Read = 'Teams-only'; Filter = { $cmdlet -eq 'Get-RetentionCompliancePolicy' -and $cmdParams.TeamsPolicyOnly } }
+        @{ Read = 'app retention'; Filter = { $cmdlet -eq 'Get-AppRetentionCompliancePolicy' } }
+    ) {
+        Mock New-ExoRequest { throw 'Retention policy read failed' } -ParameterFilter $Filter
+
+        {
+            Invoke-CIPPStandardRetentionCompliancePolicyTemplate -Tenant 'contoso.onmicrosoft.com' -Settings ([pscustomobject]@{
+                    report = $true
+                    alert = $true
+                    retentionCompliancePolicyTemplate = @('t1', 't2', 't3', 't4')
+                })
+        } | Should -Throw '*Retention policy read failed*'
+
+        Should -Invoke Set-CIPPStandardsCompareField -Times 0
+        Should -Invoke Write-StandardsAlert -Times 0
     }
 }

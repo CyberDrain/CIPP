@@ -40,14 +40,16 @@ function Set-CIPPSensitiveInfoType {
         if ($XmlString -notmatch '<RulePackage') { $XmlString = [System.Text.Encoding]::UTF8.GetString($RawBytes) }
     } elseif ($Template.Pattern) {
         try {
-            $XmlString = New-CIPPSitRulePackXml `
-                -Name $Name `
-                -Description ($Template.Description ?? '') `
-                -Pattern $Template.Pattern `
-                -Confidence ([int]($Template.Confidence ?? 85)) `
-                -PatternsProximity ([int]($Template.PatternsProximity ?? 300)) `
-                -Locale ($Template.Locale ?? 'en-US') `
-                -PublisherName ($Template.PublisherName ?? 'CIPP')
+            $RulePack = @{
+                Name              = $Name
+                Description       = $Template.Description ?? ''
+                Pattern           = $Template.Pattern
+                Confidence        = [int]($Template.Confidence ?? 85)
+                PatternsProximity = [int]($Template.PatternsProximity ?? 300)
+                Locale            = $Template.Locale ?? 'en-US'
+                PublisherName     = $Template.PublisherName ?? 'CIPP'
+            }
+            $XmlString = New-CIPPSitRulePackXml @RulePack
         } catch {
             $msg = "Could not deploy SIT '$Name' to $($TenantFilter): $($_.Exception.Message)"
             Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message $msg -sev Error

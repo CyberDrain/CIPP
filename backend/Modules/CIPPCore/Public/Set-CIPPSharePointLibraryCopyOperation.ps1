@@ -34,6 +34,7 @@ function Set-CIPPSharePointLibraryCopyOperation {
             RowKey       = $OperationId
         }
         foreach ($Key in $Entity.Keys) {
+            if ($Key -in 'PartitionKey', 'RowKey') { continue }
             $MergeEntity[$Key] = $Entity[$Key]
         }
         Add-CIPPAzDataTableEntity @Table -Entity ([hashtable]$MergeEntity) -OperationType UpsertMerge
@@ -60,6 +61,7 @@ function Set-CIPPSharePointLibraryCopyOperation {
     }
 
     foreach ($Key in $Entity.Keys) {
+        if ($Key -in 'PartitionKey', 'RowKey') { continue }
         $BaseEntity[$Key] = $Entity[$Key]
     }
 

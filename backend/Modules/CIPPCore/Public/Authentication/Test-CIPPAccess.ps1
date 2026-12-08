@@ -7,6 +7,8 @@ function Test-CIPPAccess {
         [switch]$GroupsByTenant,
         # Tenants or tenant-group selectors to check instead of the ones the request names; checked even on AnyTenant endpoints
         $TenantFilter,
+        # Permission to check in place of the endpoint's own, for an action that needs more than its endpoint does
+        [string]$RequiredPermission,
         # Internal: the role's tenant list before a requested tenant group narrows it
         [switch]$IgnoreTenantGroup
     )
@@ -68,6 +70,7 @@ function Test-CIPPAccess {
                 Write-Warning "Function '$FunctionName' not found"
             }
         }
+        if ($RequiredPermission) { $APIRole = $RequiredPermission }
         # '.ROLE A,B': either permission grants the endpoint; A is the one messages name.
         $APIRoles = @(@("$APIRole" -split ',').ForEach({ $_.Trim() }).Where({ $_ }))
         if ($APIRoles.Count -eq 0) { $APIRoles = @($null) }

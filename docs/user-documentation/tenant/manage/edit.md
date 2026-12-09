@@ -65,6 +65,8 @@ These settings pre-select the offboarding options used when a user in this tenan
 
 **Copy leavers' OneDrive to a document library** pre-selects a SharePoint site, document library and optional folder for the offboarding wizard's OneDrive copy. A library belongs to one tenant, so this default is only offered here and not in your personal defaults. See the OneDrive copy notes on [offboarding-wizard.md](../../identity/administration/offboarding-wizard.md "mention").
 
+**Assign licences to leavers** pre-selects licences for the offboarding wizard's **Assign licences** option, for example one that keeps the mailbox archive. They are kept when **Remove Licenses** is on. Licences are listed from this tenant, so this default is only offered here and not in your personal defaults.
+
 The tenant's saved defaults are applied in full, so an empty Out of Office message here is applied too, and a message saved in your own defaults is not used for this tenant.
 
 Under **Send results to**, choose where the outcome of an offboarding run is reported: Webhook, E-mail, or PSA.

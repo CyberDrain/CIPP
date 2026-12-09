@@ -54,6 +54,7 @@ function Set-CIPPRetentionCompliancePolicy {
     if ($PreservationLock -and (-not $RuleHash -or -not $RuleHash.Keys.Where({ $_ -in $RuleSettings }, 'First'))) {
         throw [System.ArgumentException]::new('Add the retention rule settings to the policy JSON before applying Preservation Lock.')
     }
+    $LockError = $null
     $LockPending = $false
     $PublishTagPrefix = '^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12},'
     $PublishLabel = $RuleHash['PublishComplianceTag'] -replace $PublishTagPrefix, ''
@@ -220,22 +221,45 @@ function Set-CIPPRetentionCompliancePolicy {
     if ($PreservationLock -and $ErrorData) {
         $Result = "$Result Preservation Lock was not applied, because the deployment did not complete."
     } elseif ($PreservationLock) {
+        $LockIdentity = if ($LockOnly) { [string]$ExistingPolicy.Guid } else { $PolicyName }
+        $LockConflict = $false
+        $ReadError = $null
         try {
-            $LockIdentity = if ($LockOnly) { [string]$ExistingPolicy.Guid } else { $PolicyName }
             $null = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Set-RetentionCompliancePolicy' -cmdParams @{ Identity = $LockIdentity; RestrictiveRetention = $true } -Compliance -AsApp -useSystemMailbox $true -ErrorAction Stop
+        } catch {
+            $LockError = Get-CippException -Exception $_
+            $LockConflict = $_.Exception.Message -like '*PolicyLockConflictException*'
+        }
+        try {
+            $PolicyRows = @(New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-RetentionCompliancePolicy' -cmdParams @{ Identity = $LockIdentity } -Compliance -AsApp -ErrorAction Stop)
+            if ($PolicyRows.Count -eq 0 -or -not $PolicyRows[0].Name) { throw 'Microsoft returned no retention policy.' }
+            if ($PolicyRows.Count -ne 1 -or ($LockOnly -and [string]$PolicyRows[0].Guid -ne $LockIdentity)) { throw 'Microsoft did not return the requested retention policy.' }
+            $LockedPolicy = $PolicyRows[0]
+        } catch {
+            $ReadError = Get-CippException -Exception $_
+        }
+        if ($ReadError) {
+            $ErrorData = @{ Lock = $LockError; ReadBack = $ReadError }
+            $Result = "$Result Could not confirm Preservation Lock. Check the policy in Purview before retrying. $(if ($LockError) { "$($LockError.NormalizedError) " })Reading the policy back failed: $($ReadError.NormalizedError)"
+        } elseif ([string]$LockedPolicy.RestrictiveRetention -eq 'true') {
             $Result = if ($LockOnly) {
                 "$Result Preservation Lock applied without changing its settings or locations. Now locked: $Permanent. Nobody can disable or delete this policy, remove locations or make it less restrictive."
             } else {
                 "$Result Preservation Lock applied. Nobody can disable or delete this policy, remove locations or make it less restrictive."
             }
-        } catch {
-            $ErrorData = Get-CippException -Exception $_
-            $Result = if ($_.Exception.Message -like '*PolicyLockConflictException*') {
-                $LockPending = $true
-                "$Result Preservation Lock was not applied yet: Microsoft applies it only after the policy has finished distributing. When it has, deploy again with Apply Preservation Lock (permanent) turned on. CIPP will check the existing policy and rule before requesting the lock."
-            } else {
-                "$Result Could not confirm Preservation Lock. Check the policy in Purview before retrying. $($ErrorData.NormalizedError)"
+            if ($LockError) {
+                $Result = "$Result Microsoft reported an error while applying it, and the policy was read back as locked."
             }
+        } elseif ($LockConflict) {
+            $ErrorData = $LockError
+            $LockPending = $true
+            $Result = "$Result Preservation Lock was not applied yet: Microsoft applies it only after the policy has finished distributing. When it has, deploy again with Apply Preservation Lock (permanent) turned on. CIPP will check the existing policy and rule before requesting the lock."
+        } elseif ($LockError) {
+            $ErrorData = $LockError
+            $Result = "$Result Preservation Lock was not applied: $($LockError.NormalizedError)"
+        } else {
+            $ErrorData = $LockedPolicy | Select-Object Name, Guid, RestrictiveRetention
+            $Result = "$Result Preservation Lock was not applied: Microsoft accepted the request, but the policy read back afterwards is not locked."
         }
     } elseif ([string]$Template.RestrictiveRetention -eq 'true') {
         $Result = "$Result The template has Preservation Lock set, but it was not applied. To apply it, deploy from Deploy Retention Policy with Apply Preservation Lock (permanent) turned on."
@@ -244,6 +268,6 @@ function Set-CIPPRetentionCompliancePolicy {
         Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message $Result -sev $(if ($LockPending) { 'Warn' } else { 'Error' }) -LogData $ErrorData
         throw $Result
     }
-    Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message $Result -sev Info
+    Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message $Result -sev Info -LogData $LockError
     return $Result
 }

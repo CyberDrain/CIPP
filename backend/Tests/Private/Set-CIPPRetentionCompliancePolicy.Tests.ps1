@@ -29,8 +29,20 @@ Describe 'Set-CIPPRetentionCompliancePolicy' {
         $script:NoPayloadCmdlet = $null
         $script:NonTerminatingFailure = $null
         $script:FailMessage = 'The policy is being deployed.'
+        $script:LockTakes = $null
+        $script:LockApplied = $false
+        $script:ReadBack = $null
         Mock New-ExoRequest {
             $script:Calls.Add(@{ Cmdlet = $cmdlet; Params = $cmdParams })
+            if ($cmdlet -eq 'Get-RetentionCompliancePolicy' -and $cmdParams.Identity) {
+                switch ($script:ReadBack) {
+                    'fails' { throw 'The read timed out.' }
+                    'non-terminating' { Write-Error 'Failed to get the Compliance URL.'; return }
+                    'empty' { return }
+                }
+                return [PSCustomObject]@{ Name = 'Main Retention Policy'; Guid = '39aaeafc-4a55-4bd0-ac94-31e2bcdf83ae'; RestrictiveRetention = $script:LockApplied; Enabled = $true }
+            }
+            if ($cmdParams.RestrictiveRetention) { $script:LockApplied = $script:LockTakes ?? ($cmdlet -notin @($script:FailCmdlet, $script:NonTerminatingFailure)) }
             if ($cmdlet -eq $script:NonTerminatingFailure) {
                 Write-Error 'Failed to get the Compliance URL.'
                 return
@@ -313,8 +325,8 @@ Describe 'Set-CIPPRetentionCompliancePolicy' {
         $Result = Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template (& $script:NewTemplate) -APIName 'Test' -PreservationLock
 
         $script:Calls.Where({ $_.Cmdlet -eq 'New-RetentionCompliancePolicy' })[0].Params.ContainsKey('RestrictiveRetention') | Should -BeFalse
-        $script:Calls[-2].Cmdlet | Should -Be 'New-RetentionComplianceRule'
-        $Lock = $script:Calls[-1]
+        $script:Calls[-3].Cmdlet | Should -Be 'New-RetentionComplianceRule'
+        $Lock = $script:Calls[-2]
         $Lock.Cmdlet | Should -Be 'Set-RetentionCompliancePolicy'
         $Lock.Params.Count | Should -Be 2
         $Lock.Params['Identity'] | Should -Be 'Main Retention Policy'
@@ -367,7 +379,7 @@ Describe 'Set-CIPPRetentionCompliancePolicy' {
         $script:FailCmdlet = 'Set-RetentionCompliancePolicy'
 
         { Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template (& $script:NewTemplate) -APIName 'Test' -PreservationLock } |
-            Should -Throw "*Created rule 'Main Retention Policy'. Could not confirm Preservation Lock.*The policy is being deployed."
+            Should -Throw "*Created rule 'Main Retention Policy'. Preservation Lock was not applied: The policy is being deployed."
     }
 
     It 'reports a non-terminating lock error as a failure' {
@@ -375,7 +387,7 @@ Describe 'Set-CIPPRetentionCompliancePolicy' {
         $script:NonTerminatingFailure = 'Set-RetentionCompliancePolicy'
 
         { Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template (& $script:NewTemplate) -APIName 'Test' -PreservationLock } |
-            Should -Throw '*Could not confirm Preservation Lock. Check the policy in Purview before retrying. Failed to get the Compliance URL.'
+            Should -Throw '*Preservation Lock was not applied: Failed to get the Compliance URL.'
     }
     It 'tells a lock Microsoft defers until distribution apart from a failed one, on a new policy' {
         $script:FailCmdlet = 'Set-RetentionCompliancePolicy'
@@ -385,6 +397,56 @@ Describe 'Set-CIPPRetentionCompliancePolicy' {
         { Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template (& $script:NewTemplate) -APIName 'Test' -PreservationLock } |
             Should -Throw "Created retention compliance policy 'Main Retention Policy' in $($script:Tenant). Created rule 'Main Retention Policy'. Preservation Lock was not applied yet: Microsoft applies it only after the policy has finished distributing. When it has, deploy again with Apply Preservation Lock (permanent) turned on. CIPP will check the existing policy and rule before requesting the lock."
         Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $sev -eq 'Warn' }
+    }
+
+    It 'reads a new policy back by name after the lock (<Case>)' -ForEach @(
+        @{ Case = 'deployment error, read locked'; Answer = 'deployment'; Takes = $true; Sev = 'Info'; Text = "Created retention compliance policy 'Main Retention Policy' in target.onmicrosoft.com. Created rule 'Main Retention Policy'. Preservation Lock applied. Nobody can disable or delete this policy, remove locations or make it less restrictive. Microsoft reported an error while applying it, and the policy was read back as locked." }
+        @{ Case = 'accepted, read not locked'; Answer = $null; Takes = $false; Sev = 'Error'; Text = "Created retention compliance policy 'Main Retention Policy' in target.onmicrosoft.com. Created rule 'Main Retention Policy'. Preservation Lock was not applied: Microsoft accepted the request, but the policy read back afterwards is not locked." }
+    ) {
+        $ErrorActionPreference = 'Continue'
+        $script:LockTakes = $Takes
+        if ($Answer) {
+            $script:FailCmdlet = 'Set-RetentionCompliancePolicy'
+            $script:FailMessage = "|Microsoft.Exchange.Management.UnifiedPolicy.PolicyDeploymentException|Policy '1cca62a0-9411-4202-88e6-227638db6c6a' failed to be deployed.Please close the current PowerShell session and open a new session using Connect-IPPSSession with the -EnableSearchOnlySession flag. This requires using ExchangeOnlineManagement v3.9.0 or higher."
+        }
+        Mock Write-LogMessage {}
+
+        $Deploy = { Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template (& $script:NewTemplate) -APIName 'Test' -PreservationLock }
+        if ($Sev -eq 'Info') {
+            & $Deploy | Should -Be $Text
+        } else {
+            $Deploy | Should -Throw $Text
+        }
+
+        $script:Calls[-1].Cmdlet | Should -Be 'Get-RetentionCompliancePolicy'
+        $script:Calls[-2].Params['RestrictiveRetention'] | Should -BeTrue
+        $script:Calls[-1].Params['Identity'] | Should -Be 'Main Retention Policy'
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $sev -eq $Sev }
+    }
+
+    It 'cannot confirm a new lock when the identity read returns more than one policy' {
+        $script:FailCmdlet = 'Set-RetentionCompliancePolicy'
+        Mock New-ExoRequest {
+            [PSCustomObject]@{ Name = 'Other Retention Policy'; Guid = 'a705c7a0-2179-4385-ae80-b1711b8c0f67'; RestrictiveRetention = $true }
+            [PSCustomObject]@{ Name = 'Main Retention Policy'; Guid = '39aaeafc-4a55-4bd0-ac94-31e2bcdf83ae'; RestrictiveRetention = $false }
+        } -ParameterFilter { $cmdlet -eq 'Get-RetentionCompliancePolicy' -and $cmdParams.Identity }
+        Mock Write-LogMessage {}
+
+        { Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template (& $script:NewTemplate) -APIName 'Test' -PreservationLock } |
+            Should -Throw '*Could not confirm Preservation Lock.*Microsoft did not return the requested retention policy.'
+        Should -Invoke New-ExoRequest -Times 1 -Exactly -ParameterFilter { $cmdlet -eq 'Get-RetentionCompliancePolicy' -and $cmdParams.Identity -eq 'Main Retention Policy' }
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $sev -eq 'Error' }
+    }
+
+    It 'confirms a new lock when the policy name contains a tenant variable' {
+        $Template = & $script:NewTemplate
+        $Template.name = 'Main Retention Policy for %defaultdomain%'
+        Mock New-ExoRequest {
+            [PSCustomObject]@{ Name = 'Main Retention Policy for target.onmicrosoft.com'; Guid = '39aaeafc-4a55-4bd0-ac94-31e2bcdf83ae'; RestrictiveRetention = $true }
+        } -ParameterFilter { $cmdlet -eq 'Get-RetentionCompliancePolicy' -and $cmdParams.Identity }
+
+        Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template $Template -APIName 'Test' -PreservationLock |
+            Should -BeLike '*Preservation Lock applied.*'
     }
 
     It 'stops a confirmed deploy before any write when the policy read fails (<Failure>)' -ForEach @(
@@ -420,8 +482,20 @@ Describe 'Set-CIPPRetentionCompliancePolicy Preservation Lock on an existing pol
         $script:NoPayloadCmdlet = $null
         $script:NonTerminatingFailure = $null
         $script:FailMessage = 'The policy is being deployed.'
+        $script:LockTakes = $null
+        $script:LockApplied = $false
+        $script:ReadBack = $null
         Mock New-ExoRequest {
             $script:Calls.Add(@{ Cmdlet = $cmdlet; Params = $cmdParams })
+            if ($cmdlet -eq 'Get-RetentionCompliancePolicy' -and $cmdParams.Identity) {
+                switch ($script:ReadBack) {
+                    'fails' { throw 'The read timed out.' }
+                    'non-terminating' { Write-Error 'Failed to get the Compliance URL.'; return }
+                    'empty' { return }
+                }
+                return [PSCustomObject]@{ Name = 'Main Retention Policy'; Guid = '39aaeafc-4a55-4bd0-ac94-31e2bcdf83ae'; RestrictiveRetention = $script:LockApplied; Enabled = $true }
+            }
+            if ($cmdParams.RestrictiveRetention) { $script:LockApplied = $script:LockTakes ?? ($cmdlet -notin @($script:FailCmdlet, $script:NonTerminatingFailure)) }
             if ($cmdlet -eq $script:NonTerminatingFailure) {
                 Write-Error 'Failed to get the Compliance URL.'
                 return
@@ -620,7 +694,7 @@ Describe 'Set-CIPPRetentionCompliancePolicy Preservation Lock on an existing pol
 
     It 'tells a lock Microsoft defers until distribution apart from a failed one, on an existing policy (<Case>)' -ForEach @(
         @{ Case = 'conflict'; Message = "|Microsoft.Exchange.Management.UnifiedPolicy.PolicyLockConflictException|Previous changes to the policy are being deployed."; Text = '*in target.onmicrosoft.com. Preservation Lock was not applied yet: Microsoft applies it only after the policy has finished distributing.*' }
-        @{ Case = 'other'; Message = 'Access denied.'; Text = '*in target.onmicrosoft.com. Could not confirm Preservation Lock. Check the policy in Purview before retrying. Access denied.' }
+        @{ Case = 'other'; Message = 'Access denied.'; Text = '*in target.onmicrosoft.com. Preservation Lock was not applied: Access denied.' }
     ) {
         $script:FailCmdlet = 'Set-RetentionCompliancePolicy'
         $script:FailMessage = $Message
@@ -628,6 +702,61 @@ Describe 'Set-CIPPRetentionCompliancePolicy Preservation Lock on an existing pol
         { Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template (& $script:NewTemplate) -APIName 'Test' -PreservationLock } |
             Should -Throw $Text
         $script:Calls.Where({ $_.Cmdlet -notlike 'Get-*' }).Count | Should -Be 1
+    }
+
+    It 'reads the policy back after the lock and reports what it holds (<Case>)' -ForEach @(
+        @{ Case = 'deployment error, read locked'; Answer = 'deployment'; Takes = $true; ReadBack = $null; Sev = 'Info'; Text = "Found retention compliance policy 'Main Retention Policy' in target.onmicrosoft.com. Preservation Lock applied without changing its settings or locations. Now locked: content is kept for 2555 days, counted from when it was last modified. Nobody can disable or delete this policy, remove locations or make it less restrictive. Microsoft reported an error while applying it, and the policy was read back as locked." }
+        @{ Case = 'conflict, read not locked'; Answer = 'conflict'; Takes = $false; ReadBack = $null; Sev = 'Warn'; Text = '*Preservation Lock was not applied yet: Microsoft applies it only after the policy has finished distributing.*' }
+        @{ Case = 'accepted, read locked'; Answer = $null; Takes = $true; ReadBack = $null; Sev = 'Info'; Text = '*Nobody can disable or delete this policy, remove locations or make it less restrictive.' }
+        @{ Case = 'accepted, read not locked'; Answer = $null; Takes = $false; ReadBack = $null; Sev = 'Error'; Text = "Found retention compliance policy 'Main Retention Policy' in target.onmicrosoft.com. Preservation Lock was not applied: Microsoft accepted the request, but the policy read back afterwards is not locked." }
+        @{ Case = 'deployment error, read fails'; Answer = 'deployment'; Takes = $true; ReadBack = 'fails'; Sev = 'Error'; Text = "*Could not confirm Preservation Lock. Check the policy in Purview before retrying. |Microsoft.Exchange.Management.UnifiedPolicy.PolicyDeploymentException|Policy '39aaeafc-4a55-4bd0-ac94-31e2bcdf83ae' failed to be deployed.* Reading the policy back failed: The read timed out." }
+        @{ Case = 'accepted, read non-terminating error'; Answer = $null; Takes = $true; ReadBack = 'non-terminating'; Sev = 'Error'; Text = '*. Could not confirm Preservation Lock. Check the policy in Purview before retrying. Reading the policy back failed: Failed to get the Compliance URL.' }
+        @{ Case = 'accepted, read returns nothing'; Answer = $null; Takes = $true; ReadBack = 'empty'; Sev = 'Error'; Text = '*. Could not confirm Preservation Lock. Check the policy in Purview before retrying. Reading the policy back failed: Microsoft returned no retention policy.' }
+    ) {
+        $ErrorActionPreference = 'Continue'
+        $script:LockTakes = $Takes
+        $script:ReadBack = $ReadBack
+        switch ($Answer) {
+            'deployment' {
+                $script:FailCmdlet = 'Set-RetentionCompliancePolicy'
+                $script:FailMessage = "|Microsoft.Exchange.Management.UnifiedPolicy.PolicyDeploymentException|Policy '39aaeafc-4a55-4bd0-ac94-31e2bcdf83ae' failed to be deployed.Please close the current PowerShell session and open a new session using Connect-IPPSSession with the -EnableSearchOnlySession flag. This requires using ExchangeOnlineManagement v3.9.0 or higher."
+            }
+            'conflict' {
+                $script:FailCmdlet = 'Set-RetentionCompliancePolicy'
+                $script:FailMessage = "|Microsoft.Exchange.Management.UnifiedPolicy.PolicyLockConflictException|Previous changes to the policy '39aaeafc-4a55-4bd0-ac94-31e2bcdf83ae' are being deployed. Once deployed, additional actions can be performed. Please refer to 'https://go.microsoft.com/fwlink/?linkid=2225070' to learn more."
+            }
+        }
+        Mock Write-LogMessage {}
+
+        $Deploy = { Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template (& $script:NewTemplate) -APIName 'Test' -Headers 'headers' -PreservationLock }
+        if ($Sev -eq 'Info') {
+            & $Deploy | Should -BeLike $Text
+        } else {
+            $Deploy | Should -Throw $Text
+        }
+
+        $script:Calls.Where({ $_.Cmdlet -notlike 'Get-*' }).Count | Should -Be 1
+        $script:Calls[-1].Cmdlet | Should -Be 'Get-RetentionCompliancePolicy'
+        $script:Calls[-2].Params['RestrictiveRetention'] | Should -BeTrue
+        $script:Calls[-1].Params['Identity'] | Should -Be '39aaeafc-4a55-4bd0-ac94-31e2bcdf83ae'
+        Should -Invoke Write-LogMessage -Times 1 -Exactly
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $sev -eq $Sev -and $headers -eq 'headers' -and $tenant -eq 'target.onmicrosoft.com' }
+        if ($Answer -eq 'deployment' -and -not $ReadBack) {
+            Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $LogData.NormalizedError -like '*PolicyDeploymentException*' }
+        }
+    }
+
+    It 'cannot confirm an existing lock from a policy with the same name and a different GUID' {
+        $script:FailCmdlet = 'Set-RetentionCompliancePolicy'
+        Mock New-ExoRequest {
+            [PSCustomObject]@{ Name = 'Main Retention Policy'; Guid = 'a705c7a0-2179-4385-ae80-b1711b8c0f67'; RestrictiveRetention = $true }
+        } -ParameterFilter { $cmdlet -eq 'Get-RetentionCompliancePolicy' -and $cmdParams.Identity }
+        Mock Write-LogMessage {}
+
+        { Set-CIPPRetentionCompliancePolicy -TenantFilter $script:Tenant -Template (& $script:NewTemplate) -APIName 'Test' -PreservationLock } |
+            Should -Throw '*Could not confirm Preservation Lock.*Microsoft did not return the requested retention policy.'
+        Should -Invoke New-ExoRequest -Times 1 -Exactly -ParameterFilter { $cmdlet -eq 'Get-RetentionCompliancePolicy' -and $cmdParams.Identity -eq '39aaeafc-4a55-4bd0-ac94-31e2bcdf83ae' }
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $sev -eq 'Error' }
     }
 }
 
@@ -667,7 +796,7 @@ Describe 'Set-CIPPRetentionCompliancePolicy sends RestrictiveRetention only in t
         $Expected = if ($Lock -and -not $Locked -and $Fail -ne 'New-RetentionComplianceRule') { 1 } else { 0 }
         $Carrying.Count | Should -Be $Expected
         if ($Expected) {
-            $script:Calls[-1] | Should -Be $Carrying[0]
+            $script:Calls.Where({ $_.Cmdlet -notlike 'Get-*' })[-1] | Should -Be $Carrying[0]
             $Carrying[0].Cmdlet | Should -Be 'Set-RetentionCompliancePolicy'
             @($Carrying[0].Params.Keys | Sort-Object) | Should -Be @('Identity', 'RestrictiveRetention')
         }

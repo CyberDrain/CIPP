@@ -51,6 +51,14 @@ Function Invoke-ExecSensitivityLabelPolicyRetry {
     }
 
     $Name = $Policy.Name
+    if (-not $Policy.DistributionSyncStatus -or $Policy.DistributionSyncStatus -in @('Success', 'Pending', 'Unknown')) {
+        Write-LogMessage -Headers $Headers -API $APIName -tenant $TenantFilter -message "Label policy '$Name' has not reported a distribution error, so distribution was not retried." -Sev Warning
+        return ([HttpResponseContext]@{
+                StatusCode = [HttpStatusCode]::BadRequest
+                Body       = @{ Results = "Label policy '$Name' has not reported a distribution error, so Microsoft would ignore a retry." }
+            })
+    }
+
     try {
         $null = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Set-LabelPolicy' -cmdParams @{ Identity = $Identity; RetryDistribution = $true } -Compliance -useSystemMailbox $true -ErrorAction Stop
         $Result = "Asked Microsoft to distribute label policy '$Name' again. It can take up to 24 hours to reach users."

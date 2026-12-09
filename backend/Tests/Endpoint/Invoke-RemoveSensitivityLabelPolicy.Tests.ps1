@@ -54,8 +54,8 @@ Describe '<Command>' -ForEach @(
         $script:ReadMode = 'Ok'
         $script:WriteFails = $false
         $script:Policies = @(
-            [pscustomobject]@{ Name = 'Finance team'; Guid = 'aaaaaaaa-0000-0000-0000-000000000001' }
-            [pscustomobject]@{ Name = 'Finance team pilot'; Guid = 'aaaaaaaa-0000-0000-0000-000000000002' }
+            [pscustomobject]@{ Name = 'Finance team'; Guid = 'aaaaaaaa-0000-0000-0000-000000000001'; DistributionSyncStatus = 'Error' }
+            [pscustomobject]@{ Name = 'Finance team pilot'; Guid = 'aaaaaaaa-0000-0000-0000-000000000002'; DistributionSyncStatus = 'Error' }
         )
     }
 
@@ -132,10 +132,28 @@ Describe 'ExecSensitivityLabelPolicyRetry request' {
         $script:Calls = [System.Collections.Generic.List[object]]::new()
         $script:ReadMode = 'Ok'
         $script:WriteFails = $false
-        $script:Policies = @([pscustomobject]@{ Name = 'Finance team'; Guid = 'aaaaaaaa-0000-0000-0000-000000000001' })
+        $script:Policies = @([pscustomobject]@{ Name = 'Finance team'; Guid = 'aaaaaaaa-0000-0000-0000-000000000001'; DistributionSyncStatus = 'Error' })
         $null = Invoke-Endpoint 'ExecSensitivityLabelPolicyRetry' 'aaaaaaaa-0000-0000-0000-000000000001'
         $Params = (Get-Writes)[0].cmdParams
         $Params.RetryDistribution | Should -BeTrue
         @($Params.Keys | Sort-Object) | Should -Be @('Identity', 'RetryDistribution')
+    }
+
+    It 'answers 400 without a write when the policy has not reported a distribution error: <Status>' -ForEach @(
+        @{ Status = 'Success' }
+        @{ Status = 'Pending' }
+        @{ Status = 'Unknown' }
+        @{ Status = $null }
+    ) {
+        $script:Calls = [System.Collections.Generic.List[object]]::new()
+        $script:ReadMode = 'Ok'
+        $script:WriteFails = $false
+        $script:Policies = @([pscustomobject]@{ Name = 'Finance team'; Guid = 'aaaaaaaa-0000-0000-0000-000000000001'; DistributionSyncStatus = $Status })
+        $script:Logs.Clear()
+        $Response = Invoke-Endpoint 'ExecSensitivityLabelPolicyRetry' 'aaaaaaaa-0000-0000-0000-000000000001'
+        $Response.StatusCode | Should -Be ([HttpStatusCode]::BadRequest)
+        $Response.Body.Results | Should -BeLike "*has not reported a distribution error*"
+        (Get-Writes).Count | Should -Be 0
+        @($script:Logs.Sev) | Should -Be @('Warning')
     }
 }

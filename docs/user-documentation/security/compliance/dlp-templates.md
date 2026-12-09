@@ -51,13 +51,14 @@ A template captured from an email, SharePoint or OneDrive policy carries:
 * every rule's conditions and exceptions, such as subject words, sender and recipient domains, sender and recipient groups, message size, file names, the sensitive information types and the sensitivity labels;
 * every rule's actions and notifications, including encryption, user overrides, quarantine, redirection, incident reports, alerts and the severity.
 
-Settings that hold Microsoft's own default are left out of a captured template, except whether the rule is turned off, whether it blocks access and for whom, and the severity: those are kept so that deploying the template puts them back. Teams, device, on-premises scanner, third-party app and Power BI locations and alert settings are saved as Purview shows them, but CIPP does not copy them completely, so a template that holds them is a partial copy. Copilot settings, adaptive scopes, admin unit scopes and SharePoint's per-domain and per-user blocks are not carried. **Stop processing more rules** is not carried either: the order of rules is set in each tenant, so the same setting could stop different rules there.
+Settings that hold Microsoft's own default are left out of a captured template, except whether the rule is turned off, whether it blocks access and for whom, and the severity: those are kept so that deploying the template puts them back. Teams, device, on-premises scanner, third-party app and Power BI locations and alert settings are saved as Purview shows them, but CIPP does not copy them completely, so a template that holds them is a partial copy. Adaptive scopes, admin unit scopes and SharePoint's per-domain and per-user blocks are not carried. What a Copilot policy's template carries is described in [Copilot Policies](#copilot-policies). **Stop processing more rules** is not carried either: the order of rules is set in each tenant, so the same setting could stop different rules there.
 
 ### Complete and Partial Templates
 
 **Create template based on policy** reads the current policy and rules from the selected tenant. CIPP saves a complete template when it can verify and copy everything the policy holds. The message shown after the capture says whether the template is complete or partial, and for a partial one it names what CIPP does not copy completely. A capture is partial when:
 
-* the policy covers Teams, devices, the on-premises scanner, third-party apps, Power BI or on-premises Exchange or SharePoint, or holds Copilot settings;
+* the policy covers Teams, devices, the on-premises scanner, third-party apps, Power BI, browsers, enterprise apps or networks, or on-premises Exchange or SharePoint;
+* the policy covers Copilot: Purview also gives such a policy a category and a summary of who it covers, which CIPP does not copy, so a Copilot capture is always partial;
 * the policy uses adaptive scopes or admin unit scopes;
 * Purview shows a SharePoint site or a OneDrive account in the policy by its name instead of its address;
 * a rule uses **Stop processing more rules**, alert settings, a start or expiry date, a classifier other than a sensitive information type (a trainable classifier, for example, also inside a group of conditions or advanced conditions), SharePoint's per-domain or per-user blocks, or any other setting CIPP does not copy.
@@ -116,10 +117,23 @@ CIPP refuses some deployments before writing any changes.
 * **A template rule pending deletion.** Someone deleted the rule in Purview and Microsoft is still removing it. Wait until it is gone, then deploy again so the rule is created afresh.
 * **A complete template would remove every location, or remove a SharePoint site or OneDrive account that Purview identified by name alone.** Check the template's locations and confirm the sites and accounts in Purview.
 * **Purview may ignore clearing a recipient condition when the rule keeps no other condition.** Review the rule's conditions in Purview.
+* **A Copilot policy whose location or people differ from the template's, a Copilot template with no location, or a Copilot location CIPP cannot read for the tenant.** See [Copilot Policies](#copilot-policies).
 
 Microsoft does not let a location hold **All** together with specific sites or accounts. A partial template never removes a location, so it cannot move an existing policy from all sites to specific sites, or back: Microsoft refuses the change and nothing is written. Change the policy's locations in Purview, then deploy, or use a complete template through remediation.
 
 When Microsoft refuses part of a deploy for another reason, the result names what failed and what was written before it. The policy and any rules written before that point stay as deployed, so a new policy whose first rule is refused is left without rules: correct the template and deploy again, or delete the policy.
+
+## Copilot Policies
+
+A template captured from a Copilot policy, such as Microsoft's own **Default DLP policy - Protect sensitive M365 Copilot interactions**, carries the Copilot location, who the policy applies to (everyone, or specific users and groups, with any exceptions), that the policy acts on Copilot interactions, and each rule's Copilot actions: stopping Copilot from processing a prompt or content, and blocking its web searches. Deploying it to a tenant that does not have the policy creates the policy with its location and its actions, and the check reports a rule that has lost its action as drift. A rule action the template does not hold, such as a web search block someone added to the policy, is left alone and not reported.
+
+A Copilot policy restricted to administrative units is a partial copy without its location, enforcement plane or rule actions, because CIPP does not copy administrative units. A template that applies to everyone can be deployed to any tenant. One that names users or groups belongs to its own tenant: users are kept by sign-in name and groups by directory object ID, which only exist in the tenant the template came from, so deploy such a template only to that tenant.
+
+A template named like a Copilot policy that already exists, including Microsoft's default Copilot policy, keeps that policy's rules in line with the template. It does not change who the policy applies to. When the policy's location or the people it covers differ from the template, for example because someone changed the policy, it is restricted to administrative units, or it was created without a location by an earlier version of CIPP, the check reports drift that remediation cannot fix and the deploy writes nothing. Remove the policy in Purview, wait until Microsoft has deleted it, and deploy the template again. Microsoft states that updates to a Copilot DLP policy can take up to four hours to take effect.
+
+When a template states a Copilot location that CIPP cannot read for the tenant (it is not valid, or a variable in it has no value), the deploy writes nothing. Check the template and its variables.
+
+A Copilot template saved before CIPP copied these settings has no location. The check reports "the template has no location; capture it again", and neither remediation nor **Deploy DLP Policy** writes anything to the existing policy. Capture the template again from the policy before you use it: deploying it to a tenant that does not have the policy would create a policy that applies nowhere, and the check does not flag a policy created that way while the template is the old one.
 
 ## Per-Tenant Values
 

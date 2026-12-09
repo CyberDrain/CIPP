@@ -83,7 +83,7 @@ describe('Sensitivity label policies page', () => {
     expect(retry.hideBulk).toBe(true)
   })
 
-  it('retries distribution of the row by its name', async () => {
+  it('retries distribution of the row by its GUID', async () => {
     const call = await confirm(action('Retry distribution'), {
       ...policy,
       DistributionSyncStatus: 'Error',
@@ -91,11 +91,11 @@ describe('Sensitivity label policies page', () => {
     expect(call.url).toBe('/api/ExecSensitivityLabelPolicyRetry')
     expect(call.data).toEqual({
       tenantFilter: 'contoso.com',
-      Name: 'Finance team',
+      Guid: policy.Guid,
     })
   })
 
-  it('warns that users lose the labels before deleting the policy by its name', async () => {
+  it('warns that users lose the labels before deleting the policy by its GUID', async () => {
     const remove = action('Delete Policy')
     expect(remove.color).toBe('danger')
     const call = await confirm(remove, policy)
@@ -107,8 +107,22 @@ describe('Sensitivity label policies page', () => {
     expect(call.url).toBe('/api/RemoveSensitivityLabelPolicy')
     expect(call.data).toEqual({
       tenantFilter: 'contoso.com',
-      Name: 'Finance team',
+      Guid: policy.Guid,
     })
     expect(remove.relatedQueryKeys).toContain('ListSensitivityLabel*')
+  })
+
+  it('sends the individual policy GUIDs when deleting multiple rows', async () => {
+    const otherPolicy = {
+      ...policy,
+      Name: 'Finance team pilot',
+      Guid: 'aaaaaaaa-0000-0000-0000-000000000002',
+    }
+    const call = await confirm(action('Delete Policy'), [policy, otherPolicy])
+    expect(call.bulkRequest).toBe(true)
+    expect(call.data).toEqual([
+      { tenantFilter: 'contoso.com', Guid: policy.Guid },
+      { tenantFilter: 'contoso.com', Guid: otherPolicy.Guid },
+    ])
   })
 })

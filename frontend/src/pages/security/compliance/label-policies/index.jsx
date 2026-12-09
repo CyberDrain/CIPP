@@ -15,7 +15,7 @@ const Page = () => {
       icon: <CippIcons.Sync />,
       url: '/api/ExecSensitivityLabelPolicyRetry',
       data: {
-        Name: 'Name',
+        Guid: 'Guid',
       },
       confirmText:
         'Ask Microsoft to distribute the label policy [Name] to users again? Only do this when distribution failed.',
@@ -30,7 +30,7 @@ const Page = () => {
       icon: <CippIcons.Delete />,
       url: '/api/RemoveSensitivityLabelPolicy',
       data: {
-        Name: 'Name',
+        Guid: 'Guid',
       },
       confirmText:
         'Delete the label policy [Name]? Users lose these labels in their apps within 24 hours; labels already on content stay.',

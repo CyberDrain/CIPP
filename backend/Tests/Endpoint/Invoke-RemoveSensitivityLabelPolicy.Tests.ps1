@@ -12,7 +12,8 @@ BeforeAll {
         [object]$Body
     }
 
-    function Write-LogMessage { param($Headers, $API, $tenant, $message, $Sev, $LogData) }
+    $script:Logs = [System.Collections.Generic.List[object]]::new()
+    function Write-LogMessage { param($Headers, $API, $tenant, $message, $Sev, $LogData) $script:Logs.Add([pscustomobject]@{ Sev = $Sev; message = $message }) }
     function Get-CippException { param($Exception) [pscustomobject]@{ NormalizedError = "$($Exception.Exception.Message)" } }
     function New-ExoRequest {
         [CmdletBinding()]
@@ -32,12 +33,12 @@ BeforeAll {
     . (Join-Path $Path 'Invoke-RemoveSensitivityLabelPolicy.ps1')
     . (Join-Path $Path 'Invoke-ExecSensitivityLabelPolicyRetry.ps1')
 
-    function Invoke-Endpoint($Command, $Name) {
+    function Invoke-Endpoint($Command, $Guid) {
         $Request = [pscustomobject]@{
             Params  = @{ CIPPEndpoint = $Command }
             Headers = @{}
             Query   = [pscustomobject]@{}
-            Body    = [pscustomobject]@{ tenantFilter = 'contoso.onmicrosoft.com'; Name = $Name }
+            Body    = [pscustomobject]@{ tenantFilter = 'contoso.onmicrosoft.com'; Guid = $Guid }
         }
         & "Invoke-$Command" -Request $Request -TriggerMetadata $null
     }
@@ -58,14 +59,15 @@ Describe '<Command>' -ForEach @(
         )
     }
 
-    It 'answers 400 without any call when no name is given' {
-        $Response = Invoke-Endpoint $Command ''
-        $Response.StatusCode | Should -Be 400
+    It 'answers 400 without any call when the policy GUID is missing or invalid' {
+        foreach ($Guid in @('', 'Finance team', '00000000-0000-0000-0000-000000000000')) {
+            (Invoke-Endpoint $Command $Guid).StatusCode | Should -Be 400
+        }
         $script:Calls.Count | Should -Be 0
     }
 
-    It 'acts on the policy with the exact name, by its Guid' {
-        $Response = Invoke-Endpoint $Command 'Finance team'
+    It 'acts on the policy with the selected GUID' {
+        $Response = Invoke-Endpoint $Command 'aaaaaaaa-0000-0000-0000-000000000001'
         $Response.StatusCode | Should -Be 200
         $Writes = Get-Writes
         $Writes.Count | Should -Be 1
@@ -73,17 +75,35 @@ Describe '<Command>' -ForEach @(
         $Writes[0].cmdParams.Identity | Should -Be 'aaaaaaaa-0000-0000-0000-000000000001'
     }
 
-    It 'answers 404 after a successful read that holds no policy with that exact name' {
-        foreach ($Name in @('finance TEAM', 'Finance', 'Finance team*')) {
-            $Response = Invoke-Endpoint $Command $Name
-            $Response.StatusCode | Should -Be 404 -Because $Name
-        }
+    It 'answers 404 for a stale row when a replacement policy has the same name' {
+        $script:Policies = @([pscustomobject]@{ Name = 'Finance team'; Guid = 'aaaaaaaa-0000-0000-0000-000000000002' })
+        (Invoke-Endpoint $Command 'aaaaaaaa-0000-0000-0000-000000000001').StatusCode | Should -Be 404
         (Get-Writes).Count | Should -Be 0
     }
 
     It 'answers 404 when the tenant has no label policies at all' {
         $script:Policies = $null
-        (Invoke-Endpoint $Command 'Finance team').StatusCode | Should -Be 404
+        (Invoke-Endpoint $Command 'aaaaaaaa-0000-0000-0000-000000000001').StatusCode | Should -Be 404
+    }
+
+    It 'logs a refused request as a warning, not an error: <Case>' -ForEach @(
+        @{ Case = 'no valid GUID'; Guid = 'Finance team' }
+        @{ Case = 'policy not found'; Guid = 'aaaaaaaa-0000-0000-0000-000000000009' }
+    ) {
+        $script:Logs.Clear()
+        $null = Invoke-Endpoint $Command $Guid
+        @($script:Logs.Sev) | Should -Be @('Warning')
+    }
+
+    It 'logs success as information and a failed read or write as an error' {
+        $script:Logs.Clear()
+        $null = Invoke-Endpoint $Command 'aaaaaaaa-0000-0000-0000-000000000001'
+        $script:ReadMode = 'Throw'
+        $null = Invoke-Endpoint $Command 'aaaaaaaa-0000-0000-0000-000000000001'
+        $script:ReadMode = 'Ok'
+        $script:WriteFails = $true
+        $null = Invoke-Endpoint $Command 'aaaaaaaa-0000-0000-0000-000000000001'
+        @($script:Logs.Sev) | Should -Be @('Info', 'Error', 'Error')
     }
 
     It 'answers 500, never 404 or success, when the read <ReadMode>' -ForEach @(
@@ -91,7 +111,7 @@ Describe '<Command>' -ForEach @(
         @{ ReadMode = 'WriteError' }
     ) {
         $script:ReadMode = $ReadMode
-        $Response = Invoke-Endpoint $Command 'Finance team'
+        $Response = Invoke-Endpoint $Command 'aaaaaaaa-0000-0000-0000-000000000001'
         $Response.StatusCode | Should -Be 500
         $Response.Body.Results | Should -BeLike 'Could not read the label policies*'
         (Get-Writes).Count | Should -Be 0
@@ -99,7 +119,7 @@ Describe '<Command>' -ForEach @(
 
     It 'answers 500 with no success text when Microsoft refuses the write' {
         $script:WriteFails = $true
-        $Response = Invoke-Endpoint $Command 'Finance team'
+        $Response = Invoke-Endpoint $Command 'aaaaaaaa-0000-0000-0000-000000000001'
         $Response.StatusCode | Should -Be 500
         $Response.Body.Results | Should -BeLike 'Failed to *'
         $Response.Body.Results | Should -Not -BeLike 'Deleted*'
@@ -113,7 +133,7 @@ Describe 'ExecSensitivityLabelPolicyRetry request' {
         $script:ReadMode = 'Ok'
         $script:WriteFails = $false
         $script:Policies = @([pscustomobject]@{ Name = 'Finance team'; Guid = 'aaaaaaaa-0000-0000-0000-000000000001' })
-        $null = Invoke-Endpoint 'ExecSensitivityLabelPolicyRetry' 'Finance team'
+        $null = Invoke-Endpoint 'ExecSensitivityLabelPolicyRetry' 'aaaaaaaa-0000-0000-0000-000000000001'
         $Params = (Get-Writes)[0].cmdParams
         $Params.RetryDistribution | Should -BeTrue
         @($Params.Keys | Sort-Object) | Should -Be @('Identity', 'RetryDistribution')

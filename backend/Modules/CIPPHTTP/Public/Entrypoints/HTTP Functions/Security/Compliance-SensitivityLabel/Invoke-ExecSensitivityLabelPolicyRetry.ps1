@@ -5,7 +5,7 @@ Function Invoke-ExecSensitivityLabelPolicyRetry {
     .ROLE
         Security.SensitivityLabel.ReadWrite
     .DESCRIPTION
-        Asks Microsoft to distribute a sensitivity label policy to users again, matched by its exact name. Use it only when distribution failed.
+        Asks Microsoft to distribute the sensitivity label policy identified by its GUID to users again. Use it only when distribution failed.
     #>
     [CmdletBinding()]
     param($Request, $TriggerMetadata)
@@ -13,15 +13,18 @@ Function Invoke-ExecSensitivityLabelPolicyRetry {
     $APIName = $Request.Params.CIPPEndpoint
     $Headers = $Request.Headers
     $TenantFilter = $Request.Query.tenantFilter ?? $Request.Body.tenantFilter
-    # The exact name of the label policy to distribute again
-    $Name = $Request.Query.Name ?? $Request.Body.Name
+    # Use the selected policy's GUID so a cached row cannot retry a replacement with the same name.
+    $Guid = $Request.Query.Guid ?? $Request.Body.Guid
 
-    if (-not $Name) {
+    $PolicyGuid = [guid]::Empty
+    if (-not [guid]::TryParse([string]$Guid, [ref]$PolicyGuid) -or $PolicyGuid -eq [guid]::Empty) {
+        Write-LogMessage -Headers $Headers -API $APIName -tenant $TenantFilter -message "No valid label policy GUID was given, so distribution was not retried." -Sev Warning
         return ([HttpResponseContext]@{
                 StatusCode = [HttpStatusCode]::BadRequest
-                Body       = @{ Results = 'Name is required' }
+                Body       = @{ Results = 'A valid policy GUID is required.' }
             })
     }
+    $Identity = $PolicyGuid.ToString()
 
     try {
         $Policies = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-LabelPolicy' -Compliance -ErrorAction Stop
@@ -37,17 +40,19 @@ Function Invoke-ExecSensitivityLabelPolicyRetry {
 
     $Policy = $null
     foreach ($Candidate in $Policies) {
-        if ($Candidate.Name -ceq $Name) { $Policy = $Candidate; break }
+        if ($Candidate.Guid -eq $Identity) { $Policy = $Candidate; break }
     }
     if (-not $Policy) {
+        Write-LogMessage -Headers $Headers -API $APIName -tenant $TenantFilter -message "Label policy $Identity was not found, so distribution was not retried." -Sev Warning
         return ([HttpResponseContext]@{
                 StatusCode = [HttpStatusCode]::NotFound
-                Body       = @{ Results = "No label policy named '$Name' exists in $TenantFilter." }
+                Body       = @{ Results = 'This label policy no longer exists in the selected tenant. Refresh the list and try again.' }
             })
     }
 
+    $Name = $Policy.Name
     try {
-        $null = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Set-LabelPolicy' -cmdParams @{ Identity = $Policy.Guid; RetryDistribution = $true } -Compliance -useSystemMailbox $true -ErrorAction Stop
+        $null = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Set-LabelPolicy' -cmdParams @{ Identity = $Identity; RetryDistribution = $true } -Compliance -useSystemMailbox $true -ErrorAction Stop
         $Result = "Asked Microsoft to distribute label policy '$Name' again. It can take up to 24 hours to reach users."
         Write-LogMessage -Headers $Headers -API $APIName -tenant $TenantFilter -message $Result -Sev Info
         $StatusCode = [HttpStatusCode]::OK

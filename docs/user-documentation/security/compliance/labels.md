@@ -34,7 +34,7 @@ Opens a drawer that creates a sensitivity label in one or more tenants from a te
 | Priority                        | The label's position in the label order.                                                                       |
 | Disabled                        | Whether the label is switched off.                                                                             |
 
-The Extended Info flyout adds the label's comment, tooltip, parent label, footer marking setting, and **Published In Policies**, which CIPP works out by matching the label against the tenant's label policies so you can see where a label is actually surfaced to users.
+The Extended Info flyout adds the label's comment, tooltip, parent label, footer marking setting, and **Published In Policies**, the names of every label policy that publishes the label, so you can see where a label is actually surfaced to users. It is empty for a label that no policy publishes.
 
 ## Table Actions
 

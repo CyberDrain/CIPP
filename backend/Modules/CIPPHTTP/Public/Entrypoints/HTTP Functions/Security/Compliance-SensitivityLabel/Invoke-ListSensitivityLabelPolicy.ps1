@@ -29,6 +29,7 @@ Function Invoke-ListSensitivityLabelPolicy {
     }
     $LabelSettings = [System.Collections.Generic.HashSet[string]]::new([string[]]@('defaultlabelid', 'outlookdefaultlabel', 'teamworkdefaultlabelid', 'powerbidefaultlabelid'), [System.StringComparer]::OrdinalIgnoreCase)
     $StatusWords = @{
+        'Unknown' = 'Distribution not started yet'
         'Pending' = 'Being distributed to users (can take up to 24 hours)'
         'Success' = 'Distributed'
         'Error'   = 'Distribution failed'
@@ -38,27 +39,41 @@ Function Invoke-ListSensitivityLabelPolicy {
         $Labels = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-Label' -Compliance -ErrorAction Stop
         $Policies = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-LabelPolicy' -Compliance -ErrorAction Stop
 
-        $LabelsById = @{}
+        $LabelsByGuid = @{}
         foreach ($Label in $Labels) {
-            foreach ($Key in @($Label.Name, $Label.Guid, $Label.ImmutableId)) {
-                if ($Key -and -not $LabelsById.ContainsKey("$Key")) { $LabelsById["$Key"] = $Label }
+            foreach ($Key in @($Label.Guid, $Label.ImmutableId)) {
+                if ($Key -and -not $LabelsByGuid.ContainsKey("$Key")) { $LabelsByGuid["$Key"] = $Label }
             }
         }
         $LabelPaths = @{}
         foreach ($Label in $Labels) {
             $Path = $Label.DisplayName
-            if ($Label.ParentId -and $LabelsById.ContainsKey("$($Label.ParentId)")) { $Path = '{0} / {1}' -f $LabelsById["$($Label.ParentId)"].DisplayName, $Label.DisplayName }
-            foreach ($Key in @($Label.Name, $Label.Guid, $Label.ImmutableId)) {
+            if ($Label.ParentId -and $LabelsByGuid.ContainsKey("$($Label.ParentId)")) { $Path = '{0} / {1}' -f $LabelsByGuid["$($Label.ParentId)"].DisplayName, $Label.DisplayName }
+            foreach ($Key in @($Label.Guid, $Label.ImmutableId)) {
                 if ($Key -and -not $LabelPaths.ContainsKey("$Key")) { $LabelPaths["$Key"] = $Path }
             }
         }
+        $LabelsInOrder = @($Labels | Sort-Object -Property @{ Expression = { [int]$_.Priority } }, @{ Expression = { $LabelPaths["$($_.Guid)"] } })
 
         $GraphRequest = foreach ($Policy in $Policies) {
-            $PolicyLabels = [System.Collections.Generic.List[string]]::new()
-            foreach ($Name in $Policy.Labels) {
-                if (-not $Name) { continue }
-                $PolicyLabels.Add(($LabelPaths["$Name"] ?? "$Name"))
+            $Published = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+            $Unresolved = [System.Collections.Generic.List[string]]::new()
+            foreach ($Entry in $Policy.Labels) {
+                if (-not $Entry) { continue }
+                $Match = $LabelsByGuid["$Entry"]
+                if (-not $Match) {
+                    foreach ($Label in $Labels) {
+                        if ($Label.Name -eq $Entry) { $Match = $Label; break }
+                    }
+                }
+                if ($Match) { $null = $Published.Add("$($Match.Guid)") } else { $Unresolved.Add("$Entry") }
             }
+            $PolicyLabels = [System.Collections.Generic.List[string]]::new()
+            foreach ($Label in $LabelsInOrder) {
+                if ($Published.Contains("$($Label.Guid)")) { $PolicyLabels.Add($LabelPaths["$($Label.Guid)"]) }
+            }
+            $Unresolved.Sort([System.StringComparer]::Ordinal)
+            $PolicyLabels.AddRange($Unresolved)
 
             $AllUsers = $false
             $AllGroups = $false
@@ -85,8 +100,8 @@ Function Invoke-ListSensitivityLabelPolicy {
                 Name                      = $Policy.Name
                 Comment                   = $Policy.Comment
                 Priority                  = $Policy.Priority
-                Status                    = if ($Policy.Mode -eq 'PendingDeletion') { 'Being deleted' } else { $StatusWords["$($Policy.DistributionStatus)"] ?? $Policy.DistributionStatus }
-                DistributionStatus        = $Policy.DistributionStatus
+                Status                    = if ($Policy.Mode -eq 'PendingDeletion') { 'Being deleted' } else { $StatusWords["$($Policy.DistributionSyncStatus)"] ?? $Policy.DistributionSyncStatus }
+                DistributionSyncStatus    = $Policy.DistributionSyncStatus
                 Labels                    = @($PolicyLabels)
                 LabelCount                = $PolicyLabels.Count
                 Scope                     = $Scope

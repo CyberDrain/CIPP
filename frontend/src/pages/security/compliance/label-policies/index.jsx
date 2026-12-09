@@ -19,7 +19,9 @@ const Page = () => {
       },
       confirmText:
         'Ask Microsoft to distribute the label policy [Name] to users again? Only do this when distribution failed.',
-      condition: (row) => row.DistributionStatus === 'Error',
+      condition: (row) =>
+        Boolean(row.DistributionSyncStatus) &&
+        !['Success', 'Pending', 'Unknown'].includes(row.DistributionSyncStatus),
       hideBulk: true,
     },
     {

@@ -22,7 +22,7 @@ const policy = {
   Name: 'Finance team',
   Guid: 'aaaaaaaa-0000-0000-0000-000000000001',
   Status: 'Distributed',
-  DistributionStatus: 'Success',
+  DistributionSyncStatus: 'Success',
 }
 
 const renderPage = (currentTenant = 'contoso.com') => {
@@ -68,24 +68,25 @@ describe('Sensitivity label policies page', () => {
     expect(tableProps.current.apiUrl).toBe('/api/ListSensitivityLabelPolicy')
   })
 
-  it('offers Retry distribution only when distribution failed, one policy at a time', () => {
+  it('offers Retry distribution only when the sync status is not healthy, one policy at a time', () => {
     const retry = action('Retry distribution')
-    expect(retry.condition({ ...policy, DistributionStatus: 'Error' })).toBe(
-      true
-    )
-    expect(retry.condition({ ...policy, DistributionStatus: 'Success' })).toBe(
-      false
-    )
-    expect(retry.condition({ ...policy, DistributionStatus: 'Pending' })).toBe(
-      false
-    )
+    const when = (fields) => retry.condition({ ...policy, ...fields })
+    expect(when({ DistributionSyncStatus: 'Error' })).toBe(true)
+    expect(when({ DistributionSyncStatus: 'Failed' })).toBe(true)
+    expect(when({ DistributionSyncStatus: 'Success' })).toBe(false)
+    expect(when({ DistributionSyncStatus: 'Pending' })).toBe(false)
+    expect(when({ DistributionSyncStatus: 'Unknown' })).toBe(false)
+    expect(when({ DistributionSyncStatus: undefined })).toBe(false)
+    expect(
+      when({ DistributionSyncStatus: 'Success', DistributionStatus: 'Error' })
+    ).toBe(false)
     expect(retry.hideBulk).toBe(true)
   })
 
   it('retries distribution of the row by its name', async () => {
     const call = await confirm(action('Retry distribution'), {
       ...policy,
-      DistributionStatus: 'Error',
+      DistributionSyncStatus: 'Error',
     })
     expect(call.url).toBe('/api/ExecSensitivityLabelPolicyRetry')
     expect(call.data).toEqual({

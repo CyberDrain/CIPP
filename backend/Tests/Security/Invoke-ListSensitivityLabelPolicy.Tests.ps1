@@ -22,6 +22,7 @@ BeforeAll {
     }
 
     . (Join-Path $Path 'Invoke-ListSensitivityLabelPolicy.ps1')
+    $script:Fixture = Get-Content (Join-Path $PSScriptRoot 'Fixtures/SensitivityLabelReads.json') -Raw | ConvertFrom-Json
 
     function Get-Rows {
         $Request = [pscustomobject]@{ Query = [pscustomobject]@{ tenantFilter = 'contoso.onmicrosoft.com' } }
@@ -31,7 +32,7 @@ BeforeAll {
         $Rows
     }
     function New-Policy([hashtable]$Fields) {
-        $Policy = [ordered]@{ Name = 'Policy'; Guid = 'pppppppp-0000-0000-0000-000000000001'; Labels = @(); DistributionStatus = 'Success'; Mode = 'Enforce' }
+        $Policy = [ordered]@{ Name = 'Policy'; Guid = 'pppppppp-0000-0000-0000-000000000001'; Labels = @(); DistributionSyncStatus = 'Success'; Mode = 'Enforce' }
         foreach ($Key in $Fields.Keys) { $Policy[$Key] = $Fields[$Key] }
         [pscustomobject]$Policy
     }
@@ -42,11 +43,11 @@ Describe 'Invoke-ListSensitivityLabelPolicy' {
         $script:ReadMode = 'Ok'
         $script:FailCmdlet = $null
         $script:Labels = @(
-            [pscustomobject]@{ DisplayName = 'Public'; Name = 'Public'; Guid = '10000000-0000-0000-0000-000000000000'; ImmutableId = '10000000-0000-0000-0000-000000000000' }
-            [pscustomobject]@{ DisplayName = 'Confidential'; Name = 'Confidential'; Guid = '20000000-0000-0000-0000-000000000000'; ImmutableId = '20000000-0000-0000-0000-000000000000' }
-            [pscustomobject]@{ DisplayName = 'Highly Confidential'; Name = '30000000-aaaa-0000-0000-000000000000'; Guid = '30000000-0000-0000-0000-000000000000'; ImmutableId = '30000000-0000-0000-0000-000000000000' }
-            [pscustomobject]@{ DisplayName = 'All Employees'; Name = 'Confidential-AllEmployees'; Guid = '21000000-0000-0000-0000-000000000000'; ImmutableId = '21000000-0000-0000-0000-000000000000'; ParentId = '20000000-0000-0000-0000-000000000000' }
-            [pscustomobject]@{ DisplayName = 'All Employees'; Name = '31000000-aaaa-0000-0000-000000000000'; Guid = '31000000-0000-0000-0000-000000000000'; ImmutableId = '31000000-0000-0000-0000-000000000000'; ParentId = '30000000-0000-0000-0000-000000000000' }
+            [pscustomobject]@{ DisplayName = 'Public'; Name = 'Public'; Guid = '10000000-0000-0000-0000-000000000000'; ImmutableId = '10000000-0000-0000-0000-000000000000'; Priority = 0 }
+            [pscustomobject]@{ DisplayName = 'Confidential'; Name = 'Confidential'; Guid = '20000000-0000-0000-0000-000000000000'; ImmutableId = '20000000-0000-0000-0000-000000000000'; Priority = 1 }
+            [pscustomobject]@{ DisplayName = 'Highly Confidential'; Name = '30000000-aaaa-0000-0000-000000000000'; Guid = '30000000-0000-0000-0000-000000000000'; ImmutableId = '30000000-0000-0000-0000-000000000000'; Priority = 3 }
+            [pscustomobject]@{ DisplayName = 'All Employees'; Name = 'Confidential-AllEmployees'; Guid = '21000000-0000-0000-0000-000000000000'; ImmutableId = '21000000-0000-0000-0000-000000000000'; ParentId = '20000000-0000-0000-0000-000000000000'; Priority = 2 }
+            [pscustomobject]@{ DisplayName = 'All Employees'; Name = '31000000-aaaa-0000-0000-000000000000'; Guid = '31000000-0000-0000-0000-000000000000'; ImmutableId = '31000000-0000-0000-0000-000000000000'; ParentId = '30000000-0000-0000-0000-000000000000'; Priority = 4 }
         )
         $script:Policies = @()
     }
@@ -81,7 +82,7 @@ Describe 'Invoke-ListSensitivityLabelPolicy' {
                     '[requiredowngradejustification, false]'
                     '[defaultlabelid, 21000000-0000-0000-0000-000000000000]'
                     '[outlookdefaultlabel, None]'
-                    '[teamworkdefaultlabelid, Public]'
+                    '[teamworkdefaultlabelid, 10000000-0000-0000-0000-000000000000]'
                     '[attachmentaction, Automatic]'
                 ) })
         $Row = (Get-Rows)['Policy']
@@ -110,17 +111,71 @@ Describe 'Invoke-ListSensitivityLabelPolicy' {
         (Get-Rows)['Policy'].UsersMustLabelDocumentsAndEmails | Should -BeTrue
     }
 
-    It 'shows the status <DistributionStatus> as <Words>' -ForEach @(
-        @{ DistributionStatus = 'Pending'; Mode = 'Enforce'; Words = 'Being distributed to users (can take up to 24 hours)' }
-        @{ DistributionStatus = 'Success'; Mode = 'Enforce'; Words = 'Distributed' }
-        @{ DistributionStatus = 'Error'; Mode = 'Enforce'; Words = 'Distribution failed' }
-        @{ DistributionStatus = 'Success'; Mode = 'PendingDeletion'; Words = 'Being deleted' }
-        @{ DistributionStatus = 'SomethingNew'; Mode = 'Enforce'; Words = 'SomethingNew' }
+    It 'shows the sync status <DistributionSyncStatus> as <Words>, whatever DistributionStatus reads' -ForEach @(
+        @{ DistributionSyncStatus = 'Unknown'; Mode = 'Enforce'; Words = 'Distribution not started yet' }
+        @{ DistributionSyncStatus = 'Pending'; Mode = 'Enforce'; Words = 'Being distributed to users (can take up to 24 hours)' }
+        @{ DistributionSyncStatus = 'Success'; Mode = 'Enforce'; Words = 'Distributed' }
+        @{ DistributionSyncStatus = 'Error'; Mode = 'Enforce'; Words = 'Distribution failed' }
+        @{ DistributionSyncStatus = 'Pending'; Mode = 'PendingDeletion'; Words = 'Being deleted' }
+        @{ DistributionSyncStatus = 'SomethingNew'; Mode = 'Enforce'; Words = 'SomethingNew' }
     ) {
-        $script:Policies = @(New-Policy @{ DistributionStatus = $DistributionStatus; Mode = $Mode })
+        $script:Policies = @(New-Policy @{ DistributionSyncStatus = $DistributionSyncStatus; DistributionStatus = 'Pending'; Mode = $Mode })
         $Row = (Get-Rows)['Policy']
         $Row.Status | Should -Be $Words
-        $Row.DistributionStatus | Should -Be $DistributionStatus
+        $Row.DistributionSyncStatus | Should -Be $DistributionSyncStatus
+    }
+
+    It 'resolves labels, status, settings and scope from the saved Purview reads' {
+        $script:Labels = $script:Fixture.Labels
+        $script:Policies = $script:Fixture.Policies
+        $Rows = Get-Rows
+        $Rows['Global sensitivity label policy'].Labels | Should -Be @(
+            'Personal', 'Public', 'General', 'General / Anyone (unrestricted)', 'General / All Employees (unrestricted)',
+            'Confidential', 'Confidential / Anyone (unrestricted)', 'Confidential / All Employees', 'Confidential / Trusted People',
+            'Highly Confidential', 'Highly Confidential / All Employees', 'Highly Confidential / Specified People')
+        $Rows['Global sensitivity label policy'].DefaultLabelForDocuments | Should -Be 'General / All Employees (unrestricted)'
+        $Rows['Confidential-Finance Policy'].Labels | Should -Be @('Confidential - Finance')
+        $Rows['Highly Confidential Policy'].Labels | Should -Be @('Project - Falcon')
+        $Rows['CIPPLp Probe'].Labels | Should -Be @('CIPPLp B', 'CIPPLp Group', 'CIPPLp Group / CIPPLp Child')
+        $Rows['CIPPLp Probe'].DefaultLabelForDocuments | Should -Be 'CIPPLp B'
+        foreach ($Name in 'Global sensitivity label policy', 'Confidential-Finance Policy', 'Highly Confidential Policy') {
+            $Rows[$Name].Status | Should -Be 'Distributed'
+        }
+        $Rows['CIPPLp Probe'].Status | Should -Be 'Being distributed to users (can take up to 24 hours)'
+        $Rows['CIPPLp Probe'].Scope | Should -Be '1 user or group'
+        $Rows['CIPPLp Probe'].ExchangeLocation | Should -Be @('Demo User')
+    }
+
+    It 'lists the same labels in the same order whichever order Microsoft returns labels and policy entries' {
+        $script:Labels = $script:Fixture.Labels
+        $script:Policies = $script:Fixture.Policies
+        $Before = Get-Rows
+        $ReversedLabels = @($script:Fixture.Labels)
+        [array]::Reverse($ReversedLabels)
+        $script:Labels = $ReversedLabels
+        $script:Policies = foreach ($Policy in $script:Fixture.Policies) {
+            $Copy = $Policy.PSObject.Copy()
+            $Reversed = @($Policy.Labels)
+            [array]::Reverse($Reversed)
+            $Copy.Labels = $Reversed
+            $Copy
+        }
+        $After = Get-Rows
+        foreach ($Name in $Before.Keys) {
+            $After[$Name].Labels | Should -Be $Before[$Name].Labels
+        }
+    }
+
+    It 'orders labels that share a priority by their display path' {
+        $Tied = @(
+            [pscustomobject]@{ DisplayName = 'Zeta'; Name = 'Zeta'; Guid = '50000000-0000-0000-0000-000000000000'; Priority = 7 }
+            [pscustomobject]@{ DisplayName = 'Alpha'; Name = 'Alpha'; Guid = '60000000-0000-0000-0000-000000000000'; Priority = 7 }
+        )
+        $script:Policies = @(New-Policy @{ Labels = @('Zeta', 'Alpha') })
+        $script:Labels = $Tied
+        (Get-Rows)['Policy'].Labels | Should -Be @('Alpha', 'Zeta')
+        $script:Labels = @($Tied[1], $Tied[0])
+        (Get-Rows)['Policy'].Labels | Should -Be @('Alpha', 'Zeta')
     }
 
     It 'answers 200 with no rows when the tenant has no policies' {

@@ -12,11 +12,11 @@ A sensitivity label only appears in users' apps once a label policy publishes it
 | Column | Description |
 | ------ | ----------- |
 | Name | The policy name. |
-| Labels | The labels the policy publishes. A sublabel is shown under its parent, such as `Confidential / All Employees`, so two sublabels with the same name stay apart. |
+| Labels | The labels the policy publishes, in the order users see them in their apps. A sublabel is shown under its parent, such as `Confidential / All Employees`, so two sublabels with the same name stay apart. When a policy publishes a sublabel of a label group, Microsoft adds the label group to the policy as well, so the group is listed too. |
 | Scope | Who gets the labels: `All users`, `All users except 2` (people left out of an all-users policy), or a count such as `3 users and groups`. |
 | Users Must Label Documents And Emails | Whether users must apply a label to their documents and emails. |
 | Default Label For Documents | The label applied to new documents. Empty when there is none. |
-| Status | Whether the policy has reached users: `Distributed`, `Being distributed to users (can take up to 24 hours)`, `Distribution failed` or `Being deleted`. |
+| Status | Whether the policy has reached users: `Distributed`, `Being distributed to users (can take up to 24 hours)`, `Distribution not started yet` (a policy just created), `Distribution failed` or `Being deleted`. Any other status is shown as Microsoft reports it. |
 
 The Extended Info flyout adds the comment, the policy's priority, the users and groups by name (and those left out), and every setting the policy holds:
 
@@ -41,6 +41,6 @@ Changes to a policy, including the ones below, can take up to 24 hours to reach 
 
 ## Table Actions
 
-<table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>Retry distribution</td><td>Shown only when the status is <code>Distribution failed</code>. Asks Microsoft to send the policy to users again. Microsoft advises retrying one policy at a time and only when needed.</td><td>false</td></tr><tr><td>Delete Policy</td><td>Permanently removes the selected policy. Users lose its labels in their apps within 24 hours, unless another policy also publishes them. Labels already on documents and emails stay on them.</td><td>true</td></tr><tr><td>More Info</td><td>Opens the Extended Info flyout with the full details for the selected row.</td><td>false</td></tr></tbody></table>
+<table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>Retry distribution</td><td>Shown when the policy is neither distributed nor being distributed, such as <code>Distribution failed</code>. Asks Microsoft to send the policy to users again. Microsoft advises retrying one policy at a time and only when needed.</td><td>false</td></tr><tr><td>Delete Policy</td><td>Permanently removes the selected policy. Users lose its labels in their apps within 24 hours, unless another policy also publishes them. Labels already on documents and emails stay on them.</td><td>true</td></tr><tr><td>More Info</td><td>Opens the Extended Info flyout with the full details for the selected row.</td><td>false</td></tr></tbody></table>
 
 {% include "../../../../.gitbook/includes/feature-request.md" %}

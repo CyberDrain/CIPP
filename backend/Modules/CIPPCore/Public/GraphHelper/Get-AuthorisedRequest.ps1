@@ -9,6 +9,11 @@ function Get-AuthorisedRequest {
         [string]$TenantID,
         [string]$Uri
     )
+    $TaskTenant = if ($script:CippScheduledTaskTenantStorage) { $script:CippScheduledTaskTenantStorage.Value }
+    # A task for one customer tenant never acts as the partner tenant, except for Lighthouse reads and Partner Center
+    # calls for its own tenant.
+    $TaskPartnerCall = $TaskTenant -and (-not $TenantID -or $TenantID -eq $env:TenantID)
+    if ($TaskPartnerCall -and -not $Uri) { return $false }
     $Exempt = $false
     if ($Uri) {
         # Partner-level exemptions match the parsed host and path, so anything that could disguise either is refused.
@@ -21,16 +26,11 @@ function Get-AuthorisedRequest {
                 'api.partnercenter.microsoft.com' { $Path -match '^/v1/+customers/([^/]*)' }
                 default { $false }
             })
-    }
-    $TaskTenant = if ($script:CippScheduledTaskTenantStorage) { $script:CippScheduledTaskTenantStorage.Value }
-    # A task for one customer tenant never acts as the partner tenant, except for Lighthouse reads and Partner Center
-    # calls for its own tenant.
-    if ($TaskTenant -and (-not $TenantID -or $TenantID -eq $env:TenantID)) {
-        return [bool]($Exempt -and ($Path -match '^/(v1\.0|beta)/tenantRelationships/managedTenants/' -or ($Parsed.Authority -eq 'api.partnercenter.microsoft.com' -and $Matches[1] -eq $TaskTenant)))
+        if ($TaskPartnerCall) { return [bool]($Exempt -and ($Path -match '^/(v1\.0|beta)/tenantRelationships/managedTenants/' -or ($Parsed.Authority -eq 'api.partnercenter.microsoft.com' -and $Matches[1] -eq $TaskTenant))) }
     }
     if (!$TenantID) {
-        # A tenant-restricted caller never acts as the partner tenant either, except for Lighthouse reads (the caller
-        # filters them to its tenants) and Partner Center calls for a customer in its scope.
+        # A tenant-restricted caller never acts as the partner tenant, except for Lighthouse reads (the caller filters
+        # them to its tenants) and Partner Center calls for a customer in its scope.
         if ($script:CippAllowedTenantsStorage -and $null -ne $script:CippAllowedTenantsStorage.Value) {
             return [bool]($Exempt -and ($Path -match '^/(v1\.0|beta)/tenantRelationships/managedTenants/' -or ($Parsed.Authority -eq 'api.partnercenter.microsoft.com' -and $script:CippAllowedTenantsStorage.Value -contains $Matches[1])))
         }

@@ -46,7 +46,7 @@
   },
   "prepare": "Get-CIPPBaselineEnableLitigationHoldState",
   "remediate": {
-    "executor": "EnableLitigationHold",
+    "executor": "ExoBulkSweep",
     "refreshCache": [
       "Mailboxes"
     ],

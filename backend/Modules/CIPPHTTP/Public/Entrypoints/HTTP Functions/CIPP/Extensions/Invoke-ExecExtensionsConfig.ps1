@@ -203,15 +203,12 @@ function Invoke-ExecExtensionsConfig {
 
         Add-CIPPAzDataTableEntity @Table -Entity $Config -Force | Out-Null
 
-        #Write-Information ($Request.Headers | ConvertTo-Json)
-        $AddObject = @{
-            PartitionKey = 'InstanceProperties'
-            RowKey       = 'CIPPURL'
-            Value        = [string]([System.Uri]$Headers.'x-ms-original-url').Host
+        try {
+            Assert-CippTenantAccess -Request $Request -TenantFilter 'AllTenants' -RequiredPermission 'CIPP.AppSettings.ReadWrite'
+            $null = Get-CIPPHostname -Headers $Headers -PreferCustomDomain -Save
+        } catch [System.UnauthorizedAccessException] {
+            Write-Information 'Instance address not stored: no role of the caller holds CIPP.AppSettings.ReadWrite for all tenants.'
         }
-        Write-Information ($AddObject | ConvertTo-Json -Compress)
-        $ConfigTable = Get-CIPPTable -tablename 'Config'
-        Add-AzDataTableEntity @ConfigTable -Entity $AddObject -Force | Out-Null
 
         if ($ScheduleParameters.Count -gt 0) {
             Register-CIPPExtensionScheduledTasks @ScheduleParameters

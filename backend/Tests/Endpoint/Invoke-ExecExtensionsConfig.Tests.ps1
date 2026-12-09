@@ -14,6 +14,7 @@ BeforeAll {
     function Add-AzDataTableEntity { param($Entity, [switch]$Force) }
     function Remove-CIPPAzDataTableEntity { param($Entity, [switch]$Force) $script:Connection = $null }
     function Remove-ExtensionAPIKey { param($Extension) $script:KeyRemovals.Add($Extension); $script:RemovedBeforeSave = $null -eq $script:SavedConfig }
+    function Assert-CippTenantAccess { param($Request, $TenantFilter, $RequiredPermission) throw [System.UnauthorizedAccessException]::new('refused') }
     $script:Logs = [System.Collections.Generic.List[object]]::new()
     function Write-LogMessage { param($headers, $API, $tenant, $message, $Sev, $LogData) $script:Logs.Add([pscustomobject]@{ Message = $message; Sev = $Sev; LogData = $LogData }) }
     function Register-CIPPExtensionScheduledTasks {

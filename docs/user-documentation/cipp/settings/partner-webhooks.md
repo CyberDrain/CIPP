@@ -26,6 +26,8 @@ That address is re-checked every time CIPP starts. If the instance's stored URL 
 
 Startup will not re-register in two cases, both deliberate. If CIPP cannot confirm the bound hostname with Azure, which includes any deployment not running on App Service, it leaves the subscription alone rather than guessing, because guessing wrong would point Partner Center at an address CIPP is not served on. And if Partner Center cannot be reached, it makes no change at all. In either case the warning on this page and a manual save remain the fix.
 
+Where CIPP cannot confirm the bound hostname with Azure, the address used for the links in its notification emails, alerts and tickets is taken from the address an administrator is browsing on when they save this page, the integration settings or a standards template. Only a save by a user with a role that holds `CIPP.AppSettings.ReadWrite` for all tenants stores that address; any other user's save leaves it as it is. This page itself can only be saved by a user with such a role.
+
 ## Settings
 
 | Setting                                            | Description                                                                                                                                                                                                         |

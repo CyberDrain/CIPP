@@ -7,7 +7,7 @@ function Invoke-ExecIntuneConflictCheck {
     .SYNOPSIS
         Check Intune templates for setting conflicts before deploying them
     .DESCRIPTION
-        Compares the settings of one or more settings catalog templates with every settings catalog and endpoint security policy in a tenant, and with the other selected templates. Changes nothing. Reads the tenant's policies live from Graph. Returns one row per setting that a template and another policy both configure. Status is Conflict when a single-value setting differs, Review when a list setting or an item of a repeatable group such as a firewall rule differs, because those may merge or conflict on the device, or when a value cannot be compared (secrets and missing values), and Duplicate when both set the same value. Templates are compared as they would be deployed to the tenant, with variables and reusable settings resolved. Assignments are not evaluated: OtherAssignment and OtherExclude show where the other policy is assigned, so two policies that never reach the same device are still reported. WillBeOverwritten is true when the other policy is the tenant policy that deploying the template replaces: the most recently changed policy with the name the template deploys under. Metadata.OverwriteTargets lists those policies even when no setting overlaps. Works for a single tenant only: AllTenants returns 400. A template that is not a settings catalog template returns 400 and an unknown template 404. Linux policies are not checked.
+        Compares settings catalog templates with every settings catalog and endpoint security policy in a tenant, and with each other, before they are deployed. Changes nothing in the tenant. Returns one row per setting that a template and another policy both configure: Conflict when a single value differs, Review when a list, a repeatable group item or a secret differs or cannot be compared, Duplicate when both set the same value. Assignments are not evaluated. Metadata.OverwriteTargets lists the tenant policies that deploying the templates would replace. Works for one tenant at a time.
     #>
     [CmdletBinding()]
     param($Request, $TriggerMetadata)
@@ -37,45 +37,23 @@ function Invoke-ExecIntuneConflictCheck {
 
     try {
         $DefinitionIndex = Get-CIPPIntuneDefinitionIndex
-        $Table = Get-CippTable -tablename 'templates'
-
         # Templates first, then tenant policies: a template is compared with every source after it
         $Sources = [System.Collections.Generic.List[object]]::new()
         foreach ($TemplateId in $TemplateIds) {
-            $Row = $null
-            $Filter = "PartitionKey eq 'IntuneTemplate' and RowKey eq '$(ConvertTo-CIPPODataFilterValue -Value $TemplateId -Type String)'"
-            # No -Property: a large template's JSON is stored split over several columns, which a projection drops
-            foreach ($Entity in @(Get-CIPPAzDataTableEntity @Table -Filter $Filter)) { $Row = $Entity; break }
-            if ($null -eq $Row) { throw [System.Management.Automation.ItemNotFoundException]::new("Template '$TemplateId' not found.") }
-
-            $Template = [CIPP.CippJson]::ConvertFromJson($Row.JSON)
-            $TemplateName = [string]$Template.Displayname
-            # Compare what deployment sends: reusable setting references and %variables% resolved for this tenant
-            $RawJson = $Template.RAWJson
-            try {
-                $ReusableSync = Sync-CIPPReusablePolicySettings -TemplateInfo $Template -Tenant $TenantFilter -ReadOnly -ErrorAction Stop
-                if ($ReusableSync.RawJSON) { $RawJson = $ReusableSync.RawJSON }
-            } catch {
-                Write-LogMessage -API 'IntuneConflictCheck' -tenant $TenantFilter -headers $Request.Headers -message "Could not resolve the reusable settings of template '$TemplateName', comparing its stored references: $($_.Exception.Message)" -sev Warning -LogData (Get-CippException -Exception $_)
+            $Template = Get-CIPPIntuneTemplateForTenant -TemplateGuid $TemplateId -TenantFilter $TenantFilter -Label 'Conflict check'
+            if (-not $Template) { throw [System.Management.Automation.ItemNotFoundException]::new("Template '$TemplateId' not found.") }
+            if ($Template.TemplateType -ne 'Catalog') {
+                throw [System.ArgumentException]::new("Template '$($Template.DisplayName)' is not a settings catalog template. Only settings catalog and endpoint security templates can be checked.")
             }
-            $RawPolicy = $null
-            if ($RawJson) {
-                $RawPolicy = [CIPP.CippJson]::ConvertFromJson((Get-CIPPTextReplacement -Text $RawJson -TenantFilter $TenantFilter -EscapeForJson))
-                # Some older templates hold the policy wrapped in a second template envelope
-                while ($RawPolicy.RAWJson -is [string]) { $RawPolicy = [CIPP.CippJson]::ConvertFromJson($RawPolicy.RAWJson) }
-            }
-            if ((Get-CIPPIntuneTemplateType -Type $Template.Type -RawJson $RawPolicy) -ne 'Catalog') {
-                throw [System.ArgumentException]::new("Template '$TemplateName' is not a settings catalog template. Only settings catalog and endpoint security templates can be checked.")
-            }
-            if (@($RawPolicy.settings).Where({ $_.settingInstance }).Count -eq 0) {
-                throw [System.ArgumentException]::new("Template '$TemplateName' holds no settings and cannot be checked. Delete it from the template list and create it again.")
+            if (@($Template.Object.settings).Where({ $_.settingInstance }).Count -eq 0) {
+                throw [System.ArgumentException]::new("Template '$($Template.DisplayName)' holds no settings that can be deployed to this tenant, so there is nothing to check.")
             }
             $Sources.Add(@{
                     IsTemplate = $true
-                    Id         = [string]$Row.RowKey
-                    Name       = $TemplateName
-                    DeployName = [string](Get-CIPPIntunePolicyName -TemplateType 'Catalog' -RawJSON $RawPolicy -DisplayName $TemplateName)
-                    Policy     = $RawPolicy
+                    Id         = $TemplateId
+                    Name       = [string]$Template.DisplayName
+                    DeployName = [string]$Template.PolicyName
+                    Policy     = $Template.Object
                 })
         }
 
@@ -97,8 +75,17 @@ function Invoke-ExecIntuneConflictCheck {
         $GroupLookup = @{}
         foreach ($Group in @($Reads.Groups.body.value)) { if ($Group.id) { $GroupLookup[$Group.id] = $Group.displayName } }
 
+        $TenantPolicies = @($Reads.Policies.body.value)
+        $OverwriteTargets = [System.Collections.Generic.List[object]]::new()
+        foreach ($Source in $Sources) {
+            $Target = Find-CIPPFuzzyPolicyMatch -DisplayName $Source.DeployName -ExistingPolicies $TenantPolicies -NameProperty 'name'
+            if (-not $Target) { continue }
+            $Source.OverwritesId = [string]$Target.Policy.id
+            $OverwriteTargets.Add([PSCustomObject]@{ Template = $Source.Name; Policy = $Target.OriginalName; PolicyId = $Target.Policy.id })
+        }
+
         $PolicyCount = 0
-        foreach ($Policy in @($Reads.Policies.body.value)) {
+        foreach ($Policy in $TenantPolicies) {
             if ($null -eq $Policy) { continue }
             $ListItem = ConvertTo-CIPPIntunePolicyListItem -Policy $Policy -URLName 'ConfigurationPolicies' -DefaultPolicyTypeName 'Device Configuration' -GroupLookup $GroupLookup
             if ($null -eq $ListItem) { continue }
@@ -107,31 +94,15 @@ function Invoke-ExecIntuneConflictCheck {
                     IsTemplate = $false
                     Id         = [string]$ListItem.id
                     Name       = [string]$ListItem.displayName
-                    Modified   = $ListItem.lastModifiedDateTime
                     Policy     = $ListItem
                     Assignment = [string]$ListItem.PolicyAssignment
                     Exclude    = [string]$ListItem.PolicyExclude
                 })
         }
 
-        # Deployment replaces the most recently changed policy with the template's name
-        $OverwriteTargets = [System.Collections.Generic.List[object]]::new()
-        foreach ($Source in $Sources) {
-            if (-not $Source.IsTemplate) { break }
-            $Target = $null
-            foreach ($Other in $Sources) {
-                if ($Other.IsTemplate -or $Other.Name -ne $Source.DeployName) { continue }
-                if ($null -eq $Target -or $Other.Modified -gt $Target.Modified) { $Target = $Other }
-            }
-            if ($null -eq $Target) { continue }
-            $Source.OverwritesId = $Target.Id
-            $OverwriteTargets.Add([PSCustomObject]@{ Template = $Source.Name; Policy = $Target.Name; PolicyId = $Target.Id })
-        }
-
         foreach ($Source in $Sources) {
             $Settings = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::OrdinalIgnoreCase)
             foreach ($Setting in @(ConvertTo-CIPPIntunePolicySetting -Policy $Source.Policy -URLName 'ConfigurationPolicies' -PolicyTypeName 'Device Configuration' -DefinitionIndex $DefinitionIndex -IncludeCompareData)) {
-                # A group only holds child settings, which are compared on their own
                 if ($Setting.ValueKind -eq 'Group') { continue }
                 $Entry = $null
                 if (-not $Settings.TryGetValue($Setting.SettingId, [ref]$Entry)) {
@@ -156,6 +127,16 @@ function Invoke-ExecIntuneConflictCheck {
                     $Entry.ItemKeys.Add($Setting.ItemKey)
                 }
             }
+            # Setting ids are data: a key named 'keys' or 'values' shadows the dictionary property, so enumerate
+            foreach ($Pair in $Settings.GetEnumerator()) {
+                $Entry = $Pair.Value
+                $Entry.Text = $Entry.Display -join ', '
+                # Inside a repeatable group the whole item has to match, everywhere else the raw values, in any order
+                $Entry.SortedValues = $Entry.Values.ToArray()
+                $Entry.SortedKeys = $Entry.ItemKeys.ToArray()
+                [Array]::Sort($Entry.SortedValues, [System.StringComparer]::Ordinal)
+                [Array]::Sort($Entry.SortedKeys, [System.StringComparer]::Ordinal)
+            }
             $Source.Settings = $Settings
             $Source.Policy = $null
         }
@@ -166,21 +147,17 @@ function Invoke-ExecIntuneConflictCheck {
             if (-not $Template.IsTemplate) { break }
             for ($OtherIndex = $Index + 1; $OtherIndex -lt $Sources.Count; $OtherIndex++) {
                 $Other = $Sources[$OtherIndex]
-                # Setting ids are data: enumerate and look up with methods, a key named 'keys' or 'count' shadows the property
                 foreach ($Pair in $Template.Settings.GetEnumerator()) {
                     $SettingId = $Pair.Key
                     $Entry = $Pair.Value
                     $OtherEntry = $null
                     if (-not $Other.Settings.TryGetValue($SettingId, [ref]$OtherEntry)) { continue }
 
-                    # Inside a repeatable group the whole item has to match, not this setting on its own;
-                    # everywhere else the raw values do, in any order
-                    $UseItems = $Entry.ItemKeys.Count -gt 0 -or $OtherEntry.ItemKeys.Count -gt 0
-                    $Mine = ($UseItems ? $Entry.ItemKeys : $Entry.Values).ToArray()
-                    $Theirs = ($UseItems ? $OtherEntry.ItemKeys : $OtherEntry.Values).ToArray()
-                    [Array]::Sort($Mine, [System.StringComparer]::Ordinal)
-                    [Array]::Sort($Theirs, [System.StringComparer]::Ordinal)
-                    $Same = [System.Linq.Enumerable]::SequenceEqual($Mine, $Theirs, [System.StringComparer]::Ordinal)
+                    $Same = if ($Entry.SortedKeys.Count -gt 0 -or $OtherEntry.SortedKeys.Count -gt 0) {
+                        [System.Linq.Enumerable]::SequenceEqual($Entry.SortedKeys, $OtherEntry.SortedKeys, [System.StringComparer]::Ordinal)
+                    } else {
+                        [System.Linq.Enumerable]::SequenceEqual($Entry.SortedValues, $OtherEntry.SortedValues, [System.StringComparer]::Ordinal)
+                    }
 
                     $Status = if (-not ($Entry.Comparable -and $OtherEntry.Comparable)) {
                         'Review'
@@ -198,22 +175,21 @@ function Invoke-ExecIntuneConflictCheck {
                             Category          = $Entry.Category
                             SettingId         = $SettingId
                             Template          = $Template.Name
-                            TemplateValue     = $Entry.Display -join ', '
+                            TemplateValue     = $Entry.Text
                             OtherPolicy       = $Other.Name
                             OtherPolicyType   = if ($Other.IsTemplate) { 'Selected template' } else { 'Tenant policy' }
-                            OtherValue        = $OtherEntry.Display -join ', '
+                            OtherValue        = $OtherEntry.Text
                             OtherAssignment   = $Other.Assignment
                             OtherExclude      = $Other.Exclude
                             WillBeOverwritten = (-not $Other.IsTemplate) -and $Other.Id -eq $Template.OverwritesId
                             OtherPolicyId     = $Other.Id
-                            SortOrder         = $StatusOrder[$Status]
                         })
                 }
             }
         }
 
         $Body = @{
-            Results  = @($Rows | Sort-Object -Property SortOrder, SettingName, Template, OtherPolicy | Select-Object -ExcludeProperty SortOrder)
+            Results  = @($Rows | Sort-Object -Property @{ Expression = { $StatusOrder[$_.Status] } }, SettingName, Template, OtherPolicy)
             Metadata = @{
                 TemplatesChecked = $TemplateIds.Count
                 PoliciesChecked  = $PolicyCount

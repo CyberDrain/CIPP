@@ -334,24 +334,18 @@ function ConvertTo-CIPPIntunePolicySetting {
             [CIPP.CippJson]::ToJson($Value, 5) ?? ($Value | ConvertTo-Json -Depth 5 -Compress -WarningAction SilentlyContinue)
         }
         if ($Text.Length -gt $MaxValueLength) { $Text = $Text.Substring(0, $MaxValueLength) + '...' }
-        if ($IncludeCompareData -and $Row.Count -gt 4) {
-            [PSCustomObject]@{
-                SettingId     = $Row[0]
-                SettingName   = $Row[1]
-                Category      = if ([string]::IsNullOrWhiteSpace($Row[2])) { [string]$PolicyTypeName } else { [string]$Row[2] }
-                Value         = [string]$Text
-                ValueKind     = $Row[4]
-                CompareValues = [string[]]@($Row[5])
-                Comparable    = $Row[6]
-                ItemKey       = $Row[7]
-            }
-            continue
-        }
-        [PSCustomObject]@{
+        $Output = [ordered]@{
             SettingId   = $Row[0]
             SettingName = $Row[1]
             Category    = if ([string]::IsNullOrWhiteSpace($Row[2])) { [string]$PolicyTypeName } else { [string]$Row[2] }
             Value       = [string]$Text
         }
+        if ($IncludeCompareData -and $Row.Count -gt 4) {
+            $Output.ValueKind = $Row[4]
+            $Output.CompareValues = [string[]]@($Row[5])
+            $Output.Comparable = $Row[6]
+            $Output.ItemKey = $Row[7]
+        }
+        [PSCustomObject]$Output
     }
 }

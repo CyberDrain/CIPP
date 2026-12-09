@@ -12,12 +12,13 @@ BeforeAll {
     function Get-CIPPAzDataTableEntity { param($TableName, $Filter, $Property) }
     function Sync-CIPPReusablePolicySettings { param($TemplateInfo, $Tenant, [switch]$ReadOnly) }
     function Get-CIPPTextReplacement { param($Text, $TenantFilter, [switch]$EscapeForJson) }
+    function Select-CIPPIntuneAvailableSetting { param($Policy, $TenantFilter) }
     function New-GraphBulkRequest { param($Requests, $tenantid) }
     function Get-NormalizedError { param($Message) $Message }
     function Write-LogMessage { param($API, $tenant, $headers, $message, $sev, $LogData) }
     function Get-CippException { param($Exception) $Exception }
 
-    foreach ($Name in 'ConvertTo-CIPPIntunePolicyListItem', 'ConvertTo-CIPPIntunePolicySetting', 'ConvertTo-CIPPODataFilterValue', 'Get-CippErrorStatusCode', 'Get-CIPPIntuneTemplateType', 'Get-CIPPIntunePolicyName') {
+    foreach ($Name in 'ConvertTo-CIPPIntunePolicyListItem', 'ConvertTo-CIPPIntunePolicySetting', 'ConvertTo-CIPPODataFilterValue', 'Get-CippErrorStatusCode', 'Get-CIPPIntuneTemplateType', 'Get-CIPPIntunePolicyName', 'Get-CIPPIntuneTemplateForTenant', 'Repair-CIPPIntuneTemplateNesting', 'Merge-CIPPIntuneTemplateIdentity', 'Tools/Find-CIPPFuzzyPolicyMatch') {
         . (Join-Path $RepoRoot "Modules/CIPPCore/Public/$Name.ps1")
     }
     $EndpointPath = Join-Path $RepoRoot 'Modules/CIPPHTTP/Public/Entrypoints/HTTP Functions/Endpoint/MEM/Invoke-ExecIntuneConflictCheck.ps1'
@@ -123,9 +124,10 @@ Describe 'Invoke-ExecIntuneConflictCheck' {
         Mock Write-LogMessage {}
         Mock Get-CIPPIntuneDefinitionIndex { $script:Index }
         Mock Sync-CIPPReusablePolicySettings {}
+        Mock Select-CIPPIntuneAvailableSetting { $Policy }
         Mock Get-CIPPTextReplacement { $Text.Replace('%tenantid%', 'tenant-guid') }
         Mock Get-CIPPAzDataTableEntity {
-            if ($Filter -notmatch "^PartitionKey eq 'IntuneTemplate' and RowKey eq '(.+)'$") { throw "Unexpected filter $Filter" }
+            if ($Filter -notmatch "^PartitionKey eq 'IntuneTemplate' and \(RowKey eq '(.+)' or GUID eq '.+'\)$") { throw "Unexpected filter $Filter" }
             $script:Templates[$Matches[1]]
         }
         Mock New-GraphBulkRequest {
@@ -195,7 +197,6 @@ Describe 'Invoke-ExecIntuneConflictCheck' {
         $Row.OtherAssignment | Should -Be 'Pilot devices'
         $Row.OtherExclude | Should -Be 'All Users'
         $Row.WillBeOverwritten | Should -BeFalse
-        $Row.PSObject.Properties.Name | Should -Not -Contain 'SortOrder'
     }
 
     It 'reports the same value as a duplicate and flags the policy the template would overwrite' {

@@ -11,26 +11,34 @@ import { useSettings } from '../../../../hooks/use-settings'
 import { ApiPostCall } from '../../../../api/ApiCall'
 import { getCippError } from '../../../../utils/get-cipp-error'
 
-const STATUSES = ['Conflict', 'Review', 'Duplicate']
-const STATUS_COLORS = {
-  Conflict: 'error',
-  Review: 'warning',
-  Duplicate: 'info',
+const STATUS = {
+  Conflict: { color: 'error', count: 'conflicts' },
+  Review: { color: 'warning', count: 'to review' },
+  Duplicate: { color: 'info', count: 'duplicates' },
 }
+const STATUSES = Object.keys(STATUS)
+const COLUMNS = [
+  'Status',
+  'SettingName',
+  'Category',
+  'Template',
+  'TemplateValue',
+  'OtherPolicy',
+  'OtherPolicyType',
+  'OtherValue',
+  'OtherAssignment',
+  'OtherExclude',
+  'WillBeOverwritten',
+]
 const cellRenderers = {
   Status: (row) => (
     <Chip
       size="small"
       variant="outlined"
       label={row.Status}
-      color={STATUS_COLORS[row.Status] ?? 'default'}
+      color={STATUS[row.Status]?.color ?? 'default'}
     />
   ),
-}
-const COUNT_LABELS = {
-  Conflict: 'conflicts',
-  Review: 'to review',
-  Duplicate: 'duplicates',
 }
 
 const Page = () => {
@@ -76,7 +84,7 @@ const Page = () => {
 
   const counts = STATUSES.map(
     (status) =>
-      `${results.filter((row) => row.Status === status).length} ${COUNT_LABELS[status]}`
+      `${results.filter((row) => row.Status === status).length} ${STATUS[status].count}`
   ).join(', ')
   const overwritten = (metadata?.OverwriteTargets ?? []).map(
     (target) => target.Policy
@@ -158,40 +166,13 @@ const Page = () => {
         refetch: handleCheck,
         isFetching: checkCall.isPending,
       }}
-      simpleColumns={[
-        'Status',
-        'SettingName',
-        'Category',
-        'Template',
-        'TemplateValue',
-        'OtherPolicy',
-        'OtherPolicyType',
-        'OtherValue',
-        'OtherAssignment',
-        'OtherExclude',
-        'WillBeOverwritten',
-      ]}
+      simpleColumns={COLUMNS}
       filters={STATUSES.map((status) => ({
         filterName: status,
         value: [{ id: 'Status', value: status }],
         type: 'column',
       }))}
-      offCanvas={{
-        extendedInfoFields: [
-          'Status',
-          'SettingName',
-          'SettingId',
-          'Category',
-          'Template',
-          'TemplateValue',
-          'OtherPolicy',
-          'OtherPolicyType',
-          'OtherValue',
-          'OtherAssignment',
-          'OtherExclude',
-          'WillBeOverwritten',
-        ],
-      }}
+      offCanvas={{ extendedInfoFields: [...COLUMNS, 'SettingId'] }}
     />
   )
 }

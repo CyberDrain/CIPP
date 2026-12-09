@@ -83,6 +83,8 @@ Where a command takes something the form cannot render, **Use advanced parameter
 
 Unless the task is for All Tenants, a different tenant named in the parameters is replaced with the tenant the task runs for, and the logbook records it. A task for a tenant group runs once for each tenant in the group. A task that has no tenant does not run: it is marked as failed until it is edited and given one.
 
+While a task for one tenant runs, a request its command makes for no tenant, or for another tenant, fails with a message instead of running against the partner tenant.
+
 Each section shows a one-line summary of its current settings in its header, so a collapsed drawer still reads as a complete description of the task.
 
 </details>

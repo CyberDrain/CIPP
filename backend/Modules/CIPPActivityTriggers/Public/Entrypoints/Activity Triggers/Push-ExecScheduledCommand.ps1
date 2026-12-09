@@ -30,7 +30,8 @@ function Push-ExecScheduledCommand {
     # Store task id in CIPPCore module-scoped AsyncLocal storage so Write-LogMessage can read it -
     # global vars are unreliable in Azure Functions
     $AlertRun = @{}
-    Set-CippScheduledTaskContext -TaskId $Item.TaskInfo.RowKey -AlertReNotify ([string]$Item.TaskInfo.AlertReNotify -eq 'True') -AlertRun $AlertRun -PrivilegedUserRestricted ([string]$Item.TaskInfo.PrivilegedUserRestricted -eq 'True')
+    $TaskContext = @{ TaskId = $Item.TaskInfo.RowKey; AlertReNotify = [string]$Item.TaskInfo.AlertReNotify -eq 'True'; AlertRun = $AlertRun; PrivilegedUserRestricted = [string]$Item.TaskInfo.PrivilegedUserRestricted -eq 'True' }
+    Set-CippScheduledTaskContext @TaskContext
 
     # Store action source + creating user identity (from stored headers) for outbound User-Agent attribution
     Set-CippUserAgentContext -Headers $Item.Parameters.Headers -Source 'scheduled-task' -TaskId $Item.TaskInfo.RowKey
@@ -55,6 +56,8 @@ function Push-ExecScheduledCommand {
     # For tenant group tasks, the tenant will be the expanded tenant from the orchestrator
     # We don't need to expand groups here as that's handled in the orchestrator
     $TenantInfo = Get-Tenants -TenantFilter $Tenant
+    # While the command of a task for one customer tenant runs, its Graph and Exchange requests stay on that tenant.
+    $TaskTenant = if ($task.Tenant -ne 'AllTenants' -and $TenantInfo.customerId -and $TenantInfo.customerId -ne $env:TenantID -and $TenantInfo.isPartnerTenantRow -ne $true) { $TenantInfo.customerId }
 
     $CurrentTask = Get-AzDataTableEntity @Table -Filter "PartitionKey eq '$($task.PartitionKey)' and RowKey eq '$($task.RowKey)'"
     if (!$CurrentTask) {
@@ -431,7 +434,10 @@ function Push-ExecScheduledCommand {
                     $Targets = @(Get-CIPPPrivilegedUserTaskTarget -Command $Command.Name -Parameters $individualCommandParameters -TenantFilter $Tenant)
                     if ($Targets.Count -gt 0) { Assert-CippPrivilegedUserAccess -TenantFilter $Tenant -UserId $Targets -Enforce }
                 }
-                & $Item.Command @individualCommandParameters
+                try {
+                    Set-CippScheduledTaskContext @TaskContext -TaskTenant $TaskTenant
+                    & $Item.Command @individualCommandParameters
+                } finally { Set-CippScheduledTaskContext @TaskContext }
                 Write-CippResultLog -Prefix 'Results for individual execution' -Value $results
             } catch {
                 # Emitted into the results so the failure shows on the task and in its notifications instead of only in the function log.
@@ -464,7 +470,10 @@ function Push-ExecScheduledCommand {
                     $Targets = @(Get-CIPPPrivilegedUserTaskTarget -Command $Command.Name -Parameters $commandParameters -TenantFilter $Tenant)
                     if ($Targets.Count -gt 0) { Assert-CippPrivilegedUserAccess -TenantFilter $Tenant -UserId $Targets -Enforce }
                 }
-                $results = & $Item.Command @commandParameters
+                try {
+                    Set-CippScheduledTaskContext @TaskContext -TaskTenant $TaskTenant
+                    $results = & $Item.Command @commandParameters
+                } finally { Set-CippScheduledTaskContext @TaskContext }
             } catch {
                 $ExceptionData = Get-CippException -Exception $_
                 $results = "Task Failed: $($ExceptionData.NormalizedError)"

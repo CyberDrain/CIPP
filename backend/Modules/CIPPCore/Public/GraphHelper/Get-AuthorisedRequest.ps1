@@ -22,16 +22,22 @@ function Get-AuthorisedRequest {
                 default { $false }
             })
     }
+    $TaskTenant = if ($script:CippScheduledTaskTenantStorage) { $script:CippScheduledTaskTenantStorage.Value }
+    # A task for one customer tenant never acts as the partner tenant, except for Lighthouse reads and Partner Center
+    # calls for its own tenant.
+    if ($TaskTenant -and (-not $TenantID -or $TenantID -eq $env:TenantID)) {
+        return [bool]($Exempt -and ($Path -match '^/(v1\.0|beta)/tenantRelationships/managedTenants/' -or ($Parsed.Authority -eq 'api.partnercenter.microsoft.com' -and $Matches[1] -eq $TaskTenant)))
+    }
     if (!$TenantID) {
-        # A tenant-restricted caller never acts as the partner tenant, except for Lighthouse reads (the caller filters
-        # them to its tenants) and Partner Center calls for a customer in its scope.
+        # A tenant-restricted caller never acts as the partner tenant either, except for Lighthouse reads (the caller
+        # filters them to its tenants) and Partner Center calls for a customer in its scope.
         if ($script:CippAllowedTenantsStorage -and $null -ne $script:CippAllowedTenantsStorage.Value) {
             return [bool]($Exempt -and ($Path -match '^/(v1\.0|beta)/tenantRelationships/managedTenants/' -or ($Parsed.Authority -eq 'api.partnercenter.microsoft.com' -and $script:CippAllowedTenantsStorage.Value -contains $Matches[1])))
         }
         $TenantID = $env:TenantID
     }
 
-    if ($Exempt) {
+    if ($Exempt -and -not $TaskTenant) {
         return $true
     }
     # Every Graph and Exchange call lands here, so an allowed tenant is remembered. Initialize-CippRequestContext clears
@@ -39,12 +45,12 @@ function Get-AuthorisedRequest {
     # expires after 60 s because background workers keep $script: between tasks.
     $Scope = if ($script:CippAllowedTenantsStorage) { $script:CippAllowedTenantsStorage.Value }
     $Now = [datetime]::UtcNow
-    if (-not $script:CippAuthorisedTenantMemo -or $script:CippAuthorisedTenantMemo.Expires -lt $Now -or -not [object]::ReferenceEquals($script:CippAuthorisedTenantMemo.Scope, $Scope)) {
-        $script:CippAuthorisedTenantMemo = @{ Scope = $Scope; Expires = $Now.AddSeconds(60); Tenants = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase) }
+    if (-not $script:CippAuthorisedTenantMemo -or $script:CippAuthorisedTenantMemo.Expires -lt $Now -or -not [object]::ReferenceEquals($script:CippAuthorisedTenantMemo.Scope, $Scope) -or $script:CippAuthorisedTenantMemo.TaskTenant -ne $TaskTenant) {
+        $script:CippAuthorisedTenantMemo = @{ Scope = $Scope; TaskTenant = $TaskTenant; Expires = $Now.AddSeconds(60); Tenants = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase) }
     }
     if ($script:CippAuthorisedTenantMemo.Tenants.Contains($TenantID)) { return $true }
 
-    if (@(Get-Tenants -IncludeErrors -TenantFilter $TenantID).Where({ $_.Excluded -eq $false })) {
+    if (@(Get-Tenants -IncludeErrors -TenantFilter $TenantID).Where({ $_.Excluded -eq $false -and (-not $TaskTenant -or $_.customerId -eq $TaskTenant) })) {
         [void]$script:CippAuthorisedTenantMemo.Tenants.Add($TenantID)
         return $true
     }

@@ -234,7 +234,7 @@ For the few endpoints whose contract can't be read statically, add a deep-merged
 | Exchange Online cmdlet | `New-ExoRequest -tenantid $Tenant -cmdlet 'Get-Mailbox'` (`New-ExoBulkRequest` for batches) |
 | Azure Table | `$Table = Get-CIPPTable -TableName 'X'` then `Get-CIPPAzDataTableEntity @Table -Filter "..."` / `Add-CIPPAzDataTableEntity` |
 | Tenant list | `Get-Tenants` |
-| Persisted tenant reference | store `customerId`, never the domain; resolve stored values with `Get-CIPPTenantLookup` (see §6) |
+| Persisted tenant reference | store `customerId`, never the domain; `Get-CIPPTenantPartitionKey` for table keys (`.Primary` to write, `.All` to read/delete); resolve stored values with `Get-CIPPTenantLookup` (see §6) |
 | Audit log / user-visible log | `Write-LogMessage -API 'Standards' -tenant $Tenant -message '...' -sev Info\|Warn\|Error -headers $Headers` |
 | Friendly Graph error | `Get-NormalizedError -Message $_.Exception.Message` |
 | Status for a caught error | `Get-CippErrorStatusCode -ErrorRecord $_` (ArgumentException 400, ItemNotFoundException 404, else 500) |
@@ -540,6 +540,9 @@ Anything that persists a tenant (table keys and columns, saved settings, JSON st
   initial domain to the tenant, so values saved as a domain before this rule still resolve. Use the tenant's current
   `defaultDomainName` for Graph calls, logs and display.
 - Match stored values on the tenant, never on the raw string: existing rows may still hold a domain.
+- Tables partitioned per tenant take their keys from `Get-CIPPTenantPartitionKey` (pass `-Lookup` when you already
+  built one): write under `.Primary` (the `customerId`), read and delete through `.All` (the `customerId` first, then
+  the domains older rows may still be keyed by). Don't hand-write the key list.
 - Don't call `Get-Tenants -TenantFilter` once per stored value: each call is a table query. A filtered miss returns nothing and never rebuilds; new tenants are found with `-TriggerRefresh`.
 - Results rebuilt on every run (report caches, baseline alignment rows) can stay keyed by the current default domain.
 

@@ -30,7 +30,8 @@ BeforeAll {
         'New-CIPPAzServiceSAS', 'Get-CippKeyVaultName', 'Get-CippKeyVaultSecret', 'Set-CippKeyVaultSecret',
         'Test-CIPPAccessPermissions', 'Test-CIPPGDAPRelationships', 'Get-CIPPAuthentication', 'Add-CIPPScheduledTask',
         'Set-CIPPNotificationConfig', 'Get-CIPPSAMCredentials', 'Update-CIPPSAMSecret', 'Clear-CippTokenCache',
-        'Start-UpdateTokensTimer', 'Get-CIPPSchemaExtensions', 'Remove-CIPPAzDataTableEntity', 'Register-CIPPExtensionScheduledTasks'
+        'Start-UpdateTokensTimer', 'Get-CIPPSchemaExtensions', 'Remove-CIPPAzDataTableEntity', 'Register-CIPPExtensionScheduledTasks',
+        'Get-AzDataTableEntity'
     )
     foreach ($Name in $Downstream) {
         Set-Item -Path "function:script:$Name" -Value ([scriptblock]::Create("`$script:Calls.Add('$Name'); throw 'stopped at $Name'"))
@@ -38,7 +39,7 @@ BeforeAll {
 
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Functions/Test-IsGuid.ps1')
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Authentication/Select-CippAllowedTenantData.ps1')
-    foreach ($Endpoint in 'ExecExtensionsConfig', 'ExecCustomData', 'ExecRunBackup', 'ExecBackupReplicationConfig', 'ExecCippLogsSas', 'ExecAccessChecks', 'ExecCombinedSetup', 'ExecNotificationConfig', 'ExecCreateSAMApp', 'ExecSAMCredentials', 'ExecServicePrincipals', 'ExecExcludeTenant') {
+    foreach ($Endpoint in 'ExecExtensionsConfig', 'ExecCustomData', 'ExecRunBackup', 'ExecBackupReplicationConfig', 'ExecCippLogsSas', 'ExecAccessChecks', 'ExecCombinedSetup', 'ExecNotificationConfig', 'ExecCreateSAMApp', 'ExecSAMCredentials', 'ExecServicePrincipals', 'ExecExcludeTenant', 'ExecSetCIPPAutoBackup') {
         . (Get-ChildItem -Path $HttpRoot -Recurse -Filter "Invoke-$Endpoint.ps1" -File).FullName
     }
 
@@ -84,6 +85,8 @@ Describe 'Instance-wide settings actions' {
             @{ Name = 'deleting a custom data mapping'; Endpoint = 'ExecCustomData'; Query = @{ Action = 'DeleteMapping' }; Body = $CustomData }
             @{ Name = 'creating a CIPP backup'; Endpoint = 'ExecRunBackup' }
             @{ Name = 'changing backup replication'; Endpoint = 'ExecBackupReplicationConfig'; Body = @{ BackupType = 'Core'; SASUrl = 'https://backup.example.com/container?sig=abc' } }
+            @{ Name = 'switching the automatic CIPP backup on'; Endpoint = 'ExecSetCIPPAutoBackup'; Body = @{ Enabled = $true } }
+            @{ Name = 'switching the automatic CIPP backup off'; Endpoint = 'ExecSetCIPPAutoBackup'; Body = @{ Enabled = $false } }
             @{ Name = 'generating a link to the logs'; Endpoint = 'ExecCippLogsSas' }
             @{ Name = 'reading the cached permissions check'; Endpoint = 'ExecAccessChecks'; Query = @{ Type = 'Permissions' } }
             @{ Name = 'running the permissions check'; Endpoint = 'ExecAccessChecks'; Query = @{ Type = 'Permissions'; SkipCache = $true } }

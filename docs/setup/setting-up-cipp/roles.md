@@ -115,7 +115,7 @@ The same applies to settings that change CIPP for every tenant:
 
 * saving the settings of an integration
 * creating, changing or deleting custom data schema extensions and directory extensions
-* creating or restoring a CIPP backup, and changing backup replication
+* creating or restoring a CIPP backup, switching the automatic backup on or off, and changing backup replication
 * generating the CIPP Logs Table Access link
 * changing notification settings
 * the Permissions and GDAP checks on the Permissions page (the Tenants check still works for the role's own tenants)

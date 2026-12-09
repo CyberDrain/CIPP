@@ -97,7 +97,7 @@ foreach ($cmd in @('Get-GradientToken', 'Get-HaloToken', 'Get-NinjaOneToken')) {
 }
 
 # Job progress and shared lookup helpers
-foreach ($cmd in @('Get-CIPPAsyncDeployment', 'New-CIPPAsyncDeployment', 'Set-CIPPAsyncDeploymentStatus', 'Set-CIPPAsyncDeploymentStep', 'Add-CIPPAsyncDeploymentStep', 'ConvertFrom-CIPPLicenseAuditEvent', 'Get-CIPPAppApprovalPermissions', 'Get-CIPPStandardsTemplateScope')) {
+foreach ($cmd in @('Get-CIPPAsyncDeployment', 'New-CIPPAsyncDeployment', 'Set-CIPPAsyncDeploymentStatus', 'Set-CIPPAsyncDeploymentStep', 'Add-CIPPAsyncDeploymentStep', 'Push-CIPPOffboardingComplete', 'ConvertFrom-CIPPLicenseAuditEvent', 'Get-CIPPAppApprovalPermissions', 'Get-CIPPStandardsTemplateScope')) {
     Assert-True "Blocklist contains $cmd" ($cmd -in $blocked)
 }
 

@@ -180,6 +180,7 @@ function Get-CIPPSchedulerBlockedCommands {
         'Set-CIPPAsyncDeploymentStatus'
         'Set-CIPPAsyncDeploymentStep'
         'Add-CIPPAsyncDeploymentStep'
+        'Push-CIPPOffboardingComplete'
         'ConvertFrom-CIPPLicenseAuditEvent'
         'Get-CIPPAppApprovalPermissions'
         'Get-CIPPStandardsTemplateScope'

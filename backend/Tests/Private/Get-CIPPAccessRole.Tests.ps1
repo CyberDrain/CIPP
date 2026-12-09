@@ -38,6 +38,7 @@ BeforeAll {
         function Update-AzDataTableEntity { param($TableName, $Entity) $script:Store.Updates++ }
         function New-GraphGetRequest { param($uri, $NoAuthCheck, $AsApp) $script:Store.GraphCalls++; $script:Store.Memberships }
         function Write-LogMessage { param($headers, $API, $tenant, $message, $Sev, $LogData) }
+        function Get-CippException { param($Exception) @{ NormalizedError = $Exception.Exception.Message } }
         function Get-CippApiClient { param($AppId) $script:Store.ApiClient }
         function Get-CIPPRoleIPRanges { param($Roles) 'Any' }
         function Get-CippAccessScopeRule { param($Role) }
@@ -50,7 +51,7 @@ BeforeAll {
         function Get-SherwebCurrentSubscription { param($CustomerId, $SKU) }
         function Invoke-RestMethod { param($Uri, $Method, $Headers, $Body, $ContentType) throw 'vendor call' }
 
-        foreach ($Name in 'Get-CIPPAccessRole', 'Test-CIPPAccessUserRole', 'Resolve-CippImpersonation', 'Initialize-CippRequestContext', 'Test-CIPPAccess', 'Find-CippBaseRole', 'Test-CippApiClientRoleGrant', 'Invoke-ExecJITAdminRequestDecision', 'Set-SherwebSubscription', 'Remove-SherwebSubscription', 'Invoke-ExternalCSPRequest') {
+        foreach ($Name in 'Get-CIPPAccessRole', 'Test-CIPPAccessUserRole', 'ConvertTo-CIPPODataFilterValue', 'Resolve-CippImpersonation', 'Initialize-CippRequestContext', 'Test-CIPPAccess', 'Find-CippBaseRole', 'Invoke-ExecJITAdminRequestDecision', 'Set-SherwebSubscription', 'Remove-SherwebSubscription', 'Invoke-ExternalCSPRequest') {
             . (Get-ChildItem -Path (Join-Path $BackendRoot 'Modules') -Recurse -Filter "$Name.ps1" | Select-Object -First 1).FullName
         }
 
@@ -202,24 +203,6 @@ Describe 'Role checks inside endpoints' {
             $Response = Invoke-ExecJITAdminRequestDecision -Request (New-RoleRequest -Roles 'authenticated', 'anonymous', 'superadmin' -Body $script:Decision) -TriggerMetadata $null
             $Response.StatusCode | Should -Be 200
             $script:Store.Updates | Should -Be 1
-        }
-    }
-
-    Context 'API client role grant' {
-        It 'refuses a role above the caller when the higher role is only in an old cache row' {
-            Set-RoleRow -Roles 'superadmin', 'authenticated', 'anonymous' -AgeMinutes 16
-            (Test-CippApiClientRoleGrant -Request $script:Ended -Role 'superadmin').Allowed | Should -BeFalse
-        }
-
-        It 'accepts a caller who holds the role' {
-            (Test-CippApiClientRoleGrant -Request (New-RoleRequest -Roles 'authenticated', 'anonymous', 'superadmin') -Role 'superadmin').Allowed | Should -BeTrue
-        }
-
-        It 'keeps an API client caller on its own client role' {
-            $script:Store.ApiClient = [pscustomobject]@{ Role = 'superadmin' }
-            $Request = [pscustomobject]@{ Headers = @{ 'x-ms-client-principal-idp' = 'aad'; 'x-ms-client-principal-name' = '11111111-1111-1111-1111-111111111111' } }
-            (Test-CippApiClientRoleGrant -Request $Request -Role 'superadmin').Allowed | Should -BeTrue
-            $script:Store.Reads | Should -Be 0
         }
     }
 

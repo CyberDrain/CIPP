@@ -24,6 +24,7 @@ BeforeAll {
     function Remove-CIPPAzDataTableEntity { param($Entity, [switch]$Force) }
     function New-GraphPOSTRequest { param($Type, $Uri, $AsApp, $NoAuthCheck, $tenantid) }
     function Write-LogMessage { param($headers, $API, $tenant, $message, $Sev, $LogData) }
+    function Test-CIPPAccess { param($Request, [switch]$TenantList) @('AllTenants') }
 
     . $FunctionPath
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/ConvertTo-CIPPODataFilterValue.ps1')

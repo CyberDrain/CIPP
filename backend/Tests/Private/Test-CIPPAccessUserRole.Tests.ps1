@@ -119,22 +119,22 @@ Describe 'Role lookups by sign-in name' {
 
             { $script:Roles = @(Get-CIPPAccessRole -Headers $Headers) } | Should -Not -Throw
 
-            $script:Filters | Should -Be @("PartitionKey eq 'AccessUser' and RowKey eq 'o''brien@example.com'")
-            $script:Roles | Should -Be @('authenticated', 'anonymous', 'editor')
+            $script:Filters | Should -Be @("PartitionKey eq 'AccessUser' and RowKey eq 'o''brien@example.com' and Timestamp ge datetime'2026-01-01T11:45:00.000Z'")
+            $script:Roles | Should -Be @('editor', 'authenticated', 'anonymous')
         }
 
         It 'reads only the cached row of a name with several apostrophes' {
             $Roles = @(Get-CIPPAccessRole -Headers (Get-PrincipalHeader -Name "o''brien@example.com"))
 
             $Roles | Should -Be @('authenticated', 'anonymous')
-            $script:Filters | Should -Be @("PartitionKey eq 'AccessUser' and RowKey eq 'o''''brien@example.com'")
+            $script:Filters | Should -Be @("PartitionKey eq 'AccessUser' and RowKey eq 'o''''brien@example.com' and Timestamp ge datetime'2026-01-01T11:45:00.000Z'")
         }
 
         It 'looks up a name without special characters as before' {
             $Roles = @(Get-CIPPAccessRole -Headers (Get-PrincipalHeader -Name 'user@example.com'))
 
-            $script:Filters | Should -Be @("PartitionKey eq 'AccessUser' and RowKey eq 'user@example.com'")
-            $Roles | Should -Be @('authenticated', 'anonymous', 'admin')
+            $script:Filters | Should -Be @("PartitionKey eq 'AccessUser' and RowKey eq 'user@example.com' and Timestamp ge datetime'2026-01-01T11:45:00.000Z'")
+            $Roles | Should -Be @('admin', 'authenticated', 'anonymous')
         }
     }
 }

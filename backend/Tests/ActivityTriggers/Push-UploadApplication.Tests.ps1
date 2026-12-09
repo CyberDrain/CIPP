@@ -1,4 +1,4 @@
-# Pester tests for the app body a queued Chocolatey app reaches the Graph write helper with, run through the real
+# Pester tests for the app body a queued Chocolatey or MSP app reaches the Graph write helper with, run through the real
 # Get-CIPPTextReplacement so a variable's value reaches the command lines exactly as in production.
 
 BeforeAll {
@@ -46,17 +46,17 @@ BeforeAll {
     function Write-LogMessage { param($headers, $API, $tenant, $message, $sev, $LogData) }
     function Get-CippException { param($Exception) }
 
-    foreach ($Helper in 'ConvertTo-CIPPScriptBlockValue.ps1', 'ConvertTo-CIPPSafePwshArg.ps1', 'Merge-CIPPListVariableValue.ps1', 'Get-CIPPTextReplacement.ps1', 'Add-CIPPPackagedApplication.ps1', 'New-CIPPIntuneAppDeployment.ps1', 'Invoke-AddChocoApp.ps1', 'Push-UploadApplication.ps1') {
+    foreach ($Helper in 'ConvertTo-CIPPScriptBlockValue.ps1', 'ConvertTo-CIPPSafePwshArg.ps1', 'Merge-CIPPListVariableValue.ps1', 'Get-CIPPTextReplacement.ps1', 'Add-CIPPPackagedApplication.ps1', 'Get-CIPPMSPAppInstallCommand.ps1', 'New-CIPPIntuneAppDeployment.ps1', 'Invoke-AddChocoApp.ps1', 'Invoke-AddMSPApp.ps1', 'Push-UploadApplication.ps1') {
         . (Get-ChildItem -Path (Join-Path $RepoRoot 'Modules') -Recurse -Filter $Helper -File | Select-Object -First 1 -ExpandProperty FullName)
     }
 
     function Get-UploadedApp {
-        param($Body, $SelectedTenants)
+        param($Body, $SelectedTenants, $Endpoint = 'AddChocoApp')
         $script:QueueRow = $null
         $script:Created = @{}
         $script:CIPPVariableMemo = $null
         $Body | Add-Member -NotePropertyName selectedTenants -NotePropertyValue $SelectedTenants
-        $null = Invoke-AddChocoApp -Request ([pscustomobject]@{ Params = @{ CIPPEndpoint = 'AddChocoApp' }; Headers = @{}; Body = $Body })
+        $null = & "Invoke-$Endpoint" -Request ([pscustomobject]@{ Params = @{ CIPPEndpoint = $Endpoint }; Headers = @{}; Body = $Body })
         $script:CIPPVariableMemo = $null
         Push-UploadApplication -Item @{ Name = $script:QueueRow.RowKey }
         $script:Created
@@ -108,6 +108,58 @@ Describe 'Push-UploadApplication Chocolatey command lines' {
                 PackageName     = 'git'
                 ApplicationName = 'Git'
                 customArguments = '--params %site%'
+            })
+        $script:Created = @{}
+        Push-UploadApplication -Item @{ Name = $script:QueueRow.RowKey }
+
+        $script:QueueRow.status | Should -BeExactly 'Deployed'
+        $script:Created['obrien.example'].Body | Should -BeExactly $First['obrien.example'].Body
+    }
+}
+
+Describe 'Push-UploadApplication MSP app command lines' {
+    BeforeDiscovery {
+        $Selections = @(
+            @{ Name = 'one tenant at a time'; Key = 'cust-obrien'; Selected = @([pscustomobject]@{ customerId = 'cust-obrien'; defaultDomainName = 'obrien.example' }) }
+            @{ Name = 'All Tenants'; Key = 'AllTenants'; Selected = @([pscustomobject]@{ customerId = 'AllTenants'; defaultDomainName = 'AllTenants' }) }
+        )
+    }
+
+    It 'sends each value as one quoted argument for <Name>' -ForEach $Selections {
+        $Created = Get-UploadedApp -Endpoint 'AddMSPApp' -SelectedTenants $Selected -Body ([pscustomobject]@{
+                DisplayName = 'Automate'
+                RMMName     = [pscustomobject]@{ value = 'automate' }
+                params      = [pscustomobject]@{
+                    Server         = 'https://%site%.example'
+                    InstallerToken = [pscustomobject]@{ $Key = 'tok "100%" Zoë %region% %tenantname%' }
+                    LocationID     = [pscustomobject]@{ $Key = '12' }
+                }
+            })
+
+        $Sent = $Created['obrien.example'].Sent | ConvertFrom-Json
+        $Sent.installCommandLine | Should -BeExactly "c:\windows\sysnative\windowspowershell\v1.0\powershell.exe -ExecutionPolicy Bypass .\install.ps1 -Server 'https://O''Brien.example' -InstallerToken 'tok `"100%`" Zoë g''h Dental' -LocationID '12'"
+        $Sent.uninstallCommandLine | Should -BeExactly "c:\windows\sysnative\windowspowershell\v1.0\powershell.exe -ExecutionPolicy Bypass .\uninstall.ps1 -Server 'https://O''Brien.example'"
+        [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($Sent.detectionRules[0].scriptContent)) | Should -Match ([regex]::Escape("`$ServerAddress = 'https://O''Brien.example'"))
+        $Sent.PSObject.Properties.Name | Should -Not -Contain 'params'
+        ($Created['obrien.example'].Body -split "`n").Where({ $_ -match '^\s*"(un)?installCommandLine"' }) | Should -Not -Match '%'
+    }
+
+    It 'builds an All Tenants deployment for each tenant and leaves a token inside a tenant name as written' {
+        $Created = Get-UploadedApp -Endpoint 'AddMSPApp' -SelectedTenants @([pscustomobject]@{ customerId = 'AllTenants'; defaultDomainName = 'AllTenants' }) -Body ([pscustomobject]@{
+                DisplayName = 'Ninja'
+                RMMName     = [pscustomobject]@{ value = 'ninja' }
+                params      = [pscustomobject]@{ NinjaToken = [pscustomobject]@{ AllTenants = 'tok-%site% %tenantname%' } }
+            })
+
+        ($Created['north.example'].Sent | ConvertFrom-Json).installCommandLine | Should -BeExactly "powershell.exe -ExecutionPolicy Bypass .\install.ps1 -Token 'tok-north North %site%'"
+        ($Created['obrien.example'].Sent | ConvertFrom-Json).installCommandLine | Should -BeExactly "powershell.exe -ExecutionPolicy Bypass .\install.ps1 -Token 'tok-O''Brien Dental'"
+    }
+
+    It 'builds the same body when the stored All Tenants deployment is uploaded again' {
+        $First = Get-UploadedApp -Endpoint 'AddMSPApp' -SelectedTenants @([pscustomobject]@{ customerId = 'AllTenants'; defaultDomainName = 'AllTenants' }) -Body ([pscustomobject]@{
+                DisplayName = 'Ninja'
+                RMMName     = [pscustomobject]@{ value = 'ninja' }
+                params      = [pscustomobject]@{ NinjaToken = [pscustomobject]@{ AllTenants = 'tok-%site%' } }
             })
         $script:Created = @{}
         Push-UploadApplication -Item @{ Name = $script:QueueRow.RowKey }

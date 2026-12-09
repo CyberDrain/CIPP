@@ -182,7 +182,7 @@ function New-CIPPIntuneAppDeployment {
             }
             if ($AppConfig.Applicationname) { $Params.DisplayName = $AppConfig.Applicationname }
 
-            $NewApp = Add-CIPPPackagedApplication @Params
+            $NewApp = Add-CIPPPackagedApplication @Params -KeepCommandLines
         }
         'Win32ScriptApp' {
             $Properties = @{

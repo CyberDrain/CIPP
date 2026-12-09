@@ -57,7 +57,9 @@ function Push-ExecScheduledCommand {
     # We don't need to expand groups here as that's handled in the orchestrator
     $TenantInfo = Get-Tenants -TenantFilter $Tenant
     # While the command of a task for one customer tenant runs, its Graph and Exchange requests stay on that tenant.
-    $TaskTenant = if ($task.Tenant -ne 'AllTenants' -and $TenantInfo.customerId -and $TenantInfo.customerId -ne $env:TenantID -and $TenantInfo.isPartnerTenantRow -ne $true) { $TenantInfo.customerId }
+    # An excluded tenant is left out of the lookup above and still counts as the task's tenant here.
+    $TaskTenantRow = if ($TenantInfo.customerId -or $task.Tenant -eq 'AllTenants') { $TenantInfo } else { Get-Tenants -IncludeAll -TenantFilter $Tenant }
+    $TaskTenant = if ($task.Tenant -ne 'AllTenants' -and $TaskTenantRow.customerId -and $TaskTenantRow.customerId -ne $env:TenantID -and $TaskTenantRow.isPartnerTenantRow -ne $true) { $TaskTenantRow.customerId }
 
     $CurrentTask = Get-AzDataTableEntity @Table -Filter "PartitionKey eq '$($task.PartitionKey)' and RowKey eq '$($task.RowKey)'"
     if (!$CurrentTask) {

@@ -36,11 +36,12 @@ BeforeAll {
                 @{ Id = '22222222-2222-2222-2222-222222222222'; Domain = 'tenantb.onmicrosoft.com' }
                 @{ Id = '99999999-9999-9999-9999-999999999999'; Domain = 'partner.onmicrosoft.com' }
                 @{ Id = '88888888-8888-8888-8888-888888888888'; Domain = 'partner2.onmicrosoft.com'; Partner = $true }
+                @{ Id = '33333333-3333-3333-3333-333333333333'; Domain = 'tenantc.onmicrosoft.com'; Excluded = $true }
             )) {
-            [pscustomobject]@{ PartitionKey = 'Tenants'; RowKey = $Row.Id; customerId = $Row.Id; defaultDomainName = $Row.Domain; initialDomainName = $Row.Domain; displayName = $Row.Domain; Excluded = $false; isPartnerTenantRow = [bool]$Row.Partner }
+            [pscustomobject]@{ PartitionKey = 'Tenants'; RowKey = $Row.Id; customerId = $Row.Id; defaultDomainName = $Row.Domain; initialDomainName = $Row.Domain; displayName = $Row.Domain; Excluded = [bool]$Row.Excluded; isPartnerTenantRow = [bool]$Row.Partner }
         }
         function Get-CippTable { param($tablename) @{ Context = $tablename } }
-        function Get-CIPPAzDataTableEntity { param($Context, $Filter, $Property) if ($Context -eq 'Tenants') { $script:TenantRows } }
+        function Get-CIPPAzDataTableEntity { param($Context, $Filter, $Property) if ($Context -eq 'Tenants') { $script:TenantRows.Where({ $Filter -notmatch 'Excluded eq false' -or -not $_.Excluded }) } }
         function Get-CIPPFeatureFlag { @{ Enabled = $true } }
         function Write-LogMessage { }
         function Assert-CIPPMicrosoftHost { param($Uri) }
@@ -160,6 +161,14 @@ Describe 'Push-ExecScheduledCommand keeps the requests of a task for one custome
             $Result = Invoke-Task -Command 'Send-CIPPItemRequest' -Parameters '{"Item":{"Uri":"https://api.partnercenter.microsoft.com/v1/customers/22222222-2222-2222-2222-222222222222/subscriptions"}}'
 
             $Result | Should -Be 'Task Failed.'
+            $script:Seen.Tokens | Should -HaveCount 0
+        }
+
+        It 'fails the task before any request when its tenant has been excluded since' {
+            $Result = Invoke-Task -Tenant 'tenantc.onmicrosoft.com' -Parameters '{"Item":{"Endpoint":"users"}}'
+
+            $Result | Should -Be 'Task Failed.'
+            $script:Writes[-1].Results | Should -BeLike '*request denied: this task runs for one tenant*'
             $script:Seen.Tokens | Should -HaveCount 0
         }
 

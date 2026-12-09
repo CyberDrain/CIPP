@@ -92,7 +92,7 @@ Please ensure that your custom role is entirely in lowercase and does not contai
 {% step %}
 ### Entra ID Group Mapping
 
-Optionally select a Entra group this role will be mapped to. Adding an Entra group removes the requirement to add the user to either the SWA or inviting via the Management Portal.
+Optionally select a Entra group this role will be mapped to. Adding an Entra group removes the requirement to add the user to either the SWA or inviting via the Management Portal. When a user leaves the group, the role stops applying everywhere in CIPP within about 15 minutes.
 {% endstep %}
 
 {% step %}

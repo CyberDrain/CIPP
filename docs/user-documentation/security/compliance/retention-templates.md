@@ -2,6 +2,8 @@
 
 Retention policy templates are saved retention configurations held in CIPP rather than in a tenant, so a policy you have settled on can be deployed to any number of customers without rebuilding it each time. Templates get here in three ways: capture one from a live policy with **Create template based on policy** on the Purview Retention Policies page, author one from JSON in the deploy drawer, or import one from a community repository.
 
+A template creates a policy of the kind Microsoft uses for Exchange, SharePoint, OneDrive and Microsoft 365 Groups. The retention policy template standard counts a template as deployed only when a policy of that kind has its name: a Teams, Viva Engage or Copilot retention policy with the same name does not count, and deploying the template to that tenant fails because Microsoft keeps policy names unique.
+
 ## Action Buttons
 
 <details>

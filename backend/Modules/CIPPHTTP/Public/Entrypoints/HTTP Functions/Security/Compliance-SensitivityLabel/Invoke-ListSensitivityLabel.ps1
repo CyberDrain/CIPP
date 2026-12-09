@@ -15,26 +15,31 @@ Function Invoke-ListSensitivityLabel {
         $Labels = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-Label' -Compliance -ErrorAction Stop | Select-Object * -ExcludeProperty *odata*, *data.type*
         $Policies = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-LabelPolicy' -Compliance -ErrorAction Stop | Select-Object * -ExcludeProperty *odata*, *data.type*
 
+        $LabelsByGuid = @{}
+        foreach ($Label in $Labels) {
+            foreach ($Key in @($Label.Guid, $Label.ImmutableId)) {
+                if ($Key -and -not $LabelsByGuid.ContainsKey("$Key")) { $LabelsByGuid["$Key"] = $Label }
+            }
+        }
         $PoliciesByLabel = @{}
         foreach ($Policy in $Policies) {
-            foreach ($Key in @($Policy.Labels; $Policy.ScopedLabels)) {
-                if (-not $Key) { continue }
-                if (-not $PoliciesByLabel.ContainsKey("$Key")) { $PoliciesByLabel["$Key"] = [System.Collections.Generic.List[string]]::new() }
-                $PoliciesByLabel["$Key"].Add($Policy.Name)
+            foreach ($Entry in @($Policy.Labels; $Policy.ScopedLabels)) {
+                if (-not $Entry) { continue }
+                $Match = $LabelsByGuid["$Entry"]
+                if (-not $Match) {
+                    foreach ($Label in $Labels) {
+                        if ($Label.Name -eq $Entry) { $Match = $Label; break }
+                    }
+                }
+                if (-not $Match) { continue }
+                $Key = "$($Match.Guid)"
+                if (-not $PoliciesByLabel.ContainsKey($Key)) { $PoliciesByLabel[$Key] = [System.Collections.Generic.List[string]]::new() }
+                if (-not $PoliciesByLabel[$Key].Contains($Policy.Name)) { $PoliciesByLabel[$Key].Add($Policy.Name) }
             }
         }
 
         $GraphRequest = $Labels | Select-Object *,
-            @{l = 'PublishedInPolicies'; e = {
-                    $Found = [System.Collections.Generic.HashSet[string]]::new()
-                    foreach ($Key in @($_.Name, $_.Guid, $_.ImmutableId)) {
-                        if (-not $Key -or -not $PoliciesByLabel.ContainsKey("$Key")) { continue }
-                        foreach ($PolicyName in $PoliciesByLabel["$Key"]) {
-                            if ($Found.Add($PolicyName)) { $PolicyName }
-                        }
-                    }
-                }
-            },
+            @{l = 'PublishedInPolicies'; e = { foreach ($PolicyName in $PoliciesByLabel["$($_.Guid)"]) { $PolicyName } } },
             @{l = 'Color'; e = {
                     # The 'color' advanced setting is only exposed inside the read-only Settings array,
                     # either as a {Key, Value} object or as the serialized string '[color, #RRGGBB]'.

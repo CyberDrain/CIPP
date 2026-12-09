@@ -79,7 +79,13 @@ A pair of buttons then selects the task type:
 
 Both task types then share a **Command & Parameters** section. Choose a command from the list, and the drawer renders the fields that command takes so you can fill them in directly. A refresh control beside the picker re-reads the available commands.
 
+A task can only be saved with a command from this list, whether it is created here or through the API; alerts and Report Builder schedules are set up on their own pages. Some commands in the list, such as those that read keys or passwords, are reserved for CIPP: saving a task with one shows a message that the command cannot be saved as a scheduled task. Tasks CIPP creates for its own jobs, such as drift remediation, user onboarding or JIT admin expiry, run commands that are not on the list: they keep running on their schedule and can still be run now or deleted, but an edit or a clone of one cannot be saved.
+
 Where a command takes something the form cannot render, **Use advanced parameters** replaces the generated fields with an **Advanced Parameters (JSON Input)** box for supplying the parameters as JSON.
+
+Unless the task is for All Tenants, a different tenant named in the parameters is replaced with the tenant the task runs for, and the logbook records it. A task for a tenant group runs once for each tenant in the group. A task that has no tenant does not run: it is marked as failed until it is edited and given one.
+
+While a task for one customer tenant runs, a request its command makes for no tenant, or for another tenant, fails with a message.
 
 Each section shows a one-line summary of its current settings in its header, so a collapsed drawer still reads as a complete description of the task.
 

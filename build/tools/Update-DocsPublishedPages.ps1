@@ -60,8 +60,9 @@ $Slugs = [System.Collections.Generic.SortedSet[string]]::new([StringComparer]::O
 foreach ($Line in ($Response.Content -split '\r?\n')) {
     if ($Line -match 'https://docs\.cipp\.app/([^\s)]+)') {
         $Slug = $Matches[1] -replace '\.md$', ''
-        # llms.txt also advertises the AI-ask URL template and GitBook's own ~gitbook pages, which are not docs.
-        if ($Slug -match '[?#]' -or $Slug.StartsWith('~')) { continue }
+        # llms.txt also advertises the AI-ask URL template, GitBook's own ~gitbook pages and each
+        # section's own llms.txt index, none of which are docs.
+        if ($Slug -match '[?#]' -or $Slug.StartsWith('~') -or $Slug -match '(^|/)llms\.txt$') { continue }
         $Slugs.Add($Slug) | Out-Null
     }
 }

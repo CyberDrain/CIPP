@@ -52,7 +52,9 @@ function Set-CIPPRetentionCompliancePolicy {
     $ErrorData = $null
     $RuleHash = if ($RuleSource) { Format-CIPPCompliancePolicyParams -Source $RuleSource -AllowedFields $RuleAllowedFields } else { @{} }
     if ($PreservationLock -and (-not $RuleHash -or -not $RuleHash.Keys.Where({ $_ -in $RuleSettings }, 'First'))) {
-        throw [System.ArgumentException]::new('Add the retention rule settings to the policy JSON before applying Preservation Lock.')
+        $Result = 'Add the retention rule settings to the policy JSON before applying Preservation Lock.'
+        Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message $Result -sev Warning
+        throw [System.ArgumentException]::new($Result)
     }
     $LockError = $null
     $LockPending = $false
@@ -120,12 +122,20 @@ function Set-CIPPRetentionCompliancePolicy {
         throw [System.ArgumentException]::new($Result)
     }
 
+    if ($PreservationLock -and -not $ExistingPolicy -and $LabelName) {
+        $Result = "Nothing was deployed to $TenantFilter. To deploy a new retention label policy, turn off Apply Preservation Lock (permanent)."
+        Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message $Result -sev Warning
+        throw [System.ArgumentException]::new($Result)
+    }
+
     if ($LockOnly) {
         $NotLockedText = "Preservation Lock was not applied to retention compliance policy '$PolicyName' in $TenantFilter, and nothing was changed."
         $RetryText = 'To lock it, change the template to match the tenant, or deploy the template without Preservation Lock and wait until the policy has finished distributing. Then deploy again with Apply Preservation Lock (permanent) turned on.'
         $LiveRule = $ExistingRule
         if (-not $LiveRule) {
-            throw [System.ArgumentException]::new("$NotLockedText The policy has no retention rule in the tenant. To add it, deploy the template without Preservation Lock and wait until the policy has finished distributing. Then deploy again with Apply Preservation Lock (permanent) turned on.")
+            $Result = "$NotLockedText The policy has no retention rule in the tenant. To add it, deploy the template without Preservation Lock and wait until the policy has finished distributing. Then deploy again with Apply Preservation Lock (permanent) turned on."
+            Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message $Result -sev Warning
+            throw [System.ArgumentException]::new($Result)
         }
         $Differences = @(
             if ($PolicyParams.ContainsKey('Enabled') -and [string]$PolicyParams.Enabled -ne [string]$ExistingPolicy.Enabled) {
@@ -141,7 +151,9 @@ function Set-CIPPRetentionCompliancePolicy {
             }
         )
         if ($Differences) {
-            throw [System.ArgumentException]::new("$NotLockedText The policy in the tenant differs from the template: $($Differences -join '; '). $RetryText")
+            $Result = "$NotLockedText The policy in the tenant differs from the template: $($Differences -join '; '). $RetryText"
+            Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message $Result -sev Warning
+            throw [System.ArgumentException]::new($Result)
         }
         $Counted = switch ([string]$LiveRule.ExpirationDateOption) {
             'CreationAgeInDays' { ', counted from when it was created' }
@@ -265,7 +277,7 @@ function Set-CIPPRetentionCompliancePolicy {
         $Result = "$Result The template has Preservation Lock set, but it was not applied. To apply it, deploy from Deploy Retention Policy with Apply Preservation Lock (permanent) turned on."
     }
     if ($ErrorData) {
-        Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message $Result -sev $(if ($LockPending) { 'Warn' } else { 'Error' }) -LogData $ErrorData
+        Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message $Result -sev $(if ($LockPending) { 'Warning' } else { 'Error' }) -LogData $ErrorData
         throw $Result
     }
     Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message $Result -sev Info -LogData $LockError

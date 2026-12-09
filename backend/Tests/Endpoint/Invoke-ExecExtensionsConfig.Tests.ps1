@@ -25,6 +25,7 @@ BeforeAll {
     function Set-ExtensionAPIKey { param($Extension, $APIKey) $script:KeyWrites.Add($Extension); $script:KeyValues[$Extension] = $APIKey; if ($Extension -in 'PWPushDefaultPassphrase', 'SherwebSubscriptionKey', 'GradientVendorKey') { $true } }
     # It reads the stored config itself, so record what was saved when it ran.
     function Initialize-NinjaOneCredentialField { $script:InitCalls.Add($script:SavedConfig.NinjaOne) }
+    function Test-CIPPAccess { param($Request, [switch]$TenantList) 'AllTenants' }
     . "$PSScriptRoot/../../Modules/CIPPHTTP/Public/Entrypoints/HTTP Functions/CIPP/Extensions/Invoke-ExecExtensionsConfig.ps1"
 }
 

@@ -10,6 +10,14 @@ Function Invoke-ExecNotificationConfig {
 
     $APIName = $Request.Params.CIPPEndpoint
     $Headers = $Request.Headers
+
+    if (@(Test-CIPPAccess -Request $Request -TenantList) -notcontains 'AllTenants') {
+        return ([HttpResponseContext]@{
+                StatusCode = [HttpStatusCode]::Forbidden
+                Body       = [pscustomobject]@{ 'Results' = 'Changing notification settings requires access to all tenants.' }
+            })
+    }
+
     $sev = ([pscustomobject]$Request.body.Severity).value -join (',')
     $config = @{
         email                  = $Request.body.email

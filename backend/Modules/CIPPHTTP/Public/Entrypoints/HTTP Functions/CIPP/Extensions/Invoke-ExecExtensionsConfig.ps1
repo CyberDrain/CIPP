@@ -16,6 +16,12 @@ function Invoke-ExecExtensionsConfig {
     $APIName = $Request.Params.CIPPEndpoint
     $Headers = $Request.Headers
 
+    if (@(Test-CIPPAccess -Request $Request -TenantList) -notcontains 'AllTenants') {
+        return ([HttpResponseContext]@{
+                StatusCode = [HttpStatusCode]::Forbidden
+                Body       = @{ 'Results' = 'Saving integration settings requires access to all tenants.' }
+            })
+    }
 
     $Body = [PSCustomObject]$Request.Body
     $NinjaOneSettings = $Body.NinjaOne

@@ -51,7 +51,7 @@ A template captured from an email, SharePoint or OneDrive policy carries:
 * every rule's conditions and exceptions, such as subject words, sender and recipient domains, sender and recipient groups, message size, file names, the sensitive information types and the sensitivity labels;
 * every rule's actions and notifications, including encryption, user overrides, quarantine, redirection, incident reports, alerts and the severity.
 
-Settings that hold Microsoft's own default are left out of a captured template, except whether the rule is turned off, whether it blocks access and for whom, and the severity: those are kept so that deploying the template puts them back. Teams, device, on-premises scanner, third-party app and Power BI locations and alert settings are saved as Purview shows them, but CIPP does not copy them completely, so a template that holds them is a partial copy. Adaptive scopes, admin unit scopes and SharePoint's per-domain and per-user blocks are not carried. What a Copilot policy's template carries is described in [Copilot Policies](#copilot-policies). **Stop processing more rules** is not carried either: the order of rules is set in each tenant, so the same setting could stop different rules there.
+Settings that hold Microsoft's own default are left out of a captured template, except whether the rule is turned off, whether it blocks access and for whom, and the severity: those are kept so that deploying the template puts them back. Teams, device, on-premises scanner, third-party app and Power BI locations and alert settings are saved as Purview shows them, but CIPP does not copy them completely, so a template that holds them is a partial copy. Adaptive scopes, admin unit scopes and SharePoint's per-domain and per-user blocks are not carried. What a template carries for a device policy's rules is described in [Device Policies](#device-policies), and for a Copilot policy in [Copilot Policies](#copilot-policies). **Stop processing more rules** is not carried either: the order of rules is set in each tenant, so the same setting could stop different rules there.
 
 ### Complete and Partial Templates
 
@@ -122,6 +122,16 @@ CIPP refuses some deployments before writing any changes.
 Microsoft does not let a location hold **All** together with specific sites or accounts. A partial template never removes a location, so it cannot move an existing policy from all sites to specific sites, or back: Microsoft refuses the change and nothing is written. Change the policy's locations in Purview, then deploy, or use a complete template through remediation.
 
 When Microsoft refuses part of a deploy for another reason, the result names what failed and what was written before it. The policy and any rules written before that point stay as deployed, so a new policy whose first rule is refused is left without rules: correct the template and deploy again, or delete the policy.
+
+## Device Policies
+
+A template captured from a device policy carries each rule's device actions: what the rule audits or blocks on a device, such as printing, copying to removable storage, copying to a network share or uploading to a group of sensitive service domains, and the notification the device shows to the user. Deploying the template creates the rules with those actions, and the check compares them whenever the template states them, so a rule that lost its actions is reported and remediation puts them back. Browser restrictions on device rules and the device groups the Purview portal adds to a device policy are not carried.
+
+A device action that audits or blocks uploads to a group of sensitive service domains names that group by its ID in the tenant the template was captured from. Before you deploy the template to another tenant, find or create the matching group in that tenant's endpoint DLP settings in Purview, and replace the ID in the template with that group's ID.
+
+A device template saved before CIPP copied device actions holds none, so the check does not compare them and deploying it creates rules without them. Capture such a template again from the policy before you use it.
+
+A device policy applies only to devices onboarded to Microsoft Purview.
 
 ## Copilot Policies
 

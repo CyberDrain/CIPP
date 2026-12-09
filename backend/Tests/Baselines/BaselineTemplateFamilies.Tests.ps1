@@ -23,7 +23,7 @@ BeforeAll {
     # The real one is [CmdletBinding()], which is what lets the hook pass -ErrorAction Stop.
     function Compare-CIPPSensitiveInfoType { [CmdletBinding()] param($TenantFilter, $Template) }
     function Set-CIPPSensitivityLabel { param($TenantFilter, $Template, $APIName, $Headers) }
-    function Set-CIPPRetentionCompliancePolicy { param($TenantFilter, $Template, $APIName, $Headers) }
+    function Set-CIPPRetentionCompliancePolicy { param($TenantFilter, $Template, $APIName, $Headers, [switch]$PreservationLock) }
     function Set-CIPPSensitiveInfoType { param($TenantFilter, $Template, $APIName, $Headers) }
     function Get-CIPPTextReplacement { param($Text, $TenantFilter, [switch]$EscapeForJson) $Text }
     function New-ExoRequest { param($tenantid, $cmdlet, $cmdParams, $useSystemMailbox) }
@@ -137,6 +137,20 @@ Describe 'Get-CIPPBaselineRetentionCompliancePolicyTemplateState' {
         Mock New-CIPPDbRequest { @(@{ Name = '7 Year Retention' } | ConvertTo-Cached) }
         $Prepared = Get-CIPPBaselineRetentionCompliancePolicyTemplateState -Item $script:RetentionItem -TenantFilter $script:Tenant
         (Get-Verdict -Expected $Prepared.Expected -Current $Prepared.Current).Count | Should -Be 0
+    }
+
+    It 'is compliant when the policy is a classic Teams-only policy' {
+        Mock New-CIPPDbRequest { @(@{ Name = '7 Year Retention'; Type = 'Hold'; TeamsPolicy = $true } | ConvertTo-Cached) }
+        $Prepared = Get-CIPPBaselineRetentionCompliancePolicyTemplateState -Item $script:RetentionItem -TenantFilter $script:Tenant
+        (Get-Verdict -Expected $Prepared.Expected -Current $Prepared.Current).Count | Should -Be 0
+    }
+
+    It 'reports the policy missing when only an app retention policy has its name' {
+        Mock New-CIPPDbRequest { @(@{ Name = '7 Year Retention'; Type = 'AppRetention'; Applications = @('User:TeamsChatUserInteractions') } | ConvertTo-Cached) }
+        $Prepared = Get-CIPPBaselineRetentionCompliancePolicyTemplateState -Item $script:RetentionItem -TenantFilter $script:Tenant
+        $Prepared.Current.missingPolicies | Should -Contain '7 Year Retention'
+        @($Prepared.Current.templateBodies).Count | Should -Be 1
+        (Get-Verdict -Expected $Prepared.Expected -Current $Prepared.Current).Count | Should -BeGreaterThan 0
     }
 
     It 'reports a policy the tenant does not have as drift' {
@@ -353,6 +367,13 @@ Describe 'Template family executors' {
         $Current = [PSCustomObject]@{ missingPolicies = @(); templateBodies = @([PSCustomObject]@{ Name = 'A' }, [PSCustomObject]@{ Name = 'B' }) }
         { Invoke-CIPPBaselineRetentionCompliancePolicyTemplate -Remediate $null -TenantFilter $script:Tenant -Current $Current } | Should -Throw 'rule A failed'
         Should -Invoke Set-CIPPRetentionCompliancePolicy -Times 2 -Exactly
+    }
+
+    It 'never asks for Preservation Lock, even for a retention template that holds it' {
+        Mock Set-CIPPRetentionCompliancePolicy { }
+        $Current = [PSCustomObject]@{ missingPolicies = @(); templateBodies = @([PSCustomObject]@{ Name = 'A'; RestrictiveRetention = $true }) }
+        Invoke-CIPPBaselineRetentionCompliancePolicyTemplate -Remediate $null -TenantFilter $script:Tenant -Current $Current
+        Should -Invoke Set-CIPPRetentionCompliancePolicy -Times 1 -Exactly -ParameterFilter { -not $PreservationLock }
     }
 
     It 'writes only the SITs the hook marked remediable' {

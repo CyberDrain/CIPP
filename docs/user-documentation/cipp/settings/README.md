@@ -76,7 +76,7 @@ Selecting **Configure** opens the [mail-providers.md](mail-providers.md "mention
 
 ## Cache
 
-Clears the cached data CIPP holds, including the tenant list and analyser results.
+Clears the cached data CIPP holds, including the tenant list and analyser results. Clearing the cache requires the `CIPP.AppSettings.ReadWrite` permission on a role that covers all tenants.
 
 Selecting **Clear Cache** opens a confirmation dialog with one option.
 

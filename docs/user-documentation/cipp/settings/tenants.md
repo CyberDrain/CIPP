@@ -37,7 +37,7 @@ Several actions apply only to one kind of tenant, and only Refresh CPV Permissio
 {% hint style="info" %}
 ## Force Refresh
 
-The **Force Refresh** button above the table re-reads tenant details and updates the list. Enter a default domain name or tenant ID to refresh a single tenant, or leave the field empty to refresh them all. This is also the way to make a tenant that is missing from the list reappear.
+The **Force Refresh** button above the table re-reads tenant details and updates the list. Enter a default domain name or tenant ID to refresh a single tenant, or leave the field empty to refresh them all. This is also the way to make a tenant that is missing from the list reappear. Force Refresh requires the `CIPP.AppSettings.ReadWrite` permission. Refreshing all tenants also needs a role that covers all tenants; a role limited to some tenants can refresh its own tenants one at a time.
 {% endhint %}
 
 {% include "../../../../.gitbook/includes/feature-request.md" %}

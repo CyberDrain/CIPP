@@ -34,6 +34,7 @@ User, device and licence information is written to a rich text field named **Mic
 | Include link to Defender Portal (security.microsoft.com)                        | Adds a Defender portal link to the tenant's portal links.                                                                                                                                         |
 | Include link to Compliance Portal (compliance.microsoft.com)                    | Adds a Purview compliance portal link to the tenant's portal links.                                                                                                                               |
 | Connect to HUDU through CloudFlare Tunnel with the Service Account credentials. | Sends the Cloudflare Access service token with every request to Hudu. Only appears when the Cloudflare integration is enabled.                                                                    |
+| CloudFlare Tunnel Service Account Client Secret                                 | The Cloudflare client secret, shown when the option above is on. Enter it when you turn the option on, or when you change the Hudu URL while it is on. Stored securely and masked once saved.     |
 | Reschedule next sync date                                                       | Sets a future date to delay the next scheduled synchronisation, which is useful for keeping the first run outside business hours. Leave blank to sync at the next scheduled time.                 |
 
 {% hint style="info" %}

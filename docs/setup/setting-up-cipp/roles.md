@@ -110,6 +110,20 @@ To use a tenant group, a role without unrestricted tenant access must name that 
 
 {% hint style="warning" %}
 A handful of estate-wide operations are refused outright to a role that does not have unrestricted tenant access, meaning **Allowed Tenants** left as `AllTenants` with nothing in **Blocked Tenants**. These are adding a tenant through the Setup Wizard, creating, editing and deleting custom data mappings, saving an integration's tenant or field mapping, and creating, editing, deleting or re-running the rules of a tenant group. A restricted role can still open these pages, but is refused at the point it tries to save.
+
+The same applies to settings that change CIPP for every tenant:
+
+* saving the settings of an integration
+* creating, changing or deleting custom data schema extensions and directory extensions
+* creating or restoring a CIPP backup, switching the automatic backup on or off, and changing backup replication
+* generating the CIPP Logs Table Access link
+* changing notification settings
+* the Permissions and GDAP checks on the Permissions page (the Tenants check still works for the role's own tenants)
+* the Setup Wizard steps that create the application registration, enter credentials, switch certificate authentication, download baselines or set notifications
+* rotating, revoking or marking CIPP-SAM credentials, clearing the token cache and running the token update
+* adding an application that does not yet have a service principal in the partner tenant to a permission set (the existing ones can still be listed and selected)
+
+On the excluded tenants list, a restricted role sees only its own tenants.
 {% endhint %}
 {% endstep %}
 

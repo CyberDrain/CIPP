@@ -204,6 +204,23 @@ Describe 'Push-ExecScheduledCommand forces tenants nested in parameters' {
         $script:Received.Item.Tenant.displayName | Should -BeExactly 'Other'
     }
 
+    It 'checks the other tenant keys of an object in a list under a tenant key' {
+        Invoke-Task -Parameters @{ Item = @{ Tenant = @(@{ value = 'authorized.onmicrosoft.com'; customerId = '99999999-9999-9999-9999-999999999999'; TenantFilter = 'other.onmicrosoft.com' }) } }
+
+        @($script:Received.Item.Tenant)[0].value | Should -Be 'authorized.onmicrosoft.com'
+        @($script:Received.Item.Tenant)[0].customerId | Should -Be '11111111-1111-1111-1111-111111111111'
+        @($script:Received.Item.Tenant)[0].TenantFilter | Should -Be 'authorized.onmicrosoft.com'
+        Should -Invoke -CommandName Write-LogMessage -Times 1 -ParameterFilter { $sev -eq 'Error' }
+    }
+
+    It 'leaves a nested tenant alone when it is the initial domain of the task tenant' {
+        Mock -CommandName Get-Tenants -MockWith { [pscustomobject]@{ customerId = '11111111-1111-1111-1111-111111111111'; defaultDomainName = 'authorized.onmicrosoft.com'; initialDomainName = 'authorized-first.onmicrosoft.com' } }
+        Invoke-Task -Parameters @{ Item = @{ TenantFilter = 'authorized-first.onmicrosoft.com' } }
+
+        $script:Received.Item.TenantFilter | Should -Be 'authorized-first.onmicrosoft.com'
+        Should -Invoke -CommandName Write-LogMessage -Times 0 -ParameterFilter { $sev -eq 'Error' }
+    }
+
     It 'reaches tenants inside arrays and deeper objects' {
         Invoke-Task -Parameters @{ Requests = @(@{ TenantFilter = 'victim.onmicrosoft.com'; Inner = @{ Tenant = 'victim2.onmicrosoft.com' } }) }
 

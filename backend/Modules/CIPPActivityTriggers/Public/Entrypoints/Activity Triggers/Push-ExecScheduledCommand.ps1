@@ -312,7 +312,7 @@ function Push-ExecScheduledCommand {
     # and inside an object parameter (-Item): each is forced to the task tenant as well. An all-tenants task is
     # left alone - its creator already had every tenant.
     if ($Tenant -and $Tenant -ne 'AllTenants') {
-        $OwnTenantValues = @($Tenant, $TenantInfo.customerId, $TenantInfo.defaultDomainName) | Where-Object { $_ }
+        $OwnTenantValues = @(foreach ($Value in $Tenant, $TenantInfo.customerId, $TenantInfo.defaultDomainName, $TenantInfo.initialDomainName) { if ($Value) { $Value } })
         $ForeignTenants = [System.Collections.Generic.List[string]]::new()
         $Pending = [System.Collections.Generic.Stack[object]]::new()
         $Pending.Push($commandParameters)
@@ -340,6 +340,8 @@ function Push-ExecScheduledCommand {
                     if ($Child -is [System.Collections.IDictionary]) {
                         $Pending.Push($Child)
                         $Holder, $Names = $Child, @(foreach ($Name in @($Child.Keys)) { if ($Name -eq 'value') { $Name } })
+                    } elseif ($Child -is [System.Collections.IList]) {
+                        $Pending.Push($Child)
                     }
                     # A task has one tenant, so a value that names any other tenant is replaced whole.
                     foreach ($Name in $Names) {

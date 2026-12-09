@@ -13,6 +13,7 @@ BeforeAll {
     function Assert-CIPPWebhookDestination { }
     function Remove-ExtensionAPIKey { param($Extension) }
     function Write-LogMessage { param($headers, $API, $tenant, $message, $Sev) }
+    function Test-CIPPAccess { param($Request, [switch]$TenantList) 'AllTenants' }
     . "$PSScriptRoot/../../Modules/CIPPCore/Public/Set-CIPPNotificationConfig.ps1"
     . "$PSScriptRoot/../../Modules/CIPPHTTP/Public/Entrypoints/HTTP Functions/CIPP/Settings/Invoke-ExecNotificationConfig.ps1"
 }

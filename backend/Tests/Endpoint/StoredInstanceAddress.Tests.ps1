@@ -4,12 +4,15 @@
 # (Get-CIPPHostname); only storage, the Azure host name lookup, the API-client lookup and Partner Center are mocked.
 
 BeforeDiscovery {
-    $SomeTenants = @(
+    $NoRoleOnAllTenants = @(
         @{ Caller = 'a role holding the permission for one tenant'; Role = @('settings-a') }
         @{ Caller = 'a role holding the permission for all tenants but one'; Role = @('settings-all-but-b') }
-        @{ Caller = 'one role holding the permission for one tenant and another covering all tenants without it'; Role = @('settings-a', 'integrations-all') }
         @{ Caller = 'an API client whose role holds the permission for one tenant'; Role = @('settings-a'); ApiClient = $true }
     )
+    $SecondRoleOnAllTenants = @(
+        @{ Caller = 'one role holding the permission for one tenant and another covering all tenants without it'; Role = @('settings-a', 'integrations-all') }
+    )
+    $SomeTenants = @($NoRoleOnAllTenants; $SecondRoleOnAllTenants)
     $Editors = @(
         @{ Caller = 'an editor'; Role = @('editor') }
         @{ Caller = 'an editor who also holds a role with the permission for all tenants'; Role = @('editor', 'settings-all') }
@@ -23,8 +26,9 @@ BeforeDiscovery {
         @{ Caller = 'an API client whose role holds the permission for all tenants'; Role = @('settings-all'); ApiClient = $true }
     )
     # The built-in editor cannot save a standards template, so only the integration save can reach it.
+    # Integration settings are saved only by a caller with a role that reaches all tenants.
     $Saves = @(
-        @{ Save = 'integration settings'; Endpoint = 'ExecExtensionsConfig'; NotStored = @($SomeTenants; $Editors) }
+        @{ Save = 'integration settings'; Endpoint = 'ExecExtensionsConfig'; NotStored = @($SecondRoleOnAllTenants; $Editors) }
         @{ Save = 'standards template'; Endpoint = 'AddStandardsTemplate'; NotStored = $SomeTenants }
     )
 }
@@ -57,6 +61,7 @@ BeforeAll {
     function Test-IpInRange { param($IPAddress, $Range) $false }
     function Get-CIPPRoleIPRanges { param($Roles) @('Any') }
     function Get-CIPPRolePermissions { param($RoleName) }
+    function Get-CippAccessScopeVersion { 'v1' }
     function Get-CIPPAuthentication { }
     function Get-CippKeyVaultName { }
     function Get-CippKeyVaultSecret { param($VaultName, $Name, [switch]$AsPlainText) }
@@ -69,6 +74,7 @@ BeforeAll {
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Functions/Get-CIPPHostname.ps1')
     . (Join-Path $AuthDir 'Test-CippRoleTenantScope.ps1')
     . (Join-Path $AuthDir 'Expand-CippScopeTenantItem.ps1')
+    . (Join-Path $AuthDir 'Get-CippAccessScopeRule.ps1')
     . (Join-Path $AuthDir 'Resolve-CippImpersonation.ps1')
     . (Join-Path $AuthDir 'Assert-CippTenantAccess.ps1')
     . (Join-Path $AuthDir 'Test-CIPPAccess.ps1')
@@ -130,6 +136,7 @@ AfterAll {
 
 Describe 'Stored instance address' {
     BeforeEach {
+        $script:CippAccessScopeRuleCache = @{}
         Mock Write-LogMessage { }
         Mock Register-CIPPExtensionScheduledTasks { }
         Mock Get-CippApiClient { [pscustomobject]@{ AppName = 'TestApp'; Role = $script:CallerRoles; IPRange = @('Any') } }
@@ -188,6 +195,16 @@ Describe 'Stored instance address' {
             $Response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::OK)
             Should -Invoke Add-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { $Entity.RowKey -eq 'CIPPURL' }
             Should -Invoke Add-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { $Entity.RowKey -ne 'CIPPURL' }
+        }
+    }
+
+    Context 'the integration settings save without a role on all tenants' {
+        It 'is refused for <Caller>, before anything is stored' -ForEach $NoRoleOnAllTenants {
+            $Response = Invoke-SaveAs -Endpoint 'ExecExtensionsConfig' -Role $Role -ApiClient:([bool]$ApiClient)
+
+            $Response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::Forbidden)
+            $Response.Body.Results | Should -Match 'requires access to all tenants'
+            Should -Invoke Add-CIPPAzDataTableEntity -Times 0 -Exactly
         }
     }
 

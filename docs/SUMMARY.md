@@ -445,6 +445,7 @@
     * [Message Encryption](user-documentation/tools/email-tools/message-encryption.md)
   * [Intune Tools](user-documentation/tools/intune-tools/README.md)
     * [Compare Policies](user-documentation/tools/intune-tools/compare-policies.md)
+    * [Policy Conflict Check](user-documentation/tools/intune-tools/conflict-check.md)
   * [Dark Web Tools](user-documentation/tools/dark-web-tools/README.md)
     * [Tenant Breach Lookup](user-documentation/tools/dark-web-tools/tenant-breach-lookup.md)
     * [Breach Lookup](user-documentation/tools/dark-web-tools/breach-lookup.md)

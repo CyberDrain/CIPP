@@ -1272,6 +1272,12 @@ export const nativeMenuItems = [
             permissions: ['Endpoint.MEM.*'],
             scope: 'global',
           },
+          {
+            title: 'Policy Conflict Check',
+            path: '/endpoint/MEM/conflict-check',
+            docsPath: 'tools/intune-tools/conflict-check',
+            permissions: ['Endpoint.MEM.*'],
+          },
         ],
       },
       {

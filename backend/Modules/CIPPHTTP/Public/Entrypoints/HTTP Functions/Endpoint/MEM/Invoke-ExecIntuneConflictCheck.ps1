@@ -198,8 +198,9 @@ function Invoke-ExecIntuneConflictCheck {
         }
         $StatusCode = [HttpStatusCode]::OK
     } catch {
-        Write-LogMessage -API 'IntuneConflictCheck' -tenant $TenantFilter -headers $Request.Headers -message "Failed to check Intune templates for conflicts: $($_.Exception.Message)" -sev Error -LogData (Get-CippException -Exception $_)
         $StatusCode = Get-CippErrorStatusCode -ErrorRecord $_
+        $Severity = if ([int]$StatusCode -ge 500) { 'Error' } else { 'Warning' }
+        Write-LogMessage -API 'IntuneConflictCheck' -tenant $TenantFilter -headers $Request.Headers -message "Failed to check Intune templates for conflicts: $($_.Exception.Message)" -sev $Severity -LogData (Get-CippException -Exception $_)
         $Body = @{ Results = Get-NormalizedError -Message $_.Exception.Message }
     }
 

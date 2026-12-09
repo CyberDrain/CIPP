@@ -1,3 +1,8 @@
+---
+hidden: true
+noIndex: true
+---
+
 # Policy Conflict Check
 
 Policy Conflict Check shows which settings in your CIPP Intune templates are already configured by a policy in the selected tenant, before you deploy the templates. Use it to find settings that an existing policy sets to a different value, which Intune reports as a conflict once both policies reach the same device. The check reads the tenant's policies as they are right now and changes nothing.

@@ -41,6 +41,8 @@ function Push-ExecScheduledCommand {
     # Set by Add-CIPPScheduledTask when the creator lacked Identity.PrivilegedUser.ReadWrite.
     $PrivilegedUserRestricted = [string]$task.PrivilegedUserRestricted -eq 'True'
     $commandParameters = $Item.Parameters | ConvertTo-Json -Depth 10 | ConvertFrom-Json -AsHashtable
+    # A task's own record never comes from its stored parameters.
+    foreach ($Key in @($commandParameters.Keys)) { if ($Key -eq 'TaskInfo') { $commandParameters.Remove($Key) } }
 
     # Handle tenant resolution - support both direct tenant and group-expanded tenants
     $Tenant = $Item.Parameters.TenantFilter ?? $Item.TaskInfo.Tenant

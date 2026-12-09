@@ -453,6 +453,10 @@ change alters what a user sees or can do, update the matching page under `docs/`
 (`docs/dev-documentation/contributing-to-the-documentation.md`). A new page for a feature that is not released yet
 starts with `hidden: true` and `noIndex: true` frontmatter, so it stays out of the GitBook sidebar until release.
 
+**Tests must pass before a PR is merged**: Backend Pester and Frontend Vitest both green. If they fail on a PR whose
+branch is behind `dev`, rebase it on `dev` first: the failure may already be fixed there, and a PR is not merged until
+the tests pass on a branch that is current with `dev`.
+
 ### Commit messages
 **Conventional Commits**, enforced by CI: `<type>(<optional scope>): <description>`.
 

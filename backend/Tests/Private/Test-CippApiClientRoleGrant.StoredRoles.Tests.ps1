@@ -24,6 +24,7 @@ BeforeAll {
         if ($Filter -match "RowKey eq '([^']*)'") { $script:Tables[$Context][$Matches[1]] }
     }
 
+    . (Join-Path (Split-Path -Parent $AuthDir) 'ConvertTo-CIPPODataFilterValue.ps1')
     . (Join-Path $AuthDir 'Get-CIPPRolePermissions.ps1')
     . (Join-Path $AuthDir 'Get-CippAllowedPermissions.ps1')
     . (Join-Path $AuthDir 'Test-CippApiClientRoleGrant.ps1')

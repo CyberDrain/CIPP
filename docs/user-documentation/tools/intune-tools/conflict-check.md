@@ -18,6 +18,10 @@ Policy Conflict Check works on a single tenant. When the tenant selector is set 
 | Field              | Description                                                                                                                                          |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Templates to check | One or more settings catalog templates stored in CIPP. Templates from a community repository can be selected once they have been imported. Required. |
+| Add all templates from a package | Adds every settings catalog template tagged with the selected package to Templates to check.                                                         |
+| Add all templates from a baseline | Adds every settings catalog template that any stage of the selected baseline refers to, including the templates of its packages. Lists only baselines that hold Intune templates. Shown when you have permission to view baselines. |
+
+Adding a package or baseline fills Templates to check, where you can remove templates again or add more before running the check. Templates that cannot be checked, such as device configuration profiles and compliance policies, are left out and named in a notice.
 
 Select **Check for conflicts** to run the check. Each selected template is compared with every policy in the tenant and with the other selected templates, so two templates that disagree with each other are reported as well.
 

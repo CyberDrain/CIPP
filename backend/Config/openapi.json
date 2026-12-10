@@ -6172,6 +6172,154 @@
         "x-cipp-role": "Exchange.Spamfilter.ReadWrite"
       }
     },
+    "/api/AddRemoteDomain": {
+      "post": {
+        "summary": "AddRemoteDomain",
+        "operationId": "AddRemoteDomain",
+        "tags": [
+          "Email-Exchange > Transport"
+        ],
+        "description": "Creates a remote domain in each selected tenant, or updates the remote domain that already covers the same domain name. A DomainName of * updates the Default remote domain. Settings left out of the body are not changed.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "DomainName": {
+                    "type": "string",
+                    "description": "Domain the settings apply to, such as contoso.com or *.contoso.com. * is the Default remote domain."
+                  },
+                  "Name": {
+                    "type": "string"
+                  },
+                  "selectedTenants": {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/LabelValue"
+                      }
+                    ],
+                    "description": "Tenants to write to; a single tenantFilter is used when this is left out."
+                  },
+                  "tenantFilter": {
+                    "type": "string",
+                    "description": "Tenants to write to; a single tenantFilter is used when this is left out."
+                  }
+                },
+                "required": [
+                  "DomainName"
+                ],
+                "additionalProperties": true,
+                "x-cipp-passthrough": true,
+                "description": "This endpoint forwards the request body onward rather than reading a fixed set of fields. The properties listed here are the ones it is known to read; others may be accepted."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "207": {
+            "description": "Partial success - some items failed; per-item results are in the body"
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Exchange.RemoteDomain.ReadWrite",
+        "x-cipp-any-tenant": true,
+        "x-cipp-reads-via": [
+          "Set-CIPPRemoteDomain"
+        ]
+      }
+    },
+    "/api/AddRemoteDomainTemplate": {
+      "post": {
+        "summary": "AddRemoteDomainTemplate",
+        "operationId": "AddRemoteDomainTemplate",
+        "tags": [
+          "Email-Exchange > Transport"
+        ],
+        "description": "Saves a remote domain template from a remote domain row or from the template form. GUID overwrites that template.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "DomainName": {
+                    "type": "string",
+                    "description": "Domain the template applies to, such as contoso.com. * targets the Default remote domain."
+                  },
+                  "TemplateGUID": {
+                    "type": "string",
+                    "description": "Template to overwrite. Only read from TemplateGUID: a posted remote domain row carries the domain's own Guid."
+                  }
+                },
+                "required": [
+                  "DomainName"
+                ],
+                "additionalProperties": true,
+                "x-cipp-passthrough": true,
+                "description": "This endpoint forwards the request body onward rather than reading a fixed set of fields. The properties listed here are the ones it is known to read; others may be accepted."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Exchange.RemoteDomain.ReadWrite",
+        "x-cipp-any-tenant": true
+      }
+    },
     "/api/AddRetentionCompliancePolicy": {
       "post": {
         "summary": "AddRetentionCompliancePolicy",
@@ -11792,6 +11940,75 @@
           }
         ],
         "x-cipp-role": "Exchange.Spamfilter.ReadWrite"
+      }
+    },
+    "/api/EditRemoteDomain": {
+      "post": {
+        "summary": "EditRemoteDomain",
+        "operationId": "EditRemoteDomain",
+        "tags": [
+          "Email-Exchange > Transport"
+        ],
+        "description": "Updates the remote domain that covers a domain name in one tenant. A DomainName of * updates the Default remote domain. Settings left out of the body are not changed.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "DomainName": {
+                    "type": "string",
+                    "description": "Domain name of the remote domain to update, such as contoso.com. * is the Default remote domain."
+                  },
+                  "Name": {
+                    "type": "string"
+                  },
+                  "tenantFilter": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "DomainName",
+                  "tenantFilter"
+                ],
+                "additionalProperties": true,
+                "x-cipp-passthrough": true,
+                "description": "This endpoint forwards the request body onward rather than reading a fixed set of fields. The properties listed here are the ones it is known to read; others may be accepted."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Exchange.RemoteDomain.ReadWrite",
+        "x-cipp-reads-via": [
+          "Set-CIPPRemoteDomain"
+        ]
       }
     },
     "/api/EditRetentionCompliancePolicy": {
@@ -24438,6 +24655,69 @@
           }
         ],
         "x-cipp-role": "Tenant.DomainAnalyser.ReadWrite",
+        "x-cipp-any-tenant": true
+      }
+    },
+    "/api/ExecDownloadAppPackage": {
+      "post": {
+        "summary": "Returns a download link for the installer of an application template package.",
+        "operationId": "ExecDownloadAppPackage",
+        "tags": [
+          "Endpoint > Applications"
+        ],
+        "description": "Win32 packages download as a .zip with the installer and any companion files; macOS packages as their\noriginal .pkg or .dmg. Each package keeps one decrypted copy for 4 hours, and every link to it expires\nwith the copy. A request returns the link right away while the copy has at least an hour left; otherwise\nit starts preparing a new copy (202) and 'status' polls until the link is ready.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "packageId": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "boolean",
+                    "description": "Poll the status of a preparation started earlier; without it, a request starts or reuses a copy"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted - work was queued and runs asynchronously"
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Endpoint.Application.ReadWrite",
         "x-cipp-any-tenant": true
       }
     },
@@ -42196,6 +42476,85 @@
           }
         ],
         "x-cipp-role": "Identity.User.Read"
+      }
+    },
+    "/api/ExecSensitivityLabelPolicyRetry": {
+      "post": {
+        "summary": "ExecSensitivityLabelPolicyRetry",
+        "operationId": "ExecSensitivityLabelPolicyRetry",
+        "tags": [
+          "Security > Compliance-SensitivityLabel"
+        ],
+        "description": "Asks Microsoft to distribute the sensitivity label policy identified by its GUID to users again. Use it only when distribution failed.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "Guid": {
+                    "type": "string",
+                    "description": "Use the selected policy's GUID so a cached row cannot retry a replacement with the same name."
+                  },
+                  "tenantFilter": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "tenantFilter"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Guid",
+            "in": "query",
+            "description": "Use the selected policy's GUID so a cached row cannot retry a replacement with the same name.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/tenantFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Security.SensitivityLabel.ReadWrite"
       }
     },
     "/api/ExecServicePrincipals": {
@@ -60053,10 +60412,54 @@
         "tags": [
           "Email-Exchange > Transport"
         ],
-        "description": "Lists inbound and outbound mail flow connectors configured in Exchange Online.",
+        "description": "Lists inbound and outbound mail flow connectors configured in Exchange Online. Supports UseReportDB=true to read the reporting database cache; AllTenants always reads the cache.",
         "parameters": [
           {
-            "$ref": "#/components/parameters/tenantFilter"
+            "name": "manualPagination",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "nextLink",
+            "in": "query",
+            "description": "Continuation token from the previous page's Metadata.nextLink; opaque to callers.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "PageSize",
+            "in": "query",
+            "description": "Cached rows per page, clamped between 250 and 10000. Defaults to 5000. Pages hold whole tenants.",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "tenantFilter",
+            "in": "query",
+            "description": "Target tenant: the tenant's default domain, its tenant ID, or 'AllTenants'. Required unless tenantGroup is sent instead; never send both.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/tenantGroup"
+          },
+          {
+            "name": "UseReportDB",
+            "in": "query",
+            "description": "Serve from the reporting database cache instead of live Exchange. Required for AllTenants.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -60068,10 +60471,10 @@
                   "type": "array",
                   "items": {
                     "type": "object",
-                    "description": "Derived from the fields the endpoint selects onto each record, and the columns the CIPP UI renders. The response may carry more; these are the ones known to exist.",
+                    "description": "Derived from the columns the CIPP UI renders. The response may carry more; these are the ones known to exist.",
                     "properties": {
                       "cippconnectortype": {
-                        "x-cipp-field-source": "backend,frontend"
+                        "x-cipp-field-source": "frontend"
                       },
                       "Comment": {
                         "x-cipp-field-source": "frontend"
@@ -60111,9 +60514,6 @@
           },
           "403": {
             "description": "Forbidden - caller lacks the required RBAC role"
-          },
-          "500": {
-            "description": "Internal server error"
           }
         },
         "security": [
@@ -60121,7 +60521,8 @@
             "bearerAuth": []
           }
         ],
-        "x-cipp-role": "Exchange.Connector.Read"
+        "x-cipp-role": "Exchange.Connector.Read",
+        "x-cipp-tenant-group": true
       }
     },
     "/api/ListExcludedLicenses": {
@@ -72362,6 +72763,242 @@
         "x-cipp-role": "Exchange.SpamFilter.Read"
       }
     },
+    "/api/ListRemoteDomains": {
+      "get": {
+        "summary": "ListRemoteDomains",
+        "operationId": "ListRemoteDomains",
+        "tags": [
+          "Email-Exchange > Transport"
+        ],
+        "description": "Lists the remote domains configured in Exchange Online, which control automatic replies, automatic forwarding and message format per recipient domain. Supports UseReportDB=true to read the reporting database cache; AllTenants always reads the cache.",
+        "parameters": [
+          {
+            "name": "manualPagination",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "nextLink",
+            "in": "query",
+            "description": "Continuation token from the previous page's Metadata.nextLink; opaque to callers.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "PageSize",
+            "in": "query",
+            "description": "Cached rows per page, clamped between 250 and 10000. Defaults to 5000. Pages hold whole tenants.",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "tenantFilter",
+            "in": "query",
+            "description": "Target tenant: the tenant's default domain, its tenant ID, or 'AllTenants'. Required unless tenantGroup is sent instead; never send both.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/tenantGroup"
+          },
+          {
+            "name": "UseReportDB",
+            "in": "query",
+            "description": "Serve from the reporting database cache instead of live Exchange. Required for AllTenants.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Derived from the columns the CIPP UI renders. The response may carry more; these are the ones known to exist.",
+                    "properties": {
+                      "AllowedOOFType": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "AutoForwardEnabled": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "AutoReplyEnabled": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "DeliveryReportEnabled": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "DomainName": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "Name": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "NDREnabled": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "TNEFEnabled": {
+                        "x-cipp-field-source": "frontend"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Exchange.RemoteDomain.Read",
+        "x-cipp-tenant-group": true
+      }
+    },
+    "/api/ListRemoteDomainTemplates": {
+      "get": {
+        "summary": "ListRemoteDomainTemplates",
+        "operationId": "ListRemoteDomainTemplates",
+        "tags": [
+          "Email-Exchange > Transport"
+        ],
+        "description": "Lists the saved remote domain templates that can be deployed to tenants.",
+        "parameters": [
+          {
+            "name": "ID",
+            "in": "query",
+            "description": "GUID of a single template to return.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Derived from the fields written into the storage table it reads, and the columns the CIPP UI renders. Fields taken from the storage writers may be omitted by this endpoint, and the response may carry computed fields not listed here.",
+                    "properties": {
+                      "AllowedOOFType": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "AutoForwardEnabled": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "AutoReplyEnabled": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "CompleteSnapshotHash": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "ContentHash": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "DomainName": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "ETag": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "GUID": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "JSON": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "ManualImport": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Name": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "Package": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "PartitionKey": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Permissions": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "RowKey": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "SHA": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Source": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "SourcePath": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "TemplateName": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Timestamp": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "TNEFEnabled": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "UpdatedBy": {
+                        "x-cipp-field-source": "storage"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Exchange.RemoteDomain.Read",
+        "x-cipp-any-tenant": true
+      }
+    },
     "/api/ListReportBuilderTemplates": {
       "get": {
         "summary": "ListReportBuilderTemplates",
@@ -74511,6 +75148,72 @@
                         "x-cipp-field-source": "backend"
                       },
                       "SiteAndGroupProtectionEnabled": {
+                        "x-cipp-field-source": "frontend"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Security.SensitivityLabel.Read"
+      }
+    },
+    "/api/ListSensitivityLabelPolicy": {
+      "get": {
+        "summary": "ListSensitivityLabelPolicy",
+        "operationId": "ListSensitivityLabelPolicy",
+        "tags": [
+          "Security > Compliance-SensitivityLabel"
+        ],
+        "description": "Lists the sensitivity label policies of a tenant: which labels each policy publishes, to whom, whether labelling is mandatory, the default labels and the distribution status.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/tenantFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Derived from the columns the CIPP UI renders. The response may carry more; these are the ones known to exist.",
+                    "properties": {
+                      "DefaultLabelForDocuments": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "Labels": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "Name": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "Scope": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "Status": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "UsersMustLabelDocumentsAndEmails": {
                         "x-cipp-field-source": "frontend"
                       }
                     }
@@ -84574,11 +85277,12 @@
     },
     "/api/RemoveApp": {
       "post": {
-        "summary": "RemoveApp",
+        "summary": "Deletes an Intune application from a tenant.",
         "operationId": "RemoveApp",
         "tags": [
           "Endpoint > Applications"
         ],
+        "description": "Deletes a mobileApp in Intune. When RemoveRelationships is true, clears outgoing supersedence and\ndependency links on the app and removes incoming references to it from any parent apps first so\nIntune allows deletion.",
         "requestBody": {
           "required": true,
           "content": {
@@ -84587,11 +85291,15 @@
                 "type": "object",
                 "properties": {
                   "ID": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "Intune mobileApp GUID to delete"
+                  },
+                  "RemoveRelationships": {
+                    "type": "boolean",
+                    "description": "Remove supersedence and dependency links involving this app before deleting it"
                   },
                   "tenantFilter": {
-                    "type": "string",
-                    "description": "Interact with query parameters or the body of the request."
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -84605,9 +85313,19 @@
           {
             "name": "ID",
             "in": "query",
-            "required": false,
+            "description": "Intune mobileApp GUID to delete",
+            "required": true,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "RemoveRelationships",
+            "in": "query",
+            "description": "Remove supersedence and dependency links involving this app before deleting it",
+            "required": false,
+            "schema": {
+              "type": "boolean"
             }
           },
           {
@@ -84625,14 +85343,14 @@
               }
             }
           },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
           "401": {
             "description": "Unauthorized - invalid or missing bearer token"
           },
           "403": {
             "description": "Forbidden - caller lacks the required RBAC role"
-          },
-          "500": {
-            "description": "Internal server error"
           }
         },
         "security": [
@@ -87118,6 +87836,126 @@
         "x-cipp-role": "Endpoint.Application.ReadWrite"
       }
     },
+    "/api/RemoveRemoteDomain": {
+      "post": {
+        "summary": "RemoveRemoteDomain",
+        "operationId": "RemoveRemoteDomain",
+        "tags": [
+          "Email-Exchange > Transport"
+        ],
+        "description": "Deletes a remote domain from Exchange Online. The Default remote domain cannot be deleted.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "Identity": {
+                    "type": "string",
+                    "description": "Name or GUID of the remote domain to delete."
+                  },
+                  "tenantFilter": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "Identity",
+                  "tenantFilter"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Exchange.RemoteDomain.ReadWrite"
+      }
+    },
+    "/api/RemoveRemoteDomainTemplate": {
+      "post": {
+        "summary": "RemoveRemoteDomainTemplate",
+        "operationId": "RemoveRemoteDomainTemplate",
+        "tags": [
+          "Email-Exchange > Transport"
+        ],
+        "description": "Deletes a saved remote domain template. Remote domains already deployed from it are not changed.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ID": {
+                    "type": "string",
+                    "description": "GUID of the template to delete."
+                  }
+                },
+                "required": [
+                  "ID"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Exchange.RemoteDomain.ReadWrite",
+        "x-cipp-any-tenant": true
+      }
+    },
     "/api/RemoveRetentionCompliancePolicy": {
       "post": {
         "summary": "RemoveRetentionCompliancePolicy",
@@ -87617,6 +88455,85 @@
           },
           "403": {
             "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Security.SensitivityLabel.ReadWrite"
+      }
+    },
+    "/api/RemoveSensitivityLabelPolicy": {
+      "post": {
+        "summary": "RemoveSensitivityLabelPolicy",
+        "operationId": "RemoveSensitivityLabelPolicy",
+        "tags": [
+          "Security > Compliance-SensitivityLabel"
+        ],
+        "description": "Deletes the sensitivity label policy identified by its GUID. Users lose the policy's labels in their apps within 24 hours; labels already on content stay.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "Guid": {
+                    "type": "string",
+                    "description": "Use the selected policy's GUID so a cached row cannot delete a replacement with the same name."
+                  },
+                  "tenantFilter": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "tenantFilter"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Guid",
+            "in": "query",
+            "description": "Use the selected policy's GUID so a cached row cannot delete a replacement with the same name.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/tenantFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "404": {
+            "description": "Not found"
           },
           "500": {
             "description": "Internal server error"

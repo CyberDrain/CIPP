@@ -267,6 +267,7 @@ Describe 'Get-CIPPBaselineDlpCompliancePolicyTemplateState' {
         function Set-CIPPDlpCompliancePolicy { param($TenantFilter, $Template, $APIName) }
         function ConvertTo-CIPPODataFilterValue { param($Value, $Type) "$Value" }
         . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/ConvertFrom-CIPPDlpTemplateEntity.ps1')
+        . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Get-CIPPDlpTemplateRequirement.ps1')
         . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/PrepareHooks/Get-CIPPBaselineDlpCompliancePolicyTemplateState.ps1')
         . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/Executors/Invoke-CIPPBaselineDlpCompliancePolicyTemplate.ps1')
         $script:DlpItem = [PSCustomObject]@{ Variables = [PSCustomObject]@{ dlpCompliancePolicyTemplate = [PSCustomObject]@{ value = 'dlp-guid-1' } } }
@@ -367,6 +368,15 @@ Describe 'Get-CIPPBaselineIntuneAppTemplateDeployState' {
         $Prepared = Get-CIPPBaselineIntuneAppTemplateDeployState -Item $Item -TenantFilter $script:Tenant
         @($Prepared.Current.missingApps) | Should -Be @('7-Zip')
         @($Prepared.Current.missingAppObjects)[0].AppType | Should -Be 'StoreApp'
+    }
+
+    It 'a deleted template is a configuration problem, never Compliant' {
+        Mock Get-CIPPAzDataTableEntity { $null }
+        Mock New-CIPPDbRequest { @((@{ displayName = '7-Zip'; '@odata.type' = '#microsoft.graph.win32LobApp' } | ConvertTo-Cached)) }
+        $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ templateIds = 't-gone' } }
+        $Prepared = Get-CIPPBaselineIntuneAppTemplateDeployState -Item $Item -TenantFilter $script:Tenant
+        $Prepared.Current | Should -BeNullOrEmpty
+        $Prepared.ConfigError | Should -BeTrue
     }
 
     It 'a NAMELESS template app is skipped with a warning instead of an unnameable missing-app row' {

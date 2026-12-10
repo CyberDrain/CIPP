@@ -26,6 +26,7 @@ The tenant will not be fully offboarded unless all the relationships and contrac
 | Remove all notification contacts originating from the CSP tenant (technical, security, marketing notifications). | Clears your partner tenant's addresses from the customer's notification contacts. |
 | Remove all Domain Analyser results for this tenant.                                                              | Deletes the tenant's stored Domain Analyser data from CIPP.                       |
 | Remove the quarantine release request alert created by the CIPP standard.                                        | Deletes the alert that the Quarantine Release Request Alert standard created in the tenant, which emails a nominated address whenever a user asks for a quarantined message to be released. If the tenant has no such alert, the offboarding reports that none was found. |
+| Remove your partner tenant from the customer's Cross-Tenant Access settings. | Deletes the partner organisation entry for your tenant in the customer's Cross-Tenant Access settings, including its inbound trust, B2B collaboration, B2B direct connect and user synchronisation settings (for example those deployed by the Cross-Tenant Access Partner Organisation standard). Off by default. If the entry is already gone, the offboarding reports that nothing was found. It runs before access is terminated. |
 
 {% hint style="danger" %}
 The following actions will terminate all delegated access to the customer tenant!

@@ -2,9 +2,7 @@
 
 This page lists the mail flow rules (transport rules) configured in Exchange Online for the selected tenant. You can build a rule from scratch, edit an existing one, enable or disable rules, save a rule as a reusable template, and deploy templates out to other tenants. Viewing the list requires the `Exchange.TransportRule.Read` permission, and the action buttons and row actions require `Exchange.TransportRule.ReadWrite`.
 
-{% hint style="info" %}
-Selecting All Tenants starts a background collection across every tenant. While it runs, the page shows a message asking you to check back in a few minutes rather than the rule list.
-{% endhint %}
+For a single tenant the list is read live from Exchange Online; the **Live / Cached** switch and the **Sync** button above the table change the source or refresh the cached copy. With **All Tenants** or a tenant group selected, the list always shows the cached data from the last report sync, and **Sync** refreshes it for every tenant in the selection. A running sync shows a queue status button next to **Sync**, where you can follow its progress and cancel it.
 
 ## Action Buttons
 

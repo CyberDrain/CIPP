@@ -25,6 +25,7 @@ There are some differences from the deployment drawer worth knowing:
 * A macOS Package takes a `.pkg` or `.dmg` file, up to 4 GB.
 * Deploying a Win32 App or macOS Package to a tenant that already has it updates the existing application. A changed setting, such as the detection rule, version or install command, is applied without uploading the installer again. A new installer updates the application or, for a Win32 App set to supersede, creates a new application that replaces the old one. A changed install command only runs on devices where the application is not yet detected.
 * Uploads are kept in CIPP storage, which is limited on CyberDrain-hosted instances. To store more, connect your own storage account under [App Package Storage](../../cipp/settings/README.md#app-package-storage). The bar above the templates list shows how much storage is in use, and the **Package Size** column shows how much each template's packages take up.
+* To retrieve an installer later, open the template with **Edit Template** and select the download button next to the application (or on the uploaded package banner while editing it). Win32 packages download as a `.zip` containing the installer and any companion files; macOS packages download as their original `.pkg` or `.dmg`. The download link stays valid for at least an hour.
 * Uploaded files that no template uses, such as those from a template that was never saved, are deleted after a day.
 
 After saving, the drawer stays open so a variation can be adjusted and saved as a second template.
@@ -52,5 +53,9 @@ After saving, the drawer stays open so a variation can be adjusted and saved as 
 {% hint style="warning" %}
 Deployed templates go into the queue alongside anything added from the Applications page, so nothing reaches Intune until the queue is processed. Use **Run Queue now** on the [queue.md](queue.md "mention") page if you would rather not wait for the scheduled run.
 {% endhint %}
+
+### Keeping templates deployed with a baseline
+
+To keep a template deployed, add the **Deploy Intune Application Template** standard to a [baseline](../../tenant/baselines/template.md "mention"). Each copy of the standard deploys one template, so add it once per template with the **Add another** button on its row. A tenant covered by several baselines gets the templates from all of them, and a template picked in more than one baseline is deployed once. Baselines saved when the standard took several templates at once keep working: each of their templates now shows as its own copy of the standard.
 
 {% include "../../../../.gitbook/includes/feature-request.md" %}

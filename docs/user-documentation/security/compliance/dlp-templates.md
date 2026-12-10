@@ -51,7 +51,7 @@ A template captured from an email, SharePoint or OneDrive policy carries:
 * every rule's conditions and exceptions, such as subject words, sender and recipient domains, sender and recipient groups, message size, file names, the sensitive information types and the sensitivity labels;
 * every rule's actions and notifications, including encryption, user overrides, quarantine, redirection, incident reports, alerts and the severity.
 
-Settings that hold Microsoft's own default are left out of a captured template, except whether the rule is turned off, whether it blocks access and for whom, and the severity: those are kept so that deploying the template puts them back. Teams, device, on-premises scanner, third-party app and Power BI locations and alert settings are saved as Purview shows them, but CIPP does not copy them completely, so a template that holds them is a partial copy. Adaptive scopes, admin unit scopes and SharePoint's per-domain and per-user blocks are not carried. What a template carries for a device policy's rules is described in [Device Policies](#device-policies), and for a Copilot policy in [Copilot Policies](#copilot-policies). **Stop processing more rules** is not carried either: the order of rules is set in each tenant, so the same setting could stop different rules there.
+Settings that hold Microsoft's own default are left out of a captured template, except whether the rule is turned off, whether it blocks access and for whom, and the severity: those are kept so that deploying the template puts them back. Teams and device locations are saved with who they apply to by sign-in name or email address, as described in [Teams and Device Policies](#teams-and-device-policies), but a template that holds them is still a partial copy. On-premises scanner, third-party app and Power BI locations and alert settings are saved as Purview shows them, but CIPP does not copy them completely, so a template that holds them is a partial copy. Adaptive scopes, admin unit scopes and SharePoint's per-domain and per-user blocks are not carried. What a template carries for a device policy's rules is described in [Teams and Device Policies](#teams-and-device-policies), and for a Copilot policy in [Copilot Policies](#copilot-policies). **Stop processing more rules** is not carried either: the order of rules is set in each tenant, so the same setting could stop different rules there.
 
 ### Complete and Partial Templates
 
@@ -123,7 +123,13 @@ Microsoft does not let a location hold **All** together with specific sites or a
 
 When Microsoft refuses part of a deploy for another reason, the result names what failed and what was written before it. The policy and any rules written before that point stay as deployed, so a new policy whose first rule is refused is left without rules: correct the template and deploy again, or delete the policy.
 
-## Device Policies
+## Teams and Device Policies
+
+A template captured from a Teams or device policy keeps who the policy applies to: everyone, or specific users and groups by sign-in name or email address, with any exceptions. When Purview shows a Teams or device user or group without a sign-in name or email address, the template keeps all of its Teams and device lists as Purview shows them. A template that applies to everyone can be deployed to any tenant. One that names users or groups is meant for the tenant it was captured from, or for a tenant where the same sign-in names and email addresses exist. If you change the scope with per-tenant values, use the names Purview shows in each tenant so that the template can still match those users and groups.
+
+A template named like a Teams or device policy that already exists adds the users, groups and exceptions it names that the policy lacks, by sign-in name or email address, including the first exception and the first user or group of a location the policy does not cover yet. A user or group the policy has and the template lacks is reported and left in place. Microsoft does not let a Teams or device location apply to everyone and to named users or groups at once, so when a template would switch an existing policy from one to the other, Microsoft refuses the change, nothing is written and the result shows Microsoft's answer. Change who the policy applies to in Purview, then deploy the template. If Purview does not return enough information to verify a user or group on the policy, check the scope in Purview and try again.
+
+The capture marks a template whose Teams and device lists it stored by sign-in name or email address, and only a marked template whose lists are unchanged is checked and deployed by those names. A Teams or device template saved before CIPP stored sign-in names holds display names and group aliases, and a template whose Teams or device users, groups or exceptions were edited after the capture loses its mark. Both keep working as before: the check compares them with the names Purview shows, and deploying them adds a missing user or group by the name the template holds. Capture the policy again to store sign-in names.
 
 A template captured from a device policy carries each rule's device actions: what the rule audits or blocks on a device, such as printing, copying to removable storage, copying to a network share or uploading to a group of sensitive service domains, and the notification the device shows to the user. Deploying the template creates the rules with those actions, and the check compares them whenever the template states them, so a rule that lost its actions is reported and remediation puts them back. Browser restrictions on device rules and the device groups the Purview portal adds to a device policy are not carried.
 
@@ -215,5 +221,25 @@ A DLP policy that is pending deletion cannot be saved as a template, because the
 ## Table Actions
 
 <table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>Save to GitHub</td><td>Publishes the selected template to a repository you have write access to, prompting for the repository and a commit message. Greyed out unless the GitHub integration is enabled.</td><td>true</td></tr><tr><td>Delete Template</td><td>Removes the selected template from CIPP. Policies already deployed from it are unaffected.</td><td>true</td></tr><tr><td>More Info</td><td>Opens the Extended Info flyout with the full details for the selected row.</td><td>false</td></tr></tbody></table>
+
+## Licences
+
+Microsoft's licence terms require an extra service plan for two DLP locations. CIPP checks these two, and nothing else, on each tenant:
+
+| The template covers | Microsoft's licence terms require | Included in, for example |
+| ------------------- | --------------------------------- | ------------------------ |
+| Teams chat and channel messages | Microsoft Purview Data Loss Prevention for Teams (the Microsoft Communications DLP service plan) | Microsoft 365 E5, Microsoft Purview Suite for Business Premium |
+| Devices | Microsoft Purview Endpoint Data Loss Prevention (the Microsoft Endpoint DLP service plan) | Microsoft 365 E5, Microsoft Purview Suite for Business Premium |
+
+A template that covers both needs both, and a location given as a custom variable counts as that location. Email, SharePoint, OneDrive and Copilot templates are not checked.
+
+* **In a baseline**, the template reads **Skipped - No License** on a tenant without the plan. Nothing is deployed or changed in that tenant, and the template is left out of the tenant's alignment score. A policy already in the tenant stays as it is. **Remediate Now** still deploys the template, so you can deploy it on purpose.
+* **With Deploy DLP Policy**, CIPP attempts deployment regardless of licensing. After a successful deployment or when the existing policy already matches, the tenant's result includes a warning if the required licence is missing or CIPP could not check it. A Microsoft built-in policy keeps its skip result.
+
+Keep Teams and device locations in templates of their own, as Microsoft's own default policies do, so that your email and file templates still deploy to tenants without the plan.
+
+The check is per tenant, while Microsoft licenses per user: one seat of the plan anywhere in the tenant is enough for the template to deploy, but Microsoft's terms require the licence for each user the policy protects. A plan Microsoft is still setting up, for example straight after a purchase, already counts as present. CIPP reads the tenant's service plans from the same licence information it uses for its other licence checks.
+
+Copilot is not checked, because Microsoft names no service plan for it. Microsoft's Purview service description lists DLP that keeps Copilot from processing files and emails as not included in Microsoft 365 Business Basic, Standard or Premium, and included in Microsoft 365 E5 and the Microsoft Purview Suite. DLP for Copilot prompts is available to every Copilot user.
 
 {% include "../../../../.gitbook/includes/feature-request.md" %}

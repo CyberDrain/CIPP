@@ -62,6 +62,16 @@ The most recent sign-in recorded for the user, shown as success or failure along
 Sign-in logs require Microsoft Entra ID P1 or higher. Without it this card reports an error rather than data, and the same applies to the Applied Conditional Access Policies card, which is built from the same sign-in record.
 {% endhint %}
 
+## Latest Changes
+
+The most recent change in the Microsoft Entra audit log that involves the user, whether it was made to their account or made by them, along with who made it. Expanding the entry lists the five newest changes from the last 30 days.
+
+**View Audit Log** opens a dialog with every change in the selected period. The buttons above the table switch between the last 1, 7 and 30 days. The **Relation** column shows whether the user was the target of the change, the one who made it, or both, and the filter menu narrows the list to one of those. **More Info** on a row shows which properties changed, with the old and new value, followed by the full audit record.
+
+{% hint style="info" %}
+Microsoft Entra keeps audit events for 30 days, or 7 days on tenants without Microsoft Entra ID P1 or higher, so older changes are not available here.
+{% endhint %}
+
 ## Applied Conditional Access Policies
 
 The Conditional Access policies that applied successfully during the sign-in shown above. This is a record of one sign-in rather than a list of every policy targeting the user, so a policy that did not apply on that occasion will not appear here. Expanding an entry shows the grant controls and session controls the policy enforced, and the conditions that were satisfied.

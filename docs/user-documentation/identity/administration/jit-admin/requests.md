@@ -1,10 +1,10 @@
 # Requests
 
-When JIT Admin approval is switched on, a JIT Admin request that needs approval waits here until enough approvers have agreed. Nothing is created or changed in the tenant while a request is pending. Approval is set up in the JIT Admin Settings card of the [application settings](../../../cipp/settings/README.md#jit-admin-settings), where you choose which tenants and roles need approval, which CIPP roles can approve, and how many approvals each request needs.
+When JIT Admin approval is switched on, a JIT Admin request that needs approval waits here until enough approvers have agreed. Nothing is created or changed in the tenant while a request is pending. Approval is set up in the JIT Admin Settings card of the [application settings](../../../cipp/settings/README.md#jit-admin-settings), where approval rules choose which tenants and roles need approval, which CIPP roles can approve, and how many approvals each request needs.
 
 ## How a request is decided
 
-1. A technician submits the [add.md](add.md "mention") form. If the request is for a tenant and a role that need approval, it is saved here as **Pending** instead of being carried out, and the technician is told it was submitted for approval.
+1. A technician submits the [add.md](add.md "mention") form. If the request matches an approval rule, it is saved here as **Pending** instead of being carried out, and the technician is told it was submitted for approval.
 2. The approvers are notified. Each approval is recorded against the request, and each approver counts once.
 3. Once the required number of approvals is reached, CIPP creates the JIT Admin exactly as it was requested. Fields cannot be changed during approval; to change a request, reject it and submit a new one.
 4. A single rejection ends the request, whatever approvals it already has. A rejection always carries a note, which is passed to the requester.
@@ -13,7 +13,7 @@ When JIT Admin approval is switched on, a JIT Admin request that needs approval 
 The person who submitted a request can never approve it, even when they hold an approver role. They can still reject their own request to withdraw it, provided they hold an approver role.
 {% endhint %}
 
-The approver roles and the number of approvals are recorded on each request when it is submitted. Changing the approval settings afterwards only affects new requests, not the ones already waiting.
+The approver roles and the number of approvals are taken from the matching rule and recorded on each request when it is submitted. Changing, reordering or removing rules afterwards, or switching approval off, only affects new requests: a request already waiting keeps the approvers and count it was submitted with and still needs a decision.
 
 ## After approval
 

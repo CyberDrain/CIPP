@@ -520,6 +520,11 @@ export const nativeMenuItems = [
             permissions: ['Security.SensitivityLabel.*'],
           },
           {
+            title: 'Sensitivity Label Policies',
+            path: '/security/compliance/label-policies',
+            permissions: ['Security.SensitivityLabel.*'],
+          },
+          {
             title: 'Sensitivity Label Templates',
             path: '/security/compliance/labels-templates',
             permissions: ['Security.SensitivityLabel.*'],
@@ -990,7 +995,11 @@ export const nativeMenuItems = [
       },
       {
         title: 'Transport',
-        permissions: ['Exchange.TransportRule.*', 'Exchange.Connector.*'],
+        permissions: [
+          'Exchange.TransportRule.*',
+          'Exchange.Connector.*',
+          'Exchange.RemoteDomain.*',
+        ],
         items: [
           {
             title: 'Transport Rules',
@@ -998,21 +1007,14 @@ export const nativeMenuItems = [
             permissions: ['Exchange.TransportRule.*'],
           },
           {
-            title: 'Transport Templates',
-            path: '/email/transport/list-templates',
-            permissions: ['Exchange.TransportRule.*'],
-            scope: 'global',
-          },
-          {
             title: 'Connectors',
             path: '/email/transport/list-connectors',
             permissions: ['Exchange.Connector.*'],
           },
           {
-            title: 'Connector Templates',
-            path: '/email/transport/list-connector-templates',
-            permissions: ['Exchange.Connector.*'],
-            scope: 'global',
+            title: 'Remote Domains',
+            path: '/email/transport/list-remote-domains',
+            permissions: ['Exchange.RemoteDomain.*'],
           },
         ],
       },

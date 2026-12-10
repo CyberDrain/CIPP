@@ -37,6 +37,8 @@ The card on the left summarises the group, opening with its display name and typ
 | Email Address    | The group's email address. Shown only when the group has one.                                                                         |
 | Description      | The group's description. Shown only when one is set.                                                                                  |
 | Group Type       | The kind of group, worked out from the group's underlying flags: Microsoft 365, Security, Mail-Enabled Security or Distribution List. |
+| Membership Type  | Dynamic when members are added and removed by a rule, otherwise Assigned. Also notes when processing of the rule is paused.           |
+| Membership Rule  | The rule that decides who is in the group. Shown only for a dynamic group.                                                            |
 | Mail Enabled     | Whether the group can receive email.                                                                                                  |
 | Security Enabled | Whether the group can be used to grant access to resources.                                                                           |
 | Created Date     | When the group was created.                                                                                                           |

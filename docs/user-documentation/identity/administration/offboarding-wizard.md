@@ -97,7 +97,7 @@ When the account is being deleted, its OneDrive is retained for 30 days by defau
 {% endhint %}
 
 {% hint style="warning" %}
-A OneDrive copy needs the account blocked, so choosing a copy destination turns on **Disable Sign in** and greys it out. If **Remove Licenses** is also on, the licences are removed only once the copy completes. Existing files at the destination are kept. CIPP starts SharePoint copy jobs and reports what SharePoint returns, so copy time and any file SharePoint fails to copy are outside CIPP's control. Follow progress on [OneDrive Copies](../../teams-share/onedrive-copies.md).
+A OneDrive copy needs the account blocked, so choosing a copy destination turns on **Disable Sign in** and greys it out. If **Remove Licenses** is also on, the licences are removed only once the copy completes. If the copy to a user comes up short, CIPP makes one second, complete copy into a new folder named after the user with "(second copy)" added, as long as at least 10% of that user's OneDrive stays free, and removes the licences once it completes. No second copy is made when SharePoint reported errors it would hit again, such as a path that is too long or a blocked file type. The first, incomplete folder is left in place for you to check and remove. Existing files at the destination are kept. CIPP starts SharePoint copy jobs and reports what SharePoint returns, so copy time and any file SharePoint fails to copy are outside CIPP's control. Follow progress on [OneDrive Copies](../../teams-share/onedrive-copies.md).
 {% endhint %}
 
 {% hint style="info" %}

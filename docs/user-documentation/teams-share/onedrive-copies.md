@@ -36,4 +36,6 @@ Each user you copy to needs a OneDrive licence, a OneDrive that has already been
 
 Select a copy to see its progress for each destination, with the files and data copied so far and any errors SharePoint reported. CIPP checks SharePoint for a copy's progress at most every 30 minutes.
 
+When an offboarding that removes licences copies a OneDrive and a user's copy comes up short, CIPP starts one second copy into a new folder for that user and shows it here as its own copy. It does not when SharePoint reported errors a second copy would hit again, such as a path that is too long or a blocked file type. The first copy's entry then reports which folder holds the complete copy. Nothing in the first folder is changed or deleted; remove it yourself once you have checked the second.
+
 {% include "../../../.gitbook/includes/feature-request.md" %}

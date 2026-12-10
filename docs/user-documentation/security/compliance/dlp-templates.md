@@ -216,4 +216,24 @@ A DLP policy that is pending deletion cannot be saved as a template, because the
 
 <table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>Save to GitHub</td><td>Publishes the selected template to a repository you have write access to, prompting for the repository and a commit message. Greyed out unless the GitHub integration is enabled.</td><td>true</td></tr><tr><td>Delete Template</td><td>Removes the selected template from CIPP. Policies already deployed from it are unaffected.</td><td>true</td></tr><tr><td>More Info</td><td>Opens the Extended Info flyout with the full details for the selected row.</td><td>false</td></tr></tbody></table>
 
+## Licences
+
+Microsoft's licence terms require an extra service plan for two DLP locations. CIPP checks these two, and nothing else, on each tenant:
+
+| The template covers | Microsoft's licence terms require | Included in, for example |
+| ------------------- | --------------------------------- | ------------------------ |
+| Teams chat and channel messages | Microsoft Purview Data Loss Prevention for Teams (the Microsoft Communications DLP service plan) | Microsoft 365 E5, Microsoft Purview Suite for Business Premium |
+| Devices | Microsoft Purview Endpoint Data Loss Prevention (the Microsoft Endpoint DLP service plan) | Microsoft 365 E5, Microsoft Purview Suite for Business Premium |
+
+A template that covers both needs both, and a location given as a custom variable counts as that location. Email, SharePoint, OneDrive and Copilot templates are not checked.
+
+* **In a baseline**, the template reads **Skipped - No License** on a tenant without the plan. Nothing is deployed or changed in that tenant, and the template is left out of the tenant's alignment score. A policy already in the tenant stays as it is. **Remediate Now** still deploys the template, so you can deploy it on purpose.
+* **With Deploy DLP Policy**, CIPP attempts deployment regardless of licensing. After a successful deployment or when the existing policy already matches, the tenant's result includes a warning if the required licence is missing or CIPP could not check it. A Microsoft built-in policy keeps its skip result.
+
+Keep Teams and device locations in templates of their own, as Microsoft's own default policies do, so that your email and file templates still deploy to tenants without the plan.
+
+The check is per tenant, while Microsoft licenses per user: one seat of the plan anywhere in the tenant is enough for the template to deploy, but Microsoft's terms require the licence for each user the policy protects. A plan Microsoft is still setting up, for example straight after a purchase, already counts as present. CIPP reads the tenant's service plans from the same licence information it uses for its other licence checks.
+
+Copilot is not checked, because Microsoft names no service plan for it. Microsoft's Purview service description lists DLP that keeps Copilot from processing files and emails as not included in Microsoft 365 Business Basic, Standard or Premium, and included in Microsoft 365 E5 and the Microsoft Purview Suite. DLP for Copilot prompts is available to every Copilot user.
+
 {% include "../../../../.gitbook/includes/feature-request.md" %}

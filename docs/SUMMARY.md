@@ -397,6 +397,8 @@
     * [Transport Templates](user-documentation/email/transport/list-templates.md)
     * [Connectors](user-documentation/email/transport/list-connectors.md)
     * [Connector Templates](user-documentation/email/transport/list-connector-templates.md)
+    * [Remote Domains](user-documentation/email/transport/list-remote-domains.md)
+    * [Remote Domain Templates](user-documentation/email/transport/list-remote-domain-templates.md)
   * [Spamfilter](user-documentation/email/spamfilter/README.md)
     * [Spamfilter](user-documentation/email/spamfilter/list-spamfilter/README.md)
       * [Deploy Spamfilter](user-documentation/email/spamfilter/list-spamfilter/add.md)

@@ -7,6 +7,22 @@ noIndex: true
 
 A sensitivity label policy template holds a label policy in CIPP rather than in a tenant: the policy's name, the labels it publishes and its settings. Templates get here in two ways: capture one from a live policy with **Create template based on policy** on the [Sensitivity Label Policies](label-policies.md) page, or save a template written by hand through the API.
 
+## Action Buttons
+
+<details>
+
+<summary>Deploy Label Policy</summary>
+
+Opens a drawer that deploys a label policy template to one or more tenants.
+
+| Field | Description |
+| ----- | ----------- |
+| Select Tenants | The tenants to deploy to. Pick them one by one: All Tenants cannot be used. |
+| Select a template (optional) | Picks a saved template and fills **Parameters (JSON)** with it. |
+| Parameters (JSON) | The template as JSON. Required. An example is shown in the field until you type into it. |
+
+</details>
+
 ## What a template holds
 
 | Part | How it is held |
@@ -57,6 +73,30 @@ A capture is refused, and nothing is saved, when:
 - none of the policy's labels can be held by name.
 
 If another template already describes a policy with the same name, the template is still saved and CIPP warns you. Keep one template per policy.
+
+## Deploying a template
+
+For each tenant, CIPP reads the tenant's labels and label policies, then makes at most one change:
+
+- **The policy does not exist.** CIPP creates it for all users, with the template's labels and settings. Only a template whose audience is all users can do this. A template without an audience writes nothing and says so.
+- **The policy exists.** CIPP adds the labels the policy does not publish yet and sets the settings that differ from the template, in one change. A policy that already matches is left as it is, and the answer says nothing was written.
+
+A deploy only adds. It never removes a label, clears a setting or changes who an existing policy publishes to. Labels and settings the policy has beyond the template stay as they are, and the answer names them. To remove a label or a setting, change the policy in Purview.
+
+Nothing is written to a tenant, and the answer says why, when:
+
+- a label the template names does not exist in the tenant or is being deleted. Deploy the labels first, for example from a sensitivity label template;
+- the policy is being deleted;
+- the template is for all users and the policy publishes to fewer people: named users or groups, exclusions, Microsoft 365 groups, administrative units or adaptive scopes. CIPP never widens who gets a policy's labels.
+
+Default labels are matched by name in each tenant, so they always point at that tenant's own labels. A template that names a label group should list the group's sublabels instead: Microsoft publishes the group with them, and CIPP leaves the group itself out.
+
+The answer warns, without stopping the deploy, when the template turns on mandatory labelling and:
+
+- the policy has no default label for emails and emails are not exempt, so users must pick a label for every email;
+- every label in the policy is for emails only, so users cannot label documents.
+
+Users get the change within 24 hours. A policy that is still being distributed can be deployed to again. A label may be published by more than one policy; a user in several policies gets the settings of the one with the highest priority.
 
 ## Table Details
 

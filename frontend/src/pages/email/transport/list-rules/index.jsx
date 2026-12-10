@@ -20,6 +20,7 @@ const Page = () => {
     syncTitle: "Sync Transport Rules",
     allowToggle: true,
     defaultCached: false,
+    allowAllTenantSync: true,
     serverPagination: true,
     cacheColumns: [],
   });

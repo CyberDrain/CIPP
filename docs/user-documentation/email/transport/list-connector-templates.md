@@ -1,6 +1,6 @@
 # Connector Templates
 
-This page lists the Exchange connector templates saved in CIPP. Templates are stored in CIPP rather than in a tenant, and they are what the **Deploy Template** drawer offers you when it asks for a template. Add a template with the **Add Template** button, or capture an existing connector with the **Create template based on connector** action on the [list-connectors.md](list-connectors.md "mention") page.
+This page is the **Templates** tab of the Connectors page. It lists the Exchange connector templates saved in CIPP. Templates are stored in CIPP rather than in a tenant, and they are what the **Deploy Template** drawer offers you when it asks for a template. Add a template with the **Add Template** button, or capture an existing connector with the **Create template based on connector** action on the [list-connectors.md](list-connectors.md "mention") page.
 
 ## Action Buttons
 

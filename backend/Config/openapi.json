@@ -7351,6 +7351,72 @@
         "x-cipp-role": "Security.SensitivityLabel.ReadWrite"
       }
     },
+    "/api/AddSensitivityLabelPolicy": {
+      "post": {
+        "summary": "AddSensitivityLabelPolicy",
+        "operationId": "AddSensitivityLabelPolicy",
+        "tags": [
+          "Security > Compliance-SensitivityLabel"
+        ],
+        "description": "Deploys a sensitivity label policy template to the selected tenants. Creates the policy when it is missing and the template is for all users; otherwise adds the template's missing labels and sets its differing settings on the policy of the same name. Never removes a label, clears a setting or changes who an existing policy publishes to.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "PowerShellCommand": {
+                    "type": "string",
+                    "description": "The label policy template as JSON: Name, Labels, and optionally Comment, ExchangeLocation and AdvancedSettings"
+                  },
+                  "selectedTenants": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/LabelValue"
+                    },
+                    "description": "The tenants to deploy to, each as an object whose value is the tenant's default domain"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "207": {
+            "description": "Partial success - some items failed; per-item results are in the body"
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Security.SensitivityLabel.ReadWrite"
+      }
+    },
     "/api/AddSensitivityLabelPolicyTemplate": {
       "post": {
         "summary": "AddSensitivityLabelPolicyTemplate",

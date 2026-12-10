@@ -54,4 +54,8 @@ After saving, the drawer stays open so a variation can be adjusted and saved as 
 Deployed templates go into the queue alongside anything added from the Applications page, so nothing reaches Intune until the queue is processed. Use **Run Queue now** on the [queue.md](queue.md "mention") page if you would rather not wait for the scheduled run.
 {% endhint %}
 
+### Keeping templates deployed with a baseline
+
+To keep a template deployed, add the **Deploy Intune Application Template** standard to a [baseline](../../tenant/baselines/template.md "mention"). Each copy of the standard deploys one template, so add it once per template with the **Add another** button on its row. A tenant covered by several baselines gets the templates from all of them, and a template picked in more than one baseline is deployed once. Baselines saved when the standard took several templates at once keep working: each of their templates now shows as its own copy of the standard.
+
 {% include "../../../../.gitbook/includes/feature-request.md" %}

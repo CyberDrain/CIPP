@@ -18,10 +18,16 @@ There are two kinds, and they behave differently: **IP** locations hold CIDR ran
 | Include Unknown Countries And Regions | For country locations, whether addresses that cannot be mapped to a country are included.                              |
 | Is Trusted                            | For IP locations, whether the location is marked as trusted.                                                           |
 | Range Or Location                     | A summary of the location's contents: the CIDR ranges for an IP location, or the country codes for a country location. |
+| Is Used                               | Whether any Conditional Access policy includes or excludes this location. Use the **Unused** filter to list locations no policy references. |
+| Used By Policies                      | The names of the policies that include or exclude the location.                                                        |
 | Modified Date Time                    | When the named location was last changed.                                                                              |
 
 {% hint style="info" %}
 Range Or Location is composed by CIPP rather than returned by Graph, so it shows whichever of the two lists applies to that row. For the remaining properties, see the Graph documentation for the [namedLocation](https://learn.microsoft.com/en-us/graph/api/resources/namedlocation?view=graph-rest-beta) resource type and its `ipNamedLocation` and `countryNamedLocation` subtypes.
+{% endhint %}
+
+{% hint style="info" %}
+Is Used matches policies on the location itself. A policy set to "All locations" or "All trusted locations" does not count as using a specific location, so a trusted IP location can show as unused even though trusted-location policies cover it. On All Tenants, usage comes from the cached policies, so it is as fresh as the last report sync.
 {% endhint %}
 
 ## Table Actions

@@ -153,10 +153,17 @@ function Get-CIPPBaselineSpamFilterPolicyState {
         $Current | Add-Member -NotePropertyName 'bulkMovesEnabled' -NotePropertyValue "$($Policy.BulkMovesEnabled)"
     }
 
+    $RulePriority = "$($V.RulePriority.value ?? $V.RulePriority)"
+    $LowestPriority = 0
+    if ($RulePriority -eq 'Lowest') {
+        foreach ($Row in $Rules) { if ([int]$Row.Priority -gt $LowestPriority) { $LowestPriority = [int]$Row.Priority } }
+    }
+    $ExpectedPriority = if ($RulePriority -ne 'Lowest') { 0 } elseif ($Rule) { $LowestPriority } else { $Rules.Count }
+
     # The built-in Default policy cannot carry a rule.
     if (-not $IsDefaultPolicy) {
         $Expected | Add-Member -NotePropertyName 'rule' -NotePropertyValue ([PSCustomObject]@{
-                name = $PolicyName; policy = $PolicyName; state = 'Enabled'; priority = 0; recipientDomainIs = @($AcceptedDomains)
+                name = $PolicyName; policy = $PolicyName; state = 'Enabled'; priority = $ExpectedPriority; recipientDomainIs = @($AcceptedDomains)
             })
         $Current | Add-Member -NotePropertyName 'rule' -NotePropertyValue ([PSCustomObject]@{
                 name              = "$($Rule.Name)"
@@ -165,6 +172,10 @@ function Get-CIPPBaselineSpamFilterPolicyState {
                 priority          = $(if ($null -eq $Rule.Priority) { -1 } else { [int]$Rule.Priority })
                 recipientDomainIs = @(@($Rule.RecipientDomainIs) | Where-Object { $_ } | Sort-Object)
             })
+        if ($RulePriority -eq 'Unmanaged') {
+            $Expected.rule.PSObject.Properties.Remove('priority')
+            $Current.rule.PSObject.Properties.Remove('priority')
+        }
     }
 
     $Current | Add-Member -NotePropertyName 'policyName' -NotePropertyValue $PolicyName
@@ -175,6 +186,9 @@ function Get-CIPPBaselineSpamFilterPolicyState {
     $Current | Add-Member -NotePropertyName 'acceptedDomains' -NotePropertyValue @($AcceptedDomains)
     $Current | Add-Member -NotePropertyName 'skipRule' -NotePropertyValue $IsDefaultPolicy
     $Current.PSObject.Properties.Add([psnoteproperty]::new('enableRule', (-not $IsDefaultPolicy -and "$($Rule.State)" -eq 'Disabled')))
+    # A new rule without a Priority is added below every other rule.
+    $ExtraRuleParams = if ($RulePriority -eq 'Unmanaged' -or ($RulePriority -eq 'Lowest' -and -not $Rule)) { @{} } else { @{ Priority = $ExpectedPriority } }
+    $Current.PSObject.Properties.Add([psnoteproperty]::new('extraRuleParams', [PSCustomObject]$ExtraRuleParams))
     # DERIVED write params the static remediate spec cannot express (On/Off strings from
     # switches). Same derivation as the graded Expected above, so grade and write can
     # never disagree - these were graded but never written, drifting forever.

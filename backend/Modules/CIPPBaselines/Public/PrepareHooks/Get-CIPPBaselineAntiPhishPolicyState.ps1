@@ -328,8 +328,15 @@ function Get-CIPPBaselineAntiPhishPolicyState {
         }
     }
 
+    $RulePriority = "$($V.RulePriority.value ?? $V.RulePriority)"
+    $LowestPriority = 0
+    if ($RulePriority -eq 'Lowest') {
+        foreach ($Row in $Rules) { if ([int]$Row.Priority -gt $LowestPriority) { $LowestPriority = [int]$Row.Priority } }
+    }
+    $ExpectedPriority = if ($RulePriority -ne 'Lowest') { 0 } elseif ($Rule) { $LowestPriority } else { $Rules.Count }
+
     $Expected.PSObject.Properties.Remove('rule'); $Expected.PSObject.Properties.Add([psnoteproperty]::new('rule', ([PSCustomObject]@{
-            name = $RuleName; policy = $PolicyName; priority = 0; recipientDomainIs = @($AcceptedDomains)
+            name = $RuleName; policy = $PolicyName; priority = $ExpectedPriority; recipientDomainIs = @($AcceptedDomains)
         })))
     $Current.PSObject.Properties.Remove('rule'); $Current.PSObject.Properties.Add([psnoteproperty]::new('rule', ([PSCustomObject]@{
             name              = "$($Rule.Name)"
@@ -337,6 +344,10 @@ function Get-CIPPBaselineAntiPhishPolicyState {
             priority          = $(if ($null -eq $Rule.Priority) { -1 } else { [int]$Rule.Priority })
             recipientDomainIs = @(@($Rule.RecipientDomainIs) | Where-Object { $_ } | Sort-Object)
         })))
+    if ($RulePriority -eq 'Unmanaged') {
+        $Expected.rule.PSObject.Properties.Remove('priority')
+        $Current.rule.PSObject.Properties.Remove('priority')
+    }
 
     $Current.PSObject.Properties.Remove('policyName'); $Current.PSObject.Properties.Add([psnoteproperty]::new('policyName', $PolicyName))
     $Current.PSObject.Properties.Remove('ruleName'); $Current.PSObject.Properties.Add([psnoteproperty]::new('ruleName', $RuleName))
@@ -344,6 +355,9 @@ function Get-CIPPBaselineAntiPhishPolicyState {
     $Current.PSObject.Properties.Remove('ruleExists'); $Current.PSObject.Properties.Add([psnoteproperty]::new('ruleExists', ([bool]$Rule)))
     $Current.PSObject.Properties.Remove('ruleLinkedPolicy'); $Current.PSObject.Properties.Add([psnoteproperty]::new('ruleLinkedPolicy', "$($Rule.AntiPhishPolicy)"))
     $Current.PSObject.Properties.Add([psnoteproperty]::new('enableRule', ("$($Rule.State)" -eq 'Disabled')))
+    # A new rule without a Priority is added below every other rule.
+    $ExtraRuleParams = if ($RulePriority -eq 'Unmanaged' -or ($RulePriority -eq 'Lowest' -and -not $Rule)) { @{} } else { @{ Priority = $ExpectedPriority } }
+    $Current.PSObject.Properties.Add([psnoteproperty]::new('extraRuleParams', [PSCustomObject]$ExtraRuleParams))
     $Current.PSObject.Properties.Remove('acceptedDomains'); $Current.PSObject.Properties.Add([psnoteproperty]::new('acceptedDomains', @($AcceptedDomains)))
     $Current.PSObject.Properties.Remove('mdoLicensed'); $Current.PSObject.Properties.Add([psnoteproperty]::new('mdoLicensed', $MDOLicensed))
     # DERIVED write params the static remediate spec cannot express. Same derivations as

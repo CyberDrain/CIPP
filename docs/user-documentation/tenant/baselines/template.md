@@ -124,6 +124,16 @@ Each of these standards has a single result per tenant, however many policies it
 
 With automatic fixing on, **Default Spam Filter Policy** and **Default Anti-Phishing Policy** switch their policy's rule back on when it has been disabled, so the policy applies again.
 
+**Rule priority** on these two standards sets where the policy's rule sits among the tenant's other anti-spam or anti-phishing rules. When several rules cover a user, only the highest one applies to them. Microsoft's Standard and Strict preset security policies always apply before any custom rule, whatever this setting says.
+
+| Option                                 | Effect                                                                                                                                                                                                                                               |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Highest (above all other custom rules) | The default. The rule is kept above every other custom rule, so it applies to everyone it covers.                                                                                                                                                    |
+| Lowest (below all other custom rules)  | The rule is kept below every other custom rule, so a rule made for particular users or groups, with its own exceptions, applies to them instead. A rule later added below it shows as drift, and automatic fixing moves the rule back to the bottom. |
+| Leave the priority as it is            | The rule's position is not checked or changed, so you can place it by hand in the Microsoft Defender portal.                                                                                                                                         |
+
+The setting has no effect when **Default Spam Filter Policy** manages the tenant's built-in default anti-spam policy, which has no rule.
+
 **Default Anti-Phishing Policy** also manages who Defender for Office 365 protects from impersonation, on tenants licensed for it. Tenants without that licence ignore these settings. The standard enables mailbox intelligence, so user impersonation protection applies when the sender and recipient are emailing for the first time.
 
 | Setting                             | Description                                                                                                                                                                                                                                                                                                                                                                     |

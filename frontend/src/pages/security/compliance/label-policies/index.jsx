@@ -10,6 +10,18 @@ const Page = () => {
 
   const actions = [
     {
+      label: 'Create template based on policy',
+      type: 'POST',
+      icon: <CippIcons.Book />,
+      url: '/api/AddSensitivityLabelPolicyTemplate',
+      data: {
+        Guid: 'Guid',
+      },
+      confirmText:
+        'Save the label policy [Name] as a template? Labels and default labels are kept by name, and the audience only when the policy publishes to all users.',
+      relatedQueryKeys: ['ListSensitivityLabelPolicyTemplates*'],
+    },
+    {
       label: 'Retry distribution',
       type: 'POST',
       icon: <CippIcons.Sync />,

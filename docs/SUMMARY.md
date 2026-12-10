@@ -279,6 +279,7 @@
     * [Retention Policy Templates](user-documentation/security/compliance/retention-templates.md)
     * [Sensitivity Labels](user-documentation/security/compliance/labels.md)
     * [Sensitivity Label Policies](user-documentation/security/compliance/label-policies.md)
+    * [Sensitivity Label Policy Templates](user-documentation/security/compliance/label-policy-templates.md)
     * [Sensitivity Label Templates](user-documentation/security/compliance/labels-templates.md)
     * [Sensitive Information Types](user-documentation/security/compliance/sit.md)
     * [Sensitive Info Type Templates](user-documentation/security/compliance/sit-templates.md)

@@ -112,6 +112,24 @@ describe('Sensitivity label policies page', () => {
     expect(remove.relatedQueryKeys).toContain('ListSensitivityLabel*')
   })
 
+  it('saves the policy as a template by its GUID and the source tenant', async () => {
+    const capture = action('Create template based on policy')
+    const call = await confirm(capture, policy)
+    expect(
+      screen.getByText(
+        'Save the label policy Finance team as a template? Labels and default labels are kept by name, and the audience only when the policy publishes to all users.'
+      )
+    ).toBeTruthy()
+    expect(call.url).toBe('/api/AddSensitivityLabelPolicyTemplate')
+    expect(call.data).toEqual({
+      tenantFilter: 'contoso.com',
+      Guid: policy.Guid,
+    })
+    expect(capture.relatedQueryKeys).toContain(
+      'ListSensitivityLabelPolicyTemplates*'
+    )
+  })
+
   it('sends the individual policy GUIDs when deleting multiple rows', async () => {
     const otherPolicy = {
       ...policy,

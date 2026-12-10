@@ -1,0 +1,60 @@
+[
+  {
+    "Comment": "Test policy",
+    "GUID": "be0022dc-034b-4a2b-82a3-000a3ac4b135",
+    "Mode": "TestWithoutNotifications",
+    "RuleParams": [
+      {
+        "BlockAccess": false,
+        "Comment": "Test policy",
+        "ContentContainsSensitiveInformation": [
+          {
+            "classifiertype": "Content",
+            "confidencelevel": "High",
+            "maxconfidence": "100",
+            "maxcount": "-1",
+            "minconfidence": "85",
+            "mincount": "400",
+            "name": "Credit Card Number"
+          }
+        ],
+        "Disabled": false,
+        "Name": "Teams users and a group R",
+        "ReportSeverityLevel": "Low"
+      }
+    ],
+    "TeamsLocation": ["User One", "Sales Team", "User Three"],
+    "TeamsLocationException": "User Four",
+    "comments": "Test policy",
+    "name": "Teams users and a group"
+  },
+  {
+    "Comment": "Test policy",
+    "CompleteSnapshot": true,
+    "ExchangeLocation": "All",
+    "GUID": "eca8a8bc-f6cf-4c2e-8210-b423db90f143",
+    "Mode": "TestWithoutNotifications",
+    "RuleParams": [
+      {
+        "BlockAccess": false,
+        "Comment": "Test policy",
+        "ContentContainsSensitiveInformation": [
+          {
+            "classifiertype": "Content",
+            "confidencelevel": "High",
+            "maxconfidence": "100",
+            "maxcount": "-1",
+            "minconfidence": "85",
+            "mincount": "400",
+            "name": "Credit Card Number"
+          }
+        ],
+        "Disabled": false,
+        "Name": "Exchange only R",
+        "ReportSeverityLevel": "Low"
+      }
+    ],
+    "comments": "Test policy",
+    "name": "Exchange only"
+  }
+]

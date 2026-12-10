@@ -1,0 +1,1205 @@
+[
+  {
+    "Comment": "Helps detect the presence of information commonly considered to be financial information in United States, including information like credit card, account information, and debit card numbers.",
+    "CompletedLocations": 0,
+    "Enabled": true,
+    "EndpointDlpExtendedLocations": "",
+    "ExchangeLocation": ["All"],
+    "ExpectedLocations": 0,
+    "FailedLocations": 0,
+    "Guid": "57d23500-f60e-4ffe-9dc2-70d7616baf1f",
+    "Locations": "[]",
+    "Mode": "Enable",
+    "Name": "U.S. Financial Data",
+    "OneDriveLocation": ["All"],
+    "PolicyCategory": "Unknown",
+    "PolicyConstraints": "{\"AdministrativeUnit\":[]}",
+    "SharePointLocation": ["All"],
+    "RuleCount": 2,
+    "AssociatedRules": [
+      {
+        "Name": "Low volume of content detected U.S. Financial",
+        "Disabled": false,
+        "ReportSeverityLevel": "Low",
+        "BlockAccess": true,
+        "IsAdvancedRule": false,
+        "ContentContainsSensitiveInformation": [
+          [
+            {
+              "@odata.type": "#Exchange.GenericHashTable",
+              "_key": "name",
+              "_value": "Credit Card Number"
+            }
+          ],
+          [
+            {
+              "@odata.type": "#Exchange.GenericHashTable",
+              "_key": "name",
+              "_value": "U.S. Bank Account Number"
+            }
+          ],
+          [
+            {
+              "@odata.type": "#Exchange.GenericHashTable",
+              "_key": "name",
+              "_value": "ABA Routing Number"
+            }
+          ]
+        ]
+      },
+      {
+        "Name": "High volume of content detected U.S. Financial",
+        "Disabled": false,
+        "ReportSeverityLevel": "High",
+        "BlockAccess": true,
+        "IsAdvancedRule": false,
+        "ContentContainsSensitiveInformation": [
+          [
+            {
+              "@odata.type": "#Exchange.GenericHashTable",
+              "_key": "name",
+              "_value": "Credit Card Number"
+            }
+          ],
+          [
+            {
+              "@odata.type": "#Exchange.GenericHashTable",
+              "_key": "name",
+              "_value": "U.S. Bank Account Number"
+            }
+          ],
+          [
+            {
+              "@odata.type": "#Exchange.GenericHashTable",
+              "_key": "name",
+              "_value": "ABA Routing Number"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "Comment": "Helps detect the presence of personal information for individuals inside the European Union (EU) to assist in meeting GDPR privacy obligations.",
+    "CompletedLocations": 0,
+    "Enabled": true,
+    "EndpointDlpExtendedLocations": "",
+    "ExchangeLocation": ["All"],
+    "ExpectedLocations": 0,
+    "FailedLocations": 0,
+    "Guid": "f0005909-ae2b-423e-be94-8086f6874dc8",
+    "Locations": "[]",
+    "Mode": "Enable",
+    "Name": "General Data Protection Regulation (GDPR)",
+    "OneDriveLocation": ["All"],
+    "PolicyCategory": "Unknown",
+    "PolicyConstraints": "{\"AdministrativeUnit\":[]}",
+    "SharePointLocation": ["All"],
+    "RuleCount": 2,
+    "AssociatedRules": [
+      {
+        "Name": "Low volume EU Sensitive content found",
+        "Disabled": false,
+        "ReportSeverityLevel": "Low",
+        "BlockAccess": true,
+        "IsAdvancedRule": false,
+        "ContentContainsSensitiveInformation": [
+          [
+            {
+              "@odata.type": "#Exchange.GenericHashTable",
+              "_key": "name",
+              "_value": "EU Debit Card Number"
+            }
+          ],
+          [
+            {
+              "@odata.type": "#Exchange.GenericHashTable",
+              "_key": "name",
+              "_value": "EU Driver's License Number"
+            }
+          ],
+          [
+            {
+              "@odata.type": "#Exchange.GenericHashTable",
+              "_key": "name",
+              "_value": "EU National Identification Number"
+            }
+          ],
+          [
+            {
+              "@odata.type": "#Exchange.GenericHashTable",
+              "_key": "name",
+              "_value": "EU Passport Number"
+            }
+          ],
+          [
+            {
+              "@odata.type": "#Exchange.GenericHashTable",
+              "_key": "name",
+              "_value": "EU Social Security Number (SSN) or Equivalent ID"
+            }
+          ],
+          [
+            {
+              "@odata.type": "#Exchange.GenericHashTable",
+              "_key": "name",
+              "_value": "EU Tax Identification Number (TIN)"
+            }
+          ]
+        ]
+      },
+      {
+        "Name": "High volume of EU Sensitive content found",
+        "Disabled": false,
+        "ReportSeverityLevel": "Medium",
+        "BlockAccess": true,
+        "IsAdvancedRule": false,
+        "ContentContainsSensitiveInformation": [
+          [
+            {
+              "@odata.type": "#Exchange.GenericHashTable",
+              "_key": "name",
+              "_value": "EU Debit Card Number"
+            }
+          ],
+          [
+            {
+              "@odata.type": "#Exchange.GenericHashTable",
+              "_key": "name",
+              "_value": "EU Driver's License Number"
+            }
+          ],
+          [
+            {
+              "@odata.type": "#Exchange.GenericHashTable",
+              "_key": "name",
+              "_value": "EU National Identification Number"
+            }
+          ],
+          [
+            {
+              "@odata.type": "#Exchange.GenericHashTable",
+              "_key": "name",
+              "_value": "EU Passport Number"
+            }
+          ],
+          [
+            {
+              "@odata.type": "#Exchange.GenericHashTable",
+              "_key": "name",
+              "_value": "EU Social Security Number (SSN) or Equivalent ID"
+            }
+          ],
+          [
+            {
+              "@odata.type": "#Exchange.GenericHashTable",
+              "_key": "name",
+              "_value": "EU Tax Identification Number (TIN)"
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "Comment": "Prevent data leakage and oversharing by restricting Microsoft 365 Copilot and agents from using sensitive info in Copilot interactions.",
+    "CompletedLocations": 0,
+    "Enabled": true,
+    "EndpointDlpExtendedLocations": "",
+    "EnforcementPlanes": ["CopilotExperiences"],
+    "ExpectedLocations": 0,
+    "FailedLocations": 0,
+    "Guid": "12f1583d-43e2-4e7a-a14f-bf094ccd1d20",
+    "Locations": "[{\"Workload\":\"Applications\",\"Location\":\"Copilot.M365\",\"LocationDisplayName\":null,\"LocationSource\":\"PurviewConfig\",\"LocationType\":\"Group\",\"Inclusions\":[{\"Type\":\"Tenant\",\"Identity\":\"All\",\"DisplayName\":\"All\",\"Name\":\"All\",\"ScopingGroup\":\"Unknown\",\"LocationType\":\"Unknown\",\"LocationSource\":\"Unknown\"}]}]",
+    "Mode": "TestWithNotifications",
+    "Name": "Default DLP policy - Protect sensitive M365 Copilot interactions",
+    "PolicyCategory": "ApplicableToAI",
+    "PolicyConstraints": "{\"AdministrativeUnit\":[]}",
+    "RuleCount": 1,
+    "AssociatedRules": {
+      "Name": "Default DLP policy - Protect sensitive M365 Copilot interactions",
+      "Disabled": false,
+      "ReportSeverityLevel": "Low",
+      "BlockAccess": false,
+      "IsAdvancedRule": false,
+      "ContentContainsSensitiveInformation": [
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "ABA Routing Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Argentina National Identity (DNI) Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Argentina Unique Tax Identification Key (CUIT/CUIL)"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Australia Bank Account Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Australia Driver's License Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Australia Medical Account Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Australia Passport Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Australia Tax File Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Australian Business Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Australian Company Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Austria Tax Identification Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Azure SAS"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Azure Storage Account Key (Generic)"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Belgium National Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Brazil CPF Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Brazil Legal Entity Number (CNPJ)"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Brazil National ID Card (RG)"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Canada Bank Account Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Canada Driver's License Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Canada Health Service Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Canada Personal Health Identification Number (PHIN)"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Canada Social Insurance Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Chile Identity Card Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Colombia National ID"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Credit Card Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Croatia Personal Identification (OIB) Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Czech Personal Identity Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Denmark Personal Identification Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Drug Enforcement Agency (DEA) Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Estonia Personal Identification Code"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Finland National ID"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "France National ID Card (CNI)"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "France Social Security Number (INSEE)"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Germany Identity Card Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Germany Tax Identification Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Germany Value Added Tax Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Greek Tax identification Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Hungarian Social Security Number (TAJ)"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "India GST Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "India Permanent Account Number (PAN)"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "India Unique Identification (Aadhaar) Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "International Banking Account Number (IBAN)"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "IP Address"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "IP Address v4"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "IP Address v6"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Ireland Passport Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Israel Bank Account Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Italy Fiscal Code"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Italy Passport Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Japan Bank Account Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Japan Passport Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Japanese My Number Personal"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Latvia Personal Code"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Lithuania Personal Code"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Luxembourg National Identification Number (Non-natural persons)"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Malaysia Identity Card Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Medicare Beneficiary Identifier (MBI) card"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Mexico Unique Population Registry Code (CURP)"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Netherlands Citizen's Service (BSN) Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Netherlands Tax Identification Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Netherlands Value Added Tax Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "New Zealand bank account number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "New Zealand Inland Revenue number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "New Zealand Ministry of Health Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "New Zealand Social Welfare Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Norway Identity Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Poland National ID (PESEL)"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Poland Tax Identification Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Polish REGON Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Portugal Tax Identification Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Saudi Arabia National ID"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Singapore National Registration Identity Card (NRIC) Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Slovakia Personal Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Slovenia Tax Identification Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "South Africa Identification Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Spain DNI"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Spain Driver's License Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Spain Tax Identification Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Sweden National ID"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "SWIFT Code"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Taiwan Passport Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Thai Population Identification Code"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Turkish National Identification number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "U.K. National Health Service Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "U.K. National Insurance Number (NINO)"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "U.K. Unique Taxpayer Reference Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "U.S. / U.K. Passport Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "U.S. Bank Account Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "U.S. Driver's License Number"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "U.S. Individual Taxpayer Identification Number (ITIN)"
+          }
+        ],
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "U.S. Social Security Number (SSN)"
+          }
+        ]
+      ]
+    }
+  },
+  {
+    "Comment": "\"This policy detects the presence of credit card numbers in Teams chats and channel messages. When this sensitive info is detected, admins will receive an alert but policy tips won't be displayed to users. You can edit these actions at any time.\"",
+    "CompletedLocations": 0,
+    "Enabled": true,
+    "EndpointDlpExtendedLocations": "",
+    "ExpectedLocations": 0,
+    "FailedLocations": 0,
+    "Guid": "dda98ac3-c966-415b-9d93-62fc48cfc4da",
+    "Locations": "[]",
+    "Mode": "Enable",
+    "Name": "Default policy for Teams",
+    "PolicyCategory": "Unknown",
+    "PolicyConstraints": "{\"AdministrativeUnit\":[],\"DynamicRiskPrevention\":[]}",
+    "TeamsLocation": ["All"],
+    "RuleCount": 4,
+    "AssociatedRules": [
+      {
+        "Name": "Default Teams DLP policy rule",
+        "Disabled": false,
+        "ReportSeverityLevel": "Low",
+        "BlockAccess": false,
+        "IsAdvancedRule": false,
+        "ContentContainsSensitiveInformation": [
+          [
+            {
+              "@odata.type": "#Exchange.GenericHashTable",
+              "_key": "name",
+              "_value": "Credit Card Number"
+            }
+          ]
+        ]
+      },
+      {
+        "Name": "Teams Content matches U.S HIPAA Enhanced Default Rule",
+        "Disabled": false,
+        "ReportSeverityLevel": "Low",
+        "BlockAccess": false,
+        "IsAdvancedRule": true,
+        "ContentContainsSensitiveInformation": null,
+        "AdvancedRule": "{\r\n  \"Version\": \"1.0\",\r\n  \"Condition\": {\r\n    \"Operator\": \"And\",\r\n    \"SubConditions\": [\r\n      {\r\n        \"ConditionName\": \"ContentContainsSensitiveInformation\",\r\n        \"Value\": [\r\n          {\r\n            \"Groups\": [\r\n              {\r\n                \"Name\": \"PII Identifiers\",\r\n                \"Operator\": \"Or\",\r\n                \"Sensitivetypes\": [\r\n                  {\r\n                    \"Name\": \"U.S. Social Security Number (SSN)\",\r\n                    \"Id\": \"a44669fe-0d48-453d-a9b1-2cc83f2cba77\",\r\n                    \"Mincount\": 1,\r\n                    \"Maxcount\": -1,\r\n                    \"Confidencelevel\": \"Medium\",\r\n                    \"Minconfidence\": 75,\r\n                    \"Maxconfidence\": 100\r\n                  },\r\n                  {\r\n                    \"Name\": \"Drug Enforcement Agency (DEA) Number\",\r\n                    \"Id\": \"9a5445ad-406e-43eb-8bd7-cac17ab6d0e4\",\r\n                    \"Mincount\": 1,\r\n                    \"Maxcount\": -1,\r\n                    \"Confidencelevel\": \"High\",\r\n                    \"Minconfidence\": 85,\r\n                    \"Maxconfidence\": 100\r\n                  },\r\n                  {\r\n                    \"Name\": \"U.S. Physical Addresses\",\r\n                    \"Id\": \"44aa44f2-63d1-41df-af0d-970283ac41e2\",\r\n                    \"Mincount\": 1,\r\n                    \"Maxcount\": -1,\r\n                    \"Confidencelevel\": \"Medium\",\r\n                    \"Minconfidence\": 75,\r\n                    \"Maxconfidence\": 100\r\n                  }\r\n                ]\r\n              },\r\n              {\r\n                \"Name\": \"ICD-9/10 code descriptions\",\r\n                \"Operator\": \"Or\",\r\n                \"Sensitivetypes\": [\r\n                  {\r\n                    \"Name\": \"International Classification of Diseases (ICD-10-CM)\",\r\n                    \"Id\": \"3356946c-6bb7-449b-b253-6ffa419c0ce7\",\r\n                    \"Mincount\": 1,\r\n                    \"Maxcount\": -1,\r\n                    \"Confidencelevel\": \"High\",\r\n                    \"Minconfidence\": 85,\r\n                    \"Maxconfidence\": 100\r\n                  },\r\n                  {\r\n                    \"Name\": \"International Classification of Diseases (ICD-9-CM)\",\r\n                    \"Id\": \"fa3f9c74-ee07-4c52-b5f2-085d6b2c0ec4\",\r\n                    \"Mincount\": 1,\r\n                    \"Maxcount\": -1,\r\n                    \"Confidencelevel\": \"High\",\r\n                    \"Minconfidence\": 85,\r\n                    \"Maxconfidence\": 100\r\n                  },\r\n                  {\r\n                    \"Name\": \"All Medical Terms And Conditions\",\r\n                    \"Id\": \"065bdd91-ef07-40d3-b8a4-0aea722eaa49\",\r\n                    \"Mincount\": 1,\r\n                    \"Maxcount\": -1,\r\n                    \"Confidencelevel\": \"High\",\r\n                    \"Minconfidence\": 85,\r\n                    \"Maxconfidence\": 100\r\n                  }\r\n                ]\r\n              },\r\n              {\r\n                \"Name\": \"Names\",\r\n                \"Operator\": \"And\",\r\n                \"Sensitivetypes\": [\r\n                  {\r\n                    \"Name\": \"All Full Names\",\r\n                    \"Id\": \"50b8b56b-4ef8-44c2-a924-03374f5831ce\",\r\n                    \"Mincount\": 1,\r\n                    \"Maxcount\": -1,\r\n                    \"Confidencelevel\": \"Medium\",\r\n                    \"Minconfidence\": 75,\r\n                    \"Maxconfidence\": 100\r\n                  }\r\n                ]\r\n              },\r\n              {\r\n                \"Name\": \"Trainable Classifiers\",\r\n                \"Operator\": \"Or\",\r\n                \"Sensitivetypes\": [\r\n                  {\r\n                    \"Name\": \"dcbada08-65bf-4561-b140-25d8fee4d143\",\r\n                    \"Id\": \"dcbada08-65bf-4561-b140-25d8fee4d143\",\r\n                    \"Classifiertype\": \"MLModel\"\r\n                  }\r\n                ]\r\n              }\r\n            ],\r\n            \"Operator\": \"And\"\r\n          }\r\n        ]\r\n      }\r\n    ]\r\n  }\r\n}"
+      },
+      {
+        "Name": "Teams Content matches Source Code Default Rule",
+        "Disabled": false,
+        "ReportSeverityLevel": "Low",
+        "BlockAccess": false,
+        "IsAdvancedRule": true,
+        "ContentContainsSensitiveInformation": null,
+        "AdvancedRule": "{\r\n  \"Version\": \"1.0\",\r\n  \"Condition\": {\r\n    \"Operator\": \"And\",\r\n    \"SubConditions\": [\r\n      {\r\n        \"ConditionName\": \"ContentContainsSensitiveInformation\",\r\n        \"Value\": [\r\n          {\r\n            \"Groups\": [\r\n              {\r\n                \"Name\": \"Default\",\r\n                \"Operator\": \"Or\",\r\n                \"Sensitivetypes\": [\r\n                  {\r\n                    \"Name\": \"8aef6743-61aa-44b9-9ae5-3bb3d77df535\",\r\n                    \"Id\": \"8aef6743-61aa-44b9-9ae5-3bb3d77df535\",\r\n                    \"Classifiertype\": \"MLModel\"\r\n                  }\r\n                ]\r\n              }\r\n            ],\r\n            \"Operator\": \"And\"\r\n          }\r\n        ]\r\n      }\r\n    ]\r\n  }\r\n}"
+      },
+      {
+        "Name": "Teams Content Contains Intellectual Property",
+        "Disabled": false,
+        "ReportSeverityLevel": "Low",
+        "BlockAccess": false,
+        "IsAdvancedRule": true,
+        "ContentContainsSensitiveInformation": null,
+        "AdvancedRule": "{\r\n  \"Version\": \"1.0\",\r\n  \"Condition\": {\r\n    \"Operator\": \"And\",\r\n    \"SubConditions\": [\r\n      {\r\n        \"ConditionName\": \"ContentContainsSensitiveInformation\",\r\n        \"Value\": [\r\n          {\r\n            \"Groups\": [\r\n              {\r\n                \"Name\": \"Default\",\r\n                \"Operator\": \"Or\",\r\n                \"Sensitivetypes\": [\r\n                  {\r\n                    \"Name\": \"495fad07-d6e4-4da4-9c64-5b9b109a5f59\",\r\n                    \"Id\": \"495fad07-d6e4-4da4-9c64-5b9b109a5f59\",\r\n                    \"Classifiertype\": \"MLModel\"\r\n                  },\r\n                  {\r\n                    \"Name\": \"e062df90-816c-47ca-8913-db647510d3b5\",\r\n                    \"Id\": \"e062df90-816c-47ca-8913-db647510d3b5\",\r\n                    \"Classifiertype\": \"MLModel\"\r\n                  },\r\n                  {\r\n                    \"Name\": \"eeffbf7c-fd04-40ef-a156-b37bf61832f7\",\r\n                    \"Id\": \"eeffbf7c-fd04-40ef-a156-b37bf61832f7\",\r\n                    \"Classifiertype\": \"MLModel\"\r\n                  },\r\n                  {\r\n                    \"Name\": \"813aa6d8-0727-48d8-acb7-06e1819ee339\",\r\n                    \"Id\": \"813aa6d8-0727-48d8-acb7-06e1819ee339\",\r\n                    \"Classifiertype\": \"MLModel\"\r\n                  }\r\n                ]\r\n              }\r\n            ],\r\n            \"Operator\": \"And\"\r\n          }\r\n        ]\r\n      }\r\n    ]\r\n  }\r\n}"
+      }
+    ]
+  },
+  {
+    "Comment": "This policy detects the presence of credit card numbers in files on devices when users perform specific activities (such as printing a file). When detected, the activity is only audited (not blocked). Admins will receive an alert, but policy tips won't be displayed to users. You can edit these actions at any time.",
+    "CompletedLocations": 0,
+    "Enabled": true,
+    "EndpointDlpExtendedLocations": "",
+    "EndpointDlpLocation": ["All"],
+    "ExpectedLocations": 0,
+    "FailedLocations": 0,
+    "Guid": "84cd5cd3-0e40-4e6d-bf0b-74d465f3e598",
+    "Locations": "[]",
+    "Mode": "Enable",
+    "Name": "Default policy for devices",
+    "PolicyCategory": "Unknown",
+    "PolicyConstraints": "{\"AdministrativeUnit\":[],\"DynamicRiskPrevention\":[]}",
+    "RuleCount": 5,
+    "AssociatedRules": [
+      {
+        "Name": "Default Endpoint DLP Policy Rule - Low Volume",
+        "Disabled": false,
+        "ReportSeverityLevel": "Low",
+        "BlockAccess": false,
+        "IsAdvancedRule": false,
+        "ContentContainsSensitiveInformation": [
+          [
+            {
+              "@odata.type": "#Exchange.GenericHashTable",
+              "_key": "name",
+              "_value": "Credit Card Number"
+            }
+          ]
+        ]
+      },
+      {
+        "Name": "Default Endpoint DLP Policy Rule - High Volume",
+        "Disabled": false,
+        "ReportSeverityLevel": "Medium",
+        "BlockAccess": false,
+        "IsAdvancedRule": false,
+        "ContentContainsSensitiveInformation": [
+          [
+            {
+              "@odata.type": "#Exchange.GenericHashTable",
+              "_key": "name",
+              "_value": "Credit Card Number"
+            }
+          ]
+        ]
+      },
+      {
+        "Name": "EndpointDevices Content matches U.S HIPAA Enhanced Default Rule",
+        "Disabled": false,
+        "ReportSeverityLevel": "Low",
+        "BlockAccess": false,
+        "IsAdvancedRule": true,
+        "ContentContainsSensitiveInformation": null,
+        "AdvancedRule": "{\r\n  \"Version\": \"1.0\",\r\n  \"Condition\": {\r\n    \"Operator\": \"And\",\r\n    \"SubConditions\": [\r\n      {\r\n        \"ConditionName\": \"ContentContainsSensitiveInformation\",\r\n        \"Value\": [\r\n          {\r\n            \"Groups\": [\r\n              {\r\n                \"Name\": \"PII Identifiers\",\r\n                \"Operator\": \"Or\",\r\n                \"Sensitivetypes\": [\r\n                  {\r\n                    \"Name\": \"U.S. Social Security Number (SSN)\",\r\n                    \"Id\": \"a44669fe-0d48-453d-a9b1-2cc83f2cba77\",\r\n                    \"Mincount\": 1,\r\n                    \"Maxcount\": -1,\r\n                    \"Confidencelevel\": \"Medium\",\r\n                    \"Minconfidence\": 75,\r\n                    \"Maxconfidence\": 100\r\n                  },\r\n                  {\r\n                    \"Name\": \"Drug Enforcement Agency (DEA) Number\",\r\n                    \"Id\": \"9a5445ad-406e-43eb-8bd7-cac17ab6d0e4\",\r\n                    \"Mincount\": 1,\r\n                    \"Maxcount\": -1,\r\n                    \"Confidencelevel\": \"High\",\r\n                    \"Minconfidence\": 85,\r\n                    \"Maxconfidence\": 100\r\n                  },\r\n                  {\r\n                    \"Name\": \"U.S. Physical Addresses\",\r\n                    \"Id\": \"44aa44f2-63d1-41df-af0d-970283ac41e2\",\r\n                    \"Mincount\": 1,\r\n                    \"Maxcount\": -1,\r\n                    \"Confidencelevel\": \"Medium\",\r\n                    \"Minconfidence\": 75,\r\n                    \"Maxconfidence\": 100\r\n                  }\r\n                ]\r\n              },\r\n              {\r\n                \"Name\": \"ICD-9/10 code descriptions\",\r\n                \"Operator\": \"Or\",\r\n                \"Sensitivetypes\": [\r\n                  {\r\n                    \"Name\": \"International Classification of Diseases (ICD-10-CM)\",\r\n                    \"Id\": \"3356946c-6bb7-449b-b253-6ffa419c0ce7\",\r\n                    \"Mincount\": 1,\r\n                    \"Maxcount\": -1,\r\n                    \"Confidencelevel\": \"High\",\r\n                    \"Minconfidence\": 85,\r\n                    \"Maxconfidence\": 100\r\n                  },\r\n                  {\r\n                    \"Name\": \"International Classification of Diseases (ICD-9-CM)\",\r\n                    \"Id\": \"fa3f9c74-ee07-4c52-b5f2-085d6b2c0ec4\",\r\n                    \"Mincount\": 1,\r\n                    \"Maxcount\": -1,\r\n                    \"Confidencelevel\": \"High\",\r\n                    \"Minconfidence\": 85,\r\n                    \"Maxconfidence\": 100\r\n                  },\r\n                  {\r\n                    \"Name\": \"All Medical Terms And Conditions\",\r\n                    \"Id\": \"065bdd91-ef07-40d3-b8a4-0aea722eaa49\",\r\n                    \"Mincount\": 1,\r\n                    \"Maxcount\": -1,\r\n                    \"Confidencelevel\": \"High\",\r\n                    \"Minconfidence\": 85,\r\n                    \"Maxconfidence\": 100\r\n                  }\r\n                ]\r\n              },\r\n              {\r\n                \"Name\": \"Names\",\r\n                \"Operator\": \"And\",\r\n                \"Sensitivetypes\": [\r\n                  {\r\n                    \"Name\": \"All Full Names\",\r\n                    \"Id\": \"50b8b56b-4ef8-44c2-a924-03374f5831ce\",\r\n                    \"Mincount\": 1,\r\n                    \"Maxcount\": -1,\r\n                    \"Confidencelevel\": \"Medium\",\r\n                    \"Minconfidence\": 75,\r\n                    \"Maxconfidence\": 100\r\n                  }\r\n                ]\r\n              },\r\n              {\r\n                \"Name\": \"Trainable Classifiers\",\r\n                \"Operator\": \"Or\",\r\n                \"Sensitivetypes\": [\r\n                  {\r\n                    \"Name\": \"dcbada08-65bf-4561-b140-25d8fee4d143\",\r\n                    \"Id\": \"dcbada08-65bf-4561-b140-25d8fee4d143\",\r\n                    \"Classifiertype\": \"MLModel\"\r\n                  }\r\n                ]\r\n              }\r\n            ],\r\n            \"Operator\": \"And\"\r\n          }\r\n        ]\r\n      }\r\n    ]\r\n  }\r\n}"
+      },
+      {
+        "Name": "EndpointDevices Content matches Source Code Default Rule",
+        "Disabled": false,
+        "ReportSeverityLevel": "Low",
+        "BlockAccess": false,
+        "IsAdvancedRule": true,
+        "ContentContainsSensitiveInformation": null,
+        "AdvancedRule": "{\r\n  \"Version\": \"1.0\",\r\n  \"Condition\": {\r\n    \"Operator\": \"And\",\r\n    \"SubConditions\": [\r\n      {\r\n        \"ConditionName\": \"ContentContainsSensitiveInformation\",\r\n        \"Value\": [\r\n          {\r\n            \"Groups\": [\r\n              {\r\n                \"Name\": \"Default\",\r\n                \"Operator\": \"Or\",\r\n                \"Sensitivetypes\": [\r\n                  {\r\n                    \"Name\": \"8aef6743-61aa-44b9-9ae5-3bb3d77df535\",\r\n                    \"Id\": \"8aef6743-61aa-44b9-9ae5-3bb3d77df535\",\r\n                    \"Classifiertype\": \"MLModel\"\r\n                  }\r\n                ]\r\n              }\r\n            ],\r\n            \"Operator\": \"And\"\r\n          }\r\n        ]\r\n      }\r\n    ]\r\n  }\r\n}"
+      },
+      {
+        "Name": "EndpointDevices Content Contains Intellectual Property",
+        "Disabled": false,
+        "ReportSeverityLevel": "Low",
+        "BlockAccess": false,
+        "IsAdvancedRule": true,
+        "ContentContainsSensitiveInformation": null,
+        "AdvancedRule": "{\r\n  \"Version\": \"1.0\",\r\n  \"Condition\": {\r\n    \"Operator\": \"And\",\r\n    \"SubConditions\": [\r\n      {\r\n        \"ConditionName\": \"ContentContainsSensitiveInformation\",\r\n        \"Value\": [\r\n          {\r\n            \"Groups\": [\r\n              {\r\n                \"Name\": \"Default\",\r\n                \"Operator\": \"Or\",\r\n                \"Sensitivetypes\": [\r\n                  {\r\n                    \"Name\": \"495fad07-d6e4-4da4-9c64-5b9b109a5f59\",\r\n                    \"Id\": \"495fad07-d6e4-4da4-9c64-5b9b109a5f59\",\r\n                    \"Classifiertype\": \"MLModel\"\r\n                  },\r\n                  {\r\n                    \"Name\": \"e062df90-816c-47ca-8913-db647510d3b5\",\r\n                    \"Id\": \"e062df90-816c-47ca-8913-db647510d3b5\",\r\n                    \"Classifiertype\": \"MLModel\"\r\n                  },\r\n                  {\r\n                    \"Name\": \"eeffbf7c-fd04-40ef-a156-b37bf61832f7\",\r\n                    \"Id\": \"eeffbf7c-fd04-40ef-a156-b37bf61832f7\",\r\n                    \"Classifiertype\": \"MLModel\"\r\n                  },\r\n                  {\r\n                    \"Name\": \"813aa6d8-0727-48d8-acb7-06e1819ee339\",\r\n                    \"Id\": \"813aa6d8-0727-48d8-acb7-06e1819ee339\",\r\n                    \"Classifiertype\": \"MLModel\"\r\n                  }\r\n                ]\r\n              }\r\n            ],\r\n            \"Operator\": \"And\"\r\n          }\r\n        ]\r\n      }\r\n    ]\r\n  }\r\n}"
+      }
+    ]
+  },
+  {
+    "Comment": "Test policy",
+    "CompletedLocations": 0,
+    "Enabled": true,
+    "EndpointDlpExtendedLocations": "",
+    "ExchangeLocation": ["All"],
+    "ExpectedLocations": 0,
+    "FailedLocations": 0,
+    "Guid": "40b59137-e662-426e-a685-145c1333935d",
+    "Locations": "[]",
+    "Mode": "TestWithoutNotifications",
+    "Name": "Exchange only",
+    "PolicyCategory": "Unknown",
+    "PolicyConstraints": "{\"AdministrativeUnit\":[]}",
+    "RuleCount": 1,
+    "AssociatedRules": {
+      "Name": "Exchange only R",
+      "Disabled": false,
+      "ReportSeverityLevel": "Low",
+      "BlockAccess": false,
+      "IsAdvancedRule": false,
+      "ContentContainsSensitiveInformation": [
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Credit Card Number"
+          }
+        ]
+      ]
+    }
+  },
+  {
+    "Comment": "Test policy",
+    "CompletedLocations": 0,
+    "Enabled": true,
+    "EndpointDlpExtendedLocations": "",
+    "ExpectedLocations": 0,
+    "FailedLocations": 0,
+    "Guid": "fabf95a6-e249-4689-bde4-abd750ac87e8",
+    "Locations": "[]",
+    "Mode": "TestWithoutNotifications",
+    "Name": "Teams users and a group",
+    "PolicyCategory": "Unknown",
+    "PolicyConstraints": "{\"AdministrativeUnit\":[]}",
+    "TeamsLocation": ["User One", "Sales Team", "User Three"],
+    "TeamsLocationException": ["User Four"],
+    "RuleCount": 1,
+    "AssociatedRules": {
+      "Name": "Teams users and a group R",
+      "Disabled": false,
+      "ReportSeverityLevel": "Low",
+      "BlockAccess": false,
+      "IsAdvancedRule": false,
+      "ContentContainsSensitiveInformation": [
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Credit Card Number"
+          }
+        ]
+      ]
+    }
+  },
+  {
+    "Comment": "Test policy",
+    "CompletedLocations": 0,
+    "Enabled": true,
+    "EndpointDlpExtendedLocations": "",
+    "EndpointDlpLocation": ["User One"],
+    "ExpectedLocations": 0,
+    "FailedLocations": 0,
+    "Guid": "76acd908-9fb5-4355-a00e-885955b15adf",
+    "Locations": "[]",
+    "Mode": "TestWithoutNotifications",
+    "Name": "Devices for one user",
+    "PolicyCategory": "Unknown",
+    "PolicyConstraints": "{\"AdministrativeUnit\":[]}",
+    "RuleCount": 1,
+    "AssociatedRules": {
+      "Name": "Devices for one user R",
+      "Disabled": false,
+      "ReportSeverityLevel": "Low",
+      "BlockAccess": false,
+      "IsAdvancedRule": false,
+      "ContentContainsSensitiveInformation": [
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Credit Card Number"
+          }
+        ]
+      ]
+    }
+  },
+  {
+    "Comment": "Test policy",
+    "CompletedLocations": 0,
+    "Enabled": true,
+    "EndpointDlpExtendedLocations": "",
+    "ExchangeLocation": ["All"],
+    "ExchangeSenderMemberOf": [
+      "{\"PrimarySmtpAddress\":\"salesteam@contoso.com\",\"Id\":\"c06e00e8-4b62-4882-b37f-15ac7a7211af\",\"ExchangeObjectId\":\"c06e00e8-4b62-4882-b37f-15ac7a7211af\",\"ExternalDirectoryObjectId\":\"c06e00e8-4b62-4882-b37f-15ac7a7211af\",\"DisplayName\":\"Sales Team\",\"RecipientType\":7,\"RecipientTypeDetails\":256,\"AdministrativeUnits\":null}"
+    ],
+    "ExpectedLocations": 0,
+    "FailedLocations": 0,
+    "Guid": "2ed5a39c-3d9b-4ec6-8c5a-20aca6c24f6c",
+    "Locations": "[]",
+    "Mode": "TestWithoutNotifications",
+    "Name": "Exchange senders in a group",
+    "PolicyCategory": "Unknown",
+    "PolicyConstraints": "{\"AdministrativeUnit\":[]}",
+    "RuleCount": 1,
+    "AssociatedRules": {
+      "Name": "Exchange senders in a group R",
+      "Disabled": false,
+      "ReportSeverityLevel": "Low",
+      "BlockAccess": false,
+      "IsAdvancedRule": false,
+      "ContentContainsSensitiveInformation": [
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Credit Card Number"
+          }
+        ]
+      ]
+    }
+  },
+  {
+    "Comment": "Test policy",
+    "CompletedLocations": 0,
+    "Enabled": true,
+    "EndpointDlpExtendedLocations": "",
+    "ExpectedLocations": 0,
+    "FailedLocations": 0,
+    "Guid": "ba9478af-e787-4355-a32c-d450d690f027",
+    "Locations": "[]",
+    "Mode": "TestWithoutNotifications",
+    "Name": "One site and OneDrive shared by one user",
+    "OneDriveLocation": ["All"],
+    "OneDriveSharedBy": [
+      "{\"PrimarySmtpAddress\":\"user2@contoso.com\",\"Id\":\"b0d284bf-2c85-444a-b1e8-b9f31508af8c\",\"ExchangeObjectId\":\"b0d284bf-2c85-444a-b1e8-b9f31508af8c\",\"ExternalDirectoryObjectId\":\"b0d284bf-2c85-444a-b1e8-b9f31508af8c\",\"DisplayName\":\"User Two\",\"RecipientType\":3,\"RecipientTypeDetails\":1,\"AdministrativeUnits\":null}"
+    ],
+    "PolicyCategory": "Unknown",
+    "PolicyConstraints": "{\"AdministrativeUnit\":[]}",
+    "SharePointLocation": ["Project Site"],
+    "RuleCount": 1,
+    "AssociatedRules": {
+      "Name": "One site and OneDrive shared by one user R",
+      "Disabled": false,
+      "ReportSeverityLevel": "Low",
+      "BlockAccess": false,
+      "IsAdvancedRule": false,
+      "ContentContainsSensitiveInformation": [
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Credit Card Number"
+          }
+        ]
+      ]
+    }
+  },
+  {
+    "Comment": "Test policy",
+    "CompletedLocations": 0,
+    "Enabled": true,
+    "EndpointDlpExtendedLocations": "",
+    "ExpectedLocations": 0,
+    "FailedLocations": 0,
+    "Guid": "b6a02f3d-d642-4b2a-9645-4a678551990f",
+    "Locations": "[]",
+    "Mode": "TestWithoutNotifications",
+    "Name": "All sites except one",
+    "PolicyCategory": "Unknown",
+    "PolicyConstraints": "{\"AdministrativeUnit\":[]}",
+    "SharePointLocation": ["All"],
+    "SharePointLocationException": ["Excluded Site"],
+    "RuleCount": 1,
+    "AssociatedRules": {
+      "Name": "All sites except one R",
+      "Disabled": false,
+      "ReportSeverityLevel": "Low",
+      "BlockAccess": false,
+      "IsAdvancedRule": false,
+      "ContentContainsSensitiveInformation": [
+        [
+          {
+            "@odata.type": "#Exchange.GenericHashTable",
+            "_key": "name",
+            "_value": "Credit Card Number"
+          }
+        ]
+      ]
+    }
+  }
+]

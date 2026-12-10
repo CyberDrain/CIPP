@@ -2,6 +2,7 @@ import { Layout as DashboardLayout } from '../../../../layouts/index'
 import { CippIcons } from '../../../../utils/icon-registry'
 import { CippTablePage } from '../../../../components/CippComponents/CippTablePage.jsx'
 import { CippDeployCompliancePolicyDrawer } from '../../../../components/CippComponents/CippDeployCompliancePolicyDrawer.jsx'
+import { CippDlpPolicyDetails } from '../../../../components/CippComponents/CippDlpPolicyDetails.jsx'
 import { PermissionButton } from '../../../../utils/permissions'
 import { useSettings } from '../../../../hooks/use-settings'
 
@@ -81,12 +82,18 @@ const Page = () => {
       'OneDriveLocation',
       'TeamsLocation',
       'EndpointDlpLocation',
+      'SharePointLocationException',
+      'OneDriveLocationException',
+      'TeamsLocationException',
+      'EndpointDlpLocationException',
       'RuleCount',
       'CreatedBy',
       'WhenCreatedUTC',
       'WhenChangedUTC',
     ],
     actions: actions,
+    children: (row) => <CippDlpPolicyDetails row={row} />,
+    size: 'lg',
   }
 
   const simpleColumns = [

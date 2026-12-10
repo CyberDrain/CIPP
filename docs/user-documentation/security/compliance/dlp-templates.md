@@ -210,9 +210,9 @@ Repeat for each tenant, because the GUIDs differ every time. For the same reason
 | Name     | The template name, taken from the policy it was captured from or the name in the JSON it was authored with. |
 | Comments | The description saved with the template.                                                                  |
 | Mode     | The enforcement mode the policy will be created in.                                                        |
-| Workload | The Microsoft 365 workloads the policy will cover.                                                         |
-| Enabled  | Whether the policy will be created switched on.                                                            |
 | GUID     | CIPP's identifier for the template. Quote it when raising a support request about a specific template.      |
+
+**More Info** on a template says whether it is a complete or a partial copy of the policy and, in short, what deploying it does: a baseline or standard repairing a policy from a complete template can clear settings and remove Exchange, SharePoint and OneDrive locations; **Deploy DLP Policy** and a partial template only add and change, except that a rule which leaves out whether it is off, whether it blocks access and for whom, or its severity gets Microsoft's default for those. The full rules are in [Complete and Partial Templates](#complete-and-partial-templates) and [Checking and Repairing a Policy](#checking-and-repairing-a-policy). More Info also lists the locations and exceptions the template holds, who it applies to, and its rules, shown as on the DLP Policies page.
 
 {% hint style="info" %}
 A DLP policy that is pending deletion cannot be saved as a template, because the snapshot would not be deployable. Capturing one is rejected with an explanatory message rather than storing a broken template.

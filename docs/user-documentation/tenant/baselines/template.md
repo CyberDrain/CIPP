@@ -122,6 +122,8 @@ Three settings are common to every standard.
 Each of these standards has a single result per tenant, however many policies it finds. You are alerted when the first uncovered policy appears. Any policy added or changed after that raises no alert of its own while the earlier ones are still awaiting a decision. To be alerted about new policies, accept every existing uncovered policy on the [Alignment](alignment.md) page, or add a template to the baseline that covers it, so the standard is back to compliant.
 {% endhint %}
 
+With automatic fixing on, **Default Spam Filter Policy** and **Default Anti-Phishing Policy** switch their policy's rule back on when it has been disabled, so the policy applies again.
+
 **Default Anti-Phishing Policy** also manages who Defender for Office 365 protects from impersonation, on tenants licensed for it. Tenants without that licence ignore these settings. The standard enables mailbox intelligence, so user impersonation protection applies when the sender and recipient are emailing for the first time.
 
 | Setting                             | Description                                                                                                                                                                                                                                                                                                                                                                     |

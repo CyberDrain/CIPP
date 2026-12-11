@@ -165,9 +165,13 @@ A managed baseline sits on the [Manage Baselines](templates.md) page with all of
 | Action                         | What it does                                                                                                                                                                                                                                              |
 | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Align with CyberDrain baseline | Replaces every standard and the stage layout with CyberDrain's. Standards only you have are removed. The name, description, assigned tenants, exclusions and alert settings stay as they are.                                                            |
-| Merge with CyberDrain baseline | Overwrites the standards you both have with CyberDrain's settings and leaves the standards only you have untouched. Standards only CyberDrain has are listed with a tick box each, and only the ones you tick are added. Your stages are not changed. |
+| Merge with CyberDrain baseline | Overwrites the standards you both have with CyberDrain's settings and leaves the standards only you have untouched. On the standards you both have, your choices for automatic remediation and alerts stay as they are. Standards only CyberDrain has are listed with a tick box each, and only the ones you tick are added, with CyberDrain's choices for remediation and alerts. Your stages are not changed. |
 
 Both actions also bring the Conditional Access, Intune and other templates their standards refer to up to CyberDrain's version, replacing any edits you made to those templates.
+
+{% hint style="warning" %}
+Merge does not turn automatic remediation off. Where a standard has it on, CyberDrain's new settings and templates are applied to the assigned tenants on the next run, so turn it off first for any standard you want to review in report only.
+{% endhint %}
 
 A managed baseline cannot be saved to GitHub. A clone of it is an ordinary baseline and can be.
 

@@ -309,6 +309,11 @@ function Send-CIPPScheduledTaskAlert {
                 # than inside the try so the consolidated fallback path below can use it even when
                 # the affected-user resolution throws.
                 $TaskPsaPriority = $TaskInfo.PsaTicketPriority
+                # An escalation step the alert has reached can raise the ticket priority too.
+                if ($Occurrences) {
+                    $EscalatedPsaPriority = Get-CIPPAlertSeverity -Escalation $TaskInfo.SeverityEscalation -Occurrences $Occurrences -PsaTicketPriority
+                    if ($EscalatedPsaPriority) { $TaskPsaPriority = $EscalatedPsaPriority }
+                }
                 # A task can name the ticket the work came from, either explicitly (PsaTicketId, set
                 # from the ticket box on the wizards) or inside its free-text reference. Both travel
                 # with the alert so a PSA that recognises them can add the result to that ticket
@@ -435,7 +440,8 @@ function Send-CIPPScheduledTaskAlert {
                                         $GroupParams = @{ Type = 'psa'; Title = $title; HTMLContent = $GroupHTML; TenantFilter = $TenantFilter; PSAReference = $PsaReference; PSATicketId = $PsaTicketId; PSAConsolidationKey = $PsaConsolidationKey }
                                         if ($TaskAffectedUser) { $GroupParams.AffectedUser = $TaskAffectedUser }
                                         if ($TaskAffectedDevice) { $GroupParams.AffectedDevice = $TaskAffectedDevice }
-                                        if ($TaskPsaPriority) { $GroupParams.PsaTicketPriority = $TaskPsaPriority }
+                                        if ($TaskPsaPriority) { $GroupParams.PsaTicketPriority = $TaskPsaPriority; $GroupParams.PsaPriorityEscalated = [bool]$EscalatedPsaPriority }
+                                        if ($Severity) { $GroupParams.Severity = $Severity }
                                         $Outcomes.Add([pscustomobject]@{ Channel = 'PSA'; Result = [string]((Send-CIPPAlert @GroupParams) -join ' ') })
                                     } else {
                                         $GroupDisplayName = if ($DisplayField) { $Group.Group[0].$DisplayField } else { $null }
@@ -446,7 +452,8 @@ function Send-CIPPScheduledTaskAlert {
                                             DisplayName = $GroupDisplayName
                                         }
                                         $UserParams = @{ Type = 'psa'; Title = $UserTitle; HTMLContent = $GroupHTML; TenantFilter = $TenantFilter; AffectedUser = $AffectedUser; PSAReference = $PsaReference; PSATicketId = $PsaTicketId; PSAConsolidationKey = $(if ($PsaConsolidationKey) { "$PsaConsolidationKey|$GroupKey" }) }
-                                        if ($TaskPsaPriority) { $UserParams.PsaTicketPriority = $TaskPsaPriority }
+                                        if ($TaskPsaPriority) { $UserParams.PsaTicketPriority = $TaskPsaPriority; $UserParams.PsaPriorityEscalated = [bool]$EscalatedPsaPriority }
+                                        if ($Severity) { $UserParams.Severity = $Severity }
                                         if ($TaskAffectedDevice) { $UserParams.AffectedDevice = $TaskAffectedDevice }
                                         $Outcomes.Add([pscustomobject]@{ Channel = 'PSA'; Result = [string]((Send-CIPPAlert @UserParams) -join ' ') })
                                     }
@@ -463,7 +470,8 @@ function Send-CIPPScheduledTaskAlert {
                     $PsaParams = @{ Type = 'psa'; Title = $title; HTMLContent = (ConvertTo-PSAHtml -Html $HTML); TenantFilter = $TenantFilter; PSAReference = $PsaReference; PSATicketId = $PsaTicketId; PSAConsolidationKey = $PsaConsolidationKey }
                     if ($TaskAffectedUser) { $PsaParams.AffectedUser = $TaskAffectedUser }
                     if ($TaskAffectedDevice) { $PsaParams.AffectedDevice = $TaskAffectedDevice }
-                    if ($TaskPsaPriority) { $PsaParams.PsaTicketPriority = $TaskPsaPriority }
+                    if ($TaskPsaPriority) { $PsaParams.PsaTicketPriority = $TaskPsaPriority; $PsaParams.PsaPriorityEscalated = [bool]$EscalatedPsaPriority }
+                    if ($Severity) { $PsaParams.Severity = $Severity }
                     $Outcomes.Add([pscustomobject]@{ Channel = 'PSA'; Result = [string]((Send-CIPPAlert @PsaParams) -join ' ') })
                 }
             }

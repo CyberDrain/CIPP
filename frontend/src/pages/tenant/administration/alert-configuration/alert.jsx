@@ -181,13 +181,18 @@ const AlertWizard = () => {
       EscalationSteps: (escalation.Steps ?? []).map((step) => ({
         Count: step.Count,
         Severity: severityOption(step.Severity),
+        PsaTicketPriority: toPsaPriorityValue(step.PsaTicketPriority),
       })),
     }
   }
   const toEscalation = (values) => {
     if (!values.EscalationEnabled) return null
     const Steps = (values.EscalationSteps ?? [])
-      .map((step) => ({ Count: Number(step?.Count), Severity: step?.Severity?.value }))
+      .map((step) => ({
+        Count: Number(step?.Count),
+        Severity: step?.Severity?.value,
+        PsaTicketPriority: step?.PsaTicketPriority?.value ?? '',
+      }))
       .filter((step) => step.Count >= 2 && step.Severity)
     return Steps.length ? { WindowHours: Number(values.EscalationWindow) || 24, Steps } : null
   }
@@ -304,7 +309,7 @@ const AlertWizard = () => {
                   </IconButton>
                 </Stack>
                 <Grid container spacing={2}>
-                  <Grid size={{ xs: 12, md: 6 }}>
+                  <Grid size={{ xs: 12, md: psaPriorityEnabled ? 4 : 6 }}>
                     <CippFormComponent
                       type="number"
                       name={`EscalationSteps.${index}.Count`}
@@ -312,7 +317,7 @@ const AlertWizard = () => {
                       formControl={formControl}
                     />
                   </Grid>
-                  <Grid size={{ xs: 12, md: 6 }}>
+                  <Grid size={{ xs: 12, md: psaPriorityEnabled ? 4 : 6 }}>
                     <CippFormComponent
                       type="autoComplete"
                       name={`EscalationSteps.${index}.Severity`}
@@ -323,6 +328,21 @@ const AlertWizard = () => {
                       options={severityOptions}
                     />
                   </Grid>
+                  {psaPriorityEnabled && (
+                    <Grid size={{ xs: 12, md: 4 }}>
+                      <CippFormComponent
+                        type="autoComplete"
+                        name={`EscalationSteps.${index}.PsaTicketPriority`}
+                        label="PSA ticket priority (optional)"
+                        formControl={formControl}
+                        multiple={false}
+                        creatable={false}
+                        options={psaPriorityOptions}
+                        disabled={psaPriorityUnavailable}
+                        isFetching={haloPriorityRequest.isFetching}
+                      />
+                    </Grid>
+                  )}
                 </Grid>
               </Stack>
             ))}
@@ -330,7 +350,7 @@ const AlertWizard = () => {
               <Button
                 size="small"
                 startIcon={<CippIcons.Add fontSize="small" />}
-                onClick={() => escalationSteps.append({ Count: '', Severity: null })}
+                onClick={() => escalationSteps.append({ Count: '', Severity: null, PsaTicketPriority: null })}
               >
                 Add Step
               </Button>

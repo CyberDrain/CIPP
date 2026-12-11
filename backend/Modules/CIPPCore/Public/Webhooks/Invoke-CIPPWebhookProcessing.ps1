@@ -163,6 +163,7 @@ function Invoke-CippWebhookProcessing {
     # already saved for this tenant inside its escalation window. Events queued by this batch count too.
     $Severity = [string]$Data.CIPPSeverity
     $Occurrences = 0
+    $PsaTicketPriority = $Data.CIPPPsaTicketPriority
     if ($Severity -and $Data.CIPPSeverityEscalation -and $Data.CIPPRuleId) {
         try {
             $WindowHours = [double]($Data.CIPPSeverityEscalation | ConvertFrom-Json).WindowHours
@@ -176,6 +177,8 @@ function Invoke-CippWebhookProcessing {
             $Queued = @($PendingAuditLogWrites | Where-Object { $_.RuleId -eq $Data.CIPPRuleId -and [string]$_.EventCreationTime -ge $CutoffStamp -and $_.RowKey -notin $Earlier.RowKey })
             $Occurrences = $Earlier.Count + $Queued.Count + 1
             $Severity = Get-CIPPAlertSeverity -Severity $Severity -Escalation $Data.CIPPSeverityEscalation -Occurrences $Occurrences
+            $EscalatedPsaPriority = Get-CIPPAlertSeverity -Escalation $Data.CIPPSeverityEscalation -Occurrences $Occurrences -PsaTicketPriority
+            if ($EscalatedPsaPriority) { $PsaTicketPriority = $EscalatedPsaPriority }
             Write-Information "Alert severity for rule $($Data.CIPPRuleId) / $TenantFilter is $Severity after $Occurrences occurrence(s) in $WindowHours hour(s)"
         } catch {
             Write-Information "Could not work out the escalated severity: $($_.Exception.Message)"
@@ -320,9 +323,11 @@ function Invoke-CippWebhookProcessing {
                 # Per-alert priority rides on the record rather than a function parameter, the same
                 # way CustomSubject does above - this function has a second caller
                 # (Push-PublicWebhookProcess) that has no alert config to pass.
-                if ($Data.CIPPPsaTicketPriority) {
-                    $CIPPAlert.PsaTicketPriority = $Data.CIPPPsaTicketPriority
+                if ($PsaTicketPriority) {
+                    $CIPPAlert.PsaTicketPriority = $PsaTicketPriority
+                    $CIPPAlert.PsaPriorityEscalated = [bool]$EscalatedPsaPriority
                 }
+                if ($Severity) { $CIPPAlert.Severity = $Severity }
                 Send-CIPPAlert @CIPPAlert
             }
             'generateWebhook' {

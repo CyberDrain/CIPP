@@ -18,7 +18,7 @@ BeforeAll {
     function Get-Tenants { param($TenantFilter, [switch]$IncludeErrors) }
     function Get-CIPPTextReplacement { param($Text, $TenantFilter, [switch]$EscapeForJson) $Text }
     function Send-CIPPAlert {
-        param($Type, $Title, $HTMLContent, $JSONContent, $TenantFilter, $APIName, $SchemaSource, $InvokingCommand, [switch]$UseStandardizedSchema)
+        param($Type, $Title, $HTMLContent, $JSONContent, $TenantFilter, $APIName, $SchemaSource, $InvokingCommand, [switch]$UseStandardizedSchema, $PsaTicketPriority)
     }
 
     . (Join-Path $BackendRoot 'Modules/CIPPCore/Public/Get-CIPPScheduledTaskNextRun.ps1')
@@ -82,7 +82,7 @@ Describe 'Alert severity' {
                 if ($TableName -eq 'AlertRunHistory') { return $script:Runs }
                 $null
             }
-            Mock Send-CIPPAlert { $script:Sent.Add([pscustomobject]@{ Type = $Type; Html = $HTMLContent; Json = $JSONContent }) }
+            Mock Send-CIPPAlert { $script:Sent.Add([pscustomobject]@{ Type = $Type; Html = $HTMLContent; Json = $JSONContent; PsaPriority = $PsaTicketPriority }) }
             $script:Rows = @([pscustomobject]@{ UserPrincipalName = 'a@contoso.com'; Message = 'x' })
         }
 
@@ -129,7 +129,7 @@ Describe 'Alert severity' {
                 if ($TableName -eq 'AlertRunHistory') { return $script:Runs }
                 $null
             }
-            Mock Send-CIPPAlert { $script:Sent.Add([pscustomobject]@{ Type = $Type; Html = $HTMLContent; Json = $JSONContent }) }
+            Mock Send-CIPPAlert { $script:Sent.Add([pscustomobject]@{ Type = $Type; Html = $HTMLContent; Json = $JSONContent; PsaPriority = $PsaTicketPriority }) }
             $script:Rows = @([pscustomobject]@{ UserPrincipalName = 'a@contoso.com'; Message = 'x' })
             $script:Steps = '{"WindowHours":24,"Steps":[{"Count":3,"Severity":"Medium"},{"Count":10,"Severity":"High"}]}'
             $Now = [datetimeoffset]::UtcNow.ToUnixTimeSeconds()
@@ -173,6 +173,22 @@ Describe 'Alert severity' {
             $script:Runs = @((& $script:Run 1 1), (& $script:Run 5 1), (& $script:Run 6 1))
             Send-Task 'email' 'Low' $script:Steps
             $script:Sent[0].Html | Should -Match 'Severity: <strong>Medium</strong> \(raised from Low after 3 occurrences\)'
+        }
+
+        It 'raises the PSA ticket priority with the step reached, and leaves it alone below it' {
+            $WithPriority = '{"WindowHours":24,"Steps":[{"Count":2,"Severity":"Medium","PsaTicketPriority":"3"},{"Count":4,"Severity":"High"},{"Count":6,"Severity":"Critical","PsaTicketPriority":"1"}]}'
+            Get-CIPPAlertSeverity -Escalation $WithPriority -Occurrences 1 -PsaTicketPriority | Should -BeNullOrEmpty
+            Get-CIPPAlertSeverity -Escalation $WithPriority -Occurrences 5 -PsaTicketPriority | Should -Be '3'
+            Get-CIPPAlertSeverity -Escalation $WithPriority -Occurrences 6 -PsaTicketPriority | Should -Be '1'
+            (ConvertTo-CIPPAlertEscalation -Escalation @{ WindowHours = 24; Steps = @(@{ Count = 2; Severity = 'High'; PsaTicketPriority = @{ value = 4 } }) } | ConvertFrom-Json).Steps[0].PsaTicketPriority | Should -Be '4'
+
+            $script:Runs = @((& $script:Run 1 1), (& $script:Run 5 1))
+            Send-Task 'psa' 'Low' $WithPriority
+            $script:Sent[0].PsaPriority | Should -Be '3'
+            $script:Sent.Clear()
+            $script:Runs = @((& $script:Run 1 1))
+            Send-Task 'psa' 'Low' $WithPriority
+            $script:Sent[0].PsaPriority | Should -BeNullOrEmpty
         }
 
         It 'stores the escalation with the task, no shorter than its run interval' {

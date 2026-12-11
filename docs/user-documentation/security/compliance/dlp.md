@@ -25,7 +25,7 @@ Opens a drawer that creates a DLP policy in one or more tenants from a template 
 | Name          | The policy name.                                                                                      |
 | Mode          | The policy's action and notification level. Values are listed below.                                   |
 | Enabled       | Whether the policy is currently switched on.                                                          |
-| Workload      | The Microsoft 365 workloads the policy covers, such as Exchange, SharePoint, OneDrive or Teams.        |
+| Scoped Locations | Where the policy applies: Exchange, SharePoint, OneDrive, Teams, Devices, On-premises scanner, Third-party apps, Power BI or Microsoft 365 Copilot. A location is listed when the policy covers all of it or names users, groups or sites in it; an exception on its own does not add one. |
 | Rule Count    | How many DLP rules belong to this policy. Counted by CIPP, so a policy with no rules shows zero here.  |
 | Created By    | The account that created the policy.                                                                  |
 | When Created UTC | When the policy was created, in UTC.                                                               |

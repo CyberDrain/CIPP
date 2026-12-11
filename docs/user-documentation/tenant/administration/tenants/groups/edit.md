@@ -52,6 +52,7 @@ CIPP re-evaluates dynamic groups on a schedule and updates their membership auto
 * GDAP Relationship Age is measured from the activation date of the tenant's oldest active GDAP relationship, so the age does not reset when a newer or replacement relationship is later accepted. Terminated and expired relationships are ignored. Tenants with no active GDAP relationship are never matched by an age rule, so direct tenants will not fall into a "younger than" group.
 * Mail Provider uses the latest [Domain Analyser](../../../standards/domains-analyser/README.md "mention") result for the tenant's default domain. Tenants whose default domain has not been analysed yet are left out of the evaluation and keep their current membership until a result exists.
 * Member of Tenant Group rules are resolved against current group membership, so a group can build on the results of another group.
+* Saving or deleting a custom variable updates the groups with a Custom Variable rule on it straight away, without waiting for the schedule. A group that builds on one of those groups through a Member of Tenant Group rule follows at the next scheduled run.
 
 ## Saving
 

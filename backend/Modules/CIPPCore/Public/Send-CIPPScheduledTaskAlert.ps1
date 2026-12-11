@@ -139,6 +139,30 @@ function Send-CIPPScheduledTaskAlert {
     try {
         Write-Information "Sending post-execution alerts for task $($TaskInfo.Name)"
 
+        # The severity this notification goes out with: the configured one, raised by how often the alert
+        # has notified for this tenant inside its escalation window. This run's history row is already written.
+        $Severity = [string]$TaskInfo.Severity
+        $Occurrences = 0
+        if ($Severity -and $TaskInfo.SeverityEscalation) {
+            try {
+                $WindowHours = [double]($TaskInfo.SeverityEscalation | ConvertFrom-Json).WindowHours
+                $Cutoff = [datetime]::UtcNow.AddHours(-$WindowHours)
+                $CutoffUnix = [datetimeoffset]::new($Cutoff).ToUnixTimeSeconds()
+                $HistoryTable = Get-CIPPTable -tablename 'AlertRunHistory'
+                $SafeTask = ConvertTo-CIPPODataFilterValue -Value ([string]$TaskInfo.RowKey) -Type String
+                $SafeHistoryTenant = ConvertTo-CIPPODataFilterValue -Value $TenantFilter -Type String
+                # ponytail: reads the run rows of every day partition in the window; keep a per-alert counter row if this shows in traces
+                $HistoryFilter = "PartitionKey ge '$($Cutoff.ToString('yyyyMMdd'))' and PartitionKey lt 'A' and TaskId eq '$SafeTask' and Tenant eq '$SafeHistoryTenant'"
+                $Runs = Get-CIPPAzDataTableEntity @HistoryTable -Filter $HistoryFilter -Property ExecutedTime, New, Reopened, Continuing
+                $Notified = @($Runs | Where-Object { [int64]$_.ExecutedTime -ge $CutoffUnix -and (([int]$_.New + [int]$_.Reopened) -gt 0 -or ($TaskInfo.AlertReNotify -eq $true -and [int]$_.Continuing -gt 0)) })
+                $Occurrences = [Math]::Max(1, $Notified.Count)
+                $Severity = Get-CIPPAlertSeverity -Severity $Severity -Escalation $TaskInfo.SeverityEscalation -Occurrences $Occurrences
+                Write-Information "Alert severity for $($TaskInfo.Name) / $TenantFilter is $Severity after $Occurrences occurrence(s) in $WindowHours hour(s)"
+            } catch {
+                Write-Information "Could not work out the escalated severity for $($TaskInfo.Name): $($_.Exception.Message)"
+            }
+        }
+
         # Use attachments from parameter, or extract from structured results as fallback
         $TaskAttachments = $Attachments
         if (-not $TaskAttachments) {
@@ -173,7 +197,9 @@ function Send-CIPPScheduledTaskAlert {
         }
         $EncodedTaskName = [System.Web.HttpUtility]::HtmlEncode($DisplayTitle)
         $EncodedTenantName = [System.Web.HttpUtility]::HtmlEncode($TenantFilter)
-        $AlertHeader = "<div style=`"margin:0 0 14px;`"><p style=`"margin:0 0 2px;font-size:15px;font-weight:600;`">$EncodedTaskName</p><p style=`"margin:0;font-size:13px;opacity:0.75;`">Tenant: <strong>$EncodedTenantName</strong></p></div>"
+        $EscalatedHtml = if ($Severity -and $Severity -ne [string]$TaskInfo.Severity) { " (raised from $([System.Web.HttpUtility]::HtmlEncode([string]$TaskInfo.Severity)) after $Occurrences occurrences)" } else { '' }
+        $SeverityHtml = if ($Severity) { "<p style=`"margin:2px 0 0;font-size:13px;opacity:0.75;`">Severity: <strong>$([System.Web.HttpUtility]::HtmlEncode($Severity))</strong>$EscalatedHtml</p>" } else { '' }
+        $AlertHeader = "<div style=`"margin:0 0 14px;`"><p style=`"margin:0 0 2px;font-size:15px;font-weight:600;`">$EncodedTaskName</p><p style=`"margin:0;font-size:13px;opacity:0.75;`">Tenant: <strong>$EncodedTenantName</strong></p>$SeverityHtml</div>"
         # Commands that also serve an HTTP caller return a single row carrying the result lines plus
         # the extras that caller needs - New-CIPPUserTask hands back Results alongside Username,
         # Password, CopyFrom and the whole Graph user object. Rendered as one row that becomes a
@@ -517,6 +543,8 @@ function Send-CIPPScheduledTaskAlert {
                         results       = $Results
                         alertComment  = $TaskInfo.AlertComment
                     }
+                    if ($Severity) { $obj | Add-Member -NotePropertyName 'severity' -NotePropertyValue $Severity }
+                    if ($Occurrences) { $obj | Add-Member -NotePropertyMembers @{ configuredSeverity = [string]$TaskInfo.Severity; occurrences = $Occurrences } }
                     if ($SnoozeInfo) { $obj | Add-Member -NotePropertyName 'snooze' -NotePropertyValue $SnoozeInfo }
                     $obj
                 } else {
@@ -527,6 +555,7 @@ function Send-CIPPScheduledTaskAlert {
                         Results      = $Results
                         AlertComment = $TaskInfo.AlertComment
                     }
+                    if ($Occurrences) { $obj | Add-Member -NotePropertyMembers @{ Severity = $Severity; Occurrences = $Occurrences } }
                     if ($SnoozeInfo) { $obj | Add-Member -NotePropertyName 'Snooze' -NotePropertyValue $SnoozeInfo }
                     $obj
                 }

@@ -159,6 +159,30 @@ function Invoke-CippWebhookProcessing {
         }
     }
 
+    # The severity this alert goes out with: the rule's own, raised by how many events the same rule has
+    # already saved for this tenant inside its escalation window. Events queued by this batch count too.
+    $Severity = [string]$Data.CIPPSeverity
+    $Occurrences = 0
+    if ($Severity -and $Data.CIPPSeverityEscalation -and $Data.CIPPRuleId) {
+        try {
+            $WindowHours = [double]($Data.CIPPSeverityEscalation | ConvertFrom-Json).WindowHours
+            # The window is measured back from this event's own time: audit events can arrive an hour or more after they happen.
+            $WindowEnd = if ($EventStamp) { $EventStamp } else { [datetime]::UtcNow.ToString('yyyyMMddHHmmss') }
+            $CutoffStamp = [datetime]::ParseExact($WindowEnd, 'yyyyMMddHHmmss', [cultureinfo]::InvariantCulture).AddHours(-$WindowHours).ToString('yyyyMMddHHmmss')
+            $SafeRule = ConvertTo-CIPPODataFilterValue -Value ([string]$Data.CIPPRuleId) -Type String
+            $SafeAuditTenant = ConvertTo-CIPPODataFilterValue -Value ([string]$TenantFilter) -Type String
+            # ponytail: one filtered read of the tenant's saved events per matched event; keep a per-rule counter row if this shows in traces
+            $Earlier = @(Get-CIPPAzDataTableEntity @AuditLogTable -Filter "PartitionKey eq '$SafeAuditTenant' and RuleId eq '$SafeRule' and EventCreationTime ge '$CutoffStamp'" -Property RowKey)
+            $Queued = @($PendingAuditLogWrites | Where-Object { $_.RuleId -eq $Data.CIPPRuleId -and [string]$_.EventCreationTime -ge $CutoffStamp -and $_.RowKey -notin $Earlier.RowKey })
+            $Occurrences = $Earlier.Count + $Queued.Count + 1
+            $Severity = Get-CIPPAlertSeverity -Severity $Severity -Escalation $Data.CIPPSeverityEscalation -Occurrences $Occurrences
+            Write-Information "Alert severity for rule $($Data.CIPPRuleId) / $TenantFilter is $Severity after $Occurrences occurrence(s) in $WindowHours hour(s)"
+        } catch {
+            Write-Information "Could not work out the escalated severity: $($_.Exception.Message)"
+        }
+    }
+    $SeverityText = if ($Severity -and $Severity -ne [string]$Data.CIPPSeverity) { "$Severity (raised from $($Data.CIPPSeverity) after $Occurrences occurrences)" } else { $Severity }
+
     # Save audit log entry to table
     $LocationInfo = $Data.CIPPLocationInfo | ConvertFrom-Json -ErrorAction SilentlyContinue
     $AuditRecord = $Data.AuditRecord | ConvertFrom-Json -ErrorAction SilentlyContinue
@@ -173,7 +197,13 @@ function Invoke-CippWebhookProcessing {
         ActionsTaken          = $ActionResults
         AuditRecord           = $AuditRecord
         AlertComment          = $AlertComment
-    } | ConvertTo-Json -Depth 15 -Compress
+    }
+    if ($Severity) {
+        $JsonContent.Severity = $Severity
+        $JsonContent.ConfiguredSeverity = [string]$Data.CIPPSeverity
+        if ($Occurrences) { $JsonContent.SeverityOccurrences = $Occurrences }
+    }
+    $JsonContent = $JsonContent | ConvertTo-Json -Depth 15 -Compress
 
     # Built here, written at the very bottom - after the alerts have gone out. See the note there.
     # EventCreationTime rides along: this row replaces the claim under the same key, so dropping it
@@ -185,6 +215,11 @@ function Invoke-CippWebhookProcessing {
         Data              = [string]$JsonContent
         Tenant            = $TenantFilter
         EventCreationTime = $EventStamp
+    }
+    # The rule id is what later events of the same rule count on for escalation.
+    if ($Severity) {
+        $AuditLogRow.RuleId = [string]$Data.CIPPRuleId
+        $AuditLogRow.Severity = $Severity
     }
     $LogId = $Data.Id
 
@@ -257,7 +292,7 @@ function Invoke-CippWebhookProcessing {
     foreach ($action in $ActionList ) {
         switch ($action) {
             'generatemail' {
-                $GenerateEmail = New-CIPPAlertTemplate -format 'html' -data $Data -ActionResults $ActionResults -CIPPURL $CIPPURL -Tenant $Tenant.defaultDomainName -AuditLogLink $AuditLogLink -AlertComment $AlertComment -CustomSubject $Data.CIPPCustomSubject
+                $GenerateEmail = New-CIPPAlertTemplate -format 'html' -Severity $SeverityText -data $Data -ActionResults $ActionResults -CIPPURL $CIPPURL -Tenant $Tenant.defaultDomainName -AuditLogLink $AuditLogLink -AlertComment $AlertComment -CustomSubject $Data.CIPPCustomSubject
                 $CIPPAlert = @{
                     Type         = 'email'
                     Title        = $GenerateEmail.title
@@ -269,7 +304,7 @@ function Invoke-CippWebhookProcessing {
                 Write-Information 'email should be sent'
             }
             'generatePSA' {
-                $GeneratePSA = New-CIPPAlertTemplate -format 'psa' -data $Data -ActionResults $ActionResults -CIPPURL $CIPPURL -Tenant $Tenant.defaultDomainName -AuditLogLink $AuditLogLink -AlertComment $AlertComment -CustomSubject $Data.CIPPCustomSubject
+                $GeneratePSA = New-CIPPAlertTemplate -format 'psa' -Severity $SeverityText -data $Data -ActionResults $ActionResults -CIPPURL $CIPPURL -Tenant $Tenant.defaultDomainName -AuditLogLink $AuditLogLink -AlertComment $AlertComment -CustomSubject $Data.CIPPCustomSubject
                 $CIPPAlert = @{
                     Type         = 'psa'
                     Title        = $GeneratePSA.title

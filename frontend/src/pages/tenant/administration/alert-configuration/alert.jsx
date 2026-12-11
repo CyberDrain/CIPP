@@ -4,6 +4,7 @@ import {
   Box,
   Button,
   Container,
+  Divider,
   Stack,
   Typography,
   Card,
@@ -16,7 +17,7 @@ import {
 } from '@mui/material'
 import { Grid } from '@mui/system'
 import { useRouter } from 'next/router'
-import { useForm, useFormState, useWatch } from 'react-hook-form'
+import { useFieldArray, useForm, useFormState, useWatch } from 'react-hook-form'
 import CippFormComponent from '../../../../components/CippComponents/CippFormComponent'
 import { CippFormTenantSelector } from '../../../../components/CippComponents/CippFormTenantSelector'
 import CippButtonCard from '../../../../components/CippCards/CippButtonCard'
@@ -157,6 +158,39 @@ const AlertWizard = () => {
   // CippAutoComplete's resolvedDefaultValue can swap in the real priority name once the options
   // load - it matches on === against a number, so the string form would never resolve. Non-positive
   // ids are hint rows saved before they were filtered out; treat them as unset.
+  const severityOptions = [
+    'Informational',
+    'Low',
+    'Medium',
+    'High',
+    'Critical',
+  ].map((severity) => ({ label: severity, value: severity }))
+  const severityOption = (stored) =>
+    severityOptions.find((option) => option.value === stored) ?? null
+  // Stored escalation ({ WindowHours, Steps }) to and from the flat form fields.
+  const fromEscalation = (stored) => {
+    let escalation = {}
+    try {
+      escalation = (typeof stored === 'string' ? JSON.parse(stored || '{}') : stored) ?? {}
+    } catch {
+      escalation = {}
+    }
+    return {
+      EscalationEnabled: (escalation.Steps ?? []).length > 0,
+      EscalationWindow: escalation.WindowHours ?? '',
+      EscalationSteps: (escalation.Steps ?? []).map((step) => ({
+        Count: step.Count,
+        Severity: severityOption(step.Severity),
+      })),
+    }
+  }
+  const toEscalation = (values) => {
+    if (!values.EscalationEnabled) return null
+    const Steps = (values.EscalationSteps ?? [])
+      .map((step) => ({ Count: Number(step?.Count), Severity: step?.Severity?.value }))
+      .filter((step) => step.Count >= 2 && step.Severity)
+    return Steps.length ? { WindowHours: Number(values.EscalationWindow) || 24, Steps } : null
+  }
   const toPsaPriorityValue = (stored) => {
     if (stored === undefined || stored === null || stored === '') return null
     // Syncro priorities are stored as their own strings ('1 High'), so they resolve directly
@@ -205,6 +239,108 @@ const AlertWizard = () => {
   const originalMembershipInputsRef = useRef({}) // Preserve original in/notIn arrays for rehydration
 
   const formControl = useForm({ mode: 'onChange' })
+  const escalationSteps = useFieldArray({ control: formControl.control, name: 'EscalationSteps' })
+  const escalationEnabled = useWatch({ control: formControl.control, name: 'EscalationEnabled' })
+  useEffect(() => {
+    // Turning escalation on starts with one empty step to fill in.
+    if (escalationEnabled && !formControl.getValues('EscalationSteps')?.length) {
+      escalationSteps.append({ Count: '', Severity: null })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [escalationEnabled])
+  const severityFields = (
+    <>
+      <Grid size={12}>
+        <CippFormComponent
+          type="autoComplete"
+          name="Severity"
+          label="Severity (optional)"
+          formControl={formControl}
+          multiple={false}
+          creatable={false}
+          options={severityOptions}
+          helperText="Shown in the alert email, PSA ticket and webhook so you can sort alerts by how serious they are. Leave blank for no severity."
+        />
+      </Grid>
+      <CippFormCondition formControl={formControl} field="Severity" compareType="hasValue">
+        <Grid size={12}>
+          <CippFormComponent
+            type="switch"
+            name="EscalationEnabled"
+            label="Raise the severity when this alert keeps recurring"
+            formControl={formControl}
+          />
+        </Grid>
+        <CippFormCondition
+          formControl={formControl}
+          field="EscalationEnabled"
+          compareType="is"
+          compareValue={true}
+        >
+        <Grid size={12}>
+          <CippFormComponent
+            type="number"
+            name="EscalationWindow"
+            label="Escalation window in hours"
+            formControl={formControl}
+            helperText="Raises the severity when this alert keeps coming back for the same tenant within this many hours. At least 1 hour and never shorter than the alert's own run interval; at most 720 (30 days). Defaults to 24."
+          />
+        </Grid>
+        <Grid size={12}>
+          <Stack spacing={2} divider={<Divider />}>
+            {escalationSteps.fields.map((field, index) => (
+              <Stack key={field.id} spacing={1.5}>
+                <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
+                  <Typography variant="subtitle2" sx={{ flexGrow: 1 }}>
+                    Step {index + 1}
+                  </Typography>
+                  <IconButton
+                    size="small"
+                    aria-label="Remove step"
+                    title="Remove step"
+                    onClick={() => escalationSteps.remove(index)}
+                  >
+                    <CippIcons.Delete fontSize="small" />
+                  </IconButton>
+                </Stack>
+                <Grid container spacing={2}>
+                  <Grid size={{ xs: 12, md: 6 }}>
+                    <CippFormComponent
+                      type="number"
+                      name={`EscalationSteps.${index}.Count`}
+                      label="After this many occurrences"
+                      formControl={formControl}
+                    />
+                  </Grid>
+                  <Grid size={{ xs: 12, md: 6 }}>
+                    <CippFormComponent
+                      type="autoComplete"
+                      name={`EscalationSteps.${index}.Severity`}
+                      label="Raise severity to"
+                      formControl={formControl}
+                      multiple={false}
+                      creatable={false}
+                      options={severityOptions}
+                    />
+                  </Grid>
+                </Grid>
+              </Stack>
+            ))}
+            <Box>
+              <Button
+                size="small"
+                startIcon={<CippIcons.Add fontSize="small" />}
+                onClick={() => escalationSteps.append({ Count: '', Severity: null })}
+              >
+                Add Step
+              </Button>
+            </Box>
+          </Stack>
+        </Grid>
+        </CippFormCondition>
+      </CippFormCondition>
+    </>
+  )
   const selectedPreset = useWatch({
     control: formControl.control,
     name: 'preset',
@@ -372,6 +508,8 @@ const AlertWizard = () => {
             alert.RawAlert.PsaTicketPriority
           ),
           AlertReNotify: alert.RawAlert.AlertReNotify === true,
+          Severity: severityOption(alert.RawAlert.Severity),
+          ...fromEscalation(alert.RawAlert.SeverityEscalation),
         }
         if (usedCommand?.requiresInput && alert.RawAlert.Parameters) {
           try {
@@ -458,6 +596,8 @@ const AlertWizard = () => {
           PsaTicketPriority: toPsaPriorityValue(
             alert.RawAlert.PsaTicketPriority
           ),
+          Severity: severityOption(alert.RawAlert.Severity),
+          ...fromEscalation(alert.RawAlert.SeverityEscalation),
           conditions: [], // Include empty array to register field structure
         }
         // Reset first without spawning rows to avoid rendering empty operator fields
@@ -698,7 +838,10 @@ const AlertWizard = () => {
       (condition) => condition?.Property
     )
     apiRequest.mutate(
-      { url: '/api/AddAlert', data: values },
+      {
+        url: '/api/AddAlert',
+        data: { ...values, SeverityEscalation: toEscalation(values) },
+      },
       {
         onSuccess: () => {
           // Prevent form reload after successful save
@@ -763,6 +906,8 @@ const AlertWizard = () => {
       PsaTicketPriority:
         values.PsaTicketPriority?.value ?? values.PsaTicketPriority ?? '',
       AlertReNotify: values.AlertReNotify === true,
+      Severity: values.Severity?.value ?? '',
+      SeverityEscalation: toEscalation(values),
     }
     apiRequest.mutate(
       { url: '/api/AddScriptedAlert', data: postObject },
@@ -1182,6 +1327,7 @@ const AlertWizard = () => {
                                 </Grid>
                               </CippFormCondition>
                             )}
+                            {severityFields}
                             <CippFormCondition
                               formControl={formControl}
                               field="Actions"
@@ -1500,6 +1646,7 @@ const AlertWizard = () => {
                               </CippFormCondition>
                             )}
 
+                            {severityFields}
                             <Grid size={12}>
                               <CippFormComponent
                                 type="switch"

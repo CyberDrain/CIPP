@@ -135,6 +135,8 @@ Previously saved credential values are retained in the form even when the auth t
 }
 ```
 
+Alerts that have a severity set also carry it in the payload. Scripted alerts add a `severity` field next to `results` in each payload item (`Informational`, `Low`, `Medium`, `High` or `Critical`); when the alert has escalation steps, `configuredSeverity` and `occurrences` sit beside it, so `severity` is the escalated value. The fields are absent when no severity is set, and the schema version stays `1.0`. With the standard payload the escalated values are `Severity` and `Occurrences` next to `TaskInfo`, and `TaskInfo.Severity` is the configured one. Audit log alerts carry `Severity`, `ConfiguredSeverity` and, with escalation, `SeverityOccurrences`.
+
 {% hint style="danger" %}
 Those who are utilising the Rewst crate to handle CIPP notifications should not enable the Standardized Alert Schema as it has not been updated to handle this new format.
 {% endhint %}

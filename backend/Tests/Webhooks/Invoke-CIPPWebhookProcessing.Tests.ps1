@@ -36,6 +36,7 @@ BeforeAll {
         }
     }
 
+    . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Get-CIPPAlertSeverity.ps1')
     . $FunctionPath
 
     # Dispatching helper for the event-identity tests: an action is needed so Send-CIPPAlert fires.
@@ -280,6 +281,27 @@ Describe 'Invoke-CippWebhookProcessing' {
             Invoke-Record -Id 'rec-1' -CreationTime '2026-07-22T10:00:00'
             @($script:ClaimedRows)[-1].Data | Should -Not -BeNullOrEmpty
             @($script:ClaimedRows)[-1].EventCreationTime | Should -Be '20260722100000'
+        }
+    }
+
+    Context 'severity escalation' {
+
+        It 'counts earlier events of the same rule from the event time, however late they arrive' {
+            $script:Severities = [System.Collections.Generic.List[string]]::new()
+            Mock -CommandName Send-CIPPAlert -MockWith { $script:Severities.Add(($JSONContent | ConvertFrom-Json).Severity) }
+            $Pending = [System.Collections.Generic.List[object]]::new()
+            foreach ($Minute in 1..3) {
+                $Data = New-WebhookData -Id "rec-$Minute" -CreationTime ([datetime]::UtcNow.AddHours(-3).AddMinutes($Minute).ToString('s'))
+                $Data.CIPPAction = (ConvertTo-Json -Compress -InputObject @(@{ label = 'Send Webhook'; value = 'generateWebhook' }))
+                $Data | Add-Member -NotePropertyMembers @{
+                    CIPPRuleId             = 'rule-1'
+                    CIPPSeverity           = 'Low'
+                    CIPPSeverityEscalation = '{"WindowHours":1,"Steps":[{"Count":2,"Severity":"Medium"},{"Count":3,"Severity":"High"}]}'
+                }
+                Invoke-CippWebhookProcessing -TenantFilter 'contoso.com' -Data $Data -CIPPURL 'https://cipp.invalid' -PendingAuditLogWrites $Pending
+            }
+            $script:Severities | Should -Be @('Low', 'Medium', 'High')
+            $Pending[2].RuleId | Should -Be 'rule-1'
         }
     }
 

@@ -1,22 +1,17 @@
 ---
-description: Where the Huntress or CIPP Rogue Apps alert gets its list of applications.
+description: Where the Rogue Apps alert gets its list of applications.
 ---
 
 # Rogue Apps
 
-The scripted alert **Alert on Huntress or CIPP Rogue Apps detected** checks the enterprise applications (service principals) present in each selected tenant against a list of applications that have been observed being abused by threat actors against Microsoft 365 tenants. Because the alert draws from two lists, it can report applications that do not appear on the Huntress website.
+The scripted alert **Alert on Rogue Apps detected** checks the enterprise applications (service principals) present in each selected tenant against a list of applications that have been observed being abused by threat actors against Microsoft 365 tenants.
 
 ## Where the list comes from
 
-Each time the alert runs, the list is built from two sources:
-
-* **The Huntress RogueApps feed** - The community-maintained repository published by Huntress at [https://huntresslabs.github.io/rogueapps/](https://huntresslabs.github.io/rogueapps/).
-* **The CIPP curated list** - Applications collected by the CIPP team and community from incident write-ups and threat intelligence. This list ships with CIPP and is updated with CIPP releases.
-
-The two lists overlap. When an application appears in both, it is reported once, with the details from the Huntress feed. The **Source** field on each alert result shows which list the application came from: `Huntress` or `CIPP`.
+The list is curated by the CIPP team and community from incident write-ups and threat intelligence. It ships with CIPP and is updated with CIPP releases. The applications it contains are listed [below](#applications-on-the-cipp-curated-list).
 
 {% hint style="info" %}
-If the Huntress feed is temporarily unreachable, the check skips that run rather than alerting on partial data, and picks up again on the next scheduled run.
+Earlier versions also pulled from the Huntress RogueApps feed. That feed is no longer publicly available, so the alert now uses the CIPP list only.
 {% endhint %}
 
 ## What a detection means

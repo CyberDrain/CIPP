@@ -7251,6 +7251,70 @@
         "x-cipp-role": "Security.SensitivityLabel.ReadWrite"
       }
     },
+    "/api/AddSensitivityLabelPolicyTemplate": {
+      "post": {
+        "summary": "AddSensitivityLabelPolicyTemplate",
+        "operationId": "AddSensitivityLabelPolicyTemplate",
+        "tags": [
+          "Security > Compliance-SensitivityLabel"
+        ],
+        "description": "Saves a sensitivity label policy as a template. A capture reads the policy from the tenant by its GUID and keeps its labels and default labels by name, a fixed list of settings, and the scope only when the policy publishes to all users without restrictions. A hand-written template is saved from JSON.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "Guid": {
+                    "type": "string",
+                    "description": "The GUID of the label policy to capture"
+                  },
+                  "PowerShellCommand": {
+                    "type": "string",
+                    "description": "A hand-written template as JSON, saved instead of a capture: Name, Labels, and optionally Comment, ExchangeLocation and AdvancedSettings"
+                  },
+                  "tenantFilter": {
+                    "type": "string",
+                    "description": "The tenant to capture the label policy from"
+                  }
+                },
+                "required": [
+                  "tenantFilter"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Security.SensitivityLabel.ReadWrite"
+      }
+    },
     "/api/AddSensitivityLabelTemplate": {
       "post": {
         "summary": "AddSensitivityLabelTemplate",
@@ -75333,6 +75397,116 @@
         "x-cipp-role": "Security.SensitivityLabel.Read"
       }
     },
+    "/api/ListSensitivityLabelPolicyTemplates": {
+      "get": {
+        "summary": "ListSensitivityLabelPolicyTemplates",
+        "operationId": "ListSensitivityLabelPolicyTemplates",
+        "tags": [
+          "Security > Compliance-SensitivityLabel"
+        ],
+        "description": "Lists saved sensitivity label policy templates: the policy name, its labels by name, the scope when it is all users, and its settings.",
+        "parameters": [
+          {
+            "name": "ID",
+            "in": "query",
+            "description": "Return only the template with this GUID",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Derived from the fields written into the storage table it reads, and the columns the CIPP UI renders. Fields taken from the storage writers may be omitted by this endpoint, and the response may carry computed fields not listed here.",
+                    "properties": {
+                      "Comment": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "CompleteSnapshotHash": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "ContentHash": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "ETag": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "GUID": {
+                        "x-cipp-field-source": "storage,frontend"
+                      },
+                      "JSON": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "ManualImport": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Name": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "Package": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "PartitionKey": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Permissions": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "RowKey": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "SHA": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Source": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "SourcePath": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "TemplateName": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Timestamp": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "UpdatedBy": {
+                        "x-cipp-field-source": "storage"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Security.SensitivityLabel.Read",
+        "x-cipp-any-tenant": true
+      }
+    },
     "/api/ListSensitivityLabelTemplates": {
       "get": {
         "summary": "ListSensitivityLabelTemplates",
@@ -88659,6 +88833,77 @@
           }
         ],
         "x-cipp-role": "Security.SensitivityLabel.ReadWrite"
+      }
+    },
+    "/api/RemoveSensitivityLabelPolicyTemplate": {
+      "post": {
+        "summary": "RemoveSensitivityLabelPolicyTemplate",
+        "operationId": "RemoveSensitivityLabelPolicyTemplate",
+        "tags": [
+          "Security > Compliance-SensitivityLabel"
+        ],
+        "description": "Deletes a saved sensitivity label policy template. The label policies in tenants are not changed.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ID": {
+                    "type": "string",
+                    "description": "The GUID of the template to delete"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "ID",
+            "in": "query",
+            "description": "The GUID of the template to delete",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Security.SensitivityLabel.ReadWrite",
+        "x-cipp-any-tenant": true
       }
     },
     "/api/RemoveSensitivityLabelTemplate": {

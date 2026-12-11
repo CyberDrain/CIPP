@@ -12195,6 +12195,57 @@
     ]
   },
   {
+    "name": "standards.OWAFeedbackSurveys",
+    "cat": "Exchange Standards",
+    "tag": [],
+    "helpText": "Sets whether Outlook on the web and the new Outlook for Windows can ask users for feedback through three surveys: inline feedback surveys on individual features, the Net Promoter Score (NPS) survey that asks users to rate Outlook, and the satisfaction survey. All three are turned off unless you allow them here. Applies to the default OWA mailbox policy only, so exceptions can be made with a separate policy. Changes can take up to 60 minutes to apply.",
+    "docsDescription": "Sets FeedbackEnabled, NpsSurveysEnabled and SatisfactionEnabled on the tenant's default OWA mailbox policy (the policy marked as default, normally OwaMailboxPolicy-Default). Other Microsoft 365 feedback options are managed with the Microsoft 365 feedback policies in Cloud Policy.",
+    "executiveText": "Controls whether Outlook prompts employees with Microsoft's feedback and rating surveys. Turning them off keeps the Outlook interface free of survey prompts and stops employees from sending survey responses about their mailbox experience directly to Microsoft. Other Microsoft 365 feedback options are not affected.",
+    "label": "Configure feedback surveys in Outlook on the web",
+    "impact": "Low Impact",
+    "impactColour": "info",
+    "addedDate": "2026-12-12",
+    "powershellEquivalent": "Set-OwaMailboxPolicy -Identity OwaMailboxPolicy-Default -FeedbackEnabled $false -NpsSurveysEnabled $false -SatisfactionEnabled $false",
+    "recommendedBy": [],
+    "requiredCapabilities": [
+      "EXCHANGE_S_STANDARD",
+      "EXCHANGE_S_ENTERPRISE",
+      "EXCHANGE_S_STANDARD_GOV",
+      "EXCHANGE_S_DESKLESS",
+      "EXCHANGE_S_ENTERPRISE_GOV",
+      "EXCHANGE_LITE"
+    ],
+    "secureScoreImpact": 0,
+    "expected": {
+      "FeedbackEnabled": "%feedbackEnabled%",
+      "NpsSurveysEnabled": "%npsSurveysEnabled%",
+      "SatisfactionEnabled": "%satisfactionEnabled%"
+    },
+    "addedComponent": [
+      {
+        "name": "standards.OWAFeedbackSurveys.feedbackEnabled",
+        "type": "switch",
+        "label": "Allow inline feedback surveys in Outlook on the web",
+        "default": false,
+        "recommended": false
+      },
+      {
+        "name": "standards.OWAFeedbackSurveys.npsSurveysEnabled",
+        "type": "switch",
+        "label": "Allow the Net Promoter Score (NPS) survey in Outlook on the web",
+        "default": false,
+        "recommended": false
+      },
+      {
+        "name": "standards.OWAFeedbackSurveys.satisfactionEnabled",
+        "type": "switch",
+        "label": "Allow the satisfaction survey in Outlook on the web",
+        "default": false,
+        "recommended": false
+      }
+    ]
+  },
+  {
     "name": "standards.OauthConsent",
     "cat": "Entra (AAD) Standards",
     "tag": [

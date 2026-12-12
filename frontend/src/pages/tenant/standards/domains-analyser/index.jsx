@@ -73,6 +73,23 @@ const Page = () => {
       value: [{ id: 'Domain', value: 'onmicrosoft.com', filterFn: 'notContains' }],
       type: 'column',
     },
+    {
+      filterName: 'DMARC not enforced',
+      // Matches "None" and "No DMARC Action" (no record) but not Quarantine or Reject. A plain text
+      // match, because a preset's own filter mode is not restored with a saved filter
+      value: [{ id: 'DMARCActionPolicy', value: 'No' }],
+      type: 'column',
+    },
+    {
+      filterName: 'DKIM not enabled',
+      value: [{ id: 'DKIMEnabled', value: 'No' }],
+      type: 'column',
+    },
+    {
+      filterName: 'SPF failing',
+      value: [{ id: 'SPFPassAll', value: 'No' }],
+      type: 'column',
+    },
   ]
 
   return (
@@ -134,6 +151,8 @@ const Page = () => {
           'DNSSECPresent',
           'DKIMEnabled',
           'MTASTS',
+          'SPFLookupCount',
+          'DKIMKeySize',
           'EnterpriseEnrollment',
           'EnterpriseRegistration',
         ]}

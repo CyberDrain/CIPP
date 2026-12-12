@@ -55,13 +55,16 @@ function Build-CippDomainReportTree {
         $IsMicrosoftDomain = $Domain -like '*.onmicrosoft.com'
         $Selectors = @($Entry.DkimSelectors | Where-Object { $_ }) -join ', '
 
+        # Results saved before the subdomain policy was stored have no value here and only said Reject when both were
+        $WeakSubdomain = $Result.DMARCActionPolicy -eq 'Reject' -and $Result.DMARCSubdomainPolicy -and $Result.DMARCSubdomainPolicy -ne 'Reject'
         $DmarcTone = if ([string]::IsNullOrEmpty($Result.DMARCPresent)) { 'muted' }
         elseif ($Result.DMARCPresent -ne $true -or $Result.DMARCActionPolicy -eq 'None') { 'fail' }
-        elseif ($Result.DMARCActionPolicy -eq 'Reject' -and $Result.DMARCReportingActive -eq $true -and $Result.DMARCPercentagePass -eq $true) { 'pass' }
+        elseif ($Result.DMARCActionPolicy -eq 'Reject' -and -not $WeakSubdomain -and $Result.DMARCReportingActive -eq $true -and $Result.DMARCPercentagePass -eq $true) { 'pass' }
         else { 'warn' }
         $DmarcAdvice = if ($Result.DMARCPresent -ne $true) { 'Publish a DMARC policy and work towards enforcement.' }
         elseif ($Result.DMARCActionPolicy -eq 'None') { 'Move the policy from monitoring to enforcement.' }
         elseif ($Result.DMARCActionPolicy -in 'Quarantine', '') { 'Move the policy to full rejection.' }
+        elseif ($WeakSubdomain) { 'Extend full rejection to subdomains.' }
         elseif ($Result.DMARCReportingActive -ne $true) { 'Turn on DMARC reporting.' }
         else { 'Apply the policy to all mail.' }
         # What made DMARC grade the way it did; DNSHealth does not flag a missing rua= or pct below 100 itself.
@@ -69,6 +72,7 @@ function Build-CippDomainReportTree {
         elseif ($Result.DMARCActionPolicy -eq 'None') { 'The policy is monitor-only (p=none).' }
         elseif ($Result.DMARCActionPolicy -eq 'Quarantine') { 'The policy is p=quarantine.' }
         elseif ($Result.DMARCActionPolicy -ne 'Reject') { 'The domain and subdomain policies are not both p=reject.' }
+        elseif ($WeakSubdomain) { "The subdomain policy is only sp=$("$($Result.DMARCSubdomainPolicy)".ToLower())." }
         else {
             @(
                 if ($Result.DMARCReportingActive -ne $true) { 'No aggregate report address (rua=) is set.' }

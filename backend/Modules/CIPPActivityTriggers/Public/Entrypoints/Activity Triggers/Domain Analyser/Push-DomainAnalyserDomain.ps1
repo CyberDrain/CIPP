@@ -174,15 +174,25 @@ function Push-DomainAnalyserDomain {
 
             $Result.DMARCFullPolicy = $DMARCPolicy.Record
             $Result.DMARCSubdomainPolicy = [cultureinfo]::InvariantCulture.TextInfo.ToTitleCase("$SubdomainPolicy")
-            if ($Policy -eq 'reject' -and $SubdomainPolicy -eq 'reject') {
+            # A weaker subdomain policy costs the reject bonus, never more: p=reject must not score below p=quarantine.
+            $SubdomainPenalty = 0
+            if ($Policy -eq 'reject') {
                 $Result.DMARCActionPolicy = 'Reject'
-                $ScoreDomain += $Scores.DMARCSetReject
+                if ($SubdomainPolicy -eq 'reject') {
+                    $ScoreDomain += $Scores.DMARCSetReject
+                } else {
+                    $ScoreDomain += $Scores.DMARCSetQuarantine
+                    $SubdomainPenalty = $Scores.DMARCSetReject - $Scores.DMARCSetQuarantine
+                }
             }
             # sp covers every subdomain, including unused ones nobody remembers.
             if ($Policy -ne 'none' -and $SubdomainPolicy -eq 'none') {
-                & $Explain 'DMARC' 'DMARC subdomain policy is none, so any subdomain can be spoofed. Set sp=reject' $(if ($Policy -eq 'reject') { $Scores.DMARCSetReject } else { 0 })
-            } elseif ($Policy -eq 'reject' -and $SubdomainPolicy -eq 'quarantine') {
-                & $Explain 'DMARC' 'DMARC subdomain policy is only quarantine. Set sp=reject' $Scores.DMARCSetReject
+                & $Explain 'DMARC' 'DMARC subdomain policy is none, so any subdomain can be spoofed. Set sp=reject' $SubdomainPenalty
+            } elseif ($Policy -eq 'reject' -and $SubdomainPolicy -ne 'reject') {
+                & $Explain 'DMARC' "DMARC subdomain policy is only $SubdomainPolicy. Set sp=reject" $SubdomainPenalty
+            }
+            if ($Policy -notin 'none', 'quarantine', 'reject') {
+                & $Explain 'DMARC' 'DMARC policy is missing or not valid. Set p=reject' $Scores.DMARCSetReject
             }
             if ($Policy -eq 'none') {
                 $Result.DMARCActionPolicy = 'None'

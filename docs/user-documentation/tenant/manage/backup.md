@@ -83,6 +83,10 @@ Restoring writes the selected components from a backup back into the tenant. The
 Restoring Teams Phone Number Assignments re-assigns each backed-up number to the user or resource account that held it, which also re-enables Enterprise Voice on that account. The account must hold a Teams Phone licence before the restore runs. Restored assignments can take a minute to appear on the [business-voice.md](../../teams-share/teams/business-voice.md "mention") page. A number that is currently assigned to a different account is skipped unless Overwrite existing entries is on, in which case it is moved back.
 {% endhint %}
 
+{% hint style="info" %}
+Anti-spam and anti-phishing policies are restored together with their rules. Each rule comes back switched on or off as it was in the backup, and restoring all of a component's policies brings the rules back in their backed-up order. When only some are restored, Exchange may move other rules to make room, so a restored rule can end at a different priority: the restore result shows where each rule ended.
+{% endhint %}
+
 {% hint style="warning" %}
 Overwriting replaces current settings with those in the backup rather than merging them. Where users are included in the restore, every property on the account is overwritten with the backed-up values. To protect a component, switch it off in Restore Settings or leave Overwrite existing entries off.
 {% endhint %}

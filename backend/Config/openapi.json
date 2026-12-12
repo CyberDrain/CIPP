@@ -24677,12 +24677,7 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "description": "Derived from the fields the endpoint selects onto each record. The response may carry more; these are the ones known to exist.",
-                  "properties": {
-                    "Results": {
-                      "x-cipp-field-source": "backend"
-                    }
-                  }
+                  "description": "Not described statically: this endpoint returns the upstream response as-is, so its fields are determined by the upstream API rather than by CIPP. Call the endpoint to see the actual shape, or add a response schema in backend/Config/openapi-overrides."
                 }
               }
             }
@@ -24692,6 +24687,9 @@
           },
           "403": {
             "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
           }
         },
         "security": [
@@ -28114,61 +28112,7 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "description": "Derived from the fields written into the storage table it reads. Fields taken from the storage writers may be omitted by this endpoint, and the response may carry computed fields not listed here.",
-                  "properties": {
-                    "CompleteSnapshotHash": {
-                      "x-cipp-field-source": "storage"
-                    },
-                    "ContentHash": {
-                      "x-cipp-field-source": "storage"
-                    },
-                    "ETag": {
-                      "type": "string",
-                      "x-cipp-field-source": "storage"
-                    },
-                    "GUID": {
-                      "x-cipp-field-source": "storage"
-                    },
-                    "JSON": {
-                      "x-cipp-field-source": "storage"
-                    },
-                    "ManualImport": {
-                      "x-cipp-field-source": "storage"
-                    },
-                    "Package": {
-                      "x-cipp-field-source": "storage"
-                    },
-                    "PartitionKey": {
-                      "x-cipp-field-source": "storage"
-                    },
-                    "Permissions": {
-                      "type": "string",
-                      "x-cipp-field-source": "storage"
-                    },
-                    "RowKey": {
-                      "x-cipp-field-source": "storage"
-                    },
-                    "SHA": {
-                      "type": "string",
-                      "x-cipp-field-source": "storage"
-                    },
-                    "Source": {
-                      "x-cipp-field-source": "storage"
-                    },
-                    "SourcePath": {
-                      "x-cipp-field-source": "storage"
-                    },
-                    "TemplateName": {
-                      "x-cipp-field-source": "storage"
-                    },
-                    "Timestamp": {
-                      "type": "string",
-                      "x-cipp-field-source": "storage"
-                    },
-                    "UpdatedBy": {
-                      "x-cipp-field-source": "storage"
-                    }
-                  }
+                  "description": "Not described statically: this endpoint returns the upstream response as-is, so its fields are determined by the upstream API rather than by CIPP. Call the endpoint to see the actual shape, or add a response schema in backend/Config/openapi-overrides."
                 }
               }
             }
@@ -28480,7 +28424,7 @@
         "tags": [
           "Tenant > Standards"
         ],
-        "description": "Server-renders the Executive Summary report as application/pdf bytes. Every figure is read from the\nnightly Reporting DB cache via New-CIPPDbRequest (Users/Guests/Roles for the environment overview,\nLicenseOverview, ManagedDevices, ConditionalAccessPolicies and SecureScore) plus the standards\ncomparison from the CippStandardsReports table resolved against the standards catalog (or, with the\nBaselines feature enabled, the tenant's Baselines alignment) - the same\ncached data the rest of CIPP reports from, with no live Graph or cross-endpoint HTTP calls. The\nshaped data is composed through the shared CIPPSharp component kit (Build-CippExecutiveReportTree),\nthe server-side replacement for the client react-pdf ExecutiveReportButton. Each source is gathered\ndefensively: a source with no cached data simply drops its section.",
+        "description": "Server-renders the Executive Summary report as application/pdf bytes. Every figure is read from the\nnightly Reporting DB cache via New-CIPPDbRequest (Users/Guests/Roles for the environment overview,\nLicenseOverview, ManagedDevices, ConditionalAccessPolicies and SecureScore) plus the standards\ncomparison from the CippStandardsReports table resolved against the standards catalog (or, with the\nBaselines feature enabled, the tenant's Baselines alignment: its graded results, or for a caller who\nmay read baselines the baseline pages with each setting's value today and its target) - the same\ncached data the rest of CIPP reports from, with no live Graph or cross-endpoint HTTP calls. The\nshaped data is composed through the shared CIPPSharp component kit (Build-CippExecutiveReportTree),\nthe server-side replacement for the client react-pdf ExecutiveReportButton. Each source is gathered\ndefensively: a source with no cached data simply drops its section.",
         "requestBody": {
           "required": true,
           "content": {
@@ -28493,7 +28437,13 @@
                     "description": "The branding preset a caller picked for this render, else the global branding settings."
                   },
                   "sectionConfig": {
-                    "type": "string"
+                    "type": "object",
+                    "properties": {
+                      "securityStandards": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": true
                   },
                   "tenantFilter": {
                     "type": "string"
@@ -56075,7 +56025,7 @@
         "tags": [
           "Email-Exchange > Administration > Contacts"
         ],
-        "description": "Lists Exchange Online mail contacts for a tenant, with optional filtering by contact ID for detailed view.",
+        "description": "Lists Exchange Online mail contacts for a tenant, with optional filtering by contact ID for detailed view. Supports UseReportDB=true to read the reporting database cache; AllTenants always reads the cache.",
         "parameters": [
           {
             "name": "id",
@@ -56086,7 +56036,51 @@
             }
           },
           {
-            "$ref": "#/components/parameters/tenantFilter"
+            "name": "manualPagination",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "nextLink",
+            "in": "query",
+            "description": "Continuation token from the previous page's Metadata.nextLink; opaque to callers.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "PageSize",
+            "in": "query",
+            "description": "Cached rows per page, clamped between 250 and 10000. Defaults to 5000. Pages hold whole tenants.",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "tenantFilter",
+            "in": "query",
+            "description": "Target tenant: the tenant's default domain, its tenant ID, or 'AllTenants'. Required unless tenantGroup is sent instead; never send both.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/tenantGroup"
+          },
+          {
+            "name": "UseReportDB",
+            "in": "query",
+            "description": "Serve from the reporting database cache instead of live Exchange. Required for AllTenants.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -56143,9 +56137,6 @@
           },
           "403": {
             "description": "Forbidden - caller lacks the required RBAC role"
-          },
-          "500": {
-            "description": "Internal server error"
           }
         },
         "security": [
@@ -56153,7 +56144,8 @@
             "bearerAuth": []
           }
         ],
-        "x-cipp-role": "Exchange.Contact.Read"
+        "x-cipp-role": "Exchange.Contact.Read",
+        "x-cipp-tenant-group": true
       }
     },
     "/api/ListContactTemplates": {
@@ -59820,6 +59812,15 @@
         ],
         "description": "Lists domain analysis results (SPF, DKIM, DMARC, DNSSEC) for tenant domains.",
         "parameters": [
+          {
+            "name": "InvalidateCIPPCache",
+            "in": "query",
+            "description": "Set to true to read the latest analysis results instead of a recently cached copy",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
           {
             "name": "tenantFilter",
             "in": "query",

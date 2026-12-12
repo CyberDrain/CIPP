@@ -128,6 +128,8 @@ These links take you out of CIPP, and require your own account, not the CIPP ser
 
 Generates a client-friendly summary report from CIPP's data, suitable for presenting to the client. It is fully brandable via [branding.md](../cipp/settings/branding.md "mention"), and you can choose which sections to include before generating.
 
+The **Security Standards** section lists the tenant's standards results, or its [Baselines](../tenant/baselines/ "mention") results when Baselines is enabled. Accepted deviations show as **Accepted**, and standards that have not been checked yet or are not licensed are left out. If there are no results yet, the section says so. With Baselines enabled, a user who may read baselines gets the baseline pages instead of the table: the state of each protection, and for every setting being changed its value today and the value it will be set to.
+
 </details>
 
 <details>

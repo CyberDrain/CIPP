@@ -143,6 +143,21 @@ Shown for audit log alerts when Execute a BEC Remediate is one of the selected a
 
 Overrides the default notification subject with your own text. The value is prefixed with the tenant default domain name for easier filtering, giving `$TenantDomain - $CustomSubject`. Leave it blank to use the default subject format.
 
+### Severity
+
+Optionally label the alert Informational, Low, Medium, High or Critical so you can tell at a glance how serious it is. This works for both scripted and audit log alerts. The severity is shown in the alert email and the PSA ticket, and sent in the webhook payload. Leave it blank for no severity.
+
+#### Escalation
+
+Once a severity is set, turn on **Raise the severity when this alert keeps recurring** to have it raised when the same alert keeps coming back for the same tenant:
+
+* **Escalation window in hours**: how far back occurrences are counted. At least 1 hour and never shorter than a scripted alert's own run interval, at most 720 hours (30 days). Defaults to 24.
+* **Escalation steps**: use **Add Step** for each level. After this many occurrences inside the window, the severity is raised to the chosen level. For example, start at Low, go to Medium after 3 occurrences and High after 10. Add as many steps as you need (up to ten) and remove one with its delete button.
+* **PSA ticket priority (optional, per step)**: shown when HaloPSA or Syncro ticketing is enabled. A ticket raised once the alert has reached that step uses this priority instead of the alert's own PSA Ticket Priority. The highest step reached that sets a priority wins. When a recurring alert adds a note to a HaloPSA ticket that is still open, that ticket is set to the step's priority too. Syncro tickets that already exist are not changed.
+* **NinjaOne tickets** need no extra setting: the ticket's severity and priority follow the alert's severity (Low is Minor/Low, Medium is Moderate/Medium, High is Major/High, Critical is Critical/High). When a recurring alert adds a comment to a ticket that is still open and its severity has risen, the ticket's severity and priority are raised to match. A ticket is never lowered.
+
+An occurrence is one notification: each matched event for an audit log alert, and each run that notifies for a scripted alert. A scripted alert that stays open without notifying again does not count. Escalation never sends extra notifications and never lowers the severity; it only changes the severity, and the PSA ticket priority where a step sets one, on notifications that were going out anyway. Each tenant is counted separately. When the severity was raised, the email and PSA ticket say what it was raised from and after how many occurrences.
+
 ### Alert Comment
 
 Free-text information to carry with the alert, such as documentation links, FAQ references or instructions for whoever picks it up. The comment is shown in the alert notification for both alert types, with web addresses turned into clickable links and line breaks kept. Variable replacement is supported, including `%tenantfilter%`, `%tenantname%`, `%resultcount%` for the number of results that triggered the alert, and any custom variables you have defined.
@@ -162,7 +177,7 @@ Once the criteria and notification settings are complete, **Save Alert** on the 
 You can review the available alerts embedded below or navigate to [https://resources.cipp.app/?tab=alerts](https://resources.cipp.app/?tab=alerts).
 
 {% hint style="info" %}
-The **Alert on Huntress or CIPP Rogue Apps detected** alert checks tenants against both the public Huntress RogueApps feed and a list curated by CIPP, so it can report applications that do not appear on the Huntress website. See [rogue-apps.md](rogue-apps.md "mention") for how the list is built and which applications the CIPP list contains.
+The **Alert on Rogue Apps detected** alert checks tenants against a list of known rogue applications curated by CIPP. See [rogue-apps.md](rogue-apps.md "mention") for which applications the list contains.
 {% endhint %}
 
 {% hint style="info" %}

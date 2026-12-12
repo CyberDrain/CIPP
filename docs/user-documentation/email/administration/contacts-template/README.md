@@ -1,6 +1,6 @@
 # Contact Templates
 
-Contact templates hold the details of a mail contact so the same contact can be created in many tenants without retyping it. Templates are not tied to a tenant. They are applied either from the **Deploy Contact Template** drawer or through the **Deploy Mail Contact Template** standard.
+Contact templates hold the details of a mail contact so the same contact can be created in many tenants without retyping it. Templates are not tied to a tenant. They are applied either from the **Deploy Contact Template** drawer or through the **Deploy Mail Contact Template** standard. The page is the **Templates** tab of [README.md](../contacts/README.md "mention").
 
 {% hint style="success" %}
 Contact templates can be deployed via Standards to streamline the addition of basic contact information for all of your clients, for example you want to deploy helpdesk@mymsp.com to all of your clients to make it easier for them to have the correct email for your support. Use the standard "Deploy Mail Contact Template".

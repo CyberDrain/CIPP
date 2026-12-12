@@ -8,7 +8,9 @@ function Invoke-ExecGetExecutiveReportPdf {
         Server-renders the Executive Summary report as application/pdf bytes. Every figure is read from the
         nightly Reporting DB cache via New-CIPPDbRequest (Users/Guests/Roles for the environment overview,
         LicenseOverview, ManagedDevices, ConditionalAccessPolicies and SecureScore) plus the standards
-        comparison from the CippStandardsReports table resolved against the standards catalog - the same
+        comparison from the CippStandardsReports table resolved against the standards catalog (or, with the
+        Baselines feature enabled, the tenant's Baselines alignment: its graded results, or for a caller who
+        may read baselines the baseline pages with each setting's value today and its target) - the same
         cached data the rest of CIPP reports from, with no live Graph or cross-endpoint HTTP calls. The
         shaped data is composed through the shared CIPPSharp component kit (Build-CippExecutiveReportTree),
         the server-side replacement for the client react-pdf ExecutiveReportButton. Each source is gathered
@@ -130,11 +132,12 @@ function Invoke-ExecGetExecutiveReportPdf {
             }
         } catch { Write-Information "Executive report: secure score unavailable - $($_.Exception.Message)" }
 
-        # -- Security standards (CippStandardsReports table + the standards catalog) --
+        # -- Security standards: Baselines alignment when the Baselines feature is on, else the classic CippStandardsReports rows --
         $SecurityControls = @()
+        $UseBaselines = ($(try { Get-CIPPFeatureFlag -Id 'Baselines' } catch { $null })).Enabled -eq $true
         try {
             $StdTable = Get-CIPPTable -TableName 'CippStandardsReports'
-            $StdRows = @(Get-CIPPAzDataTableEntity @StdTable -Filter "PartitionKey eq '$TenantFilter'")
+            $StdRows = @(if (-not $UseBaselines) { Get-CIPPAzDataTableEntity @StdTable -Filter "PartitionKey eq '$TenantFilter'" })
             if ($StdRows.Count -gt 0) {
                 $TenantStd = [ordered]@{ tenantFilter = $TenantFilter }
                 foreach ($Row in $StdRows) {
@@ -176,6 +179,34 @@ function Invoke-ExecGetExecutiveReportPdf {
             }
         } catch { Write-Information "Executive report: standards unavailable - $($_.Exception.Message)" }
 
+        $Baseline = $null
+        try {
+            $Alignment = if ($UseBaselines) { Get-CIPPBaselineAlignment -TenantFilter $TenantFilter }
+            $BaselineRows = @($Alignment.rows).Where({ $_ })
+            if ($BaselineRows.Count -gt 0) {
+                $Catalog = @(Get-CIPPBaselineDefinition)
+                $SecurityControls = @(Convert-CippExecStandardsToControls -BaselineRows $BaselineRows -BaselineDefinitions $Catalog)
+                if ($Request.Body.sectionConfig.securityStandards -ne $false) {
+                    # The baseline pages show setting values, which is the baseline report's own permission;
+                    # a caller without it keeps the graded table above.
+                    Assert-CippTenantAccess -Request $Request -TenantFilter $TenantFilter -RequiredPermission 'Tenant.Baselines.Read'
+                    $StageStates = @($Alignment.stageStates).Where({ $_ })
+                    $AssignedIds = @($StageStates.templateId)
+                    $Baseline = @{
+                        TenantName         = $TenantName
+                        DateFormat         = $DateFormat
+                        tenant             = @{ rows = $BaselineRows }
+                        stageStates        = $StageStates
+                        assignedTemplates  = @(Get-CIPPBaseline -ResolveIdentityLabels).Where({ $_.GUID -in $AssignedIds })
+                        simulatedTemplates = @()
+                        catalog            = $Catalog
+                        resolvers          = $(if ($BaselineRows.Where({ $_.status -eq 'No Data' }, 'First').Count -gt 0) { Get-CippBaselineReportTemplateLookup } else { @{} })
+                        sectionConfig      = @{ alreadyAligned = $false; rolloutStages = $true }
+                    }
+                }
+            }
+        } catch { Write-Information "Executive report: baselines unavailable - $($_.Exception.Message)" }
+
         $Data = @{
             TenantName       = $TenantName
             UserStats        = $UserStats
@@ -184,6 +215,7 @@ function Invoke-ExecGetExecutiveReportPdf {
             Devices          = $Devices
             CAPolicies       = $CAPolicies
             SecurityControls = $SecurityControls
+            Baseline         = $Baseline
         }
 
         # Optional per-section toggles from the client's section panel (POST body). Absent -> full report.

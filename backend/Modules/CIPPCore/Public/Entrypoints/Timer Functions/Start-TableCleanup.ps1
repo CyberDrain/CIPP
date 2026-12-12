@@ -12,8 +12,8 @@ function Start-TableCleanup {
         'CacheCapabilities', 'cacheCAPolicies', 'CacheDefenderTvmExport', 'CacheExtensionSync', 'cachegeoip',
         'cacheGitHubReleaseNotes', 'CacheGroupCreation', 'cachehttppermissions', 'CacheHuduAssets', 'CacheHuduRelations',
         'CacheJITAdmin', 'cachelicenses', 'CacheM365IPRanges', 'CacheMxRecords', 'CacheNinjaOneParsedDevices',
-        'CacheNinjaOneParsedUsers', 'CacheNinjaOneUsersUpdate', 'cacheQuarantineMessages', 'cachespotenant',
-        'cachetenantskus', 'CacheVersions', 'CacheWebhooks'
+        'CacheNinjaOneParsedUsers', 'CacheNinjaOneUsersUpdate', 'CacheNsRecords', 'cacheQuarantineMessages',
+        'cachespotenant', 'cachetenantskus', 'CacheVersions', 'CacheWebhooks'
     )
     try {
         $Context = New-AzDataTableContext -ConnectionString $env:AzureWebJobsStorage

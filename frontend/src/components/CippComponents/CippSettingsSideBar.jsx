@@ -49,6 +49,7 @@ export const CippSettingsSideBar = (props) => {
       bookmarkReorderMode: formValues.bookmarkReorderMode,
       compactNav: formValues.compactNav,
       showRecentTenants: formValues.showRecentTenants,
+      disableQuickHelp: formValues.disableQuickHelp,
 
       // Portal Links Configuration
       portalLinks: {

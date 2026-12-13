@@ -29,6 +29,7 @@ An administrator sets the starting values for everyone on the [user-defaults.md]
 | Bookmark Reorder Mode  | How bookmarks are reordered: with Arrow Buttons, or by Drag and Drop. |
 | Compact Navigation     | Reduces the size of the navigation menu so more of it fits on screen. |
 | Show Recent Tenants in Tenant Selector | Shows the **Recent** group in the tenant selector. Switched on by default; switch it off to list only favourites and the full tenant list. See [tenant-select.md](tenant-select.md "mention"). |
+| Disable Quick Help Button | Hides the help button in the bottom right corner of every page, which opens the links to documentation, Discord, bug reports and feature requests, and the cache, support file and tutorial actions. While it is hidden, the same options are listed in the account menu at the top right. |
 
 Bookmark groups set by your administrator are shown above your own bookmarks and cannot be changed here.
 

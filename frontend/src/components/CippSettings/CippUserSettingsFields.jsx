@@ -377,6 +377,16 @@ export const CippNavigationPreferences = ({
             />
           ),
         },
+        {
+          label: 'Disable Quick Help Button',
+          value: (
+            <CippFormComponent
+              type="switch"
+              name="disableQuickHelp"
+              formControl={formControl}
+            />
+          ),
+        },
       ],
       locked,
       orgMode,

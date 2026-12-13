@@ -94,8 +94,7 @@ function loadTabOptions() {
   });
 }
 
-// Most search words in the title first; on equal hits the shorter title is the closer match
-// ("Devices" over "Autopilot Devices"). Ties keep their incoming order.
+// Most search words in the title first, then the shortest title ("Devices" over "Autopilot Devices")
 function rankByTitle(items, tokens) {
   return items
     .map((item) => {

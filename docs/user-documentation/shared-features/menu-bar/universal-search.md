@@ -41,7 +41,7 @@ An **Actions** search for something like `reset password` or `sync device` lists
 
 For **Tenants**, **Pages**, **Actions** and **Licences**, matches appear as you type, because they are matched against data already held in the browser.
 
-For **Pages** and **Actions**, you can type several words in any order and each one is matched separately, so `intune templates` finds the template pages under Intune. Results whose name contains your words are listed first, with the shortest name on top.
+For **Pages** and **Actions**, you can type several words in any order and each one is matched separately, so `intune templates` finds the template pages under Intune. Results with more of your words in their name are listed first, and shorter names come first among those.
 
 For **Users**, **Groups**, **Applications** and **BitLocker**, type your terms and then press Enter or click **Search**. These types query across every tenant, so they run only when you ask rather than on each keystroke.
 

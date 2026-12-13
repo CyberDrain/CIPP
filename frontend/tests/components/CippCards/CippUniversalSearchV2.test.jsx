@@ -61,6 +61,10 @@ vi.mock('../../../src/hooks/use-permissions', () => ({
 import '../../mocks/action-modules'
 import { CippUniversalSearchV2 } from '../../../src/components/CippCards/CippUniversalSearchV2'
 
+beforeEach(() => {
+  permissionState.extra = []
+})
+
 describe('CippUniversalSearchV2 mobile layout', () => {
   beforeEach(() => {
     layoutState.isMobile = false
@@ -206,7 +210,6 @@ describe('CippUniversalSearchV2 page matching', () => {
   beforeEach(() => {
     layoutState.isMobile = false
     bookmarkState.bookmarks = []
-    permissionState.extra = []
   })
 
   const search = async (term) => {
@@ -256,8 +259,10 @@ describe('CippUniversalSearchV2 page matching', () => {
   it('does not match every tenant page on a fragment of the word tenant', async () => {
     const user = userEvent.setup()
     renderWithProviders(<CippUniversalSearchV2 defaultSearchType="Pages" />)
-    await user.type(screen.getByPlaceholderText(/search pages/i), 'ten')
-    await screen.findByRole('textbox')
+    await user.type(screen.getByPlaceholderText(/search pages/i), 'tenant')
+    expect(await screen.findByText('Vacation Mode')).toBeInTheDocument()
+
+    await user.keyboard('{Backspace}{Backspace}{Backspace}')
 
     expect(screen.queryByText('Vacation Mode')).toBeNull()
   })

@@ -65,6 +65,14 @@ Describe 'Get-CIPPTokenPrewarm' {
         Should -Invoke Update-AzDataTableEntity -Times 1 -Exactly -ParameterFilter { $Entity.TokenAccessError -eq 'Exchange AADSTS500014' }
     }
 
+    It 'marks a service down when Conditional Access blocks its token' {
+        Mock Get-GraphToken { throw 'Could not get token: invalid_grant:AADSTS53003: Access has been blocked by Conditional Access policies. Trace ID: 3' }
+        $Access = Get-CIPPTokenPrewarm -TenantFilter 'contoso.com'
+
+        $Access.Graph, $Access.Exchange, $Access.SharePoint | Should -Be @($false, $false, $false)
+        Should -Invoke Update-AzDataTableEntity -Times 1 -Exactly -ParameterFilter { $Entity.TokenAccessError -eq 'Graph AADSTS53003' }
+    }
+
     It 'leaves a service usable when its token fails for a reason an admin cannot fix in the tenant' {
         Mock Get-GraphToken { throw 'Could not get token: invalid_client:AADSTS7000222: The provided client secret keys are expired.' }
         $Access = Get-CIPPTokenPrewarm -TenantFilter 'contoso.com'

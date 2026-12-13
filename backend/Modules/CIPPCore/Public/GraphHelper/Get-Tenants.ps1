@@ -225,6 +225,7 @@ function Get-Tenants {
                         hasAutoExtend      = $AutoExtend
                         existingInitial    = $ExistingTenantInfo.initialDomainName
                         existingDefault    = $ExistingTenantInfo.defaultDomainName
+                        existingTokenError = $ExistingTenantInfo.TokenAccessError
                     })
             }
         }

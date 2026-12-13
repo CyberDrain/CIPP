@@ -4,8 +4,8 @@ function Get-CIPPTokenPrewarm {
         Gets a Graph, Exchange and SharePoint token for a tenant and returns which services CIPP can use
     .DESCRIPTION
         A service is $false only when its token fails with an error an admin has to fix in the tenant: the
-        CIPP app is missing or not consented, or the service's principal is missing or disabled. Any other
-        failure leaves it $true so callers still try. When Graph fails the other services are not asked.
+        CIPP app is missing or not consented, the service's principal is missing or disabled, or Conditional
+        Access blocks it. Any other failure leaves it $true so callers still try. When Graph fails the other services are not asked.
         The result is kept on the tenant's row and logged only when it changes.
     .FUNCTIONALITY
         Internal
@@ -28,7 +28,7 @@ function Get-CIPPTokenPrewarm {
                 }
             }
         } catch {
-            if ($_.Exception.Message -match 'AADSTS(7000229|65001|700016|50020|90002|500011|500014)\b') {
+            if ($_.Exception.Message -match 'AADSTS(7000229|65001|700016|50020|90002|500011|500014|53003)\b') {
                 $Access[$Service] = $false
                 $Failures.Add("$Service $($Matches[0])")
                 $Details.Add("${Service}: $($_.Exception.Message)")

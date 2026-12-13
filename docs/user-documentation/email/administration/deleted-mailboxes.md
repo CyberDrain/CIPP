@@ -14,6 +14,8 @@ This page lists the soft-deleted mailboxes in the selected tenant, which are mai
 | Archive Enabled        | Whether the mailbox had an online archive.                                                                    |
 | Retention Policy       | The messaging records management retention policy that was applied to the mailbox.                            |
 | In Place Holds         | Any holds that were in force on the mailbox. A mailbox under hold is kept beyond the normal retention window. |
+| Litigation Hold Enabled | Whether litigation hold is enabled on the mailbox.                                                           |
+| Compliance Tag Hold Applied | Whether items in the mailbox carry a retention label that keeps them.                                    |
 
 The page is read only and has no row actions. To bring a mailbox back, use the mailbox restore tools.
 

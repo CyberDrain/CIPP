@@ -47,12 +47,6 @@ export const nativeMenuItems = [
             permissions: ['Identity.Group.*'],
           },
           {
-            title: 'Group Templates',
-            path: '/identity/administration/group-templates',
-            permissions: ['Identity.Group.*'],
-            scope: 'global',
-          },
-          {
             title: 'Administrative Units',
             path: '/identity/administration/administrative-units',
             permissions: ['Identity.Role.*'],

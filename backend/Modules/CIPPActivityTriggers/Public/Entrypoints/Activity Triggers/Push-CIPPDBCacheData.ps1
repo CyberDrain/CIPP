@@ -23,9 +23,20 @@ function Push-CIPPDBCacheData {
     $TenantFilter = $Item.TenantFilter
     $QueueId = $Item.QueueId
 
+    $Access = Get-CIPPTokenPrewarm -TenantFilter $TenantFilter
+    if (-not $Access.Graph) {
+        Write-Information "Skipping cache collection for $TenantFilter, CIPP cannot get a Graph token"
+        return @()
+    }
+
     try {
         $Licensed = @{}
         $Tasks = foreach ($Entry in (Get-CIPPDBCacheSchedule).GetEnumerator()) {
+            $Service = $Entry.Value.Service ?? 'Graph'
+            if (-not $Access[$Service]) {
+                Write-Information "Skipping $($Entry.Key) data collection for $TenantFilter - CIPP cannot get a token for $Service"
+                continue
+            }
             $License = $Entry.Value.License
             if ($License) {
                 if (-not $Licensed.ContainsKey($License)) {

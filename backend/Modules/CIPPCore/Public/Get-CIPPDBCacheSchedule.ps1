@@ -5,6 +5,7 @@ function Get-CIPPDBCacheSchedule {
     .DESCRIPTION
         An entry with Types is a collection group run by Invoke-CIPPDBCacheCollection; one without is a
         collector (Set-CIPPDBCache<Name>) run as its own task. License is a Test-CIPPStandardLicense preset.
+        Service is the Get-CIPPTokenPrewarm service the entry needs (Graph when not set).
     .FUNCTIONALITY
         Internal
     #>
@@ -79,6 +80,7 @@ function Get-CIPPDBCacheSchedule {
         MFAState                         = @{}
         ExchangeConfig                   = @{
             License = 'Exchange'
+            Service = 'Exchange'
             Types   = @(
                 'ExoAntiPhishPolicies'
                 'ExoMalwareFilterPolicies'
@@ -123,6 +125,7 @@ function Get-CIPPDBCacheSchedule {
         }
         ExchangeData                     = @{
             License = 'Exchange'
+            Service = 'Exchange'
             Types   = @(
                 'CASMailboxes'
                 'ExoMailboxAuditBypass'
@@ -133,7 +136,7 @@ function Get-CIPPDBCacheSchedule {
                 'MobileDevices'
             )
         }
-        Mailboxes                        = @{ License = 'Exchange' }
+        Mailboxes                        = @{ License = 'Exchange'; Service = 'Exchange' }
         ConditionalAccess                = @{
             License = 'Entra'
             Types   = @(
@@ -213,6 +216,7 @@ function Get-CIPPDBCacheSchedule {
         }
         DefenderForOffice365             = @{
             License = 'DefenderForOffice365'
+            Service = 'Exchange'
             Types   = @(
                 'ExoSafeLinksPolicies'
                 'ExoSafeAttachmentPolicies'
@@ -222,6 +226,7 @@ function Get-CIPPDBCacheSchedule {
         }
         SharePoint                       = @{
             License = 'SharePoint'
+            Service = 'SharePoint'
             Types   = @(
                 'SPOTenant'
                 'SharePointAdminSettings'
@@ -230,8 +235,8 @@ function Get-CIPPDBCacheSchedule {
                 'OneDriveUsage'
             )
         }
-        SPOSites                         = @{ License = 'SharePoint' }
-        SharePointSiteUsage              = @{ License = 'SharePoint' }
+        SPOSites                         = @{ License = 'SharePoint'; Service = 'SharePoint' }
+        SharePointSiteUsage              = @{ License = 'SharePoint'; Service = 'SharePoint' }
         Teams                            = @{
             License = 'Teams'
             Types   = @(

@@ -47,11 +47,12 @@ vi.mock('next/router', () => ({
   }),
 }))
 
+const permissionState = vi.hoisted(() => ({ extra: [] }))
 vi.mock('../../../src/hooks/use-permissions', () => ({
   // the page index filters by permission; 'Identity.User.Read' satisfies the config's
   // 'Identity.User.*' requirement so the Users pages exist to be found
   usePermissions: () => ({
-    userPermissions: ['Identity.User.Read', 'CIPP.Extension.Read'],
+    userPermissions: ['Identity.User.Read', 'CIPP.Extension.Read', ...permissionState.extra],
     userRoles: ['superadmin'],
     checkPermissions: () => true,
   }),
@@ -201,6 +202,67 @@ describe('CippUniversalSearchV2 keyboard selection', () => {
   })
 })
 
+describe('CippUniversalSearchV2 page matching', () => {
+  beforeEach(() => {
+    layoutState.isMobile = false
+    bookmarkState.bookmarks = []
+    permissionState.extra = []
+  })
+
+  const search = async (term) => {
+    const user = userEvent.setup()
+    renderWithProviders(<CippUniversalSearchV2 defaultSearchType="Pages" />)
+    await user.type(screen.getByPlaceholderText(/search pages/i), term)
+    return (await screen.findAllByRole('menuitem')).map((row) => row.textContent)
+  }
+
+  // "management" is only in the breadcrumb, "inactive" only in the title and path
+  it('matches words spread across the breadcrumb and the title', async () => {
+    const rows = await search('management inactive')
+
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toContain('Inactive Users')
+  })
+
+  // Inactive Users matches on its path (inactive-users-report) and sits earlier in the menu
+  it('ranks title matches above path-only matches', async () => {
+    const rows = await search('report')
+
+    const titled = rows.findIndex((row) => row.startsWith('Sign-in Report'))
+    const pathOnly = rows.findIndex((row) => row.startsWith('Inactive Users'))
+    expect(titled).toBeGreaterThanOrEqual(0)
+    expect(pathOnly).toBeGreaterThan(titled)
+  })
+
+  // DLP Policy Templates comes first in the menu and has both words in its title too
+  it('puts an exact title match first', async () => {
+    permissionState.extra = ['Security.DlpCompliancePolicy.Read', 'Endpoint.MEM.Read']
+    const rows = await search('policy templates')
+
+    expect(rows[0]).toMatch(/^Policy Templates/)
+    expect(rows.some((row) => row.startsWith('DLP Policy Templates'))).toBe(true)
+  })
+
+  // Autopilot Devices comes first in the menu; "intune" is only a breadcrumb for all of them
+  it('puts the shortest title first when the same words match', async () => {
+    permissionState.extra = ['Endpoint.Autopilot.Read', 'Endpoint.Device.Read']
+    const rows = await search('intune devices')
+
+    expect(rows[0]).toMatch(/^Devices/)
+    expect(rows.some((row) => row.startsWith('Autopilot Devices'))).toBe(true)
+  })
+
+  // "ten" is a substring of the scope word "tenant", which used to match every tenant page.
+  it('does not match every tenant page on a fragment of the word tenant', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<CippUniversalSearchV2 defaultSearchType="Pages" />)
+    await user.type(screen.getByPlaceholderText(/search pages/i), 'ten')
+    await screen.findByRole('textbox')
+
+    expect(screen.queryByText('Vacation Mode')).toBeNull()
+  })
+})
+
 describe('CippUniversalSearchV2 scope cycling', () => {
   beforeEach(() => {
     layoutState.isMobile = false
@@ -271,6 +333,32 @@ describe('CippUniversalSearchV2 actions scope', () => {
       pathname: '/identity/administration/users/user',
       query: { action: 'Send MFA Push' },
     })
+  })
+
+  it('matches action words in any order', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<CippUniversalSearchV2 defaultSearchType="Actions" />)
+
+    await user.type(screen.getByPlaceholderText(/search actions/i), 'push mfa')
+    const rows = await screen.findAllByRole('menuitem')
+
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toHaveTextContent('Send MFA Push')
+  })
+
+  // Every user action matches "user" through its Users breadcrumb
+  it('ranks actions named after the search above breadcrumb-only matches', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<CippUniversalSearchV2 defaultSearchType="Actions" />)
+
+    await user.type(screen.getByPlaceholderText(/search actions/i), 'user')
+    const rows = (await screen.findAllByRole('menuitem')).map((row) => row.textContent)
+
+    const named = rows.findIndex((row) => row.startsWith('Create Template from User'))
+    const breadcrumbOnly = rows.findIndex((row) => row.startsWith('Reset Password'))
+    expect(rows[0]).toMatch(/^Delete User/)
+    expect(named).toBeGreaterThanOrEqual(0)
+    expect(breadcrumbOnly).toBeGreaterThan(named)
   })
 
   it('leaves out device actions when Devices is not in the menu for this role', async () => {

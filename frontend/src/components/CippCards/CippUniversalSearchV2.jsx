@@ -94,6 +94,17 @@ function loadTabOptions() {
   });
 }
 
+// Most search words in the title first, then the shortest title ("Devices" over "Autopilot Devices")
+function rankByTitle(items, tokens) {
+  return items
+    .map((item) => {
+      const title = item.title?.toLowerCase() ?? "";
+      return { item, hits: tokens.filter((token) => title.includes(token)).length, title };
+    })
+    .sort((a, b) => b.hits - a.hits || a.title.length - b.title.length)
+    .map((ranked) => ranked.item);
+}
+
 function filterItemsByPermissionsAndRoles(items, userPermissions, userRoles) {
   return items.filter((item) => {
     if (item.permissions && item.permissions.length > 0) {
@@ -345,6 +356,7 @@ export const CippUniversalSearchV2 = React.forwardRef(
       actionSets.push(declaration.useActions());
     }
     const normalizedSearch = searchValue.trim().toLowerCase();
+    const searchTokens = normalizedSearch.split(/\s+/).filter(Boolean);
     const multiTenant = isMultiTenant(settings?.currentTenant);
     const actionResults = useMemo(() => {
       if (searchType !== "Actions" || !normalizedSearch) return [];
@@ -377,7 +389,7 @@ export const CippUniversalSearchV2 = React.forwardRef(
           if (seen.has(key)) continue;
           seen.add(key);
           const haystack = [action.label, ...breadcrumbs].join(" ").toLowerCase();
-          if (!haystack.includes(normalizedSearch)) continue;
+          if (!searchTokens.every((token) => haystack.includes(token))) continue;
           results.push({
             title: action.label,
             path: page,
@@ -387,22 +399,26 @@ export const CippUniversalSearchV2 = React.forwardRef(
           });
         }
       });
-      return results;
+      return rankByTitle(results, searchTokens);
       // actionSets is rebuilt every render; what it contains only changes with these.
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [searchType, normalizedSearch, flattenedMenuItems, tabOptions, multiTenant, router.pathname, router.query]);
     const actionsNeedTenant = searchType === "Actions" && multiTenant;
 
-    const pageResults = flattenedMenuItems.filter((leaf) => {
-      const inTitle = leaf.title?.toLowerCase().includes(normalizedSearch);
-      const inPath = leaf.path?.toLowerCase().includes(normalizedSearch);
-      const inBreadcrumbs = leaf.breadcrumbs?.some((crumb) =>
-        crumb?.toLowerCase().includes(normalizedSearch),
-      );
-      const inScope = (leaf.scope === "global" ? "global" : "tenant").includes(normalizedSearch);
-
-      return normalizedSearch ? inTitle || inPath || inBreadcrumbs || inScope : false;
-    });
+    // Every word must match somewhere, so "intune templates" narrows by area.
+    const pageResults = rankByTitle(
+      flattenedMenuItems.filter((leaf) => {
+        const haystack = [leaf.title ?? "", ...(leaf.breadcrumbs ?? []), leaf.path ?? ""]
+          .join(" ")
+          .toLowerCase();
+        const scope = leaf.scope === "global" ? "global" : "tenant";
+        return (
+          searchTokens.length > 0 &&
+          searchTokens.every((token) => haystack.includes(token) || token === scope)
+        );
+      }),
+      searchTokens,
+    );
 
     // Tenants match on their own fields or on the name of any group they belong to, so
     // "All Tenants (Excluding Partner)" lists every member and "cyberdrain04" shows which
@@ -1356,11 +1372,18 @@ const PageResults = ({
   setHighlightedIndex = () => {},
 }) => {
   const highlightMatch = (text = "") => {
-    if (!text || !searchValue) return text;
-    const escapedSearch = searchValue.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const parts = text.split(new RegExp(`(${escapedSearch})`, "gi"));
+    const tokens = searchValue
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      // Longest first, or "user" would win over "users" in the alternation
+      .sort((a, b) => b.length - a.length)
+      .map((token) => token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    if (!text || tokens.length === 0) return text;
+    // Splitting on a capture group puts the matched words at the odd indexes
+    const parts = text.split(new RegExp(`(${tokens.join("|")})`, "gi"));
     return parts.map((part, index) =>
-      part.toLowerCase() === searchValue.toLowerCase() ? (
+      index % 2 === 1 ? (
         <Box component="span" key={index} sx={{
           fontWeight: "bold"
         }}>

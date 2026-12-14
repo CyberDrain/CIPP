@@ -51,6 +51,7 @@ function Push-DomainAnalyserDomain {
         ExpectedSPFRecord      = ''
         ActualSPFRecord        = ''
         SPFPassAll             = ''
+        SPFLookupCount         = $null
         ActualMXRecords        = ''
         MXPassTest             = ''
         DMARCPresent           = ''
@@ -63,6 +64,7 @@ function Push-DomainAnalyserDomain {
         MailProvider           = ''
         DKIMEnabled            = ''
         DKIMRecords            = ''
+        DKIMKeySize            = $null
         MSCNAMEDKIMSelectors   = ''
         EnterpriseEnrollment   = ''
         EnterpriseRegistration = ''
@@ -131,6 +133,7 @@ function Push-DomainAnalyserDomain {
         $SPFRecord = Read-SpfRecord -Domain $Domain -ErrorAction Stop
         if ($SPFRecord.RecordCount -gt 0) {
             $Result.ActualSPFRecord = $SPFRecord.Record
+            $Result.SPFLookupCount = $SPFRecord.LookupCount
             if ($SPFRecord.RecordCount -eq 1) {
                 $ScoreDomain += $Scores.SPFPresent
             } else {
@@ -266,12 +269,20 @@ function Push-DomainAnalyserDomain {
         $DkimRecord = Read-DkimRecord @DkimParams -ErrorAction Stop
 
         $DkimRecordCount = $DkimRecord.Records | Measure-Object | Select-Object -ExpandProperty Count
+        # The weakest key is the one a forger would go after
+        foreach ($DkimEntry in $DkimRecord.Records) {
+            $KeySize = $DkimEntry.PublicKeyInfo.KeySize -as [int]
+            if ($KeySize -gt 0 -and ($null -eq $Result.DKIMKeySize -or $KeySize -lt $Result.DKIMKeySize)) { $Result.DKIMKeySize = $KeySize }
+        }
         $DkimFailCount = $DkimRecord.ValidationFails | Measure-Object | Select-Object -ExpandProperty Count
         #$DkimWarnCount = $DkimRecord.ValidationWarns | Measure-Object | Select-Object -ExpandProperty Count
         if ($DkimRecordCount -gt 0 -and $DkimFailCount -eq 0) {
             $Result.DKIMEnabled = $true
             $ScoreDomain += $Scores.DKIMActiveAndWorking
             $Result.DKIMRecords = $DkimRecord.Records | Select-Object Selector, Record
+            if ($null -ne $Result.DKIMKeySize -and $Result.DKIMKeySize -lt 2048) {
+                & $Explain 'DKIM' "DKIM key is only $($Result.DKIMKeySize) bit. Rotate to a 2048 bit key"
+            }
         } else {
             $Result.DKIMEnabled = $false
             & $Explain 'DKIM' 'DKIM Not Configured' $Scores.DKIMActiveAndWorking

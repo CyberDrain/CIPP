@@ -2054,6 +2054,108 @@
     ]
   },
   {
+    "name": "standards.BlockMaliciousHosts",
+    "cat": "Entra (AAD) Standards",
+    "tag": [],
+    "helpText": "Blocks every sign-in from the networks on the selected block lists. Creates a named location for each list and one Conditional Access policy named 'CIPP: Block known malicious hosts' that blocks all users from those locations. Deselect a list to keep that network allowed, for example when a customer runs servers at that provider or uses that VPN. IPs you enter under excluded IPs are never blocked.",
+    "docsDescription": "Attackers rarely sign in from a home or office connection: they use rented cloud servers, commercial VPNs, Tor and hijacked networks. This standard blocks those networks for every user and every application. Each selected list becomes one or more IP named locations named 'CIPP Malicious hosts - <list> <number>' (a named location holds 2000 ranges, so a large list is split over several). One Conditional Access policy named 'CIPP: Block known malicious hosts' includes all of them with the Block control and is enabled straight away. IPs or ranges entered under excluded IPs are placed in a named location called 'Excluded from malicious policy', which the policy excludes. Deselecting a list removes its named locations. The policy applies to everyone, break-glass accounts included, so add the IPs you must always be able to sign in from to the excluded IPs. The lists ship with CIPP in Config/MaliciousHostLists and are updated with CIPP releases; the standard reports the locations as out of date and updates them when a release brings newer lists. The provider, VPN and Tor lists come from https://github.com/gripebomb/m365-entra-ip-block-lists. The Spamhaus DROP list is (c) The Spamhaus Project, https://www.spamhaus.org/blocklists/do-not-route-or-peer/. A tenant can hold 195 named locations; all lists together use about 22.",
+    "executiveText": "Stops sign-ins from networks attackers commonly use, such as anonymous VPNs, Tor and rented cloud servers, and from networks known to be run by criminals.",
+    "label": "Conditional Access: Block known malicious hosts",
+    "impact": "High Impact",
+    "impactColour": "danger",
+    "addedDate": "2026-12-14",
+    "powershellEquivalent": "New-MgIdentityConditionalAccessNamedLocation; New-MgIdentityConditionalAccessPolicy",
+    "recommendedBy": [],
+    "requiredCapabilities": [
+      "AAD_PREMIUM",
+      "AAD_PREMIUM_P2"
+    ],
+    "secureScoreImpact": 0,
+    "disabledFeatures": {
+      "report": false,
+      "warn": false,
+      "remediate": false
+    },
+    "addedComponent": [
+      {
+        "name": "standards.BlockMaliciousHosts.blockLists",
+        "type": "autoComplete",
+        "multiple": true,
+        "creatable": false,
+        "label": "Networks to block",
+        "helperText": "Deselect a network to keep sign-ins from it allowed.",
+        "default": [
+          "aws",
+          "digitalocean",
+          "hetzner",
+          "hostinger",
+          "linode",
+          "ovh",
+          "protonvpn",
+          "tor-exit-nodes",
+          "vpn",
+          "vultr",
+          "spamhaus"
+        ],
+        "options": [
+          {
+            "label": "Amazon Web Services (AWS)",
+            "value": "aws"
+          },
+          {
+            "label": "DigitalOcean",
+            "value": "digitalocean"
+          },
+          {
+            "label": "Hetzner",
+            "value": "hetzner"
+          },
+          {
+            "label": "Hostinger",
+            "value": "hostinger"
+          },
+          {
+            "label": "Linode (Akamai)",
+            "value": "linode"
+          },
+          {
+            "label": "OVH",
+            "value": "ovh"
+          },
+          {
+            "label": "Proton VPN",
+            "value": "protonvpn"
+          },
+          {
+            "label": "Tor exit nodes",
+            "value": "tor-exit-nodes"
+          },
+          {
+            "label": "Commercial VPN providers",
+            "value": "vpn"
+          },
+          {
+            "label": "Vultr",
+            "value": "vultr"
+          },
+          {
+            "label": "Spamhaus DROP (hijacked and criminal networks)",
+            "value": "spamhaus"
+          }
+        ]
+      },
+      {
+        "name": "standards.BlockMaliciousHosts.excludeIPs",
+        "type": "autoComplete",
+        "multiple": true,
+        "creatable": true,
+        "omitWhenBlank": true,
+        "label": "Excluded IPs",
+        "helperText": "Enter an IP address or a range such as 203.0.113.0/24. These are never blocked by this policy."
+      }
+    ]
+  },
+  {
     "name": "standards.BlockUnapprovedRMM",
     "cat": "Intune Standards",
     "tag": [],

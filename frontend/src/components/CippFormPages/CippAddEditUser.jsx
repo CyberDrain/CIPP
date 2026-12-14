@@ -901,6 +901,7 @@ const CippAddEditUser = (props) => {
                     queryKey: `CurrentSKU-${tenantDomain}`,
                     url: '/api/ListCSPsku',
                     data: { currentSkuOnly: true },
+                    showRefresh: true,
                     labelField: (option) =>
                       `${option?.productName ?? option?.name} (${option?.sku})`,
                     valueField: 'sku',
@@ -923,6 +924,11 @@ const CippAddEditUser = (props) => {
                   }}
                   label={`${cspLicenceLabel} License`}
                   name={isExternalCsp ? 'cspLicense' : 'sherwebLicense'}
+                  // Without a SKU the backend assigns straight away instead of purchasing.
+                  required={true}
+                  validators={{
+                    required: `Select the ${cspLicenceLabel} licence to purchase, or turn off the purchase switch`,
+                  }}
                   formControl={formControl}
                 />
               </Grid>

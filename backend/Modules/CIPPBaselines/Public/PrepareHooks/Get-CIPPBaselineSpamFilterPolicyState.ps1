@@ -156,7 +156,7 @@ function Get-CIPPBaselineSpamFilterPolicyState {
     # The built-in Default policy cannot carry a rule.
     if (-not $IsDefaultPolicy) {
         $Expected | Add-Member -NotePropertyName 'rule' -NotePropertyValue ([PSCustomObject]@{
-                name = $PolicyName; policy = $PolicyName; state = 'Enabled'; priority = 0; recipientDomainIs = @($AcceptedDomains)
+                name = $PolicyName; policy = $PolicyName; state = 'Enabled'; priority = 0; recipientDomainIs = @($AcceptedDomains); sentTo = @(); sentToMemberOf = @()
             })
         $Current | Add-Member -NotePropertyName 'rule' -NotePropertyValue ([PSCustomObject]@{
                 name              = "$($Rule.Name)"
@@ -164,6 +164,8 @@ function Get-CIPPBaselineSpamFilterPolicyState {
                 state             = "$($Rule.State)"
                 priority          = $(if ($null -eq $Rule.Priority) { -1 } else { [int]$Rule.Priority })
                 recipientDomainIs = @(@($Rule.RecipientDomainIs) | Where-Object { $_ } | Sort-Object)
+                sentTo            = @(@($Rule.SentTo) | Where-Object { $_ } | Sort-Object)
+                sentToMemberOf    = @(@($Rule.SentToMemberOf) | Where-Object { $_ } | Sort-Object)
             })
     }
 

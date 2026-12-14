@@ -62,6 +62,10 @@ The card on the left summarises the mailbox. Its header carries a refresh button
 | Mailbox Protocols        | Which access protocols are enabled: EWS, MAPI, OWA, IMAP, POP, ActiveSync and SMTP client authentication.                                                                                                            |
 
 {% hint style="info" %}
+The archive size and item count load from the report cache, which is refreshed once a day, and the card says how old they are. Use the card's refresh button to read them live from Exchange, for example to follow an archive move after **Start Managed Folder Assistant**. They stay live until you leave the page.
+{% endhint %}
+
+{% hint style="info" %}
 The SMTP entry spells out its state rather than relying on the chip colour, because the underlying property records whether SMTP client authentication is _disabled_. A green **SMTP Disabled** chip is the secure outcome, **SMTP Enabled** is the one worth acting on, and **SMTP Unknown** means Exchange did not report the setting.
 {% endhint %}
 

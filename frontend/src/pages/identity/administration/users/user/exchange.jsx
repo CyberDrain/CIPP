@@ -69,11 +69,26 @@ const Page = () => {
     queryKey: `ListUsers-${userId}`,
     waiting: waiting,
   })
+  // Archive size and count load from the report database. The card's refresh button switches this
+  // mailbox to live for the rest of the visit, and only that one request skips the response cache.
+  const mailboxIdentity = `${userSettingsDefaults.currentTenant}-${userId}`
+  const [liveMailbox, setLiveMailbox] = useState(null)
+  const [skipResponseCache, setSkipResponseCache] = useState(false)
+  const liveArchiveStats = liveMailbox === mailboxIdentity
   const userRequest = ApiGetCall({
     url: `/api/ListUserMailboxDetails?UserId=${userId}&tenantFilter=${userSettingsDefaults.currentTenant}&userMail=${encodeURIComponent(graphUserRequest.data?.[0]?.userPrincipalName ?? '')}`,
+    data: {
+      ...(liveArchiveStats ? { UseReportDB: false } : {}),
+      ...(liveArchiveStats && skipResponseCache ? { InvalidateCIPPCache: true } : {}),
+    },
     queryKey: `Mailbox-${userId}`,
     waiting: waiting && !!graphUserRequest.data?.[0]?.userPrincipalName,
   })
+  const refetchMailbox = userRequest.refetch
+  useEffect(() => {
+    if (!skipResponseCache) return
+    refetchMailbox().finally(() => setSkipResponseCache(false))
+  }, [skipResponseCache, refetchMailbox])
 
   const mailboxAccessRequest = ApiGetCall({
     // Encode the UPN - guest UPNs contain #EXT#, which would truncate the query string
@@ -1827,7 +1842,10 @@ const Page = () => {
                       exchangeData={data}
                       isLoading={userRequest.isLoading}
                       isFetching={userRequest.isFetching}
-                      handleRefresh={() => userRequest.refetch()}
+                      handleRefresh={() => {
+                        setLiveMailbox(mailboxIdentity)
+                        setSkipResponseCache(true)
+                      }}
                     />
                     <CippPropertyListCard
                       title="Outlook compose settings"

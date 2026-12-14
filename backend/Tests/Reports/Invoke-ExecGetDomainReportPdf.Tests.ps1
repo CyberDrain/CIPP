@@ -121,6 +121,25 @@ Describe 'Build-CippDomainReportTree' {
         $Row.found | Should -Be 'No aggregate report address (rua=) is set.'
     }
 
+    It 'grades p=reject with a subdomain policy of <sp> as needing attention' -ForEach @(
+        @{ sp = 'Quarantine' }, @{ sp = 'None' }, @{ sp = 'Invalid' }
+    ) {
+        $WeakSp = @(@{ Domain = 'contoso.com'; Result = (New-Result 'contoso.com' 81 @{ DMARCSubdomainPolicy = $sp }) })
+        $Tree5 = Build-CippDomainReportTree -Data @{ TenantName = 'Contoso Ltd'; Domains = $WeakSp }
+        $Row = ($Tree5.Blocks | Where-Object { $_.type -eq 'richtable' -and $_.columns.header -contains 'What we found' } | Select-Object -First 1).rows
+        $Row.label | Should -Be 'Needs attention'
+        $Row.found | Should -Be "The subdomain policy is only sp=$($sp.ToLower())."
+        ($Tree5.Blocks | Where-Object { $_.title -eq 'What we recommend for DMARC' }).content | Should -Match 'Extend full rejection to subdomains\.'
+    }
+
+    It 'passes a reject policy whose subdomain policy is <Name>' -ForEach @(
+        @{ Name = 'reject'; Overrides = @{ DMARCSubdomainPolicy = 'Reject' } }
+        @{ Name = 'not stored (saved by an older version)'; Overrides = @{} }
+    ) {
+        $Tree6 = Build-CippDomainReportTree -Data @{ TenantName = 'Contoso Ltd'; Domains = @(@{ Domain = 'contoso.com'; Result = (New-Result 'contoso.com' 88 $Overrides) }) }
+        (($Tree6.Blocks | Where-Object { $_.title -eq 'Domains at a Glance' }).rows | Where-Object { $_.domain -eq 'contoso.com' }).cDMARC | Should -Be 'Pass'
+    }
+
     It 'keeps every recommendation to a short outcome without setup steps when details are off' {
         $Brief = Build-CippDomainReportTree -Data @{ TenantName = 'Contoso Ltd'; Domains = $Domains; IncludeDetails = $false }
         $Advice = @($Brief.Blocks | Where-Object { $_.title -like 'What we recommend for *' }).content -join "`n"

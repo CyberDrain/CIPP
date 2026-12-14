@@ -98,7 +98,7 @@ Custom domains are scored out of a maximum of **160**, and the Score Percentage 
 | MX record passes validation                          | 10     |
 | DMARC record present                                 | 10     |
 | DMARC policy and subdomain policy both set to reject | 30     |
-| DMARC policy set to quarantine                       | 20     |
+| DMARC policy set to quarantine, or reject with a weaker subdomain policy | 20 |
 | DMARC reporting active (at least one `rua` address)  | 20     |
 | DMARC percentage set to 100                          | 20     |
 | DKIM active and valid                                | 20     |
@@ -107,7 +107,7 @@ Custom domains are scored out of a maximum of **160**, and the Score Percentage 
 | MTA-STS policy in testing mode                       | 5      |
 
 {% hint style="info" %}
-The reject and quarantine awards are mutually exclusive, so a domain reaches 160 only with a full reject policy. A policy of `none` scores nothing for enforcement and adds "DMARC is not being enforced" to the score explanation. Note also that reject only scores where the subdomain policy is reject as well.
+The reject and quarantine awards are mutually exclusive, so a domain reaches 160 only with a full reject policy. A policy of `none` scores nothing for enforcement and adds "DMARC is not being enforced" to the score explanation. A reject policy with a subdomain policy of quarantine or none scores the same as quarantine, and the score explanation says to set `sp=reject`.
 {% endhint %}
 
 {% hint style="info" %}

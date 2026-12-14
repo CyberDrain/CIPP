@@ -103,7 +103,8 @@ For a new user, the tenant's default [user template](user-defaults.md "mention")
 | Time zone                                 | Sets the mailbox time zone. Available once a mailbox language is chosen.                                                  |
 | Working days, Working hours start and end | Sets the working hours on the user's calendar. All three are needed. Uses the time zone chosen above, or the mailbox's own time zone when none is chosen. |
 | Enable online archive                     | Turns on the archive mailbox.                                                                                            |
-| Grant Full Access, Send As, Send on Behalf | Gives the selected people that access to the user's mailbox, with or without Outlook adding the mailbox automatically.   |
+| Give others Full Access to this user's mailbox (automap) or (no automap) | Gives the selected people Full Access to the user's mailbox. With **automap**, Outlook adds the mailbox for them automatically; with **no automap** they add it themselves. A person picked in both gets the automap version. |
+| Give others Send As on this user's mailbox, Give others Send on Behalf on this user's mailbox | Gives the selected people that right on the user's mailbox. |
 | Give access to the calendar               | Gives the selected people the chosen permission level on the user's calendar.                                            |
 
 {% hint style="info" %}
@@ -125,6 +126,15 @@ Every job reports its progress as it runs, one line per fix. Opening a job from 
 
 The results of a password reset or a Temporary Access Pass are shown on their step.
 
+## Filters
+
+| Filter    | Shows                                  |
+| --------- | -------------------------------------- |
+| Running   | Jobs that are running now.             |
+| Planned   | Jobs waiting for their scheduled time. |
+| Failed    | Jobs that failed.                      |
+| Completed | Jobs that have finished.               |
+
 ## Table Details
 
 | Column                | Description                                               |
@@ -135,6 +145,10 @@ The results of a password reset or a Temporary Access Pass are shown on their st
 | Scheduled Time        | When the job is due to run.                               |
 | Executed Time         | When the job actually ran. Empty for a job still waiting. |
 
-The table lists onboarding jobs for existing users, and the mailbox and OneDrive setup job of each new user that had setup options chosen. A new user created without any setup options only appears on the Users page.
+The table lists every onboarding job, for new and existing users. When a new user has **Mailbox and OneDrive setup** options chosen, the setup appears as a second job for the same user, named with **mailbox and OneDrive setup**, which reports to the same progress as the creation.
+
+## Table Actions
+
+<table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>View Task Details</td><td>Opens the <a data-mention href="../../tools/scheduler/task.md">task.md</a> page for the selected job, showing its full parameters and results. Requires scheduler read permissions.</td><td>false</td></tr><tr><td>Run Now</td><td>Runs the selected job immediately rather than waiting for its scheduled date. Requires scheduler write permissions.</td><td>true</td></tr><tr><td>Delete Job</td><td>Removes the job so it never runs. Requires scheduler write permissions.</td><td>true</td></tr><tr><td>More Info</td><td>Opens the Extended Info flyout with the full details for the selected row.</td><td>false</td></tr></tbody></table>
 
 {% include "../../../../.gitbook/includes/feature-request.md" %}

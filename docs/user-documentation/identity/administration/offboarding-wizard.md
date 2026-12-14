@@ -4,7 +4,7 @@ description: Offboard the selected user with standard requirements
 
 # Offboarding Wizard
 
-The Offboarding Wizard applies a standard set of leaver actions to one or more users, either immediately or on a scheduled date. This page lists the offboarding jobs already submitted, and **Start Offboarding** opens the wizard.
+The Offboarding Wizard applies a standard set of leaver actions to one or more users, either immediately or on a scheduled date. This page lists the offboarding jobs already submitted, and **Start Offboarding** opens the wizard. **Offboard User** on the Users table opens it with that user's tenant and the user already selected.
 
 ## Using the wizard
 
@@ -102,7 +102,7 @@ A OneDrive copy needs the account blocked, so choosing a copy destination turns 
 {% endhint %}
 
 {% hint style="info" %}
-Selecting **Delete user** greys out the mailbox access, forwarding and out of office settings, since the mailbox goes with the account. It also greys out the OneDrive copy settings. OneDrive access stays available.
+Selecting **Delete user** greys out every other offboarding setting, including the licence, mailbox access, forwarding, out of office, and OneDrive copy settings, since they go with the account. **Grant OneDrive Full Access** stays available.
 {% endhint %}
 
 ## Scheduling & Notifications

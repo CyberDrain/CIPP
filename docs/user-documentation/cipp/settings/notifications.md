@@ -8,6 +8,10 @@ Configure notifications from CIPP.
 
 CIPP provides alert notifications for Tenants and CIPP actions, sent as one combined table in an email or webhook body.
 
+{% hint style="info" %}
+Saving notification settings requires a CIPP role with access to all tenants. A role limited to some tenants can view the settings but cannot change them.
+{% endhint %}
+
 * [alert-configuration](../../tenant/administration/alert-configuration/ "mention") creates notifications regarding changes within a tenant. See that help page for more information on managing those alerts.
 * CIPP Alerts relate to changes initiated via the CIPP platform.
 
@@ -56,7 +60,7 @@ Office 365 connector webhooks in Teams are deprecated as of [March 31, 2026](htt
 {% endhint %}
 
 {% hint style="info" %}
-Custom Webhook Formatting: Need something different for your webhook? Can you write PowerShell? Submit a PR on this repo: [CIPP-API](https://github.com/KelvinTegelaar/CIPP-API/tree/dev).
+Custom Webhook Formatting: Need something different for your webhook? Can you write PowerShell? Submit a PR on the [CIPP repository](https://github.com/CyberDrain/CIPP/tree/dev).
 {% endhint %}
 
 ### Webhook Authentication
@@ -109,7 +113,7 @@ Selecting these severities will send any [logs](../logs/ "mention") entry that m
 | Setting                                         | Description                                                                                                                                                         |
 | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Receive one email per tenant                    | Toggling on this option will separate emailed alerts by tenant as opposed to sending all matching log entries as a single alert.                                    |
-| Send notifications to configured integration(s) | This will enable notifications to be sent to the integration(s) you have configured.                                                                                |
+| Send to integration                             | Sends alerts to the PSA integration(s) you have configured. An alert with severity escalation can also raise the ticket priority as it escalates; see [alert-configuration](../../tenant/administration/alert-configuration/ "mention"). |
 | Use Standardized Alert Schema                   | Opts the webhook payload into the versioned `schemaVersion: 1.0` envelope. Off by default: existing integrations are unaffected unless this is explicitly enabled.  |
 
 {% hint style="warning" %}

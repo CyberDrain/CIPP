@@ -10,7 +10,7 @@ The report needs Entra ID P1 or higher in the tenant, which Microsoft 365 Busine
 
 ## Live and Cached Data
 
-The tab opens with live data for the selected tenant. Select the **Live** chip to switch to cached data from the CIPP reporting database, and **Sync** to refresh the cache for the tenant. The All Tenants view always uses cached data and only lists tenants whose cache has been collected.
+The tab opens with live data for the selected tenant. Select the **Live** chip to switch to cached data, and **Sync** to collect or refresh it for the tenant. A tenant that has never been synced shows no cached data until you do. The All Tenants view always uses cached data and only lists tenants whose cache has been collected.
 
 ## Table Details
 
@@ -50,7 +50,7 @@ Every change counts, including those made by group-based licensing. A user who g
 
 ## Table Actions
 
-<table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>View User</td><td>Opens the user's page in CIPP.</td><td>false</td></tr><tr><td>Undo Change</td><td>Reverses the change on the row, after you confirm. On an <strong>Added</strong> row it removes the licence; a user who also gets the licence from a group keeps it. On a <strong>Removed</strong> row it assigns the licence again, which needs a free licence in the tenant and switches on every service in the licence, whatever was switched off before. Only offered on the newest change of that licence for the user, and not on changes made by group-based licensing.</td><td>false</td></tr><tr><td>More Info</td><td>Opens the Extended Info flyout with the full details for the selected row.</td><td>false</td></tr></tbody></table>
+<table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>View User</td><td>Opens the user's page in CIPP. Greyed out where the row does not identify the user.</td><td>false</td></tr><tr><td>Undo Change</td><td>Reverses the change on the row, after you confirm. On an <strong>Added</strong> row it removes the licence; a user who also gets the licence from a group keeps it. On a <strong>Removed</strong> row it assigns the licence again, which needs a free licence in the tenant and switches on every service in the licence, whatever was switched off before. Greyed out on older changes of the same licence for the user, since only the newest one can be undone, on changes made by group-based licensing, and for anyone without permission to edit users.</td><td>false</td></tr><tr><td>More Info</td><td>Opens the Extended Info flyout with the full details for the selected row.</td><td>false</td></tr></tbody></table>
 
 {% hint style="info" %}
 An undo is a licence change of its own, so it is listed as a new row once Microsoft has logged it, which takes a few minutes. Cached data and the All Tenants view show it after the next sync. A licence that comes from a group is undone by changing the group's licences or its members.

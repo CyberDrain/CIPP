@@ -223,7 +223,7 @@ Uploading and deleting images take effect immediately, as do the Default Preset 
 Leaving the page after uploading an image but before saving keeps the uploaded file in the gallery, but the selection reverts to whatever was last saved. Upload, select, then save.
 {% endhint %}
 
-**Reset** returns the default branding to its defaults, restoring the `#F77F00` brand colour and the SOC stock cover, and clearing the accent colour, footer, watermark and per-role colours. It is only offered on the Default scope, since deleting a preset is the equivalent action for a preset.
+**Reset** returns the default branding to its defaults, restoring the `#F77F00` brand colour and the SOC stock cover, clearing the accent colour, footer, watermark, per-role colours, and Default Preset Per Report choices, and returning the date format and both fonts to their defaults. Fonts you have added stay in the font list. It is only offered on the Default scope, since deleting a preset is the equivalent action for a preset.
 
 {% hint style="danger" %}
 Reset permanently deletes every logo and cover image you have uploaded, not just the active selection. There is no confirmation prompt and the files cannot be recovered. Presets survive a reset, but any preset pointing at a deleted image loses it. Keep copies of any custom artwork outside CIPP.

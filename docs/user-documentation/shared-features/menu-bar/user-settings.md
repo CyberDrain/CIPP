@@ -15,6 +15,7 @@ An administrator sets the starting values for everyone on the [user-defaults.md]
 | Added Attributes when creating a new user | Additional user attributes to make available on the new user form. Anything selected here appears as an extra field when creating a user. The available attributes are `consentProvidedForMinor`, `employeeId`, `employeeHireDate`, `employeeLeaveDateTime`, `employeeType`, `faxNumber`, `legalAgeGroupClassification`, `officeLocation`, `otherMails`, `showInAddressList`, and `sponsor`. |
 | Save last used table filter               | When enabled, the filter you last applied to a table is remembered and re-applied the next time you open it.                                                                                                                                                                                                                                                                                 |
 | Show tenant names instead of domains in tables | Shows each tenant's display name instead of its domain in tenant columns, such as **Tenant** under All Tenants, and in CSV and PDF exports of those tables. A single table can override this from its column menu. |
+| Show exact dates instead of relative dates in tables | Shows date columns as the exact date and time instead of relative times such as "3 days ago". Switched off by default. A single table can override this from its column menu. |
 
 {% hint style="info" %}
 **Default Page Size** sets the starting value only. An individual table's own rows-per-page control offers 500 as well, and choosing it there applies for as long as you stay on that page.
@@ -31,7 +32,7 @@ An administrator sets the starting values for everyone on the [user-defaults.md]
 | Show Recent Tenants in Tenant Selector | Shows the **Recent** group in the tenant selector. Switched on by default; switch it off to list only favourites and the full tenant list. See [tenant-select.md](tenant-select.md "mention"). |
 | Disable Quick Help Button | Hides the help button in the bottom right corner of every page, which opens the links to documentation, Discord, bug reports and feature requests, and the cache, support file and tutorial actions. While it is hidden, the same options are listed in the account menu at the top right. |
 
-Bookmark groups set by your administrator are shown above your own bookmarks and cannot be changed here.
+Bookmark groups set by your administrator are shown above your own bookmarks and cannot be changed here. A page in one of those groups shows a filled, greyed-out bookmark icon with the tooltip **Bookmarked by your organisation**, and appears only in that group even if you had bookmarked it yourself.
 
 ## Offboarding Default Settings
 

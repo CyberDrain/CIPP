@@ -16,7 +16,7 @@ User, device and licence information is written to a rich text field named **Mic
 | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Enable Integration                                                              | Turns the integration on. Every other setting, the **Test** and **Force Sync** buttons, and the **Tenant Mapping** and **Field Mapping** tabs remain unavailable until this is enabled and saved. |
 | Please enter your Hudu URL                                                      | The full URL of your Hudu instance, such as `https://yourcompany.huducloud.com`, or your self-hosted address.                                                                                     |
-| Hudu API Key                                                                    | The API key generated in Hudu. Stored securely and masked once saved. Enable **Password Access** on the key when synchronising LAPS passwords or BitLocker recovery keys.                         |
+| Hudu API Key                                                                    | The API key generated in Hudu. Stored securely and masked once saved. If you change the Hudu URL, enter the key again in the same save. Enable **Password Access** on the key when synchronising LAPS passwords or BitLocker recovery keys.                         |
 | Create missing users in Hudu                                                    | Creates an asset for any Microsoft 365 user without a matching record in the mapped user layout. Without this, CIPP only updates users that already exist in Hudu.                                |
 | Create missing devices in Hudu                                                  | Creates an asset for any Intune device without a matching record in the mapped device layout.                                                                                                     |
 | Create missing licenses in Hudu                                                 | Creates an asset for any licence without a matching record in the mapped licence layout. Without this, CIPP only updates licence assets that already exist in Hudu.                               |
@@ -66,7 +66,7 @@ Get-HuduMagicDashes -Title 'Microsoft 365 - Old Tenant Name' | Remove-HuduMagicD
 ```
 {% endhint %}
 
-Optionally restrict **Allowed IP Addresses** to your function app's outbound addresses. CyberDrain-hosted clients can find these at [management.cipp.app](https://management.cipp.app/).
+Optionally restrict **Allowed IP Addresses** to your CIPP web app's outbound addresses. CyberDrain-hosted clients can find these at [management.cipp.app](https://management.cipp.app/).
 
 {% hint style="warning" %}
 Hudu's global **IP Access Control** list (**Admin** > **Security**) applies to API keys as well. If it is enabled, add CIPP's outbound addresses there too, even when the key itself allows all IPs, or requests fail with `Unauthorized IP Address`. These addresses can change, so update the list if the integration stops working.
@@ -119,7 +119,7 @@ Work through the **Tenant Mapping** and **Field Mapping** tabs described below. 
 The **Tenant Mapping** tab pairs each CIPP tenant with a Hudu company. Only mapped tenants are synchronised, and mapping a tenant is what causes CIPP to schedule its daily synchronisation.
 
 {% hint style="warning" %}
-Saving on the **Tenant Mapping** and **Field Mapping** tabs requires a role with unrestricted tenant access, meaning **Allowed Tenants** left as `AllTenants` with nothing in **Blocked Tenants**. A role scoped to particular tenants or tenant groups can read the existing mappings but is refused when it selects **Submit** or **Automap Companies**. See [roles.md](../../../setup/setting-up-cipp/roles.md "mention").
+Saving the integration settings, and saving on the **Tenant Mapping** and **Field Mapping** tabs, requires a role with unrestricted tenant access, meaning **Allowed Tenants** left as `AllTenants` with nothing in **Blocked Tenants**. A role scoped to particular tenants or tenant groups can read the existing settings and mappings but is refused when it selects **Submit** or **Automap Companies**. See [roles.md](../../../setup/setting-up-cipp/roles.md "mention").
 {% endhint %}
 
 To map manually, choose a tenant, choose the matching entry under **Select Hudu Company**, and select the add button. **Automap Companies** fills in matches automatically, and the refresh button reloads the company list from Hudu. Manual mappings are only written when you select **Submit**.
@@ -181,18 +181,20 @@ Once a tenant is mapped, CIPP schedules a daily synchronisation for it. User, de
 
 The card is titled **Microsoft 365 -&#x20;**_**tenant name**_. Its tile shows the licensed user count and, when something needs attention, how many items need it, and turns red. Opening it shows:
 
-* the tenant name, default domain, tenant ID and portal links, followed by a **Needs attention** strip for licenses assigned beyond what was purchased and for a tenant with no Global Administrator. Fully assigned licenses, licenses at least 90% assigned and five or more Global Administrators can be added in the integration settings.
-* tiles for licensed users, license SKUs, Global Administrators and verified domains
+* the tenant name, default domain, tenant ID, and portal links, followed by a **Needs attention** strip for licences assigned beyond what was purchased and for a tenant with no Global Administrator. Fully assigned licences, licences at least 90% assigned, and five or more Global Administrators can be added in the integration settings.
+* tiles for licensed users, licence SKUs, Global Administrators, and verified domains
 * basic tenant information and the role holders, listed by number of directory roles with Global Administrators first and service principals marked with a robot icon
-* license usage, with purchased but unassigned licenses grouped below
+* licence usage, with purchased but unassigned licences grouped below
 * a collapsible list of every directory role and its members. For tenants using Privileged Identity Management, eligible members are shown with their eligibility end date and expired eligibilities are left out. **Hide Empty Roles in Magic Dash** still applies.
-* the licensed users with their licenses, devices and Entra and Microsoft 365 admin links, with resource accounts such as rooms and queues grouped separately
+* the licensed users with their licences, devices, and Entra and Microsoft 365 admin links, with resource accounts such as rooms and queues grouped separately
+
+The dash is written to the Hudu company under its current name, so renaming the company in Hudu after mapping it does not stop the dash updating. If Hudu refuses the dash, the failure is reported as an error in that tenant's synchronisation results.
 
 When a tenant is renamed, the next synchronisation removes the dash left under the old title, provided the API key has the delete action. Only dashes that carry the tenant's ID are removed, so dashes for other tenants mapped to the same company are left alone.
 
 ### User assets
 
-The **Microsoft 365** field on each user asset opens with a header showing the user's name, account status, job title and links to Entra, Teams, Intune and CIPP. A **Needs attention** strip follows when the mailbox or OneDrive is at least 90% full, a device is non-compliant or has not synced in over 30 days, a Conditional Access policy is report-only, mail is being forwarded, or the account is disabled. Below it are cards for contact details, mailbox and OneDrive usage, mailbox access and settings, licenses and aliases, Conditional Access, Intune devices, groups and service plans. Cards with nothing to show are left out. The asset is only rewritten when this content changes.
+The **Microsoft 365** field on each user asset opens with a header showing the user's name, account status, job title, and links to Entra, Teams, Intune, and CIPP. A **Needs attention** strip follows when the mailbox or OneDrive is at least 90% full, a device is non-compliant or has not synced in over 30 days, a Conditional Access policy is report-only, mail is being forwarded, or the account is disabled. Below it are cards for contact details, mailbox and OneDrive usage, mailbox access and settings, licences and aliases, Conditional Access, Intune devices, groups, and service plans. Cards with nothing to show are left out. The asset is only rewritten when this content changes.
 
 ### Device assets
 

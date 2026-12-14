@@ -7,6 +7,8 @@
 * There is a limit of 100 extension values per resource instance (directory objects only).
 * There is a limit of 5 total schema extensions.
 
+Creating, changing, and deleting schema extensions needs a CIPP role with access to every tenant. A role limited to particular tenants can view the list but not change it.
+
 ## Action Buttons
 
 {% content-ref url="add.md" %}

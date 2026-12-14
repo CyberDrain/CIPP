@@ -47,7 +47,7 @@ Once you have your initial user added, this user can add more users through the 
 
 ## Built-In Roles
 
-CIPP features a role management system which utilises the [Roles feature of Azure Static Web Apps](https://learn.microsoft.com/en-us/azure/static-web-apps/authentication-authorization?tabs=invitations#roles). The roles available in CIPP are as follows:
+CIPP features a role management system with four built-in roles:
 
 | Role Name  | Description                                                                                                                                                                           |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -92,7 +92,7 @@ Please ensure that your custom role is entirely in lowercase and does not contai
 {% step %}
 ### Entra ID Group Mapping
 
-Optionally select a Entra group this role will be mapped to. Adding an Entra group removes the requirement to add the user to either the SWA or inviting via the Management Portal. When a user leaves the group, the role stops applying everywhere in CIPP within about 15 minutes.
+Optionally select a Entra group this role will be mapped to. Adding an Entra group removes the requirement to add the user by hand on the [cipp-users.md](../../user-documentation/cipp/advanced/authentication/cipp-users.md "mention") page or invite them through the Management Portal. When a user leaves the group, the role stops applying everywhere in CIPP within about 15 minutes.
 {% endstep %}
 
 {% step %}
@@ -103,6 +103,8 @@ For Allowed Tenants select a subset of tenants to manage, tenant groups, or AllT
 {% hint style="info" %}
 If AllTenants is selected, you can block a subset of tenants or tenant groups using Blocked Tenants.
 {% endhint %}
+
+A role is not saved while **Allowed Tenants** or **Blocked Tenants** holds an entry that matches no tenant or tenant group CIPP knows about, and the result message names those entries.
 
 {% hint style="warning" %}
 To use a tenant group, a role without unrestricted tenant access must name that group in **Allowed Tenants**. This covers picking the group in the tenant selector and assigning standards, alerts or scheduled tasks to it. Selecting `AllTenants`, or adding each of the group's tenants one by one, does not count. A named group is still refused if any of its tenants is in **Blocked Tenants**. See [#tenant-groups-in-a-custom-role](../resources/how-cipp-evaluates-roles.md#tenant-groups-in-a-custom-role "mention").
@@ -163,6 +165,6 @@ The two modes are not merged. Saving in Simple mode replaces the role's permissi
 You must be sure to assign both the custom role and the base role `readonly` or `editor` to the users.
 
 * If using Entra ID groups, you can map the base role to a Entra group (eg. `CIPP readonly` mapped to `readonly`) and add the user to the base role Entra group and the custom role Entra group to properly manage permissions
-* If using SWA role management (self-hosted) or management portal (CyberDrain hosted) be sure to add both roles to the user manually.
+* If assigning roles by hand on the [cipp-users.md](../../user-documentation/cipp/advanced/authentication/cipp-users.md "mention") page or through the management portal (CyberDrain hosted), be sure to add both roles to the user.
 {% endstep %}
 {% endstepper %}

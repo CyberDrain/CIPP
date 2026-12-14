@@ -63,7 +63,7 @@ The table shows results for all domains in the tenant or tenants selected in the
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Domain                  | The domain name being analysed.                                                                                                                           |
 | Score Percentage        | The domain's score as a percentage of its maximum (160, or 140 for onmicrosoft.com domains). See below.                                                   |
-| Mail Provider           | The detected mail provider, for example Microsoft, Google, or Unknown, derived from the MX lookup.                                                        |
+| Mail Provider           | The detected mail provider, for example Microsoft, Google, or Unknown, derived from the domain's DNS records. Providers you add on [mail-providers.md](../../../cipp/settings/mail-providers.md "mention") are detected too. |
 | SPF Pass All            | Whether the SPF record passes all validation checks with no failures.                                                                                     |
 | MX Pass Test            | Whether the MX record passes all validation checks with no failures.                                                                                      |
 | DMARC Present           | Whether a DMARC record exists for the domain.                                                                                                             |
@@ -207,6 +207,6 @@ The settings icon reveals additional options for the check. You can supply a spe
 * This feature requires that your Secure Application Model (SAM) app has the delegated permission `Domain.Read.All`.
 * Allow enough time for the analysis to complete. In an environment with 100 tenants this takes around two minutes.
 * Check your permissions under **CIPP > Application Settings > Permissions** and review the Permissions Check results.
-* Make sure both CIPP-API and CIPP are fully up to date. There is extensive logging in the CIPP-API Function App.
+* Make sure CIPP is fully up to date, and review the Domain Analyser entries in the CIPP logs.
 
 {% include "../../../../../.gitbook/includes/feature-request.md" %}

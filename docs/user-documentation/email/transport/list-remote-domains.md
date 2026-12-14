@@ -1,13 +1,8 @@
----
-hidden: true
-noIndex: true
----
-
 # Remote Domains
 
 This page lists the remote domains configured in the selected tenant's Exchange Online organisation. A remote domain controls what Exchange sends to one external domain: out of office replies, automatic replies and forwards, delivery reports, and the message format. Every tenant has a **Default** remote domain (domain name `*`) that applies to every external domain without an entry of its own. From here you can create, edit and delete remote domains, and capture one as a template to deploy to other tenants. Viewing the list requires the `Exchange.RemoteDomain.Read` permission, and every action on the page requires `Exchange.RemoteDomain.ReadWrite`.
 
-For a single tenant the list is read live from Exchange Online; the **Live / Cached** switch and the **Sync** button above the table change the source or refresh the cached copy. With **All Tenants** or a tenant group selected, the list always shows the cached data from the last report sync, and remote domains can be edited and deleted but not created.
+With **All Tenants** or a tenant group selected, existing remote domains can still be edited and deleted, but **New Remote Domain** is greyed out: select a single tenant to create one. Saved remote domain templates are on the **Templates** tab of this page, described on [list-remote-domain-templates.md](list-remote-domain-templates.md "mention").
 
 ## Action Buttons
 
@@ -30,7 +25,10 @@ Opens a form that creates a remote domain in the selected tenant. Fill in the se
 
 ## Filters
 
-Preset filters are available from the **Filters** button for remote domains that allow **automatic forwarding** and remote domains that allow **automatic replies**.
+| Filter                       | Shows                                                              |
+| ---------------------------- | ------------------------------------------------------------------ |
+| Automatic forwarding allowed | Remote domains that mail can be forwarded to automatically.        |
+| Automatic replies allowed    | Remote domains that receive automatic replies from inbox rules.    |
 
 ## Table Details
 

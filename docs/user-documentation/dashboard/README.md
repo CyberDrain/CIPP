@@ -128,7 +128,7 @@ These links take you out of CIPP, and require your own account, not the CIPP ser
 
 Generates a client-friendly summary report from CIPP's data, suitable for presenting to the client. It is fully brandable via [branding.md](../cipp/settings/branding.md "mention"), and you can choose which sections to include before generating.
 
-The **Security Standards** section lists the tenant's standards results, or its [Baselines](../tenant/baselines/ "mention") results when Baselines is enabled. Accepted deviations show as **Accepted**, and standards that have not been checked yet or are not licensed are left out. If there are no results yet, the section says so. With Baselines enabled, a user who may read baselines gets the baseline pages instead of the table: the state of each protection, and for every setting being changed its value today and the value it will be set to.
+The **Security Standards** section lists the tenant's standards results, or its [Baselines](../tenant/baselines/ "mention") results when Baselines is enabled. In the Baselines results, accepted deviations show as **Accepted**, and standards that have not been checked yet or are not licensed are left out. If there are no results yet, the section says so. With Baselines enabled, a user who may read baselines gets the baseline pages instead of the table: the state of each protection, and for every setting being changed its value today and the value it will be set to.
 
 </details>
 
@@ -154,7 +154,7 @@ The test suite you select drives the assessment figures on this tab and the cont
 
 Choose which suite to assess the tenant against. Custom suites you have created are listed alongside the built-in ones. The refresh icon beside the box reloads the list of suites, which is useful after creating one.
 
-The dashboard opens on your preferred suite, falling back to the instance-wide preference and then to Zero Trust Network Access if neither has been set. To choose your preferred starting suite, set **Default test suite on the Home page** on the [user-settings.md](../shared-features/menu-bar/user-settings.md "mention") page.
+The dashboard opens on your **Default test suite on the Home page**, which follows the organisation default set on the [user-defaults.md](../cipp/settings/user-defaults.md "mention") page until you choose your own on the [user-settings.md](../shared-features/menu-bar/user-settings.md "mention") page. Where neither has been set, it opens on Zero Trust Network Access.
 
 </details>
 

@@ -6,8 +6,6 @@ description: Review all Conditional Access Policies per tenant
 
 This page lists the Conditional Access policies on the selected tenant, flattened into a single table so you can compare policies at a glance rather than opening each one. CIPP resolves the GUIDs Microsoft stores for users, groups, applications, roles, and named locations into display names, so the table reads as names rather than identifiers.
 
-This page supports the All Tenants view. The first time you select it, CIPP queues a background collection across every tenant and shows a message asking you to check back in a few minutes. Results are cached for an hour, so subsequent loads are immediate.
-
 ## Action Buttons
 
 <details>
@@ -63,7 +61,6 @@ CIPP flattens each policy's nested conditions into single columns and resolves i
 
 | Column                  | Description                                                                     |
 | ----------------------- | ------------------------------------------------------------------------------- |
-| Tenant                  | The tenant the policy belongs to. Most useful in the All Tenants view.          |
 | Display Name            | The name of the policy.                                                         |
 | State                   | Whether the policy is enabled, disabled, or in report-only mode.                |
 | Modified Date Time      | When the policy was last changed.                                               |

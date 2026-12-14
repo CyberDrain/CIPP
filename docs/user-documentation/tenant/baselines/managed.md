@@ -34,7 +34,7 @@ Lists the baselines CyberDrain publishes.
 
 Selecting a row opens the **Managed Baseline Details** flyout. The **Details** tab shows:
 
-* The baseline's tags, description, number of standards and stages, version and last update.
+* The baseline's tags, description, number of standards and stages, version, and last update. Once you have added it, the version reads **Yours / CyberDrain**, showing your copy's version beside the one CyberDrain publishes.
 * **Add to My Baselines**, or **Edit Baseline** once you have added it, and **Implementation Guide**.
 * **What It Covers**: how many standards the baseline has per area, such as Exchange or Entra.
 * Each stage with the start of its guidance and every standard in it, grouped by area, with the impact of each standard. **Find a standard** narrows the lists as you type.
@@ -43,7 +43,7 @@ The **Guide** tab holds the implementation guide, described under [Implementatio
 
 ### Table Actions
 
-<table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>Add to My Baselines</td><td>Adds the baseline to your own. It arrives assigned to a placeholder, so nothing runs until you assign tenants in the editor. Offered until the baseline has been added.</td><td>true</td></tr><tr><td>Edit Baseline</td><td>Opens your copy in the <a href="template.md">baseline editor</a>. Offered once the baseline has been added.</td><td>false</td></tr></tbody></table>
+<table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>Add to My Baselines</td><td>Adds the baseline to your own. It arrives assigned to a placeholder, so nothing runs until you assign tenants in the editor. Greyed out once the baseline has been added.</td><td>true</td></tr><tr><td>Edit Baseline</td><td>Opens your copy in the <a href="template.md">baseline editor</a>. Greyed out until the baseline has been added.</td><td>false</td></tr></tbody></table>
 
 ## Custom Managed Baseline
 
@@ -91,7 +91,7 @@ Selecting a row opens the **Custom Baseline Request** flyout. It shows how far t
 
 ### Table Actions
 
-<table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>Review and Confirm</td><td>Opens the delivered baseline in the <a href="template.md">baseline editor</a> with the tenant already selected. Nothing is saved, and no tenant is touched, until you save it there. Offered once the request is ready to confirm.</td><td>false</td></tr><tr><td>Refresh Status</td><td>Asks CyberDrain where the request stands straight away.</td><td>true</td></tr><tr><td>Retry</td><td>Compares the tenant again and sends the result. Offered for a failed request.</td><td>true</td></tr><tr><td>Cancel Request</td><td>Tells CyberDrain to stop working on the request and removes it from the list. Not offered once the request is implemented.</td><td>true</td></tr></tbody></table>
+<table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>Review and Confirm</td><td>Opens the delivered baseline in the <a href="template.md">baseline editor</a> with the tenant already selected. Nothing is saved, and no tenant is touched, until you save it there. Greyed out until the request is ready to confirm.</td><td>false</td></tr><tr><td>Refresh Status</td><td>Asks CyberDrain where the request stands straight away.</td><td>true</td></tr><tr><td>Retry</td><td>Compares the tenant again and sends the result. Greyed out unless the request has failed.</td><td>true</td></tr><tr><td>Cancel Request</td><td>Tells CyberDrain to stop working on the request and removes it from the list. Greyed out once the request is implemented.</td><td>true</td></tr></tbody></table>
 
 ## Recommendations
 

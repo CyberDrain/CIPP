@@ -87,8 +87,9 @@ Produces a client-ready report previewing what the configured standards would ch
 | What Is Already In Place      | Includes the policies already deployed and the settings already enforced, with their values.                           |
 | Rollout Stages                | Includes how the remaining stages arrive and when.                                                                     |
 | Available With Better Licensing | Includes the protections the tenant is skipping because it is not licensed for them. Off by default.                 |
+| Full detail for later waves   | Adds a detailed page of planned changes for each stage still to come. Off by default.                                  |
 
-**What Is Already In Place**, **Rollout Stages** and **Available With Better Licensing** each switch their section of the report on and off. Changes are reflected in the preview as you make them.
+**What Is Already In Place**, **Rollout Stages**, **Available With Better Licensing**, and **Full detail for later waves** each switch their section of the report on and off. Changes are reflected in the preview as you make them.
 
 **Run All Assigned Baselines** runs every baseline assigned to the tenant straight away, after confirmation, rather than waiting for the scheduled run. It behaves like the scheduled run: stages set to report only report, and stages set to remediate fix drift.
 

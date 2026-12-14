@@ -15,12 +15,12 @@ The current mode is shown as a chip at the top of the page:
 
 Where the page supports both modes, clicking the chip switches between them. On pages that only ever read cached data the chip is not clickable, and hovering over it explains why.
 
-When the table is in cached mode a **Sync** button appears alongside the chip. This queues a background task to refresh the cache for the selected tenant, and the queue tracker will update the table once the sync completes.
+When the table is in cached mode a **Sync** button appears alongside the chip. This queues a background task to refresh the cache for the selected tenant, and the queue tracker will update the table once the sync completes. Where a page draws on more than one kind of cached data, each is refreshed and tracked separately, and the table updates as each one finishes.
 
-Cached mode also adds a **Cache Timestamp** column so you can see how old the data is. When AllTenants is selected, a **Tenant** column is added as well.
+Cached mode also adds a **Cache Timestamp** column so you can see how old the data is. When AllTenants is selected, a **Tenant** column is added as well, in either mode.
 
 {% hint style="info" %}
-AllTenants always uses cached data, even on pages that otherwise allow the toggle. The **Sync** button is disabled under AllTenants unless the page explicitly supports syncing every tenant at once.
+AllTenants opens on cached data. Most pages stay cached under AllTenants, but a few, such as Users and Conditional Access policies, let you switch to live data across all tenants. Tenant groups always use cached data. The **Sync** button is disabled under AllTenants unless the page explicitly supports syncing every tenant at once.
 {% endhint %}
 
 ### Tenant Coverage
@@ -80,6 +80,7 @@ The **Columns** button controls which columns are visible.
 | Column list                | Tick or untick individual columns to show or hide them.                                 |
 | Search columns             | Narrows the column list to the columns whose names match what you type.                 |
 | Show tenant names instead of domains | Shows tenant display names instead of domains in this table's tenant columns, overriding the setting in your [user-settings.md](menu-bar/user-settings.md "mention") for this page only. Shown only on tables with a tenant column. |
+| Show exact dates instead of relative dates | Shows this table's date columns as the exact date and time instead of a relative time, overriding the setting in your [user-settings.md](menu-bar/user-settings.md "mention") for this page only. Shown only on tables with a date column. |
 
 To change the column order, drag a column header to a new position.
 
@@ -192,7 +193,7 @@ Some values are given a graphical representation for ease of reading.
 | Boolean         | Displayed as a tick for `true` and a crossed circle for `false` rather than the words themselves. Exports render these as `Yes` and `No`.                                                                                  |
 | List of values  | Displayed as a row of chips. The first four are shown, followed by a **+N more** link that expands the rest and a **Show less** link to collapse them again. Clicking a chip copies its value to the clipboard.            |
 | Complex data    | Displayed as a button showing the number of items it contains. Clicking the button opens a dialog with a second table listing the contents. Where there is nothing to show, the button reads **No items** and is disabled. |
-| Dates and times | Displayed as a relative time, for example "about 2 months ago".                                                                                                                                                            |
+| Dates and times | Displayed as a relative time, for example "about 2 months ago". To see the exact date and time instead, turn on **Show exact dates instead of relative dates in tables** in your [user-settings.md](menu-bar/user-settings.md "mention"), or use the matching entry in a table's **Columns** menu for that table only. |
 
 ## Column Sizing
 

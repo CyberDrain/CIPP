@@ -6,6 +6,10 @@ CIPP backups capture the configuration of your CIPP instance itself, covering st
 Backups do not include authentication material. The SAM application credentials and the API keys for your integrations are not captured, so a restored instance still needs those entered again by hand.
 {% endhint %}
 
+{% hint style="info" %}
+Running, restoring, and scheduling CIPP backups, and changing backup replication, require a CIPP role with access to all tenants.
+{% endhint %}
+
 ## Information Bar
 
 The bar across the top summarises the current backup position.
@@ -81,14 +85,16 @@ Restoring overwrites your current configuration for every category you selected,
 
 The following configuration is captured.
 
-| Area                    | Contents                                                                                                                                 |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Access and permissions  | App permissions, access role groups, API clients, custom roles, role IP ranges, role app role tenants, and the CIPP Users list            |
-| Tenants                 | Tenant properties, tenant groups and their members, the exclusion state of any excluded tenants, and direct tenants                      |
-| Standards and templates | Standards, and all template types including Conditional Access, Intune, group, contact, Exchange connector and the rest                  |
-| Automation              | Scheduled tasks, scheduler configuration, webhook rules, custom PowerShell and test scripts                                              |
-| Reference data          | Domains, excluded licences, Graph Explorer presets, GDAP roles and role templates, community repositories, custom data, custom variables |
-| Configuration           | The CIPP configuration table, including extension settings                                                                               |
+| Area                    | Contents                                                                                                                                                                                      |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Access and permissions  | App permissions, access role groups, API clients, custom roles, role IP ranges, role app role tenants, SAM admin roles, IP allow and block lists, and the CIPP Users list                       |
+| Tenants                 | Tenant properties, tenant groups and their members, partner tenants and partner tenant mode, the exclusion state of any excluded tenants, direct tenants, and GDAP invites                     |
+| Standards and baselines | Standards, baselines and their tenant stages, baseline alignment and deviations, and standards drift deviations                                                                              |
+| Templates               | All template types including Conditional Access, Intune, group, contact, Exchange connector and the rest, plus compliance report templates and integrated app packages                        |
+| Automation              | Scheduled tasks, scheduler configuration, webhook rules, alert snoozes, audit log user exclusions, and custom PowerShell and test scripts                                                     |
+| Reports                 | BEC and NHI reports and their results, cyber insurance attestations, CVE exceptions, Shadow AI configuration, licence pricing, and offboarding snapshots                                      |
+| Reference data          | Domains, excluded licences, Graph Explorer presets, diagnostics presets, GDAP roles and role templates, community repositories, custom data and custom data mappings, and custom variables   |
+| Configuration           | The CIPP configuration table, instance settings, feature flags, user and organisation settings, extension settings, and extension tenant mappings                                            |
 
 {% hint style="warning" %}
 Extension settings are backed up, but the credentials behind them are not. After a restore you will need to re-enter the API keys and secrets for every integration before they will work again.
@@ -96,7 +102,7 @@ Extension settings are backed up, but the credentials behind them are not. After
 
 A few areas are captured selectively rather than in full. Scheduled tasks exclude anything already completed, so a restore does not resurrect finished jobs. Tenants capture only the rows for tenants you have excluded and for direct tenants, rather than the whole tenant list, which CIPP rebuilds itself from your GDAP relationships. A restored direct tenant is marked as needing a refresh, because its authorisation is not part of the backup.
 
-Restoring access role groups, API clients, custom roles, role IP ranges, role app role tenants or the CIPP Users list requires the superadmin role. For anyone else, those categories are skipped and the rest of the restore goes ahead.
+Restoring access role groups, API clients, custom roles, role IP ranges, role app role tenants, SAM admin roles, partner tenant mode, or the CIPP Users list requires the superadmin role. For anyone else, those categories are skipped and the rest of the restore goes ahead.
 
 ## Backup Replication
 

@@ -210,8 +210,8 @@ Repeat for each tenant, because the GUIDs differ every time. For the same reason
 | Name     | The template name, taken from the policy it was captured from or the name in the JSON it was authored with. |
 | Comments | The description saved with the template.                                                                  |
 | Mode     | The enforcement mode the policy will be created in.                                                        |
-| Workload | The Microsoft 365 workloads the policy will cover.                                                         |
-| Enabled  | Whether the policy will be created switched on.                                                            |
+| Workload | A workload value held in the template JSON. Templates captured by CIPP leave it empty, because the locations in the template decide where a deployed policy applies. |
+| Enabled  | An enabled value held in the template JSON. Templates captured by CIPP leave it empty, because **Mode** decides whether a deployed policy is switched on. |
 | GUID     | CIPP's identifier for the template. Quote it when raising a support request about a specific template.      |
 
 {% hint style="info" %}

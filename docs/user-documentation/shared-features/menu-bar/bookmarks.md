@@ -25,6 +25,10 @@ Bookmarks are shown in a collapsible **Bookmarks** section in the left-hand menu
 
 Both locations are controlled by the **Show Sidebar Bookmarks** and **Show Popover Bookmarks** settings described in user-settings.md. The sidebar section is shown by default. With nothing saved, the list reads **No bookmarks added yet**.
 
+### Organisation bookmark groups
+
+An administrator can add groups of pages for everyone, or for chosen CIPP roles, under **Organisation Bookmarks** in [User Preference Defaults](../../cipp/settings/user-defaults.md). Each group appears as its own collapsible entry above your **My Bookmarks** list, and you cannot remove or reorder the pages in it. A page that is in one of these groups is shown only there, and its bookmark button is greyed out with the tooltip **Bookmarked by your organisation**.
+
 ## Managing Your Bookmarks
 
 Each entry shows the page name with its menu heading above it in smaller text. Clicking the name opens the page. Hovering over an entry reveals its controls at the right-hand end.

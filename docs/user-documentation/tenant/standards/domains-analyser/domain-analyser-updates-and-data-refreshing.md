@@ -78,6 +78,6 @@ For most tenants this is rarely needed. The daily job keeps results current on i
 | Domain visible elsewhere in CIPP but not in the analyser | Check it is not on the excluded list above, and that it is verified.                                                       |
 | All of a tenant's domains have vanished                  | Check whether the tenant has been excluded in CIPP, which clears its domains from the analyser.                            |
 | A tenant is never analysed                               | Check the tenant for repeated Graph failures. Tenants with a high error count are skipped until access is fixed.           |
-| Results not updating at all                              | Confirm CIPP and CIPP-API are up to date, and review the Domain Analyser entries in the CIPP logs.                         |
+| Results not updating at all                              | Confirm CIPP is up to date, and review the Domain Analyser entries in the CIPP logs.                         |
 
 {% include "../../../../../.gitbook/includes/feature-request.md" %}

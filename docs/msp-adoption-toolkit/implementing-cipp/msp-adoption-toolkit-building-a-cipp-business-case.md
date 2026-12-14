@@ -70,7 +70,7 @@ As we consider the implementation of CIPP at **\[Company Name]**, it's important
 * **Self-Hosted Model**:
   * Offers greater customisation and control over the environment, allowing us to tailor CIPP to our specific needs.
   * Requires internal resources and technical expertise for setup, maintenance, and updates.
-  * No direct financial cost, but demands more effort in terms of ongoing management.
+  * No subscription fee, but the Azure resources it runs on are billed to us and it demands more effort in terms of ongoing management.
 
 ## Implementation Approach
 
@@ -80,7 +80,7 @@ As we consider the implementation of CIPP at **\[Company Name]**, it's important
      * Opting for the subscription model provides access to a hosted version of CIPP at a reasonable cost. This hassle-free approach eliminates the need for additional setup and technical know-how. We can simply subscribe at [cipp.ms/getcipp](https://cipp.ms/getcipp) and follow the instructions in the welcome email to get started.
      * The hosted version ensures automated updates, support, and a user-friendly management backend, allowing us to focus on Microsoft 365 management tasks without the overhead of infrastructure management.
    * **Self-Hosted Model**:
-     * Choosing the self-hosted model involves forking the CIPP repository and hosting it within our environment. While this option offers more control and customisation, it also requires a higher level of technical expertise.
+     * Choosing the self-hosted model involves deploying CIPP into our own Azure subscription. While this option offers more control and customisation, it also requires a higher level of technical expertise.
      * More information on the prerequisites and installation steps for the self-hosted model can be found in [setting-up-cipp](../../setup/setting-up-cipp/ "mention").
 3. **Reaping the Rewards**: After implementing CIPP, we can look forward to the enhanced operational efficiency, strengthened security measures, and improved client satisfaction. As we navigate our Microsoft 365 management with ease and confidence, we'll experience the positive impact that CIPP brings to our MSP operations.
 

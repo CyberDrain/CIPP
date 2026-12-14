@@ -35,14 +35,14 @@ A contact that already exists is skipped, not updated. Changing a template and d
 
 ## Table Details
 
-| Column       | Description                                                                                                                 |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| Display Name | The name the contact is created with. This is also the name the template is listed under when you select it for deployment. |
-| Email        | The external address the contact routes to.                                                                                 |
-| Company Name | The company recorded on the contact.                                                                                        |
-| Job Title    | The job title recorded on the contact.                                                                                      |
-| Hidefrom GAL | Whether the contact is hidden from the Global Address List when it is created.                                              |
-| GUID         | The identifier CIPP stores the template under. Standards reference the template by this value.                              |
+| Column        | Description                                                                                                                 |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Display Name  | The name the contact is created with. This is also the name the template is listed under when you select it for deployment. |
+| Email         | The external address the contact routes to.                                                                                 |
+| Company Name  | The company recorded on the contact.                                                                                        |
+| Job Title     | The job title recorded on the contact.                                                                                      |
+| Hide from GAL | Whether the contact is hidden from the Global Address List when it is created.                                              |
+| GUID          | The identifier CIPP stores the template under. Standards reference the template by this value.                              |
 
 ## Table Actions
 

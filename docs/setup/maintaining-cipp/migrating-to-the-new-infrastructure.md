@@ -2,6 +2,10 @@
 
 This migration moves a self-hosted CIPP instance off the Function App and Static Web App architecture onto a single Linux container Web App. Your storage account and Key Vault are kept, so credentials and configuration carry across, and the old compute resources are removed as part of the cutover.
 
+{% hint style="danger" %}
+From CIPP v11.6.0 the Function App and Static Web App infrastructure is no longer supported. An instance still running on it does not receive security updates or new features, and CIPP shows a "This CIPP instance is no longer supported" message every hour until the instance is migrated.
+{% endhint %}
+
 ### Back up first
 
 In CIPP, go to **Application Settings**, then select **Manage Backups** on the Backup card. Select **Run Backup** for a fresh backup, then use the **Download Backup** action on the row to save the file. It captures your instance configuration in case anything fails during the migration.

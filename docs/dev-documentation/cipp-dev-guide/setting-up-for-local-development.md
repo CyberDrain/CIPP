@@ -1,6 +1,6 @@
 # Setting Up for Local Development
 
-CIPP  lives in a single mono-repository — [CyberDrain/CIPP](https://github.com/CyberDrain/CIPP), containing both the frontend (`frontend/`) and the API (`backend/`). The old CIPP and CIPP-API repositories are deprecated and only kept in sync for backward compatibility.
+CIPP lives in a single mono-repository, [CyberDrain/CIPP](https://github.com/CyberDrain/CIPP), containing both the frontend (`frontend/`) and the API (`backend/`). The old CIPP and CIPP-API repositories are deprecated and no longer receive updates.
 
 Local development runs in **Docker**. The compose files in `build/` start everything you need:
 

@@ -58,7 +58,7 @@ Selecting a row in **Failing Compliance Settings** opens a flyout listing the de
 
 Each device row offers the following actions.
 
-<table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>View Device</td><td>Opens the device's <a data-mention href="devices/device/README.md">View Device</a> page in CIPP.</td><td>false</td></tr><tr><td>Sync Device</td><td>Opens the sync status drawer for the device, where <strong>Sync now</strong> asks the device to check in with Intune and the drawer follows the sync's progress. See <a data-mention href="devices/README.md">Devices</a> for the drawer.</td><td>false</td></tr></tbody></table>
+<table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>View Device</td><td>Opens the device's <a data-mention href="devices/device/README.md">View Device</a> page in CIPP.</td><td>false</td></tr><tr><td>Sync Device</td><td>Opens the sync status drawer for the device, where <strong>Sync now</strong> asks the device to check in with Intune and the drawer follows the sync's progress. See <a data-mention href="devices/README.md">Devices</a> for the drawer. With several devices selected, it asks each of them to check in without opening the drawer.</td><td>true</td></tr></tbody></table>
 
 ## Non-Compliant Devices
 

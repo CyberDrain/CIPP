@@ -45,7 +45,7 @@ The same fields are used when creating a template and when editing an existing o
 | Manager                                                      | The new user's manager, as a user principal name or a custom variable such as `%salesmanager%`. See [#manager-and-sponsor](#manager-and-sponsor "mention").                                                                                                                 |
 | Sponsor                                                      | The new user's sponsor, entered the same way as **Manager**. Only shown when `sponsor` is added to **Added Attributes when creating a new user** in [user-settings.md](../../shared-features/menu-bar/user-settings.md "mention").                                          |
 
-Any custom user attributes configured in CIPP appear at the end of the form and can be given default values in the same way.
+Any custom user attributes configured in CIPP appear after **Business #** and can be given default values in the same way.
 
 ### Onboarding Wizard Setup
 

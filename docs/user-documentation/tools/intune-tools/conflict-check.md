@@ -1,8 +1,3 @@
----
-hidden: true
-noIndex: true
----
-
 # Policy Conflict Check
 
 Policy Conflict Check shows which settings in your CIPP Intune templates are already configured by a policy in the selected tenant, before you deploy the templates. Use it to find settings that an existing policy sets to a different value, which Intune reports as a conflict once both policies reach the same device. The check reads the tenant's policies as they are right now and changes nothing.
@@ -24,6 +19,14 @@ Policy Conflict Check works on a single tenant. When the tenant selector is set 
 Adding a package or baseline fills Templates to check, where you can remove templates again or add more before running the check. Templates that cannot be checked, such as device configuration profiles and compliance policies, are left out and named in a notice.
 
 Select **Check for conflicts** to run the check. Each selected template is compared with every policy in the tenant and with the other selected templates, so two templates that disagree with each other are reported as well.
+
+## Filters
+
+| Filter    | Shows                                                       |
+| --------- | ----------------------------------------------------------- |
+| Conflict  | Settings that the two policies set to different values.     |
+| Review    | Settings that need a closer look to decide whether they clash. |
+| Duplicate | Settings that both policies set to the same value.          |
 
 ## Table Details
 
@@ -60,3 +63,9 @@ Assignments are not evaluated. Two policies only clash on devices or users that 
 ### Policies with the same name
 
 CIPP deploys a template by name: when the tenant already has a policy with the name the template deploys under, deploying replaces that policy's settings instead of creating a second policy. A notice above the table names the policies that would be replaced, even when none of their settings overlap with the template. Their rows are marked **Will Be Overwritten** and describe what the deployment changes, not a conflict that remains afterwards. When several policies share the name, the most recently changed one is replaced.
+
+## Table Actions
+
+<table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>More Info</td><td>Opens the Extended Info flyout with the full details for the selected row.</td><td>false</td></tr></tbody></table>
+
+{% include "../../../../.gitbook/includes/feature-request.md" %}

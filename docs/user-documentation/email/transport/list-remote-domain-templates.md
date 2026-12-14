@@ -1,8 +1,3 @@
----
-hidden: true
-noIndex: true
----
-
 # Remote Domain Templates
 
 This page is the **Templates** tab of the Remote Domains page. It lists the remote domain templates saved in CIPP. Templates are stored in CIPP rather than in a tenant. Add a template with the **New Template** button, or capture an existing remote domain with the **Create template based on remote domain** action on the [list-remote-domains.md](list-remote-domains.md "mention") page.

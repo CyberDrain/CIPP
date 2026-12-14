@@ -96,6 +96,8 @@ Describe 'Push-DomainAnalyserDomain' {
         @{ Name = 'p=quarantine'; Dmarc = @{ Record = 'v=DMARC1; p=quarantine'; Policy = 'quarantine'; SubdomainPolicy = 'quarantine'; Percent = 100; ReportingEmails = @('a@contoso.com') }; Sts = $null; Row = 'contoso.com' }
         @{ Name = 'p=reject, sp=none'; Dmarc = @{ Record = 'v=DMARC1; p=reject; sp=none'; Policy = 'reject'; SubdomainPolicy = 'none'; Percent = 100; ReportingEmails = @('a@contoso.com') }; Sts = $null; Row = 'contoso.com' }
         @{ Name = 'p=reject, sp=quarantine'; Dmarc = @{ Record = 'v=DMARC1; p=reject; sp=quarantine'; Policy = 'reject'; SubdomainPolicy = 'quarantine'; Percent = 100; ReportingEmails = @('a@contoso.com') }; Sts = $null; Row = 'contoso.com' }
+        @{ Name = 'p=reject, sp not valid'; Dmarc = @{ Record = 'v=DMARC1; p=reject; sp=invalid'; Policy = 'reject'; SubdomainPolicy = 'invalid'; Percent = 100; ReportingEmails = @('a@contoso.com') }; Sts = $null; Row = 'contoso.com' }
+        @{ Name = 'policy not valid'; Dmarc = @{ Record = 'v=DMARC1; p=invalid'; Policy = 'invalid'; SubdomainPolicy = 'invalid'; Percent = 100; ReportingEmails = @('a@contoso.com') }; Sts = $null; Row = 'contoso.com' }
         @{ Name = 'no DMARC'; Dmarc = @{ Record = ''; Policy = ''; SubdomainPolicy = ''; Percent = 100; ReportingEmails = @() }; Sts = $null; Row = 'contoso.com' }
         @{ Name = 'MTA-STS testing'; Dmarc = $null; Sts = 'testing'; Row = 'contoso.com' }
         @{ Name = 'onmicrosoft.com'; Dmarc = $null; Sts = $null; Row = 'contoso.onmicrosoft.com' }
@@ -174,6 +176,9 @@ Describe 'Push-DomainAnalyserDomain' {
             Mock Read-DmarcPolicy { New-Dmarc "v=DMARC1; p=reject; sp=$sp" 'reject' $sp }
             $Result = Push-DomainAnalyserDomain -Item @{ RowKey = 'contoso.com' }
             $Result.DMARCSubdomainPolicy | Should -Be $Label
+            $Result.DMARCActionPolicy | Should -Be 'Reject'
+            # 20 of the 30 policy points, the same as p=quarantine; only DNSSEC and MTA-STS are also missing
+            $Result.Score | Should -Be 130
             $Result.ScoreExplanation | Where-Object { $_.Check -eq 'DMARC' -and $_.Finding -like "$Text*" } | Should -HaveCount 1
         }
 

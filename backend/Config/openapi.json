@@ -81756,6 +81756,15 @@
             "$ref": "#/components/parameters/tenantFilter"
           },
           {
+            "name": "UseReportDB",
+            "in": "query",
+            "description": "Set to false to read the archive size and item count live from Exchange instead of the report database.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "UserID",
             "in": "query",
             "required": true,

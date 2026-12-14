@@ -51,6 +51,9 @@ Opens a client-ready Domain Security Assessment PDF covering every domain the an
 | Mail Provider is not Microsoft 365 | Domains whose detected mail provider is not Microsoft 365.                       |
 | onmicrosoft.com Domains            | Domains whose domain name includes onmicrosoft.com, the tenant's default domain. |
 | All Except onmicrosoft.com Domains | Domains other than the tenant's default onmicrosoft.com domains.                 |
+| DMARC not enforced                 | Domains with a DMARC policy of none, or with no DMARC record.                    |
+| DKIM not enabled                   | Domains where no valid DKIM record was found.                                    |
+| SPF failing                        | Domains whose SPF record is missing or fails validation.                         |
 
 ## Table Details
 
@@ -69,6 +72,8 @@ The table shows results for all domains in the tenant or tenants selected in the
 | DNSSEC Present          | Whether DNSSEC passes with no validation failures or warnings.                                                                                            |
 | DKIM Enabled            | Whether at least one DKIM record is found and passes validation. Uses your configured selectors, falling back to the Microsoft selectors if none are set. |
 | MTASTS                  | MTA-STS status: Enforced, Testing, Invalid or Not configured. Not applicable for onmicrosoft.com domains.                                                 |
+| SPF Lookup Count        | The number of DNS lookups the SPF record needs. More than 10 makes SPF fail for every message; 9 or 10 leaves no room for a provider to add one.          |
+| DKIM Key Size           | The size in bits of the smallest DKIM key found for the domain. Keys under 2048 bits should be rotated; this is advice only and does not lower the score. |
 | Enterprise Enrollment   | CNAME check for `enterpriseenrollment.<domain>`. See below.                                                                                               |
 | Enterprise Registration | CNAME check for `enterpriseregistration.<domain>`. See below.                                                                                             |
 
@@ -98,7 +103,7 @@ Custom domains are scored out of a maximum of **160**, and the Score Percentage 
 | MX record passes validation                          | 10     |
 | DMARC record present                                 | 10     |
 | DMARC policy and subdomain policy both set to reject | 30     |
-| DMARC policy set to quarantine                       | 20     |
+| DMARC policy set to quarantine, or reject with a weaker subdomain policy | 20 |
 | DMARC reporting active (at least one `rua` address)  | 20     |
 | DMARC percentage set to 100                          | 20     |
 | DKIM active and valid                                | 20     |
@@ -107,7 +112,7 @@ Custom domains are scored out of a maximum of **160**, and the Score Percentage 
 | MTA-STS policy in testing mode                       | 5      |
 
 {% hint style="info" %}
-The reject and quarantine awards are mutually exclusive, so a domain reaches 160 only with a full reject policy. A policy of `none` scores nothing for enforcement and adds "DMARC is not being enforced" to the score explanation. Note also that reject only scores where the subdomain policy is reject as well.
+The reject and quarantine awards are mutually exclusive, so a domain reaches 160 only with a full reject policy. A policy of `none` scores nothing for enforcement and adds "DMARC is not being enforced" to the score explanation. A reject policy with a subdomain policy of quarantine or none scores the same as quarantine, and the score explanation says to set `sp=reject`.
 {% endhint %}
 
 {% hint style="info" %}

@@ -15,6 +15,7 @@ import { PropertyList } from '../property-list'
 import { PropertyListItem } from '../property-list-item'
 import { getCippFormatting } from '../../utils/get-cipp-formatting'
 import { LinearProgressWithLabel } from '../linearProgressWithLabel'
+import { CippTimeAgo } from '../CippComponents/CippTimeAgo'
 import { Stack, Grid } from '@mui/system'
 
 export const CippExchangeInfoCard = (props) => {
@@ -296,6 +297,14 @@ export const CippExchangeInfoCard = (props) => {
                           : 'N/A'}
                       </Typography>
                     </Grid>
+                    {exchangeData?.ArchiveStatsCachedAt && (
+                      <Grid size={12}>
+                        <Typography variant="caption" color="text.secondary">
+                          Archive size and count cached{' '}
+                          <CippTimeAgo data={exchangeData.ArchiveStatsCachedAt} />, refresh for live
+                        </Typography>
+                      </Grid>
+                    )}
                   </>
                 )}
               </Grid>

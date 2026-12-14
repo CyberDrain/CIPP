@@ -40,12 +40,23 @@ function Invoke-CIPPBaselineBlockMaliciousHosts {
     }
     if ($Created -gt 0 -or $Updated -gt 0) {
         Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "Created $Created and updated $Updated named location(s) from block lists $($State.ListVersion)." -Sev 'Info'
+        # Read the locations back until every one is there with its ranges: the policy must never go out without them.
+        $Attempts = 0
+        do {
+            Start-Sleep -Seconds 10
+            $Attempts++
+            $TenantLocations = @(New-GraphGetRequest -uri "$Uri`?`$top=999" -tenantid $TenantFilter -AsApp $true)
+            $State = Get-CIPPBaselineMaliciousHostLocations -Lists $Lists -ExcludeIPs $ExcludeIPs -TenantLocations $TenantLocations
+            $Pending = @($State.Locations.Where({ -not $_.UpToDate }))
+        } while ($Pending.Count -gt 0 -and $Attempts -lt 6)
+        if ($Pending.Count -gt 0) {
+            throw "$($Pending.Count) named location(s) were written but are not readable in the tenant yet, starting with '$($Pending[0].Name)'. The policy was not changed. Run the standard again in a few minutes."
+        }
     }
-    # A policy that references a location created seconds ago is refused as "does not exist".
-    if ($Created -gt 0) { Start-Sleep -Seconds 15 }
 
     $Block = @($State.Locations.Where({ -not $_.Exclude }))
     $Exclude = @($State.Locations.Where({ $_.Exclude }))
+    if (@($State.Locations.Where({ -not $_.Id })).Count -gt 0) { throw 'A named location has no id, so the policy was not changed. Run the standard again.' }
     $Policy = @{
         displayName   = 'CIPP: Block known malicious hosts'
         state         = 'enabled'
@@ -57,7 +68,19 @@ function Invoke-CIPPBaselineBlockMaliciousHosts {
         }
         grantControls = @{ operator = 'OR'; builtInControls = @('block') }
     } | ConvertTo-Json -Depth 10
-    $null = New-CIPPCAPolicy -RawJSON $Policy -TenantFilter $TenantFilter -State 'enabled' -Overwrite $true -ReplacePattern 'none' -APIName 'Baselines'
+    # Conditional Access can take longer than the read above to accept a new location (1040), and
+    # treats a policy whose locations it cannot see yet as blocking everyone (1032).
+    $Attempts = 0
+    while ($true) {
+        try {
+            $null = New-CIPPCAPolicy -RawJSON $Policy -TenantFilter $TenantFilter -State 'enabled' -Overwrite $true -ReplacePattern 'none' -APIName 'Baselines'
+            break
+        } catch {
+            $Attempts++
+            if ($Attempts -ge 3 -or "$($_.Exception.Message)" -notmatch '\b10(32|40)\b') { throw }
+            Start-Sleep -Seconds 20
+        }
+    }
     Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "Deployed 'CIPP: Block known malicious hosts' blocking $($Block.Count) named location(s), with $($ExcludeIPs.Count) excluded IP range(s)." -Sev 'Info'
 
     foreach ($Old in $State.Leftover) {

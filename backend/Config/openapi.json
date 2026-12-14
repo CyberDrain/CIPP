@@ -59848,6 +59848,9 @@
                       "DKIMEnabled": {
                         "x-cipp-field-source": "frontend"
                       },
+                      "DKIMKeySize": {
+                        "x-cipp-field-source": "frontend"
+                      },
                       "DMARCActionPolicy": {
                         "x-cipp-field-source": "frontend"
                       },
@@ -59885,6 +59888,9 @@
                         "x-cipp-field-source": "frontend"
                       },
                       "ScorePercentage": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "SPFLookupCount": {
                         "x-cipp-field-source": "frontend"
                       },
                       "SPFPassAll": {

@@ -18,10 +18,14 @@ function Invoke-ListUserMailboxDetails {
         return ([HttpResponseContext]@{ StatusCode = [HttpStatusCode]::BadRequest; Body = @{ Results = 'UserID is required' } })
     }
 
+    # Set to false to read the archive size and item count live from Exchange instead of the report database.
+    $UseReportDB = "$($Request.Query.UseReportDB)" -ne 'false'
+
     # Archive size and item count are the slow part of the mailbox detail (Get-MailboxStatistics
     # -Archive). Set-CIPPDBCacheMailboxes already caches both per mailbox, keyed by the Entra object
     # id, so when the reporting DB has a row for this user we read them from there and drop that
-    # cmdlet from the bulk request; only fall back to the live call when there is no cached row.
+    # cmdlet from the bulk request; only fall back to the live call when there is no cached row or
+    # the caller asked for live numbers.
     $CachedMailbox = $null
     try {
         $ReportingTable = Get-CIPPTable -TableName 'CippReportingDB'
@@ -32,7 +36,7 @@ function Invoke-ListUserMailboxDetails {
     } catch {
         $CachedMailbox = $null
     }
-    $UseCachedArchiveStats = $null -ne $CachedMailbox
+    $UseCachedArchiveStats = $UseReportDB -and $null -ne $CachedMailbox
 
     try {
         $Requests = @(
@@ -352,6 +356,7 @@ function Invoke-ListUserMailboxDetails {
         TotalItemSize                    = $TotalItemSize
         TotalArchiveItemSize             = $TotalArchiveItemSize
         TotalArchiveItemCount            = $TotalArchiveItemCount
+        ArchiveStatsCachedAt             = if ($UseCachedArchiveStats -and $ArchiveEnabled) { $CachedEntity.Timestamp } else { $null }
         BlockedForSpam                   = $BlockedForSpam
         FocusedInbox                     = $FocusedInboxRequest.FocusedInboxOn
         MessageConfiguration             = [PSCustomObject]@{

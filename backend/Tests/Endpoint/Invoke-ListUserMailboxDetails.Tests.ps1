@@ -1,4 +1,4 @@
-# Pester tests for the forwarding fields of Invoke-ListUserMailboxDetails.
+# Pester tests for Invoke-ListUserMailboxDetails: forwarding, regional settings and archive statistics.
 
 BeforeAll {
     $RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
@@ -239,5 +239,53 @@ Describe 'Invoke-ListUserMailboxDetails - regional settings' {
 
         $Body.RegionalConfiguration.TimeZone | Should -BeNullOrEmpty
         @($Body.RegionalConfiguration.WorkDays).Count | Should -Be 0
+    }
+}
+
+Describe 'Invoke-ListUserMailboxDetails - archive statistics' {
+    BeforeEach {
+        Set-Mailbox
+        $script:Mailbox.ArchiveGuid = '44444444-4444-4444-4444-444444444444'
+        $script:CachedAt = [datetimeoffset]'2026-12-14T01:45:00Z'
+        Mock -CommandName Get-CIPPTable -MockWith { @{} }
+        Mock -CommandName Get-CIPPAzDataTableEntity -MockWith {
+            [pscustomobject]@{ Timestamp = $script:CachedAt; Data = '{"ArchiveSize":2147483648,"ArchiveItemCount":1200}' }
+        }
+        Mock -CommandName New-CIPPDbRequest -MockWith { $null }
+        Mock -CommandName Get-CIPPAutoExpandingArchiveState -MockWith { @{ AutoExpandingArchive = $false; AutoExpandingArchiveScope = $null } }
+        Mock -CommandName Get-ExoOnlineStringBytes -MockWith { 5GB }
+        Mock -CommandName New-ExoBulkRequest -MockWith {
+            [pscustomobject]@{
+                'Get-Mailbox'           = $script:Mailbox
+                'Get-MailboxStatistics' = [pscustomobject]@{ ItemCount = 3400; TotalItemSize = '5 GB (5,368,709,120 bytes)' }
+            }
+        }
+        Mock -CommandName New-GraphGetRequest -MockWith { [pscustomobject]@{ ItemCount = 0; TotalItemSize = '0 GB' } }
+    }
+
+    It 'reads the archive numbers from the reporting row by default and says when it was cached' {
+        $Body = (Invoke-ListUserMailboxDetails -Request (New-DetailsRequest)).Body[0]
+
+        $Body.TotalArchiveItemSize | Should -Be 2
+        $Body.TotalArchiveItemCount | Should -Be 1200
+        $Body.ArchiveStatsCachedAt | Should -Be $script:CachedAt
+        Should -Invoke New-ExoBulkRequest -Times 1 -Exactly -ParameterFilter {
+            @($CmdletArray).CmdletInput.CmdletName -notcontains 'Get-MailboxStatistics'
+        }
+    }
+
+    It 'reads the archive numbers live when UseReportDB is false' {
+        $Request = New-DetailsRequest
+        $Request.Query | Add-Member -NotePropertyName UseReportDB -NotePropertyValue 'false'
+
+        $Body = (Invoke-ListUserMailboxDetails -Request $Request).Body[0]
+
+        $Body.TotalArchiveItemSize | Should -Be 5
+        $Body.TotalArchiveItemCount | Should -Be 3400
+        $Body.ArchiveStatsCachedAt | Should -BeNullOrEmpty
+        Should -Invoke New-ExoBulkRequest -Times 1 -Exactly -ParameterFilter {
+            $Stats = @($CmdletArray).CmdletInput.Where({ $_.CmdletName -eq 'Get-MailboxStatistics' })
+            $Stats.Count -eq 1 -and $Stats[0].Parameters.Archive -eq $true -and $Stats[0].Parameters.Identity -eq 'user-guid'
+        }
     }
 }

@@ -73,10 +73,18 @@ function Invoke-CIPPBaselineExoPolicyRule {
     # Only re-point the rule when it is not already on the right policy - the classic
     # standards omitted the parameter otherwise.
     if ("$($Current.ruleLinkedPolicy)" -ne $PolicyName) { $RuleParams[$Remediate.policyCmdlet] = $PolicyName }
+    # A user or group inclusion ANDs with the domain list and narrows the policy to those recipients.
+    $Cleared = @(foreach ($Scope in 'SentTo', 'SentToMemberOf') {
+            $Existing = @(@($Current.rule.$Scope).Where({ $_ }))
+            if ($Existing.Count -gt 0) { $RuleParams[$Scope] = $null; "${Scope}: $($Existing -join ', ')" }
+        })
 
     if ($Current.ruleExists -eq $true) {
         $RuleParams['Identity'] = $RuleName
         $null = New-ExoRequest -tenantid $TenantFilter -cmdlet "Set-$($Remediate.ruleCmdlet)" -cmdParams $RuleParams -UseSystemMailbox $true
+        if ($Cleared.Count -gt 0) {
+            Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "Removed the user and group inclusions from rule '$RuleName' so its policy applies to every accepted domain. Removed $($Cleared -join '; ')" -Sev 'Info'
+        }
         if ($Current.enableRule -eq $true) {
             $null = New-ExoRequest -tenantid $TenantFilter -cmdlet "Enable-$($Remediate.ruleCmdlet)" -cmdParams @{ Identity = $RuleName } -UseSystemMailbox $true
         }

@@ -54,6 +54,8 @@ The options are pre-filled from your saved offboarding defaults each time the te
 | Remove group ownership             | Removes the user as owner of every group they own. When this is on, a **New group owner** field appears: that person is added as owner of each of those groups first, and only then is the user removed. Without a new owner, a group the user is the only owner of cannot be released and is reported as failed. Groups synced from on-premises Active Directory cannot be changed in the cloud, so they are left alone and reported as failed. |
 | Remove all admin roles             | Removes every Entra directory role the user holds, including custom roles, administrative-unit scoped roles and PIM eligible or active assignments. A role held through a role-assignable group is left to the group removal. The last Global Administrator in a tenant is never removed; that role is reported as failed instead. |
 | Remove Licenses                    | Strips every licence from the account.                                                                          |
+| Decrease the removed licences in Sherweb | Shown under **Remove Licenses** when the Sherweb integration is enabled. Off by default. For each licence being removed, schedules a decrease of one licence in Sherweb, the same decrease as **Schedule decrease of 1 at next renewal** on CSP License Management: it runs just after the subscription next renews and only goes ahead if a licence is still unassigned then. A licence with no matching Sherweb subscription, a tenant not mapped to Sherweb, or a subscription with no renewal date is skipped with a line in the results; the rest of the offboarding still runs. Licences kept by **Assign licences** are not decreased. |
+| Assign licences                    | Assigns the selected licences to the account, for example one that keeps the mailbox archive. **Remove Licenses** leaves these in place. Only licences from the selected tenant are listed. A tenant's offboarding defaults can pre-select them; user defaults cannot. A failed assignment, such as no licences left to assign, is reported against that step and the other steps still run. |
 | Revoke all sessions                | Invalidates the account's tokens so every device has to sign in again.                                          |
 | Disable Sign in                    | Blocks the account from signing in.                                                                             |
 | Clear Immutable ID                 | Clears the on-premises anchor. Only effective once the account is no longer synchronised from Active Directory. |
@@ -84,6 +86,8 @@ The account-only wipe is issued before sessions are revoked, sign-in is disabled
 | Grant Send As Access           | Lets the selected users send mail as the offboarded user, so it appears to come from them.                                                    |
 | Grant Send on Behalf Access    | Lets the selected users send mail on the offboarded user's behalf, which recipients see as sent by them on behalf of the leaver.              |
 | Grant OneDrive Full Access     | Gives the selected users full access to the user's OneDrive.                                                                                  |
+| Copy OneDrive to user(s)       | Copies the user's OneDrive into a folder named after them in each selected user's OneDrive. Leave blank if not needed.                         |
+| Copy to a document library     | Copies the user's OneDrive into a SharePoint document library instead of, or as well as, other users. Pick the site, then the library, and optionally a folder. |
 | Disable Email Forwarding       | Clears any forwarding already set on the mailbox. Turning this on empties the forwarding fields below, since the two work against each other. |
 | Forward Email To               | The recipient the user's mail is forwarded to.                                                                                                |
 | Keep a copy of forwarded mail  | Delivers the message to the offboarded mailbox as well as forwarding it.                                                                      |
@@ -93,8 +97,12 @@ The account-only wipe is issued before sessions are revoked, sign-in is disabled
 When the account is being deleted, its OneDrive is retained for 30 days by default, so granting OneDrive access is still worth doing if the contents may be needed.
 {% endhint %}
 
+{% hint style="warning" %}
+A OneDrive copy needs the account blocked, so choosing a copy destination turns on **Disable Sign in** and greys it out. If **Remove Licenses** is also on, the licences are removed only once the copy completes. If the copy to a user comes up short, CIPP makes one second, complete copy into a new folder named after the user with "(second copy)" added, as long as at least 10% of that user's OneDrive stays free, and removes the licences once it completes. No second copy is made when SharePoint reported errors it would hit again, such as a path that is too long or a blocked file type. The first, incomplete folder is left in place for you to check and remove. Existing files at the destination are kept. CIPP starts SharePoint copy jobs and reports what SharePoint returns, so copy time and any file SharePoint fails to copy are outside CIPP's control. Follow progress on [OneDrive Copies](../../teams-share/onedrive-copies.md).
+{% endhint %}
+
 {% hint style="info" %}
-Selecting **Delete user** greys out the mailbox access, forwarding and out of office settings, since the mailbox goes with the account. OneDrive access stays available.
+Selecting **Delete user** greys out the mailbox access, forwarding and out of office settings, since the mailbox goes with the account. It also greys out the OneDrive copy settings. OneDrive access stays available.
 {% endhint %}
 
 ## Scheduling & Notifications

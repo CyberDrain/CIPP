@@ -456,6 +456,25 @@ function Get-UsageSchemaHint {
     # correctly leaves the field as the default string.
     param($Node)
 
+    # [System.Convert]::ToBoolean($Request.Query.X ?? $false): the flag may sit behind `??` defaults
+    $Argument = $Node
+    $Call = $Node.Parent
+    while ($Call -is [System.Management.Automation.Language.ParenExpressionAst] -or
+        $Call -is [System.Management.Automation.Language.CommandExpressionAst] -or
+        ($Call -is [System.Management.Automation.Language.PipelineAst] -and $Call.PipelineElements.Count -eq 1) -or
+        ($Call -is [System.Management.Automation.Language.BinaryExpressionAst] -and
+        $Call.Operator -eq [System.Management.Automation.Language.TokenKind]::QuestionQuestion)) {
+        $Argument = $Call
+        $Call = $Call.Parent
+    }
+    if ($Call -is [System.Management.Automation.Language.InvokeMemberExpressionAst] -and
+        $Call.Static -and $Call.Member.Value -eq 'ToBoolean' -and
+        $Call.Expression -is [System.Management.Automation.Language.TypeExpressionAst] -and
+        $Call.Expression.TypeName.Name -match '^(System\.)?Convert$' -and
+        [object]::ReferenceEquals($Call.Arguments[0], $Argument)) {
+        return @{ Schema = @{ type = 'boolean' } }
+    }
+
     $Parent = $Node.Parent
     # a parenthesised access still has the surrounding context one level up
     while ($Parent -is [System.Management.Automation.Language.ParenExpressionAst] -or

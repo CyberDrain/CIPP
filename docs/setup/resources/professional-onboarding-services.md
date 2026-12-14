@@ -138,7 +138,7 @@ To build on your onboarding success:
 
 * [**GDAP Roles: Recommended Setup**](https://docs.cipp.app/setup/installation/recommended-roles)
 * [**GDAP Invite Wizard Guide**](https://docs.cipp.app/setup/installation/gdap-invite-wizard)
-* [**CIPP Standards Implementation**](https://docs.cipp.app/setup/implementation-guide/standards-setup)
+* [**CIPP Baselines Setup**](https://docs.cipp.app/setup/implementation-guide/baselines-setup)
 * [**Microsoft GDAP Permissions**](https://learn.microsoft.com/en-us/partner-center/customers/gdap-least-privileged-roles-by-task)
 
 ***

@@ -27,6 +27,14 @@ Unmanaged applications are only collected from devices marked as corporate owned
 Intune refreshes this inventory roughly every seven days per device, counted from that device's enrolment date rather than on a tenant-wide schedule, so a newly installed application can take a while to appear. Applications collected by the Intune Management Extension for Win32 apps refresh every 24 hours instead.
 {% endhint %}
 
+When the data source is cached, the table reads the app inventory CIPP has collected instead of querying Intune live, and **Size In Byte** is not shown because the cached inventory does not include it. **Sync Discovered Apps** refreshes that inventory. Intune has to build an app inventory export before CIPP can read it: the first sync asks Intune to build one, and syncing again a few minutes later reads it.
+
+## Devices With the App
+
+Selecting a row opens a flyout listing the devices that report that version of the application, with each device's name, primary user, operating system and version, compliance state, and last sync time.
+
+<table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>View Device</td><td>Opens the device's <a href="../mem/devices/device/README.md">View Device</a> page in CIPP.</td><td>false</td></tr><tr><td>View in Intune</td><td>Opens the device in the Microsoft Intune admin center.</td><td>false</td></tr><tr><td>Sync Device</td><td>Asks the device to check in with Intune straight away, after confirmation.</td><td>true</td></tr><tr><td>Add to Group</td><td>Adds the device to the Entra ID groups you select.</td><td>true</td></tr><tr><td>Run Remediation Script</td><td>Runs the Intune remediation script you select on the device.</td><td>true</td></tr></tbody></table>
+
 To see which applications a particular device reports, use the Detected Applications section on [device.md](../mem/devices/device/README.md "mention").
 
 {% include "../../../../.gitbook/includes/feature-request.md" %}

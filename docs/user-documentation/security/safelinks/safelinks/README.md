@@ -54,12 +54,13 @@ This page needs a single tenant selected and does not support All Tenants.
 | Value | Meaning |
 | ----- | ------- |
 | `Complete` | Both a policy and its matching rule exist. This is the healthy state. |
+| `Built-In Protection` | Microsoft's built-in protection policy, which covers everyone no other Safe Links policy applies to. This is also a healthy state, and its priority shows as `Lowest` because Microsoft always applies it after every other policy. |
 | `Policy Only (Missing Rule)` | The protection settings exist but nothing scopes them to anyone, so the policy is not applying. |
 | `Rule Only (Missing Policy)` | A rule points at a policy that does not exist. The named policy is shown in the value. |
 | `Built-In Rule Only (No Associated Policy)` | A Microsoft managed Safe Links rule with no separate policy behind it. |
 
 {% hint style="warning" %}
-Anything other than `Complete` means the configuration is not doing what its name suggests. A **Policy Only** row is protection nobody is receiving, and a **Rule Only** row is a scope pointing at nothing. Both are worth resolving rather than leaving in place.
+Anything other than `Complete` or `Built-In Protection` means the configuration is not doing what its name suggests. A **Policy Only** row is protection nobody is receiving, and a **Rule Only** row is a scope pointing at nothing. Both are worth resolving rather than leaving in place.
 {% endhint %}
 
 {% hint style="info" %}

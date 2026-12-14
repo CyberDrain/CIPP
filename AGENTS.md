@@ -12,6 +12,7 @@ This is the single source of guidance for contributors and AI coding agents (Cla
 | New standards (Baselines) | `.github/agents/CIPP-Standard-Agent.md` |
 | Scripted alerts (`Get-CIPPAlert*`) and their `alerts.json` entry | `.github/agents/CIPP-Alert-Agent.md` |
 | In-app compliance tests (`Invoke-CippTest*`) and the custom-test sandbox | `.github/agents/CIPP-Test-Agent.md` |
+| Frontend pages, forms, tables, dialogs and layout, and checking them in a browser | `.github/agents/CIPP-Frontend-Agent.md` |
 
 ## What CIPP will not build: browsing user content
 
@@ -156,6 +157,25 @@ frontend's retry and render logic keys off the status. A failure returned as 200
 - Frontend: no retry on 4xx except 408/429. Multi-row actions report a failed row (`onResult(row, { failed: true })`)
   and keep going. 207 is a success to axios, and each item's `state` decides how it renders.
 
+### Logbook (`Write-LogMessage`)
+`New-CippCoreRequest` only logs at `-Sev Debug` (dropped unless `DebugMode` is enabled), and `Push-ExecScheduledCommand`
+only writes a generic `CIPP`-attributed completion line. Every user-initiated or user-scheduled write (`Add`, `Edit`,
+`Remove`, `Exec`, `Set`, `Push`, or any `CIPPCore`/`CippExtensions` write helper that can be scheduled) must record
+its own audit entry with `Write-LogMessage`:
+
+- Log **both** outcomes: `-Sev Info` when a write succeeds (or queues work), and in every error-handling `catch`
+  (with `-LogData`) `-Sev Error` for a 5xx failure or `-Sev Warning` for refused input or access (4xx): `Error` rows
+  trigger log notifications. Always pass `-headers $Headers` and `-tenant $TenantFilter` (or `'Global'`).
+- Cover **every** mutating branch in a `switch` or `if`/`elseif`/`else` (e.g., `Update`, `Delete`, `Cancel`,
+  handover, and queued multi-tenant paths — not just `Create`).
+- Never gate `Write-LogMessage` on `if ($Headers)` (`Write-LogMessage` handles null headers) or on a truthy Graph
+  response (`PATCH`/`DELETE` often return 204 / `$null`).
+- When an endpoint relies on a helper to log, verify **every** branch's helper logs, and still log in the endpoint's
+  own `catch` for errors thrown before the helper runs.
+- Tenant-mutating `CIPPCore` helpers (`Set-*`, `Add-*`, `New-*`, `Remove-*`, `Invoke-*`) should log their own writes
+  so they remain audited when scheduled directly via the task scheduler. A caller that hands the write to such a helper
+  passes `-Headers` to it and does not log the same success again.
+
 ### Permissions
 `.ROLE` is extracted **at runtime by Craft** into `backend/Config/function-permissions.json`
 (gitignored, regenerated on container start; never hand-edit it). Role→permission mapping for the
@@ -214,7 +234,7 @@ For the few endpoints whose contract can't be read statically, add a deep-merged
 | Exchange Online cmdlet | `New-ExoRequest -tenantid $Tenant -cmdlet 'Get-Mailbox'` (`New-ExoBulkRequest` for batches) |
 | Azure Table | `$Table = Get-CIPPTable -TableName 'X'` then `Get-CIPPAzDataTableEntity @Table -Filter "..."` / `Add-CIPPAzDataTableEntity` |
 | Tenant list | `Get-Tenants` |
-| Persisted tenant reference | store `customerId`, never the domain; resolve stored values with `Get-CIPPTenantLookup` (see §6) |
+| Persisted tenant reference | store `customerId`, never the domain; `Get-CIPPTenantPartitionKey` for table keys (`.Primary` to write, `.All` to read/delete); resolve stored values with `Get-CIPPTenantLookup` (see §6) |
 | Audit log / user-visible log | `Write-LogMessage -API 'Standards' -tenant $Tenant -message '...' -sev Info\|Warn\|Error -headers $Headers` |
 | Friendly Graph error | `Get-NormalizedError -Message $_.Exception.Message` |
 | Status for a caught error | `Get-CippErrorStatusCode -ErrorRecord $_` (ArgumentException 400, ItemNotFoundException 404, else 500) |
@@ -325,7 +345,7 @@ Always via `src/api/ApiCall.jsx`, never raw `axios`/`fetch`:
 `PermissionButton` from `utils/permissions` for permission-gated buttons.
 
 ### Navigation
-New pages **must** be added to `src/layouts/config.js` (`nativeMenuItems`) to appear in the sidebar.
+New pages **must** be added to `src/layouts/config.jsx` (`nativeMenuItems`) to appear in the sidebar.
 Each entry carries a `permissions: ['Identity.User.*']` array that hides it from unauthorized users.
 
 ### Frontend design rules
@@ -430,7 +450,12 @@ load: re-run that file alone before calling it a regression. Conventions:
 ### Pull requests
 All PRs target **`dev`**; `main` is release-only. Keep PRs focused (a fix and a feature are separate PRs). When a
 change alters what a user sees or can do, update the matching page under `docs/` in the same PR
-(`docs/dev-documentation/contributing-to-the-documentation.md`).
+(`docs/dev-documentation/contributing-to-the-documentation.md`). A new page for a feature that is not released yet
+starts with `hidden: true` and `noIndex: true` frontmatter, so it stays out of the GitBook sidebar until release.
+
+**Tests must pass before a PR is merged**: Backend Pester and Frontend Vitest both green. If they fail on a PR whose
+branch is behind `dev`, rebase it on `dev` first: the failure may already be fixed there, and a PR is not merged until
+the tests pass on a branch that is current with `dev`.
 
 ### Commit messages
 **Conventional Commits**, enforced by CI: `<type>(<optional scope>): <description>`.
@@ -519,6 +544,9 @@ Anything that persists a tenant (table keys and columns, saved settings, JSON st
   initial domain to the tenant, so values saved as a domain before this rule still resolve. Use the tenant's current
   `defaultDomainName` for Graph calls, logs and display.
 - Match stored values on the tenant, never on the raw string: existing rows may still hold a domain.
+- Tables partitioned per tenant take their keys from `Get-CIPPTenantPartitionKey` (pass `-Lookup` when you already
+  built one): write under `.Primary` (the `customerId`), read and delete through `.All` (the `customerId` first, then
+  the domains older rows may still be keyed by). Don't hand-write the key list.
 - Don't call `Get-Tenants -TenantFilter` once per stored value: each call is a table query. A filtered miss returns nothing and never rebuilds; new tenants are found with `-TriggerRefresh`.
 - Results rebuilt on every run (report caches, baseline alignment rows) can stay keyed by the current default domain.
 

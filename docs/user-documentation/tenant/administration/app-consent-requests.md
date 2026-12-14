@@ -44,10 +44,14 @@ The table's own filter menu additionally offers Pending requests, Expired reques
 
 ## Table Actions
 
-<table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>Review in Entra</td><td>Opens the admin consent requests view in the Microsoft Entra admin center, in a new tab. This opens the list of requests rather than the selected one.</td><td>false</td></tr><tr><td>Approve in Entra</td><td>Opens the Microsoft consent prompt for the selected application, in a new tab, built from the permissions the request is waiting on.</td><td>false</td></tr><tr><td>More Info</td><td>Opens the Extended Info flyout with the full details for the selected row.</td><td>false</td></tr></tbody></table>
+<table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>Approve</td><td>Grants the delegated Microsoft Graph permissions the request asks for to the application, for all users in the tenant, without leaving CIPP. A single request's confirmation lists the permissions being granted. Requests for the permissions configured on the app's own registration cannot be approved here and return an error asking you to use Entra instead. Greyed out unless <strong>Request Status</strong> is <code>InProgress</code>.</td><td>true</td></tr><tr><td>Review in Entra</td><td>Opens the admin consent requests view in the Microsoft Entra admin center, in a new tab. This opens the list of requests rather than the selected one.</td><td>false</td></tr><tr><td>Approve in Entra</td><td>Opens the Microsoft consent prompt for the selected application, in a new tab, built from the permissions the request is waiting on.</td><td>false</td></tr><tr><td>More Info</td><td>Opens the Extended Info flyout with the full details for the selected row.</td><td>false</td></tr></tbody></table>
 
 {% hint style="warning" %}
-The permissions being requested are not shown in the table or the flyout, and completing the prompt that **Approve in Entra** opens grants those permissions on behalf of the entire organisation, not only the user who asked. Review the request in Entra, or the application itself, before approving.
+Both **Approve** and **Approve in Entra** grant the requested permissions on behalf of the entire organisation, not only the user who asked. The permissions are not shown in the table or the flyout, so check them in the **Approve** confirmation, in Entra, or against the application itself before approving.
+{% endhint %}
+
+{% hint style="info" %}
+Microsoft offers no way to mark a request as approved from outside its own portal, so a request approved with **Approve** stays `InProgress` in Entra and in this table. Deny it in the Entra admin center to close it, or leave it to expire.
 {% endhint %}
 
 {% include "../../../../.gitbook/includes/feature-request.md" %}

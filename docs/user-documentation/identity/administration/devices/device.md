@@ -20,3 +20,5 @@ The groups the device is a member of, with each group's type and whether members
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | View Group        | Opens the group's page.                                                                                                  |
 | Remove from group | Removes the device from the group. Greyed out for a dynamic group, where membership comes from the group's rule instead. |
+
+{% include "../../../../../.gitbook/includes/feature-request.md" %}

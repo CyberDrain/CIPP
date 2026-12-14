@@ -16,4 +16,4 @@ We report any security notification via the GitHub notification and advisory sys
 
 ## Bounties and Rewards
 
-This project is a subscription-funded open-source effort, which makes it hard to create a monetary reward without breaking the bank very quickly. for *critical* level bugs, that cause RCE/API data leaks/etc I will award a 50 dollar reward. For other bugs, I potentially am able to reward with some swag such as an official CyberDrain T-shirt or hoodie :)
+This project is a subscription-funded open-source effort, which makes it hard to create a monetary reward without breaking the bank very quickly. For *critical* level bugs, such as RCE or API data leaks, we will reward up to $50 worth of official CyberDrain swag, such as a T-shirt or hoodie. Other valid reports may be rewarded with swag at our discretion :)

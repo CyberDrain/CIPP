@@ -32,6 +32,6 @@ Opens a dialog that adds a shortcut to a SharePoint document library into the us
 
 ## Table Actions
 
-<table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>Migrate to Shortcuts folder</td><td>Moves the shortcut from the OneDrive root into the Shortcuts folder. Greyed out unless the shortcut is still in the OneDrive root.</td><td>true</td></tr><tr><td>Remove Shortcut</td><td>Removes the shortcut from the user's OneDrive. The linked SharePoint content itself is unaffected.</td><td>true</td></tr></tbody></table>
+<table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>Migrate to Shortcuts folder</td><td>Moves the shortcut from the OneDrive root into the Shortcuts folder. Greyed out unless the shortcut is still in the OneDrive root.</td><td>true</td></tr><tr><td>Remove Shortcut</td><td>Removes the shortcut from the user's OneDrive. The linked SharePoint content itself is unaffected. Only shortcuts are removed: any other item in the list is left in place.</td><td>true</td></tr></tbody></table>
 
 {% include "../../../../../../.gitbook/includes/feature-request.md" %}

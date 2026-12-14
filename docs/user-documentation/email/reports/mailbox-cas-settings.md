@@ -16,6 +16,10 @@ The properties returned are for the Exchange Online PowerShell command `Get-CASM
 **Smtp Client Authentication Disabled** reads the opposite way round to the other protocol columns. `Yes` means SMTP client authentication is switched off for that mailbox, which is the secure state, and `No` means legacy SMTP authentication is still permitted.
 {% endhint %}
 
+## Table Filters
+
+* **SMTP Client Authentication enabled**: shows only the mailboxes where SMTP client authentication is explicitly permitted (**Smtp Client Authentication Disabled** is `No`). Mailboxes that follow the tenant-wide default are left out.
+
 ## Table Actions
 
 <table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>Set Client Access Protocols</td><td>Turns the client access protocols you choose on or off for the selected mailbox(es). Choose <strong>Enable</strong> or <strong>Disable</strong> under <strong>Action</strong>, then pick one or more entries under <strong>Protocols</strong>: ECP, EWS, IMAP, MAPI, OWA, POP, ActiveSync, and SMTP Client Authentication.</td><td>true</td></tr></tbody></table>

@@ -4,9 +4,14 @@ on:
   issues:
     types:
       - labeled
+      - opened
 jobs:
   add-comment_bug:
-    if: github.repository_owner == 'CyberDrain' && github.event.label.name == 'bug'
+    if: >-
+      github.repository_owner == 'CyberDrain' && (
+        (github.event.action == 'labeled' && github.event.label.name == 'bug') ||
+        (github.event.action == 'opened' && contains(github.event.issue.title, '[Bug]:'))
+      )
     runs-on: ubuntu-slim
     permissions:
       issues: write

@@ -32,7 +32,7 @@ On a first run you may see an error because no data has been collected yet. Wait
 
 <summary>Run Analysis Now</summary>
 
-Opens the Run Domain Analysis dialog. Pick a single tenant or all tenants and queue a fresh analysis. It can take several minutes to work through all the checks.
+Opens the Run Domain Analysis dialog. Pick a single tenant or all tenants and queue a fresh analysis. It can take several minutes to work through all the checks. A progress icon next to the button follows the run, and the table reloads with the new results when it finishes. If you ask for all tenants while an analysis is already running, no second run is started and the icon follows the running one.
 
 </details>
 

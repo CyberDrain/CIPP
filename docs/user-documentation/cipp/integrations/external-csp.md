@@ -13,14 +13,14 @@ External CSP and [Sherweb](sherweb.md) cannot be enabled at the same time. CIPP 
 {% endhint %}
 
 {% hint style="warning" %}
-External CSP connects CIPP to an API that your distributor builds and runs. CyberDrain does not support an individual distributor's integration unless that distributor holds a support contract with CyberDrain. For problems with credentials, the catalog, orders or subscriptions, contact your distributor first, and ask them whether their integration is supported.
+External CSP connects CIPP to an API that your distributor builds and runs. CyberDrain does not support an individual distributor's integration unless that distributor holds a support contract with CyberDrain. For problems with credentials, the catalogue, orders or subscriptions, contact your distributor first, and ask them whether their integration is supported.
 {% endhint %}
 
 ## Prerequisites
 
 Your distributor must support the CIPP External CSP API and give you:
 
-* Six URLs, one for each call CIPP makes: test, catalog, subscriptions, new order, quantity change and cancel.
+* Six URLs, one for each call CIPP makes: test, catalogue, subscriptions, new order, quantity change and cancel.
 * Credentials, and which authentication method they expect.
 
 Every customer tenant you want to manage must already exist as a customer at the distributor. CIPP identifies customers by their Microsoft tenant ID, so there is no tenant mapping to maintain in CIPP.
@@ -84,7 +84,7 @@ The role restriction applies to subscription changes made through CIPP by a sign
 
 When adding or editing a user, selecting a licence with no available seats reveals **0 Licences available. Purchase new licence?**. Enabling it lets you pick one of the customer's existing subscriptions to add a seat to, and CIPP assigns the licence to the user once it becomes available. Where your distributor identifies which Microsoft licence each subscription provides, the list is narrowed to the matching subscriptions and a single match is selected for you; otherwise match the subscription by name.
 
-The Add Subscription page purchases a new subscription from the distributor's catalog, and requires you to confirm that the purchase is made under your terms with the distributor.
+The Add Subscription page purchases a new subscription from the distributor's catalogue, and requires you to confirm that the purchase is made under your terms with the distributor.
 
 The [CSP License Management](../../tenant/administration/csp-license-management/README.md) page carries row actions for existing subscriptions.
 
@@ -173,18 +173,18 @@ Validate the credential the same way your other endpoints do, so that a passing 
 
 CIPP may call you for tenants that are not your customers. A partner may manage tenants in CIPP that buy through another distributor or directly from Microsoft, and may manage its own tenant there too.
 
-* **Catalog and subscriptions** return `200` with `[]`. A catalog that ignores `tenantId` returns the full catalog as usual. An empty list shows the technician an empty report rather than an error.
+* **Catalogue and subscriptions** return `200` with `[]`. A catalogue that ignores `tenantId` returns the full catalogue as usual. An empty list shows the technician an empty report rather than an error.
 * **New order, quantity change and cancel** are refused, in either form described under [Errors](external-csp.md#errors), with a `message` that says the tenant is not a customer and what to do about it, for example `"This tenant has no reseller relationship with Contoso Distribution. Create the customer in the partner portal first."`
 
 Use `401` or `403` only for a credential that is invalid or not permitted, so a refusal about the tenant is not mistaken for a credential problem.
 
-### Catalog
+### Catalogue
 
 `GET <Catalog URL>?tenantId=<tenant GUID>`
 
-Returns the products that can be bought. If your URL already contains a query string, `tenantId` is appended to it. A large catalog can be split into pages; see [Paging](external-csp.md#paging).
+Returns the products that can be bought. If your URL already contains a query string, `tenantId` is appended to it. A large catalogue can be split into pages; see [Paging](external-csp.md#paging).
 
-CIPP always sends `tenantId`. Use it if your catalog varies by customer, for example education, nonprofit or government eligibility, or per-customer price lists. Otherwise ignore it and return your full catalog.
+CIPP always sends `tenantId`. Use it if your catalogue varies by customer, for example education, nonprofit or government eligibility, or per-customer price lists. Otherwise ignore it and return your full catalogue.
 
 Return only Microsoft 365 licence products where you can. CIPP manages Microsoft 365 licensing, so other products you sell, such as Azure plans, backup, security tools or hardware, cannot be assigned to users from CIPP and only make the list harder to search. If you cannot filter them out, they still work; the technician simply sees more entries.
 
@@ -214,7 +214,7 @@ Return only Microsoft 365 licence products where you can. CIPP manages Microsoft
 
 `GET <Subscriptions URL>?tenantId=<tenant GUID>`
 
-Returns the customer's current subscriptions. As with the catalog, return only Microsoft 365 licence subscriptions where you can.
+Returns the customer's current subscriptions. As with the catalogue, return only Microsoft 365 licence subscriptions where you can.
 
 ```json
 [
@@ -235,7 +235,7 @@ Returns the customer's current subscriptions. As with the catalog, return only M
 | Field            | Required | Description                                                                              |
 | ---------------- | -------- | ---------------------------------------------------------------------------------------- |
 | `subscriptionId` | Yes      | Your identifier for the subscription. CIPP sends it back for quantity changes and cancels. |
-| `sku`            | Yes      | The same value the catalog uses for this product.                                        |
+| `sku`            | Yes      | The same value the catalogue uses for this product.                                       |
 | `microsoftSkuId` | No       | The Microsoft licence this subscription provides. See [Matching Microsoft Licences](external-csp.md#matching-microsoft-licences). |
 | `name`           | Yes      | Product name shown in the report.                                                        |
 | `quantity`       | Yes      | Current seat count, as a whole number.                                                   |
@@ -248,7 +248,7 @@ CIPP calls this endpoint before every purchase or quantity change and looks for 
 
 ### Paging
 
-A large catalog or subscription list can be split into pages. Instead of an array, return an object with the page's items in `value` and the full URL of the next page in `nextLink`. Leave out `nextLink`, or set it to `null`, on the last page.
+A large catalogue or subscription list can be split into pages. Instead of an array, return an object with the page's items in `value` and the full URL of the next page in `nextLink`. Leave out `nextLink`, or set it to `null`, on the last page.
 
 ```json
 {
@@ -290,7 +290,7 @@ Sent when the customer has no subscription for the chosen `sku`.
 | Field       | Description                                         |
 | ----------- | --------------------------------------------------- |
 | `tenantId`  | The customer's Microsoft Entra tenant ID.           |
-| `sku`       | A `sku` from your catalog.                          |
+| `sku`       | A `sku` from your catalogue.                         |
 | `quantity`  | Number of seats to buy, 1 or more.                  |
 | `orderedBy` | Always `CIPP`. Identifies the source of the order.  |
 
@@ -342,11 +342,11 @@ When a technician buys a licence while creating or editing a user, CIPP places t
 
 * All six endpoints are reachable over `https://`.
 * The test endpoint returns `2xx` for a valid credential without needing a tenant, and `401` or `403` for an invalid one.
-* Catalog and subscriptions return `[]`, not an error, for a tenant that is not your customer.
+* Catalogue and subscriptions return `[]`, not an error, for a tenant that is not your customer.
 * Orders and changes for a tenant that is not your customer are refused with a `message`.
 * `401` and `403` are used only for credential problems.
-* The catalog and subscriptions responses contain only Microsoft 365 licence products where possible.
-* `sku` values match between the catalog and subscriptions responses.
+* The catalogue and subscriptions responses contain only Microsoft 365 licence products where possible.
+* `sku` values match between the catalogue and subscriptions responses.
 * Paged responses give a `nextLink` on the same host over `https://`, and none on the last page.
 * Subscriptions carry `microsoftSkuId` wherever the product is a Microsoft 365 licence.
 * At most one active subscription is returned per `sku` per customer.

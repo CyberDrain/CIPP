@@ -53,10 +53,15 @@ Be sure to check out [community-repos](../../tools/community-repos/ "mention") f
 | Comment            | The description saved with the template.                                                          |
 | Content Type       | What the label will be applicable to, such as files and emails.                                   |
 | Encryption Enabled | Whether the label will apply encryption to content it is put on.                                  |
+| Priority           | The label's position in the Purview label order when it was captured. Templates are listed in this order, with templates that have no priority last. |
 | GUID               | CIPP's identifier for the template. Quote it when raising a support request about a specific template. |
 
 {% hint style="info" %}
-A template captured from a live label has its rights management template identifiers stripped, because those only mean anything in the tenant the label came from. The same applies to the parent label: CIPP stores the parent's name alongside it and matches the parent again by name in whichever tenant you deploy to.
+A template captured from a live label has its rights management template identifiers stripped, because those only mean anything in the tenant the label came from. The same applies to the parent label: CIPP stores the parent's name alongside it and matches the parent again by name in whichever tenant you deploy to. A label deployed before its parent stays at the top level until the parent exists; the next deploy moves it under the parent. In the modern label scheme the parent must be a label group, and Microsoft refuses any other parent.
+{% endhint %}
+
+{% hint style="info" %}
+Several templates can publish their labels through one label policy by naming it in `PolicyParams`. Only a template that also names a location, such as `ExchangeLocation`, can create that policy. A template without one deploys its label and leaves it unpublished until the policy exists; its next deploy adds the label to the policy.
 {% endhint %}
 
 ## Table Actions

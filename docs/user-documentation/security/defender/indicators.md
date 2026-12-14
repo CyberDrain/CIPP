@@ -60,6 +60,13 @@ An Allow indicator applies to every device in each selected tenant.
 
 Before CIPP adds an Allow indicator, it shows what Allow does for the chosen type and asks you to confirm that Defender will trust the values in the number of tenants selected. The confirmation clears whenever you change the tenants, the values, the type or the action.
 
+## Filters
+
+| Filter | Shows |
+| -------- | --------------------------------- |
+| Allowed | Indicators whose action is Allowed. |
+
+
 ## Table Details
 
 | Column | Description |
@@ -81,12 +88,6 @@ Selecting a row shows every field, including the severity, whether the indicator
 ## Table Actions
 
 <table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>Remove</td><td>Removes the indicator from the tenant it belongs to. With several rows selected, CIPP removes them tenant by tenant. An indicator that is already gone counts as removed, so it is safe to try again. Defender can take a minute to show the change in its list.</td><td>true</td></tr></tbody></table>
-
-## Filters
-
-| Filter | Shows |
-| -------- | --------------------------------- |
-| Allowed | Indicators whose action is Allowed. |
 
 ## When indicators take effect
 

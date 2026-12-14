@@ -1,6 +1,6 @@
 # Transport Templates
 
-This page lists the transport rule templates saved in CIPP, including a set of ready-made ones that ship with the product for common tasks such as blocking external auto-forwarding and stripping read receipts. Templates are stored in CIPP rather than in a tenant, and they are what the **Deploy Template** drawer offers you when it asks for a template. New templates are built by hand with the **New Template** button, or captured from a live rule with the **Create template based on rule** action on the [list-rules.md](list-rules.md "mention") page.
+This page is the **Templates** tab of the Transport Rules page. It lists the transport rule templates saved in CIPP, including a set of ready-made ones that ship with the product for common tasks such as blocking external auto-forwarding and stripping read receipts. Templates are stored in CIPP rather than in a tenant, and they are what the **Deploy Template** drawer offers you when it asks for a template. New templates are built by hand with the **New Template** button, or captured from a live rule with the **Create template based on rule** action on the [list-rules.md](list-rules.md "mention") page.
 
 ## Action Buttons
 

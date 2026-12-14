@@ -1,6 +1,6 @@
 # DLP Policies
 
-Data Loss Prevention policies detect sensitive content and control what people can do with it. Each policy sets a mode and a scope of workload locations, and holds one or more rules that describe what to look for and what to do about a match. This page lists the DLP policies in the selected tenant, shows how many rules each one carries, and lets you enable, disable, delete or capture them as reusable templates.
+Data Loss Prevention policies detect sensitive content and control what people can do with it. Each policy sets a mode and a scope of workload locations, and holds one or more rules that describe what to look for and what to do about a match. This page lists the DLP policies in the selected tenant, shows how many rules each one carries, and lets you change their mode, delete them or capture them as reusable templates.
 
 ## Action Buttons
 
@@ -25,7 +25,7 @@ Opens a drawer that creates a DLP policy in one or more tenants from a template 
 | Name          | The policy name.                                                                                      |
 | Mode          | The policy's action and notification level. Values are listed below.                                   |
 | Enabled       | Whether the policy is currently switched on.                                                          |
-| Workload      | The Microsoft 365 workloads the policy covers, such as Exchange, SharePoint, OneDrive or Teams.        |
+| Scoped Locations | Where the policy applies: Exchange, SharePoint, OneDrive, Teams, Devices, On-premises scanner, Third-party apps, Power BI or Microsoft 365 Copilot. A location is listed when the policy covers all of it or names users, groups or sites in it; an exception on its own does not add one. |
 | Rule Count    | How many DLP rules belong to this policy. Counted by CIPP, so a policy with no rules shows zero here.  |
 | Created By    | The account that created the policy.                                                                  |
 | When Created UTC | When the policy was created, in UTC.                                                               |
@@ -49,6 +49,6 @@ The Extended Info flyout adds the policy comment and the individual workload loc
 
 ## Table Actions
 
-<table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>Create template based on policy</td><td>Saves the selected policy as a DLP policy template so it can be redeployed to other tenants. Rules that use sensitivity labels need editing before they work in another tenant, as covered in <a data-mention href="dlp-templates.md#sensitivity-label-conditions">dlp-templates.md</a>.</td><td>false</td></tr><tr><td>Enable Policy</td><td>Switches the selected policy on. Greyed out when the policy is already enabled.</td><td>true</td></tr><tr><td>Disable Policy</td><td>Switches the selected policy off, leaving it in place but not enforcing. Greyed out when the policy is already disabled.</td><td>true</td></tr><tr><td>Delete Policy</td><td>Permanently removes the selected policy and the rules belonging to it.</td><td>true</td></tr><tr><td>More Info</td><td>Opens the Extended Info flyout with the full details for the selected row.</td><td>false</td></tr></tbody></table>
+<table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>Create template based on policy</td><td>Saves the selected policy as a DLP policy template so it can be redeployed to other tenants. Rules that use sensitivity labels need editing before they work in another tenant, as covered in <a data-mention href="dlp-templates.md#sensitivity-label-conditions">dlp-templates.md</a>.</td><td>false</td></tr><tr><td>Set Policy Mode</td><td>Sets the selected policy to one of the modes listed under <strong>Mode</strong> above: <code>Enable</code>, <code>TestWithNotifications</code>, <code>TestWithoutNotifications</code> or <code>Disable</code>. You choose the mode each time, so a policy in test is only made live when you pick <code>Enable</code>.</td><td>true</td></tr><tr><td>Delete Policy</td><td>Permanently removes the selected policy and the rules belonging to it.</td><td>true</td></tr><tr><td>More Info</td><td>Opens the Extended Info flyout with the full details for the selected row.</td><td>false</td></tr></tbody></table>
 
 {% include "../../../../.gitbook/includes/feature-request.md" %}

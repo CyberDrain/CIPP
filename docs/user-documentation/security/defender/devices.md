@@ -14,6 +14,16 @@ Refreshes the device data for the selected tenant and tracks the job's progress.
 
 </details>
 
+## Filters
+
+| Filter | Shows |
+| ----------------------- | -------------------------------------------------------- |
+| Inactive | Devices whose sensor health is Inactive. |
+| Antivirus passive | Devices where Microsoft Defender Antivirus is passive. |
+| Signatures out of date | Devices where the antivirus signatures are not current. |
+| Can be onboarded | Devices Defender has found that are not yet onboarded. |
+
+
 ## Table Details
 
 | Column | Description |
@@ -61,15 +71,6 @@ Shows up to 50 of the device's most recent isolation, release and antivirus scan
 | Comment | The action comment, which starts with the name of the technician who sent it from CIPP. |
 
 While an action of the same kind is still in progress on a device, Defender refuses a new one or returns the action already in progress, so the action ID CIPP shows can belong to the earlier action. If sending an action returns an error, or you are not sure whether Defender received it, check the action history, or the Action center in the Microsoft Defender portal, before sending it again.
-
-## Filters
-
-| Filter | Shows |
-| ----------------------- | -------------------------------------------------------- |
-| Inactive | Devices whose sensor health is Inactive. |
-| Antivirus passive | Devices where Microsoft Defender Antivirus is passive. |
-| Signatures out of date | Devices where the antivirus signatures are not current. |
-| Can be onboarded | Devices Defender has found that are not yet onboarded. |
 
 ## Data and permissions
 

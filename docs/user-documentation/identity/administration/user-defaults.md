@@ -37,6 +37,8 @@ The same fields are used when creating a template and when editing an existing o
 | Country                                                      | The user's country.                                                                                                                                                                                                                                                         |
 | Company Name                                                 | The company recorded on the account.                                                                                                                                                                                                                                        |
 | Department                                                   | The user's department.                                                                                                                                                                                                                                                      |
+| Create password manually                                     | Turns on **Create password manually** on the Add User form, so the password is typed in rather than generated. The password itself is never stored on the template. |
+| Require password change at next logon                        | Turns on **Require password change at next logon** on the Add User form.                                                                                                                                                                                                   |
 | Enforce Per-User MFA                                         | Sets the per-user MFA state to Enforced for users created from this template. This is for tenants without Conditional Access; do not combine with CA-based MFA policies.                                                                                                  |
 | Mobile #                                                     | The user's mobile number.                                                                                                                                                                                                                                                   |
 | Business #                                                   | The user's business number.                                                                                                                                                                                                                                                 |
@@ -44,6 +46,20 @@ The same fields are used when creating a template and when editing an existing o
 | Sponsor                                                      | The new user's sponsor, entered the same way as **Manager**. Only shown when `sponsor` is added to **Added Attributes when creating a new user** in [user-settings.md](../../shared-features/menu-bar/user-settings.md "mention").                                          |
 
 Any custom user attributes configured in CIPP appear at the end of the form and can be given default values in the same way.
+
+### Onboarding Wizard Setup
+
+The last fields on the form pre-fill the **Mailbox and OneDrive setup** options of the [onboarding-wizard.md](onboarding-wizard.md "mention") when a new user is created there with the tenant's default template. They are not used by **Add User** on the Users page, and the technician can still change each one in the wizard.
+
+| Field                  | Description                                                                         |
+| ---------------------- | ----------------------------------------------------------------------------------- |
+| Pre-provision OneDrive | Turns on **Pre-provision OneDrive**.                                                |
+| Enable online archive  | Turns on **Enable online archive**.                                                 |
+| Mailbox language       | Pre-selects the mailbox language.                                                   |
+| Time zone              | Pre-selects the mailbox time zone. Only applied together with a mailbox language.  |
+| Working days           | Pre-selects the working days. Only applied together with a start and an end.       |
+| Working hours start    | Pre-selects the start of the working day.                                           |
+| Working hours end      | Pre-selects the end of the working day.                                             |
 
 ### Manager and Sponsor
 

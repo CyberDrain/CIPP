@@ -116,16 +116,7 @@ Performance issues in CIPP are not expected. If your performance appears impacte
 
 <summary>Can I add Conditional Access to my CIPP App?</summary>
 
-To add Conditional Access to CIPP, follow the below steps:
-
-1. Go to your [Conditional Access Policies](https://portal.azure.com/#blade/Microsoft_AAD_IAM/ConditionalAccessBlade/Policies)
-2. Select which users to apply the policy to, default suggestion is _"All Users"_
-3. Select **CIPP-SSO** as the included app under "Cloud Apps or actions"
-4. Configure any condition you want. For example, Trusted Locations, specific IPs, specific platforms.
-5. At Access Controls you must enable _Grant, with MFA access_.
-6. Select **Save**
-
-Your app is now protected with Conditional Access.
+Yes. Create a policy that targets the **CIPP-SSO** enterprise app, which is what your technicians sign in through. The settings are in [#your-cipp-sign-in-policy](../../setup/installation/conditionalaccess.md#your-cipp-sign-in-policy "mention").
 
 </details>
 

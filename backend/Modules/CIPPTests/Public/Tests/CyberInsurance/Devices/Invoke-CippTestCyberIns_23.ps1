@@ -16,7 +16,7 @@ function Invoke-CippTestCyberIns_23 {
         $Machines = @(Get-CIPPTestData -TenantFilter $Tenant -Type 'DefenderMachines').Where({ $_.onboardingStatus -eq 'Onboarded' }).Count
         $Severity = @{}
         $Total = 0
-        foreach ($Cve in (Get-CIPPTestData -TenantFilter $Tenant -Type 'DefenderCVEs')) {
+        foreach ($Cve in (Get-CIPPTestData -TenantFilter $Tenant -Type 'DefenderCVEs' -Fields 'vulnerabilitySeverityLevel' -Stream)) {
             $Total++
             $Level = if ($Cve.vulnerabilitySeverityLevel) { [string]$Cve.vulnerabilitySeverityLevel } else { 'Unknown' }
             $Severity[$Level] = [int]$Severity[$Level] + 1

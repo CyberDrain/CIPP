@@ -10,7 +10,7 @@ At this point, we won't be making any customer affecting changes. Everything we 
 
 ## Setting up Dynamic Tenant Groups
 
-To set up Dynamic Tenant groups go to **Tenant Administration** -> **Tenants** -> **Groups.**
+To set up Dynamic Tenant groups go to **Tenant** -> **Manage** -> **Tenants** -> **Tenant Groups.**
 
 Click the toolbar button "Import Tenant Groups" to Import the CyberDrain recommended tenant groups. These tenant groups are based on licence capabilities. For our standardisation process we'll use three of these dynamic groups
 
@@ -23,12 +23,12 @@ Click the toolbar button "Import Tenant Groups" to Import the CyberDrain recomme
 | Intune and Entra Premium Capable          | Tenants with all capabilities needed for the settings in our default baselines.                                           |
 
 {% hint style="warning" %}
-Because we are using these Dynamic Groups, new tenants with the correct licence state will automatically be onboarded into our new standard, if you do not want new tenants onboarded, change this in CIPP -> Application Settings -> Partner Webhooks and select the checkbox "Exclude onboarded tenants from top-level standards.
+Because we are using these Dynamic Groups, new tenants with the correct licence state will automatically be onboarded into our new standard, if you do not want new tenants onboarded, change this in CIPP -> Settings -> Application Settings -> Partner Webhooks and select the checkbox "Exclude onboarded tenants from top-level standards.
 {% endhint %}
 
 ## Setting up the CIPP Secure Tenant Baseline
 
-Next we'll head to **Tenant Administration** -> Standards & Drift -> Templates. Here we press the "Browse Catalog" button and select the "CIPP Standard Baselines" option in the dropdown. In this list we'll find multiple baselines
+Next we'll head to **Tenant** -> Baselines and alerts -> Standards & Drift -> Templates. Here we press the "Browse Catalog" button and select the "CIPP Standard Baselines" option in the dropdown. In this list we'll find multiple baselines
 
 | Standard Name                                                                            | Purpose                                                                                                                                                                                                                                                                                |
 | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

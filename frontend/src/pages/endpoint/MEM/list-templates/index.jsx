@@ -1,4 +1,6 @@
 import { Layout as DashboardLayout } from '../../../../layouts/index'
+import { TabbedLayout } from '../../../../layouts/TabbedLayout'
+import tabOptions from '../list-policies/tabOptions.json'
 import { CippIcons } from '../../../../utils/icon-registry'
 import { CippTablePage } from '../../../../components/CippComponents/CippTablePage.jsx'
 import CippJsonView from '../../../../components/CippFormPages/CippJSONView'
@@ -342,5 +344,10 @@ const Page = () => {
   )
 }
 
-Page.getLayout = (page) => <DashboardLayout usesTenant={false}>{page}</DashboardLayout>
+Page.getLayout = (page) => (
+  <DashboardLayout usesTenant={false}>
+    <TabbedLayout tabOptions={tabOptions}>{page}</TabbedLayout>
+  </DashboardLayout>
+)
+
 export default Page

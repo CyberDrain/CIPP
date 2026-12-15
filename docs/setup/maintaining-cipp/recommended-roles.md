@@ -24,19 +24,19 @@ With v10.1, CIPP added the three previously suggested roles to the core recommen
 {% step %}
 #### Map the Additional Roles
 
-Go to `Tenant Administration` > `GDAP Management` > `Role Templates` and edit the template you use for onboarding (or `CIPP Defaults`). Add `Billing Administrator`, `Domain Name Administrator`, and `Global Reader` under `Admin Roles`. Hit `Submit` and CIPP will create the `M365 GDAP` groups on save.
+Go to `Tenant` > `Manage` > `GDAP Management` > `Role Templates` and edit the template you use for onboarding (or `CIPP Defaults`). Add `Billing Administrator`, `Domain Name Administrator`, and `Global Reader` under `Admin Roles`. Hit `Submit` and CIPP will create the `M365 GDAP` groups on save.
 {% endstep %}
 
 {% step %}
 #### Add the CIPP Service Account to the New Role Groups
 
-If you've added your partner/internal tenant to CIPP, use `Identity Management` > `Administration` > `Users` to add the service account to the three additional security groups. If not, manually complete this in Entra or the Microsoft 365 Admin portal.
+If you've added your partner/internal tenant to CIPP, use `Identity` > `Users` > `Users` to add the service account to the three additional security groups. If not, manually complete this in Entra or the Microsoft 365 Admin portal.
 {% endstep %}
 
 {% step %}
 #### Recreate the CIPP Defaults Role Template
 
-In `Tenant Administration` > `GDAP Management` > `Role Templates`, locate your CIPP Defaults role template and delete it. A prompt will show asking if you would like to create the CIPP Defaults template. Click the button to create the defaults. This new template will include all 15 roles.
+In `Tenant` > `Manage` > `GDAP Management` > `Role Templates`, locate your CIPP Defaults role template and delete it. A prompt will show asking if you would like to create the CIPP Defaults template. Click the button to create the defaults. This new template will include all 15 roles.
 {% endstep %}
 
 {% step %}
@@ -58,6 +58,6 @@ A Global Administrator in each client tenant will need to consent to the new rel
 {% step %}
 #### (Optional) Terminate Old GDAP Relationships
 
-From `Tenant Administration` > `GDAP Management` > `Relationships`, select your old relationships and use the action `Terminate Relationship`. This can either be done one by one or using the check boxes and bulk actions.
+From `Tenant` > `Manage` > `GDAP Management` > `Relationships`, select your old relationships and use the action `Terminate Relationship`. This can either be done one by one or using the check boxes and bulk actions.
 {% endstep %}
 {% endstepper %}

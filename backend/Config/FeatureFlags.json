@@ -53,7 +53,7 @@
     "AllowUserToggle": false,
     "Timers": [],
     "Endpoints": ["ExecBackendURLs"],
-    "Pages": ["/cipp/settings/backend"],
+    "Pages": [],
     "Hidden": true
   },
   {

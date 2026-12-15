@@ -13,7 +13,7 @@ export const nativeMenuItems = [
     permissions: ['CIPP.Core.*'],
   },
   {
-    title: 'Identity Management',
+    title: 'Identity',
     type: 'header',
     icon: (
       <SvgIcon>
@@ -23,7 +23,7 @@ export const nativeMenuItems = [
     permissions: ['Identity.*'],
     items: [
       {
-        title: 'Administration',
+        title: 'Users',
         permissions: ['Identity.User.*'],
         items: [
           {
@@ -37,45 +37,9 @@ export const nativeMenuItems = [
             permissions: ['Identity.User.*'],
           },
           {
-            title: 'Risky Users',
-            path: '/identity/administration/risky-users',
-            permissions: ['Identity.User.*'],
-          },
-          {
-            title: 'Groups',
-            path: '/identity/administration/groups',
-            permissions: ['Identity.Group.*'],
-          },
-          {
-            title: 'Group Templates',
-            path: '/identity/administration/group-templates',
-            permissions: ['Identity.Group.*'],
-            scope: 'global',
-          },
-          {
-            title: 'Administrative Units',
-            path: '/identity/administration/administrative-units',
-            permissions: ['Identity.Role.*'],
-          },
-          {
-            title: 'Devices',
-            path: '/identity/administration/devices',
-            permissions: ['Identity.Device.*'],
-          },
-          {
             title: 'Deleted Items',
             path: '/identity/administration/deleted-items',
             permissions: ['Identity.User.*'],
-          },
-          {
-            title: 'Roles & PIM',
-            path: '/identity/administration/roles',
-            permissions: ['Identity.Role.*'],
-          },
-          {
-            title: 'JIT Admin',
-            path: '/identity/administration/jit-admin',
-            permissions: ['Identity.Role.*'],
           },
           {
             title: 'Vacation Mode',
@@ -92,27 +56,42 @@ export const nativeMenuItems = [
             path: '/identity/administration/offboarding-wizard',
             permissions: ['Identity.User.*'],
           },
+        ],
+      },
+      {
+        title: 'Groups and roles',
+        permissions: ['Identity.Group.*', 'Identity.Role.*'],
+        items: [
           {
-            title: 'Business Email Compromise',
-            path: '/identity/administration/bec',
-            permissions: ['Identity.User.*'],
+            title: 'Groups',
+            path: '/identity/administration/groups',
+            permissions: ['Identity.Group.*'],
+          },
+          {
+            title: 'Administrative Units',
+            path: '/identity/administration/administrative-units',
+            permissions: ['Identity.Role.*'],
+          },
+          {
+            title: 'Roles & PIM',
+            path: '/identity/administration/roles',
+            permissions: ['Identity.Role.*'],
+          },
+          {
+            title: 'JIT Admin',
+            path: '/identity/administration/jit-admin',
+            permissions: ['Identity.Role.*'],
           },
         ],
       },
       {
         title: 'Reports',
-        permissions: [
-          'Identity.User.*',
-          'Identity.Group.*',
-          'Identity.Device.*',
-          'Identity.Role.*',
-          'Identity.AuditLog.*',
-        ],
+        permissions: ['Identity.Group.*', 'Identity.User.*', 'Identity.Role.*'],
         items: [
           {
-            title: 'MFA Report',
-            path: '/identity/reports/mfa-report',
-            permissions: ['Identity.User.*'],
+            title: 'Group Usage Report',
+            path: '/identity/reports/group-usage',
+            permissions: ['Identity.Group.*'],
           },
           {
             title: 'Inactive Users',
@@ -120,8 +99,8 @@ export const nativeMenuItems = [
             permissions: ['Identity.User.*'],
           },
           {
-            title: 'Sign-in Report',
-            path: '/identity/reports/signin-report',
+            title: 'MFA Report',
+            path: '/identity/reports/mfa-report',
             permissions: ['Identity.User.*'],
           },
           {
@@ -130,14 +109,9 @@ export const nativeMenuItems = [
             permissions: ['Identity.User.*'],
           },
           {
-            title: 'Risk Detections',
-            path: '/identity/reports/risk-detections',
-            permissions: ['Identity.User.*'],
-          },
-          {
-            title: 'Group Usage Report',
-            path: '/identity/reports/group-usage',
-            permissions: ['Identity.Group.*'],
+            title: 'Privilege Escalation Paths',
+            path: '/identity/reports/privilege-escalation-paths',
+            permissions: ['Identity.Role.*'],
           },
           {
             title: 'Privileged Access Report',
@@ -145,33 +119,27 @@ export const nativeMenuItems = [
             permissions: ['Identity.Role.*'],
           },
           {
-            title: 'Privilege Escalation Paths',
-            path: '/identity/reports/privilege-escalation-paths',
-            permissions: ['Identity.Role.*'],
+            title: 'Sign-in Report',
+            path: '/identity/reports/signin-report',
+            permissions: ['Identity.User.*'],
           },
         ],
       },
     ],
   },
   {
-    title: 'Tenant Administration',
+    title: 'Tenant',
     type: 'header',
     icon: (
       <SvgIcon>
         <CippIcons.BuildingOfficeIcon />
       </SvgIcon>
     ),
-    permissions: [
-      'Tenant.*',
-      'Identity.AuditLog.*',
-      'CIPP.Backup.*',
-      'Scheduler.Billing.*',
-    ],
+    permissions: ['Tenant.*', 'Identity.AuditLog.*'],
     items: [
       {
-        title: 'Administration',
-        // Tenant.Directory keeps CSP License Management visible to roles that could open it under Reports.
-        permissions: ['Tenant.Administration.*', 'Tenant.Directory.*'],
+        title: 'Manage',
+        permissions: ['Tenant.Administration.*', 'Tenant.Relationship.*'],
         items: [
           {
             title: 'Tenants',
@@ -180,35 +148,56 @@ export const nativeMenuItems = [
             scope: 'global',
           },
           {
-            title: 'Alert Configuration',
+            title: 'GDAP Management',
+            path: '/tenant/gdap-management',
+            permissions: ['Tenant.Relationship.*'],
+            scope: 'global',
+          },
+        ],
+      },
+      {
+        title: 'Baselines and alerts',
+        permissions: [
+          'Tenant.Baselines.*',
+          'Tenant.Standards.*',
+          'Tenant.Alert.*',
+        ],
+        items: [
+          // Flag-gated swap: the Baselines feature flag lists this path in its Pages
+          // (hidden while the flag is off) and the classic Standards/Drift paths in
+          // HidesPages (hidden while it is on) - the two never show together.
+          {
+            title: 'Baselines',
+            path: '/tenant/baselines',
+            permissions: ['Tenant.Baselines.*'],
+            scope: 'global',
+          },
+          {
+            title: 'Standards & Drift',
+            path: '/tenant/standards/alignment',
+            permissions: ['Tenant.Standards.*'],
+            scope: 'global',
+          },
+          {
+            title: 'CIPP Alerts',
             path: '/tenant/administration/alert-configuration',
             permissions: ['Tenant.Alert.*'],
             scope: 'global',
           },
+        ],
+      },
+      {
+        title: 'Tenant settings',
+        permissions: [
+          'Tenant.Administration.*',
+          'Tenant.Relationship.*',
+          'Identity.AuditLog.*',
+        ],
+        items: [
           {
-            title: 'Audit Logs',
-            path: '/tenant/administration/audit-logs',
-            permissions: ['Identity.AuditLog.*'],
-          },
-          {
-            title: 'Applications',
-            path: '/tenant/administration/applications/enterprise-apps',
-            permissions: ['Tenant.Application.*'],
-          },
-          {
-            title: 'Secure Score',
-            path: '/tenant/administration/securescore',
+            title: 'Manage Tenant',
+            path: '/tenant/manage/edit',
             permissions: ['Tenant.Administration.*'],
-          },
-          {
-            title: 'App Consent Requests',
-            path: '/tenant/administration/app-consent-requests',
-            permissions: ['Tenant.Application.*'],
-          },
-          {
-            title: 'NHI Compromise',
-            path: '/tenant/administration/nhi',
-            permissions: ['Tenant.Application.*'],
           },
           {
             title: 'Authentication Methods',
@@ -226,8 +215,94 @@ export const nativeMenuItems = [
             permissions: ['Tenant.Relationship.*'],
           },
           {
+            title: 'Audit Logs',
+            path: '/tenant/administration/audit-logs',
+            permissions: ['Identity.AuditLog.*'],
+          },
+          {
+            title: 'Service Health',
+            path: '/tenant/administration/service-health',
+            permissions: ['Tenant.Administration.*'],
+          },
+        ],
+      },
+      {
+        title: 'Domains',
+        permissions: [
+          'Tenant.Administration.*',
+          'Tenant.DomainAnalyser.*',
+          'Tenant.DomainMigration.*',
+        ],
+        items: [
+          {
             title: 'Domains',
             path: '/tenant/administration/domains',
+            permissions: ['Tenant.Administration.*'],
+          },
+          {
+            title: 'Domains Analyser',
+            path: '/tenant/standards/domains-analyser',
+            permissions: ['Tenant.DomainAnalyser.*'],
+            scope: 'global',
+          },
+          {
+            title: 'Individual Domain Check',
+            path: '/tenant/tools/individual-domains',
+            docsPath: 'tools/tenant-tools/individual-domains',
+            permissions: ['Tenant.DomainAnalyser.*'],
+            scope: 'global',
+          },
+          {
+            title: 'Domain Migration',
+            path: '/tenant/tools/domain-migration',
+            docsPath: 'tools/tenant-tools/domain-migration',
+            permissions: ['Tenant.DomainMigration.*'],
+          },
+        ],
+      },
+      {
+        title: 'Applications',
+        permissions: ['Tenant.Application.*', 'Tenant.IntegratedApps.*'],
+        items: [
+          {
+            title: 'Enterprise Applications',
+            path: '/tenant/administration/applications/enterprise-apps',
+            permissions: ['Tenant.Application.*'],
+          },
+          {
+            title: 'App Consent Requests',
+            path: '/tenant/administration/app-consent-requests',
+            permissions: ['Tenant.Application.*'],
+          },
+          {
+            title: 'Application Approval',
+            path: '/tenant/tools/appapproval',
+            docsPath: 'tools/tenant-tools/appapproval',
+            permissions: ['Tenant.Application.*'],
+          },
+          {
+            title: 'Consented Applications',
+            path: '/tenant/reports/application-consent',
+            permissions: ['Tenant.Application.*'],
+          },
+          {
+            title: 'Integrated Apps',
+            path: '/tenant/administration/integrated-apps',
+            permissions: ['Tenant.IntegratedApps.*'],
+          },
+        ],
+      },
+      {
+        title: 'Licences and usage',
+        permissions: [
+          'Tenant.Administration.*',
+          'Tenant.Directory.*',
+          'Tenant.Reports.*',
+        ],
+        items: [
+          {
+            title: 'Licence Report',
+            path: '/tenant/reports/list-licenses',
             permissions: ['Tenant.Administration.*'],
           },
           {
@@ -236,48 +311,75 @@ export const nativeMenuItems = [
             permissions: ['Tenant.Directory.*'],
           },
           {
-            title: "Service Health",
-            path: "/tenant/administration/service-health",
-            permissions: ["Tenant.Administration.*"],
+            title: 'Graph / Office Reports',
+            path: '/tenant/reports/graph-office-reports',
+            permissions: ['Tenant.Reports.*'],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    title: 'Security',
+    type: 'header',
+    icon: (
+      <SvgIcon>
+        <CippIcons.ShieldOutlined />
+      </SvgIcon>
+    ),
+    permissions: ['Security.*', 'Identity.User.*', 'Tenant.*'],
+    items: [
+      {
+        title: 'Incidents and alerts',
+        permissions: ['Security.Incident.*', 'Security.Alert.*'],
+        items: [
+          {
+            title: 'Incidents',
+            path: '/security/incidents/list-incidents',
+            permissions: ['Security.Incident.*'],
+          },
+          {
+            title: 'Alerts',
+            path: '/security/incidents/list-alerts',
+            permissions: ['Security.Alert.*'],
+          },
+          {
+            title: 'Defender Alerts',
+            path: '/security/incidents/list-mdo-alerts',
+            permissions: ['Security.Alert.*'],
+          },
+          {
+            title: 'Check Alerts',
+            path: '/security/incidents/list-check-alerts',
+            permissions: ['Security.Alert.*'],
           },
         ],
       },
       {
-        title: 'Integrated Apps',
-        path: '/tenant/administration/integrated-apps',
-        permissions: ['Tenant.IntegratedApps.*'],
-      },
-      {
-        title: 'GDAP Management',
-        path: '/tenant/gdap-management',
-        permissions: ['Tenant.Relationship.*'],
-        scope: 'global',
-      },
-      // Flag-gated swap: the Baselines feature flag lists this path in its Pages
-      // (hidden while the flag is off) and the classic Standards/Drift paths in
-      // HidesPages (hidden while it is on) - the two never show together.
-      {
-        title: 'Baselines',
-        path: '/tenant/baselines',
-        permissions: ['Tenant.Baselines.*'],
-        scope: 'global',
-      },
-      {
-        title: 'Security Simulations',
-        path: '/tenant/security-simulator',
-        permissions: ['Tenant.SecuritySimulations.*'],
-      },
-      {
-        title: 'Domains Analyser',
-        path: '/tenant/standards/domains-analyser',
-        permissions: ['Tenant.DomainAnalyser.*'],
-        scope: 'global',
-      },
-      {
-        title: 'Standards & Drift',
-        path: '/tenant/standards/alignment',
-        permissions: ['Tenant.Standards.*'],
-        scope: 'global',
+        title: 'Identity protection',
+        permissions: ['Identity.User.*', 'Tenant.Application.*'],
+        items: [
+          {
+            title: 'Risky Users',
+            path: '/identity/administration/risky-users',
+            permissions: ['Identity.User.*'],
+          },
+          {
+            title: 'Risk Detections',
+            path: '/identity/reports/risk-detections',
+            permissions: ['Identity.User.*'],
+          },
+          {
+            title: 'Business Email Compromise',
+            path: '/identity/administration/bec',
+            permissions: ['Identity.User.*'],
+          },
+          {
+            title: 'NHI Compromise',
+            path: '/tenant/administration/nhi',
+            permissions: ['Tenant.Application.*'],
+          },
+        ],
       },
       {
         title: 'Conditional Access',
@@ -287,12 +389,6 @@ export const nativeMenuItems = [
             title: 'CA Policies',
             path: '/tenant/conditional/list-policies',
             permissions: ['Tenant.ConditionalAccess.*'],
-          },
-          {
-            title: 'CA Templates',
-            path: '/tenant/conditional/list-template',
-            permissions: ['Tenant.ConditionalAccess.*'],
-            scope: 'global',
           },
           {
             title: 'Named Locations',
@@ -319,93 +415,6 @@ export const nativeMenuItems = [
             title: 'Traffic Forwarding',
             path: '/tenant/gsa/traffic-forwarding',
             permissions: ['Tenant.GlobalSecureAccess.*'],
-          },
-        ],
-      },
-      {
-        title: 'Reports',
-        permissions: [
-          'Tenant.Administration.*',
-          'Scheduler.Billing.*',
-          'Tenant.Application.*',
-        ],
-        items: [
-          {
-            title: 'Licence Report',
-            path: '/tenant/reports/list-licenses',
-            permissions: ['Tenant.Administration.*'],
-          },
-          {
-            title: 'Consented Applications',
-            path: '/tenant/reports/application-consent',
-            permissions: ['Tenant.Application.*'],
-          },
-          {
-            title: 'Graph / Office Reports',
-            path: '/tenant/reports/graph-office-reports',
-            permissions: ['Tenant.Reports.*'],
-          },
-          {
-            title: 'Custom Test Report',
-            path: '/tenant/reports/custom-test-report',
-            permissions: ['Tenant.Reports.*'],
-          },
-          {
-            title: 'Cyber Insurance Report',
-            path: '/tenant/reports/cyber-insurance',
-            permissions: ['Tenant.Reports.*'],
-          },
-        ],
-      },
-      {
-        title: 'Manage Tenant',
-        path: '/tenant/manage/edit',
-        permissions: ['Tenant.Administration.*'],
-      },
-    ],
-  },
-  {
-    title: 'Security & Compliance',
-    type: 'header',
-    icon: (
-      <SvgIcon>
-        <CippIcons.ShieldOutlined />
-      </SvgIcon>
-    ),
-    permissions: [
-      'Security.Incident.*',
-      'Security.Alert.*',
-      'Tenant.DeviceCompliance.*',
-      'Security.SafeLinksPolicy.*',
-      'Security.DlpCompliancePolicy.*',
-      'Security.RetentionCompliancePolicy.*',
-      'Security.SensitivityLabel.*',
-      'Security.SensitiveInfoType.*',
-    ],
-    items: [
-      {
-        title: 'Incidents & Alerts',
-        permissions: ['Security.Incident.*'],
-        items: [
-          {
-            title: 'Incidents',
-            path: '/security/incidents/list-incidents',
-            permissions: ['Security.Incident.*'],
-          },
-          {
-            title: 'Alerts',
-            path: '/security/incidents/list-alerts',
-            permissions: ['Security.Alert.*'],
-          },
-          {
-            title: 'Defender Alerts',
-            path: '/security/incidents/list-mdo-alerts',
-            permissions: ['Security.Alert.*'],
-          },
-          {
-            title: 'Check Alerts',
-            path: '/security/incidents/list-check-alerts',
-            permissions: ['Security.Alert.*'],
           },
         ],
       },
@@ -443,17 +452,6 @@ export const nativeMenuItems = [
             path: '/security/defender/defender-cve-exceptions',
             permissions: ['Security.Alert.*'],
           },
-        ],
-      },
-      {
-        title: 'Reports',
-        permissions: ['Tenant.DeviceCompliance.*', 'Security.Defender.*'],
-        items: [
-          {
-            title: 'Device Compliance',
-            path: '/security/reports/list-device-compliance',
-            permissions: ['Tenant.DeviceCompliance.*'],
-          },
           {
             title: 'MDE Onboarding',
             path: '/security/reports/mde-onboarding',
@@ -467,86 +465,652 @@ export const nativeMenuItems = [
         ],
       },
       {
-        title: 'Safe Links',
-        permissions: ['Security.SafeLinksPolicy.*'],
-        items: [
-          {
-            title: 'Safe Links Policies',
-            path: '/security/safelinks/safelinks',
-            permissions: ['Security.SafeLinksPolicy.*'],
-          },
-          {
-            title: 'Safe Links Templates',
-            path: '/security/safelinks/safelinks-template',
-            permissions: ['Security.SafeLinksPolicy.*'],
-            scope: 'global',
-          },
-        ],
-      },
-      {
-        title: 'Purview Compliance',
+        title: 'Posture',
         permissions: [
-          'Security.DlpCompliancePolicy.*',
-          'Security.RetentionCompliancePolicy.*',
-          'Security.SensitivityLabel.*',
-          'Security.SensitiveInfoType.*',
+          'Tenant.Administration.*',
+          'Tenant.SecuritySimulations.*',
+          'Tenant.Reports.*',
         ],
         items: [
           {
-            title: 'DLP Policies',
-            path: '/security/compliance/dlp',
-            permissions: ['Security.DlpCompliancePolicy.*'],
+            title: 'Secure Score',
+            path: '/tenant/administration/securescore',
+            permissions: ['Tenant.Administration.*'],
           },
           {
-            title: 'DLP Policy Templates',
-            path: '/security/compliance/dlp-templates',
-            permissions: ['Security.DlpCompliancePolicy.*'],
-            scope: 'global',
+            title: 'Security Simulations',
+            path: '/tenant/security-simulator',
+            permissions: ['Tenant.SecuritySimulations.*'],
           },
           {
-            title: 'Retention Policies',
-            path: '/security/compliance/retention',
-            permissions: ['Security.RetentionCompliancePolicy.*'],
+            title: 'Cyber Insurance Report',
+            path: '/tenant/reports/cyber-insurance',
+            permissions: ['Tenant.Reports.*'],
           },
           {
-            title: 'Retention Policy Templates',
-            path: '/security/compliance/retention-templates',
-            permissions: ['Security.RetentionCompliancePolicy.*'],
-            scope: 'global',
-          },
-          {
-            title: 'Sensitivity Labels',
-            path: '/security/compliance/labels',
-            permissions: ['Security.SensitivityLabel.*'],
-          },
-          {
-            title: 'Sensitivity Label Policies',
-            path: '/security/compliance/label-policies',
-            permissions: ['Security.SensitivityLabel.*'],
-          },
-          {
-            title: 'Sensitivity Label Templates',
-            path: '/security/compliance/labels-templates',
-            permissions: ['Security.SensitivityLabel.*'],
-            scope: 'global',
-          },
-          {
-            title: 'Sensitive Information Types',
-            path: '/security/compliance/sit',
-            permissions: ['Security.SensitiveInfoType.*'],
-          },
-          {
-            title: 'Sensitive Info Type Templates',
-            path: '/security/compliance/sit-templates',
-            permissions: ['Security.SensitiveInfoType.*'],
-            scope: 'global',
+            title: 'Custom Test Report',
+            path: '/tenant/reports/custom-test-report',
+            permissions: ['Tenant.Reports.*'],
           },
         ],
       },
     ],
   },
   {
-    title: 'Copilot & AI',
+    title: 'Compliance',
+    type: 'header',
+    icon: (
+      <SvgIcon>
+        <CippIcons.Gavel />
+      </SvgIcon>
+    ),
+    permissions: [
+      'Security.DlpCompliancePolicy.*',
+      'Security.RetentionCompliancePolicy.*',
+      'Security.SensitivityLabel.*',
+      'Security.SensitiveInfoType.*',
+    ],
+    items: [
+      {
+        title: 'DLP Policies',
+        path: '/security/compliance/dlp',
+        permissions: ['Security.DlpCompliancePolicy.*'],
+      },
+      {
+        title: 'Retention Policies',
+        path: '/security/compliance/retention',
+        permissions: ['Security.RetentionCompliancePolicy.*'],
+      },
+      {
+        title: 'Sensitivity Labels',
+        path: '/security/compliance/labels',
+        permissions: ['Security.SensitivityLabel.*'],
+      },
+      {
+        title: 'Sensitivity Label Policies',
+        path: '/security/compliance/label-policies',
+        permissions: ['Security.SensitivityLabel.*'],
+      },
+      {
+        title: 'Sensitive Information Types',
+        path: '/security/compliance/sit',
+        permissions: ['Security.SensitiveInfoType.*'],
+      },
+    ],
+  },
+  {
+    title: 'Endpoint',
+    type: 'header',
+    icon: (
+      <SvgIcon>
+        <CippIcons.Laptop />
+      </SvgIcon>
+    ),
+    permissions: [
+      'Endpoint.*',
+      'Identity.Device.*',
+      'Tenant.DeviceCompliance.*',
+    ],
+    items: [
+      {
+        title: 'Devices',
+        permissions: [
+          'Endpoint.Device.*',
+          'Identity.Device.*',
+          'Endpoint.MEM.*',
+          'Tenant.DeviceCompliance.*',
+        ],
+        items: [
+          {
+            title: 'Intune Devices',
+            path: '/endpoint/MEM/devices',
+            docsPath: 'endpoint/mem/devices',
+            permissions: ['Endpoint.Device.*'],
+          },
+          {
+            title: 'Entra Devices',
+            path: '/identity/administration/devices',
+            permissions: ['Identity.Device.*'],
+          },
+          {
+            title: 'Non-Compliant Devices',
+            path: '/endpoint/MEM/non-compliant-devices',
+            docsPath: 'endpoint/mem/non-compliant-devices',
+            permissions: ['Endpoint.MEM.*'],
+          },
+          {
+            title: 'Device Compliance',
+            path: '/security/reports/list-device-compliance',
+            permissions: ['Tenant.DeviceCompliance.*'],
+          },
+          {
+            title: 'BitLocker Key Search',
+            path: '/endpoint/MEM/bitlocker-search',
+            docsPath: 'endpoint/mem/bitlocker-search',
+            permissions: ['Endpoint.Device.*'],
+          },
+          {
+            title: 'MAA Requests',
+            path: '/endpoint/MEM/approval-requests',
+            docsPath: 'endpoint/mem/approval-requests',
+            permissions: ['Endpoint.MEM.*'],
+          },
+        ],
+      },
+      {
+        title: 'Policies',
+        permissions: ['Endpoint.MEM.*'],
+        items: [
+          {
+            title: 'Configuration Policies',
+            path: '/endpoint/MEM/list-policies',
+            docsPath: 'endpoint/mem/list-policies',
+            permissions: ['Endpoint.MEM.*'],
+          },
+          {
+            title: 'Compliance Policies',
+            path: '/endpoint/MEM/list-compliance-policies',
+            docsPath: 'endpoint/mem/list-compliance-policies',
+            permissions: ['Endpoint.MEM.*'],
+          },
+          {
+            title: 'App Policies',
+            path: '/endpoint/MEM/list-appprotection-policies',
+            docsPath: 'endpoint/mem/list-appprotection-policies',
+            permissions: ['Endpoint.MEM.*'],
+          },
+          {
+            title: 'Policy Failures',
+            path: '/endpoint/MEM/policy-failures',
+            docsPath: 'endpoint/mem/policy-failures',
+            permissions: ['Endpoint.MEM.*'],
+          },
+          {
+            title: 'Reusable Settings',
+            path: '/endpoint/MEM/reusable-settings',
+            docsPath: 'endpoint/mem/reusable-settings',
+            permissions: ['Endpoint.MEM.*'],
+          },
+          {
+            title: 'Assignment Filters',
+            path: '/endpoint/MEM/assignment-filters',
+            docsPath: 'endpoint/mem/assignment-filters',
+            permissions: ['Endpoint.MEM.*'],
+          },
+          {
+            title: 'Scripts',
+            path: '/endpoint/MEM/list-scripts',
+            docsPath: 'endpoint/mem/list-scripts',
+            permissions: ['Endpoint.MEM.*'],
+          },
+        ],
+      },
+      {
+        title: 'Applications',
+        permissions: ['Endpoint.Application.*'],
+        items: [
+          {
+            title: 'Applications',
+            path: '/endpoint/applications/list',
+            permissions: ['Endpoint.Application.*'],
+          },
+          {
+            title: 'App Install Failures',
+            path: '/endpoint/applications/install-failures',
+            permissions: ['Endpoint.Application.*'],
+          },
+        ],
+      },
+      {
+        title: 'Enrollment',
+        permissions: ['Endpoint.Autopilot.*'],
+        items: [
+          {
+            title: 'Autopilot Devices',
+            path: '/endpoint/autopilot/list-devices',
+            permissions: ['Endpoint.Autopilot.*'],
+          },
+          {
+            title: 'Add Autopilot Device',
+            path: '/endpoint/autopilot/add-device',
+            permissions: ['Endpoint.Autopilot.*'],
+          },
+          {
+            title: 'Enrollment Profiles',
+            path: '/endpoint/autopilot/enrollment-profiles',
+            permissions: ['Endpoint.Autopilot.*'],
+          },
+          {
+            title: 'Enrollment Restrictions',
+            path: '/endpoint/autopilot/enrollment-restrictions',
+            permissions: ['Endpoint.Autopilot.*'],
+          },
+          {
+            title: 'Status Pages',
+            path: '/endpoint/autopilot/list-status-pages',
+            permissions: ['Endpoint.Autopilot.*'],
+          },
+        ],
+      },
+      {
+        title: 'Troubleshooting',
+        permissions: ['Endpoint.MEM.*'],
+        items: [
+          {
+            title: 'Policy Conflict Check',
+            path: '/endpoint/MEM/conflict-check',
+            docsPath: 'tools/intune-tools/conflict-check',
+            permissions: ['Endpoint.MEM.*'],
+          },
+          {
+            title: 'Setting Search',
+            path: '/endpoint/MEM/setting-search',
+            docsPath: 'tools/intune-tools/setting-search',
+            permissions: ['Endpoint.MEM.*'],
+          },
+          {
+            title: 'Compare Policies',
+            path: '/endpoint/MEM/compare-policies',
+            docsPath: 'tools/intune-tools/compare-policies',
+            permissions: ['Endpoint.MEM.*'],
+            scope: 'global',
+          },
+        ],
+      },
+      {
+        title: 'Reports',
+        permissions: [
+          'Endpoint.Device.*',
+          'Endpoint.Autopilot.*',
+          'Endpoint.MEM.*',
+        ],
+        items: [
+          {
+            title: 'Analytics Device Score',
+            path: '/endpoint/reports/analyticsdevicescore',
+            permissions: ['Endpoint.Device.*'],
+          },
+          {
+            title: 'Autopilot Deployments',
+            path: '/endpoint/reports/autopilot-deployment',
+            permissions: ['Endpoint.Autopilot.*'],
+          },
+          {
+            title: 'Discovered Apps',
+            path: '/endpoint/reports/detected-apps',
+            permissions: ['Endpoint.MEM.*'],
+          },
+          {
+            title: 'Work from Anywhere',
+            path: '/endpoint/reports/workfromanywhere',
+            docsPath: 'endpoint/reports/work-from-anywhere',
+            permissions: ['Endpoint.Device.*'],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    title: 'Teams and SharePoint',
+    type: 'header',
+    icon: (
+      <SvgIcon>
+        <CippIcons.CloudOutlined />
+      </SvgIcon>
+    ),
+    permissions: ['Sharepoint.*', 'Teams.*', 'Identity.OneDrive.*'],
+    items: [
+      {
+        title: 'SharePoint',
+        permissions: ['Sharepoint.Admin.*', 'Sharepoint.Site.*'],
+        items: [
+          {
+            title: 'SharePoint',
+            path: '/teams-share/sharepoint',
+            permissions: ['Sharepoint.Admin.*'],
+          },
+          {
+            title: 'Deleted Sites',
+            path: '/teams-share/deleted-sites',
+            permissions: ['Sharepoint.Admin.*'],
+          },
+          {
+            title: 'External Users',
+            path: '/teams-share/external-users',
+            permissions: ['Sharepoint.Site.*'],
+          },
+        ],
+      },
+      {
+        title: 'OneDrive',
+        permissions: ['Sharepoint.Site.*', 'Identity.OneDrive.*'],
+        items: [
+          {
+            title: 'OneDrive',
+            path: '/teams-share/onedrive',
+            permissions: ['Sharepoint.Site.*'],
+          },
+          {
+            title: 'OneDrive Copies',
+            path: '/teams-share/onedrive-copies',
+            permissions: ['Identity.OneDrive.*'],
+          },
+        ],
+      },
+      {
+        title: 'Teams',
+        permissions: ['Teams.Group.*', 'Teams.Voice.*'],
+        items: [
+          {
+            title: 'Teams',
+            path: '/teams-share/teams/list-team',
+            permissions: ['Teams.Group.*'],
+          },
+          {
+            title: 'Business Voice',
+            path: '/teams-share/teams/business-voice',
+            permissions: ['Teams.Voice.*'],
+          },
+        ],
+      },
+      {
+        title: 'Reports',
+        permissions: ['Sharepoint.Site.*', 'Teams.Activity.*'],
+        items: [
+          {
+            title: 'Access Reports',
+            path: '/teams-share/reports/access-reports',
+            permissions: ['Sharepoint.Site.*'],
+          },
+          {
+            title: 'Permissions Report',
+            path: '/teams-share/reports/permissions-report',
+            permissions: ['Sharepoint.Site.*'],
+          },
+          {
+            title: 'Sharing Report',
+            path: '/teams-share/reports/sharing-report',
+            permissions: ['Sharepoint.Site.*'],
+          },
+          {
+            title: 'Storage Report',
+            path: '/teams-share/reports/storage-report',
+            permissions: ['Sharepoint.Site.*'],
+          },
+          {
+            title: 'Teams Activity',
+            path: '/teams-share/reports/teams-activity',
+            permissions: ['Teams.Activity.*'],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    title: 'Email',
+    type: 'header',
+    icon: (
+      <SvgIcon>
+        <CippIcons.MailOutlined />
+      </SvgIcon>
+    ),
+    permissions: ['Exchange.*', 'Security.SafeLinksPolicy.*'],
+    items: [
+      {
+        title: 'Mailboxes',
+        permissions: [
+          'Exchange.Mailbox.*',
+          'Exchange.Contact.*',
+          'Exchange.RetentionPolicies.*',
+          'Tenant.Application.*',
+        ],
+        items: [
+          {
+            title: 'Mailboxes',
+            path: '/email/administration/mailboxes',
+            permissions: ['Exchange.Mailbox.*'],
+          },
+          {
+            title: 'HVE Accounts',
+            path: '/email/administration/hve-accounts',
+            permissions: ['Exchange.Mailbox.*'],
+          },
+          {
+            title: 'Deleted Mailboxes',
+            path: '/email/administration/deleted-mailboxes',
+            permissions: ['Exchange.Mailbox.*'],
+          },
+          {
+            title: 'Mailbox Rules',
+            path: '/email/administration/mailbox-rules',
+            permissions: ['Exchange.Mailbox.*'],
+          },
+          {
+            title: 'Contacts',
+            path: '/email/administration/contacts',
+            permissions: ['Exchange.Contact.*'],
+          },
+          {
+            title: 'Restricted Users',
+            path: '/email/administration/restricted-users',
+            permissions: ['Exchange.Mailbox.*'],
+          },
+          {
+            title: 'Retention Policies & Tags',
+            path: '/email/administration/exchange-retention/policies',
+            permissions: ['Exchange.RetentionPolicies.*'],
+          },
+          {
+            title: 'App Mailbox Access',
+            path: '/email/administration/app-mailbox-access/roles',
+            permissions: ['Tenant.Application.*'],
+          },
+        ],
+      },
+      {
+        title: 'Mail flow',
+        permissions: [
+          'Exchange.TransportRule.*',
+          'Exchange.Connector.*',
+          'Exchange.RemoteDomain.*',
+          'Exchange.Mailbox.*',
+        ],
+        items: [
+          {
+            title: 'Transport Rules',
+            path: '/email/transport/list-rules',
+            permissions: ['Exchange.TransportRule.*'],
+          },
+          {
+            title: 'Connectors',
+            path: '/email/transport/list-connectors',
+            permissions: ['Exchange.Connector.*'],
+          },
+          {
+            title: 'Remote Domains',
+            path: '/email/transport/list-remote-domains',
+            permissions: ['Exchange.RemoteDomain.*'],
+          },
+          {
+            title: 'Message Encryption',
+            path: '/email/tools/message-encryption',
+            docsPath: 'tools/email-tools/message-encryption',
+            permissions: ['Exchange.Mailbox.*'],
+          },
+        ],
+      },
+      {
+        title: 'Protection',
+        permissions: [
+          'Exchange.SpamFilter.*',
+          'Exchange.ConnectionFilter.*',
+          'Security.SafeLinksPolicy.*',
+        ],
+        items: [
+          {
+            title: 'Quarantine',
+            path: '/email/administration/quarantine',
+            permissions: ['Exchange.SpamFilter.*'],
+          },
+          {
+            title: 'Quarantine Policies',
+            path: '/email/spamfilter/list-quarantine-policies',
+            permissions: ['Exchange.SpamFilter.*'],
+          },
+          {
+            title: 'Spamfilter',
+            path: '/email/spamfilter/list-spamfilter',
+            permissions: ['Exchange.SpamFilter.*'],
+          },
+          {
+            title: 'Connection Filter',
+            path: '/email/spamfilter/list-connectionfilter',
+            permissions: ['Exchange.ConnectionFilter.*'],
+          },
+          {
+            title: 'Tenant Allow/Block Lists',
+            path: '/email/administration/tenant-allow-block-lists',
+            permissions: ['Exchange.SpamFilter.*'],
+          },
+          {
+            title: 'Safe Links Policies',
+            path: '/security/safelinks/safelinks',
+            permissions: ['Security.SafeLinksPolicy.*'],
+          },
+        ],
+      },
+      {
+        title: 'Rooms and equipment',
+        permissions: ['Exchange.Room.*', 'Exchange.Equipment.*'],
+        items: [
+          {
+            title: 'Rooms',
+            path: '/email/resources/management/list-rooms',
+            permissions: ['Exchange.Room.*'],
+          },
+          {
+            title: 'Room Lists',
+            path: '/email/resources/management/room-lists',
+            permissions: ['Exchange.Room.*'],
+          },
+          {
+            title: 'Equipment',
+            path: '/email/resources/management/equipment',
+            permissions: ['Exchange.Equipment.*'],
+          },
+        ],
+      },
+      {
+        title: 'Troubleshooting',
+        permissions: ['Exchange.Mailbox.*', 'Exchange.TransportRule.*'],
+        items: [
+          {
+            title: 'Message Trace',
+            path: '/email/tools/message-trace',
+            docsPath: 'tools/email-tools/message-trace',
+            permissions: ['Exchange.Mailbox.*'],
+          },
+          {
+            title: 'Message Viewer',
+            path: '/email/tools/message-viewer',
+            docsPath: 'tools/email-tools/message-viewer',
+            permissions: ['Exchange.Mailbox.*'],
+          },
+          {
+            title: 'Test Mail Flow Rules',
+            path: '/email/tools/test-message',
+            docsPath: 'tools/email-tools/test-message',
+            permissions: ['Exchange.TransportRule.*'],
+          },
+          {
+            title: 'Mailbox Restores',
+            path: '/email/tools/mailbox-restores',
+            docsPath: 'tools/email-tools/mailbox-restores',
+            permissions: ['Exchange.Mailbox.*'],
+          },
+        ],
+      },
+      {
+        title: 'Reports',
+        permissions: [
+          'Exchange.Mailbox.*',
+          'Exchange.SpamFilter.*',
+          'Exchange.Group.*',
+          'Exchange.SafeLinks.*',
+        ],
+        items: [
+          {
+            title: 'ActiveSync Devices',
+            path: '/email/reports/activesync-devices',
+            permissions: ['Exchange.Mailbox.*'],
+          },
+          {
+            title: 'Anti-Phishing Filters',
+            path: '/email/reports/antiphishing-filters',
+            permissions: ['Exchange.SpamFilter.*'],
+          },
+          {
+            title: 'Calendar Permissions',
+            path: '/email/reports/calendar-permissions',
+            permissions: ['Exchange.Mailbox.*'],
+          },
+          {
+            title: 'Global Address List',
+            path: '/email/reports/global-address-list',
+            permissions: ['Exchange.Group.*'],
+          },
+          {
+            title: 'Mail Flow Statistics',
+            path: '/email/reports/mail-flow-statistics',
+            permissions: ['Exchange.Mailbox.*'],
+          },
+          {
+            title: 'Mailbox Activity',
+            path: '/email/reports/mailbox-activity',
+            permissions: ['Exchange.Mailbox.*'],
+          },
+          {
+            title: 'Mailbox Client Access Settings',
+            path: '/email/reports/mailbox-cas-settings',
+            permissions: ['Exchange.Mailbox.*'],
+          },
+          {
+            title: 'Mailbox Forwarding',
+            path: '/email/reports/mailbox-forwarding',
+            permissions: ['Exchange.Mailbox.*'],
+          },
+          {
+            title: 'Mailbox Permissions',
+            path: '/email/reports/mailbox-permissions',
+            permissions: ['Exchange.Mailbox.*'],
+          },
+          {
+            title: 'Mailbox Statistics',
+            path: '/email/reports/mailbox-statistics',
+            permissions: ['Exchange.Mailbox.*'],
+          },
+          {
+            title: 'Malware Filters',
+            path: '/email/reports/malware-filters',
+            permissions: ['Exchange.SpamFilter.*'],
+          },
+          {
+            title: 'Safe Attachments Filters',
+            path: '/email/reports/safeattachments-filters',
+            permissions: ['Exchange.SafeLinks.*'],
+          },
+          {
+            title: 'Shared Mailbox with Enabled Account',
+            path: '/email/reports/SharedMailboxEnabledAccount',
+            docsPath: 'email/reports/sharedmailboxenabledaccount',
+            permissions: ['Exchange.Mailbox.*'],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    title: 'Copilot and AI',
     type: 'header',
     icon: (
       <SvgIcon>
@@ -556,21 +1120,21 @@ export const nativeMenuItems = [
     permissions: ['Tenant.AI.*'],
     items: [
       {
-        title: 'Shadow AI Discovery',
-        path: '/copilot/shadow-ai',
-        permissions: ['Tenant.AI.*'],
-      },
-      {
-        title: 'Copilot Settings',
-        path: '/copilot/settings',
-        permissions: ['Tenant.AI.*'],
-      },
-      {
-        title: 'Agent365',
+        title: 'Copilot and agents',
         permissions: ['Tenant.AI.*'],
         items: [
           {
-            title: 'Packages',
+            title: 'Copilot Settings',
+            path: '/copilot/settings',
+            permissions: ['Tenant.AI.*'],
+          },
+          {
+            title: 'Shadow AI Discovery',
+            path: '/copilot/shadow-ai',
+            permissions: ['Tenant.AI.*'],
+          },
+          {
+            title: 'Agent365 Packages',
             path: '/copilot/agent365/packages',
             permissions: ['Tenant.AI.*'],
           },
@@ -600,552 +1164,6 @@ export const nativeMenuItems = [
     ],
   },
   {
-    title: 'Intune',
-    type: 'header',
-    icon: (
-      <SvgIcon>
-        <CippIcons.Laptop />
-      </SvgIcon>
-    ),
-    permissions: [
-      'Endpoint.Application.*',
-      'Endpoint.Autopilot.*',
-      'Endpoint.MEM.*',
-      'Endpoint.Device.*',
-      'Endpoint.Device.Read',
-    ],
-    items: [
-      {
-        title: 'Applications',
-        permissions: ['Endpoint.Application.*'],
-        items: [
-          {
-            title: 'Applications',
-            path: '/endpoint/applications/list',
-            permissions: ['Endpoint.Application.*'],
-          },
-          {
-            title: 'App Install Failures',
-            path: '/endpoint/applications/install-failures',
-            permissions: ['Endpoint.Application.*'],
-          },
-          {
-            title: 'Application Queue',
-            path: '/endpoint/applications/queue',
-            permissions: ['Endpoint.Application.*'],
-            scope: 'global',
-          },
-          {
-            title: 'Application Templates',
-            path: '/endpoint/applications/templates',
-            docsPath: 'endpoint/applications/application-templates',
-            permissions: ['Endpoint.Application.*'],
-            scope: 'global',
-          },
-        ],
-      },
-      {
-        title: 'Autopilot & Enrollment',
-        permissions: ['Endpoint.Autopilot.*'],
-        items: [
-          {
-            title: 'Autopilot Devices',
-            path: '/endpoint/autopilot/list-devices',
-            permissions: ['Endpoint.Autopilot.*'],
-          },
-          {
-            title: 'Add Autopilot Device',
-            path: '/endpoint/autopilot/add-device',
-            permissions: ['Endpoint.Autopilot.*'],
-          },
-          {
-            title: 'Enrollment Profiles',
-            path: '/endpoint/autopilot/enrollment-profiles',
-            permissions: ['Endpoint.Autopilot.*'],
-          },
-          {
-            title: 'Enrollment Restrictions',
-            path: '/endpoint/autopilot/enrollment-restrictions',
-            permissions: ['Endpoint.Autopilot.*'],
-          },
-          {
-            title: 'Enrollment Restriction Templates',
-            path: '/endpoint/autopilot/enrollment-restriction-templates',
-            permissions: ['Endpoint.Autopilot.*'],
-            scope: 'global',
-          },
-          {
-            title: 'Status Pages',
-            path: '/endpoint/autopilot/list-status-pages',
-            permissions: ['Endpoint.Autopilot.*'],
-          },
-        ],
-      },
-      {
-        title: 'Device Management',
-        permissions: ['Endpoint.MEM.*', 'Endpoint.Device.*'],
-        items: [
-          {
-            title: 'Devices',
-            path: '/endpoint/MEM/devices',
-            docsPath: 'endpoint/mem/devices',
-            permissions: ['Endpoint.Device.*'],
-          },
-          {
-            title: 'Non-Compliant Devices',
-            path: '/endpoint/MEM/non-compliant-devices',
-            docsPath: 'endpoint/mem/non-compliant-devices',
-            permissions: ['Endpoint.MEM.*'],
-          },
-          {
-            title: 'BitLocker Key Search',
-            path: '/endpoint/MEM/bitlocker-search',
-            docsPath: 'endpoint/mem/bitlocker-search',
-            permissions: ['Endpoint.Device.*'],
-          },
-          {
-            title: 'Configuration Policies',
-            path: '/endpoint/MEM/list-policies',
-            docsPath: 'endpoint/mem/list-policies',
-            permissions: ['Endpoint.MEM.*'],
-          },
-          {
-            title: 'Compliance Policies',
-            path: '/endpoint/MEM/list-compliance-policies',
-            docsPath: 'endpoint/mem/list-compliance-policies',
-            permissions: ['Endpoint.MEM.*'],
-          },
-          {
-            title: 'Policy Failures',
-            path: '/endpoint/MEM/policy-failures',
-            docsPath: 'endpoint/mem/policy-failures',
-            permissions: ['Endpoint.MEM.*'],
-          },
-          {
-            title: 'App Policies',
-            path: '/endpoint/MEM/list-appprotection-policies',
-            docsPath: 'endpoint/mem/list-appprotection-policies',
-            permissions: ['Endpoint.MEM.*'],
-          },
-          {
-            title: 'Policy Templates',
-            path: '/endpoint/MEM/list-templates',
-            docsPath: 'endpoint/mem/list-templates',
-            permissions: ['Endpoint.MEM.*'],
-            scope: 'global',
-          },
-          {
-            title: 'Reusable Settings',
-            path: '/endpoint/MEM/reusable-settings',
-            docsPath: 'endpoint/mem/reusable-settings',
-            permissions: ['Endpoint.MEM.*'],
-          },
-          {
-            title: 'Reusable Settings Templates',
-            path: '/endpoint/MEM/reusable-settings-templates',
-            docsPath: 'endpoint/mem/reusable-settings-templates',
-            permissions: ['Endpoint.MEM.*'],
-            scope: 'global',
-          },
-          {
-            title: 'Assignment Filters',
-            path: '/endpoint/MEM/assignment-filters',
-            docsPath: 'endpoint/mem/assignment-filters',
-            permissions: ['Endpoint.MEM.*'],
-          },
-          {
-            title: 'Assignment Filter Templates',
-            path: '/endpoint/MEM/assignment-filter-templates',
-            docsPath: 'endpoint/mem/assignment-filter-templates',
-            permissions: ['Endpoint.MEM.*'],
-            scope: 'global',
-          },
-          {
-            title: 'Scripts',
-            path: '/endpoint/MEM/list-scripts',
-            docsPath: 'endpoint/mem/list-scripts',
-            permissions: ['Endpoint.MEM.*'],
-          },
-          {
-            title: 'MAA Requests',
-            path: '/endpoint/MEM/approval-requests',
-            docsPath: 'endpoint/mem/approval-requests',
-            permissions: ['Endpoint.MEM.*'],
-          },
-        ],
-      },
-      {
-        title: 'Reports',
-        permissions: [
-          'Endpoint.Device.*',
-          'Endpoint.Autopilot.*',
-          'Endpoint.MEM.*',
-        ],
-        items: [
-          {
-            title: 'Analytics Device Score',
-            path: '/endpoint/reports/analyticsdevicescore',
-            permissions: ['Endpoint.Device.*'],
-          },
-          {
-            title: 'Work from Anywhere',
-            path: '/endpoint/reports/workfromanywhere',
-            permissions: ['Endpoint.Device.*'],
-          },
-          {
-            title: 'Autopilot Deployments',
-            path: '/endpoint/reports/autopilot-deployment',
-            permissions: ['Endpoint.Autopilot.*'],
-          },
-          {
-            title: 'Discovered Apps',
-            path: '/endpoint/reports/detected-apps',
-            permissions: ['Endpoint.MEM.*'],
-          },
-        ],
-      },
-    ],
-  },
-  {
-    title: 'Teams & SharePoint',
-    type: 'header',
-    icon: (
-      <SvgIcon>
-        <CippIcons.CloudOutlined />
-      </SvgIcon>
-    ),
-    permissions: [
-      'Sharepoint.Site.*',
-      'Sharepoint.Admin.*',
-      'Teams.Group.*',
-      'Teams.Activity.*',
-      'Teams.Voice.*',
-      'Identity.OneDrive.*',
-    ],
-    items: [
-      {
-        title: 'OneDrive',
-        path: '/teams-share/onedrive',
-        permissions: ['Sharepoint.Site.*'],
-      },
-      {
-        title: 'OneDrive Copies',
-        path: '/teams-share/onedrive-copies',
-        permissions: ['Identity.OneDrive.*'],
-      },
-      {
-        title: 'SharePoint',
-        path: '/teams-share/sharepoint',
-        permissions: ['Sharepoint.Admin.*'],
-      },
-      {
-        title: 'SharePoint Templates',
-        path: '/teams-share/sharepoint-templates',
-        permissions: ['Sharepoint.Admin.*'],
-        scope: 'global',
-      },
-      {
-        title: 'Deleted Sites',
-        path: '/teams-share/deleted-sites',
-        permissions: ['Sharepoint.Admin.*'],
-      },
-      {
-        title: 'External Users',
-        path: '/teams-share/external-users',
-        permissions: ['Sharepoint.Site.*'],
-      },
-      {
-        title: 'Teams',
-        permissions: ['Teams.Group.*'],
-        items: [
-          {
-            title: 'Teams',
-            path: '/teams-share/teams/list-team',
-            permissions: ['Teams.Group.*'],
-          },
-          {
-            title: 'Business Voice',
-            path: '/teams-share/teams/business-voice',
-            permissions: ['Teams.Voice.*'],
-          },
-        ],
-      },
-      {
-        title: 'Reports',
-        permissions: ['Sharepoint.Site.*', 'Teams.Activity.*'],
-        items: [
-          {
-            title: 'Sharing Report',
-            path: '/teams-share/reports/sharing-report',
-            permissions: ['Sharepoint.Site.*'],
-          },
-          {
-            title: 'Storage Report',
-            path: '/teams-share/reports/storage-report',
-            permissions: ['Sharepoint.Site.*'],
-          },
-          {
-            title: 'Permissions Report',
-            path: '/teams-share/reports/permissions-report',
-            permissions: ['Sharepoint.Site.*'],
-          },
-          {
-            title: 'Access Reports',
-            path: '/teams-share/reports/access-reports',
-            permissions: ['Sharepoint.Site.*'],
-          },
-          {
-            title: 'Teams Activity',
-            path: '/teams-share/reports/teams-activity',
-            permissions: ['Teams.Activity.*'],
-          },
-        ],
-      },
-    ],
-  },
-  {
-    title: 'Email & Exchange',
-    type: 'header',
-    icon: (
-      <SvgIcon>
-        <CippIcons.MailOutlined />
-      </SvgIcon>
-    ),
-    permissions: [
-      'Exchange.Mailbox.*',
-      'Exchange.Contact.*',
-      'Exchange.SpamFilter.*',
-      'Exchange.TransportRule.*',
-      'Exchange.Connector.*',
-      'Exchange.ConnectionFilter.*',
-      'Exchange.Equipment.*',
-      'Exchange.Room.*',
-      'Exchange.SafeLinks.*',
-      'Exchange.Group.*',
-      'Exchange.RetentionPolicies.*',
-    ],
-    items: [
-      {
-        title: 'Administration',
-        permissions: ['Exchange.Mailbox.*'],
-        items: [
-          {
-            title: 'Mailboxes',
-            path: '/email/administration/mailboxes',
-            permissions: ['Exchange.Mailbox.*'],
-          },
-          {
-            title: 'HVE Accounts',
-            path: '/email/administration/hve-accounts',
-            permissions: ['Exchange.Mailbox.*'],
-          },
-          {
-            title: 'Deleted Mailboxes',
-            path: '/email/administration/deleted-mailboxes',
-            permissions: ['Exchange.Mailbox.*'],
-          },
-          {
-            title: 'Mailbox Rules',
-            path: '/email/administration/mailbox-rules',
-            permissions: ['Exchange.Mailbox.*'],
-          },
-          {
-            title: 'Contacts',
-            path: '/email/administration/contacts',
-            permissions: ['Exchange.Contact.*'],
-          },
-          {
-            title: 'Quarantine',
-            path: '/email/administration/quarantine',
-            permissions: ['Exchange.SpamFilter.*'],
-          },
-          {
-            title: 'Restricted Users',
-            path: '/email/administration/restricted-users',
-            permissions: ['Exchange.Mailbox.*'],
-          },
-          {
-            title: 'Tenant Allow/Block Lists',
-            path: '/email/administration/tenant-allow-block-lists',
-            permissions: ['Exchange.SpamFilter.*'],
-          },
-          {
-            title: 'Allow/Block List Templates',
-            path: '/email/administration/tenant-allow-block-list-templates',
-            permissions: ['Exchange.SpamFilter.*'],
-            scope: 'global',
-          },
-          {
-            title: 'Retention Policies & Tags',
-            path: '/email/administration/exchange-retention/policies',
-            permissions: ['Exchange.RetentionPolicies.*'],
-          },
-          {
-            title: 'App Mailbox Access',
-            path: '/email/administration/app-mailbox-access/roles',
-            permissions: ['Tenant.Application.*'],
-          },
-        ],
-      },
-      {
-        title: 'Transport',
-        permissions: [
-          'Exchange.TransportRule.*',
-          'Exchange.Connector.*',
-          'Exchange.RemoteDomain.*',
-        ],
-        items: [
-          {
-            title: 'Transport Rules',
-            path: '/email/transport/list-rules',
-            permissions: ['Exchange.TransportRule.*'],
-          },
-          {
-            title: 'Connectors',
-            path: '/email/transport/list-connectors',
-            permissions: ['Exchange.Connector.*'],
-          },
-          {
-            title: 'Remote Domains',
-            path: '/email/transport/list-remote-domains',
-            permissions: ['Exchange.RemoteDomain.*'],
-          },
-        ],
-      },
-      {
-        title: 'Spamfilter',
-        permissions: ['Exchange.SpamFilter.*', 'Exchange.ConnectionFilter.*'],
-        items: [
-          {
-            title: 'Spamfilter',
-            path: '/email/spamfilter/list-spamfilter',
-            permissions: ['Exchange.SpamFilter.*'],
-          },
-          {
-            title: 'Spamfilter Templates',
-            path: '/email/spamfilter/list-templates',
-            permissions: ['Exchange.SpamFilter.*'],
-            scope: 'global',
-          },
-          {
-            title: 'Connection Filter',
-            path: '/email/spamfilter/list-connectionfilter',
-            permissions: ['Exchange.ConnectionFilter.*'],
-          },
-          {
-            title: 'Connection Filter Templates',
-            path: '/email/spamfilter/list-connectionfilter-templates',
-            permissions: ['Exchange.ConnectionFilter.*'],
-            scope: 'global',
-          },
-          {
-            title: 'Quarantine Policies',
-            path: '/email/spamfilter/list-quarantine-policies',
-            permissions: ['Exchange.SpamFilter.*'],
-          },
-        ],
-      },
-      {
-        title: 'Resource Management',
-        permissions: ['Exchange.Equipment.*', 'Exchange.Room.*'],
-        items: [
-          {
-            title: 'Equipment',
-            path: '/email/resources/management/equipment',
-            permissions: ['Exchange.Equipment.*'],
-          },
-          {
-            title: 'Rooms',
-            path: '/email/resources/management/list-rooms',
-            permissions: ['Exchange.Room.*'],
-          },
-          {
-            title: 'Room Lists',
-            path: '/email/resources/management/room-lists',
-            permissions: ['Exchange.Room.*'],
-          },
-        ],
-      },
-      {
-        title: 'Reports',
-        permissions: [
-          'Exchange.Mailbox.*',
-          'Exchange.SpamFilter.*',
-          'Exchange.SafeLinks.*',
-          'Exchange.Group.*',
-        ],
-        items: [
-          {
-            title: 'Mail Flow Statistics',
-            path: '/email/reports/mail-flow-statistics',
-            permissions: ['Exchange.Mailbox.*'],
-          },
-          {
-            title: 'Mailbox Statistics',
-            path: '/email/reports/mailbox-statistics',
-            permissions: ['Exchange.Mailbox.*'],
-          },
-          {
-            title: 'Mailbox Activity',
-            path: '/email/reports/mailbox-activity',
-            permissions: ['Exchange.Mailbox.*'],
-          },
-          {
-            title: 'Mailbox Client Access Settings',
-            path: '/email/reports/mailbox-cas-settings',
-            permissions: ['Exchange.Mailbox.*'],
-          },
-          {
-            title: 'Mailbox Permissions',
-            path: '/email/reports/mailbox-permissions',
-            permissions: ['Exchange.Mailbox.*'],
-          },
-          {
-            title: 'Calendar Permissions',
-            path: '/email/reports/calendar-permissions',
-            permissions: ['Exchange.Mailbox.*'],
-          },
-          {
-            title: 'Mailbox Forwarding',
-            path: '/email/reports/mailbox-forwarding',
-            permissions: ['Exchange.Mailbox.*'],
-          },
-          {
-            title: 'Anti-Phishing Filters',
-            path: '/email/reports/antiphishing-filters',
-            permissions: ['Exchange.SpamFilter.*'],
-          },
-          {
-            title: 'Malware Filters',
-            path: '/email/reports/malware-filters',
-            permissions: ['Exchange.SpamFilter.*'],
-          },
-          {
-            title: 'Safe Attachments Filters',
-            path: '/email/reports/safeattachments-filters',
-            permissions: ['Exchange.SafeLinks.*'],
-          },
-          {
-            title: 'Shared Mailbox with Enabled Account',
-            path: '/email/reports/SharedMailboxEnabledAccount',
-            docsPath: 'email/reports/sharedmailboxenabledaccount',
-            permissions: ['Exchange.Mailbox.*'],
-          },
-          {
-            title: 'ActiveSync Devices',
-            path: '/email/reports/activesync-devices',
-            permissions: ['Exchange.Mailbox.*'],
-          },
-          {
-            title: 'Global Address List',
-            path: '/email/reports/global-address-list',
-            permissions: ['Exchange.Group.*'],
-          },
-        ],
-      },
-    ],
-  },
-  {
     title: 'Tools',
     type: 'header',
     icon: (
@@ -1156,16 +1174,18 @@ export const nativeMenuItems = [
     permissions: [
       'CIPP.*',
       'Tenant.Administration.*',
-      'Tenant.Application.*',
-      'Tenant.DomainAnalyser.*',
-      'Exchange.Mailbox.*',
-      'Endpoint.MEM.*',
-      'CIPP.Scheduler.*',
+      'Tenant.ConditionalAccess.*',
     ],
     items: [
       {
-        title: 'Tenant Tools',
-        permissions: ['Tenant.Administration.*'],
+        title: 'General',
+        permissions: [
+          'Tenant.Administration.*',
+          'CIPP.Scheduler.*',
+          'CIPP.ReportBuilder.*',
+          'CIPP.Tests.*',
+          'Tenant.ConditionalAccess.*',
+        ],
         items: [
           {
             title: 'Graph Explorer',
@@ -1174,23 +1194,73 @@ export const nativeMenuItems = [
             permissions: ['Tenant.Administration.*'],
           },
           {
-            title: 'Tenant Lookup',
-            path: '/tenant/tools/tenantlookup',
-            docsPath: 'tools/tenant-tools/tenantlookup',
-            permissions: ['Tenant.Administration.*'],
+            title: 'Scheduler',
+            path: '/cipp/scheduler',
+            docsPath: 'tools/scheduler',
+            permissions: ['CIPP.Scheduler.*'],
+          },
+          {
+            title: 'Report Builder',
+            path: '/tools/report-builder/generated',
+            permissions: ['CIPP.ReportBuilder.*'],
             scope: 'global',
           },
           {
-            title: 'Application Approval',
-            path: '/tenant/tools/appapproval',
-            docsPath: 'tools/tenant-tools/appapproval',
-            permissions: ['Tenant.Application.*'],
+            title: 'Custom Tests',
+            path: '/tools/custom-tests',
+            permissions: ['CIPP.Tests.*'],
+            scope: 'global',
           },
           {
-            title: 'Individual Domain Check',
-            path: '/tenant/tools/individual-domains',
-            docsPath: 'tools/tenant-tools/individual-domains',
-            permissions: ['Tenant.DomainAnalyser.*'],
+            title: 'Compare CA Policies',
+            path: '/tenant/tools/compare-ca-policies',
+            docsPath: 'tools/tenant-tools/compare-ca-policies',
+            permissions: ['Tenant.ConditionalAccess.*'],
+            scope: 'global',
+          },
+        ],
+      },
+      {
+        title: 'Template Tools',
+        permissions: [
+          'CIPP.TemplateLibrary.*',
+          'Tenant.ConditionalAccess.*',
+          'Endpoint.MEM.*',
+        ],
+        items: [
+          {
+            title: 'Template Library',
+            path: '/tools/templatelib',
+            permissions: ['CIPP.TemplateLibrary.*'],
+            scope: 'global',
+          },
+          {
+            title: 'Catalog',
+            path: '/tools/community-repos',
+            permissions: ['CIPP.TemplateLibrary.*'],
+            scope: 'global',
+          },
+          {
+            title: 'Template Package Manager',
+            path: '/tools/template-packages',
+            permissions: ['Tenant.ConditionalAccess.*', 'Endpoint.MEM.*'],
+            scope: 'global',
+          },
+        ],
+      },
+      {
+        title: 'Lookups',
+        permissions: [
+          'CIPP.BreachLookup.*',
+          'CIPP.IPDatabase.*',
+          'Tenant.Administration.*',
+        ],
+        items: [
+          {
+            title: 'Breach Lookup',
+            path: '/tools/breachlookup',
+            docsPath: 'tools/dark-web-tools/breach-lookup',
+            permissions: ['CIPP.BreachLookup.*'],
             scope: 'global',
           },
           {
@@ -1201,86 +1271,6 @@ export const nativeMenuItems = [
             scope: 'global',
           },
           {
-            title: 'Compare CA Policies',
-            path: '/tenant/tools/compare-ca-policies',
-            docsPath: 'tools/tenant-tools/compare-ca-policies',
-            permissions: ['Tenant.ConditionalAccess.*'],
-            scope: 'global',
-          },
-          {
-            title: 'Domain Migration',
-            path: '/tenant/tools/domain-migration',
-            docsPath: 'tools/tenant-tools/domain-migration',
-            permissions: ['Tenant.DomainMigration.*'],
-          },
-        ],
-      },
-      {
-        title: 'Email Tools',
-        permissions: ['Exchange.Mailbox.*'],
-        items: [
-          {
-            title: 'Message Trace',
-            path: '/email/tools/message-trace',
-            docsPath: 'tools/email-tools/message-trace',
-            permissions: ['Exchange.Mailbox.*'],
-          },
-          {
-            title: 'Message Viewer',
-            path: '/email/tools/message-viewer',
-            docsPath: 'tools/email-tools/message-viewer',
-            permissions: ['Exchange.Mailbox.*'],
-          },
-          {
-            title: 'Test Mail Flow Rules',
-            path: '/email/tools/test-message',
-            docsPath: 'tools/email-tools/test-message',
-            permissions: ['Exchange.TransportRule.*'],
-          },
-          {
-            title: 'Mailbox Restores',
-            path: '/email/tools/mailbox-restores',
-            docsPath: 'tools/email-tools/mailbox-restores',
-            permissions: ['Exchange.Mailbox.*'],
-          },
-          {
-            title: 'Message Encryption',
-            path: '/email/tools/message-encryption',
-            docsPath: 'tools/email-tools/message-encryption',
-            permissions: ['Exchange.Mailbox.*'],
-          },
-        ],
-      },
-      {
-        title: 'Intune Tools',
-        permissions: ['Endpoint.MEM.*'],
-        items: [
-          {
-            title: 'Compare Policies',
-            path: '/endpoint/MEM/compare-policies',
-            docsPath: 'tools/intune-tools/compare-policies',
-            permissions: ['Endpoint.MEM.*'],
-            scope: 'global',
-          },
-          {
-            title: 'Policy Conflict Check',
-            path: '/endpoint/MEM/conflict-check',
-            docsPath: 'tools/intune-tools/conflict-check',
-            permissions: ['Endpoint.MEM.*'],
-          },
-          {
-            title: 'Setting Search',
-            path: '/endpoint/MEM/setting-search',
-            docsPath: 'tools/intune-tools/setting-search',
-            permissions: ['Endpoint.MEM.*'],
-          },
-        ],
-      },
-      {
-        title: 'Dark Web Tools',
-        permissions: ['CIPP.BreachLookup.*'],
-        items: [
-          {
             title: 'Tenant Breach Lookup',
             path: '/tools/tenantbreachlookup',
             docsPath: 'tools/dark-web-tools/tenant-breach-lookup',
@@ -1288,49 +1278,13 @@ export const nativeMenuItems = [
             scope: 'global',
           },
           {
-            title: 'Breach Lookup',
-            path: '/tools/breachlookup',
-            docsPath: 'tools/dark-web-tools/breach-lookup',
-            permissions: ['CIPP.BreachLookup.*'],
+            title: 'Tenant Lookup',
+            path: '/tenant/tools/tenantlookup',
+            docsPath: 'tools/tenant-tools/tenantlookup',
+            permissions: ['Tenant.Administration.*'],
             scope: 'global',
           },
         ],
-      },
-      {
-        title: 'Report Builder',
-        path: '/tools/report-builder/generated',
-        permissions: ['CIPP.ReportBuilder.*'],
-        scope: 'global',
-      },
-      {
-        title: 'Custom Tests',
-        path: '/tools/custom-tests',
-        permissions: ['CIPP.Tests.*'],
-        scope: 'global',
-      },
-      {
-        title: 'Template Library',
-        path: '/tools/templatelib',
-        permissions: ['CIPP.TemplateLibrary.*'],
-        scope: 'global',
-      },
-      {
-        title: 'Catalog',
-        path: '/tools/community-repos',
-        permissions: ['CIPP.TemplateLibrary.*'],
-        scope: 'global',
-      },
-      {
-        title: 'Template Package Manager',
-        path: '/tools/template-packages',
-        permissions: ['Tenant.ConditionalAccess.*', 'Endpoint.MEM.*'],
-        scope: 'global',
-      },
-      {
-        title: 'Scheduler',
-        path: '/cipp/scheduler',
-        docsPath: 'tools/scheduler',
-        permissions: ['CIPP.Scheduler.*'],
       },
     ],
   },
@@ -1342,82 +1296,57 @@ export const nativeMenuItems = [
         <CippIcons.WrenchIcon />
       </SvgIcon>
     ),
-    permissions: [
-      'CIPP.*', // Pattern matching - matches any CIPP permission
-    ],
+    permissions: ['CIPP.*'],
     items: [
       {
-        title: 'Application Settings',
-        path: '/cipp/settings',
-        permissions: ['CIPP.AppSettings.*'],
-        scope: 'global',
-      },
-      {
-        title: 'Logbook',
-        path: '/cipp/logs',
-        permissions: ['CIPP.Logs.*'],
-        scope: 'global',
-      },
-      {
-        title: 'Setup Wizard',
-        path: '/onboardingv2',
-        permissions: ['CIPP.AppSettings.*'],
-        scope: 'global',
-      },
-      {
-        title: 'Integrations',
-        path: '/cipp/integrations',
-        permissions: ['CIPP.Extension.*'],
-        scope: 'global',
-      },
-      {
-        title: 'Custom Data',
-        path: '/cipp/custom-data/directory-extensions',
-        permissions: ['CIPP.AppSettings.*'],
-        scope: 'global',
+        title: 'Settings',
+        permissions: ['CIPP.AppSettings.*', 'CIPP.Extension.*', 'CIPP.Logs.*'],
+        items: [
+          {
+            title: 'Application Settings',
+            path: '/cipp/settings',
+            permissions: ['CIPP.AppSettings.*'],
+            scope: 'global',
+          },
+          {
+            title: 'Integrations',
+            path: '/cipp/integrations',
+            permissions: ['CIPP.Extension.*'],
+            scope: 'global',
+          },
+          {
+            title: 'Custom Data',
+            path: '/cipp/custom-data/directory-extensions',
+            permissions: ['CIPP.AppSettings.*'],
+            scope: 'global',
+          },
+          {
+            title: 'Logbook',
+            path: '/cipp/logs',
+            permissions: ['CIPP.Logs.*'],
+            scope: 'global',
+          },
+          {
+            title: 'Setup Wizard',
+            path: '/onboardingv2',
+            docsPath: 'cipp/sam-setup-wizard',
+            permissions: ['CIPP.AppSettings.*'],
+            scope: 'global',
+          },
+        ],
       },
       {
         title: 'Advanced',
         permissions: ['CIPP.SuperAdmin.*'],
         items: [
+          // Lands on cipp-roles, not cipp-users: cipp-users is gated by the
+          // SuperAdminNG feature flag, and the nav filter drops any item whose
+          // path is in a disabled flag's Pages list - pointing here at cipp-users
+          // would hide the whole Authentication group (including the ungated
+          // SSO and SAM App pages) on non-NG instances.
           {
-            title: 'Super Admin',
-            path: '/cipp/advanced/super-admin/tenant-mode',
-            permissions: ['CIPP.SuperAdmin.*'],
-            scope: 'global',
-          },
-          {
-            title: 'Container Management',
-            path: '/cipp/advanced/container-management/status',
-            permissions: ['CIPP.SuperAdmin.*'],
-            scope: 'global',
-          },
-          {
-            // Lands on cipp-roles, not cipp-users: cipp-users is gated by the
-            // SuperAdminNG feature flag, and the nav filter drops any item whose
-            // path is in a disabled flag's Pages list - pointing here at cipp-users
-            // would hide the whole Authentication group (including the ungated
-            // SSO and SAM App pages) on non-NG instances.
             title: 'Authentication',
             path: '/cipp/advanced/authentication/cipp-roles',
-            permissions: ['CIPP.SuperAdmin.*'],
-            scope: 'global',
-          },
-          {
-            title: 'Exchange Cmdlets',
-            path: '/cipp/advanced/exchange-cmdlets',
-            permissions: ['CIPP.SuperAdmin.*'],
-            scope: 'global',
-          },
-          {
-            title: 'Timers',
-            path: '/cipp/advanced/timers',
-            permissions: ['CIPP.SuperAdmin.*'],
-            scope: 'global',
-          },
-          {
-            title: 'Table Maintenance',
-            path: '/cipp/advanced/table-maintenance',
             permissions: ['CIPP.SuperAdmin.*'],
             scope: 'global',
           },
@@ -1428,8 +1357,38 @@ export const nativeMenuItems = [
             scope: 'global',
           },
           {
+            title: 'Container Management',
+            path: '/cipp/advanced/container-management/status',
+            permissions: ['CIPP.SuperAdmin.*'],
+            scope: 'global',
+          },
+          {
             title: 'Diagnostics',
             path: '/cipp/advanced/diagnostics',
+            permissions: ['CIPP.SuperAdmin.*'],
+            scope: 'global',
+          },
+          {
+            title: 'Exchange Cmdlets',
+            path: '/cipp/advanced/exchange-cmdlets',
+            permissions: ['CIPP.SuperAdmin.*'],
+            scope: 'global',
+          },
+          {
+            title: 'Super Admin',
+            path: '/cipp/advanced/super-admin/tenant-mode',
+            permissions: ['CIPP.SuperAdmin.*'],
+            scope: 'global',
+          },
+          {
+            title: 'Table Maintenance',
+            path: '/cipp/advanced/table-maintenance',
+            permissions: ['CIPP.SuperAdmin.*'],
+            scope: 'global',
+          },
+          {
+            title: 'Timers',
+            path: '/cipp/advanced/timers',
             permissions: ['CIPP.SuperAdmin.*'],
             scope: 'global',
           },

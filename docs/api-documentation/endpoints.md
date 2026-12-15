@@ -4,7 +4,7 @@ Everything CIPP does in the interface is backed by an API endpoint, and the full
 
 ## Opening the endpoint reference
 
-Go to **CIPP → Integrations → CIPP-API** and open the **API Documentation** tab.
+Go to **CIPP → Settings → Integrations → CIPP-API** and open the **API Documentation** tab.
 
 Every endpoint your deployment exposes is listed there. Expand one to see the parameters it accepts, the body it expects, and the responses it returns. The filter box at the top narrows the list by name.
 

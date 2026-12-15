@@ -11,6 +11,7 @@ import { paths } from "../paths";
 import { MobileNavItem } from "./mobile-nav-item";
 import { SideNavBookmarks } from "./side-nav-bookmarks";
 import { useSettings } from "../hooks/use-settings";
+import { getMenuPathname } from "../utils/tab-menu-path";
 import { useSwipeCloseTransition } from "../hooks/use-swipe-close-transition";
 
 // 80% of the viewport truncated third-level labels at 320px (256px) and was absurd at
@@ -110,7 +111,7 @@ const filterNavItems = (items, query) =>
 
 export const MobileNav = (props) => {
   const { open, onClose, onOpen, items } = props;
-  const pathname = usePathname();
+  const pathname = getMenuPathname(usePathname(), items);
   const settings = useSettings();
   const swipeClose = useSwipeCloseTransition(open, onClose);
   const [search, setSearch] = useState("");

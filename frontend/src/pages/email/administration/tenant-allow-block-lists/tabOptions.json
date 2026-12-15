@@ -1,0 +1,12 @@
+[
+  {
+    "label": "Tenant Allow/Block Lists",
+    "path": "/email/administration/tenant-allow-block-lists",
+    "icon": "Block"
+  },
+  {
+    "label": "Templates",
+    "path": "/email/administration/tenant-allow-block-list-templates",
+    "icon": "Description"
+  }
+]

@@ -20,11 +20,6 @@
     "icon": "Domain"
   },
   {
-    "label": "Backend",
-    "path": "/cipp/settings/backend",
-    "icon": "Cloud"
-  },
-  {
     "label": "Notifications",
     "path": "/cipp/settings/notifications",
     "icon": "Notifications"

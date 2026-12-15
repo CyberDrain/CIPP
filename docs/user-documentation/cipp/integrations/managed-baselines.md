@@ -23,7 +23,7 @@ Managed Baselines is a paid CyberDrain service and needs an API key from your su
 {% step %}
 ### Enable the integration
 
-Open **CIPP** > **Integrations**, select **CyberDrain Managed Baselines**, turn on **Enable Integration** and save.
+Open **CIPP** > **Settings** > **Integrations**, select **CyberDrain Managed Baselines**, turn on **Enable Integration** and save.
 {% endstep %}
 
 {% step %}

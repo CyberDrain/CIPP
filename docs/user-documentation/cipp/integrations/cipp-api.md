@@ -2,7 +2,7 @@
 
 ## **Creating an API Client (App Registration)**
 
-1. Navigate to CIPP > Integrations and click on CIPP-API.
+1. Navigate to CIPP > Settings > Integrations and click on CIPP-API.
 2. Creating an API client:
    1. If you need to create an API Client
       1. Click on Actions > Create New Client.
@@ -29,7 +29,7 @@ You can give an API client any role that stays within your own permissions, as l
 {% endhint %}
 
 {% hint style="info" %}
-API client app registrations and the **CIPP-MCP** app are managed from this page. The application pages under Tenant Administration will not change or delete them.
+API client app registrations and the **CIPP-MCP** app are managed from this page. The application pages under Tenant will not change or delete them.
 {% endhint %}
 
 ## API Usage
@@ -91,14 +91,14 @@ After creating your first API client, the page will update to include additional
 
 ## **Disabling an API Client**
 
-1. Navigate to CIPP > Integrations and click on CIPP-API.
+1. Navigate to CIPP > Settings > Integrations and click on CIPP-API.
 2. Find the API client in the table and click on the 3 dots in the Actions column > Edit.
 3. Flip the Enabled switch off and click Submit.
 4. At the top of the page, go to Actions and click Save to Azure.
 
 ## **Rotating Secrets**
 
-1. Navigate to CIPP > Integrations and click on CIPP-API.
+1. Navigate to CIPP > Settings > Integrations and click on CIPP-API.
 2. Find the API client in the table and click on the 3 dots in the Actions column > Reset Application Secret.
 3. Copy the new Secret to a secure location.
 
@@ -136,7 +136,7 @@ If the MCP tab reports that setup is blocked, an app registration left over from
 
 ### Enable the MCP Feature
 
-In CIPP: **CIPP → Application Settings → Features** → turn on **MCP Server**.
+In CIPP: **CIPP → Settings → Application Settings → Features** → turn on **MCP Server**.
 {% endstep %}
 
 {% step %}

@@ -105,9 +105,11 @@ function Invoke-CIPPBaselineAppDeploy {
                     continue
                 }
                 $CleanManifest = $ApplicationManifest | ConvertTo-Json -Depth 10 | ConvertFrom-Json
-                foreach ($Property in @('appId', 'id', 'createdDateTime', 'deletedDateTime', 'createdByAppId', 'publisherDomain', 'servicePrincipalLockConfiguration', 'identifierUris', 'applicationIdUris', 'signInActivity', 'lastSignInDateTime', 'daysSinceLastSignIn', 'lastCredentialSignInDateTime', 'unusedCredentialCount', 'credentialUse')) {
+                foreach ($Property in @('appId', 'id', 'createdDateTime', 'deletedDateTime', 'createdByAppId', 'publisherDomain', 'servicePrincipalLockConfiguration', 'identifierUris', 'applicationIdUris', 'signInActivity', 'lastSignInDateTime', 'daysSinceLastSignIn', 'lastCredentialSignInDateTime', 'unusedCredentialCount', 'credentialUse', 'applicationTemplateId', 'isHardDeleteProtectionEnabled')) {
                     $CleanManifest.PSObject.Properties.Remove($Property)
                 }
+                # Graph rejects both on create; redirectUriSettings carries the URIs and their indexes.
+                if ($CleanManifest.web.redirectUriSettings) { $CleanManifest.web.PSObject.Properties.Remove('redirectUris') }
                 $CreatedApp = New-GraphPostRequest -uri 'https://graph.microsoft.com/beta/applications' -type POST -tenantid $TenantFilter -body ($CleanManifest | ConvertTo-Json -Depth 10)
                 if ("$($CreatedApp.appId)") {
                     $null = New-GraphPostRequest -uri 'https://graph.microsoft.com/beta/servicePrincipals' -type POST -tenantid $TenantFilter -body (@{ appId = $CreatedApp.appId; tags = @('WindowsAzureActiveDirectoryIntegratedApp') } | ConvertTo-Json -Compress)

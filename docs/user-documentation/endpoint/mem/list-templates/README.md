@@ -28,6 +28,21 @@ To refresh a template after the policy changed in the tenant, turn on **Replace 
 
 {% @storylane/embed subdomain="app" url="https://app.storylane.io/share/939rpjvy23oy" linkValue="939rpjvy23oy" %}
 
+## Variables in Apple profiles
+
+CIPP resolves variables in XML `<string>` values inside macOS and iOS/iPadOS custom profiles and macOS preference files. For example, to set a different UniFi Endpoint organisation domain for each tenant, use the preference domain `com.ui.endpoint` and this preference file content.
+
+```xml
+<key>OrgDomain</key>
+<string>%UniFiOrgDomain%</string>
+```
+
+Set `UniFiOrgDomain` for each target tenant before deployment. Capture the policy from an unassigned source profile containing the placeholder. The deployment drawer cannot prompt for variables inside encoded content. Validate against a target tenant and check the deployed value before assigning devices.
+
+CIPP uses the resolved profile for deployment and drift checks. The saved template stays encoded. Keep a copy of the source file because recapturing a deployed policy can replace the placeholder with that tenant's value, even with **Keep the variables added to that template** selected.
+
+Use unsigned UTF-8 XML. Signed profiles and binary plists pass through unchanged. Check existing profiles for literal `%name%` placeholders used by other applications. CIPP treats matching names as variables except for a set of reserved Apple placeholders. A missing or blank variable stops deployment.
+
 ## Filters
 
 | Filter           | Shows                                                      |

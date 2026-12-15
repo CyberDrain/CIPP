@@ -75,7 +75,7 @@ function Get-CIPPBaselineIntuneTemplateState {
         $TenantReusable = @(@($(try { Get-CIPPBaselineCacheRows -TenantFilter $TenantFilter -Type 'IntuneReusableSettings' } catch { $null })).Where({ $_.displayName -eq $ReusableName })) | Select-Object -First 1
         if ($TenantReusable.id) { $RawJson = $RawJson.Replace($ReusableGuid, "$($TenantReusable.id)") }
     }
-    $RawJson = Get-CIPPTextReplacement -TenantFilter $TenantFilter -Text $RawJson -EscapeForJson
+    $RawJson = Get-CIPPTextReplacement -TenantFilter $TenantFilter -Text $RawJson -EscapeForJson -IntunePolicy
     $Payload = $RawJson | ConvertFrom-Json -Depth 100
 
     $PolicyName = Get-CIPPIntunePolicyName -TemplateType $TemplateType -RawJSON $RawJson -DisplayName $Template.Displayname

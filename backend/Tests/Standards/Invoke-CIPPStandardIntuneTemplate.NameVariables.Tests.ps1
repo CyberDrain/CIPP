@@ -19,7 +19,7 @@ BeforeAll {
     function Get-CIPPAzDataTableEntity { [CmdletBinding()] param($Table, $Filter) }
     function Repair-CIPPIntuneTemplateNesting { [CmdletBinding()] param($Template, $Table) }
     function Sync-CIPPReusablePolicySettings { [CmdletBinding()] param($TemplateInfo, $Tenant) }
-    function Get-CIPPTextReplacement { [CmdletBinding()] param($Text, $TenantFilter, [switch]$EscapeForJson) }
+    function Get-CIPPTextReplacement { [CmdletBinding()] param($Text, $TenantFilter, [switch]$EscapeForJson, [switch]$IntunePolicy) }
     function Get-CIPPIntunePolicy { [CmdletBinding()] param($TemplateType, $DisplayName, $PolicyId, $Headers, $APINAME, $tenantFilter) }
     function Get-CIPPIntunePolicyAssignments { [CmdletBinding()] param($PolicyId, $TemplateType, $TenantFilter, $ExistingPolicy) }
     function Compare-CIPPIntuneAssignments { [CmdletBinding()] param($ExistingAssignments, $ExpectedAssignTo, $ExpectedCustomGroup, $ExpectedExcludeGroup, $ExpectedAssignmentFilter, $ExpectedAssignmentFilterType, $PolicyType, $TenantFilter) }

@@ -647,7 +647,7 @@ Describe 'Invoke-CIPPBaselineIntuneTemplate assignment mode' {
         function Repair-CIPPIntuneTemplateNesting { param($Template, $Table) $Template }
         function Get-CIPPIntuneTemplateType { param($Type, $RawJson) 'Catalog' }
         function Sync-CIPPReusablePolicySettings { param($TemplateInfo, $Tenant) $null }
-        function Get-CIPPTextReplacement { param($TenantFilter, $Text, [switch]$EscapeForJson) $Text }
+        function Get-CIPPTextReplacement { param($TenantFilter, $Text, [switch]$EscapeForJson, [switch]$IntunePolicy) $Text }
         function Set-CIPPIntunePolicy { param($TemplateType, $Description, $DisplayName, $RawJSON, $AssignTo, $ExcludeGroup, $tenantFilter, $AssignmentMode, $AssignmentFilterName, $AssignmentFilterType, $LevenshteinDistance) }
     }
     BeforeEach { Mock Set-CIPPIntunePolicy {} }

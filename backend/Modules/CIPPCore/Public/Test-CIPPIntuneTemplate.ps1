@@ -130,7 +130,7 @@ function Test-CIPPIntuneTemplate {
 
     if ($TenantFilter) {
         try {
-            $Replaced = Get-CIPPTextReplacement -TenantFilter $TenantFilter -Text $JsonText -EscapeForJson
+            $Replaced = Get-CIPPTextReplacement -TenantFilter $TenantFilter -Text $JsonText -EscapeForJson -IntunePolicy
             # %name% is also Windows environment variable syntax, which is meant to reach the device unexpanded.
             $EnvironmentTokens = @(
                 '%programfiles%', '%programfiles(x86)%', '%programdata%', '%windir%', '%systemroot%',
@@ -146,7 +146,11 @@ function Test-CIPPIntuneTemplate {
                 Add-Finding 'Warning' 'UnresolvedVariable' '' "These replacement variables do not resolve for $TenantFilter and would deploy literally: $(@($Unresolved) -join ', ')."
             }
         } catch {
-            Add-Finding 'Warning' 'ReplacementCheckFailed' '' "The replacement variables could not be checked for $TenantFilter : $($_.Exception.Message)"
+            if ($Policy.'@odata.type' -in '#microsoft.graph.macOSCustomConfiguration', '#microsoft.graph.iosCustomConfiguration', '#microsoft.graph.macOSCustomAppConfiguration') {
+                Add-Finding 'Error' 'AppleProfileReplacementFailed' '' $_.Exception.Message
+            } else {
+                Add-Finding 'Warning' 'ReplacementCheckFailed' '' "The replacement variables could not be checked for $TenantFilter : $($_.Exception.Message)"
+            }
         }
 
         if ($ResolvedType -eq 'Catalog' -and $Policy.templateReference.templateId) {

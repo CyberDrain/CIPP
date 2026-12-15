@@ -97,7 +97,7 @@ function Invoke-CIPPStandardIntuneTemplate {
     # Resolve tenant variables before anything reads the payload. Deployment replaces them first and
     # derives the policy name from the result, so looking up the unreplaced text searches for a name
     # that only ever existed in the template.
-    $RawJSON = Get-CIPPTextReplacement -Text $rawJsonFromTemplate -TenantFilter $Tenant -EscapeForJson
+    $RawJSON = Get-CIPPTextReplacement -Text $rawJsonFromTemplate -TenantFilter $Tenant -EscapeForJson -IntunePolicy
 
     # The Displayname and Description columns carry the same %variables%. For column-named types
     # (Device, deviceCompliancePolicies, ...) Set-CIPPIntunePolicy both searches for the existing

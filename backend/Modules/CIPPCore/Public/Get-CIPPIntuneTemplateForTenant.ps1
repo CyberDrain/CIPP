@@ -43,7 +43,7 @@ function Get-CIPPIntuneTemplateForTenant {
                 Write-Warning "$Label : Failed to sync reusable policy settings - $($_.Exception.Message)"
             }
         }
-        $RawJSON = Get-CIPPTextReplacement -Text $RawJSON -TenantFilter $TenantFilter -EscapeForJson
+        $RawJSON = Get-CIPPTextReplacement -Text $RawJSON -TenantFilter $TenantFilter -EscapeForJson -IntunePolicy
     }
 
     $TemplateType = Get-CIPPIntuneTemplateType -Type $JSONData.Type -RawJson $RawJSON

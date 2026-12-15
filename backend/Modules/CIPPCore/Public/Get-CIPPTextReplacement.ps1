@@ -16,7 +16,8 @@ function Get-CIPPTextReplacement {
         $Text,
         [switch]$EscapeForJson,
         # An unsaved variable (Name, Value, VariableType, JoinInherited) resolved as if stored. Without a tenant, only global variables apply.
-        [hashtable]$PreviewVariable
+        [hashtable]$PreviewVariable,
+        [switch]$IntunePolicy
     )
     # Escapes a replacement value so it can be safely spliced into a serialized JSON
     # string literal. Handles quotes, backslashes, newlines, tabs and control chars.
@@ -118,6 +119,12 @@ function Get-CIPPTextReplacement {
     $NoTenant = [string]::IsNullOrWhiteSpace($TenantFilter)
     if ($NoTenant -and -not $PreviewVariable) {
         return $Text
+    }
+
+    # Apple profile variables are invisible to the plain-text fast path. Scope the decode
+    # to Intune templates so unrelated Graph writes never interpret a binary field.
+    if ($IntunePolicy -and -not $NoTenant -and $Text -match 'microsoft\.graph\.(?:macOSCustom(?:App)?|iosCustom)Configuration') {
+        $Text = Resolve-CIPPAppleProfilePayload -Text $Text -TenantFilter $TenantFilter
     }
 
     # Every token is %name%, so text without a '%' cannot change and needs no lookups

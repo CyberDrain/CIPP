@@ -34,7 +34,7 @@ function Invoke-CIPPBaselineIntuneTemplate {
     $RawJson = "$($Template.RAWJson)"
     $Synced = Sync-CIPPReusablePolicySettings -TemplateInfo $Template -Tenant $TenantFilter
     if ($Synced.RawJSON) { $RawJson = $Synced.RawJSON }
-    $RawJson = Get-CIPPTextReplacement -TenantFilter $TenantFilter -Text $RawJson -EscapeForJson
+    $RawJson = Get-CIPPTextReplacement -TenantFilter $TenantFilter -Text $RawJson -EscapeForJson -IntunePolicy
 
     # Resolve %variables% in the identity columns the same way. Column-named types deploy under this
     # name and are looked up by it, so a raw token creates a duplicate on every deploy. Plain text,

@@ -21,7 +21,7 @@ BeforeAll {
 
     # Tenant-aware checks. Stubbed so the static behaviour can be tested without a tenant, and
     # overridden per test where the tenant path itself is what is under test.
-    function Get-CIPPTextReplacement { param($TenantFilter, $Text, [switch]$EscapeForJson) return $Text }
+    function Get-CIPPTextReplacement { param($TenantFilter, $Text, [switch]$EscapeForJson, [switch]$IntunePolicy) return $Text }
     function Select-CIPPIntuneAvailableSetting { param($Policy, $TenantFilter) return $Policy }
 
     # Convenience: the codes of every finding at a given severity.
@@ -361,7 +361,7 @@ Describe 'Test-CIPPIntuneTemplate' {
 
         It 'warns about a variable the tenant does not resolve' {
             # Stands in for a replacement pass that resolved everything it knew and left one behind.
-            function Get-CIPPTextReplacement { param($TenantFilter, $Text, [switch]$EscapeForJson) return $Text }
+            function Get-CIPPTextReplacement { param($TenantFilter, $Text, [switch]$EscapeForJson, [switch]$IntunePolicy) return $Text }
 
             $RawJSON = '{"@odata.type":"#microsoft.graph.windows10GeneralConfiguration","displayName":"%customvar% baseline"}'
             $Result = Test-CIPPIntuneTemplate -RawJSON $RawJSON -TemplateType 'Device' -DisplayName 'Baseline' -TenantFilter 'contoso.onmicrosoft.com'
@@ -374,7 +374,7 @@ Describe 'Test-CIPPIntuneTemplate' {
         It 'ignores Windows environment variables, which are not CIPP tokens' {
             # Intune policies are full of paths like %programfiles%. Those are meant to reach the
             # device unexpanded, so reporting them would put a warning on correct templates.
-            function Get-CIPPTextReplacement { param($TenantFilter, $Text, [switch]$EscapeForJson) return $Text }
+            function Get-CIPPTextReplacement { param($TenantFilter, $Text, [switch]$EscapeForJson, [switch]$IntunePolicy) return $Text }
 
             $RawJSON = '{"@odata.type":"#microsoft.graph.windows10GeneralConfiguration","displayName":"x","path":"%ProgramFiles%\\App;%WINDIR%\\System32;%LocalAppData%"}'
             $Result = Test-CIPPIntuneTemplate -RawJSON $RawJSON -TemplateType 'Device' -DisplayName 'Baseline' -TenantFilter 'contoso.onmicrosoft.com'
@@ -383,7 +383,7 @@ Describe 'Test-CIPPIntuneTemplate' {
         }
 
         It 'still reports a genuine unresolved token alongside environment variables' {
-            function Get-CIPPTextReplacement { param($TenantFilter, $Text, [switch]$EscapeForJson) return $Text }
+            function Get-CIPPTextReplacement { param($TenantFilter, $Text, [switch]$EscapeForJson, [switch]$IntunePolicy) return $Text }
 
             $RawJSON = '{"@odata.type":"#microsoft.graph.windows10GeneralConfiguration","displayName":"%custvar% x","path":"%ProgramFiles%"}'
             $Result = Test-CIPPIntuneTemplate -RawJSON $RawJSON -TemplateType 'Device' -DisplayName 'Baseline' -TenantFilter 'contoso.onmicrosoft.com'

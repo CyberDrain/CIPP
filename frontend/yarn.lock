@@ -3850,10 +3850,10 @@
     convert-source-map "^2.0.0"
     tinyrainbow "^3.1.0"
 
-"@vvo/tzdb@^6.198.0":
-  version "6.198.0"
-  resolved "https://registry.yarnpkg.com/@vvo/tzdb/-/tzdb-6.198.0.tgz#bcb33c581aec4f1258ad96c963ac96327ce960e3"
-  integrity sha512-bNRWBhWYl0edVgyX6AYbhoCM2tk2lXJjGCyO2VDc2xn6Dw8dLd7WGj2DDXkVOkmOIQTNjEAcxrEpIzz5pWVwFg==
+"@vvo/tzdb@^6.212.0":
+  version "6.212.0"
+  resolved "https://registry.npmjs.org/@vvo/tzdb/-/tzdb-6.212.0.tgz#15955f486ef3ac69f4ce0891a808e1b7803e7576"
+  integrity sha512-qlDbksedLnOe9oszYIBM6ot7Rycb5xQ+aRhMVIlR2i37JRscSa3dFcldVtCScwaKFCxaYoZw3V7lAd6ERI7KhQ==
 
 abs-svg-path@^0.1.1:
   version "0.1.1"

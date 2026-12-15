@@ -69,6 +69,8 @@ If you want to see how to combine Custom Variables and Tenant Groups to provide 
 
 These settings pre-select the offboarding options used when a user in this tenant is offboarded, and they take precedence over the defaults configured at user level. They set the starting position for the offboarding run rather than performing any action themselves, so each option can still be changed at the time of offboarding.
 
+The card shows which defaults are in use. **Using User Defaults** means the tenant has none of its own: offboarding starts from the user-level defaults and the switches on this page are not used. **Using Tenant Defaults** means the tenant has its own, so an option that is off here starts off even if it is on at user level. A tenant can have its own defaults with every option off.
+
 | Setting                                       | Description                                                                                                              |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | Convert to Shared Mailbox                     | Converts the leaver's mailbox to a shared mailbox so colleagues can be granted access to it.                             |

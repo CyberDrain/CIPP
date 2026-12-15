@@ -14,7 +14,7 @@ export const CippOffboardingDefaultSettings = (props) => {
   })
 
   const getSourceChip = () => {
-    // Only show the chip if defaultsSource is explicitly provided (for wizard/preferences, not tenant config)
+    // Only show the chip if defaultsSource is explicitly provided
     if (!defaultsSource) return null
 
     const sourceConfig = {

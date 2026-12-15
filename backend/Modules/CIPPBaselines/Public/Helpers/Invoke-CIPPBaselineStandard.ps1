@@ -244,7 +244,7 @@ function Invoke-CIPPBaselineStandard {
         }
 
         if (-not $GradeOnly) {
-            Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "Started `"$Label`" ($Mode) - Run $RunId" -Sev 'Info'
+            Write-Information "Baselines: started `"$Label`" ($Mode) for $TenantFilter - Run $RunId"
         }
 
         $ResolvedTable = Get-CippTable -tablename 'BaselineAlignment'

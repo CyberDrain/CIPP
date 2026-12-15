@@ -443,6 +443,18 @@ Describe 'Push-CIPPBaselineStandard deferred verification' {
         Should -Invoke Set-CippUserAgentContext -Times 1 -Exactly -ParameterFilter { $Source -eq 'baseline' -and $TemplateId -eq 'tpl-1' }
     }
 
+    It 'logs the tenant started line only on the item that carries the tenant check count' {
+        Mock Write-LogMessage { }
+        $null = Push-CIPPBaselineStandard -Item $script:PushItem
+        Should -Invoke Write-LogMessage -Times 0 -Exactly
+
+        $script:PushItem.RunCheckCount = 76
+        $null = Push-CIPPBaselineStandard -Item $script:PushItem
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter {
+            $tenant -eq $script:Tenant -and $message -eq 'Baseline oneoff started: 76 standards queued for this tenant - Run run-1' -and $Sev -eq 'Info'
+        }
+    }
+
     It 'a <Mode> remediation returns impact records with its standard and never refreshes inline' -ForEach @(@{ Mode = 'oneoff' }, @{ Mode = 'run' }) {
         $script:PushItem.Mode = $Mode
         $Records = @(Push-CIPPBaselineStandard -Item $script:PushItem)

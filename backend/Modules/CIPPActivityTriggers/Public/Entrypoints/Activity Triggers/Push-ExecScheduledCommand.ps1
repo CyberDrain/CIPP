@@ -20,6 +20,30 @@ function Push-ExecScheduledCommand {
         Write-Information "${Prefix}: $Json$Suffix"
     }
 
+    # A batch item carries only the task's keys, its claim and its tenant, so a large task is not copied into every
+    # tenant's item. The stored task is read here, and what the item carries wins over the row.
+    $Table = Get-CippTable -tablename 'ScheduledTasks'
+    $CurrentTask = Get-CIPPAzDataTableEntity @Table -Filter "PartitionKey eq '$($Item.TaskInfo.PartitionKey)' and RowKey eq '$($Item.TaskInfo.RowKey)'"
+    if (!$CurrentTask) {
+        Write-Information "The task $($Item.TaskInfo.Name) for tenant $($Item.TaskInfo.Tenant) does not exist in the ScheduledTasks table. Exiting."
+        Remove-Variable -Name ScheduledTaskId -Scope Script -ErrorAction SilentlyContinue
+        return
+    }
+    $StoredParameters = if ($CurrentTask.Parameters) { $CurrentTask.Parameters | ConvertFrom-Json -AsHashtable } else { @{} }
+    $Parameters = $StoredParameters.Clone()
+    $Overrides = $Item.Parameters | ConvertTo-Json -Depth 10 | ConvertFrom-Json -AsHashtable
+    foreach ($Key in $Overrides.Keys) { $Parameters[$Key] = $Overrides[$Key] }
+    $Dispatch = $Item.TaskInfo | ConvertTo-Json -Depth 10 | ConvertFrom-Json -AsHashtable
+    # The task record of a single-tenant run holds the parameters it runs with; a fan-out's holds the stored ones
+    $Dispatch['Parameters'] ??= ($Dispatch['Tenant'] -eq 'AllTenants' -or $Dispatch['TenantGroup']) ? $StoredParameters : $Parameters
+    $TaskInfo = $CurrentTask.PSObject.Copy()
+    foreach ($Key in $Dispatch.Keys) {
+        if ($null -eq $Dispatch[$Key] -and $null -eq $TaskInfo.PSObject.Properties[$Key]) { continue }
+        $TaskInfo.PSObject.Properties.Remove($Key)
+        $TaskInfo.PSObject.Properties.Add([psnoteproperty]::new($Key, $Dispatch[$Key]))
+    }
+    $Item = [pscustomobject]@{ Command = $Item.Command; Parameters = $Parameters; TaskInfo = $TaskInfo }
+
     $item = $Item | ConvertTo-Json -Depth 100 | ConvertFrom-Json
     Write-Information "We are going to be running a scheduled task: $($Item.TaskInfo.Name) ($($Item.TaskInfo.RowKey)), command $($Item.Command), tenant $($Item.TaskInfo.Tenant), recurrence $($Item.TaskInfo.Recurrence), state $($Item.TaskInfo.TaskState)"
 
@@ -37,7 +61,6 @@ function Push-ExecScheduledCommand {
     $Headers = $Item.Parameters.Headers
     Set-CippUserAgentContext -Headers $Headers -Source 'scheduled-task' -TaskId $Item.TaskInfo.RowKey
 
-    $Table = Get-CippTable -tablename 'ScheduledTasks'
     $task = $Item.TaskInfo
     # Set by Add-CIPPScheduledTask when the creator lacked Identity.PrivilegedUser.ReadWrite.
     $PrivilegedUserRestricted = [string]$task.PrivilegedUserRestricted -eq 'True'
@@ -64,12 +87,6 @@ function Push-ExecScheduledCommand {
     $TaskTenantRow = if ($TenantInfo.customerId -or $task.Tenant -eq 'AllTenants') { $TenantInfo } else { Get-Tenants -IncludeAll -TenantFilter $Tenant }
     $TaskTenant = if ($task.Tenant -ne 'AllTenants' -and $TaskTenantRow.customerId -and $TaskTenantRow.customerId -ne $env:TenantID -and $TaskTenantRow.isPartnerTenantRow -ne $true) { $TaskTenantRow.customerId }
 
-    $CurrentTask = Get-AzDataTableEntity @Table -Filter "PartitionKey eq '$($task.PartitionKey)' and RowKey eq '$($task.RowKey)'"
-    if (!$CurrentTask) {
-        Write-Information "The task $($task.Name) for tenant $($task.Tenant) does not exist in the ScheduledTasks table. Exiting."
-        Remove-Variable -Name ScheduledTaskId -Scope Script -ErrorAction SilentlyContinue
-        return
-    }
     if ($CurrentTask.TaskState -eq 'Completed' -and !$IsMultiTenantTask) {
         Write-Information "The task $($task.Name) for tenant $($task.Tenant) is already completed. Skipping execution."
         Remove-Variable -Name ScheduledTaskId -Scope Script -ErrorAction SilentlyContinue

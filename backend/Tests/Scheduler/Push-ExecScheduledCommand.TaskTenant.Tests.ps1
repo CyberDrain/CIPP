@@ -18,6 +18,7 @@ BeforeAll {
     function Set-CippUserAgentContext { param($Headers, $Source, $TaskId) }
     function Get-CippTable { param($tablename) }
     function Get-AzDataTableEntity { param($Context, $Filter, $Property) }
+    function Get-CIPPAzDataTableEntity { param($Context, $Filter, $Property) }
     function Update-AzDataTableEntity { param($Context, $Entity, [switch]$Force) }
     function Add-CIPPAzDataTableEntity { param($Context, $Entity, [switch]$Force) }
     function Get-CIPPSchedulerBlockedCommands { @() }
@@ -117,6 +118,7 @@ Describe 'Push-ExecScheduledCommand keeps the requests of a task for one custome
         Set-CIPPTestState
         Mock Get-CippTable { @{ Context = 'stub' } }
         Mock Get-AzDataTableEntity { [pscustomobject]@{ PartitionKey = 'ScheduledTask'; RowKey = 'task-1'; TaskState = 'Pending' } }
+        Mock Get-CIPPAzDataTableEntity { [pscustomobject]@{ PartitionKey = 'ScheduledTask'; RowKey = 'task-1'; TaskState = 'Pending' } }
         Mock Update-AzDataTableEntity { $script:Writes.Add($Entity) }
         Mock Get-DeltaQueryUrl { 'https://graph.example/delta' }
         Mock New-GraphDeltaQuery { @{ value = @() } }
@@ -272,6 +274,7 @@ Describe 'Push-ExecScheduledCommand keeps the requests of a task for one custome
         It 'is cleared when the next run starts' {
             Set-CippScheduledTaskContext -TaskId 'earlier' -TaskTenant '22222222-2222-2222-2222-222222222222'
             Mock Get-AzDataTableEntity { [pscustomobject]@{ PartitionKey = 'ScheduledTask'; RowKey = 'task-1'; TaskState = 'Completed' } }
+            Mock Get-CIPPAzDataTableEntity { [pscustomobject]@{ PartitionKey = 'ScheduledTask'; RowKey = 'task-1'; TaskState = 'Completed' } }
 
             $null = Invoke-Task -Command 'Get-CIPPVisibleTenants'
 

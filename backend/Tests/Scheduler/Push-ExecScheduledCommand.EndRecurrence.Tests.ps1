@@ -12,6 +12,7 @@ BeforeAll {
     function Set-CippUserAgentContext { param($Headers, $Source, $TaskId) }
     function Get-CippTable { param($tablename) }
     function Get-AzDataTableEntity { param($Context, $Filter, $Property) }
+    function Get-CIPPAzDataTableEntity { param($Context, $Filter, $Property) }
     function Update-AzDataTableEntity { param($Context, $Entity, [switch]$Force) }
     function Get-Tenants { param($TenantFilter) }
     function Get-CIPPSchedulerBlockedCommands { @() }
@@ -56,6 +57,7 @@ Describe 'Push-ExecScheduledCommand recurrence ended by the command' {
 
     It 'completes the task when the command set Recurrence to 0' {
         Mock Get-AzDataTableEntity { [pscustomobject]@{ PartitionKey = 'ScheduledTask'; RowKey = 'task-1'; TaskState = 'Pending'; Recurrence = '0' } }
+        Mock Get-CIPPAzDataTableEntity { [pscustomobject]@{ PartitionKey = 'ScheduledTask'; RowKey = 'task-1'; TaskState = 'Pending'; Recurrence = '0' } }
         Push-ExecScheduledCommand -Item $script:Item
 
         Should -Invoke Update-AzDataTableEntity -ParameterFilter { $Entity.TaskState -eq 'Completed' } -Times 1 -Exactly
@@ -64,6 +66,7 @@ Describe 'Push-ExecScheduledCommand recurrence ended by the command' {
 
     It 'plans the next run while the recurrence stands' {
         Mock Get-AzDataTableEntity { [pscustomobject]@{ PartitionKey = 'ScheduledTask'; RowKey = 'task-1'; TaskState = 'Pending'; Recurrence = '1h' } }
+        Mock Get-CIPPAzDataTableEntity { [pscustomobject]@{ PartitionKey = 'ScheduledTask'; RowKey = 'task-1'; TaskState = 'Pending'; Recurrence = '1h' } }
         Push-ExecScheduledCommand -Item $script:Item
 
         Should -Invoke Update-AzDataTableEntity -ParameterFilter { $Entity.TaskState -eq 'Planned' -and $Entity.ScheduledTime -eq '5000' } -Times 1 -Exactly

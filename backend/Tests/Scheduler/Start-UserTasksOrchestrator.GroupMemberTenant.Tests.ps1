@@ -60,6 +60,7 @@ BeforeAll {
             TaskState     = 'Planned'
             Recurrence    = '0'
             ETag          = 'etag-1'
+            ExecutedTime  = $script:Claim
         }
         foreach ($Key in $Overrides.Keys) { $Row[$Key] = $Overrides[$Key] }
         [pscustomobject]$Row
@@ -78,7 +79,6 @@ Describe 'A task whose command takes only customerId' {
         Mock Get-CippTable { @{ Context = 'stub' } }
         Mock Update-AzDataTableEntity { if ($Entity.ExecutedTime) { $script:Claim = $Entity.ExecutedTime } }
         Mock Add-CIPPAzDataTableEntity {}
-        Mock Get-AzDataTableEntity { [pscustomobject]@{ PartitionKey = 'ScheduledTask'; RowKey = 'task-1'; TaskState = 'Pending'; ExecutedTime = $script:Claim } }
         Mock Get-Tenants { if ($TenantFilter) { $script:TenantList.Where({ $TenantFilter -in $_.defaultDomainName, $_.customerId }) } else { $script:TenantList } }
         Mock New-CippQueueEntry { [pscustomobject]@{ RowKey = 'queue-1' } }
         Mock Write-LogMessage {}
@@ -106,6 +106,16 @@ Describe 'A task whose command takes only customerId' {
 
         Start-UserTasksOrchestrator
         foreach ($Item in $script:Started) { $null = Push-ExecScheduledCommand -Item $Item }
+
+        $script:Received | Should -Be @('cust-c', 'cust-c', 'cust-c')
+    }
+
+    It 'keeps the stored parameters out of each tenant''s batch item and runs with them from the row' {
+        Mock Get-CIPPAzDataTableEntity { New-TaskRow @{ Tenant = 'AllTenants' } }
+
+        Start-UserTasksOrchestrator
+        foreach ($Item in $script:Started) { ConvertTo-Json -InputObject $Item -Depth 10 -Compress | Should -Not -Match 'cust-c' }
+        foreach ($Item in $script:Started) { $null = Push-ExecScheduledCommand -Item ($Item | ConvertTo-Json -Depth 10 | ConvertFrom-Json) }
 
         $script:Received | Should -Be @('cust-c', 'cust-c', 'cust-c')
     }

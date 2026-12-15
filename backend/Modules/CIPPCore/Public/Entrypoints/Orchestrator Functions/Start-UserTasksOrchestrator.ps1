@@ -63,10 +63,17 @@ function Start-UserTasksOrchestrator {
                     Write-Information "Task $($task.Name) already being processed by another orchestrator instance. Skipping."
                     continue
                 }
-                # The executor compares this with the row, so a dispatch from a superseded claim stands down
-                $task | Add-Member -NotePropertyName ExecutedTime -NotePropertyValue "$currentUnixTime" -Force
-                $task.Parameters = $task.Parameters | ConvertFrom-Json -AsHashtable
-                if (!$task.Parameters) { $task.Parameters = @{} }
+                # Each item carries only the task's keys and this claim; the executor reads the stored task itself,
+                # so a large task is not copied into every tenant's item. ExecutedTime lets a superseded claim stand down.
+                $TaskInfo = [pscustomobject]@{
+                    PartitionKey = $task.PartitionKey
+                    RowKey       = $task.RowKey
+                    Name         = $task.Name
+                    Tenant       = $task.Tenant
+                    TenantGroup  = $task.TenantGroup
+                    TaskState    = $task.TaskState
+                    ExecutedTime = "$currentUnixTime"
+                }
 
                 if ([string]::IsNullOrWhiteSpace($tenant)) {
                     Write-LogMessage -API 'Scheduler_UserTasks' -message "Task $($task.Name) was not run: it has no tenant" -Sev 'Warning'
@@ -128,8 +135,8 @@ function Start-UserTasksOrchestrator {
 
                 $ScheduledCommand = [pscustomobject]@{
                     Command      = $task.Command
-                    Parameters   = $task.Parameters
-                    TaskInfo     = $task
+                    Parameters   = @{}
+                    TaskInfo     = $TaskInfo
                     FunctionName = 'ExecScheduledCommand'
                 }
 
@@ -200,7 +207,7 @@ function Start-UserTasksOrchestrator {
                 if ($ResolvedScope) {
                     Write-Information "Task $($task.Name): $(@($TargetTenants).Count) tenants in scope, $($ExcludedTenants.Count) excluded"
                     $FanOutCommands = foreach ($Tenant in $TargetTenants | Where-Object { $_.defaultDomainName -notin $ExcludedTenants }) {
-                        $NewParams = $task.Parameters.Clone()
+                        $NewParams = @{}
                         if ($HasTenantFilter -or $task.TenantGroup) {
                             # TenantFilter always carries the execution tenant context; it is stripped
                             # before splatting if the command does not declare it
@@ -209,12 +216,10 @@ function Start-UserTasksOrchestrator {
                         if ($HasTenantFilter) {
                             $NewParams.$PrimaryTenantParam = $Tenant.defaultDomainName
                         }
-                        # Clone TaskInfo to prevent shared object references
-                        $TaskInfoClone = $task.PSObject.Copy()
                         [pscustomobject]@{
                             Command      = $task.Command
                             Parameters   = $NewParams
-                            TaskInfo     = $TaskInfoClone
+                            TaskInfo     = $TaskInfo
                             FunctionName = 'ExecScheduledCommand'
                         }
                     }

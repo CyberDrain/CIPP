@@ -6,6 +6,7 @@ BeforeAll {
     function Set-CippUserAgentContext { param($Headers, $Source, $TaskId) }
     function Get-CippTable { param($tablename) }
     function Get-AzDataTableEntity { param($Context, $Filter, $Property) }
+    function Get-CIPPAzDataTableEntity { param($Context, $Filter, $Property) }
     function Update-AzDataTableEntity { param($Context, $Entity, [switch]$Force) }
     function Add-CIPPAzDataTableEntity { param($Context, $Entity, [switch]$Force) }
     function Get-Tenants { param($TenantFilter) }
@@ -58,6 +59,7 @@ Describe 'Push-ExecScheduledCommand and a task record in the stored parameters' 
         Mock Set-CippUserAgentContext {}
         Mock Get-CippTable { @{ Context = 'stub' } }
         Mock Get-AzDataTableEntity { [pscustomobject]@{ PartitionKey = 'ScheduledTask'; RowKey = 'task-1'; TaskState = 'Pending' } }
+        Mock Get-CIPPAzDataTableEntity { [pscustomobject]@{ PartitionKey = 'ScheduledTask'; RowKey = 'task-1'; TaskState = 'Pending' } }
         Mock Update-AzDataTableEntity {}
         Mock Add-CIPPAzDataTableEntity {}
         Mock Get-Tenants { [pscustomobject]@{ customerId = 'cust-a' } }

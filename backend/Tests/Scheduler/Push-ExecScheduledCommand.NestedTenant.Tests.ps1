@@ -13,6 +13,7 @@ BeforeAll {
     function Set-CippUserAgentContext { param($Headers, $Source, $TaskId) }
     function Get-CippTable { param($tablename) }
     function Get-AzDataTableEntity { param($Context, $Filter) }
+    function Get-CIPPAzDataTableEntity { param($Context, $Filter) }
     function Update-AzDataTableEntity { param($Context, $Entity, [switch]$Force) }
     function Add-CIPPAzDataTableEntity { param($Context, $Entity, [switch]$Force) }
     function Get-Tenants { param($TenantFilter) }
@@ -67,6 +68,7 @@ Describe 'Push-ExecScheduledCommand forces tenants nested in parameters' {
         Mock -CommandName Write-LogMessage -MockWith { }
         Mock -CommandName Send-CIPPScheduledTaskAlert -MockWith { }
         Mock -CommandName Get-AzDataTableEntity -MockWith { [pscustomobject]@{ PartitionKey = 'ScheduledTask'; RowKey = 'task-1'; TaskState = 'Running' } }
+        Mock -CommandName Get-CIPPAzDataTableEntity -MockWith { [pscustomobject]@{ PartitionKey = 'ScheduledTask'; RowKey = 'task-1'; TaskState = 'Running' } }
     }
 
     It 'replaces Item.<_> naming another tenant with the task tenant' -ForEach @('TenantFilter', 'Tenant', 'tenantfilter', 'defaultDomainName') {

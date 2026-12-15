@@ -13,6 +13,7 @@ BeforeAll {
 
     function Get-CippTable { param($tablename) }
     function Get-AzDataTableEntity { param($Context, $Filter) }
+    function Get-CIPPAzDataTableEntity { param($Context, $Filter) }
     function Update-AzDataTableEntity { param($Context, $Entity, [switch]$Force) }
     function Add-CIPPAzDataTableEntity { param($Context, $Entity, [switch]$Force) }
     function Get-DeltaQueryUrl { param($TenantFilter, $PartitionKey) }
@@ -87,6 +88,7 @@ Describe 'Push-ExecScheduledCommand delta trigger' {
         Mock -CommandName Get-Tenants -MockWith { [pscustomobject]@{ customerId = 'customer-guid' } }
         Mock -CommandName Get-CippException -MockWith { @{ NormalizedError = $Exception.Exception.Message } }
         Mock -CommandName Get-AzDataTableEntity -MockWith { [pscustomobject]@{ TaskState = 'Pending' } }
+        Mock -CommandName Get-CIPPAzDataTableEntity -MockWith { [pscustomobject]@{ TaskState = 'Pending' } }
         Mock -CommandName Get-DeltaQueryUrl -MockWith { 'https://graph/deltalink' }
         Mock -CommandName New-GraphDeltaQuery -MockWith { @{ value = @() } }
         Mock -CommandName Test-DeltaQueryConditions -MockWith { @{ ConditionsMet = $false; MatchedData = @() } }

@@ -27,10 +27,7 @@ function Invoke-ExecCippReplacemap {
             $GroupNames = @{}
             foreach ($Group in @(Get-CIPPAzDataTableEntity @GroupTable -Filter "PartitionKey eq 'TenantGroup'")) { $GroupNames["group:$($Group.RowKey)"] = $Group.Name }
 
-            $TenantLookup = @{}
-            foreach ($KnownTenant in (Get-Tenants -IncludeAll)) {
-                if ($KnownTenant.customerId) { $TenantLookup[$KnownTenant.customerId] = $KnownTenant }
-            }
+            $TenantLookup = Get-CIPPTenantLookup -Tenants (Get-Tenants -IncludeAll)
 
             # The table stores one row per tenant, but a variable name is the unit an operator thinks in
             # - the same %wallpaperpath% deployed to many tenants - so group by name.
@@ -44,6 +41,8 @@ function Invoke-ExecCippReplacemap {
                 $IsGlobal = $Row.PartitionKey -eq 'AllTenants'
                 $IsGroup = $Row.PartitionKey -like 'group:*'
                 $KnownTenant = if ($IsGlobal -or $IsGroup) { $null } else { $TenantLookup[$Row.PartitionKey] }
+                # A tenant removed from CIPP leaves its variables behind; they are never used.
+                $Removed = -not $IsGlobal -and -not $IsGroup -and -not $KnownTenant
 
                 $ByName[$Row.RowKey].Add([pscustomobject]@{
                         Scope        = if ($IsGlobal) { 'Global' } elseif ($IsGroup) { 'Group' } else { 'Tenant' }
@@ -63,12 +62,14 @@ function Invoke-ExecCippReplacemap {
                         Value        = $Row.Value
                         VariableType = if ([string]::IsNullOrWhiteSpace($Row.VariableType)) { 'string' } else { $Row.VariableType }
                         Description  = $Row.Description
+                        Removed      = $Removed
                     })
             }
 
             $Usage = foreach ($Name in ($ByName.Keys | Sort-Object)) {
                 $Definitions = @($ByName[$Name] | Sort-Object -Property @{ Expression = { @('Global', 'Group', 'Tenant').IndexOf($_.Scope) } }, TenantName)
-                $Types = @($Definitions | ForEach-Object { $_.VariableType } | Sort-Object -Unique)
+                $InUse = @($Definitions.Where({ -not $_.Removed }))
+                $Types = @($InUse | ForEach-Object { $_.VariableType } | Sort-Object -Unique)
                 $GlobalDefinition = $Definitions | Where-Object { $_.Scope -eq 'Global' } | Select-Object -First 1
 
                 [pscustomobject]@{
@@ -80,10 +81,10 @@ function Invoke-ExecCippReplacemap {
                     SuggestedType   = if ($GlobalDefinition) {
                         $GlobalDefinition.VariableType
                     } else {
-                        ($Definitions | Group-Object VariableType | Sort-Object Count -Descending | Select-Object -First 1).Name
+                        ($InUse | Group-Object VariableType | Sort-Object Count -Descending | Select-Object -First 1).Name
                     }
                     HasGlobal       = [bool]$GlobalDefinition
-                    TenantCount     = @($Definitions | Where-Object { $_.Scope -eq 'Tenant' }).Count
+                    TenantCount     = @($InUse | Where-Object { $_.Scope -eq 'Tenant' }).Count
                     GroupCount      = @($Definitions | Where-Object { $_.Scope -eq 'Group' }).Count
                     # The same name typed differently in different tenants substitutes differently in
                     # each, which is drift worth surfacing rather than silently reconciling.
@@ -120,6 +121,10 @@ function Invoke-ExecCippReplacemap {
             # ensure we use a consistent id for the table storage
             $Tenant = Get-Tenants -TenantFilter $TenantId
             $customerId = $Tenant.customerId
+            # Variables left behind by a tenant removed from CIPP can only be deleted by users with access to all tenants.
+            if (-not $customerId -and $Action -eq 'Delete' -and (Test-CIPPAccess -Request $Request -TenantList) -contains 'AllTenants') {
+                $customerId = $TenantId
+            }
         }
 
         if (!$customerId) {

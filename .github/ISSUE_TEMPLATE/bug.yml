@@ -1,6 +1,6 @@
 name: "🐞 Bug report"
-description: "Report errors or unexpected behaviors for CIPP and CIPP-API"
-title: "[Bug]: " 
+description: "Report errors or unexpected behaviors for CIPP"
+title: "[Bug]: "
 type: "bug"
 labels:
   - "bug"
@@ -9,7 +9,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        **Thank you for taking the time to report a potential bug for CIPP and CIPP-API!**
+        **Thank you for taking the time to report a potential bug for CIPP!**
 
         Please follow the instructions below and provide as much detail as possible to help us understand and reproduce the issue.
 
@@ -19,7 +19,7 @@ body:
       label: "Required confirmations before submitting"
       description: "Please check all boxes that apply."
       options:
-        - label: "**I can reproduce this issue on the latest released versions** of both CIPP and CIPP-API."
+        - label: "**I can reproduce this issue on the latest released versions** of CIPP."
           required: true
         - label: "**I have searched existing issues** (both open and closed) to avoid duplicates."
           required: true
@@ -32,13 +32,13 @@ body:
     attributes:
       label: "Issue Description"
       description: |
-        **Describe the issue clearly and provide step-by-step instructions to reproduce it.**  
+        **Describe the issue clearly and provide step-by-step instructions to reproduce it.**
         Screenshots can be attached by pasting them here.
 
         Example steps to reproduce:
-        1. Go to **Settings**  
-        2. Click on a tenant in **Access Check**  
-        3. Click on the green pixel in the bottom-right corner  
+        1. Go to **Settings**
+        2. Click on a tenant in **Access Check**
+        3. Click on the green pixel in the bottom-right corner
         4. Observe the unexpected behavior
     validations:
       required: true
@@ -88,5 +88,5 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you for your submission! A maintainer will review your report.  
+        Thank you for your submission! A maintainer will review your report.
         Please watch the issue for follow-up questions or status updates.

@@ -46,6 +46,7 @@ BeforeAll {
             )
             return [pscustomobject]@{ id = 'listAllSites'; status = 200; body = [pscustomobject]@{ value = @($Sites) } }
         }
+        $script:ListBulkSizes.Add($Requests.Count)
         foreach ($Request in $Requests) {
             $Id = ($Request.url -split '/')[1]
             $Template = if ($Id -eq $script:SiteIds[0]) { 'GenericList' } else { 'DocumentLibrary' }
@@ -61,6 +62,7 @@ BeforeAll {
 Describe 'Get-CIPPSharePointSiteUsageRows' {
     BeforeEach {
         $script:BulkUrls = [System.Collections.Generic.List[string]]::new()
+        $script:ListBulkSizes = [System.Collections.Generic.List[int]]::new()
         $script:ArchiveStatus = $null
         $script:AdminUrlsCalled = [System.Collections.Generic.List[string]]::new()
         $script:MultiGeo = $false
@@ -105,6 +107,20 @@ Describe 'Get-CIPPSharePointSiteUsageRows' {
 
         $BySite[$script:SiteIds[0]].AutoMapUrl | Should -Be ''
         $BySite[$script:SiteIds[2]].AutoMapUrl | Should -Be "tenantId=tenant-guid&webId={web-$($script:SiteIds[2])}&siteid={$($script:SiteIds[2])}&webUrl=https://contoso.sharepoint.com/sites/$($script:SiteIds[2])&listId={list-$($script:SiteIds[2])}"
+    }
+
+    It 'reads the document libraries in chunks and still maps every site' {
+        $script:SiteIds = @(0..2000 | ForEach-Object { '00000000-0000-0000-0000-{0:d12}' -f $_ })
+        try {
+            $Built = Get-CIPPSharePointSiteUsageRows -TenantFilter 'contoso.onmicrosoft.com'
+        } finally {
+            $script:SiteIds = @(0..2 | ForEach-Object { '00000000-0000-0000-0000-{0:d12}' -f $_ })
+        }
+
+        @($script:BulkUrls | Where-Object { $_ -like '*/lists?*' }).Count | Should -Be 2001
+        $script:ListBulkSizes | Should -Be @(1000, 1000, 1)
+        @($Built.SiteListing | Where-Object { $_.AutoMapUrl -like '*listId=*' }).Count | Should -Be 2000
+        @($Built.SiteListing)[2000].AutoMapUrl | Should -BeLike '*listId={list-00000000-0000-0000-0000-000000002000}'
     }
 
     It 'asks SharePoint admin for the site archive state with fields it accepts' {

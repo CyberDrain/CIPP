@@ -2997,6 +2997,11 @@
   resolved "https://registry.npmjs.org/@tanstack/query-core/-/query-core-5.105.2.tgz#e02be24b677baf80a23950ad4a9473a1d876faae"
   integrity sha512-cyZGOtI1ZZ79mm905PJ42ng43Mwbc9CeqB83XuJmj9ADj/C+dzUXcgMQucRQ8yZs7atHykMzqavAXXhjxAw50g==
 
+"@tanstack/query-core@5.108.7":
+  version "5.108.7"
+  resolved "https://registry.npmjs.org/@tanstack/query-core/-/query-core-5.108.7.tgz#f9befacaf83c5f12a49032cf323ba93d9762d29b"
+  integrity sha512-xtKF9iDnfshAv9PCytGLAjt7CmZASPhDLa+7CacrrvvAo4ZEMyIlYxM0hcXHsWjoMzbLuPlqcgungQibpaDsyA==
+
 "@tanstack/query-devtools@5.105.2":
   version "5.105.2"
   resolved "https://registry.npmjs.org/@tanstack/query-devtools/-/query-devtools-5.105.2.tgz#9eeb110533aaa324ec4dfcfaf4ef51ad98de25fe"
@@ -3035,12 +3040,12 @@
   dependencies:
     "@tanstack/query-persist-client-core" "5.105.2"
 
-"@tanstack/react-query@^5.104.5":
-  version "5.105.2"
-  resolved "https://registry.npmjs.org/@tanstack/react-query/-/react-query-5.105.2.tgz#c91e4dfef66247211a8634a8d1a0c2b624ecf45d"
-  integrity sha512-K7MMGdVIgsQ41o6TI0fXD75aRCDNBLEKP80FvhvuwFkgiC36+rd8/JI5BYufLpfbZ3/sFTcYnotWxJqDxV/9dQ==
+"@tanstack/react-query@^5.108.7":
+  version "5.108.7"
+  resolved "https://registry.npmjs.org/@tanstack/react-query/-/react-query-5.108.7.tgz#c1beb20b40147412b8bf77b5e3109330c199768e"
+  integrity sha512-vM3UWn7Q+0GYWrYl3ijwJMr6M77tbZfxNZjnsgT2yYAbr3D5jL7JqfLS/yWCICeAc3TWLCIvshTxH0i3+vqL5A==
   dependencies:
-    "@tanstack/query-core" "5.105.2"
+    "@tanstack/query-core" "5.108.7"
 
 "@tanstack/react-table@8.20.6":
   version "8.20.6"

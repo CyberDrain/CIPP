@@ -59712,9 +59712,6 @@
                       "ContentHash": {
                         "x-cipp-field-source": "storage"
                       },
-                      "Enabled": {
-                        "x-cipp-field-source": "frontend"
-                      },
                       "ETag": {
                         "type": "string",
                         "x-cipp-field-source": "storage"
@@ -59766,9 +59763,6 @@
                       },
                       "UpdatedBy": {
                         "x-cipp-field-source": "storage"
-                      },
-                      "Workload": {
-                        "x-cipp-field-source": "frontend"
                       }
                     }
                   }

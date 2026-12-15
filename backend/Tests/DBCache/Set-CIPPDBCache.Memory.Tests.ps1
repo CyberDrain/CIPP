@@ -95,6 +95,7 @@ BeforeAll {
     . (Get-CollectorPath 'Set-CIPPDBCacheMailboxes')
     . (Get-CollectorPath 'Set-CIPPDBCacheUserRegistrationDetails')
     . (Get-CollectorPath 'Set-CIPPDBCacheCopilotUsageUserDetail')
+    . (Get-CollectorPath 'Set-CIPPDBCacheTeamsActivity')
 }
 
 Describe 'DBCache collectors reworked for bounded memory' {
@@ -705,6 +706,21 @@ Describe 'DBCache collectors reworked for bounded memory' {
             $script:DbWrites.Count | Should -Be 1
             $script:DbWrites[0].Rows.Count | Should -Be 0
             $script:DbWrites[0].AddCount | Should -BeTrue
+        }
+    }
+
+    Context 'Set-CIPPDBCacheTeamsActivity' {
+        It 'streams each CSV row into the writer with the cached fields' {
+            Mock -CommandName New-GraphGetRequest -MockWith {
+                "Report Refresh Date,User Principal Name,Last Activity Date,Team Chat Message Count,Call Count,Meeting Count,Report Period`r`n2026-12-13,a@contoso.com,2026-12-01,4,2,1,30`r`n2026-12-13,,,0,0,0,30`r`n"
+            }
+
+            Set-CIPPDBCacheTeamsActivity -TenantFilter 'contoso.com'
+
+            $script:DbWrites.Count | Should -Be 1
+            $script:DbWrites[0].Type | Should -Be 'TeamsActivityTeamsUserActivityUser'
+            $script:DbWrites[0].AddCount | Should -BeTrue
+            ($script:DbWrites[0].Rows | ConvertTo-Json -Compress) | Should -BeExactly '[{"id":"a@contoso.com","UPN":"a@contoso.com","LastActive":"2026-12-01","TeamsChat":"4","CallCount":"2","MeetingCount":"1"},{"id":null,"UPN":"","LastActive":"","TeamsChat":"0","CallCount":"0","MeetingCount":"0"}]'
         }
     }
 }

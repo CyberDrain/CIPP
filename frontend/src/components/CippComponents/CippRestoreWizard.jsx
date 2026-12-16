@@ -24,7 +24,7 @@ import {
   useMediaQuery,
 } from "@mui/material";
 import { CippIcons } from "../../utils/icon-registry"
-import { ApiPostCall } from "../../api/ApiCall";
+import { ApiGetCall, ApiPostCall } from "../../api/ApiCall";
 import { CippApiResults } from "./CippApiResults";
 import { chunkRows } from "../../utils/backupValidation";
 import { useState, useEffect, useMemo } from "react";
@@ -110,7 +110,23 @@ const IGNORED_CATEGORY_KEYS = new Set();
 const getItemKey = (item) => `${item.table}|${item.PartitionKey}|${item.RowKey}`;
 
 // Returns the best human-readable display name for a backup item
-const getItemDisplayName = (item) => {
+export const getItemDisplayName = (item, names) => {
+  const memberTenant = item.table === "TenantGroupMembers" && names?.tenants.get(item.customerId);
+  if (memberTenant) return memberTenant;
+  // Webhook rules have no name: use the alert comment, else the audit log type and what it matches
+  if (item.table === "WebhookRules") {
+    if (item.AlertComment?.trim()) return item.AlertComment.trim();
+    try {
+      const matches = [JSON.parse(item.Conditions)]
+        .flat()
+        .flatMap((c) => [c.Input].flat())
+        .map((i) => i?.label ?? i?.value)
+        .filter(Boolean);
+      return `${item.type?.replace(/^Audit\./, "") ?? "Alert"} rule: ${matches.join(", ")}`;
+    } catch {
+      // fall through
+    }
+  }
   // For templates, the name is inside the JSON payload
   if (item.table === "templates" && item.JSON) {
     try {
@@ -135,6 +151,15 @@ const getItemDisplayName = (item) => {
     item.Product_Display_Name,
     item.GroupName,
     item.RoleName,
+    item.DisplayName,
+    item.ScriptName,
+    item.templateName,
+    item.TemplateName,
+    item.AppName,
+    item.IntegrationName,
+    item.standardName,
+    item.TenantName,
+    item.Reference,
     item.customerId,
   ];
   for (const c of candidates) {
@@ -151,7 +176,26 @@ const getItemDisplayName = (item) => {
   return rowKey.replace(/\.json$/, "") || rowKey;
 };
 
-const WIZARD_STEPS = ["Validation", "Select Categories", "Confirm & Restore"];
+// The line under an item's name: a webhook rule's tenants, a member's group, else the row key
+export const getItemSubtitle = (item, name, names) => {
+  if (item.table === "TenantGroupMembers") {
+    return `Group: ${names?.groups.get(item.GroupId) ?? item.GroupId}`;
+  }
+  if (item.table === "WebhookRules") {
+    try {
+      const labels = [JSON.parse(item.Tenants)]
+        .flat()
+        .map((t) => t?.label ?? t?.value)
+        .filter(Boolean);
+      return labels.length ? labels.join(", ") : null;
+    } catch {
+      return null;
+    }
+  }
+  return name !== item.RowKey && item.RowKey ? item.RowKey.replace(/\.json$/, "") : null;
+};
+
+const WIZARD_STEPS =["Validation", "Select Categories", "Confirm & Restore"];
 
 export const CippRestoreWizard = ({
   open,
@@ -193,6 +237,32 @@ export const CippRestoreWizard = ({
         itemKeys: items.map(getItemKey),
       }));
   }, [backupData]);
+
+  // Same query as the tenant selector, so it is usually cached. GDAP tenants are not in the backup.
+  const tenantList = ApiGetCall({
+    url: "/api/listTenants",
+    data: { AllTenantSelector: true },
+    queryKey: "TenantSelector",
+    refetchOnMount: false,
+    refetchOnReconnect: false,
+    keepPreviousData: true,
+  });
+  const names = useMemo(
+    () => ({
+      tenants: new Map(
+        (Array.isArray(tenantList.data) ? tenantList.data : []).map((t) => [
+          t.customerId,
+          t.displayName,
+        ]),
+      ),
+      groups: new Map(
+        (Array.isArray(backupData) ? backupData : [])
+          .filter((r) => r.table === "TenantGroups")
+          .map((r) => [r.RowKey, r.Name]),
+      ),
+    }),
+    [tenantList.data, backupData],
+  );
 
   useEffect(() => {
     if (open) {
@@ -381,7 +451,8 @@ export const CippRestoreWizard = ({
         </Stack>
       </Box>
       <Divider />
-      <FormGroup sx={{ width: "100%" }}>
+      {/* FormGroup wraps by default, which sizes the column to the longest item name */}
+      <FormGroup sx={{ width: "100%", flexWrap: "nowrap" }}>
         <Stack spacing={0}>
           {categories.map((cat) => {
             const items = cat.items;
@@ -448,11 +519,8 @@ export const CippRestoreWizard = ({
                     }}
                   >
                     {items.map((item, i) => {
-                      const name = getItemDisplayName(item);
-                      const sub =
-                        name !== item.RowKey && item.RowKey
-                          ? item.RowKey.replace(/\.json$/, "")
-                          : null;
+                      const name = getItemDisplayName(item, names);
+                      const sub = getItemSubtitle(item, name, names);
                       const itemKey = cat.itemKeys[i];
                       return (
                         <Box

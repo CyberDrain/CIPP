@@ -42,6 +42,15 @@ describe('gzipped backups', () => {
     ])
   })
 
+  it('keeps a row larger than 10 MB, as a big BEC result is', async () => {
+    const blob = await gzipBlob(
+      `{"table":"BecResults","PartitionKey":"c","RowKey":"b","Results":"${'x'.repeat(11000000)}"}`
+    )
+    const result = await BackupValidator.validateGzipBackup(blob)
+    expect(result.validRows).toBe(1)
+    expect(result.warnings).toEqual([])
+  })
+
   it('recognises a gzip file by its type or its name', async () => {
     expect(isGzipBackup(await gzipBlob('{}'))).toBe(true)
     const file = new Blob(['x'])

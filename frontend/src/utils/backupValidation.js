@@ -322,26 +322,8 @@ export const BackupValidator = {
     const hasPartitionKey = row.PartitionKey && typeof row.PartitionKey === "string";
     const hasRowKey = row.RowKey && typeof row.RowKey === "string";
 
-    // All three are required for valid CIPP backup row
-    if (!hasTable || !hasPartitionKey || !hasRowKey) {
-      return false;
-    }
-
-    // Additional checks for obvious corruption
-    const rowJson = JSON.stringify(row);
-
-    // Skip rows that are way too large (likely corrupted)
-    if (rowJson.length > 10000000) {
-      // 10MB limit
-      return false;
-    }
-
-    // Skip rows with null bytes (always corruption)
-    if (rowJson.includes("\0")) {
-      return false;
-    }
-
-    return true;
+    // All three are required for valid CIPP backup row; size is not a fault (BEC results run to tens of MB)
+    return Boolean(hasTable && hasPartitionKey && hasRowKey);
   },
 
   /**
@@ -364,20 +346,7 @@ export const BackupValidator = {
       missingFields.push("RowKey");
     }
 
-    if (missingFields.length > 0) {
-      return `Missing required fields: ${missingFields.join(", ")}`;
-    }
-
-    const rowJson = JSON.stringify(row);
-    if (rowJson.length > 10000000) {
-      return "Row too large (likely corrupted)";
-    }
-
-    if (rowJson.includes("\0")) {
-      return "Contains null bytes (corrupted)";
-    }
-
-    return "Unknown validation failure";
+    return `Missing required fields: ${missingFields.join(", ")}`;
   },
 };
 

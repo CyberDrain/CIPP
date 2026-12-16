@@ -914,3 +914,71 @@ Describe 'Test-CIPPAccess tenant group requests' {
             Should -BeTrue
     }
 }
+
+Describe 'New-CippMeResponse userProfile' {
+    BeforeAll {
+        function New-GraphGetRequest { param($uri, $NoAuthCheck, $AsApp) }
+        function Get-CIPPAuthentication { }
+        $script:MeUser = [pscustomobject]@{
+            identityProvider = 'aad'
+            userId           = '00000000-0000-0000-0000-000000000001'
+            userDetails      = 'jane.doe@contoso.com'
+            userRoles        = @('editor')
+        }
+        function Invoke-Me { (New-CippMeResponse -User $script:MeUser -IPAllowed $true -IPAddress '1.2.3.4' -Impersonation $null -AccessTimings @{}).Body | ConvertFrom-Json }
+    }
+
+    BeforeEach {
+        $script:SavedEnv = @{}
+        foreach ($Name in 'ApplicationID', 'TenantID', 'RefreshToken', 'CIPPNG', 'CippMeAuthReloadAt') {
+            $script:SavedEnv[$Name] = [System.Environment]::GetEnvironmentVariable($Name)
+        }
+        $env:ApplicationID = 'real-app-id'
+        $env:TenantID = 'real-tenant-id'
+        $env:RefreshToken = 'real-refresh-token'
+        $env:CIPPNG = 'true'
+        $env:CippMeAuthReloadAt = $null
+        $script:CippUserProfileCache = $null
+        Mock -CommandName Get-CippAllowedPermissions -MockWith { @('Identity.User.Read') }
+    }
+
+    AfterEach {
+        foreach ($Name in $script:SavedEnv.Keys) {
+            [System.Environment]::SetEnvironmentVariable($Name, $script:SavedEnv[$Name])
+        }
+        $script:CippUserProfileCache = $null
+    }
+
+    It 'returns the technician name from the partner tenant and caches it' {
+        Mock -CommandName New-GraphGetRequest -MockWith { [pscustomobject]@{ displayName = 'Jane Doe'; givenName = 'Jane'; surname = 'Doe' } }
+
+        $First = Invoke-Me
+        $Second = Invoke-Me
+
+        $First.userProfile.displayName | Should -Be 'Jane Doe'
+        $First.userProfile.givenName | Should -Be 'Jane'
+        $First.userProfile.surname | Should -Be 'Doe'
+        $Second.userProfile.displayName | Should -Be 'Jane Doe'
+        Should -Invoke -CommandName New-GraphGetRequest -Times 1 -Exactly
+    }
+
+    It 'still answers /me without a profile when the lookup fails, and does not retry on every call' {
+        Mock -CommandName New-GraphGetRequest -MockWith { throw 'Resource does not exist' }
+
+        $First = Invoke-Me
+        $null = Invoke-Me
+
+        $First.clientPrincipal.userDetails | Should -Be 'jane.doe@contoso.com'
+        $First.PSObject.Properties['userProfile'] | Should -BeNullOrEmpty
+        Should -Invoke -CommandName New-GraphGetRequest -Times 1 -Exactly
+    }
+
+    It 'skips the lookup before initial setup is complete' {
+        $env:RefreshToken = $null
+        Mock -CommandName New-GraphGetRequest -MockWith { throw 'must not be called' }
+
+        $null = Invoke-Me
+
+        Should -Invoke -CommandName New-GraphGetRequest -Times 0
+    }
+}

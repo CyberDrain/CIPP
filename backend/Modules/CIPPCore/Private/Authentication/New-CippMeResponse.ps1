@@ -123,6 +123,30 @@ function New-CippMeResponse {
     $MeResponse['initialSetupComplete'] = $SamState.Complete
     $MeResponse['samAppPresent'] = $SamState.HasAppId
 
+    # Technician name for the JIT Admin %cipptechnician*% template variables. Misses are cached
+    # too: a multi-tenant SSO user who is not in the partner tenant would 404 on every /me.
+    if ($SamState.Complete -and $HasAnyPermission -and $User.userDetails) {
+        if (-not $script:CippUserProfileCache -or $script:CippUserProfileCache.PSBase.Count -ge 500) {
+            $script:CippUserProfileCache = @{}
+        }
+        $CachedProfile = $script:CippUserProfileCache[$User.userDetails]
+        if (-not $CachedProfile -or $CachedProfile.Expires -le [DateTime]::UtcNow) {
+            $UserProfile = try {
+                $GraphUser = New-GraphGetRequest -uri "https://graph.microsoft.com/v1.0/users/$([uri]::EscapeDataString($User.userDetails))?`$select=displayName,givenName,surname" -NoAuthCheck $true -AsApp $true
+                if ($GraphUser) {
+                    @{ displayName = $GraphUser.displayName; givenName = $GraphUser.givenName; surname = $GraphUser.surname }
+                }
+            } catch {
+                Write-Information "Could not resolve the user profile for $($User.userDetails): $($_.Exception.Message)"
+            }
+            $CachedProfile = @{ Profile = $UserProfile; Expires = [DateTime]::UtcNow.AddMinutes(15) }
+            $script:CippUserProfileCache[$User.userDetails] = $CachedProfile
+        }
+        if ($CachedProfile.Profile) {
+            $MeResponse['userProfile'] = $CachedProfile.Profile
+        }
+    }
+
     # Forced SSO migration: non-dismissible prompt when migration env var is set.
     # Suppressed until initial setup (SAM app) is complete — the setup wizard has
     # to run first, and ExecSSOSetup needs the SAM app to create the CIPP-SSO

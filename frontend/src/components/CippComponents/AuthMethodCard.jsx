@@ -48,7 +48,9 @@ export const AuthMethodCard = ({ data, isLoading }) => {
       const perUser = user.PerUser === "enforced" || user.PerUser === "enabled";
       const hasRegistered = user.MFARegistration === true;
 
-      if (perUser && !hasRegistered && methods.length === 0) {
+      // Per-user MFA only counts as MFA when the registration report could not be read; a user
+      // reported as not registered has no second factor yet, whatever the per-user state.
+      if (perUser && user.MFARegistration == null && methods.length === 0) {
         perUserMFA++;
         return;
       }

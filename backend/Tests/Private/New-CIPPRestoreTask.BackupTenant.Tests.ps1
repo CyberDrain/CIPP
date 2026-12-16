@@ -68,8 +68,8 @@ Describe 'New-CIPPRestoreTask backup tenant' {
     ) {
         Mock Get-CIPPBackup { New-BackupRow -Tenant $Stored }
 
-        $Variables = New-CIPPRestoreTask -Task 'CippCustomVariables' -TenantFilter $Restore -backup 'b' -overwrite $true
-        $Users = New-CIPPRestoreTask -Task 'users' -TenantFilter $Restore -backup 'b' -overwrite $false
+        $Variables = New-CIPPRestoreTask -BackupData (Get-CIPPBackup) -Task 'CippCustomVariables' -TenantFilter $Restore -backup 'b' -overwrite $true
+        $Users = New-CIPPRestoreTask -BackupData (Get-CIPPBackup) -Task 'users' -TenantFilter $Restore -backup 'b' -overwrite $false
 
         $Variables | Should -Contain 'Restored custom variable sitecode from backup'
         Should -Invoke Add-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter {
@@ -92,7 +92,7 @@ Describe 'New-CIPPRestoreTask backup tenant' {
         Mock Get-CIPPBackup { New-BackupRow -Tenant $Stored }
 
         foreach ($Task in 'CippCustomVariables', 'users', 'CippWebhookAlerts') {
-            $Thrown = { New-CIPPRestoreTask -Task $Task -TenantFilter 'tenanta.com' -backup $Name -overwrite $true } | Should -Throw -PassThru
+            $Thrown = { New-CIPPRestoreTask -BackupData (Get-CIPPBackup) -Task $Task -TenantFilter 'tenanta.com' -backup $Name -overwrite $true } | Should -Throw -PassThru
             $Thrown.Exception | Should -BeOfType [System.ArgumentException]
             $Thrown.Exception.Message | Should -Be "Backup '$Name' could not be matched to tenanta.com, so nothing was restored. A backup can only be restored into the tenant it was taken from."
         }
@@ -106,7 +106,7 @@ Describe 'New-CIPPRestoreTask backup tenant' {
     It 'restores a backup that records this tenant''s id after the tenant''s default domain changed' {
         Mock Get-CIPPBackup { New-BackupRow -Tenant 'formerly-tenanta.com' -CustomerId $script:TenantA.customerId }
 
-        $Variables = New-CIPPRestoreTask -Task 'CippCustomVariables' -TenantFilter 'tenanta.com' -backup 'formerly-tenanta.com_2026-12-08-2037' -overwrite $true
+        $Variables = New-CIPPRestoreTask -BackupData (Get-CIPPBackup) -Task 'CippCustomVariables' -TenantFilter 'tenanta.com' -backup 'formerly-tenanta.com_2026-12-08-2037' -overwrite $true
 
         $Variables | Should -Contain 'Restored custom variable sitecode from backup'
         Should -Invoke Add-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { $Entity.PartitionKey -eq $script:TenantA.customerId -and $Entity.RowKey -eq 'sitecode' }
@@ -115,7 +115,7 @@ Describe 'New-CIPPRestoreTask backup tenant' {
     It 'restores a backup that records this tenant''s id in another letter case' {
         Mock Get-CIPPBackup { New-BackupRow -Tenant 'tenanta.com' -CustomerId $script:TenantA.customerId.ToUpper() }
 
-        $Variables = New-CIPPRestoreTask -Task 'CippCustomVariables' -TenantFilter 'tenanta.com' -backup 'tenanta.com_2026-12-08-2037' -overwrite $true
+        $Variables = New-CIPPRestoreTask -BackupData (Get-CIPPBackup) -Task 'CippCustomVariables' -TenantFilter 'tenanta.com' -backup 'tenanta.com_2026-12-08-2037' -overwrite $true
 
         $Variables | Should -Contain 'Restored custom variable sitecode from backup'
     }
@@ -129,7 +129,7 @@ Describe 'New-CIPPRestoreTask backup tenant' {
     ) {
         Mock Get-CIPPBackup { New-BackupRow -Tenant 'tenanta.com' -CustomerId $CustomerId }
 
-        $Thrown = { New-CIPPRestoreTask -Task 'CippCustomVariables' -TenantFilter 'tenanta.com' -backup 'tenanta.com_2026-12-08-2037' -overwrite $true } | Should -Throw -PassThru
+        $Thrown = { New-CIPPRestoreTask -BackupData (Get-CIPPBackup) -Task 'CippCustomVariables' -TenantFilter 'tenanta.com' -backup 'tenanta.com_2026-12-08-2037' -overwrite $true } | Should -Throw -PassThru
 
         $Thrown.Exception | Should -BeOfType [System.ArgumentException]
         $Thrown.Exception.Message | Should -Be "Backup 'tenanta.com_2026-12-08-2037' could not be matched to tenanta.com, so nothing was restored. A backup can only be restored into the tenant it was taken from."
@@ -140,11 +140,11 @@ Describe 'New-CIPPRestoreTask backup tenant' {
     It 'reads only the tenant it restores into, and every tenant only when that read finds none' {
         Mock Get-CIPPBackup { New-BackupRow -Tenant 'tenanta.com' -CustomerId $script:TenantA.customerId }
 
-        $Named = New-CIPPRestoreTask -Task 'users' -TenantFilter 'tenanta.com' -backup 'b' -overwrite $false
+        $Named = New-CIPPRestoreTask -BackupData (Get-CIPPBackup) -Task 'users' -TenantFilter 'tenanta.com' -backup 'b' -overwrite $false
         Should -Invoke Get-Tenants -Times 1 -Exactly -ParameterFilter { $TenantFilter -eq 'tenanta.com' }
         Should -Invoke Get-Tenants -Times 0 -Exactly -ParameterFilter { -not $TenantFilter }
 
-        $OtherCase = New-CIPPRestoreTask -Task 'users' -TenantFilter 'TENANTA.com' -backup 'b' -overwrite $false
+        $OtherCase = New-CIPPRestoreTask -BackupData (Get-CIPPBackup) -Task 'users' -TenantFilter 'TENANTA.com' -backup 'b' -overwrite $false
         Should -Invoke Get-Tenants -Times 1 -Exactly -ParameterFilter { -not $TenantFilter }
 
         $Named | Should -Contain 'Restored: 1 User from backup'
@@ -154,7 +154,7 @@ Describe 'New-CIPPRestoreTask backup tenant' {
     It 'refuses a backup that does not exist' {
         Mock Get-CIPPBackup { }
 
-        $Thrown = { New-CIPPRestoreTask -Task 'CippCustomVariables' -TenantFilter 'tenanta.com' -backup 'tenanta.com_2020-01-01-0000' -overwrite $true } | Should -Throw -PassThru
+        $Thrown = { New-CIPPRestoreTask -BackupData (Get-CIPPBackup) -Task 'CippCustomVariables' -TenantFilter 'tenanta.com' -backup 'tenanta.com_2020-01-01-0000' -overwrite $true } | Should -Throw -PassThru
 
         $Thrown.Exception | Should -BeOfType [System.ArgumentException]
         Should -Invoke Add-CIPPAzDataTableEntity -Times 0 -Exactly
@@ -163,7 +163,7 @@ Describe 'New-CIPPRestoreTask backup tenant' {
     It 'refuses a restore into a tenant that is not in the tenant list' {
         Mock Get-CIPPBackup { New-BackupRow -Tenant 'tenantc.com' }
 
-        { New-CIPPRestoreTask -Task 'CippCustomVariables' -TenantFilter 'tenantc.com' -backup 'tenantc.com_2026-12-08-2037' -overwrite $true } | Should -Throw -ExceptionType ([System.ArgumentException])
+        { New-CIPPRestoreTask -BackupData (Get-CIPPBackup) -Task 'CippCustomVariables' -TenantFilter 'tenantc.com' -backup 'tenantc.com_2026-12-08-2037' -overwrite $true } | Should -Throw -ExceptionType ([System.ArgumentException])
 
         Should -Invoke Add-CIPPAzDataTableEntity -Times 0 -Exactly
     }

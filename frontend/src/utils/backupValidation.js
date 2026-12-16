@@ -381,4 +381,139 @@ export const BackupValidator = {
   },
 };
 
+/** A backup stored or downloaded since backups became gzip files (one JSON object per line). */
+export const isGzipBackup = (blob) =>
+  /gzip/i.test(blob?.type ?? "") || /\.gz$/i.test(blob?.name ?? "");
+
+/**
+ * Reads a gzipped backup a line at a time. Returns the parsed rows and how many lines were not JSON.
+ */
+export const readGzipLines = async (blob) => {
+  const reader = blob
+    .stream()
+    .pipeThrough(new DecompressionStream("gzip"))
+    .pipeThrough(new TextDecoderStream())
+    .getReader();
+  const rows = [];
+  let badLines = 0;
+  let rest = "";
+  const take = (line) => {
+    if (!line) return;
+    try {
+      rows.push(JSON.parse(line));
+    } catch {
+      badLines++;
+    }
+  };
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    const lines = (rest + value).split("\n");
+    rest = lines.pop();
+    lines.forEach(take);
+  }
+  take(rest);
+  return { rows, badLines };
+};
+
+/** Validates a gzipped CIPP backup with the same rules as a JSON one. */
+BackupValidator.validateGzipBackup = async function (blob) {
+  const result = {
+    isValid: false,
+    data: null,
+    errors: [],
+    warnings: [],
+    repaired: false,
+    validRows: 0,
+    totalRows: 0,
+  };
+  try {
+    const { rows, badLines } = await readGzipLines(blob);
+    const dataValidation = this._validateImportableData(rows);
+    result.data = dataValidation.cleanData;
+    result.validRows = dataValidation.validRows;
+    result.totalRows = dataValidation.totalRows + badLines;
+    result.warnings.push(...dataValidation.warnings);
+    if (badLines > 0) result.warnings.push(`${badLines} unreadable lines will be skipped during import`);
+    if (dataValidation.validRows > 0) {
+      result.isValid = true;
+      if (dataValidation.skippedRows > 0) {
+        result.warnings.push(`${dataValidation.skippedRows} corrupted rows will be skipped during import`);
+      }
+    } else {
+      result.errors.push("No valid rows found for import");
+    }
+  } catch (error) {
+    result.errors.push(`The backup file could not be read: ${error.message}`);
+  }
+  return result;
+};
+
+/**
+ * Validates a CIPP backup as ExecListBackup returns it: the gzip file itself, or for an older
+ * backup JSON rows with the backup in Backup.
+ */
+BackupValidator.validateBackupResponse = async function (blob) {
+  if (isGzipBackup(blob)) return this.validateGzipBackup(blob);
+  const rows = JSON.parse(await blob.text());
+  return this.validateBackup(rows?.[0]?.Backup);
+};
+
+/**
+ * Reads a tenant backup as ExecListBackup returns it into one property per backed up item. A gzipped
+ * backup holds a line per entry ({ item, data }); a single entry stands alone, as in older backups.
+ */
+export const readTenantBackup = async (blob) => {
+  try {
+    if (isGzipBackup(blob)) {
+      const grouped = {};
+      for (const { item, data } of (await readGzipLines(blob)).rows) {
+        (grouped[item] ??= []).push(data);
+      }
+      return Object.fromEntries(
+        Object.entries(grouped).map(([item, entries]) => [
+          item,
+          entries.length === 1 ? entries[0] : entries,
+        ]),
+      );
+    }
+    const row = JSON.parse(await blob.text())?.[0];
+    if (!row) return null;
+    return row.Backup ? JSON.parse(row.Backup) : row;
+  } catch {
+    return null;
+  }
+};
+
+/** Splits rows into request bodies of about maxChars of JSON, so a large upload is posted in parts. */
+export const chunkRows = (rows, maxChars = 4000000) => {
+  const chunks = [];
+  let chunk = [];
+  let size = 0;
+  for (const row of rows) {
+    const length = JSON.stringify(row).length;
+    if (chunk.length > 0 && size + length > maxChars) {
+      chunks.push(chunk);
+      chunk = [];
+      size = 0;
+    }
+    chunk.push(row);
+    size += length;
+  }
+  if (chunk.length > 0) chunks.push(chunk);
+  return chunks;
+};
+
+/** Saves a Blob as a file download. */
+export const saveBlob = (blob, fileName) => {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+};
+
 export default BackupValidator;

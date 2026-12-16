@@ -62,7 +62,7 @@ BeforeAll {
         Mock New-GraphPOSTRequest { }
         Mock Write-LogMessage { }
         Mock Start-Sleep { }
-        New-CIPPRestoreTask -Task 'teamsvoice' -TenantFilter 'contoso.onmicrosoft.com' -backup 'contoso_2026-09-16-0100' -overwrite $Overwrite -APINAME 'Restore' -Headers @{}
+        New-CIPPRestoreTask -BackupData (Get-CIPPBackup) -Task 'teamsvoice' -TenantFilter 'contoso.onmicrosoft.com' -backup 'contoso_2026-09-16-0100' -overwrite $Overwrite -APINAME 'Restore' -Headers @{}
     }
 }
 
@@ -108,7 +108,7 @@ Describe 'New-CIPPRestoreTask teamsvoice' {
         Mock Write-LogMessage { }
         Mock Start-Sleep { }
 
-        $Result = New-CIPPRestoreTask -Task 'teamsvoice' -TenantFilter 'contoso.onmicrosoft.com' -backup 'contoso_2026-09-16-0100' -overwrite $true -APINAME 'Restore' -Headers @{}
+        $Result = New-CIPPRestoreTask -BackupData (Get-CIPPBackup) -Task 'teamsvoice' -TenantFilter 'contoso.onmicrosoft.com' -backup 'contoso_2026-09-16-0100' -overwrite $true -APINAME 'Restore' -Headers @{}
 
         Should -Invoke New-GraphPOSTRequest -Times 1 -Exactly -ParameterFilter {
             $uri -eq "$script:BaseUri/unassignNumber" -and ($body | ConvertFrom-Json).numberType -eq 'directRouting'
@@ -125,7 +125,7 @@ Describe 'New-CIPPRestoreTask teamsvoice' {
         Mock Write-LogMessage { }
         Mock Start-Sleep { }
 
-        $Result = New-CIPPRestoreTask -Task 'teamsvoice' -TenantFilter 'contoso.onmicrosoft.com' -backup 'contoso_2026-09-16-0100' -overwrite $true -APINAME 'Restore' -Headers @{}
+        $Result = New-CIPPRestoreTask -BackupData (Get-CIPPBackup) -Task 'teamsvoice' -TenantFilter 'contoso.onmicrosoft.com' -backup 'contoso_2026-09-16-0100' -overwrite $true -APINAME 'Restore' -Headers @{}
 
         Should -Invoke Start-Sleep -Times 10 -Exactly
         Should -Invoke New-GraphPOSTRequest -Times 0 -Exactly -ParameterFilter { $uri -eq "$script:BaseUri/assignNumber" }
@@ -162,7 +162,7 @@ Describe 'New-CIPPRestoreTask teamsvoice' {
         Mock Write-LogMessage { }
         Mock Start-Sleep { }
 
-        $Result = New-CIPPRestoreTask -Task 'teamsvoice' -TenantFilter 'contoso.onmicrosoft.com' -backup 'contoso_2026-09-16-0100' -overwrite $true -APINAME 'Restore' -Headers @{}
+        $Result = New-CIPPRestoreTask -BackupData (Get-CIPPBackup) -Task 'teamsvoice' -TenantFilter 'contoso.onmicrosoft.com' -backup 'contoso_2026-09-16-0100' -overwrite $true -APINAME 'Restore' -Headers @{}
 
         Should -Invoke New-GraphPOSTRequest -Times 1 -Exactly -ParameterFilter { $uri -eq "$script:BaseUri/unassignNumber" }
         Should -Invoke New-GraphPOSTRequest -Times 1 -Exactly -ParameterFilter {

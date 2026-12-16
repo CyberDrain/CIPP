@@ -6,6 +6,7 @@ BeforeAll {
     $Public = Join-Path $RepoRoot 'Modules/CIPPCore/Public'
 
     function Get-CIPPBackup { param($Type, $Name) }
+    function Read-CIPPBackupBlob { param($Resource) }
     function Get-Tenants { param($TenantFilter) }
     function Get-CIPPTenantLookup { @{ 'contoso.onmicrosoft.com' = @{ customerId = 'contoso-id' } } }
     function Get-CIPPTable { param($TableName) }
@@ -55,6 +56,7 @@ BeforeAll {
         param([string]$Task, $Items, [switch]$NoItems)
         $Params = @{ Task = $Task; TenantFilter = 'contoso.onmicrosoft.com'; backup = 'contoso_2026-11-25-0100'; overwrite = $false; APINAME = 'Restore'; Headers = @{} }
         if (-not $NoItems) { $Params.Items = $Items }
+        $Params.BackupData = Get-CIPPBackup
         New-CIPPRestoreTask @Params
     }
 }
@@ -132,5 +134,39 @@ Describe 'New-CIPPRestore item selection' {
         $Users.Items | Should -Be @('u1')
         ($Result | Where-Object Task -EQ 'groups').HasItems | Should -BeFalse
         $Result.Task | Should -Not -Contain 'items'
+    }
+}
+
+Describe 'New-CIPPRestore gzipped tenant backup' {
+    BeforeEach {
+        $script:Seen = [System.Collections.Generic.List[object]]::new()
+        Mock New-CIPPRestoreTask { $script:Seen.Add($BackupData); $Task }
+        Mock Write-LogMessage { }
+        Mock Get-CIPPBackup { [pscustomobject]@{ RowKey = 'contoso_2026-12-15-0100'; TenantFilter = 'contoso.onmicrosoft.com'; customerId = 'contoso-id'; BlobResourcePath = 'scheduled-backups/contoso_2026-12-15-0100.ndjson.gz'; BackupItems = '{"users":2,"ca":1,"groups":1,"teamsvoice":0}' } }
+        Mock Read-CIPPBackupBlob {
+            [pscustomobject]@{ item = 'users'; data = [pscustomobject]@{ id = 'u1' } }
+            [pscustomobject]@{ item = 'groups'; data = [pscustomobject]@{ id = 'g1' } }
+            [pscustomobject]@{ item = 'users'; data = [pscustomobject]@{ id = 'u2' } }
+            [pscustomobject]@{ item = 'ca'; data = '{"displayName":"Block legacy"}' }
+            [pscustomobject]@{ item = 'antispam'; data = 'not captured in full' }
+        }
+    }
+
+    It 'reads the file once for every category and hands each task the entries of its item' {
+        $RestoreValues = @{ backup = 'contoso_2026-12-15-0100'; overwrite = $false; users = $true; ca = $true; antispam = $true; teamsvoice = $true; groups = $false }
+        $Result = New-CIPPRestore -TenantFilter 'contoso.onmicrosoft.com' -RestoreValues $RestoreValues
+
+        Should -Invoke Read-CIPPBackupBlob -Times 1 -Exactly
+        @($Result).Count | Should -Be 4
+        $Data = $script:Seen[0]
+        $script:Seen[3] | Should -Be $Data
+        $Data.TenantFilter | Should -Be 'contoso.onmicrosoft.com'
+        $Data.customerId | Should -Be 'contoso-id'
+        @($Data.users.id) | Should -Be @('u1', 'u2')
+        # A single entry stands alone, as it did in a JSON backup
+        $Data.ca | Should -BeExactly '{"displayName":"Block legacy"}'
+        @($Data.teamsvoice).Count | Should -Be 0
+        $Data.PSObject.Properties.Name | Should -Not -Contain 'groups'
+        $Data.PSObject.Properties.Name | Should -Not -Contain 'antispam'
     }
 }

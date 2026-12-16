@@ -35,6 +35,7 @@ import { useRouter } from "next/router";
 import { CippHead } from "../../../components/CippComponents/CippHead";
 import { isMultiTenant } from "../../../utils/tenant-selection";
 import { useTenantLabel } from "../../../hooks/use-tenant-label";
+import { isGzipBackup, readTenantBackup, saveBlob } from "../../../utils/backupValidation";
 
 const Page = () => {
   const router = useRouter();
@@ -98,24 +99,21 @@ const Page = () => {
         data: {
           tenantFilter: backup.tenantSource,
         },
+        responseType: "blob",
       },
       {
-        onSuccess: (data) => {
-          const jsonString = data?.data?.[0]?.Backup;
+        onSuccess: async (response) => {
+          const file = response.data;
+          if (isGzipBackup(file)) {
+            saveBlob(file, `${backup.name}.ndjson.gz`);
+            return;
+          }
+          const jsonString = JSON.parse(await file.text())?.[0]?.Backup;
           if (!jsonString) {
             console.error("No backup data returned");
             return;
           }
-
-          const blob = new Blob([jsonString], { type: "application/json" });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement("a");
-          a.href = url;
-          a.download = `${backup.name}.json`;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          URL.revokeObjectURL(url);
+          saveBlob(new Blob([jsonString], { type: "application/json" }), `${backup.name}.json`);
         },
       },
     );
@@ -134,18 +132,11 @@ const Page = () => {
         data: {
           tenantFilter: backup.tenantSource,
         },
+        responseType: "blob",
       },
       {
-        onSuccess: (data) => {
-          const jsonString = data?.data?.[0]?.Backup;
-          if (jsonString) {
-            try {
-              const parsedData = JSON.parse(jsonString);
-              setBackupContent(parsedData);
-            } catch (error) {
-              console.error("Failed to parse backup data:", error);
-            }
-          }
+        onSuccess: async (response) => {
+          setBackupContent(await readTenantBackup(response.data));
           setIsLoadingBackup(false);
         },
         onError: () => {

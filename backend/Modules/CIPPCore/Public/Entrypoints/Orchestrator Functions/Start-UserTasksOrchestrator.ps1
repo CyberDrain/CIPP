@@ -133,6 +133,21 @@ function Start-UserTasksOrchestrator {
                 $HasTenantFilter = $TenantParamNames.Count -gt 0
                 $PrimaryTenantParam = $TenantParamNames.Count -gt 0 ? $TenantParamNames[0] : $null
 
+                # A CIPP backup copies CIPP's own tables, so it runs once: older rows saved it for all tenants or a group
+                if ($task.Command -eq 'New-CIPPBackup' -and ($task.Tenant -eq 'AllTenants' -or $task.TenantGroup) -and $task.Parameters -match '"backupType"\s*:\s*"CIPP"') {
+                    $null = Update-AzDataTableEntity -Force @Table -Entity @{
+                        PartitionKey = $task.PartitionKey
+                        RowKey       = $task.RowKey
+                        Tenant       = 'PartnerTenant'
+                        Tenants      = ''
+                        TenantGroup  = ''
+                    }
+                    Write-LogMessage -API 'Scheduler_UserTasks' -tenant 'PartnerTenant' -message "Task $($task.Name) runs once: a CIPP backup is not run per tenant" -Sev 'Info'
+                    $tenant = $task.Tenant = $TaskInfo.Tenant = 'PartnerTenant'
+                    $TaskInfo.TenantGroup = ''
+                    if ($task.TenantGroup) { $task.TenantGroup = '' }
+                }
+
                 $ScheduledCommand = [pscustomobject]@{
                     Command      = $task.Command
                     Parameters   = @{}

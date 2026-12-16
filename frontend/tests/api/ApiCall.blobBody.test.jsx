@@ -45,6 +45,14 @@ describe('ApiPostCall request content type', () => {
     expect(headers['X-CIPP-Version']).toBe('test')
   })
 
+  it('asks for the response type the caller names, such as a downloaded file', async () => {
+    const { result } = renderHook(() => ApiPostCall({}), { wrapper })
+    await act(async () => {
+      await result.current.mutateAsync({ url: '/api/ExecListBackup', data: {}, responseType: 'blob' })
+    })
+    expect(axios.post.mock.calls[0][2].responseType).toBe('blob')
+  })
+
   it('keeps application/json for an ordinary object body', async () => {
     const headers = await post({ packageId: 'x' })
 

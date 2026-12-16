@@ -26,6 +26,7 @@ import {
 import { CippIcons } from "../../utils/icon-registry"
 import { ApiPostCall } from "../../api/ApiCall";
 import { CippApiResults } from "./CippApiResults";
+import { chunkRows } from "../../utils/backupValidation";
 import { useState, useEffect, useMemo } from "react";
 
 const TABLE_LABELS = {
@@ -266,10 +267,11 @@ export const CippRestoreWizard = ({
         data: { BackupName: backupName, SelectedTypes: selectedTypes, SelectedItems: selectedItems },
       });
     } else {
-      // File upload: post the filtered data directly
+      // File upload: post the selected rows a few MB at a time
       restoreAction.mutate({
         url: "/api/ExecRestoreBackup",
-        data: filteredData,
+        data: chunkRows(filteredData),
+        bulkRequest: true,
       });
     }
   };

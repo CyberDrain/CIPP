@@ -7,7 +7,7 @@ BeforeAll {
     function Get-CIPPAzDataTableEntity { param($TableName, $Filter) }
     function Get-AzDataTableEntity { param($TableName, $Filter, $Property, $First) }
     function Remove-AzDataTableEntity { param($TableName, $Entity, [switch]$Force) }
-    function New-CIPPAzStorageRequest { param($Service, $Resource, $Method, $ConnectionString) }
+    function New-CIPPAzStorageRequest { [CmdletBinding()] param($Service, $Resource, $Method, $ConnectionString) }
     function Write-LogMessage { param($API, $message, $Sev, $LogData) }
     function Get-CippException { param($Exception) @{ NormalizedError = "$Exception" } }
 
@@ -46,6 +46,15 @@ Describe 'Start-BackupRetentionCleanup' {
         Should -Invoke Remove-AzDataTableEntity -ParameterFilter { $TableName -eq 'ScheduledBackup' -and $Entity[0].RowKey -eq 'fail' } -Times 1 -Exactly
         Should -Invoke Write-LogMessage -ParameterFilter { $message -eq 'Deleted 2005 old tenant backups (1000 blobs, 1005 table entries)' } -Times 1 -Exactly
         Should -Invoke Write-LogMessage -ParameterFilter { $message -like 'Backup cleanup completed. Total backups deleted: 2005*' } -Times 1 -Exactly
+    }
+
+    It 'deletes the one gzipped blob a backup row points at' {
+        $script:Pages['ScheduledBackup|blob'].Clear()
+        $script:Pages['ScheduledBackup|table'].Clear()
+        $script:Pages['ScheduledBackup|blob'].Enqueue(@([pscustomobject]@{ RowKey = 'contoso.com_2026-11-01-0100'; Backup = 'http://127.0.0.1:10000/devstoreaccount1/scheduled-backups/contoso.com_2026-11-01-0100.ndjson.gz' }))
+        Start-BackupRetentionCleanup
+        Should -Invoke New-CIPPAzStorageRequest -ParameterFilter { $Method -eq 'DELETE' } -Times 1 -Exactly
+        Should -Invoke New-CIPPAzStorageRequest -ParameterFilter { $Method -eq 'DELETE' -and $Resource -eq 'scheduled-backups/contoso.com_2026-11-01-0100.ndjson.gz' } -Times 1 -Exactly
     }
 
     It 'leaves the table alone when nothing is past retention' {

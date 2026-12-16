@@ -1,6 +1,6 @@
 # CIPP Backup
 
-CIPP backups capture the configuration of your CIPP instance itself, covering standards, templates, scheduled tasks, roles, and integration settings. Backups are held in the storage account belonging to your CIPP instance, can be downloaded as JSON, and can be restored selectively. Automatic daily backups run through the scheduler once enabled.
+CIPP backups capture the configuration of your CIPP instance itself, covering standards, templates, scheduled tasks, roles, and integration settings. Backups are held in the storage account belonging to your CIPP instance, can be downloaded as a compressed file, and can be restored selectively. Automatic daily backups run through the scheduler once enabled.
 
 {% hint style="warning" %}
 Backups do not include authentication material. The SAM application credentials and the API keys for your integrations are not captured, so a restored instance still needs those entered again by hand.
@@ -25,8 +25,8 @@ The bar across the top summarises the current backup position.
 
 | Button            | Description                                                                                             |
 | ----------------- | ------------------------------------------------------------------------------------------------------- |
-| Run Backup        | Takes a backup immediately, after a confirmation prompt.                                                |
-| Restore From File | Opens a file picker for a previously downloaded JSON backup, then starts the restore wizard against it. |
+| Run Backup        | Starts a backup, after a confirmation prompt. It runs in the background and appears in the list when it finishes, usually within a few minutes. |
+| Restore From File | Opens a file picker for a previously downloaded backup, either a `.ndjson.gz` file or an older `.json` file, then starts the restore wizard against it. |
 | Schedule Backups  | Creates the daily automatic backup schedule. Shown only when no schedule exists.                        |
 | Remove Schedule   | Deletes the daily automatic backup schedule. Shown only when a schedule is already in place.            |
 
@@ -43,10 +43,12 @@ Backups are removed automatically once they exceed the retention period set unde
 
 ## Table Actions
 
-<table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>Restore Backup</td><td>Loads the selected backup and opens the restore wizard.</td><td>false</td></tr><tr><td>Download Backup</td><td>Downloads the selected backup as a JSON file.</td><td>true</td></tr></tbody></table>
+<table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>Restore Backup</td><td>Loads the selected backup and opens the restore wizard.</td><td>false</td></tr><tr><td>Download Backup</td><td>Downloads the selected backup as a compressed <code>.ndjson.gz</code> file. Backups taken before this format download as a <code>.json</code> file.</td><td>true</td></tr></tbody></table>
 
 {% hint style="info" %}
-Downloads are validated on the way out. Where a backup has minor structural problems that CIPP can correct, the corrected version is downloaded instead and `_repaired` is appended to the filename.
+Keep the downloaded `.ndjson.gz` file as it is: **Restore From File** reads it directly, on this instance or a new one. It is a standard gzip file holding one backed up row per line, so any tool that opens `.gz` files can read it. Older `.json` downloads still restore the same way.
+
+Where an older `.json` backup has minor structural problems that CIPP can correct, the corrected version is downloaded instead and `_repaired` is appended to the filename.
 {% endhint %}
 
 ## Restoring a Backup

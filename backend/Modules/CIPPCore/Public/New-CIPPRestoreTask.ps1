@@ -7,29 +7,21 @@ function New-CIPPRestoreTask {
     param (
         $Task,
         $TenantFilter,
+        # Backup name, for messages
         $backup,
+        # The backup's content: TenantFilter, customerId and one property per backed up item (New-CIPPRestore)
+        $BackupData,
         $overwrite,
         $APINAME,
         $Headers,
         # Keys of the items to restore in this category; omit to restore everything. Must match CippRestoreBackupDrawer.
         [string[]]$Items
     )
-    # Use Get-CIPPBackup which handles blob storage fetching
-    $BackupData = Get-CIPPBackup -Type 'Scheduled' -Name $backup
     $TenantLookup = Get-CIPPTenantLookup -Tenants (Get-Tenants -TenantFilter $TenantFilter)
     $RestoreTenant = $TenantLookup["$TenantFilter"]
-    $BackupCustomerId = if ($null -ne $BackupData.PSObject.Properties['customerId']) { "$($BackupData.customerId)" } else { $TenantLookup["$($BackupData.TenantFilter)"].customerId }
+    $BackupCustomerId = if ($BackupData -and $null -ne $BackupData.PSObject.Properties['customerId']) { "$($BackupData.customerId)" } else { $TenantLookup["$($BackupData.TenantFilter)"].customerId }
     if (-not $RestoreTenant.customerId -or $BackupCustomerId -ne $RestoreTenant.customerId) {
         throw [System.ArgumentException]::new("Backup '$backup' could not be matched to $TenantFilter, so nothing was restored. A backup can only be restored into the tenant it was taken from.")
-    }
-
-    # If this is a blob-based backup, parse the Backup property to get the actual data structure
-    if ($BackupData.BackupIsBlob -or $BackupData.BackupIsBlobLink) {
-        try {
-            $BackupData = $BackupData.Backup | ConvertFrom-Json
-        } catch {
-            Write-Warning "Failed to parse blob backup data: $($_.Exception.Message)"
-        }
     }
 
     if ($PSBoundParameters.ContainsKey('Items') -and $null -ne $BackupData.PSObject.Properties[$Task]) {

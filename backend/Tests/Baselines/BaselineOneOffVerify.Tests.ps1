@@ -256,6 +256,7 @@ Describe 'Invoke-CIPPBaselineGraphBulkSweep batch ids' {
 
 Describe 'Convert-CIPPBaselineResolvedEntity identity labels' {
     BeforeAll {
+        Add-Type -Path (Join-Path $script:RepoRoot 'Shared/CIPPSharp/bin/CIPPSharp.dll')
         . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Baselines/Convert-CIPPBaselineResolvedEntity.ps1')
         $script:InstanceDefs = @([PSCustomObject]@{ name = 'CATemplate'; label = 'Conditional Access Template'; instanceIdentity = 'caTemplate'; remediate = [PSCustomObject]@{ executor = 'CATemplate' } })
     }
@@ -268,9 +269,24 @@ Describe 'Convert-CIPPBaselineResolvedEntity identity labels' {
             ExpectedValue = $null; Inheritance = (@(@{ effective = $true; value = @{ caTemplate = @{ label = 'CA003-Policy'; value = 'guid-1' } } }) | ConvertTo-Json -Depth 10)
             Status = 'Drift'
         }
-        $Row = Convert-CIPPBaselineResolvedEntity -Entity $Entity -Definitions $script:InstanceDefs
+        $Row = Convert-CIPPBaselineResolvedEntity -Entity $Entity -DefinitionByName @{ CATemplate = $script:InstanceDefs[0] }
         $Row.standardLabel | Should -Be 'Conditional Access Template - guid-1'
         $Row.standardLabel | Should -Not -Match '@\{'
+    }
+
+    It 'labels from the first effective tier and reads an unparseable column as null without losing the others' {
+        $Entity = [PSCustomObject]@{
+            PartitionKey = 'contoso.onmicrosoft.com'; RowKey = 'CATemplate~abc'; StandardName = 'CATemplate#abc'; Status = 'Drift'
+            ExpectedValue = '{"state":'; CurrentValue = '[]'; Diff = '[{"Property":"state"}]'; AcceptedPaths = 'not json'
+            Inheritance = '[{"effective":false,"value":{"caTemplate":"ignored"}},{"effective":true,"value":{"caTemplate":"first"}},{"effective":true,"value":{"caTemplate":"second"}}]'
+        }
+        $Row = Convert-CIPPBaselineResolvedEntity -Entity $Entity -DefinitionByName @{ CATemplate = $script:InstanceDefs[0] }
+        $Row.standardLabel | Should -Be 'Conditional Access Template - first'
+        $Row.expectedValue | Should -BeNullOrEmpty
+        $Row.currentValue | Should -BeNullOrEmpty
+        $Row.inheritance.Count | Should -Be 3
+        $Row.diff[0].Property | Should -Be 'state'
+        @($Row.acceptedPaths.PSObject.Properties).Count | Should -Be 0
     }
 }
 

@@ -1,6 +1,6 @@
 # Issues
 
-This tab lists the service health issues Microsoft has posted for the selected tenant: the incidents and advisories about outages and degraded service, with their status, the affected service and feature, and when they started and were last updated. The other Service Health tabs are described on [README.md](README.md "mention").
+This tab lists the service health issues Microsoft has posted for the selected tenant: the incidents and advisories about outages and degraded service, with Microsoft's issue ID in the first column, their status, the affected service and feature, and when they started and were last updated. The other Service Health tabs are described on [README.md](README.md "mention").
 
 With All Tenants selected, an issue Microsoft posted to several tenants is listed once, and the **Tenant** column shows how many tenants it reached.
 

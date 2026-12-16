@@ -54,6 +54,7 @@ const Page = () => {
         apiDataKey={reportDB.apiDataKey}
         queryKey={reportDB.resolvedQueryKey}
         simpleColumns={[
+          'id',
           ...reportDB.cacheColumns.filter((c) => c === 'Tenant'),
           'classification',
           'status',

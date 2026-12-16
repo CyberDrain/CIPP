@@ -42,7 +42,7 @@ A donut chart of message center posts by category: **Plan for change**, **Stay i
 
 ## Open incidents and advisories
 
-The eight most recently updated unresolved issues, newest first. Each one expands to show the affected service, whether it is an incident or an advisory, its current status, the tenant it applies to, when it was last updated, Microsoft's description of the impact, and the latest update Microsoft has posted.
+The eight most recently updated unresolved issues, newest first. Each one is listed with Microsoft's issue ID (for example `MO123456`) ahead of its title, and expands to show the affected service, whether it is an incident or an advisory, its current status, the tenant it applies to, when it was last updated, Microsoft's description of the impact, and the latest update Microsoft has posted.
 
 ### More info
 

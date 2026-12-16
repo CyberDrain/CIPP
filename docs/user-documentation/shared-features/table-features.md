@@ -46,10 +46,34 @@ The circular arrows button reloads the table data. While a request is in progres
 
 ### Search
 
-Typing in the search box filters the table to rows containing the text you enter, matched against all visible columns. The search is applied shortly after you stop typing rather than on every keystroke, so large tables stay responsive. Clearing the box restores the full result set.
+Typing in the search box filters the table to rows containing the text you enter, matched against the table's text and number columns. Every word must match, though each can match a different column. The search is applied shortly after you stop typing rather than on every keystroke, so large tables stay responsive. Clearing the box restores the full result set.
+
+The search box also understands a few shortcuts:
+
+| Type                 | To                                                                                                                                                |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `department:sales`   | Search one column. Use the column's name as shown in its header, with or without spaces, for example `displayname:smith` or `officelocation:york`, or the initials of its words, for example `upn:` for User Principal Name. |
+| `-contoso`           | Hide rows that match. Combine it with a column, for example `-department:sales`.                                                                  |
+| `"John Smith"`       | Keep words together, so they must appear side by side.                                                                                            |
+
+Words that start with a name that is not a column, such as a web address or a time, are searched as ordinary text.
+
+As you type, the search box suggests matching column names, and after a column name and colon it lists that column's values, most common first, with how many rows hold each. Use the arrow keys and **Enter** or **Tab** to pick one, or click it, and **Esc** to close the list. Values are suggested from the rows already loaded, and not in Regex mode.
+
+The magnifying glass at the left of the search box chooses how each word is compared:
+
+| Mode             | Matches                                                                        |
+| ---------------- | ------------------------------------------------------------------------------ |
+| Contains         | Values containing the word. This is the default.                               |
+| Starts with      | Values beginning with the word.                                                |
+| Exact match      | Values that are exactly the word, ignoring capitals.                           |
+| Does not contain | Rows where no column contains the word. A `-word` is then a word that must match. |
+| Regex            | Values matching a regular expression. The whole search is one pattern, spaces included, though `column:` and `-` still work at its start. An unfinished expression is ignored. |
+
+When a mode other than **Contains** is chosen, the magnifying glass is highlighted and the search box names the mode. **Reset all filters** returns the search to **Contains**.
 
 {% hint style="info" %}
-For more precise matching, use column filters instead. These support a full range of operators, described under [#column-filtering-options](table-features.md#column-filtering-options "mention").
+Column filters offer more operators, such as greater than or between, described under [#column-filtering-options](table-features.md#column-filtering-options "mention").
 {% endhint %}
 
 ### Filters
@@ -60,6 +84,7 @@ The **Filters** button opens a menu of preset filters for the page you are viewi
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Show Column Filters / Hide Column Filters | Toggles the per-column filter row beneath the column headers.                                                                                                                                                                               |
 | Reset all filters                         | Clears every active filter, the search box and any column selections made by a preset, returning the table to its default state.                                                                                                            |
+| Save current search                       | Saves what is in the search box, with its mode, under a name you choose. Saved searches appear with the table filters on that page, in this browser only, and the bin icon next to one deletes it. |
 | Edit filters                              | Opens the filter builder so you can construct or amend a query by hand. Only shown on pages backed by Graph Explorer.                                                                                                                       |
 | Graph filters                             | Presets that change the request sent upstream, for example by narrowing the properties returned or applying a server-side query. On Graph Explorer backed pages, any custom presets you have saved appear here alongside the built-in ones. |
 | Table filters                             | Presets that filter the rows already loaded into the table.                                                                                                                                                                                 |

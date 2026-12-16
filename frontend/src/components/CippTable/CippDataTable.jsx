@@ -52,6 +52,7 @@ import {
 } from '../../utils/get-cipp-filter-variant'
 import { useTableViewMode, useIsNarrowForTables } from '../../hooks/use-breakpoint'
 import { CippMobileCardList } from './CippMobileCardList'
+import { tableSearchFilterFn } from '../../utils/table-search'
 import { CippPageActionsFab } from '../CippComponents/CippPageActionsFab'
 import CippDataTableButton from './CippDataTableButton'
 import { CippTableCardButton } from './CippTableCardButton'
@@ -264,6 +265,7 @@ export const SORTING_FNS = {
 }
 
 const FILTER_FNS = {
+  tableSearch: tableSearchFilterFn,
   // TanStack has no built-in "includes" filter fn (only "includesString"); columns built by
   // get-cipp-filter-variant.js use this name, so it must be registered here to resolve.
   includes: (row, columnId, value) => {
@@ -637,46 +639,6 @@ const mergeCaseInsensitive = (obj1, obj2) => {
 }
 
 // ── Module-level render helpers for filter mode menus ──────────────────────
-function renderGlobalFilterModeMenuItemsFn({
-  internalFilterOptions,
-  onSelectFilterMode,
-}) {
-  const customFilterOptions = [
-    {
-      option: 'regex',
-      label: 'Regex',
-      symbol: '(.*)',
-    },
-  ]
-
-  customFilterOptions.forEach((filterOption) => {
-    if (
-      !internalFilterOptions.some(
-        (option) => option.option === filterOption.option
-      )
-    ) {
-      internalFilterOptions.push(filterOption)
-    }
-  })
-
-  return internalFilterOptions.map((filterOption) => (
-    <MenuItem
-      key={filterOption.option}
-      onClick={() => onSelectFilterMode(filterOption.option)}
-      sx={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: '0.5rem',
-      }}
-    >
-      <span style={{ width: '20px', textAlign: 'center' }}>
-        {filterOption.symbol}
-      </span>
-      <ListItemText>{filterOption.label}</ListItemText>
-    </MenuItem>
-  ))
-}
-
 function renderColumnFilterModeMenuItemsFn({
   column,
   internalFilterOptions,
@@ -852,6 +814,7 @@ export const CippDataTable = (props) => {
   const linkedRowOpened = useRef(false)
   const [activeFilters, setActiveFilters] = useState({ graph: null, table: null })
   const [searchValue, setSearchValue] = useState(linkedSearch)
+  const [searchMode, setSearchMode] = useState('contains')
   const restoredFiltersRef = useRef(new Set())
   const searchFocusRef = useRef(null)
 
@@ -2053,6 +2016,8 @@ export const CippDataTable = (props) => {
               setActiveFilters={setActiveFilters}
               searchValue={searchValue}
               setSearchValue={setSearchValue}
+              searchMode={searchMode}
+              setSearchMode={setSearchMode}
               restoredFiltersRef={restoredFiltersRef}
               searchFocusRef={searchFocusRef}
             />
@@ -2090,6 +2055,7 @@ export const CippDataTable = (props) => {
       headerShowsSource,
       activeFilters,
       searchValue,
+      searchMode,
       pagingStopped,
     ]
   )
@@ -2150,9 +2116,7 @@ export const CippDataTable = (props) => {
     renderTopToolbar,
     sortingFns: SORTING_FNS,
     filterFns: FILTER_FNS,
-    globalFilterFn: 'contains',
-    enableGlobalFilterModes: true,
-    renderGlobalFilterModeMenuItems: renderGlobalFilterModeMenuItemsFn,
+    globalFilterFn: 'tableSearch',
     renderColumnFilterModeMenuItems: renderColumnFilterModeMenuItemsFn,
     localization: MRT_LOCALIZATION_OVERRIDES,
     muiSelectCheckboxProps: MUI_SELECT_CHECKBOX_PROPS,
@@ -2411,6 +2375,8 @@ export const CippDataTable = (props) => {
                 setActiveFilters={setActiveFilters}
                 searchValue={searchValue}
                 setSearchValue={setSearchValue}
+                searchMode={searchMode}
+                setSearchMode={setSearchMode}
                 restoredFiltersRef={restoredFiltersRef}
               />
               <CippMobileCardList

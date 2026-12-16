@@ -25,7 +25,7 @@ BeforeAll {
     function Write-LogMessage { param($headers, $API, $message, $Sev, $tenant, $tenantid, $LogData) }
     function Set-CippScheduledTaskContext { param($TaskId, $AlertReNotify, $AlertRun, $PrivilegedUserRestricted) }
     function Set-CippUserAgentContext { param($Headers, $Source, $TaskId) }
-    function Send-CIPPScheduledTaskAlert { param($Results, $TaskInfo, $TenantFilter, $TaskType, $Attachments) }
+    function Send-CIPPScheduledTaskAlert { param($Results, $TaskInfo, $TenantFilter, $TaskType, $Attachments, $RawResults) }
     function Get-CippException { param($Exception) @{ NormalizedError = "$Exception" } }
 
     $script:Received = [System.Collections.Generic.List[string]]::new()

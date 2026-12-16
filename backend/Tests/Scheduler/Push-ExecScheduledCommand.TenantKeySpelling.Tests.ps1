@@ -5,6 +5,7 @@
 # the spelling the command reads. Parameters are given as JSON here, parsed the way the queue parses them.
 
 BeforeAll {
+    . (Join-Path $PSScriptRoot '../../Modules/CIPPCore/Public/Tools/Protect-CIPPResultPassword.ps1')
     $RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
     $FunctionPath = Get-ChildItem -Path (Join-Path $RepoRoot 'Modules') -Recurse -Filter 'Push-ExecScheduledCommand.ps1' -File | Select-Object -First 1 -ExpandProperty FullName
 
@@ -20,7 +21,7 @@ BeforeAll {
     function Get-Tenants { param($TenantFilter) }
     function Get-CIPPSchedulerBlockedCommands { @() }
     function Write-LogMessage { param($headers, $API, $message, $sev, $tenant, $tenantid, $LogData) }
-    function Send-CIPPScheduledTaskAlert { param($Results, $TaskInfo, $TenantFilter, $TaskType, $Attachments) }
+    function Send-CIPPScheduledTaskAlert { param($Results, $TaskInfo, $TenantFilter, $TaskType, $Attachments, $RawResults) }
     function Get-CippException { param($Exception) @{ NormalizedError = "$Exception" } }
 
     $script:Received = $null
@@ -96,6 +97,7 @@ BeforeAll {
         function Get-CIPPSchedulerBlockedCommands { @() }
         function Write-LogMessage { param($headers, $API, $message, $sev, $tenant, $tenantid, $LogData) $Seen.Log.Add("$sev $message") }
         function Get-CippException { param($Exception) @{ NormalizedError = "$Exception" } }
+        function Protect-CIPPResultPassword { param($Results, $Text) $Text }
         . $NextRunPath
         $null = New-Module -Name CIPPActivityTriggers -ArgumentList { param($Read) $Seen.Received = $Read } -ScriptBlock ([scriptblock]::Create($Readers)) | Import-Module -Force -PassThru
         . $FunctionPath

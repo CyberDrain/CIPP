@@ -2,6 +2,7 @@
 # stored text names that function. Commands that are not on the list keep running, with or without a module name.
 
 BeforeAll {
+    . (Join-Path $PSScriptRoot '../../Modules/CIPPCore/Public/Tools/Protect-CIPPResultPassword.ps1')
     $RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
     $FunctionPath = Get-ChildItem -Path (Join-Path $RepoRoot 'Modules') -Recurse -Filter 'Push-ExecScheduledCommand.ps1' -File -ErrorAction SilentlyContinue |
         Select-Object -First 1 -ExpandProperty FullName
@@ -19,7 +20,7 @@ BeforeAll {
     function Get-CIPPScheduledTaskNextRun { param($Recurrence, $ScheduledTime) }
     function Get-CippException { param($Exception) }
     function Write-LogMessage { param($headers, $API, $message, $sev, $tenant, $tenantid, $LogData) }
-    function Send-CIPPScheduledTaskAlert { param($Results, $TaskInfo, $TenantFilter, $TaskType, $Attachments) }
+    function Send-CIPPScheduledTaskAlert { param($Results, $TaskInfo, $TenantFilter, $TaskType, $Attachments, $RawResults) }
     # The executor only runs functions from the CIPP modules, so the commands live in a module of that name.
     $script:CommandModule = New-Module -Name CIPPCore -ScriptBlock {
         $script:Ran = [System.Collections.Generic.List[string]]::new()

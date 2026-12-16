@@ -24,7 +24,7 @@ BeforeAll {
     function Get-Tenants { param($TenantFilter) }
     function Get-CIPPSchedulerBlockedCommands { @() }
     function Write-LogMessage { param($headers, $API, $message, $sev, $tenant, $tenantid, $LogData) }
-    function Send-CIPPScheduledTaskAlert { param($Results, $TaskInfo, $TenantFilter, $TaskType, $Attachments) }
+    function Send-CIPPScheduledTaskAlert { param($Results, $TaskInfo, $TenantFilter, $TaskType, $Attachments, $RawResults) }
     function Get-CippException { param($Exception) @{ NormalizedError = "$Exception" } }
 
     # The command under test records exactly which tenant it was invoked against. It declares its own

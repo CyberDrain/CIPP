@@ -204,7 +204,7 @@ function New-NinjaOneTicket {
     if ($NinjaSeverity) { $Body.severity = $NinjaSeverity }
 
     $Json = ConvertTo-Json -Compress -Depth 10 -InputObject $Body
-    Write-Information "Sending ticket to NinjaOne: $Json"
+    Write-Information 'Sending ticket to NinjaOne'
     try {
         if ($PSCmdlet.ShouldProcess('NinjaOne', 'Create ticket')) {
             $Created = Invoke-RestMethod -Uri "$BaseUri/ticket" -Method POST -Headers $Headers -ContentType 'application/json; charset=utf-8' -Body $Json
@@ -225,7 +225,6 @@ function New-NinjaOneTicket {
     } catch {
         $Message = if ($_.ErrorDetails.Message) { Get-NormalizedError -Message $_.ErrorDetails.Message } else { $_.Exception.Message }
         Write-LogMessage -message "Failed to send ticket to NinjaOne: $Message" -API 'NinjaOneTicket' -sev Error -LogData (Get-CippException -Exception $_)
-        Write-Information "Body we tried to ship: $Json"
         return "Failed to send ticket to NinjaOne: $Message"
     }
 }

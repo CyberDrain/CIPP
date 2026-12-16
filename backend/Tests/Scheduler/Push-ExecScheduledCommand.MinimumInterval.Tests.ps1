@@ -21,7 +21,7 @@ BeforeAll {
     function Get-Tenants { param($TenantFilter) }
     function Get-CIPPSchedulerBlockedCommands { @() }
     function Write-LogMessage { param($headers, $API, $message, $sev, $tenant, $tenantid, $LogData) }
-    function Send-CIPPScheduledTaskAlert { param($Results, $TaskInfo, $TenantFilter, $TaskType, $Attachments) }
+    function Send-CIPPScheduledTaskAlert { param($Results, $TaskInfo, $TenantFilter, $TaskType, $Attachments, $RawResults) }
     function Close-CippExtAlertTicket { param($TenantFilter, $ConsolidationKey, $AlertName, $ResolvedCount) }
     function Get-CippException { param($Exception) @{ NormalizedError = "$Exception" } }
     # The executor only runs functions from the CIPP modules, so the command lives in a module of that name.

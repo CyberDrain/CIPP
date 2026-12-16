@@ -1,4 +1,5 @@
 BeforeAll {
+    . (Join-Path $PSScriptRoot '../../Modules/CIPPCore/Public/Tools/Protect-CIPPResultPassword.ps1')
     $RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
     $FunctionPath = Get-ChildItem -Path (Join-Path $RepoRoot 'Modules') -Recurse -Filter 'Push-ExecScheduledCommand.ps1' -File | Select-Object -First 1 -ExpandProperty FullName
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Tools/Get-CIPPPrivilegedUserTaskTarget.ps1')
@@ -16,7 +17,7 @@ BeforeAll {
     function Get-CIPPScheduledTaskNextRun { param($Recurrence, $ScheduledTime) 5000 }
     function Get-CippException { param($Exception) }
     function Write-LogMessage { param($headers, $API, $message, $sev, $tenant, $tenantid, $LogData) }
-    function Send-CIPPScheduledTaskAlert { param($Results, $TaskInfo, $TenantFilter, $TaskType, $Attachments) }
+    function Send-CIPPScheduledTaskAlert { param($Results, $TaskInfo, $TenantFilter, $TaskType, $Attachments, $RawResults) }
     function Get-DeltaQueryUrl { param($TenantFilter, $PartitionKey) }
     function New-GraphDeltaQuery { param($DeltaUrl, $TenantFilter, $PartitionKey) }
     function Test-DeltaQueryConditions { param($Query, $Trigger, $TenantFilter, $LastTrigger) }

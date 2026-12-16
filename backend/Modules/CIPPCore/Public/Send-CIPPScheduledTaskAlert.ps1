@@ -18,6 +18,9 @@ function Send-CIPPScheduledTaskAlert {
     .PARAMETER TaskType
         The type of task (default: 'Scheduled Task')
 
+    .PARAMETER RawResults
+        The results before processing, which still mark passwords as copyField. Defaults to Results.
+
     .FUNCTIONALITY
         Internal
     #>
@@ -36,7 +39,10 @@ function Send-CIPPScheduledTaskAlert {
         [string]$TaskType = 'Scheduled Task',
 
         [Parameter(Mandatory = $false)]
-        $Attachments
+        $Attachments,
+
+        [Parameter(Mandatory = $false)]
+        $RawResults
     )
 
     function Format-AlertCellValue {
@@ -139,6 +145,15 @@ function Send-CIPPScheduledTaskAlert {
     try {
         Write-Information "Sending post-execution alerts for task $($TaskInfo.Name)"
 
+        # Where the password settings allow passwords to be sent.
+        $PasswordSource = $RawResults ?? $Results
+        # Unreadable settings send no passwords anywhere.
+        $PasswordSettings = try {
+            $SettingsTable = Get-CIPPTable -TableName Settings
+            Get-CIPPAzDataTableEntity @SettingsTable -Filter "PartitionKey eq 'settings' and RowKey eq 'settings'" -Property PartitionKey, RowKey, passwordNotifyEmail, passwordNotifyWebhook, passwordNotifyPSA, passwordLinksOnly
+        } catch { $null }
+        $PasswordLinksOnly = [bool]$PasswordSettings.passwordLinksOnly
+
         # The severity this notification goes out with: the configured one, raised by how often the alert
         # has notified for this tenant inside its escalation window. This run's history row is already written.
         $Severity = [string]$TaskInfo.Severity
@@ -217,7 +232,7 @@ function Send-CIPPScheduledTaskAlert {
         }
 
         $FinalResults = if ($EnvelopeRow) {
-            @($EnvelopeRow.Results) | ConvertTo-Html -Fragment -Property @{ l = 'Results'; e = { $_ } }
+            @($EnvelopeRow.Results) | ConvertTo-Html -Fragment -Property @{ l = 'Results'; e = { $_.resultText ?? $_ } }
         } elseif ($Results -is [array] -and $Results[0] -is [string]) {
             $Results | ConvertTo-Html -Fragment -Property @{ l = 'Text'; e = { $_ } }
         } else {
@@ -432,7 +447,7 @@ function Send-CIPPScheduledTaskAlert {
                                     # buttons and the alert comment
                                     $GroupTable = $GroupHTMLFragment -replace '\[\[BR\]\]', '<br />' -replace '<table>', "$AlertHeader $TableDesign<table class=adaptiveTable>" | Out-String
                                     $GroupSnooze = Get-AlertSnoozeLinksHtml -Rows $Group.Group -CIPPURL $SnoozeCIPPURL -CmdletName $TaskInfo.Command -Tenant $TenantFilter
-                                    $GroupHTML = ConvertTo-PSAHtml -Html (-join ($GroupTable, $GroupSnooze, $AlertCommentHtml))
+                                    $GroupHTML = Protect-CIPPResultPassword -Results $PasswordSource -Text (ConvertTo-PSAHtml -Html (-join ($GroupTable, $GroupSnooze, $AlertCommentHtml))) -Allow ([bool]$PasswordSettings.passwordNotifyPSA) -LinksOnly $PasswordLinksOnly
 
                                     if ([string]::IsNullOrWhiteSpace($GroupKey)) {
                                         # Rows without a usable user identifier - fall back to the
@@ -467,7 +482,7 @@ function Send-CIPPScheduledTaskAlert {
                 }
 
                 if (-not $PsaSplitSent) {
-                    $PsaParams = @{ Type = 'psa'; Title = $title; HTMLContent = (ConvertTo-PSAHtml -Html $HTML); TenantFilter = $TenantFilter; PSAReference = $PsaReference; PSATicketId = $PsaTicketId; PSAConsolidationKey = $PsaConsolidationKey }
+                    $PsaParams = @{ Type = 'psa'; Title = $title; HTMLContent = (Protect-CIPPResultPassword -Results $PasswordSource -Text (ConvertTo-PSAHtml -Html $HTML) -Allow ([bool]$PasswordSettings.passwordNotifyPSA) -LinksOnly $PasswordLinksOnly); TenantFilter = $TenantFilter; PSAReference = $PsaReference; PSATicketId = $PsaTicketId; PSAConsolidationKey = $PsaConsolidationKey }
                     if ($TaskAffectedUser) { $PsaParams.AffectedUser = $TaskAffectedUser }
                     if ($TaskAffectedDevice) { $PsaParams.AffectedDevice = $TaskAffectedDevice }
                     if ($TaskPsaPriority) { $PsaParams.PsaTicketPriority = $TaskPsaPriority; $PsaParams.PsaPriorityEscalated = [bool]$EscalatedPsaPriority }
@@ -500,7 +515,7 @@ function Send-CIPPScheduledTaskAlert {
                 $EmailParams = @{
                     Type         = 'email'
                     Title        = $title
-                    HTMLContent  = $HTML
+                    HTMLContent  = Protect-CIPPResultPassword -Results $PasswordSource -Text $HTML -Allow ([bool]$PasswordSettings.passwordNotifyEmail) -LinksOnly $PasswordLinksOnly
                     TenantFilter = $TenantFilter
                 }
                 if ($TaskAttachments) {
@@ -567,7 +582,7 @@ function Send-CIPPScheduledTaskAlert {
                     if ($SnoozeInfo) { $obj | Add-Member -NotePropertyName 'Snooze' -NotePropertyValue $SnoozeInfo }
                     $obj
                 }
-                $Outcomes.Add([pscustomobject]@{ Channel = 'Webhook'; Result = [string]((Send-CIPPAlert -Type 'webhook' -Title $title -TenantFilter $TenantFilter -JSONContent $($Webhook | ConvertTo-Json -Depth 20) -APIName 'Scheduled Task Alerts' -SchemaSource $TaskType -InvokingCommand $TaskInfo.Command -UseStandardizedSchema:$UseStandardizedSchema) -join ' ') })
+                $Outcomes.Add([pscustomobject]@{ Channel = 'Webhook'; Result = [string]((Send-CIPPAlert -Type 'webhook' -Title $title -TenantFilter $TenantFilter -JSONContent (Protect-CIPPResultPassword -Results $PasswordSource -Text ($Webhook | ConvertTo-Json -Depth 20) -Allow ([bool]$PasswordSettings.passwordNotifyWebhook) -LinksOnly $PasswordLinksOnly) -APIName 'Scheduled Task Alerts' -SchemaSource $TaskType -InvokingCommand $TaskInfo.Command -UseStandardizedSchema:$UseStandardizedSchema) -join ' ') })
             }
         }
 

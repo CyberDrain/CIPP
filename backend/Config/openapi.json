@@ -31796,7 +31796,7 @@
         "tags": [
           "CIPP > Core"
         ],
-        "description": "Lists stored CIPP backups, optionally narrowed by Type, tenantFilter or BackupName. NameOnly=true returns just the backup names and the items each one contains, without the backup payload.",
+        "description": "Lists stored CIPP backups, optionally narrowed by Type, tenantFilter or BackupName. NameOnly=true returns just the backup names and the items each one contains, without the backup payload. One backup named by BackupName that is stored gzipped (one JSON object per line) is returned as that file, Content-Type application/gzip.",
         "requestBody": {
           "required": true,
           "content": {
@@ -31875,6 +31875,9 @@
           },
           "403": {
             "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
           }
         },
         "security": [
@@ -40189,35 +40192,27 @@
           "CIPP > Settings"
         ],
         "requestBody": {
-          "required": true,
+          "required": false,
           "content": {
             "application/json": {
               "schema": {
-                "type": "array",
-                "description": "The request body is a JSON array. Each element has the shape below.",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "BackupName": {
-                      "type": "string",
-                      "description": "Use Get-CIPPBackup which already handles fetching from blob storage"
-                    },
-                    "PartitionKey": {
-                      "type": "string"
-                    },
-                    "SelectedItems": {
-                      "type": "string",
-                      "description": "Single rows ('table|PartitionKey|RowKey') from categories that are only partly selected"
-                    },
-                    "SelectedTypes": {
-                      "type": "string",
-                      "description": "Categories restored whole (table, or templates:<PartitionKey>)"
-                    },
-                    "table": {
-                      "type": "string"
-                    }
+                "type": "object",
+                "properties": {
+                  "BackupName": {
+                    "type": "string"
+                  },
+                  "SelectedItems": {
+                    "type": "string",
+                    "description": "Single rows ('table|PartitionKey|RowKey') from categories that are only partly selected"
+                  },
+                  "SelectedTypes": {
+                    "type": "string",
+                    "description": "Categories restored whole (table, or templates:<PartitionKey>)"
                   }
-                }
+                },
+                "additionalProperties": true,
+                "x-cipp-passthrough": true,
+                "description": "This endpoint forwards the request body onward rather than reading a fixed set of fields. The properties listed here are the ones it is known to read; others may be accepted."
               }
             }
           }
@@ -40550,6 +40545,7 @@
         "tags": [
           "CIPP > Settings"
         ],
+        "description": "Queues a CIPP backup. It runs in the background and appears in the backup list when it finishes.",
         "requestBody": {
           "required": false,
           "content": {
@@ -40568,18 +40564,13 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "description": "Derived from the fields the endpoint selects onto each record. The response may carry more; these are the ones known to exist.",
-                  "properties": {
-                    "backup": {
-                      "x-cipp-field-source": "backend"
-                    },
-                    "Results": {
-                      "x-cipp-field-source": "backend"
-                    }
-                  }
+                  "description": "Not described statically: this endpoint returns the upstream response as-is, so its fields are determined by the upstream API rather than by CIPP. Call the endpoint to see the actual shape, or add a response schema in backend/Config/openapi-overrides."
                 }
               }
             }
+          },
+          "202": {
+            "description": "Accepted - work was queued and runs asynchronously"
           },
           "401": {
             "description": "Unauthorized - invalid or missing bearer token"

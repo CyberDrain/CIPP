@@ -476,6 +476,25 @@ Describe 'Per-drive sharing-links scan' {
             $DriveState.LastFullScanUtc | Should -Not -BeNullOrEmpty
         }
 
+        It 'skips the "People with existing access" link every item carries' {
+            $ScanId = 'scan-full-existing'
+            Initialize-TestScan -ScanId $ScanId -TotalSites 1
+            Mock New-GraphBulkRequest {
+                foreach ($Request in @($Requests)) {
+                    $Permissions = @(
+                        [pscustomobject]@{ id = 'perm-real'; roles = @('read'); link = [pscustomobject]@{ scope = 'organization'; type = 'view'; webUrl = 'https://share/real' } }
+                        [pscustomobject]@{ id = 'perm-existing'; roles = @('read'); link = [pscustomobject]@{ scope = 'existingAccess'; type = 'unknown'; webUrl = 'https://share/existing' } }
+                    )
+                    [pscustomobject]@{ id = $Request.id; status = 200; body = [pscustomobject]@{ value = $Permissions } }
+                }
+            }
+
+            Invoke-SiteAndDrives -SiteItem (New-SiteItem -ScanId $ScanId -IsPersonalSite $true)
+
+            Get-CacheRowKeys | Should -Contain 'b!driveone_01ITEMA_perm-real'
+            Get-CacheRowKeys | Should -Not -Contain 'b!driveone_01ITEMA_perm-existing'
+        }
+
         It 'only finalises when the last site completes' {
             $ScanId = 'scan-full-3'
             Initialize-TestScan -ScanId $ScanId -TotalSites 2

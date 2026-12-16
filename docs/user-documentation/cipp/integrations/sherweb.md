@@ -75,6 +75,7 @@ Move to the **Tenant Mapping** tab and pair each CIPP tenant with its Sherweb cu
 | Subscription Key                                         | The subscription key used to access the Sherweb API. Stored securely and masked once saved.                                                                      |
 | Client Secret                                            | The client secret used to authenticate the application. Stored securely and masked once saved.                                                                   |
 | Select CIPP roles that are allowed to purchase licenses  | Restricts subscription changes to CIPP users holding one of the selected custom roles. Leave empty to allow anyone with the relevant CIPP permission.            |
+| Offboarding decreases monthly or annual first           | When the offboarding wizard decreases a licence held in more than one Sherweb subscription, decides which one: the monthly subscription (the default), the annual subscription, or neither, leaving you to decrease it from CSP License Management. |
 | Enable automated migration to Sherweb                    | Reveals the automated migration options described below.                                                                                                         |
 | Select how you'd like automated migrations to be handled | The migration strategy: notify only, buy and notify, or buy and cancel.                                                                                          |
 | Select the vendor to automatically migrate from          | The legacy CSP whose subscriptions should be cancelled. Only appears for the buy and cancel strategy, and currently only supports Pax8.                          |
@@ -132,7 +133,7 @@ The CSP License Management page carries row actions for existing subscriptions.
 A scheduled decrease checks the tenant's actual assignment state before it runs, and only proceeds when at least the requested number of seats is genuinely unassigned. If they are all in use the task completes without changing anything, so a seat that has been reassigned in the meantime is never pulled out from under a user.
 {% endhint %}
 
-The [offboarding-wizard.md](../../identity/administration/offboarding-wizard.md "mention") can schedule the same decrease when a user leaves. With the integration enabled, turning on **Remove Licenses** reveals **Decrease the removed licences in Sherweb**, which schedules a decrease of one for each licence being removed. Licences with no matching Sherweb subscription, or with more than one, are skipped with a line in the offboarding results, as are tenants not mapped to Sherweb.
+The [offboarding-wizard.md](../../identity/administration/offboarding-wizard.md "mention") can schedule the same decrease when a user leaves. With the integration enabled, turning on **Remove Licenses** reveals **Decrease the removed licences in Sherweb**, which schedules a decrease of one for each licence being removed. When a licence is held in more than one subscription, such as a monthly and an annual one, **Offboarding decreases monthly or annual first** decides which is decreased. Licences with no matching Sherweb subscription are skipped with a line in the offboarding results and a warning in the logbook, as are tenants not mapped to Sherweb.
 
 ## Automated Migrations
 

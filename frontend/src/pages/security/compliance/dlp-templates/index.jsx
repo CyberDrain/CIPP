@@ -4,6 +4,7 @@ import { CippTablePage } from "../../../../components/CippComponents/CippTablePa
 import { ApiGetCall } from "../../../../api/ApiCall";
 import { CippPolicyImportDrawer } from "../../../../components/CippComponents/CippPolicyImportDrawer.jsx";
 import { CippDeployCompliancePolicyDrawer } from "../../../../components/CippComponents/CippDeployCompliancePolicyDrawer.jsx";
+import { CippDlpTemplateDetails } from "../../../../components/CippComponents/CippDlpPolicyDetails.jsx";
 import { PermissionButton } from "../../../../utils/permissions";
 
 const Page = () => {
@@ -70,11 +71,13 @@ const Page = () => {
   ];
 
   const offCanvas = {
-    extendedInfoFields: ["name", "comments", "Mode", "Workload", "Enabled", "GUID"],
+    extendedInfoFields: ["name", "comments", "Mode", "GUID"],
     actions: actions,
+    children: (row) => <CippDlpTemplateDetails row={row} />,
+    size: "lg",
   };
 
-  const simpleColumns = ["name", "comments", "Mode", "Workload", "Enabled", "GUID"];
+  const simpleColumns = ["name", "comments", "Mode", "GUID"];
 
   return (
     <CippTablePage

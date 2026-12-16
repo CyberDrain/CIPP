@@ -220,13 +220,15 @@ function Invoke-CIPPStandardAppDeploy {
                             continue
                         }
 
-                        $PropertiesToRemove = @('appId', 'id', 'createdDateTime', 'deletedDateTime', 'createdByAppId', 'publisherDomain', 'servicePrincipalLockConfiguration', 'identifierUris', 'applicationIdUris', 'signInActivity', 'lastSignInDateTime', 'daysSinceLastSignIn', 'lastCredentialSignInDateTime', 'unusedCredentialCount', 'credentialUse')
+                        $PropertiesToRemove = @('appId', 'id', 'createdDateTime', 'deletedDateTime', 'createdByAppId', 'publisherDomain', 'servicePrincipalLockConfiguration', 'identifierUris', 'applicationIdUris', 'signInActivity', 'lastSignInDateTime', 'daysSinceLastSignIn', 'lastCredentialSignInDateTime', 'unusedCredentialCount', 'credentialUse', 'applicationTemplateId', 'isHardDeleteProtectionEnabled')
 
                         # Strip tenant-specific data that might cause conflicts
                         $CleanManifest = $ApplicationManifest | ConvertTo-Json -Depth 10 | ConvertFrom-Json
                         foreach ($Property in $PropertiesToRemove) {
                             $CleanManifest.PSObject.Properties.Remove($Property)
                         }
+                        # Graph rejects both on create; redirectUriSettings carries the URIs and their indexes.
+                        if ($CleanManifest.web.redirectUriSettings) { $CleanManifest.web.PSObject.Properties.Remove('redirectUris') }
                         # Create the application from manifest
                         try {
                             $CreateBody = $CleanManifest | ConvertTo-Json -Depth 10

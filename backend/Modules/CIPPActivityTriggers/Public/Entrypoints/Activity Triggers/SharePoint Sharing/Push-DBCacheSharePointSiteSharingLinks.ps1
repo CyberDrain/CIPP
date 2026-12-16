@@ -111,6 +111,8 @@ function Push-DBCacheSharePointSiteSharingLinks {
         foreach ($Permission in @($Permissions)) {
             # Only permissions set on the item itself; inherited ones are reported on their parent.
             if ($Permission.inheritedFrom) { continue }
+            # Every item carries a "People with existing access" link; it grants nothing.
+            if ($Permission.link.scope -eq 'existingAccess') { continue }
 
             if ($Permission.link) {
                 $Recipients = @($Permission.grantedToIdentitiesV2 ?? $Permission.grantedToIdentities)
@@ -118,7 +120,6 @@ function Push-DBCacheSharePointSiteSharingLinks {
                 $Classification = switch ($LinkScope) {
                     'anonymous' { 'Anonymous' }
                     'organization' { 'Internal' }
-                    'existingAccess' { 'Internal' }
                     default {
                         $HasExternal = $false
                         foreach ($Recipient in $Recipients) {

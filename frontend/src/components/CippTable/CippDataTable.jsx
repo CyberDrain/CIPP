@@ -619,6 +619,20 @@ const mergeCaseInsensitive = (obj1, obj2) => {
       merged[key] = obj2[key]
     }
   }
+  // Graph rejects $expand on advanced ($count) directory queries that filter or search.
+  const overrides = Object.keys(obj2).map((k) => k.toLowerCase())
+  const isCount = Object.keys(merged).some(
+    (k) => k.toLowerCase() === '$count' && merged[k]
+  )
+  if (
+    isCount &&
+    (overrides.includes('$filter') || overrides.includes('$search')) &&
+    !overrides.includes('$expand')
+  ) {
+    for (const k of Object.keys(merged)) {
+      if (k.toLowerCase() === '$expand') delete merged[k]
+    }
+  }
   return merged
 }
 

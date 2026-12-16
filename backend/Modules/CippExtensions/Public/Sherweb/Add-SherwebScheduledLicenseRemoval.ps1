@@ -52,6 +52,7 @@ function Add-SherwebScheduledLicenseRemoval {
         }
         ScheduledTime = [int64]([datetimeoffset]$RunAt).ToUnixTimeSeconds()
     }
-    $null = Add-CIPPScheduledTask -Task $TaskBody -hidden $false -Headers $Headers
+    $TaskResult = Add-CIPPScheduledTask -Task $TaskBody -hidden $false -Headers $Headers
+    if ([string]$TaskResult -like 'Error*') { throw "The decrease task was not saved: $TaskResult" }
     return "Scheduled a decrease of $Remove license(s) for '$($Subscription.productName)' on $($RunAt.ToString('yyyy-MM-dd HH:mm')) UTC, $DaysAfterRenewal day(s) after the renewal date of $($RenewalDay.ToString('yyyy-MM-dd')). Committed subscriptions can only be decreased in the first seven days of a new term, so the task runs just after renewal rather than before it. The decrease only executes if at least $Remove license(s) are unassigned at that time."
 }

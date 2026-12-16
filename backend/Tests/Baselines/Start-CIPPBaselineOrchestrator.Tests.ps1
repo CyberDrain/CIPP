@@ -72,6 +72,12 @@ Describe 'Start-CIPPBaselineOrchestrator' {
         Start-CIPPBaselineOrchestrator -TenantFilter 'contoso.com' -Mode 'compare' -TriggeredBy 'tester' -Force | Should -Be 4
         Should -Invoke Start-CIPPOrchestrator -Times 1 -ParameterFilter { $InputObject.OrchestratorName -eq 'BaselineRun_compare' -and @($InputObject.Batch).Count -eq 4 }
     }
+
+    It 'gives only the first item of each tenant that tenant''s check count' {
+        Mock Start-CIPPOrchestrator { $script:Batch = $InputObject.Batch }
+        $null = Start-CIPPBaselineOrchestrator -Mode 'compare' -TriggeredBy 'tester'
+        @(foreach ($Entry in $script:Batch) { "$($Entry.RunCheckCount)" }) | Should -Be @('3', '', '1', '')
+    }
 }
 
 Describe 'Start-CIPPBaselineOrchestrator expired tenant overrides' {

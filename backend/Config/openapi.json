@@ -13618,7 +13618,13 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "disable",
+                "disabled",
+                "enable",
+                "enabled"
+              ]
             }
           },
           {
@@ -13635,6 +13641,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
           },
           "401": {
             "description": "Unauthorized - invalid or missing bearer token"

@@ -132,15 +132,11 @@ function Invoke-ExecExtensionsConfig {
             return ([HttpResponseContext]@{ StatusCode = [HttpStatusCode]::BadRequest; Body = @{ 'Results' = $Result } })
         }
 
-        $ScheduleParameters = @{}
+        $HuduNextSync = $null
         if ($Body.Hudu.NextSync) {
             #parse unixtime for addedtext
             $Timestamp = [datetime]::UnixEpoch.AddSeconds([int]$Body.Hudu.NextSync).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
-            $ScheduleParameters = @{
-                Reschedule = $true
-                NextSync   = $Body.Hudu.NextSync
-                Extensions = 'Hudu'
-            }
+            $HuduNextSync = [int64]$Body.Hudu.NextSync
             $AddedText = " Next sync will be at $Timestamp."
             $Body.Hudu.NextSync = ''
         }
@@ -210,8 +206,10 @@ function Invoke-ExecExtensionsConfig {
             Write-Information 'Instance address not stored: no role of the caller holds CIPP.AppSettings.ReadWrite for all tenants.'
         }
 
-        if ($ScheduleParameters.Count -gt 0) {
-            Register-CIPPExtensionScheduledTasks @ScheduleParameters
+        if ($HuduNextSync) {
+            # Read by Invoke-HuduExtensionScheduler, which starts the next daily Hudu run once this time has passed
+            $HuduSyncTable = Get-CIPPTable -TableName Config
+            Add-CIPPAzDataTableEntity @HuduSyncTable -Entity @{ PartitionKey = 'HuduSync'; RowKey = 'HuduSync'; NextSync = $HuduNextSync } -Force
         }
         Register-CIPPExtensionScheduledTasks
 

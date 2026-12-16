@@ -54,11 +54,12 @@ Describe 'Register-CIPPExtensionScheduledTasks cleanup scope' {
         $script:Removed = [System.Collections.Generic.List[string]]::new()
     }
 
-    It 'rescheduling one extension leaves other extensions tasks alone' {
+    It 'removes the Hudu per-tenant tasks and leaves other extensions tasks alone' {
         Register-CIPPExtensionScheduledTasks -Reschedule -Extensions 'Hudu' -InformationAction SilentlyContinue 3>$null
-        $script:Added | Should -Be @('Hudu/a.test')
+        # Hudu runs from one daily fan-out instead.
+        $script:Added | Should -BeNullOrEmpty
         # cd-b and sherweb-b belong to extensions that were not being processed.
-        $script:Removed | Should -BeNullOrEmpty
+        @($script:Removed | Sort-Object -Unique) | Should -Be @('hudu-a')
     }
 }
 

@@ -110,8 +110,7 @@ Function Invoke-ExecExtensionSync {
                         $Results = [pscustomobject]@{'Results' = 'Tenant was not found.' }
                     }
                 } else {
-                    Register-CIPPExtensionScheduledTasks -Reschedule -Extensions 'Hudu'
-                    $Results = [pscustomobject]@{'Results' = 'Extension sync tasks have been rescheduled and will start within 15 minutes' }
+                    $Results = [pscustomobject]@{'Results' = (Invoke-HuduExtensionScheduler -Force -Headers $Request.Headers) }
                 }
             } catch {
                 $StatusCode = [HttpStatusCode]::InternalServerError

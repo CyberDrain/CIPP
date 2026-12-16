@@ -61,5 +61,12 @@ function Start-ExtensionOrchestrator {
                 Write-LogMessage -API 'HuduAutoMap' -message "Hudu background AutoMap failed: $($_.Exception.Message)" -Sev 'Error'
             }
         }
+        if ($PSCmdlet.ShouldProcess('Invoke-HuduExtensionScheduler')) {
+            try {
+                Invoke-HuduExtensionScheduler | Out-Null
+            } catch {
+                Write-LogMessage -API 'HuduSync' -message "Hudu daily synchronization could not be queued: $($_.Exception.Message)" -Sev 'Error' -LogData (Get-CippException -Exception $_)
+            }
+        }
     }
 }

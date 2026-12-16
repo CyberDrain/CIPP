@@ -1,0 +1,78 @@
+{
+  "baseline": {
+    "backfillDays": 30,
+    "learningDays": 14,
+    "retainDays": 90,
+    "backfillsPerPoll": 10,
+    "minSignIns": 10
+  },
+  "recentSignIns": {
+    "keepHours": 48,
+    "maxPerUser": 100
+  },
+  "sessionReuse": {
+    "minDifference": "asn"
+  },
+  "spray": {
+    "windowMinutes": 60,
+    "minUsers": 5,
+    "maxAddresses": 500
+  },
+  "impossibleTravel": {
+    "minKilometers": 500,
+    "maxKilometersPerHour": 900
+  },
+  "badAddressLists": ["spamhaus", "tor-exit-nodes", "vpn", "protonvpn"],
+  "consent": {
+    "ignoreScopes": ["offline_access", "openid", "profile", "email", "User.Read"]
+  },
+  "window": {
+    "hours": 24,
+    "keepHitDays": 30
+  },
+  "levels": {
+    "Low": 3,
+    "Medium": 6,
+    "High": 9,
+    "Critical": 13
+  },
+  "signInRules": ["SessionReuse", "RiskyAddress", "SprayThenSuccess", "NewCountryAndNetwork", "DeviceCodeNewNetwork", "ImpossibleTravel"],
+  "weights": {
+    "SessionReuse": 5,
+    "RiskyAddress": 3,
+    "SprayThenSuccess": 5,
+    "NewCountryAndNetwork": 3,
+    "DeviceCodeNewNetwork": 4,
+    "ImpossibleTravel": 3,
+    "MfaAfterFlaggedSignIn": 4,
+    "MailboxChangeAfterFlaggedSignIn": 4,
+    "SuspiciousInboxRule": 4,
+    "ExternalForwarding": 4,
+    "RiskyConsent": 4,
+    "RogueAppConsent": 6,
+    "AppCredentialAdded": 3,
+    "AdminRoleAdded": 3,
+    "RiskyTransportRule": 4,
+    "MfaRegistered": 0,
+    "MailboxChange": 0
+  },
+  "labels": {
+    "SessionReuse": "Session used from two networks",
+    "RiskyAddress": "Sign-in from a proxy, hosting provider or blocked address",
+    "SprayThenSuccess": "Sign-in after a password spray from the same address",
+    "NewCountryAndNetwork": "Sign-in from a new country and network",
+    "DeviceCodeNewNetwork": "Device code sign-in from a new network",
+    "ImpossibleTravel": "Impossible travel",
+    "MfaAfterFlaggedSignIn": "Sign-in method added after a flagged sign-in",
+    "MailboxChangeAfterFlaggedSignIn": "Mailbox rule, forwarding or access changed after a flagged sign-in",
+    "SuspiciousInboxRule": "Suspicious inbox rule",
+    "ExternalForwarding": "Mail forwarded to an outside address",
+    "RiskyConsent": "Consent to an app with risky permissions",
+    "RogueAppConsent": "Consent to a known rogue app",
+    "AppCredentialAdded": "Secret or certificate added to an app",
+    "AdminRoleAdded": "User added to an admin role",
+    "RiskyTransportRule": "Risky mail flow rule",
+    "MfaRegistered": "Sign-in method added",
+    "MailboxChange": "Mailbox rule, forwarding or access changed"
+  }
+}

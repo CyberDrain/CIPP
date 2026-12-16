@@ -244,4 +244,5 @@ export const CippTranslations = {
   billingProvisioning: 'Billing Setup',
   sessionCount: 'Sessions',
   enabledServices: 'Governed Services',
+  EventDateTime: 'When',
 }

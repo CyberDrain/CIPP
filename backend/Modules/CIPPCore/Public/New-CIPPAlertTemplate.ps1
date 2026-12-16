@@ -207,6 +207,33 @@ function New-CIPPAlertTemplate {
         $ButtonUrl = "$CIPPURL/tools/custom-tests"
         $ButtonText = 'View custom test results'
     }
+    if ($InputObject -eq 'accountMonitorFeed') {
+        # $Data is the list of logs that are failing or behind: Tenant, Logs, Status, Last collected, Error
+        $Title = 'Account Monitoring is not collecting logs from every tenant'
+        $DataHTML = ($Data | ConvertTo-Html -Fragment | Out-String).Replace('<table>', ' <table class="table-modern">')
+        $IntroText = "<p>Collecting logs for these tenants is failing or more than an hour behind. Accounts in them are not checked until it works again.</p>$DataHTML"
+        $ButtonUrl = "$CIPPURL/identity/administration/bec/monitoring-status"
+        $ButtonText = 'Open Monitoring Status'
+    }
+    if ($InputObject -eq 'accountMonitor') {
+        # $Data is one detection: UserPrincipalName, UserId, Rules, CaseId, Remediation
+        $Title = "$($Tenant) - Account Monitoring flagged $($Data.UserPrincipalName)"
+        $RulesHTML = (@($Data.Rules) | Select-Object @{ n = 'What was found'; e = { $_.Label } }, @{ n = 'Times'; e = { $_.Count } } | ConvertTo-Html -Fragment | Out-String).Replace('<table>', ' <table class="table-modern">')
+        $ActionsHTML = if (@($Data.Remediation).Count -gt 0) {
+            '<p>CIPP took these actions automatically:</p>' + (@($Data.Remediation) | Select-Object @{ n = 'Action'; e = { $_.Action } }, @{ n = 'Result'; e = { $_.resultText } } | ConvertTo-Html -Fragment | Out-String).Replace('<table>', ' <table class="table-modern">')
+        } else {
+            '<p>CIPP took no action on the account.</p>'
+        }
+        $IntroText = "<p>Account Monitoring flagged <strong>$([System.Net.WebUtility]::HtmlEncode($Data.UserPrincipalName))</strong> in tenant <strong>$($Tenant)</strong> because the account looks like it may be compromised.</p>$RulesHTML$ActionsHTML<p>These checks are automatic. Nobody at CyberDrain reviews flagged accounts, so review this account yourself.</p>"
+        if ($Data.CaseId) {
+            $ButtonUrl = "$CIPPURL/identity/administration/bec/case?userId=$($Data.UserId)&caseId=$($Data.CaseId)&tenantFilter=$($Tenant)"
+            $ButtonText = 'Open the BEC case'
+            $AfterButtonText = '<p>CIPP started a Business Email Compromise investigation for this account. The case shows what was found and lets you contain the account.</p>'
+        } else {
+            $ButtonUrl = "$CIPPURL/identity/administration/bec"
+            $ButtonText = 'Start a BEC investigation'
+        }
+    }
     if ($InputObject -eq 'auditlog') {
         $ButtonUrl = "$CIPPURL/identity/administration/bec/case?userId=$($data.ObjectId)&tenantFilter=$Tenant"
         $ButtonText = 'User Management'

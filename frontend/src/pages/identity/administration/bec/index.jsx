@@ -10,6 +10,8 @@ import {
   Typography,
 } from '@mui/material'
 import { Layout as DashboardLayout } from '../../../../layouts/index'
+import { TabbedLayout } from '../../../../layouts/TabbedLayout'
+import tabOptions from './tabOptions'
 import { CippTablePage } from '../../../../components/CippComponents/CippTablePage.jsx'
 import { CippOffCanvas } from '../../../../components/CippComponents/CippOffCanvas'
 import { CippDataTable } from '../../../../components/CippTable/CippDataTable'
@@ -503,7 +505,7 @@ const Page = () => {
 
 Page.getLayout = (page) => (
   <DashboardLayout tenantGroupSupport={true} allTenantsSupport={true}>
-    {page}
+    <TabbedLayout tabOptions={tabOptions}>{page}</TabbedLayout>
   </DashboardLayout>
 )
 

@@ -1,0 +1,453 @@
+{
+  "Geo": {
+    "203.0.113.5": {
+      "AS": "AS64500 Home ISP",
+      "CountryOrRegion": "NL",
+      "Lat": 52.37,
+      "Lon": 4.9,
+      "Proxy": false,
+      "Hosting": false
+    },
+    "203.0.113.6": {
+      "AS": "AS64500 Home ISP",
+      "CountryOrRegion": "NL",
+      "Lat": 52.37,
+      "Lon": 4.9,
+      "Proxy": false,
+      "Hosting": false
+    },
+    "198.51.100.7": {
+      "AS": "AS64510 Cloud Host",
+      "CountryOrRegion": "NL",
+      "Lat": 52.37,
+      "Lon": 4.9,
+      "Proxy": false,
+      "Hosting": true
+    },
+    "198.51.100.8": {
+      "AS": "AS64511 Other ISP",
+      "CountryOrRegion": "NL",
+      "Lat": 52.09,
+      "Lon": 5.12,
+      "Proxy": false,
+      "Hosting": false
+    },
+    "192.0.2.9": {
+      "AS": "AS64520 Far ISP",
+      "CountryOrRegion": "SG",
+      "Lat": 1.35,
+      "Lon": 103.82,
+      "Proxy": false,
+      "Hosting": false
+    },
+    "192.0.2.66": {
+      "AS": "AS64530 Unknown Net",
+      "CountryOrRegion": "NL",
+      "Lat": 52.37,
+      "Lon": 4.9,
+      "Proxy": false,
+      "Hosting": false
+    },
+    "168.63.73.64": {
+      "AS": "AS8075 Microsoft Corporation",
+      "CountryOrRegion": "IE",
+      "Lat": 53.3478,
+      "Lon": -6.2597,
+      "Proxy": false,
+      "Hosting": true
+    }
+  },
+  "Baseline": {
+    "IPs": {
+      "203.0.113.5": {
+        "FirstSeen": 1,
+        "LastSeen": 2,
+        "SignIns": 40
+      }
+    },
+    "ASNs": {
+      "64500": {
+        "FirstSeen": 1,
+        "LastSeen": 2,
+        "SignIns": 40
+      }
+    },
+    "Countries": {
+      "NL": {
+        "FirstSeen": 1,
+        "LastSeen": 2,
+        "SignIns": 40
+      }
+    }
+  },
+  "Cases": [
+    {
+      "Name": "sign-in from the usual address",
+      "Expect": [],
+      "SignIns": [
+        {
+          "Id": "s1",
+          "Time": 1000000,
+          "IP": "203.0.113.5",
+          "Success": true,
+          "SessionId": "A"
+        }
+      ]
+    },
+    {
+      "Name": "new address at the usual provider",
+      "Expect": [],
+      "SignIns": [
+        {
+          "Id": "s2",
+          "Time": 1000000,
+          "IP": "203.0.113.6",
+          "Success": true,
+          "SessionId": "B"
+        }
+      ]
+    },
+    {
+      "Name": "session used from a second network",
+      "Expect": [
+        "SessionReuse"
+      ],
+      "Recent": [
+        {
+          "T": 999000,
+          "IP": "203.0.113.5",
+          "A": "64500",
+          "C": "NL",
+          "La": 52.37,
+          "Lo": 4.9,
+          "S": "A"
+        }
+      ],
+      "SignIns": [
+        {
+          "Id": "s3",
+          "Time": 1000000,
+          "IP": "198.51.100.8",
+          "Success": true,
+          "SessionId": "A"
+        }
+      ]
+    },
+    {
+      "Name": "session that moved to another address at the same provider",
+      "Expect": [],
+      "Recent": [
+        {
+          "T": 999000,
+          "IP": "203.0.113.5",
+          "A": "64500",
+          "C": "NL",
+          "La": 52.37,
+          "Lo": 4.9,
+          "S": "A"
+        }
+      ],
+      "SignIns": [
+        {
+          "Id": "s4",
+          "Time": 1000000,
+          "IP": "203.0.113.6",
+          "Success": true,
+          "SessionId": "A"
+        }
+      ]
+    },
+    {
+      "Name": "new address at a hosting provider",
+      "Expect": [
+        "RiskyAddress"
+      ],
+      "SignIns": [
+        {
+          "Id": "s5",
+          "Time": 1000000,
+          "IP": "198.51.100.7",
+          "Success": true,
+          "SessionId": "C"
+        }
+      ]
+    },
+    {
+      "Name": "new address on a block list",
+      "Expect": [
+        "RiskyAddress"
+      ],
+      "Bad": {
+        "192.0.2.66": "tor-exit-nodes"
+      },
+      "SignIns": [
+        {
+          "Id": "s6",
+          "Time": 1000000,
+          "IP": "192.0.2.66",
+          "Success": true,
+          "SessionId": "D"
+        }
+      ]
+    },
+    {
+      "Name": "success after failures for many users from one address",
+      "Expect": [
+        "SprayThenSuccess"
+      ],
+      "SignIns": [
+        {
+          "Id": "f1",
+          "Time": 999000,
+          "IP": "203.0.113.5",
+          "Success": false,
+          "UserPrincipalName": "a@contoso.com"
+        },
+        {
+          "Id": "f2",
+          "Time": 999010,
+          "IP": "203.0.113.5",
+          "Success": false,
+          "UserPrincipalName": "b@contoso.com"
+        },
+        {
+          "Id": "f3",
+          "Time": 999020,
+          "IP": "203.0.113.5",
+          "Success": false,
+          "UserPrincipalName": "c@contoso.com"
+        },
+        {
+          "Id": "f4",
+          "Time": 999030,
+          "IP": "203.0.113.5",
+          "Success": false,
+          "UserPrincipalName": "d@contoso.com"
+        },
+        {
+          "Id": "f5",
+          "Time": 999040,
+          "IP": "203.0.113.5",
+          "Success": false,
+          "UserPrincipalName": "e@contoso.com"
+        },
+        {
+          "Id": "s7",
+          "Time": 1000000,
+          "IP": "203.0.113.5",
+          "Success": true,
+          "SessionId": "E"
+        }
+      ]
+    },
+    {
+      "Name": "success after the user mistyped their own password",
+      "Expect": [],
+      "SignIns": [
+        {
+          "Id": "f6",
+          "Time": 999000,
+          "IP": "203.0.113.5",
+          "Success": false,
+          "UserPrincipalName": "adele@contoso.com"
+        },
+        {
+          "Id": "f7",
+          "Time": 999010,
+          "IP": "203.0.113.5",
+          "Success": false,
+          "UserPrincipalName": "adele@contoso.com"
+        },
+        {
+          "Id": "s8",
+          "Time": 1000000,
+          "IP": "203.0.113.5",
+          "Success": true,
+          "SessionId": "F"
+        }
+      ]
+    },
+    {
+      "Name": "success long after a spray from the address",
+      "Expect": [],
+      "Spray": {
+        "203.0.113.5": {
+          "Users": [
+            "a@contoso.com",
+            "b@contoso.com",
+            "c@contoso.com",
+            "d@contoso.com",
+            "e@contoso.com"
+          ],
+          "Last": 900000
+        }
+      },
+      "SignIns": [
+        {
+          "Id": "s9",
+          "Time": 1000000,
+          "IP": "203.0.113.5",
+          "Success": true,
+          "SessionId": "G"
+        }
+      ]
+    },
+    {
+      "Name": "new country and new network, far away soon after the last sign-in",
+      "Expect": [
+        "NewCountryAndNetwork",
+        "ImpossibleTravel"
+      ],
+      "Recent": [
+        {
+          "T": 996400,
+          "IP": "203.0.113.5",
+          "A": "64500",
+          "C": "NL",
+          "La": 52.37,
+          "Lo": 4.9,
+          "S": "A"
+        }
+      ],
+      "SignIns": [
+        {
+          "Id": "s10",
+          "Time": 1000000,
+          "IP": "192.0.2.9",
+          "Success": true,
+          "SessionId": "H"
+        }
+      ]
+    },
+    {
+      "Name": "new country and new network after a long flight",
+      "Expect": [
+        "NewCountryAndNetwork"
+      ],
+      "Recent": [
+        {
+          "T": 900000,
+          "IP": "203.0.113.5",
+          "A": "64500",
+          "C": "NL",
+          "La": 52.37,
+          "Lo": 4.9,
+          "S": "A"
+        }
+      ],
+      "SignIns": [
+        {
+          "Id": "s11",
+          "Time": 1000000,
+          "IP": "192.0.2.9",
+          "Success": true,
+          "SessionId": "I"
+        }
+      ]
+    },
+    {
+      "Name": "device code sign-in from a new network",
+      "Expect": [
+        "DeviceCodeNewNetwork"
+      ],
+      "SignIns": [
+        {
+          "Id": "s12",
+          "Time": 1000000,
+          "IP": "198.51.100.8",
+          "Success": true,
+          "SessionId": "J",
+          "DeviceCode": true
+        }
+      ]
+    },
+    {
+      "Name": "device code sign-in from the usual network",
+      "Expect": [],
+      "SignIns": [
+        {
+          "Id": "s13",
+          "Time": 1000000,
+          "IP": "203.0.113.6",
+          "Success": true,
+          "SessionId": "K",
+          "DeviceCode": true
+        }
+      ]
+    },
+    {
+      "Name": "two sign-ins from the same new place in one batch",
+      "Expect": [
+        "RiskyAddress"
+      ],
+      "SignIns": [
+        {
+          "Id": "s14",
+          "Time": 1000000,
+          "IP": "198.51.100.7",
+          "Success": true,
+          "SessionId": "L"
+        },
+        {
+          "Id": "s15",
+          "Time": 1000060,
+          "IP": "198.51.100.7",
+          "Success": true,
+          "SessionId": "L"
+        }
+      ]
+    },
+    {
+      "Name": "sign-in from Dublin fifteen minutes after one from Rotterdam",
+      "Expect": [
+        "RiskyAddress",
+        "NewCountryAndNetwork",
+        "ImpossibleTravel"
+      ],
+      "Recent": [
+        {
+          "T": 1797429807,
+          "IP": "203.0.113.5",
+          "A": "64500",
+          "C": "NL",
+          "La": 51.9486,
+          "Lo": 4.5588,
+          "S": "A"
+        }
+      ],
+      "SignIns": [
+        {
+          "Id": "s16",
+          "Time": 1797430694,
+          "IP": "168.63.73.64",
+          "Success": true,
+          "SessionId": "M"
+        }
+      ]
+    },
+    {
+      "Name": "new address in a nearby city soon after the last sign-in",
+      "Expect": [],
+      "Recent": [
+        {
+          "T": 999000,
+          "IP": "203.0.113.5",
+          "A": "64500",
+          "C": "NL",
+          "La": 52.37,
+          "Lo": 4.9,
+          "S": "A"
+        }
+      ],
+      "SignIns": [
+        {
+          "Id": "s17",
+          "Time": 1000000,
+          "IP": "198.51.100.8",
+          "Success": true,
+          "SessionId": "N"
+        }
+      ]
+    }
+  ]
+}

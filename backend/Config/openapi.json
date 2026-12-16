@@ -14386,6 +14386,200 @@
         "x-cipp-any-tenant": true
       }
     },
+    "/api/ExecAccountMonitorCollection": {
+      "post": {
+        "summary": "Pauses or resumes Account Monitoring for one tenant.",
+        "operationId": "ExecAccountMonitorCollection",
+        "tags": [
+          "Identity > Administration > Users"
+        ],
+        "description": "Pause stops CIPP collecting the tenant's logs until it is resumed; the tenant stays included in the settings and its flagged accounts are kept. Resume starts collection again, also for a tenant that was disabled after repeated errors, and clears the stored error. Collection continues from where it stopped, as far back as Microsoft keeps the logs (7 days).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "Action": {
+                    "type": "string",
+                    "description": "Pause or Resume"
+                  },
+                  "tenantFilter": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "tenantFilter"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Identity.User.ReadWrite"
+      }
+    },
+    "/api/ExecAccountMonitorSettings": {
+      "post": {
+        "summary": "Gets or sets the Account Monitoring settings.",
+        "operationId": "ExecAccountMonitorSettings",
+        "tags": [
+          "CIPP > Settings"
+        ],
+        "description": "GET with List=true returns which tenants are monitored, the level at which a BEC case is started, the level at which a case is started and remediation runs, the accounts excluded from automatic remediation, where alerts are sent, whether to alert when a tenant's logs are behind, which rules are switched on, and the levels to choose from. POST saves them. Monitoring is off until tenants are included, and automatic remediation is off until a level is chosen for it.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "AlertDestinations": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/LabelValue"
+                    },
+                    "description": "Where alerts go: Email, Webhook, PSA"
+                  },
+                  "AlertWhenBehind": {
+                    "type": "boolean",
+                    "description": "Send an alert when a tenant's activity has not been read for more than an hour"
+                  },
+                  "CaseLevel": {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/LabelValue"
+                      }
+                    ],
+                    "description": "Level at which a BEC case is started for a flagged account; empty for never"
+                  },
+                  "DisabledRules": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Rule ids that are switched off"
+                  },
+                  "ExcludedTenants": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Tenants (customerId) or tenant groups left out of monitoring"
+                  },
+                  "IncludedTenants": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string",
+                          "description": "Tenants (customerId), tenant groups or AllTenants to monitor"
+                        },
+                        "type": {
+                          "type": "string",
+                          "description": "Tenants (customerId), tenant groups or AllTenants to monitor"
+                        },
+                        "value": {
+                          "type": "string",
+                          "description": "Tenants (customerId), tenant groups or AllTenants to monitor"
+                        }
+                      }
+                    },
+                    "description": "Tenants (customerId), tenant groups or AllTenants to monitor"
+                  },
+                  "ProtectedAccounts": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/LabelValue"
+                    },
+                    "description": "User principal names that are never remediated automatically, such as break-glass and service accounts"
+                  },
+                  "RemediateLevel": {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/LabelValue"
+                      }
+                    ],
+                    "description": "Level at which a BEC case is started and the BEC remediation defaults run; empty for never"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "List",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "CIPP.AppSettings.ReadWrite",
+        "x-cipp-any-tenant": true
+      }
+    },
     "/api/ExecAddAlert": {
       "post": {
         "summary": "ExecAddAlert",
@@ -49790,6 +49984,316 @@
           }
         ],
         "x-cipp-role": "CIPP.Core.Read",
+        "x-cipp-any-tenant": true
+      }
+    },
+    "/api/ListAccountMonitorDetections": {
+      "get": {
+        "summary": "Lists the accounts Account Monitoring flagged in a tenant.",
+        "operationId": "ListAccountMonitorDetections",
+        "tags": [
+          "Identity > Administration > Users"
+        ],
+        "description": "Lists every Account Monitoring detection for one tenant, or for every tenant with tenantFilter=AllTenants: the flagged account, its level and score, when it was first and last flagged, what was found, the BEC case that was started and the remediation actions CIPP took automatically. These checks are automatic; nobody at CyberDrain reviews flagged accounts.",
+        "parameters": [
+          {
+            "name": "tenantFilter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Derived from the fields written into the storage table it reads, and the fields the endpoint selects onto each record, and the columns the CIPP UI renders. Fields taken from the storage writers may be omitted by this endpoint, and the response may carry computed fields not listed here.",
+                    "properties": {
+                      "Actions": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "AlertedAt": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "At": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "By": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "CaseId": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage,backend,frontend"
+                      },
+                      "Count": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "ETag": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Findings": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "FirstFlagged": {
+                        "x-cipp-field-source": "backend,frontend"
+                      },
+                      "Label": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "LastFlagged": {
+                        "x-cipp-field-source": "backend,frontend"
+                      },
+                      "LastHit": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Learning": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "Level": {
+                        "x-cipp-field-source": "storage,backend,frontend"
+                      },
+                      "Levels": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "PartitionKey": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Remediated": {
+                        "x-cipp-field-source": "backend,frontend"
+                      },
+                      "RemediatedAt": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Remediation": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage,backend"
+                      },
+                      "Results": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "RowKey": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Rule": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "Rules": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Score": {
+                        "x-cipp-field-source": "storage,backend,frontend"
+                      },
+                      "Start": {
+                        "x-cipp-field-source": "storage,backend"
+                      },
+                      "Tenant": {
+                        "x-cipp-field-source": "backend,frontend"
+                      },
+                      "Timestamp": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "UserId": {
+                        "x-cipp-field-source": "storage,backend"
+                      },
+                      "UserPrincipalName": {
+                        "x-cipp-field-source": "storage,backend,frontend"
+                      },
+                      "Weight": {
+                        "x-cipp-field-source": "backend"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Identity.User.Read",
+        "x-cipp-any-tenant": true
+      }
+    },
+    "/api/ListAccountMonitorFindings": {
+      "get": {
+        "summary": "Lists what Account Monitoring found for one flagged account.",
+        "operationId": "ListAccountMonitorFindings",
+        "tags": [
+          "Identity > Administration > Users"
+        ],
+        "description": "Lists each finding behind one Account Monitoring detection: what was found, when, and the address, country and network it came from where the finding is a sign-in. Holds no message subjects, file names or rule names.",
+        "parameters": [
+          {
+            "name": "start",
+            "in": "query",
+            "description": "The detection's Start value from ListAccountMonitorDetections",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/tenantFilter"
+          },
+          {
+            "name": "userPrincipalName",
+            "in": "query",
+            "description": "The flagged account",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Derived from the fields the endpoint selects onto each record. The response may carry more; these are the ones known to exist.",
+                    "properties": {
+                      "Address": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "Country": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "Details": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "EventDateTime": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "Finding": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "Network": {
+                        "x-cipp-field-source": "backend"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Identity.User.Read"
+      }
+    },
+    "/api/ListAccountMonitorStatus": {
+      "get": {
+        "summary": "Lists whether Account Monitoring is collecting logs from each monitored tenant.",
+        "operationId": "ListAccountMonitorStatus",
+        "tags": [
+          "Identity > Administration > Users"
+        ],
+        "description": "Lists, for one tenant or for every tenant with tenantFilter=AllTenants, the logs Account Monitoring collects: the status (Healthy, Behind, Failed, Disabled due to errors, Paused or Starting), when CIPP last collected them, when they last held new activity, and the last error. Only tenants that are included in the settings are listed, once CIPP has tried to collect from them.",
+        "parameters": [
+          {
+            "name": "tenantFilter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Derived from the fields the endpoint selects onto each record. The response may carry more; these are the ones known to exist.",
+                    "properties": {
+                      "Error": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "LastActivity": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "LastCollected": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "Logs": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "Status": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "Tenant": {
+                        "x-cipp-field-source": "backend"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Identity.User.Read",
         "x-cipp-any-tenant": true
       }
     },

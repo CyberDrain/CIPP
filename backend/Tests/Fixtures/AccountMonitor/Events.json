@@ -1,0 +1,163 @@
+[
+  {
+    "Name": "inbox rule that moves payment mail to RSS and deletes it",
+    "Expect": ["SuspiciousInboxRule", "MailboxChange"],
+    "Record": {
+      "Id": "10000000-0000-0000-0000-000000000001", "CreationTime": "2026-12-10T09:00:00", "Workload": "Exchange",
+      "Operation": "New-InboxRule", "UserId": "adele@contoso.com",
+      "Parameters": [
+        { "Name": "MoveToFolder", "Value": "RSS Feeds" },
+        { "Name": "SubjectOrBodyContainsWords", "Value": "invoice;payment" },
+        { "Name": "DeleteMessage", "Value": "True" }
+      ]
+    }
+  },
+  {
+    "Name": "inbox rule that files a newsletter",
+    "Expect": ["MailboxChange"],
+    "Record": {
+      "Id": "10000000-0000-0000-0000-000000000002", "CreationTime": "2026-12-10T09:01:00", "Workload": "Exchange",
+      "Operation": "Set-InboxRule", "UserId": "adele@contoso.com",
+      "Parameters": [ { "Name": "MoveToFolder", "Value": "Newsletters" }, { "Name": "From", "Value": "news@fabrikam.com" } ]
+    }
+  },
+  {
+    "Name": "mailbox forwarding to an outside address",
+    "Expect": ["ExternalForwarding", "MailboxChange"],
+    "Record": {
+      "Id": "10000000-0000-0000-0000-000000000003", "CreationTime": "2026-12-10T09:02:00", "Workload": "Exchange",
+      "Operation": "Set-Mailbox", "UserId": "adele@contoso.com",
+      "Parameters": [ { "Name": "ForwardingSmtpAddress", "Value": "smtp:drop@evil.example" }, { "Name": "DeliverToMailboxAndForward", "Value": "True" } ]
+    }
+  },
+  {
+    "Name": "mailbox change that is not forwarding",
+    "Expect": [],
+    "Record": {
+      "Id": "10000000-0000-0000-0000-000000000004", "CreationTime": "2026-12-10T09:03:00", "Workload": "Exchange",
+      "Operation": "Set-Mailbox", "UserId": "adele@contoso.com",
+      "Parameters": [ { "Name": "AuditEnabled", "Value": "True" } ]
+    }
+  },
+  {
+    "Name": "mailbox permission granted",
+    "Expect": ["MailboxChange"],
+    "Record": {
+      "Id": "10000000-0000-0000-0000-000000000005", "CreationTime": "2026-12-10T09:04:00", "Workload": "Exchange",
+      "Operation": "Add-MailboxPermission", "UserId": "adele@contoso.com",
+      "Parameters": [ { "Name": "AccessRights", "Value": "FullAccess" } ]
+    }
+  },
+  {
+    "Name": "transport rule that blind copies mail",
+    "Expect": ["RiskyTransportRule"],
+    "Record": {
+      "Id": "10000000-0000-0000-0000-000000000006", "CreationTime": "2026-12-10T09:05:00", "Workload": "Exchange",
+      "Operation": "New-TransportRule", "UserId": "admin@contoso.com",
+      "Parameters": [ { "Name": "Name", "Value": "Archive" }, { "Name": "BlindCopyTo", "Value": "drop@evil.example" } ]
+    }
+  },
+  {
+    "Name": "transport rule that adds a disclaimer",
+    "Expect": [],
+    "Record": {
+      "Id": "10000000-0000-0000-0000-000000000007", "CreationTime": "2026-12-10T09:06:00", "Workload": "Exchange",
+      "Operation": "Set-TransportRule", "UserId": "admin@contoso.com",
+      "Parameters": [ { "Name": "ApplyHtmlDisclaimerText", "Value": "Confidential" } ]
+    }
+  },
+  {
+    "Name": "transport rule removed",
+    "Expect": [],
+    "Record": {
+      "Id": "10000000-0000-0000-0000-000000000008", "CreationTime": "2026-12-10T09:07:00", "Workload": "Exchange",
+      "Operation": "Remove-TransportRule", "UserId": "admin@contoso.com",
+      "Parameters": [ { "Name": "BlindCopyTo", "Value": "drop@evil.example" } ]
+    }
+  },
+  {
+    "Name": "consent to an app with mail access",
+    "Expect": ["RiskyConsent"],
+    "Record": {
+      "Id": "20000000-0000-0000-0000-000000000001", "CreationTime": "2026-12-10T10:00:00", "Workload": "AzureActiveDirectory",
+      "Operation": "Consent to application.", "UserId": "adele@contoso.com", "ObjectId": "33333333-3333-3333-3333-333333333333",
+      "ModifiedProperties": [ { "Name": "ConsentAction.Permissions", "NewValue": "[] => [[Id: abc, ClientId: 33333333-3333-3333-3333-333333333333, PrincipalId: , ResourceId: 44444444, ConsentType: Principal, Scope: offline_access Mail.Read User.Read, CreatedDateTime: , LastModifiedDateTime ]];", "OldValue": "" } ],
+      "Target": [ { "ID": "ServicePrincipal_55555555-5555-5555-5555-555555555555", "Type": 2 } ]
+    }
+  },
+  {
+    "Name": "consent to an app that only signs the user in",
+    "Expect": [],
+    "Record": {
+      "Id": "20000000-0000-0000-0000-000000000002", "CreationTime": "2026-12-10T10:01:00", "Workload": "AzureActiveDirectory",
+      "Operation": "Consent to application.", "UserId": "adele@contoso.com", "ObjectId": "33333333-3333-3333-3333-333333333333",
+      "ModifiedProperties": [ { "Name": "ConsentAction.Permissions", "NewValue": "[] => [[Id: abc, Scope: openid profile offline_access User.Read, CreatedDateTime: ]];", "OldValue": "" } ],
+      "Target": []
+    }
+  },
+  {
+    "Name": "consent to an app on the rogue app list",
+    "Expect": ["RogueAppConsent"],
+    "Record": {
+      "Id": "20000000-0000-0000-0000-000000000003", "CreationTime": "2026-12-10T10:02:00", "Workload": "AzureActiveDirectory",
+      "Operation": "Consent to application.", "UserId": "adele@contoso.com", "ObjectId": "Rogue App",
+      "ModifiedProperties": [ { "Name": "ConsentAction.Permissions", "NewValue": "[] => [[Scope: User.Read, CreatedDateTime: ]];", "OldValue": "" } ],
+      "Target": [ { "ID": "ROGUE000-0000-0000-0000-00000000BAD1", "Type": 1 } ]
+    }
+  },
+  {
+    "Name": "secret added to a service principal",
+    "Expect": ["AppCredentialAdded"],
+    "Record": {
+      "Id": "20000000-0000-0000-0000-000000000004", "CreationTime": "2026-12-10T10:03:00", "Workload": "AzureActiveDirectory",
+      "Operation": "Add service principal credentials.", "UserId": "admin@contoso.com", "ObjectId": "66666666-6666-6666-6666-666666666666",
+      "ModifiedProperties": [ { "Name": "KeyDescription", "NewValue": "[\"[KeyIdentifier=1,KeyType=Password]\"]", "OldValue": "[]" } ]
+    }
+  },
+  {
+    "Name": "secret added to an app registration",
+    "Expect": ["AppCredentialAdded"],
+    "Record": {
+      "Id": "20000000-0000-0000-0000-000000000005", "CreationTime": "2026-12-10T10:04:00", "Workload": "AzureActiveDirectory",
+      "Operation": "Update application – Certificates and secrets management ", "UserId": "admin@contoso.com", "ObjectId": "66666666-6666-6666-6666-666666666666",
+      "ModifiedProperties": []
+    }
+  },
+  {
+    "Name": "user added to an admin role by an admin",
+    "Expect": ["AdminRoleAdded"],
+    "Record": {
+      "Id": "20000000-0000-0000-0000-000000000006", "CreationTime": "2026-12-10T10:05:00", "Workload": "AzureActiveDirectory",
+      "Operation": "Add member to role.", "UserId": "admin@contoso.com", "ObjectId": "newadmin@contoso.com",
+      "ModifiedProperties": [ { "Name": "Role.DisplayName", "NewValue": "\"Global Administrator\"", "OldValue": "" } ]
+    }
+  },
+  {
+    "Name": "role activated through PIM",
+    "Expect": [],
+    "Record": {
+      "Id": "20000000-0000-0000-0000-000000000007", "CreationTime": "2026-12-10T10:06:00", "Workload": "AzureActiveDirectory",
+      "Operation": "Add member to role.", "UserId": "MS-PIM", "ObjectId": "admin@contoso.com",
+      "ModifiedProperties": [ { "Name": "Role.DisplayName", "NewValue": "\"Global Administrator\"", "OldValue": "" } ]
+    }
+  },
+  {
+    "Name": "sign-in method registered by an admin for a user",
+    "Expect": ["MfaRegistered"],
+    "ExpectUser": "adele@contoso.com",
+    "Record": {
+      "Id": "20000000-0000-0000-0000-000000000008", "CreationTime": "2026-12-10T10:07:00", "Workload": "AzureActiveDirectory",
+      "Operation": "Admin registered security info.", "UserId": "admin@contoso.com", "ObjectId": "Adele@contoso.com",
+      "ModifiedProperties": []
+    }
+  },
+  {
+    "Name": "ordinary directory change",
+    "Expect": [],
+    "Record": {
+      "Id": "20000000-0000-0000-0000-000000000009", "CreationTime": "2026-12-10T10:08:00", "Workload": "AzureActiveDirectory",
+      "Operation": "Update user.", "UserId": "admin@contoso.com", "ObjectId": "adele@contoso.com",
+      "ModifiedProperties": [ { "Name": "Department", "NewValue": "Sales", "OldValue": "" } ]
+    }
+  }
+]

@@ -1,0 +1,22 @@
+[
+  {
+    "label": "Cases",
+    "path": "/identity/administration/bec",
+    "icon": "TravelExplore"
+  },
+  {
+    "label": "Flagged Accounts",
+    "path": "/identity/administration/bec/flagged-accounts",
+    "icon": "Flag"
+  },
+  {
+    "label": "Monitoring Status",
+    "path": "/identity/administration/bec/monitoring-status",
+    "icon": "FactCheck"
+  },
+  {
+    "label": "Monitoring Settings",
+    "path": "/identity/administration/bec/monitoring-settings",
+    "icon": "Settings"
+  }
+]

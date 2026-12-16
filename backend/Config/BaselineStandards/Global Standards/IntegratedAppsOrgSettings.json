@@ -1,10 +1,12 @@
 {
   "name": "IntegratedAppsOrgSettings",
+  "disabled": true,
+  "deprecated": true,
   "label": "Integrated Apps Org Settings",
   "cat": "Global Standards",
   "tag": [],
   "impact": "Medium Impact",
-  "helpText": "Sets who can install apps by default in Integrated apps: Microsoft apps, third-party apps (optionally only Microsoft certified ones) and custom apps built by your organization.",
+  "helpText": "Deprecated: Microsoft no longer accepts partner (GDAP) access to Integrated apps, so this standard is skipped. Sets who can install apps by default in Integrated apps: Microsoft apps, third-party apps (optionally only Microsoft certified ones) and custom apps built by your organization.",
   "executiveText": "Controls which kinds of apps staff can add to Teams, Outlook and Microsoft 365, so third-party and in-house apps are only available when the business allows them.",
   "docsDescription": "Sets the org-wide defaults in the Microsoft 365 admin center's Integrated apps settings (Customize default settings): let users access Microsoft apps, let users access third-party apps, restrict third-party apps to Microsoft certified apps, and let users install custom apps built by your organization. These defaults apply to new apps and to apps no admin has changed individually. The defaults of this standard match Microsoft's defaults.",
   "impactColour": "warning",

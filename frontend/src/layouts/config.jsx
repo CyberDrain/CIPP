@@ -243,11 +243,6 @@ export const nativeMenuItems = [
         ],
       },
       {
-        title: 'Integrated Apps',
-        path: '/tenant/administration/integrated-apps',
-        permissions: ['Tenant.IntegratedApps.*'],
-      },
-      {
         title: 'GDAP Management',
         path: '/tenant/gdap-management',
         permissions: ['Tenant.Relationship.*'],

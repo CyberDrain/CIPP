@@ -4,7 +4,8 @@ function Add-CIPPSherwebLicenseDecrease {
         Schedules a Sherweb decrease of one licence for each licence an offboarded user is losing.
     .DESCRIPTION
         Each licence is matched to a Sherweb subscription the same way the scheduled decrease checks it when it
-        runs, then handed to Add-SherwebScheduledLicenseRemoval. Licences with no single Sherweb match, and
+        runs, then handed to Add-SherwebScheduledLicenseRemoval. When several subscriptions match, the Sherweb
+        integration settings pick the monthly (default) or annual one. Licences with no Sherweb match, and
         subscriptions that decrease cannot be scheduled for, are skipped with a result line.
     .FUNCTIONALITY
         Internal
@@ -32,7 +33,9 @@ function Add-CIPPSherwebLicenseDecrease {
         $LicenseOverview = @(New-CIPPDbRequest -TenantFilter $TenantFilter -Type 'LicenseOverview')
     } catch {
         if ($_.Exception.Message -eq 'No Sherweb mapping found') {
-            return "Skipped Sherweb licence decreases for $($Username): this tenant is not mapped to a Sherweb customer."
+            $Message = "Skipped Sherweb licence decreases for $($Username): this tenant is not mapped to a Sherweb customer."
+            Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message $Message -sev Warning
+            return $Message
         }
         $ErrorMessage = Get-CippException -Exception $_
         $Message = "Failed to schedule Sherweb licence decreases for $($Username): $($ErrorMessage.NormalizedError)"
@@ -51,19 +54,36 @@ function Add-CIPPSherwebLicenseDecrease {
         $SubscriptionsBySku[$Key].Add($Subscription)
     }
 
+    $TermPreference = $null
     foreach ($SkuId in $SkuIds) {
         $Name = $LicenseNames[[string]$SkuId] ?? $SkuId
         $Candidates = $SubscriptionsBySku[[string]$SkuId]
         if (-not $Candidates) {
-            "Skipped Sherweb decrease for $($Name): no Sherweb subscription matches this licence, so it was not bought through Sherweb or cannot be matched."
+            $Message = "Skipped Sherweb decrease for $($Name): no Sherweb subscription matches this licence, so it was not bought through Sherweb or cannot be matched."
+            Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message "Offboarding $($Username): $Message" -sev Warning
+            $Message
             continue
         }
+        $Subscription = $Candidates[0]
         if ($Candidates.Count -gt 1) {
-            "Skipped Sherweb decrease for $($Name): more than one Sherweb subscription matches this licence ($(@($Candidates.sku) -join ', ')). Schedule the decrease from CSP License Management."
-            continue
+            if (-not $TermPreference) {
+                $ConfigTable = Get-CIPPTable -TableName Extensionsconfig
+                $TermPreference = [string]((Get-CIPPAzDataTableEntity @ConfigTable).config | ConvertFrom-Json).Sherweb.DecreaseTermPreference.value
+                if (-not $TermPreference) { $TermPreference = 'Monthly' }
+            }
+            # The preferred term first, then the earliest renewal.
+            $Ranked = @($Candidates.Where({ $_.commitmentTerm.renewalConfiguration.renewalDate }) | Sort-Object { ($_.commitmentTerm.type -eq 'Monthly') -ne ($TermPreference -eq 'Monthly') }, { [datetime]$_.commitmentTerm.renewalConfiguration.renewalDate })
+            if ($TermPreference -eq 'Skip' -or $Ranked.Count -eq 0) {
+                $Reason = if ($TermPreference -eq 'Skip') { 'the Sherweb settings say not to choose between them' } else { 'none has a renewal date' }
+                $Message = "Skipped Sherweb decrease for $($Name): more than one Sherweb subscription matches this licence ($(@($Candidates.sku) -join ', ')) and $Reason. Schedule the decrease from CSP License Management."
+                Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message "Offboarding $($Username): $Message" -sev Warning
+                $Message
+                continue
+            }
+            $Subscription = $Ranked[0]
         }
         try {
-            $Result = Add-SherwebScheduledLicenseRemoval -TenantFilter $TenantFilter -SKU $Candidates[0].sku -Remove 1 -Headers $Headers
+            $Result = Add-SherwebScheduledLicenseRemoval -TenantFilter $TenantFilter -SKU $Subscription.sku -Remove 1 -Headers $Headers
             Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message "Offboarding $($Username): $Result" -sev Info
             $Result
         } catch [System.ArgumentException] {

@@ -116,6 +116,15 @@ Describe 'Invoke-ExecCSPLicense ScheduleRemoval' {
         Should -Invoke Add-CIPPScheduledTask -Times 0
     }
 
+    It 'fails instead of reporting success when the task is not saved' {
+        Mock Add-CIPPScheduledTask { 'Error - Could not add task: storage unavailable' }
+
+        $Response = Invoke-ExecCSPLicense -Request (New-ScheduleRequest) -TriggerMetadata @{}
+
+        $Response.StatusCode | Should -Be 500
+        $Response.Body | Should -BeLike '*not saved*storage unavailable*'
+    }
+
     It 'refuses when the subscription has no renewal date' {
         Mock Get-SherwebCurrentSubscription { New-Subscription -RenewalDate $null }
 

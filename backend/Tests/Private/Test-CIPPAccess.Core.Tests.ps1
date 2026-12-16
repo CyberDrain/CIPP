@@ -917,8 +917,13 @@ Describe 'Test-CIPPAccess tenant group requests' {
 
 Describe 'New-CippMeResponse userProfile' {
     BeforeAll {
+        Add-Type -Path (Join-Path $RepoRoot 'Shared/CIPPSharp/bin/CIPPSharp.dll')
         function New-GraphGetRequest { param($uri, $NoAuthCheck, $AsApp) }
         function Get-CIPPAuthentication { }
+        function Get-Tenants { param($TenantFilter, [switch]$IncludeErrors) }
+        function Get-CippTable { param($tablename) @{ Context = $tablename } }
+        function Get-CIPPAzDataTableEntity { param($Context, $Filter, $Property) }
+        function ConvertTo-CIPPODataFilterValue { param($Value, $Type) $Value }
         $script:MeUser = [pscustomobject]@{
             identityProvider = 'aad'
             userId           = '00000000-0000-0000-0000-000000000001'
@@ -939,7 +944,9 @@ Describe 'New-CippMeResponse userProfile' {
         $env:CIPPNG = 'true'
         $env:CippMeAuthReloadAt = $null
         $script:CippUserProfileCache = $null
+        $script:MeUser.PSObject.Properties.Remove('claims')
         Mock -CommandName Get-CippAllowedPermissions -MockWith { @('Identity.User.Read') }
+        Mock -CommandName Get-Tenants -MockWith { $null }
     }
 
     AfterEach {
@@ -970,6 +977,50 @@ Describe 'New-CippMeResponse userProfile' {
 
         $First.clientPrincipal.userDetails | Should -Be 'jane.doe@contoso.com'
         $First.PSObject.Properties['userProfile'] | Should -BeNullOrEmpty
+        Should -Invoke -CommandName New-GraphGetRequest -Times 1 -Exactly
+    }
+
+    It 'takes the name from the sign-in token when it carries given and family name' {
+        $script:MeUser.PSObject.Properties.Add([psnoteproperty]::new('claims', @(
+                    [pscustomobject]@{ typ = 'name'; val = 'Jane Doe' }
+                    [pscustomobject]@{ typ = 'given_name'; val = 'Jane' }
+                    [pscustomobject]@{ typ = 'family_name'; val = 'Doe' }
+                )))
+        Mock -CommandName New-GraphGetRequest -MockWith { throw 'must not be called' }
+
+        $Me = Invoke-Me
+
+        $Me.userProfile.displayName | Should -Be 'Jane Doe'
+        $Me.userProfile.givenName | Should -Be 'Jane'
+        $Me.userProfile.surname | Should -Be 'Doe'
+        Should -Invoke -CommandName Get-Tenants -Times 0
+        Should -Invoke -CommandName New-GraphGetRequest -Times 0
+    }
+
+    It 'reads the partner tenant cache when the token only carries the display name' {
+        $script:MeUser.PSObject.Properties.Add([psnoteproperty]::new('claims', @([pscustomobject]@{ typ = 'name'; val = 'Jane Doe' })))
+        Mock -CommandName Get-Tenants -MockWith { [pscustomobject]@{ defaultDomainName = 'partner.onmicrosoft.com' } } -ParameterFilter { $TenantFilter -eq 'real-tenant-id' }
+        Mock -CommandName Get-CIPPAzDataTableEntity -MockWith { [pscustomobject]@{ Data = '{"id":"x","displayName":"Jane Doe","givenName":"Jane","surname":"Doe"}' } }
+        Mock -CommandName New-GraphGetRequest -MockWith { throw 'must not be called' }
+
+        $Me = Invoke-Me
+
+        $Me.userProfile.givenName | Should -Be 'Jane'
+        $Me.userProfile.surname | Should -Be 'Doe'
+        Should -Invoke -CommandName Get-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter {
+            $Filter -eq "PartitionKey eq 'partner.onmicrosoft.com' and RowKey eq 'Users-00000000-0000-0000-0000-000000000001'"
+        }
+        Should -Invoke -CommandName New-GraphGetRequest -Times 0
+    }
+
+    It 'falls back to Graph when the partner tenant cache has no row for the technician' {
+        Mock -CommandName Get-Tenants -MockWith { [pscustomobject]@{ defaultDomainName = 'partner.onmicrosoft.com' } }
+        Mock -CommandName Get-CIPPAzDataTableEntity -MockWith { $null }
+        Mock -CommandName New-GraphGetRequest -MockWith { [pscustomobject]@{ displayName = 'Jane Doe'; givenName = 'Jane'; surname = 'Doe' } }
+
+        $Me = Invoke-Me
+
+        $Me.userProfile.surname | Should -Be 'Doe'
         Should -Invoke -CommandName New-GraphGetRequest -Times 1 -Exactly
     }
 

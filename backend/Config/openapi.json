@@ -65666,8 +65666,35 @@
         "tags": [
           "Endpoint > MEM"
         ],
-        "description": "Lists the Intune configuration policies (settings catalog, device configuration profiles, administrative templates and endpoint security) that have at least one device in Error or Conflict, from the same report as Intune's Assignment failures view. With policyId it returns that policy's affected devices and its failing settings with error and conflict device counts, naming the other policies that set a conflicting setting where Intune exposes them.",
+        "description": "Lists the Intune configuration policies (settings catalog, device configuration profiles, administrative templates and endpoint security) that have at least one device in Error or Conflict, from the same report as Intune's Assignment failures view. With policyId it returns that policy's affected devices and its failing settings with error and conflict device counts. With policyId and detail=conflicts it names the other policies in conflict on the same devices, with detail=deletedPolicies the deleted policies that devices without such a policy still report, and with detail=device, deviceId and userId the settings failing on that one device and the other policies in conflict on it.",
         "parameters": [
+          {
+            "name": "detail",
+            "in": "query",
+            "description": "With policyId: omit for devices and failing settings, conflicts for the policies in conflict with it, deletedPolicies for deleted policies its devices still report, device for one device's failing settings and conflicting policies",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "deviceId",
+            "in": "query",
+            "description": "Intune device id (GUID) from the policy's device list; used with detail=device",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "partnerIds",
+            "in": "query",
+            "description": "Comma-separated ids of the conflicting policies already found; used with detail=deletedPolicies",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "policyBaseTypeName",
             "in": "query",
@@ -65688,6 +65715,15 @@
           },
           {
             "$ref": "#/components/parameters/tenantFilter"
+          },
+          {
+            "name": "userId",
+            "in": "query",
+            "description": "User id (GUID) from the same device row; used with detail=device",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {

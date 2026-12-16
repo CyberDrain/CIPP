@@ -45,7 +45,7 @@ function Get-CIPPBecAttackerActivity {
     .PARAMETER NonInteractiveSignIns
         The window's non-interactive sign-ins.
     .PARAMETER MailRecords
-        The raw mailbox audit records from Get-CIPPBecMailActivity.
+        The raw mailbox audit records from Get-CIPPBecMailActivity (AuditData as its JSON string).
     .PARAMETER SharingChanges
         The sharing-link changes of the window (ItemUrl / ObjectId).
     .PARAMETER KnownSubjects
@@ -106,7 +106,7 @@ function Get-CIPPBecAttackerActivity {
     }
     $MailboxSessions = @{}
     foreach ($Record in @($MailRecords | Where-Object { $_ })) {
-        $AD = $Record.AuditData
+        $AD = try { [CIPP.CippJson]::ConvertFromJson($Record.AuditData, [string[]]@('ClientIP', 'ClientIPAddress', 'SessionId')) } catch { $null }
         $IP = & $HostOf ($AD.ClientIP ?? $AD.ClientIPAddress)
         if (-not $IP -or -not $AD.SessionId) { continue }
         if (-not $MailboxSessions.ContainsKey([string]$AD.SessionId)) { $MailboxSessions[[string]$AD.SessionId] = [System.Collections.Generic.HashSet[string]]::new() }
@@ -141,7 +141,8 @@ function Get-CIPPBecAttackerActivity {
     $MailRows = [System.Collections.Generic.List[object]]::new()
     $Unattributed = 0
     foreach ($Record in @($MailRecords | Where-Object { $_ -and $_.AuditData })) {
-        $AD = $Record.AuditData
+        $AD = try { [CIPP.CippJson]::ConvertFromJson($Record.AuditData) } catch { $null }
+        if (-not $AD) { continue }
         $Address = & $Resolve $AD
         if (-not $Address.IP) { $Unattributed++; continue }
         if ($Address.Verdict -notin $AttackerSide) { continue }
@@ -204,24 +205,42 @@ function Get-CIPPBecAttackerActivity {
 
     # name the opened messages that the records did not name
     $SubjectResult = [pscustomobject]@{ Resolved = 0; Unresolved = 0; Error = $null }
-    $Unnamed = @($MailRows | Where-Object { $_.InternetMessageId -and -not $_.Subject } | ForEach-Object { $_.InternetMessageId } | Select-Object -Unique)
+    # sets, not Select-Object -Unique: that compares every value with every one kept (minutes on 100k rows)
+    $Unnamed = [System.Collections.Generic.List[string]]::new()
+    $Seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::CurrentCulture)
+    foreach ($Row in $MailRows) { if ($Row.InternetMessageId -and -not $Row.Subject -and $Seen.Add($Row.InternetMessageId)) { $Unnamed.Add($Row.InternetMessageId) } }
     if ($Unnamed.Count -gt 0) {
-        $SubjectResult = Resolve-CIPPBecMessageSubjects -TenantFilter $TenantFilter -MessageIds $Unnamed -Known $KnownSubjects -LookbackDays ([int]($Cfg.subjectLookbackDays ?? 90)) -Anchor $Anchor
+        $SubjectResult = Resolve-CIPPBecMessageSubjects -TenantFilter $TenantFilter -MessageIds $Unnamed.ToArray() -Known $KnownSubjects -LookbackDays ([int]($Cfg.subjectLookbackDays ?? 90)) -Anchor $Anchor
         foreach ($Row in $MailRows) {
             if ($Row.InternetMessageId -and -not $Row.Subject -and $SubjectResult.Subjects.ContainsKey($Row.InternetMessageId)) { $Row.Subject = $SubjectResult.Subjects[$Row.InternetMessageId] }
         }
     }
-    $Count = { param($Ops) @($MailRows | Where-Object { $_.Operation -in $Ops }).Count }
+    $Opened = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::CurrentCulture)
+    $Synced = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::CurrentCulture)
+    $Others = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::CurrentCulture)
+    $Deleted = 0; $Moved = 0; $Sent = 0; $AttachmentsRead = 0; $Searches = 0
+    foreach ($Row in $MailRows) {
+        $Operation = $Row.Operation
+        if ($Operation -eq 'MailItemsAccessed') {
+            if ($Row.InternetMessageId) { $null = $Opened.Add($Row.InternetMessageId) }
+            if ($Row.AccessType -eq 'Sync') { $null = $Synced.Add("$($Row.MailboxOwner)|$($Row.Folder)") }
+        } elseif ($Operation -in @('SoftDelete', 'HardDelete', 'MoveToDeletedItems')) { $Deleted++ }
+        elseif ($Operation -eq 'Move') { $Moved++ }
+        elseif ($Operation -in @('Send', 'SendAs', 'SendOnBehalf')) { $Sent++ }
+        elseif ($Operation -eq 'AttachmentAccess') { $AttachmentsRead++ }
+        elseif ($Operation -eq 'SearchQueryInitiatedExchange') { $Searches++ }
+        if ($Row.MailboxOwner -and $Row.MailboxOwner -ne $UserPrincipalName) { $null = $Others.Add($Row.MailboxOwner) }
+    }
     $MailSummary = [pscustomobject]@{
         Rows               = $MailRows.Count
-        MessagesOpened     = @($MailRows | Where-Object { $_.Operation -eq 'MailItemsAccessed' -and $_.InternetMessageId } | ForEach-Object { $_.InternetMessageId } | Select-Object -Unique).Count
-        FoldersSynced      = @($MailRows | Where-Object { $_.Operation -eq 'MailItemsAccessed' -and $_.AccessType -eq 'Sync' } | ForEach-Object { "$($_.MailboxOwner)|$($_.Folder)" } | Select-Object -Unique).Count
-        Deleted            = & $Count @('SoftDelete', 'HardDelete', 'MoveToDeletedItems')
-        Moved              = & $Count @('Move')
-        Sent               = & $Count @('Send', 'SendAs', 'SendOnBehalf')
-        AttachmentsRead    = & $Count @('AttachmentAccess')
-        Searches           = & $Count @('SearchQueryInitiatedExchange')
-        OtherMailboxes     = @($MailRows | Where-Object { $_.MailboxOwner -and $_.MailboxOwner -ne $UserPrincipalName } | ForEach-Object { $_.MailboxOwner } | Select-Object -Unique).Count
+        MessagesOpened     = $Opened.Count
+        FoldersSynced      = $Synced.Count
+        Deleted            = $Deleted
+        Moved              = $Moved
+        Sent               = $Sent
+        AttachmentsRead    = $AttachmentsRead
+        Searches           = $Searches
+        OtherMailboxes     = $Others.Count
         Unattributed       = $Unattributed
         SubjectsResolved   = [int]$SubjectResult.Resolved
         SubjectsUnresolved = [int]$SubjectResult.Unresolved

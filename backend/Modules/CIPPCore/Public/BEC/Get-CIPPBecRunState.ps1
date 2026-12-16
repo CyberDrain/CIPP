@@ -9,7 +9,7 @@ function Get-CIPPBecRunState {
         -Name reads only those values: the others are never built, so a phase does not pay for the
         large rows (sign-ins) it does not use. A row whose section is 'z-<Value>' holds one value
         too large to download in every phase (the raw mail records); it is fetched only when that
-        value is named in -Name.
+        value is named in -Name, and is stored gzipped one item per line (Set-CIPPBecRunState).
     .FUNCTIONALITY
         Internal
     #>
@@ -26,6 +26,15 @@ function Get-CIPPBecRunState {
     $Rows = @("RowKey lt 'z'") + @(foreach ($Value in @($Name)) { if ($Value) { "RowKey eq 'z-$($Value -replace "'", "''")'" } })
     $Filter = "PartitionKey eq '$($CaseId -replace "'", "''")' and ($($Rows -join ' or '))"
     foreach ($Row in @(Get-CIPPAzDataTableEntity @Table -Filter $Filter | Where-Object { $_.Data } | Sort-Object -Property RowKey)) {
+        if ($Row.RowKey -like 'z-*') {
+            $Items = [System.Collections.Generic.List[object]]::new()
+            $Reader = [System.IO.StreamReader]::new([System.IO.Compression.GZipStream]::new([System.IO.MemoryStream]::new([System.Convert]::FromBase64String($Row.Data)), [System.IO.Compression.CompressionMode]::Decompress))
+            try {
+                while ($null -ne ($Line = $Reader.ReadLine())) { $Items.Add([CIPP.CippJson]::ConvertFromJson($Line)) }
+            } finally { $Reader.Dispose() }
+            $State[$Row.RowKey.Substring(2)] = $Items
+            continue
+        }
         $Values = [CIPP.CippJson]::ConvertFromJson([string]$Row.Data, $Fields)
         foreach ($Property in $Values.PSObject.Properties) {
             if ($Property.Name -eq 'Completeness') {

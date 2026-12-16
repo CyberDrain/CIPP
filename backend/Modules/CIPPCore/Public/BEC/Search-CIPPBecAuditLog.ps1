@@ -46,6 +46,9 @@ function Search-CIPPBecAuditLog {
         Recursion ceiling for the bisection, a safety stop against pathological density.
     .PARAMETER SliceDepth
         Internal: current bisection depth. Callers leave it at 0.
+    .PARAMETER RawAuditData
+        Leave AuditData as the JSON string the service returned. A parsed record holds about four times
+        the memory of its JSON, so callers that hold many records parse each one when they read it.
     .FUNCTIONALITY
         Internal
     #>
@@ -65,7 +68,8 @@ function Search-CIPPBecAuditLog {
         [ValidateRange(1, 200)][int]$MaxPages = 10,
         [ValidateRange(1, 10080)][int]$MinSliceMinutes = 60,
         [ValidateRange(1, 16)][int]$MaxSliceDepth = 8,
-        [ValidateRange(0, 16)][int]$SliceDepth = 0
+        [ValidateRange(0, 16)][int]$SliceDepth = 0,
+        [switch]$RawAuditData
     )
 
     $SearchParam = @{
@@ -109,7 +113,7 @@ function Search-CIPPBecAuditLog {
         foreach ($Item in $Batch) {
             $Key = if ($Item.Identity) { [string]$Item.Identity } else { "$($Item.CreationDate)|$($Item.Operations)|$($Item.UserIds)|$($Item.AuditData)" }
             if (-not $Seen.Add($Key)) { continue }
-            $AuditData = try { [CIPP.CippJson]::ConvertFromJson([string]$Item.AuditData) } catch { $null }
+            $AuditData = if ($RawAuditData) { $Item.AuditData } else { try { [CIPP.CippJson]::ConvertFromJson([string]$Item.AuditData) } catch { $null } }
             $Records.Add([pscustomobject]@{
                     Identity     = $Item.Identity
                     CreationDate = $Item.CreationDate
@@ -152,6 +156,7 @@ function Search-CIPPBecAuditLog {
         if ($IPAddresses) { $Common.IPAddresses = $IPAddresses }
         if ($FreeText) { $Common.FreeText = $FreeText }
         if ($Anchor) { $Common.Anchor = $Anchor }
+        if ($RawAuditData) { $Common.RawAuditData = $true }
 
         $Left = Search-CIPPBecAuditLog @Common -StartDate $StartDate -EndDate $Mid
         $Right = Search-CIPPBecAuditLog @Common -StartDate $Mid -EndDate $EndDate

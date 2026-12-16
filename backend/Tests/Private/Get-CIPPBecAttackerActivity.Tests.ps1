@@ -3,6 +3,7 @@ BeforeAll {
     function Search-CIPPBecAuditLog { param($TenantFilter, $StartDate, $EndDate, $Operations, $UserIds, $RecordType, $ObjectIds, $IPAddresses, $FreeText, $Anchor, $MaxPages) }
     function Resolve-CIPPBecMessageSubjects { param($TenantFilter, $MessageIds, $Known, $LookbackDays, $Anchor) }
     function Get-NormalizedError { param($message) $message }
+    Add-Type -Path (Join-Path $RepoRoot 'Shared/CIPPSharp/bin/CIPPSharp.dll')
     foreach ($File in @('BEC/ConvertTo-CIPPBecHostAddress.ps1', 'BEC/New-CIPPBecCollectorResult.ps1', 'BEC/Get-CIPPBecAttackerActivity.ps1')) {
         . (Join-Path $RepoRoot "Modules/CIPPCore/Public/$File")
     }
@@ -19,7 +20,7 @@ BeforeAll {
         $AD = [ordered]@{ Operation = $Operation; CreationTime = '2026-09-20T01:00:00Z'; UserId = 'victim@contoso.com'; MailboxOwnerUPN = 'victim@contoso.com'; LogonType = 0; ClientInfoString = 'Client=OWA' }
         if ($IP) { $AD.ClientIPAddress = $IP }
         foreach ($Key in $Extra.Keys) { $AD[$Key] = $Extra[$Key] }
-        [pscustomobject]@{ Operation = $Operation; AuditData = [pscustomobject]$AD }
+        [pscustomobject]@{ Operation = $Operation; AuditData = [CIPP.CippJson]::ToJson([pscustomobject]$AD, 10) }
     }
     function Invoke-Attacker {
         param($MailRecords = @(), $SharingChanges = @())

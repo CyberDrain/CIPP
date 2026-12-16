@@ -6,9 +6,14 @@ BeforeAll {
     function Get-CIPPTenantAllowBlockListItems { param($TenantFilter, $ListType) }
     function Get-CIPPIPAllowBlockList { param($TenantFilter) }
     function Get-NormalizedError { param($message) $message }
-    function Search-CIPPBecAuditLog { param($TenantFilter, $StartDate, $EndDate, $Operations, $UserIds, $IPAddresses, $RecordType, $Anchor, $MaxPages) }
+    function Search-CIPPBecAuditLog { param($TenantFilter, $StartDate, $EndDate, $Operations, $UserIds, $IPAddresses, $RecordType, $Anchor, $MaxPages, [switch]$RawAuditData) }
     function Get-CIPPGeoIPLocationBatch { param([string[]]$IPs) }
-    function New-AuditLogon { param($User, $IP, $When, $Ok = $true) [pscustomobject]@{ AuditData = [pscustomobject]@{ UserId = $User; Operation = $(if ($Ok) { 'UserLoggedIn' } else { 'UserLoginFailed' }); ClientIP = $IP; CreationTime = $When } } }
+    Add-Type -Path (Join-Path $RepoRoot 'Shared/CIPPSharp/bin/CIPPSharp.dll')
+    function New-AuditLogon {
+        param($User, $IP, $When, $Ok = $true, [switch]$Raw)
+        $AD = [pscustomobject]@{ UserId = $User; Operation = $(if ($Ok) { 'UserLoggedIn' } else { 'UserLoginFailed' }); ClientIP = $IP; CreationTime = $When }
+        [pscustomobject]@{ AuditData = $(if ($Raw) { [CIPP.CippJson]::ToJson($AD, 5) } else { $AD }) }
+    }
     foreach ($File in @('ConvertTo-CIPPODataFilterValue.ps1', 'Authentication/ConvertTo-CIPPIPRange.ps1', 'BEC/ConvertTo-CIPPBecHostAddress.ps1', 'BEC/New-CIPPBecCollectorResult.ps1', 'BEC/Search-CIPPBecSignIn.ps1', 'BEC/Get-CIPPBecSignInBaseline.ps1', 'BEC/Get-CIPPBecIPPeers.ps1', 'BEC/Get-CIPPBecCorrelatedUserPeers.ps1', 'BEC/Get-CIPPBecIPGuidance.ps1', 'BEC/Get-CIPPBecBlastRadius.ps1')) {
         . (Join-Path $RepoRoot "Modules/CIPPCore/Public/$File")
     }
@@ -107,10 +112,10 @@ Describe 'Get-CIPPBecIPPeers' {
         }
         Mock Search-CIPPBecAuditLog {
             [pscustomobject]@{ Complete = $true; Cap = $null; Records = @(
-                    (New-AuditLogon -User 'victim@contoso.com' -IP '203.0.113.10' -When '2026-09-01T00:00:00')
-                    (New-AuditLogon -User 'Not Available' -IP '203.0.113.10' -When '2026-09-01T00:00:00')
-                    (New-AuditLogon -User 'a@contoso.com' -IP '203.0.113.10' -When '2026-09-01T00:00:00')
-                    (New-AuditLogon -User 'a@contoso.com' -IP '203.0.113.10:51000' -When '2026-09-03T00:00:00' -Ok $false)
+                    (New-AuditLogon -User 'victim@contoso.com' -IP '203.0.113.10' -When '2026-09-01T00:00:00' -Raw)
+                    (New-AuditLogon -User 'Not Available' -IP '203.0.113.10' -When '2026-09-01T00:00:00' -Raw)
+                    (New-AuditLogon -User 'a@contoso.com' -IP '203.0.113.10' -When '2026-09-01T00:00:00' -Raw)
+                    (New-AuditLogon -User 'a@contoso.com' -IP '203.0.113.10:51000' -When '2026-09-03T00:00:00' -Ok $false -Raw)
                 ) }
         }
         $Peers = Get-CIPPBecIPPeers -TenantFilter 'contoso.com' -UserId 'me' -UserPrincipalName 'victim@contoso.com' -IPs @('203.0.113.10', '198.51.100.7') -StartDate '2026-08-15T00:00:00Z' -WindowStart '2026-09-16T00:00:00Z'
@@ -139,6 +144,30 @@ Describe 'Get-CIPPBecIPPeers' {
         Mock Search-CIPPBecAuditLog { throw 'Search-UnifiedAuditLog timed out' }
         $Peers = Get-CIPPBecIPPeers -TenantFilter 'contoso.com' -UserId 'me' -IPs @('203.0.113.10') -StartDate '2026-08-15' -WindowStart '2026-09-16'
         $Peers['203.0.113.10'].Error | Should -Match 'audit log history'
+    }
+
+    It 'sends one $batch of at most 20 at a time and folds an address''s slices across batches' {
+        $script:Sizes = [System.Collections.Generic.List[int]]::new()
+        Mock New-GraphBulkRequest {
+            $script:Sizes.Add(@($Requests).Count)
+            foreach ($Request in $Requests) {
+                if ($Request.id -eq 'w1s12') { [pscustomobject]@{ id = $Request.id; status = 429; body = [pscustomobject]@{ error = [pscustomobject]@{ message = 'throttled' } } }; continue }
+                $Who = if ($Request.id -like 'w0s*') { 'b' } else { 'c' }
+                $Body = [pscustomobject]@{ value = @([pscustomobject]@{ userId = $Who; userPrincipalName = "$Who@contoso.com"; createdDateTime = '2026-09-20T00:00:00Z'; status = [pscustomobject]@{ errorCode = 0 } }) }
+                if ($Request.id -eq 'w1s11') { $Body | Add-Member -NotePropertyName '@odata.nextLink' -NotePropertyValue 'more' }
+                [pscustomobject]@{ id = $Request.id; status = 200; body = $Body }
+            }
+        }
+        $Peers = Get-CIPPBecIPPeers -TenantFilter 'contoso.com' -UserId 'me' -IPs @('203.0.113.10', '198.51.100.7') -StartDate '2026-09-16' -WindowStart '2026-09-16'
+        $PerAddress = $script:Sizes | Measure-Object -Sum | ForEach-Object { $_.Sum / 2 }
+        $script:Sizes.Count | Should -BeGreaterThan 1
+        @($script:Sizes | Where-Object { $_ -gt 20 }).Count | Should -Be 0
+        ($Peers['203.0.113.10'].Accounts | Where-Object UserId -EQ 'b').Successful | Should -Be $PerAddress
+        $Peers['203.0.113.10'].Sampled | Should -BeFalse
+        $Peers['203.0.113.10'].Error | Should -BeNullOrEmpty
+        ($Peers['198.51.100.7'].Accounts | Where-Object UserId -EQ 'c').Successful | Should -Be ($PerAddress - 1) -Because 'every slice but the failed one counts, in whichever batch it came back'
+        $Peers['198.51.100.7'].Sampled | Should -BeTrue
+        $Peers['198.51.100.7'].Error | Should -Be 'throttled'
     }
 
     It 'looks an IPv6 address up by its /64 once for all its addresses, and keeps only sign-ins inside it' {

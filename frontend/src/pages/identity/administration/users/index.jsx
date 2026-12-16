@@ -23,7 +23,6 @@ const liveApiData = {
   manualPagination: true,
   $select:
     'id,accountEnabled,businessPhones,city,createdDateTime,companyName,country,department,displayName,faxNumber,givenName,isResourceAccount,jobTitle,mail,mailNickname,mobilePhone,officeLocation,otherMails,postalCode,preferredDataLocation,preferredLanguage,proxyAddresses,showInAddressList,state,streetAddress,surname,usageLocation,userPrincipalName,userType,assignedLicenses,licenseAssignmentStates,onPremisesSyncEnabled,OnPremisesImmutableId,onPremisesLastSyncDateTime,onPremisesDistinguishedName,onPremisesDomainName,onPremisesSamAccountName,onPremisesSecurityIdentifier,onPremisesUserPrincipalName,isHardDeleteProtectionEnabled',
-  $expand: 'manager($select=id,userPrincipalName,displayName)',
   $count: true,
   $orderby: 'displayName',
   $top: 999,
@@ -31,6 +30,14 @@ const liveApiData = {
 
 // Cached mode reads only the fields live mode selects; a cached user row is otherwise about twice as large
 const cachedApiData = { select: `${liveApiData.$select},manager` }
+
+// Graph returns at most 100 users a page once a query expands anything, against 999 without, so live
+// mode loads managers only when this filter is chosen. The users cache always holds them.
+const managerFilter = {
+  filterName: 'Include managers',
+  value: { $expand: 'manager($select=id,userPrincipalName,displayName)' },
+  type: 'graph',
+}
 
 const Page = () => {
   const userActions = useCippUserActions()
@@ -189,7 +196,11 @@ const Page = () => {
           'userType',
           'manager.displayName',
         ]}
-        filters={[...filters, ...urlFilters]}
+        filters={[
+          ...filters,
+          ...(reportDB.useReportDB ? [] : [managerFilter]),
+          ...urlFilters,
+        ]}
         cellRenderers={cellRenderers}
       />
       {reportDB.syncDialog}

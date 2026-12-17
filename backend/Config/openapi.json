@@ -37108,6 +37108,20 @@
                   "includeUppercase": {
                     "type": "boolean"
                   },
+                  "passwordLinksOnly": {
+                    "type": "boolean",
+                    "description": "Only send a password as a Password Push link, never as plain text."
+                  },
+                  "passwordNotifyEmail": {
+                    "type": "boolean",
+                    "description": "Where generated passwords may be sent in task notifications. They are never saved with task results."
+                  },
+                  "passwordNotifyPSA": {
+                    "type": "boolean"
+                  },
+                  "passwordNotifyWebhook": {
+                    "type": "boolean"
+                  },
                   "passwordType": {
                     "type": "string",
                     "description": "Password type validation"
@@ -37176,6 +37190,18 @@
                       "x-cipp-field-source": "storage"
                     },
                     "PartitionKey": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "passwordLinksOnly": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "passwordNotifyEmail": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "passwordNotifyPSA": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "passwordNotifyWebhook": {
                       "x-cipp-field-source": "storage"
                     },
                     "passwordType": {

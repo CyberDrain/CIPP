@@ -6,6 +6,10 @@ BeforeAll {
         $TypeAccelerators::Add('HttpStatusCode', [System.Net.HttpStatusCode])
     }
     function New-CIPPOneDriveShortCut { param($Username, $UserId, $URL, $TenantFilter, $APIName, $Headers, $Destination, $ShortcutName) }
+    function New-GraphGetRequest { param($uri, $tenantid) }
+    function Write-LogMessage { param($headers, $API, $tenant, $message, $Sev, $LogData) }
+    function Get-CippException { param($Exception) @{ NormalizedError = $Exception.Exception.Message } }
+    function Get-CippErrorStatusCode { param($ErrorRecord) 500 }
     . (Get-ChildItem -Path (Join-Path $RepoRoot 'Modules') -Recurse -Filter 'Invoke-ExecOneDriveShortCut.ps1' | Select-Object -First 1).FullName
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Get-CippBulkStatusCode.ps1')
 
@@ -112,6 +116,35 @@ Describe 'Invoke-ExecOneDriveShortCut' {
     It 'rejects an empty body' {
         $Response = Invoke-ExecOneDriveShortCut -Request (New-Request -Body $null) -TriggerMetadata $null
         $Response.StatusCode | Should -Be 400
+        Should -Invoke New-CIPPOneDriveShortCut -Times 0
+    }
+
+    It 'creates the shortcut for every user member of a selected group' {
+        Mock New-GraphGetRequest {
+            @([pscustomobject]@{ id = 'id-one'; userPrincipalName = 'one@contoso.com' }, [pscustomobject]@{ id = 'id-three'; userPrincipalName = 'three@contoso.com' })
+        }
+        $Entry = New-Entry $null -Destination 'root'
+        $Entry.PSObject.Properties.Remove('username')
+        $Entry.PSObject.Properties.Remove('userid')
+        $Entry | Add-Member -NotePropertyName groupId -NotePropertyValue 'group-1'
+
+        $Response = Invoke-ExecOneDriveShortCut -Request (New-Request -Body @($Entry)) -TriggerMetadata $null
+
+        $Response.StatusCode | Should -Be 200
+        Should -Invoke New-GraphGetRequest -Times 1 -Exactly -ParameterFilter { $uri -match 'groups/group-1/transitiveMembers/microsoft.graph.user' -and $tenantid -eq 'contoso.com' }
+        Should -Invoke New-CIPPOneDriveShortCut -Times 1 -Exactly -ParameterFilter {
+            $Username -eq 'one@contoso.com' -and $UserId -eq 'id-one' -and $URL -eq 'https://contoso.sharepoint.com/sites/Sales' -and $Destination -eq 'root'
+        }
+        Should -Invoke New-CIPPOneDriveShortCut -Times 1 -Exactly -ParameterFilter { $Username -eq 'three@contoso.com' }
+        @($Response.Body.Results)[-1].resultText | Should -Match '2 of 2'
+    }
+
+    It 'reports a group whose members cannot be listed' {
+        Mock New-GraphGetRequest { throw 'Request_ResourceNotFound' }
+        $Response = Invoke-ExecOneDriveShortCut -Request (New-Request -Body @([pscustomobject]@{ tenantFilter = 'contoso.com'; groupId = 'missing' })) -TriggerMetadata $null
+
+        $Response.StatusCode | Should -Be 500
+        @($Response.Body.Results)[0].resultText | Should -Match 'Request_ResourceNotFound'
         Should -Invoke New-CIPPOneDriveShortCut -Times 0
     }
 

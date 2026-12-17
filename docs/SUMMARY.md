@@ -286,6 +286,7 @@
 * [Copilot & AI](user-documentation/copilot/README.md)
   * [Shadow AI Discovery](user-documentation/copilot/shadow-ai.md)
   * [Copilot Settings](user-documentation/copilot/settings.md)
+  * [Cost Management](user-documentation/copilot/cost-management.md)
   * [Agent365](user-documentation/copilot/agent365/README.md)
     * [Packages](user-documentation/copilot/agent365/packages.md)
   * [Reports](user-documentation/copilot/reports/README.md)

@@ -160,6 +160,7 @@ export const CippWizardOffboarding = (props) => {
       formControl.setValue('RemoveGroupOwnership', false)
       formControl.setValue('NewGroupOwner', null)
       formControl.setValue('RemoveRoles', false)
+      formControl.setValue('RemoveManager', false)
       formControl.setValue('RemoveLicenses', false)
       formControl.setValue('SherwebDecrease', false)
       formControl.setValue('RevokeSessions', false)
@@ -338,6 +339,13 @@ export const CippWizardOffboarding = (props) => {
               <CippFormComponent
                 name="RemoveRoles"
                 label="Remove all admin roles"
+                type="switch"
+                formControl={formControl}
+                disabled={!!deleteUser}
+              />
+              <CippFormComponent
+                name="RemoveManager"
+                label="Remove manager"
                 type="switch"
                 formControl={formControl}
                 disabled={!!deleteUser}

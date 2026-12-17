@@ -88,6 +88,16 @@ export const CippOffboardingDefaultSettings = (props) => {
             ),
           },
           {
+            label: 'Remove manager',
+            value: (
+              <CippFormComponent
+                type="switch"
+                name="offboardingDefaults.RemoveManager"
+                formControl={formControl}
+              />
+            ),
+          },
+          {
             label: 'Hide from Global Address List',
             value: (
               <CippFormComponent

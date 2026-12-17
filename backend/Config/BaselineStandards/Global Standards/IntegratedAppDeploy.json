@@ -1,12 +1,10 @@
 {
   "name": "IntegratedAppDeploy",
-  "disabled": true,
-  "deprecated": true,
   "label": "Deploy Integrated App",
   "cat": "Global Standards",
   "tag": [],
   "impact": "Medium Impact",
-  "helpText": "Deprecated: Microsoft no longer accepts partner (GDAP) access to Integrated apps, so this standard is skipped. Deploys a Teams, Outlook and Microsoft 365 app through Integrated apps to all users or the groups you name: an app from the Microsoft 365 app catalog, or a custom app package uploaded on the Integrated App Templates page. Add one instance per app.",
+  "helpText": "Deploys a Teams, Outlook and Microsoft 365 app through Integrated apps to all users or the groups you name: an app from the Microsoft 365 app catalog, or a custom app package uploaded on the Integrated App Templates page. Add one instance per app.",
   "executiveText": "Makes sure the business apps staff rely on in Teams and Outlook are installed for the right people in every tenant, without anyone deploying them by hand.",
   "docsDescription": "Deploys one app per instance from the Microsoft 365 admin center's Integrated apps page: a Microsoft 365 app catalog app (a Teams, Outlook or Microsoft 365 app) or a custom app package uploaded on the Integrated App Templates page. The app goes to all users or to the groups you name; groups are matched by their exact display name in each tenant, and a tenant without one of the groups reports an error. The standard grades whether the app is deployed, whether it is assigned to everyone or to specific groups as chosen, and for custom apps whether the deployed version is at least the uploaded package's. Custom apps are updated when a newer package is uploaded. Outlook add-ins uploaded as a manifest file (.xml) are installed through Exchange Online, always on. Exchange cannot target groups, so for groups the add-in goes to the groups' direct members who have their own mailbox (shared mailboxes and members of nested groups are left out, up to 1,000 people), and the standard also checks that exact list of people.",
   "impactColour": "warning",

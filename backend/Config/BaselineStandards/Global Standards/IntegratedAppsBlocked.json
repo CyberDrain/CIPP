@@ -1,12 +1,10 @@
 {
   "name": "IntegratedAppsBlocked",
-  "disabled": true,
-  "deprecated": true,
   "label": "Block Integrated Apps",
   "cat": "Global Standards",
   "tag": [],
   "impact": "Medium Impact",
-  "helpText": "Deprecated: Microsoft no longer accepts partner (GDAP) access to Integrated apps, so this standard is skipped. Blocks the chosen store apps in Integrated apps so no one in the organization can install or use them in Teams, Outlook or the Microsoft 365 app.",
+  "helpText": "Blocks the chosen store apps in Integrated apps so no one in the organization can install or use them in Teams, Outlook or the Microsoft 365 app.",
   "executiveText": "Prevents staff from installing third-party apps the business has not approved, keeping company data away from unvetted services in Teams, Outlook and Microsoft 365.",
   "docsDescription": "Blocks each selected app in the Microsoft 365 admin center's Integrated apps list. A blocked app cannot be installed by anyone and existing deployments of it are turned off. The standard grades whether every selected app is blocked and blocks the ones that are not. Apps are picked from the Microsoft 365 app catalog of the tenant selected at the top of CIPP; type part of an app's name to search.",
   "impactColour": "warning",

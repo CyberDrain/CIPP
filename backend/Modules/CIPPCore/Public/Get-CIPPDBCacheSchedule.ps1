@@ -68,6 +68,7 @@ function Get-CIPPDBCacheSchedule {
                 'PermissionGrantPolicies'
                 'CopilotAdminSettings'
                 'CopilotPolicySettings'
+                'CopilotSpendingPolicies'
                 'SelfServicePurchaseProducts'
                 'IntegratedApps'
                 'MoeraDmarc'

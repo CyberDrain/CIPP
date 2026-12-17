@@ -648,6 +648,11 @@
     "description": "Microsoft 365 Copilot admin limited mode settings for Teams meetings"
   },
   {
+    "type": "CopilotSpendingPolicies",
+    "friendlyName": "Copilot Spending Policies",
+    "description": "Microsoft 365 Copilot spending policies with their credit limits, services, groups and alerts"
+  },
+  {
     "type": "CopilotPolicySettings",
     "friendlyName": "Copilot Policy Settings",
     "description": "Microsoft 365 Copilot tenant policy settings including chat pinning, open file access, image generation, web search and admin center Copilot"

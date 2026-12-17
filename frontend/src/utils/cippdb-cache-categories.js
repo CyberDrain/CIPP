@@ -44,6 +44,7 @@ const CACHE_TYPE_COLLECTIONS = {
     "PermissionGrantPolicies",
     "CopilotAdminSettings",
     "CopilotPolicySettings",
+    "CopilotSpendingPolicies",
     "SelfServicePurchaseProducts",
     "MoeraDmarc",
     "DomainAnalyser",

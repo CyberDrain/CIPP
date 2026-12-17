@@ -10605,6 +10605,34 @@
     "value": "CopilotPolicySettings.ReadWrite"
   },
   {
+    "description": "Allows the app to read all organizational Copilot cost management data on behalf of the signed-in user, including any user's credit balance, per-user rankings and itemized usage, usage by security group, spending policies, their configuration and assignments, and the identities of policy creators, modifiers, and alert recipients. This is the broadest Copilot cost management read permission.",
+    "displayName": "Read all Copilot cost management data",
+    "id": "c0fcd4f8-e2a8-4162-892c-652d9bb651fd",
+    "origin": "Delegated (Microsoft Graph)",
+    "value": "CopilotCostManagement.Read.All"
+  },
+  {
+    "description": "Allows the app to read, create, update, and delete Copilot spending policies on behalf of the signed-in user. It can set the initial audience, read and change alert recipients, and select a billing method. New or changed policies may take effect immediately and restrict user spending. The app can also see who created and last modified each policy.",
+    "displayName": "Read and write Copilot spending policies",
+    "id": "f6a3c1c2-c894-40f2-94e9-0eb3bca89847",
+    "origin": "Delegated (Microsoft Graph)",
+    "value": "CopilotCostManagement-Policy.ReadWrite.All"
+  },
+  {
+    "description": "Allows the app to read and change which users and security groups each Copilot spending policy applies to, on behalf of the signed-in user. Adding or removing an assignment immediately changes which users are subject to that policy's spending limits, and may grant or remove their ability to consume Copilot credits. This also exposes the identifiers of the security groups targeted by each policy.",
+    "displayName": "Read and write Copilot spending policy assignments",
+    "id": "95db0135-a8b4-4ca5-8121-8f693ff53402",
+    "origin": "Delegated (Microsoft Graph)",
+    "value": "CopilotCostManagement-Assignment.ReadWrite.All"
+  },
+  {
+    "description": "Allows the app to read identity-attributed Copilot cost management data for the organization on behalf of the signed-in user, including any named user's Copilot credit balance, per-user consumption rankings, and usage aggregated by security group. This exposes individual users' Copilot consumption and the identifiers of the security groups used to scope Copilot spending.",
+    "displayName": "Read Copilot cost data for all users and groups",
+    "id": "d3f39420-6eec-4e63-98ba-b2866ef3ba99",
+    "origin": "Delegated (Microsoft Graph)",
+    "value": "CopilotCostManagement-UserData.Read.All"
+  },
+  {
     "description": "Allows the application to obtain basic tenant information about another target tenant within the Azure AD ecosystem without a signed-in user.",
     "displayName": "Read cross-tenant basic information",
     "id": "cac88765-0581-4025-9725-5ebc13f729ee",
@@ -18723,5 +18751,54 @@
     "id": "87f25f46-ce1e-47ed-935c-9d70b296f060",
     "origin": "Application (Microsoft Graph)",
     "value": "HardDeletionSetting.ReadWrite.Enable"
+  },
+  {
+    "description": "Allows the app to read the organization's aggregate Copilot cost data on behalf of the signed-in user, including its credit balance and usage and spending reports. It can also check Copilot cost export job status and download completed exports, which may contain full report details. This permission is separate from Reports.Read.All for Microsoft 365 Copilot usage reporting.",
+    "displayName": "Read Copilot cost reports and export results",
+    "id": "db3b53cd-01a9-45db-8f48-b97de4e9e8ff",
+    "origin": "Delegated (Microsoft Graph)",
+    "value": "CopilotCostManagement-Reports.Read.All"
+  },
+  {
+    "description": "Allows the app to read, approve, and reject credit requests in the organization, on behalf of the signed-in user. Approving a request records the decision but does not itself assign credits.",
+    "displayName": "Read and decide Copilot credit requests",
+    "id": "29dc273e-f551-4fe3-a672-05bea406787f",
+    "origin": "Delegated (Microsoft Graph)",
+    "value": "CopilotCostManagement-CreditReq.ReadWrite.All"
+  },
+  {
+    "description": "Allows the app to read all organizational Copilot cost data without a signed-in user: tenant and user credit balances, service and funding-class reports, per-user rankings, raw usage by service or session, native session IDs when available, first and last activity timestamps, security-group usage, spending policies, configuration, assignments, and creator, modifier and alert-recipient identities.",
+    "displayName": "Read all Copilot cost management data",
+    "id": "f033faa1-6d51-46ba-824a-ad86f514eed1",
+    "origin": "Application (Microsoft Graph)",
+    "value": "CopilotCostManagement.Read.All"
+  },
+  {
+    "description": "Allows the app to read, create, and update Copilot spending policies without a signed-in user. It can manage alert settings and recipients, set the initial audience, and select a billing method. New or changed policies may take effect immediately and restrict user spending. The app can also see who created and last modified each policy. Deleting a policy requires a signed-in administrator.",
+    "displayName": "Read and write Copilot spending policies",
+    "id": "14b35599-28a4-4a40-bc65-7cdca3d4e141",
+    "origin": "Application (Microsoft Graph)",
+    "value": "CopilotCostManagement-Policy.ReadWrite.All"
+  },
+  {
+    "description": "Allows the app to read and change which users and security groups each Copilot spending policy applies to, without a signed-in user. Adding or removing an assignment immediately changes which users are subject to that policy's spending limits, and may grant or remove their ability to consume Copilot credits. This also exposes the identifiers of the security groups targeted by each policy.",
+    "displayName": "Read and write Copilot spending policy assignments",
+    "id": "e8d341e1-ddd7-422e-83ee-b3cd34f21d0a",
+    "origin": "Application (Microsoft Graph)",
+    "value": "CopilotCostManagement-Assignment.ReadWrite.All"
+  },
+  {
+    "description": "Allows the app to read organizational Copilot cost data without a signed-in user: any named user's credit balance, per-user consumption rankings, usage by security group, and raw per-user consumption by service or activity session. This exposes users' consumption, group identifiers, native session identifiers when available, and first and last activity timestamps.",
+    "displayName": "Read Copilot cost data for all users and groups",
+    "id": "1e10acef-60ab-47bf-bf88-7fd8d39f7faa",
+    "origin": "Application (Microsoft Graph)",
+    "value": "CopilotCostManagement-UserData.Read.All"
+  },
+  {
+    "description": "Allows the app to read the organization's aggregate Copilot cost data without a signed-in user, including its credit balance and usage and spending reports. It can also check Copilot cost export job status and download completed exports, which may contain full report details. This permission is separate from Reports.Read.All for Microsoft 365 Copilot usage reporting.",
+    "displayName": "Read Copilot cost reports and export results",
+    "id": "ec42fb68-397f-40ab-baa1-c8d0b745a680",
+    "origin": "Application (Microsoft Graph)",
+    "value": "CopilotCostManagement-Reports.Read.All"
   }
 ]

@@ -6,7 +6,8 @@ function Invoke-ListCopilotSettings {
         Tenant.AI.Read
     .DESCRIPTION
         Lists the Microsoft 365 Copilot admin policy settings for a tenant, one row per setting,
-        with the current raw value and a friendly state (Enabled / Disabled / Not configured).
+        with the current raw value and a friendly state (Enabled / Disabled / Not configured). Includes who can use
+        Anthropic and OpenAI models, where Anthropic models are hosted, and whether flex routing outside the EU is allowed.
     #>
     [CmdletBinding()]
     param($Request, $TriggerMetadata)
@@ -89,8 +90,40 @@ function Invoke-ListCopilotSettings {
         }
     }
 
+    try {
+        $AIProvider = Get-CIPPCopilotAIProvider -TenantFilter $TenantFilter
+    } catch {
+        $ErrorMessage = Get-CippException -Exception $_
+        Write-LogMessage -API 'CopilotSettings' -tenant $TenantFilter -message "Could not read the Copilot AI provider and flex routing settings. Error: $($ErrorMessage.NormalizedError)" -Sev 'Error' -LogData $ErrorMessage
+    }
+    $AIProviderSettings = @(
+        @{ setting = 'Anthropic Models in Copilot'; id = 'anthropicAccess' }
+        @{ setting = 'Anthropic Model Hosting'; id = 'anthropicHosting' }
+        @{ setting = 'OpenAI-Operated Models in Copilot'; id = 'openAIAccess' }
+        @{ setting = 'Flex Routing Outside the EU at Peak Times'; id = 'flexRouting' }
+    )
+    $AIProviderStates = @{
+        allUsers           = 'All users'
+        noUsers            = 'No users'
+        selectedUsers      = 'Selected users and groups'
+        withinEU           = 'Within the EU'
+        withinAndOutsideEU = 'Within and outside the EU'
+        allowed            = 'Allowed'
+        blocked            = 'Not allowed'
+        notApplicable      = 'Not available outside the EU'
+    }
+    $AIProviderResults = foreach ($Setting in $AIProviderSettings) {
+        $Value = $AIProvider.($Setting.id)
+        [PSCustomObject]@{
+            setting   = $Setting.setting
+            state     = $AIProviderStates["$Value"] ?? 'Unable to read'
+            value     = $Value
+            settingId = $Setting.id
+        }
+    }
+
     return ([HttpResponseContext]@{
             StatusCode = [HttpStatusCode]::OK
-            Body       = @($Results)
+            Body       = @($Results) + @($AIProviderResults)
         })
 }

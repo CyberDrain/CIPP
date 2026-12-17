@@ -531,6 +531,8 @@
     "type": "CsTeamsCallingPolicy",
     "friendlyName": "Teams Calling Policy",
     "description": "Global Teams calling policy: call recording, transcription, recording consent, forwarding, spam filtering, busy on busy and voicemail"
+  },
+  {
     "type": "CsTeamsGuestCallingConfiguration",
     "friendlyName": "Teams Guest Calling Configuration",
     "description": "Whether guest users can make private calls in Teams (TeamsGuestCallingConfiguration)"
@@ -544,5 +546,10 @@
     "type": "CsTeamsGuestMessagingConfiguration",
     "friendlyName": "Teams Guest Messaging Configuration",
     "description": "What guest users can do in Teams chats: chatting, editing and deleting messages, Giphy, memes and stickers"
+  },
+  {
+    "type": "CopilotAIProviders",
+    "friendlyName": "Copilot AI Providers",
+    "description": "Who can use Anthropic and OpenAI models in Copilot, where Anthropic models are hosted, and whether flex routing outside the EU is allowed"
   }
 ]

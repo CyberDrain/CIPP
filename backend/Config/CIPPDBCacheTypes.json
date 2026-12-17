@@ -663,6 +663,11 @@
     "description": "Microsoft 365 Copilot spending policies with their credit limits, services, groups and alerts"
   },
   {
+    "type": "CopilotAIProviders",
+    "friendlyName": "Copilot AI Providers",
+    "description": "Who can use Anthropic and OpenAI models in Copilot, where Anthropic models are hosted, and whether flex routing outside the EU is allowed"
+  },
+  {
     "type": "CopilotPolicySettings",
     "friendlyName": "Copilot Policy Settings",
     "description": "Microsoft 365 Copilot tenant policy settings including chat pinning, open file access, image generation, web search and admin center Copilot"

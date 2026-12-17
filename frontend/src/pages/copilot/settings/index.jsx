@@ -1,7 +1,32 @@
+import { Alert } from '@mui/material'
 import { Layout as DashboardLayout } from '../../../layouts/index'
 import { CippIcons } from '../../../utils/icon-registry'
 import { CippTablePage } from '../../../components/CippComponents/CippTablePage.jsx'
 import { useSettings } from '../../../hooks/use-settings'
+
+// Settings from the admin center's AI provider and flex routing pages, with the values each accepts
+const aiProviderOptions = {
+  anthropicAccess: [
+    { label: 'All users', value: 'allUsers' },
+    { label: 'No users', value: 'noUsers' },
+  ],
+  anthropicHosting: [
+    { label: 'Models hosted within the EU', value: 'withinEU' },
+    {
+      label: 'Models hosted within and outside the EU',
+      value: 'withinAndOutsideEU',
+    },
+  ],
+  openAIAccess: [
+    { label: 'All users', value: 'allUsers' },
+    { label: 'No users', value: 'noUsers' },
+  ],
+  flexRouting: [
+    { label: 'Allowed', value: 'allowed' },
+    { label: 'Not allowed', value: 'blocked' },
+    { label: 'Microsoft default', value: 'default' },
+  ],
+}
 
 const Page = () => {
   const currentTenant = useSettings().currentTenant
@@ -18,11 +43,13 @@ const Page = () => {
         ![
           'microsoft.copilot.allowwebsearch',
           'microsoft.copilot.imagegeneration',
+          ...Object.keys(aiProviderOptions),
         ].includes(row.settingId),
       hideCondition: (row) =>
         [
           'microsoft.copilot.allowwebsearch',
           'microsoft.copilot.imagegeneration',
+          ...Object.keys(aiProviderOptions),
         ].includes(row.settingId),
       fields: [
         {
@@ -106,6 +133,38 @@ const Page = () => {
       confirmText: "Set '[setting]' to the selected state?",
       relatedQueryKeys: [queryKey],
     },
+    ...Object.entries(aiProviderOptions).map(([settingId, options]) => ({
+      label: 'Set Status',
+      type: 'POST',
+      url: '/api/ExecCopilotSettings',
+      icon: <CippIcons.Cog6ToothIcon />,
+      data: { settingId: 'settingId' },
+      condition: (row) =>
+        row.settingId === settingId && row.value !== 'notApplicable',
+      hideCondition: (row) => row.settingId !== settingId,
+      hideBulk: true,
+      fields: [
+        {
+          type: 'autoComplete',
+          name: 'value',
+          label: 'Desired state',
+          multiple: false,
+          creatable: false,
+          options,
+          validators: { required: 'Choose a state' },
+        },
+      ],
+      confirmText: `Set '[setting]' to the selected state?${
+        settingId === 'anthropicAccess' || settingId === 'openAIAccess'
+          ? ' This replaces any selected users and groups.'
+          : ''
+      }${
+        settingId === 'anthropicAccess'
+          ? " Allowing all users accepts Microsoft's terms for Anthropic models on behalf of the tenant."
+          : ''
+      }`,
+      relatedQueryKeys: [queryKey],
+    })),
   ]
 
   return (
@@ -115,6 +174,12 @@ const Page = () => {
       queryKey={queryKey}
       simpleColumns={['setting', 'state']}
       actions={actions}
+      tableFilter={
+        <Alert severity="info">
+          Changing flex routing needs the AI Administrator role: in the GDAP
+          relationship, or on the account CIPP signs in with for direct tenants.
+        </Alert>
+      }
     />
   )
 }

@@ -6,6 +6,8 @@ function Invoke-ExecCopilotSettings {
         Tenant.AI.ReadWrite
     .DESCRIPTION
         Sets a single Microsoft 365 Copilot policy setting to Enabled (1), Disabled (0) or Not configured (cleared).
+        Also sets anthropicAccess and openAIAccess (allUsers, noUsers), anthropicHosting (withinEU, withinAndOutsideEU) and
+        flexRouting (allowed, blocked, default).
     #>
     [CmdletBinding()]
     param($Request, $TriggerMetadata)
@@ -23,6 +25,35 @@ function Invoke-ExecCopilotSettings {
         'microsoft.copilot.allowwebsearch'
         'microsoft.copilot.allowinadmincenters'
     )
+
+    $AIProviderValues = @{
+        anthropicAccess  = @('allUsers', 'noUsers')
+        anthropicHosting = @('withinEU', 'withinAndOutsideEU')
+        openAIAccess     = @('allUsers', 'noUsers')
+        flexRouting      = @('allowed', 'blocked', 'default')
+    }
+    if ($SettingId -and $AIProviderValues.ContainsKey("$SettingId")) {
+        if ($Value -notin $AIProviderValues["$SettingId"]) {
+            return ([HttpResponseContext]@{
+                    StatusCode = [HttpStatusCode]::BadRequest
+                    Body       = [pscustomobject]@{ Results = "Choose one of these values for ${SettingId}: $($AIProviderValues["$SettingId"] -join ', ')" }
+                })
+        }
+        try {
+            $Change = @{ "$SettingId" = "$Value" }
+            $Results = (Set-CIPPCopilotAIProvider -TenantFilter $TenantFilter -APIName $APIName -Headers $Headers @Change) -join '. '
+            $StatusCode = [HttpStatusCode]::OK
+        } catch {
+            $ErrorMessage = Get-CippException -Exception $_
+            $StatusCode = Get-CippErrorStatusCode -ErrorRecord $_
+            $Results = "Failed to change the Copilot setting: $($ErrorMessage.NormalizedError)"
+            Write-LogMessage -headers $Headers -tenant $TenantFilter -API $APIName -message $Results -Sev ($StatusCode -eq [HttpStatusCode]::InternalServerError ? 'Error' : 'Warning') -LogData $ErrorMessage
+        }
+        return ([HttpResponseContext]@{
+                StatusCode = $StatusCode
+                Body       = [pscustomobject]@{ Results = $Results }
+            })
+    }
 
     if ($SettingId -notin $AllowedSettings) {
         return ([HttpResponseContext]@{

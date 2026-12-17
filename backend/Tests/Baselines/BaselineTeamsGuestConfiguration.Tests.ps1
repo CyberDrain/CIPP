@@ -18,27 +18,29 @@ BeforeAll {
 }
 
 Describe 'Teams guest baselines' {
-    It '<Name> reads its own cache type and writes its own cmdlet with every variable' -ForEach @(
-        @{ Name = 'TeamsGuestCallingConfiguration' }
-        @{ Name = 'TeamsGuestMeetingConfiguration' }
-        @{ Name = 'TeamsGuestMessagingConfiguration' }
+    It '<Name> reads its own cache type and writes its own cmdlet with exactly its fields' -ForEach @(
+        @{ Name = 'TeamsGuestCallingConfiguration'; Fields = @('AllowPrivateCalling') }
+        @{ Name = 'TeamsGuestMeetingConfiguration'; Fields = @('AllowIPVideo', 'AllowMeetNow', 'AllowTranscription', 'LiveCaptionsEnabledType', 'ScreenSharingMode') }
+        @{ Name = 'TeamsGuestMessagingConfiguration'; Fields = @('AllowGiphy', 'AllowImmersiveReader', 'AllowMemes', 'AllowStickers', 'AllowUserChat', 'AllowUserDeleteChat', 'AllowUserDeleteMessage', 'AllowUserEditMessage', 'GiphyRatingType', 'UsersCanDeleteBotMessages') }
     ) {
         $Definition = $script:Definitions[$Name]
-        $Variables = @($Definition.variables.PSObject.Properties.Name)
         $Definition.read.cacheType | Should -Be "Cs$Name"
         $Definition.remediate.executor | Should -Be 'TeamsRequest'
         $Definition.remediate.cmdlets[0].cmdlet | Should -Be "Set-Cs$Name"
-        foreach ($Variable in $Variables) {
-            $Definition.expected.$Variable | Should -Be "%$Variable%"
-            $Definition.remediate.cmdlets[0].params.$Variable | Should -Be "%$Variable%"
+        foreach ($Section in $Definition.variables, $Definition.expected, $Definition.remediate.cmdlets[0].params) {
+            @($Section.PSObject.Properties.Name | Sort-Object) | Should -Be $Fields
         }
-        @($Definition.expected.PSObject.Properties.Name).Count | Should -Be $Variables.Count
+        foreach ($Field in $Fields) {
+            $Definition.expected.$Field | Should -Be "%$Field%"
+            $Definition.remediate.cmdlets[0].params.$Field | Should -Be "%$Field%"
+        }
     }
 
     It 'turns guest private calling off by default' {
         $Variable = $script:Definitions.TeamsGuestCallingConfiguration.variables.AllowPrivateCalling
         $Variable.type | Should -Be 'switch'
         $Variable.default | Should -BeFalse
+        ($Variable.recommended ?? $Variable.default) | Should -BeFalse
         $Rendered = Invoke-Render 'TeamsGuestCallingConfiguration' $script:Definitions.TeamsGuestCallingConfiguration.remediate.cmdlets[0].params ([PSCustomObject]@{ AllowPrivateCalling = $false })
         $Rendered.AllowPrivateCalling | Should -BeFalse
         $Rendered.AllowPrivateCalling | Should -BeOfType [bool]
@@ -50,6 +52,7 @@ Describe 'Teams guest baselines' {
     ) {
         foreach ($Variable in $script:Definitions[$Name].variables.PSObject.Properties) {
             $Variable.Value.omitWhenBlank | Should -BeTrue -Because $Variable.Name
+            $Variable.Value.type | Should -Be 'autoComplete' -Because $Variable.Name
             @($Variable.Value.options.value) | Should -Contain '' -Because $Variable.Name
         }
     }
@@ -67,6 +70,8 @@ Describe 'Teams guest baselines' {
         $Preselected.AllowMeetNow | Should -BeFalse
         $Preselected.ScreenSharingMode | Should -Be 'SingleApplication'
         $Preselected.UsersCanDeleteBotMessages | Should -BeFalse
+        @($script:Definitions.TeamsGuestMeetingConfiguration.variables.ScreenSharingMode.options.value) | Should -Be @('', 'EntireScreen', 'SingleApplication', 'Disabled')
+        @($script:Definitions.TeamsGuestMessagingConfiguration.variables.GiphyRatingType.options.value) | Should -Be @('', 'Strict', 'Moderate', 'NoRestriction')
     }
 
     It 'neither grades nor writes a field left on Don''t change, and keeps an explicit Off' {

@@ -1,6 +1,6 @@
 # Tenant Allow/Block Lists
 
-Exchange Online Protection's tenant allow/block list holds the manual overrides that sit in front of the filtering stack: senders, URLs, file hashes, and IP addresses that a tenant should always block or always allow. This page shows every list type in a single table and lets you add entries to one tenant or several at once.
+Exchange Online Protection's tenant allow/block list holds the manual overrides that sit in front of the filtering stack: senders, URLs, file hashes, and IP addresses that a tenant should always block or always allow. This page shows every list type in a single table and lets you add entries to one tenant or several at once, either typed in by hand or from a saved template.
 
 {% hint style="warning" %}
 Allow entries weaken filtering and Microsoft treats them as temporary by design. Use them to unblock something Exchange has wrongly caught, not as a standing exemption, and prefer an expiring entry over one that never expires.
@@ -47,6 +47,23 @@ Entry formats are validated before the form can be submitted, and the hint under
 {% hint style="info" %}
 Each tenant is submitted separately, so a failure against one tenant does not stop the rest. The results panel reports the outcome for every tenant you selected, and it is worth reading rather than assuming a single success line covers them all.
 {% endhint %}
+
+Entries a tenant already has are not submitted again, so adding a list that overlaps what is there does not fail. The results panel says which entries were added and which were already present. An entry that already exists with the opposite action (for example an allow for a sender you are now blocking) is left as it is and reported as a warning: remove the existing entry first if the new action should apply.
+
+</details>
+
+<details>
+
+<summary>Deploy Template</summary>
+
+Opens the **Deploy Tenant Allow/Block List Template** drawer, which adds the entries of one or more saved templates to the tenants you choose. Templates are created on tenant-allow-block-list-templates.
+
+| Field            | Description                                                                                                                                                        |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Select Templates | The templates to deploy. More than one can be chosen. Required.                                                                                                    |
+| Select Tenants   | The tenants the entries are added to. More than one can be chosen, and the tenant you are currently on is preselected unless you are on **All Tenants**. Required. |
+
+**Deploy** submits each template in turn and the results panel shows one line per template and tenant. The same rules as **Add Entry** apply: entries a tenant already has are skipped, and entries that exist with the opposite action are reported as a warning and not changed. The list type, action, notes, and expiry settings come from the template and cannot be changed in the drawer.
 
 </details>
 

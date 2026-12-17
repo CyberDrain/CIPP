@@ -240,6 +240,7 @@ const SignInLogsDialog = ({ open, onClose, userId, tenantFilter }) => {
       <DialogContent dividers>
         <CippDataTable
           noCard={true}
+          isInDialog={true}
           title="Sign-In Logs"
           queryKey={`ListSignIns-${userId}`}
           simpleColumns={[

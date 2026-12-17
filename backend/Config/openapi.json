@@ -31168,6 +31168,75 @@
         ]
       }
     },
+    "/api/ExecJITAdminEnd": {
+      "post": {
+        "summary": "ExecJITAdminEnd",
+        "operationId": "ExecJITAdminEnd",
+        "tags": [
+          "Identity > Administration > Users"
+        ],
+        "description": "Ends a JIT admin early by starting its planned expiration now. A start that has not run yet is cancelled first.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "Object id of the JIT admin to end"
+                  },
+                  "tenantFilter": {
+                    "$ref": "#/components/schemas/LabelValue"
+                  },
+                  "userPrincipalName": {
+                    "type": "string",
+                    "description": "User principal name of the JIT admin to end"
+                  }
+                },
+                "required": [
+                  "tenantFilter"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "207": {
+            "description": "Partial success - some items failed; per-item results are in the body"
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Identity.Role.ReadWrite"
+      }
+    },
     "/api/ExecJITAdminRequestDecision": {
       "post": {
         "summary": "Approve or reject a pending JIT Admin request",

@@ -46,14 +46,30 @@ Describe 'Teams guest baselines' {
         $Rendered.AllowPrivateCalling | Should -BeOfType [bool]
     }
 
-    It '<Name> declares every field omitWhenBlank with a Don''t change option' -ForEach @(
-        @{ Name = 'TeamsGuestMeetingConfiguration' }
-        @{ Name = 'TeamsGuestMessagingConfiguration' }
+    It '<Name> declares every field as an optional picker with its full option list' -ForEach @(
+        @{ Name = 'TeamsGuestMeetingConfiguration'; Enums = @{ ScreenSharingMode = @('', 'EntireScreen', 'SingleApplication', 'Disabled'); LiveCaptionsEnabledType = @('', 'DisabledUserOverride', 'Disabled') } }
+        @{ Name = 'TeamsGuestMessagingConfiguration'; Enums = @{ GiphyRatingType = @('', 'Strict', 'Moderate', 'NoRestriction') } }
     ) {
         foreach ($Variable in $script:Definitions[$Name].variables.PSObject.Properties) {
-            $Variable.Value.omitWhenBlank | Should -BeTrue -Because $Variable.Name
             $Variable.Value.type | Should -Be 'autoComplete' -Because $Variable.Name
-            @($Variable.Value.options.value) | Should -Contain '' -Because $Variable.Name
+            $Variable.Value.omitWhenBlank | Should -BeTrue -Because $Variable.Name
+            $Options = @($Variable.Value.options.value)
+            if ($Enums.ContainsKey($Variable.Name)) {
+                $Options | Should -Be $Enums[$Variable.Name] -Because $Variable.Name
+            } else {
+                $Options.Count | Should -Be 3 -Because $Variable.Name
+                $Options[0] | Should -Be '' -Because $Variable.Name
+                $Options[1] | Should -BeExactly $true -Because $Variable.Name
+                $Options[1] | Should -BeOfType [bool] -Because $Variable.Name
+                $Options[2] | Should -BeExactly $false -Because $Variable.Name
+                $Options[2] | Should -BeOfType [bool] -Because $Variable.Name
+            }
+        }
+    }
+
+    It 'registers <_> so the cache page can sync and clear it' -ForEach @('CsTeamsGuestCallingConfiguration', 'CsTeamsGuestMeetingConfiguration', 'CsTeamsGuestMessagingConfiguration') {
+        foreach ($Registry in 'Config/CIPPDBCacheTypes.json', '../frontend/src/data/CIPPDBCacheTypes.json') {
+            @((Get-Content (Join-Path $script:RepoRoot $Registry) -Raw | ConvertFrom-Json).type) | Should -Contain $_ -Because $Registry
         }
     }
 
@@ -70,8 +86,6 @@ Describe 'Teams guest baselines' {
         $Preselected.AllowMeetNow | Should -BeFalse
         $Preselected.ScreenSharingMode | Should -Be 'SingleApplication'
         $Preselected.UsersCanDeleteBotMessages | Should -BeFalse
-        @($script:Definitions.TeamsGuestMeetingConfiguration.variables.ScreenSharingMode.options.value) | Should -Be @('', 'EntireScreen', 'SingleApplication', 'Disabled')
-        @($script:Definitions.TeamsGuestMessagingConfiguration.variables.GiphyRatingType.options.value) | Should -Be @('', 'Strict', 'Moderate', 'NoRestriction')
     }
 
     It 'neither grades nor writes a field left on Don''t change, and keeps an explicit Off' {

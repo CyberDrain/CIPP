@@ -511,5 +511,20 @@
     "type": "DomainAnalyser",
     "friendlyName": "Domain Analyser",
     "description": "Domain Analyser results per domain: SPF, MX, DMARC, DKIM, DNSSEC, enrollment CNAMEs and the domain health score"
+  },
+  {
+    "type": "CsTeamsGuestCallingConfiguration",
+    "friendlyName": "Teams Guest Calling Configuration",
+    "description": "Whether guest users can make private calls in Teams (TeamsGuestCallingConfiguration)"
+  },
+  {
+    "type": "CsTeamsGuestMeetingConfiguration",
+    "friendlyName": "Teams Guest Meeting Configuration",
+    "description": "What guest users can do in Teams meetings: video, screen sharing, Meet now, transcription and live captions"
+  },
+  {
+    "type": "CsTeamsGuestMessagingConfiguration",
+    "friendlyName": "Teams Guest Messaging Configuration",
+    "description": "What guest users can do in Teams chats: chatting, editing and deleting messages, Giphy, memes and stickers"
   }
 ]

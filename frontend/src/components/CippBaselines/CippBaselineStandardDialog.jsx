@@ -79,8 +79,8 @@ const extractTagFrameworks = (tag) => {
 // One sort control instead of separate field + direction dropdowns: each option
 // carries its natural reading order.
 const sortOptions = [
-  { label: 'Name (A-Z)', value: 'label-asc' },
   { label: 'Newest first', value: 'addedDate-desc' },
+  { label: 'Name (A-Z)', value: 'label-asc' },
   { label: 'Category', value: 'category-asc' },
   { label: 'Impact (High-Low)', value: 'impact-desc' },
 ]

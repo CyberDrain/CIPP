@@ -36943,19 +36943,22 @@
     },
     "/api/ExecOneDriveShortCut": {
       "post": {
-        "summary": "Creates a OneDrive shortcut to a SharePoint library for one or more users.",
+        "summary": "Creates a OneDrive shortcut to a SharePoint library for one or more users, or for every user in a group.",
         "operationId": "ExecOneDriveShortCut",
         "tags": [
           "Identity > Administration > Users"
         ],
-        "description": "Accepts one { username, userid, siteUrl, destination, optional shortcutName, tenantFilter } object or an array of them (the Users table bulk action). Every user is attempted: a failure for one user (for example a shortcut that already exists) is reported in its place and does not stop the remaining users, so a bulk rollout never has to be re-run to find out where it got to. The response is one result per user plus a summary line, and only returns an error status when no user succeeded.",
+        "description": "Accepts one { username, userid, siteUrl, destination, optional shortcutName, tenantFilter } object or an array of them (the Users table bulk action). An entry with a groupId instead of a user (the Groups table action) is expanded to the group's user members, nested groups included. Every user is attempted: a failure for one user (for example a shortcut that already exists) is reported in its place and does not stop the remaining users, so a bulk rollout never has to be re-run to find out where it got to. The response is one result per user plus a summary line, and only returns an error status when no user succeeded.",
         "requestBody": {
           "required": false,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
-                "properties": {}
+                "properties": {},
+                "additionalProperties": true,
+                "x-cipp-passthrough": true,
+                "description": "This endpoint forwards the request body onward rather than reading a fixed set of fields. The properties listed here are the ones it is known to read; others may be accepted."
               }
             }
           }

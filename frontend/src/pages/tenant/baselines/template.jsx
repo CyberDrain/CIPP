@@ -27,7 +27,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useRouter } from 'next/router'
 import Link from 'next/link'
-import { get } from 'lodash'
+import { get, isEqual } from 'lodash'
 import { Layout as DashboardLayout } from '../../../layouts/index'
 import { CippHead } from '../../../components/CippComponents/CippHead'
 import CippButtonCard from '../../../components/CippCards/CippButtonCard'
@@ -1569,6 +1569,14 @@ const Page = () => {
               return Object.entries(entry.variables).flatMap(([key, value]) => {
                 const variable = definition?.variables?.[key]
                 if (!['switch', 'number'].includes(variable?.type) || variable.locked) return []
+                // A switch cleared because its condition hides it is blank, not an empty variable pick.
+                if (
+                  value === null &&
+                  variable.clearOnHide === true &&
+                  variable.condition?.compareType === 'is' &&
+                  !isEqual(entry.variables[variable.condition.field], variable.condition.compareValue)
+                )
+                  return []
                 const problem = variableBindingProblem(
                   value,
                   allCustomVariables.options,

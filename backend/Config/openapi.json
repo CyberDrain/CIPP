@@ -7493,6 +7493,10 @@
                   "addedAliases": {
                     "type": "string"
                   },
+                  "alias": {
+                    "type": "string",
+                    "description": "Optional mailbox Name and Alias, for when the username is already another mailbox's name"
+                  },
                   "displayName": {
                     "type": "string"
                   },

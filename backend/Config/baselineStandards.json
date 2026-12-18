@@ -16940,14 +16940,14 @@
     "name": "standards.TeamsMeetingCopilotDefaults",
     "cat": "Teams Standards",
     "tag": [],
-    "helpText": "Sets how Microsoft 365 Copilot behaves in Teams meetings and whether organisers are offered automatic recording, on the Global meeting policy. Each setting can be left blank to keep the tenant's current value. Copilot with a saved transcript also needs transcription to be allowed in the meeting policy.",
-    "docsDescription": "Sets the Copilot and automatic recording settings on the Global Teams meeting policy. **Copilot** controls Copilot's default in meeting options: Off, Only during the meeting, or During and after the meeting (which needs a saved transcript), and whether organisers can change it. **Automatic recording** controls whether organisers see the **Record and transcribe automatically** meeting option. Turning it on only offers the option: it stays Off by default for each meeting, except webinars and town halls. Copilot in Teams meetings needs a Microsoft 365 Copilot licence for each user. For more information, see [Microsoft's Copilot documentation](https://learn.microsoft.com/microsoftteams/copilot-teams-transcription) and [automatic recording documentation](https://learn.microsoft.com/microsoftteams/manage-teams-auto-recording).",
-    "executiveText": "Decides the default Copilot experience in Teams meetings for licensed users, including whether a transcript is saved by default so Copilot can be used after the meeting, and whether organisers are offered the option to record meetings automatically. This keeps meeting AI and recording behaviour consistent across the organisation instead of depending on each organiser's choices.",
+    "helpText": "Sets how Microsoft 365 Copilot behaves in Teams meetings and whether organisers are offered automatic recording and whether participants must agree to being recorded and transcribed, on the Global meeting policy. Each setting can be left blank to keep the tenant's current value. Copilot with a saved transcript also needs transcription to be allowed in the meeting policy.",
+    "docsDescription": "Sets the Copilot, automatic recording and recording consent settings on the Global Teams meeting policy. **Copilot** controls Copilot's default in meeting options: Off, Only during the meeting, or During and after the meeting (which needs a saved transcript), and whether organisers can change it. **Automatic recording** controls whether organisers see the **Record and transcribe automatically** meeting option. Turning it on only offers the option: it stays Off by default for each meeting, except webinars and town halls. **Require participant agreement for recording and transcription** asks each participant for consent once recording or transcription starts: until they agree they are muted with camera and content sharing off, and a participant who declines can only watch and listen. Copilot in Teams meetings needs a Microsoft 365 Copilot licence for each user. For more information, see [Microsoft's Copilot documentation](https://learn.microsoft.com/microsoftteams/copilot-teams-transcription), [automatic recording documentation](https://learn.microsoft.com/microsoftteams/manage-teams-auto-recording) and [participant agreement documentation](https://learn.microsoft.com/microsoftteams/participant-agreement-recording-transcription).",
+    "executiveText": "Decides the default Copilot experience in Teams meetings for licensed users, including whether a transcript is saved by default so Copilot can be used after the meeting, and whether organisers are offered the option to record meetings automatically and whether participants are asked for consent before they are recorded or transcribed. This keeps meeting AI and recording behaviour consistent across the organisation instead of depending on each organiser's choices.",
     "label": "Set Teams meeting Copilot and recording defaults",
     "impact": "Low Impact",
     "impactColour": "info",
     "addedDate": "2026-12-01",
-    "powershellEquivalent": "Set-CsTeamsMeetingPolicy -Identity Global -Copilot $Copilot -AutoRecording $AutoRecording",
+    "powershellEquivalent": "Set-CsTeamsMeetingPolicy -Identity Global -Copilot $Copilot -AutoRecording $AutoRecording -ExplicitRecordingConsent $ExplicitRecordingConsent",
     "recommendedBy": [],
     "requiredCapabilities": [
       "MCOSTANDARD",
@@ -16959,7 +16959,8 @@
     "secureScoreImpact": 0,
     "expected": {
       "Copilot": "%Copilot%",
-      "AutoRecording": "%AutoRecording%"
+      "AutoRecording": "%AutoRecording%",
+      "ExplicitRecordingConsent": "%ExplicitRecordingConsent%"
     },
     "addedComponent": [
       {
@@ -17009,6 +17010,28 @@
           },
           {
             "label": "Off: hide the option from organisers",
+            "value": "Disabled"
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.TeamsMeetingCopilotDefaults.ExplicitRecordingConsent",
+        "type": "autoComplete",
+        "label": "Require participant agreement for recording and transcription",
+        "helperText": "On mutes participants and turns off their camera and content sharing once recording or transcription starts, until they agree to be included. A participant who declines can only watch and listen. Leave blank to keep the tenant's current value.",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Keep the tenant's current value",
+            "value": ""
+          },
+          {
+            "label": "On: participants must agree",
+            "value": "Enabled"
+          },
+          {
+            "label": "Off: participants are not asked",
             "value": "Disabled"
           }
         ],

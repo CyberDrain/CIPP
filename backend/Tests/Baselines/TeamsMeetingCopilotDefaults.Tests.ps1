@@ -21,8 +21,8 @@ Describe 'TeamsMeetingCopilotDefaults definition' {
         $script:Global.variables.PSObject.Properties.Name | Should -Not -Contain 'AutoRecording'
     }
 
-    It 'declares both variables omitWhenBlank with a blank default and a keep-current option' {
-        foreach ($Name in 'Copilot', 'AutoRecording') {
+    It 'declares every variable omitWhenBlank with a blank default and a keep-current option' {
+        foreach ($Name in 'Copilot', 'AutoRecording', 'ExplicitRecordingConsent') {
             $Variable = $script:Definition.variables.$Name
             $Variable.omitWhenBlank | Should -BeTrue
             $Variable.default | Should -Be ''
@@ -32,14 +32,15 @@ Describe 'TeamsMeetingCopilotDefaults definition' {
         }
     }
 
-    It 'offers exactly the documented Copilot and AutoRecording values' {
+    It 'offers exactly the documented values for each setting' {
         @($script:Definition.variables.Copilot.options.value | Where-Object { $_ }) | Should -Be @('Enabled', 'EnabledWithTranscript', 'EnabledWithTranscriptDefaultOn', 'Disabled')
         @($script:Definition.variables.AutoRecording.options.value | Where-Object { $_ }) | Should -Be @('Enabled', 'Disabled')
+        @($script:Definition.variables.ExplicitRecordingConsent.options.value | Where-Object { $_ }) | Should -Be @('Enabled', 'Disabled')
     }
 
     It 'never writes AllowTranscription or the unreleased AutomaticallyStartCopilot' {
-        $script:Definition.variables.PSObject.Properties.Name | Should -Be @('Copilot', 'AutoRecording')
-        $script:Definition.remediate.cmdlets[0].params.PSObject.Properties.Name | Should -Be @('Copilot', 'AutoRecording')
+        $script:Definition.variables.PSObject.Properties.Name | Should -Be @('Copilot', 'AutoRecording', 'ExplicitRecordingConsent')
+        $script:Definition.remediate.cmdlets[0].params.PSObject.Properties.Name | Should -Be @('Copilot', 'AutoRecording', 'ExplicitRecordingConsent')
     }
 
     It 'reads the cached meeting policy and writes it through the Teams executor' {
@@ -53,14 +54,14 @@ Describe 'TeamsMeetingCopilotDefaults definition' {
 Describe 'TeamsMeetingCopilotDefaults rendering and write' {
     BeforeEach { Mock New-TeamsRequestV2 { } }
 
-    It 'omits both settings from expected and params when both are blank' {
-        $Variables = [PSCustomObject]@{ Copilot = ''; AutoRecording = '' }
+    It 'omits every setting from expected and params when all are blank' {
+        $Variables = [PSCustomObject]@{ Copilot = ''; AutoRecording = ''; ExplicitRecordingConsent = '' }
         @((Invoke-Render $script:Definition.expected $Variables).PSObject.Properties).Count | Should -Be 0
         @((Invoke-Render $script:Definition.remediate.cmdlets[0].params $Variables).PSObject.Properties).Count | Should -Be 0
     }
 
     It 'sets Copilot alone and leaves AutoRecording out' {
-        $Variables = [PSCustomObject]@{ Copilot = 'EnabledWithTranscriptDefaultOn'; AutoRecording = '' }
+        $Variables = [PSCustomObject]@{ Copilot = 'EnabledWithTranscriptDefaultOn'; AutoRecording = ''; ExplicitRecordingConsent = '' }
         $Expected = Invoke-Render $script:Definition.expected $Variables
         $Expected.PSObject.Properties.Name | Should -Be @('Copilot')
         $Expected.Copilot | Should -Be 'EnabledWithTranscriptDefaultOn'
@@ -73,7 +74,7 @@ Describe 'TeamsMeetingCopilotDefaults rendering and write' {
     }
 
     It 'sets AutoRecording alone and leaves Copilot out' {
-        $Variables = [PSCustomObject]@{ Copilot = ''; AutoRecording = 'Enabled' }
+        $Variables = [PSCustomObject]@{ Copilot = ''; AutoRecording = 'Enabled'; ExplicitRecordingConsent = '' }
         $Remediate = Invoke-Render $script:Definition.remediate $Variables
         Invoke-CIPPBaselineTeamsRequest -Remediate $Remediate -TenantFilter 'contoso.onmicrosoft.com' -Current $null
         Should -Invoke New-TeamsRequestV2 -Times 1 -Exactly -ParameterFilter {
@@ -81,8 +82,20 @@ Describe 'TeamsMeetingCopilotDefaults rendering and write' {
         }
     }
 
+    It 'sets recording consent alone and leaves the other settings out' {
+        $Variables = [PSCustomObject]@{ Copilot = ''; AutoRecording = ''; ExplicitRecordingConsent = 'Enabled' }
+        $Expected = Invoke-Render $script:Definition.expected $Variables
+        $Expected.PSObject.Properties.Name | Should -Be @('ExplicitRecordingConsent')
+        $Remediate = Invoke-Render $script:Definition.remediate $Variables
+        Invoke-CIPPBaselineTeamsRequest -Remediate $Remediate -TenantFilter 'contoso.onmicrosoft.com' -Current $null
+        Should -Invoke New-TeamsRequestV2 -Times 1 -Exactly -ParameterFilter {
+            $Type -eq 'Set-CsTeamsMeetingPolicy' -and $Identity -eq 'Global' -and
+            @($Parameters.Keys).Count -eq 1 -and $Parameters['ExplicitRecordingConsent'] -eq 'Enabled'
+        }
+    }
+
     It 'sets both in one Set-CsTeamsMeetingPolicy call' {
-        $Variables = [PSCustomObject]@{ Copilot = 'Disabled'; AutoRecording = 'Disabled' }
+        $Variables = [PSCustomObject]@{ Copilot = 'Disabled'; AutoRecording = 'Disabled'; ExplicitRecordingConsent = '' }
         $Remediate = Invoke-Render $script:Definition.remediate $Variables
         Invoke-CIPPBaselineTeamsRequest -Remediate $Remediate -TenantFilter 'contoso.onmicrosoft.com' -Current $null
         Should -Invoke New-TeamsRequestV2 -Times 1 -Exactly -ParameterFilter {

@@ -23,7 +23,7 @@ const Page = () => {
     extendedInfoFields: ['displayName', 'PolicyTypeName', 'platform', 'errorDevices', 'conflictDevices'],
     actions: actions,
     children: (row) => <CippIntunePolicyFailureDetails row={row} tenant={tenant} />,
-    size: 'lg',
+    size: 'xl',
   }
 
   return (

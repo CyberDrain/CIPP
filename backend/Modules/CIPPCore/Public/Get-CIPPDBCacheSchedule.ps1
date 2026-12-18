@@ -45,6 +45,7 @@ function Get-CIPPDBCacheSchedule {
                 'CrossTenantPartners'
                 'DefaultAppManagementPolicy'
                 'ActivityBasedTimeoutPolicy'
+                'GroupLifecyclePolicy'
                 'Settings'
                 'SecureScore'
                 'PIMSettings'

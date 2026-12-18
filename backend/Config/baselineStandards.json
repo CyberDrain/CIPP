@@ -10240,6 +10240,84 @@
     ]
   },
   {
+    "name": "standards.GroupExpirationPolicy",
+    "cat": "Entra (AAD) Standards",
+    "tag": [],
+    "helpText": "Sets the Microsoft 365 group expiration policy. Groups with activity renew automatically; owners of inactive groups are asked to renew them, and groups that are not renewed are deleted (restorable for 30 days). The contact address is notified for groups without owners.",
+    "docsDescription": "Configures the tenant's Microsoft 365 group expiration policy (Entra ID > Groups > Expiration). With All, every Microsoft 365 group expires after the set lifetime unless it shows activity or an owner renews it; expired groups are soft deleted and can be restored for 30 days. The contact email receives renewal notices for groups with no owners and accepts several addresses separated by semicolons, including tenant variables. None turns expiration off on an existing policy. ASD's Blueprint for Secure Cloud configures 180 days for all Microsoft 365 groups. Requires Microsoft Entra ID P1.",
+    "executiveText": "Automatically retires Microsoft 365 groups and Teams that are no longer used, so old workspaces and the data and access they hold do not pile up. Active groups renew on their own, and owners are asked before anything inactive is removed.",
+    "label": "Set Microsoft 365 group expiration policy",
+    "impact": "Low Impact",
+    "impactColour": "info",
+    "addedDate": "2026-12-18",
+    "powershellEquivalent": "New-MgGroupLifecyclePolicy / Update-MgGroupLifecyclePolicy",
+    "recommendedBy": [
+      "CIPP"
+    ],
+    "requiredCapabilities": [
+      "AAD_PREMIUM",
+      "AAD_PREMIUM_P2"
+    ],
+    "expected": {
+      "managedGroupTypes": "%managedGroupTypes%"
+    },
+    "addedComponent": [
+      {
+        "name": "standards.GroupExpirationPolicy.managedGroupTypes",
+        "type": "autoComplete",
+        "multiple": false,
+        "label": "Enable expiration for these Microsoft 365 groups",
+        "required": true,
+        "options": [
+          {
+            "label": "All Microsoft 365 groups",
+            "value": "All"
+          },
+          {
+            "label": "None (turn expiration off)",
+            "value": "None"
+          }
+        ],
+        "default": "All",
+        "recommended": "All"
+      },
+      {
+        "name": "standards.GroupExpirationPolicy.groupLifetimeInDays",
+        "type": "number",
+        "label": "Group lifetime (in days)",
+        "required": true,
+        "default": 180,
+        "recommended": 180,
+        "validators": {
+          "min": {
+            "value": 30,
+            "message": "Minimum value is 30"
+          }
+        },
+        "condition": {
+          "field": "managedGroupTypes",
+          "compareType": "contains",
+          "compareValue": "All"
+        }
+      },
+      {
+        "name": "standards.GroupExpirationPolicy.alternateNotificationEmails",
+        "type": "textField",
+        "label": "Email contact for groups with no owners (separate several with ;)",
+        "omitWhenBlank": true,
+        "default": "",
+        "validators": {
+          "required": "An email contact is required when expiration applies to all groups"
+        },
+        "condition": {
+          "field": "managedGroupTypes",
+          "compareType": "contains",
+          "compareValue": "All"
+        }
+      }
+    ]
+  },
+  {
     "name": "standards.GroupTemplate",
     "cat": "Templates",
     "tag": [],

@@ -22,6 +22,7 @@ const CACHE_TYPE_COLLECTIONS = {
     "CrossTenantAccessPolicy",
     "DefaultAppManagementPolicy",
     "ActivityBasedTimeoutPolicy",
+    "GroupLifecyclePolicy",
     "Settings",
     "SecureScore",
     "PIMSettings",

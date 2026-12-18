@@ -100,6 +100,11 @@
     "description": "Idle session timeout policies for Microsoft 365 web apps"
   },
   {
+    "type": "GroupLifecyclePolicy",
+    "friendlyName": "Group Lifecycle Policy",
+    "description": "Microsoft 365 group expiration policy"
+  },
+  {
     "type": "Settings",
     "friendlyName": "Directory Settings",
     "description": "Directory settings configuration"

@@ -19,6 +19,7 @@ Creates a shared mailbox in the selected tenant.
 | Display Name | The name shown in the address list. Required.                                            |
 | Username     | The part before the @ symbol. Required.                                                  |
 | Domain       | The domain used after the @ symbol, chosen from the tenant's verified domains. Required. |
+| Alias        | Optional. A short unique name for the mailbox, with no @ or spaces. Only needed when the username is already the name of another mailbox, such as the same person's mailbox on a different domain, which otherwise makes creation fail. The email address is still the username and domain. |
 
 **Create Shared Mailbox** submits the form. Once a mailbox has been created the button changes to **Create Another Mailbox** and the form clears, keeping the domain you chose so several mailboxes can be created in succession.
 

@@ -51,6 +51,19 @@ Describe 'Set-CIPPDBCacheIntegratedApps' {
         $script:Writes['IntegratedAppSettings'][0].areThirdPartyAppsAllowed | Should -BeFalse
         Should -Invoke Add-CIPPDbItem -ParameterFilter { $Type -eq 'IntegratedApps' -and $ClearOnEmpty } -Times 1 -Exactly
     }
+
+    It 'still caches the Outlook add-ins when the admin center fails' {
+        $script:Writes = @{}
+        Mock Get-CIPPIntegratedApps { [PSCustomObject]@{ Apps = @() } }
+        Mock New-GraphGetRequest { throw 'Response status code does not indicate success: 500' }
+        Mock New-ExoRequest { [PSCustomObject]@{ AppId = 'a-1'; Type = 'Private' } }
+        Mock Add-CIPPDbItem { $script:Writes[$Type] = @($Data) }
+        Mock Write-LogMessage {}
+        Set-CIPPDBCacheIntegratedApps -TenantFilter $script:Tenant
+        $script:Writes['IntegratedAppsOutlook'][0].appId | Should -Be 'a-1'
+        $script:Writes.ContainsKey('IntegratedAppSettings') | Should -BeFalse
+        Should -Invoke Write-LogMessage -ParameterFilter { $sev -eq 'Error' -and $message -like 'Failed to cache Integrated apps*' } -Times 1 -Exactly
+    }
 }
 
 Describe 'IntegratedAppDeploy' {

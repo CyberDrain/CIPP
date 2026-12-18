@@ -36,7 +36,7 @@ Some Microsoft apps, such as Planner, Bookings, and Org Explorer, come with the 
 
 Changes take a minute or so to show in the tenant. Changing apps needs the Tenant.IntegratedApps.ReadWrite permission. Viewing them needs Tenant.IntegratedApps.Read.
 
-Outlook add-ins come in two kinds. Add-ins installed through Exchange (from an Outlook add-in template) are listed with the other apps; you can change who has them or remove them here. Add-ins someone uploaded as an XML manifest in the admin center are only listed for direct tenants: Microsoft hides them from partner (GDAP) connections and only lets a partner remove them (**Change who has the app** is greyed out for them). For GDAP tenants, install Outlook add-ins with **Add app** or a template instead. The settings card says when this applies.
+Outlook add-ins come in two kinds. Add-ins installed through Exchange (from an Outlook add-in template) are listed with the other apps; you can change who has them or remove them here. Add-ins someone uploaded as an XML manifest in the admin center are listed too, but a partner (GDAP) connection can only remove them (**Change who has the app** is greyed out for them). For GDAP tenants, install Outlook add-ins with **Add app** or a template instead. The settings card says when this applies.
 
 Microsoft treats an app with a bot or message extension as an agent. Deploying, blocking or removing an agent needs the **AI Administrator** role in the tenant, so add it to your GDAP relationship and map it to CIPP's group before managing these apps. Without it, Microsoft rejects the change and CIPP shows why.
 

@@ -4,7 +4,7 @@ function Set-CIPPDBCacheIntegratedApps {
         Caches a tenant's Integrated apps (Microsoft 365 admin center)
 
     .DESCRIPTION
-        One collector, three typed writes serving the Integrated apps baselines:
+        One collector, four typed writes serving the Integrated apps baselines:
         - deployed apps           -> IntegratedApps
         - blocked store apps      -> IntegratedAppsBlocked
         - org-wide app settings   -> IntegratedAppSettings (one row)
@@ -42,7 +42,13 @@ function Set-CIPPDBCacheIntegratedApps {
             areLOBAppsAllowed                  = $Settings.areLOBAppsAllowed
         }
         Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'IntegratedAppSettings' -Data @($SettingsRow) -AddCount
+        Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message "Cached Integrated apps: $($Deployed.Count) deployed, $($Blocked.Count) blocked" -sev Debug
+    } catch {
+        Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message "Failed to cache Integrated apps: $($_.Exception.Message)" -sev Error
+    }
 
+    # Exchange is read separately: the admin center API can fail for a tenant while Exchange still answers.
+    try {
         $Outlook = @(foreach ($App in @(New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-App' -cmdParams @{ OrganizationApp = $true; PrivateCatalog = $true })) {
                 [PSCustomObject]@{
                     id                  = "$($App.AppId)"
@@ -58,8 +64,8 @@ function Set-CIPPDBCacheIntegratedApps {
             })
         Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'IntegratedAppsOutlook' -Data $Outlook -AddCount -ClearOnEmpty
 
-        Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message "Cached Integrated apps: $($Deployed.Count) deployed, $($Blocked.Count) blocked, $($Outlook.Count) Outlook add-ins" -sev Debug
+        Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message "Cached $($Outlook.Count) Outlook add-ins" -sev Debug
     } catch {
-        Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message "Failed to cache Integrated apps: $($_.Exception.Message)" -sev Error
+        Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message "Failed to cache Outlook add-ins: $($_.Exception.Message)" -sev Error
     }
 }

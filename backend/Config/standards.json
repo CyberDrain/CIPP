@@ -1745,7 +1745,7 @@
   {
     "name": "standards.DisableSelfServiceLicenses",
     "cat": "Entra (AAD) Standards",
-    "tag": ["CIS M365 7.0.0 (1.3.4)", "SMB1001 (2.8)"],
+    "tag": ["SMB1001 (2.8)"],
     "appliesToTest": ["EIDSCAAP05", "SMB1001_2_8"],
     "helpText": "This standard disables all self service licenses and enables all exclusions",
     "executiveText": "Prevents employees from purchasing Microsoft 365 licenses independently, ensuring all software acquisitions go through proper procurement channels. This maintains budget control, prevents unauthorized spending, and ensures compliance with corporate licensing agreements.",
@@ -5890,11 +5890,10 @@
     "cat": "SharePoint Standards",
     "tag": [
       "CIS M365 7.0.0 (7.2.3)",
-      "CIS M365 7.0.0 (7.2.4)",
       "CISA (MS.AAD.14.1v1)",
       "CISA (MS.SPO.1.1v1)"
     ],
-    "appliesToTest": ["CIS_7_2_3", "CIS_7_2_4"],
+    "appliesToTest": ["CIS_7_2_3"],
     "helpText": "Sets the default sharing level for OneDrive and SharePoint. This is a tenant wide setting and overrules any settings set on the site level",
     "executiveText": "Defines the organization's default policy for sharing files and folders in SharePoint and OneDrive, balancing collaboration needs with security requirements. This fundamental setting determines whether employees can share with external users, anonymous links, or only internal colleagues.",
     "addedComponent": [
@@ -9205,8 +9204,8 @@
     "impact": "High Impact",
     "impactColour": "danger",
     "addedDate": "2026-08-23",
-    "tag": [],
-    "appliesToTest": ["ZTNA21817", "ZTNA21819", "ZTNA21820"],
+    "tag": ["CIS M365 7.0.0 (5.3.4)", "CIS M365 7.0.0 (5.3.5)"],
+    "appliesToTest": ["CIS_5_3_4", "CIS_5_3_5", "ZTNA21817", "ZTNA21819", "ZTNA21820"],
     "helpText": "Deploys a Privileged Identity Management role settings template to the tenant: activation limits, MFA or authentication context, justification, approval, eligibility and active-assignment expiry and notification rules for the roles the template covers. Templates cannot weaken settings below CIPP's secure floor.",
     "docsDescription": "Deploys a Privileged Identity Management role settings template to the tenant. The template defines, for a set of roles, the maximum activation duration, whether activation requires MFA or an authentication context, justification, ticket and approval requirements, the maximum lifetime of eligible and active assignments, and additional notification recipients. Templates are validated against CIPP's secure floor (activation within 24 hours with MFA or an authentication context and a justification; eligible and active assignments must expire within a year; active assignments require a justification) and are refused, not adjusted, when they fall below it. Requires Entra ID P2.",
     "executiveText": "Enforces consistent Privileged Identity Management settings so that administrator roles can only be used for a limited time, after strong authentication and with a recorded reason. This keeps standing administrative access to a minimum and makes every use of privilege visible and accountable.",

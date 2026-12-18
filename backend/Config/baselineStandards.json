@@ -8134,7 +8134,7 @@
     "name": "standards.EnableAppConsentRequests",
     "cat": "Entra (AAD) Standards",
     "tag": [
-      "CIS M365 7.0.0 (5.3.4)",
+      "CIS M365 7.0.0 (5.1.5.2)",
       "aad_admin_consent_workflow",
       "CMMC (CM.L2-3.4.9)",
       "NIST SP 800-171 (3.4.9)"
@@ -12584,6 +12584,8 @@
     "name": "standards.PIMRoleSettings",
     "cat": "Templates",
     "tag": [
+      "CIS M365 7.0.0 (5.3.4)",
+      "CIS M365 7.0.0 (5.3.5)",
       "CMMC (AC.L2-3.1.5)",
       "FedRAMP B-D (KSI-IAM-JIT)",
       "NIST SP 800-171 (3.1.5)"
@@ -12603,6 +12605,10 @@
       "AAD_PREMIUM_P2"
     ],
     "multiple": true,
+    "appliesToTest": [
+      "CIS_5_3_4",
+      "CIS_5_3_5"
+    ],
     "secureScoreImpact": 0,
     "disabledFeatures": {
       "report": false,
@@ -18764,7 +18770,6 @@
     "cat": "SharePoint Standards",
     "tag": [
       "CIS M365 7.0.0 (7.2.3)",
-      "CIS M365 7.0.0 (7.2.4)",
       "CISA (MS.AAD.14.1v1)",
       "CISA (MS.SPO.1.1v1)",
       "CMMC (AC.L1-b.1.iv)",
@@ -18795,8 +18800,7 @@
       "ONEDRIVE_ENTERPRISE"
     ],
     "appliesToTest": [
-      "CIS_7_2_3",
-      "CIS_7_2_4"
+      "CIS_7_2_3"
     ],
     "secureScoreImpact": 0,
     "expected": {

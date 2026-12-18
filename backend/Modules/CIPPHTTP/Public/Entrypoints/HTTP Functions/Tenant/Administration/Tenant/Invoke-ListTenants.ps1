@@ -59,14 +59,17 @@ function Invoke-ListTenants {
 
             # Get all offboarding defaults for all tenants in one query for performance
             $AllDefaultRows = Get-CIPPAzDataTableEntity @PropertiesTable -Filter "RowKey eq 'OffboardingDefaults' or RowKey eq 'VacationDefaults'"
-            $AllOffboardingDefaults = $AllDefaultRows | Where-Object { $_.RowKey -eq 'OffboardingDefaults' }
+            $OffboardingByKey = @{}
+            foreach ($Row in $AllDefaultRows) {
+                if ($Row.RowKey -eq 'OffboardingDefaults') { $OffboardingByKey[$Row.PartitionKey] = $Row }
+            }
             $AllVacationDefaults = $AllDefaultRows | Where-Object { $_.RowKey -eq 'VacationDefaults' }
 
             # Add offboarding defaults to each tenant
             foreach ($Tenant in $Tenants) {
-                $TenantDefaults = $AllOffboardingDefaults | Where-Object { $_.PartitionKey -eq $Tenant.customerId } | Select-Object -First 1
-                if (-not $TenantDefaults) {
-                    $TenantDefaults = $AllOffboardingDefaults | Where-Object { $_.PartitionKey -eq $Tenant.initialDomainName } | Select-Object -First 1
+                $TenantDefaults = $null
+                foreach ($Key in (Get-CIPPTenantPartitionKey -TenantFilter $Tenant.customerId -Lookup @{ $Tenant.customerId = $Tenant }).All) {
+                    if ($OffboardingByKey[$Key]) { $TenantDefaults = $OffboardingByKey[$Key]; break }
                 }
                 if ($TenantDefaults) {
                     try {

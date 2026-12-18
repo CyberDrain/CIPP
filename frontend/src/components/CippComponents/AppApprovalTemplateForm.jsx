@@ -8,6 +8,7 @@ import CippPermissionPreview from "./CippPermissionPreview";
 import { useWatch } from "react-hook-form";
 import { CippPermissionSetDrawer } from "./CippPermissionSetDrawer";
 import { ApiGetCall } from "../../api/ApiCall";
+import { NON_GALLERY_TEMPLATE_ID } from "./AppRegistrationActions";
 
 const AppApprovalTemplateForm = ({
   formControl,
@@ -134,6 +135,36 @@ const AppApprovalTemplateForm = ({
       ? getForbiddenManifestPropertiesPresent(selectedApplicationManifest)
       : [];
   const showSanitizeManifestButton = forbiddenPropertiesInCurrentManifest.length > 0;
+
+  let manifestGalleryInfo = null;
+  if (selectedAppType === "ApplicationManifest" && selectedApplicationManifest) {
+    try {
+      const manifest = JSON.parse(selectedApplicationManifest);
+      if (manifest.applicationTemplateId) {
+        manifestGalleryInfo = {
+          templateId: manifest.applicationTemplateId,
+          displayName: manifest.displayName,
+          isCustom: manifest.applicationTemplateId === NON_GALLERY_TEMPLATE_ID,
+        };
+      }
+    } catch {
+      // Invalid JSON is reported by the field validator.
+    }
+  }
+
+  const handleSwitchToGallery = () => {
+    formControl.setValue("appType", "GalleryTemplate", { shouldValidate: true });
+    formControl.setValue(
+      "galleryTemplateId",
+      {
+        label: manifestGalleryInfo.displayName || manifestGalleryInfo.templateId,
+        value: manifestGalleryInfo.templateId,
+        addedFields: { displayName: manifestGalleryInfo.displayName },
+      },
+      { shouldDirty: true, shouldValidate: true }
+    );
+  };
+
   const isTemplateFormValid = formControl?.formState?.isValid ?? false;
 
   // Watch for app selection changes to update template name
@@ -637,6 +668,30 @@ const AppApprovalTemplateForm = ({
                   {manifestSanitizeMessage && (
                     <Alert severity={manifestSanitizeMessage.severity}>
                       {manifestSanitizeMessage.text}
+                    </Alert>
+                  )}
+                  {manifestGalleryInfo && !manifestGalleryInfo.isCustom && (
+                    <Alert severity="warning">
+                      This app was added from the Microsoft Entra app gallery. Use a Gallery Template
+                      instead, so each tenant gets the app with Microsoft&apos;s preset sign-in and
+                      provisioning settings.
+                      <Box sx={{ mt: 1 }}>
+                        <Button
+                          variant="outlined"
+                          color="warning"
+                          size="small"
+                          onClick={handleSwitchToGallery}
+                        >
+                          Switch to Gallery Template
+                        </Button>
+                      </Box>
+                    </Alert>
+                  )}
+                  {manifestGalleryInfo?.isCustom && (
+                    <Alert severity="info">
+                      This is a custom single sign-on app. The app registration is deployed, but
+                      its SAML single sign-on settings belong to the enterprise app and are not
+                      included. Set up single sign-on in each tenant after deployment.
                     </Alert>
                   )}
                 </Stack>

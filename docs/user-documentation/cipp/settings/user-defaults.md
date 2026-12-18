@@ -29,13 +29,15 @@ Select **Save Changes** to apply the defaults and the enforced settings.
 
 The **Organisation Bookmarks** card adds groups of pages to everyone's Bookmarks, each as a collapsible entry above the user's own **My Bookmarks**. Users cannot remove or reorder them. When no group applies to a user, My Bookmarks starts expanded.
 
+Select **Add Group** to add a group, up to 10; the button is greyed out once there are 10. Each group has arrows to move it up or down, which sets the order the groups are shown in, and a bin to remove it.
+
 | Field          | Description                                                                                         |
 | -------------- | --------------------------------------------------------------------------------------------------- |
-| Group name     | The heading the group is shown under.                                                               |
+| Group name     | The heading the group is shown under. Required.                                                     |
 | Shown to roles | The CIPP roles that see the group. Leave it empty to show the group to everyone.                    |
 | Pages          | The pages in the group, listed in the order they are picked. Remove and re-add a page to move it.   |
 
-Select **Save Bookmarks** to apply the groups. They are saved separately from the other settings on this page. Up to 10 groups of 25 pages each are kept.
+Select **Save Bookmarks** to apply the groups. They are saved separately from the other settings on this page. Up to 25 pages are kept in each group. A group with no pages is not shown to anyone.
 
 A page that is in a group a user can see is shown once, in that group, even if the user had bookmarked it themselves. A user who cannot open a page in a group still sees its link.
 

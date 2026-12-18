@@ -29,6 +29,10 @@ function Invoke-CippTestCISAMSEXO111 {
                 return
             }
 
+        }
+
+        # Without a cached Defender rule the tenant may be EOP-only
+        if ($PresetPolicies.RuleType -notcontains 'ATP') {
             $null = Get-CIPPTenantCapabilities -TenantFilter $Tenant -ErrorAction Stop
             if (-not (Test-CIPPStandardLicense -StandardName 'CISAMSEXO111' -TenantFilter $Tenant -Preset DefenderForOffice365 -SkipLog)) {
                 Add-CippTestResult -Status 'Unlicensed' -ResultMarkdown 'This tenant is not licensed for Microsoft Defender for Office 365 (ATP). Required capabilities: ATP_ENTERPRISE, ATP_ENTERPRISE_GOV, THREAT_INTELLIGENCE, THREAT_INTELLIGENCE_GOV.' -Risk 'High' -Name 'Impersonation protection checks SHOULD be used' -UserImpact 'Low' -ImplementationEffort 'Medium' -Category 'Email Protection' -TestId 'CISAMSEXO111' -TenantFilter $Tenant

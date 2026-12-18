@@ -114,7 +114,16 @@ Three settings are common to every standard.
 | Alert on new deviation                         | Raises an alert when the setting starts to deviate. No further alert is sent while it stays in **Drift**, however often the check runs. You are alerted again only after the setting is compliant or the deviation is accepted, and it then deviates again. |
 | Alert when remediated                          | Raises an alert when automatic fixing corrects a setting that was not compliant. A setting that is reapplied on every run while already compliant raises no further alert.                                                                                                                                                                                             |
 
-**Set all standards to** applies any one of those settings across every standard in the stage at once.
+**Set all standards to** switches one of those settings on or off across every standard in the stage at once.
+
+| Option                                | Effect on every standard in the stage   |
+| ------------------------------------- | --------------------------------------- |
+| Report only (no auto-remediation)     | Turns automatic fixing off.             |
+| Automatically fix when settings drift | Turns automatic fixing on.              |
+| Alert on new deviation                | Turns **Alert on new deviation** on.    |
+| No alert on new deviation             | Turns **Alert on new deviation** off.   |
+| Alert when remediated                 | Turns **Alert when remediated** on.     |
+| No alert when remediated              | Turns **Alert when remediated** off.    |
 
 **Detect Intune Drift** and **Detect Conditional Access Drift** work differently from other standards. Instead of checking one setting, they raise a deviation for every Intune or Conditional Access policy in the tenant that no baseline template covers. They never change anything automatically, even with automatic fixing turned on. Review each policy on the [Alignment](alignment.md) page, where denying it removes the policy on the next run. Temporary travel policies created by Vacation Mode are not reported.
 

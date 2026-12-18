@@ -120,47 +120,6 @@ This occurs when the app has existed for more than 2 years and requires a new ce
 8. Use the option "Manually enter credentials"
 9. Enter only the new secret and click Next.
 
-### You discarded changes when syncing GitHub Repositories
-
-<details>
-
-<summary>Frontend</summary>
-
-* Find your repository secret by going to your CIPP Repository, go to "settings" (cog icon along the top), click on "Secrets and variables" in the left menu, then "actions"
-* Note down the name of your repository secret (Should be similar to "AZURE\_STATIC\_WEB\_APPS\_API\_TOKEN\_RANDOM\_WORD\_047D97703"
-* Create a new file (name doesn’t matter as long as it ends in .yml) in your .github/workflows folder
-* Copy the contents of [this file](https://files.gitbook.com/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FhV8luribpATiHNQ8bdts%2Fuploads%2Flm19bd0FqKW9IntaFJtN%2Fcipp-workflow.yml?alt=media\&token=e617df6b-2b95-4c1a-83d6-4c31e732e33f) into the new file you created
-* Edit lines 25 and 44 to your repository secret name noted down in step 2 above
-
-</details>
-
-<details>
-
-<summary>Backend</summary>
-
-* Find your repository secret by going to your CIPP-API Repository, go to "settings" (cog icon along the top), click on "Secrets and variables" in the left menu, then "actions"
-* Note down the name of your repository secret (Should be similar to "AZUREAPPSERVICE\_PUBLISHPROFILE\_XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
-* Create a new file (name doesn’t matter as long as it ends in .yml) in your .github/workflows folder
-* Copy the contents of this [file](https://files.gitbook.com/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FhV8luribpATiHNQ8bdts%2Fuploads%2F8BlraL9QHmZYlFWB1DOT%2Fcipp-api-workflow\[1].yml?alt=media\&token=4f5febb8-9fdc-4fb2-ac39-3b363529d167)[ into](https://files.gitbook.com/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FhV8luribpATiHNQ8bdts%2Fuploads%2F8BlraL9QHmZYlFWB1DOT%2Fcipp-api-workflow\[1].yml?alt=media\&token=4f5febb8-9fdc-4fb2-ac39-3b363529d167) the new file you created
-* Edit lines 4 and 26 so they have your function name in
-* Edit Line 29 to your repository secret name noted down in step 2 above
-
-</details>
-
-### My costs are very high, or the application is not responsive
-
-This issue can occur when you restart the app during an important task. It's never recommended to restart the function app, and if you do unexpected results can happen. The Function Host uses something called durable functions, which when handled incorrectly can cause performance issues or increase costs due to looping tasks.
-
-1. **Log In to Azure Portal**: Sign in to your Azure account at [portal.azure.com](https://portal.azure.com/).
-2. **Navigate to Storage Account**: Go to 'Storage accounts' and select the storage account that starts with 'CIPP'
-3. **Access Queues**: Inside the storage account click on Storage Explorer,
-4. **Clear Data Individually**:
-   * Delete each queue. This will automatically be recreated when required.
-   * Delete all data in the "Blobs" section as well.
-5. Restart the function app.
-
-This procedure can also be used to safely restart the function app when required.
-
 ### AADSTS50011
 
 When you receive this error, it means that you have added a custom domain to CIPP but have not updated the authentication settings in your CIPP-SAM app in your Azure tenant. Add the complete URL you see in the error as an accepted Redirect URI. For more, see [Microsoft's documentation](https://learn.microsoft.com/en-us/entra/identity-platform/how-to-add-redirect-uri).

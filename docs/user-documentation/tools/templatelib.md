@@ -26,7 +26,7 @@ CIPP recommends using a Customer Development Experience tenant for developing yo
 
 Choose a repository registered with your instance. Once selected, a **Repository Branch** section appears with a **Select Branch** field, prefilled with the repository's default branch and changeable if the templates you want live elsewhere.
 
-Repositories are managed on the [README.md](community-repos/README.md "mention") page, where you can register your own alongside the built-in ones. A library only imports from a registered repository: if its repository is removed from that page, the library stops importing and its results say so until the repository is added again. CIPP ships with five repositories registered:
+Repositories are managed on the [README.md](community-repos/README.md "mention") page, where you can register your own alongside the built-in ones. A library can only be saved for a registered repository, and only imports from one: if its repository is removed from that page, the library stops importing and its results say so until the repository is added again. CIPP ships with five repositories registered:
 
 | Repository                                                                         | Contents                                                                                        |
 | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
@@ -107,6 +107,6 @@ A table at the foot of the page lists every template library already set up, acr
 
 <table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>Delete Library</td><td>Stops the library syncing after you confirm. Templates the library has already imported stay in CIPP and are not imported again; delete those separately from the Conditional Access or Intune template pages if you no longer need them. Greyed out unless you have write access to the scheduler.</td><td>true</td></tr></tbody></table>
 
-To change how a library runs rather than remove it, use [README.md](scheduler/README.md "mention"). Community repository libraries appear there with the tenant filter set to All Tenants.
+To change how a library runs rather than remove it, use [README.md](scheduler/README.md "mention"). Community repository libraries appear there with **No tenant** as their tenant.
 
 {% include "../../../.gitbook/includes/feature-request.md" %}

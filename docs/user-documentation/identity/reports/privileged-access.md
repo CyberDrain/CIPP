@@ -28,7 +28,7 @@ A role counts as privileged when it is on CIPP's privileged role list or when Mi
 | Assignment Types     | **Permanent** (always active, no end date), **Active** (active until an end date), **Eligible** (must be activated first), or **ActivatedFromEligible** (currently activated). Members of a group that holds a role get the same assignment type and end date as the group.                            |
 | Has Permanent Access | Yes when at least one role is permanent.                                                                                                                                                                                                                                                                |
 
-The Extended Info flyout lists one line per role, with the group it comes from, the scope (the whole directory or one administrative unit), and the end date.
+The Extended Info flyout adds a **Roles held** table with one line per role: how it is held, the group it comes from, the assignment type, the scope (the whole directory or one administrative unit), and the end date.
 
 {% hint style="warning" %}
 The current owners of a group that holds a role are not listed, although an owner can add members to it. The report also only covers Entra ID directory roles: Exchange Online role groups, Azure resource roles, and Microsoft Purview roles are held elsewhere and are not included.

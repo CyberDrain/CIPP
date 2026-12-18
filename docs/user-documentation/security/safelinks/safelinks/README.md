@@ -2,10 +2,6 @@
 
 Safe Links rewrites and checks links in mail, Teams and Office documents at the moment someone clicks them. In Exchange Online this is really two objects: a policy holding the protection settings, and a rule deciding who the policy applies to. CIPP joins the pair back together so each row is one complete configuration, and flags the cases where the pair has come apart.
 
-{% hint style="info" %}
-This page needs a single tenant selected and does not support All Tenants.
-{% endhint %}
-
 ## Action Buttons
 
 {% content-ref url="add.md" %}
@@ -14,10 +10,10 @@ This page needs a single tenant selected and does not support All Tenants.
 
 ## Filters
 
-| Filter | Description |
-| -------------- | -------------------------------------------------- |
-| Enabled Rules  | Narrows the table to configurations that are on.    |
-| Disabled Rules | Narrows the table to configurations that are off.   |
+| Filter         | Shows                                                                 |
+| -------------- | --------------------------------------------------------------------- |
+| Enabled Rules  | Configurations that are switched on, including built-in protection.   |
+| Disabled Rules | Configurations that are switched off.                                 |
 
 ## Table Details
 

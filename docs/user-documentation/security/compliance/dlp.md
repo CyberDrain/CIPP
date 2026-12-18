@@ -25,7 +25,7 @@ Opens a drawer that creates a DLP policy in one or more tenants from a template 
 | Name          | The policy name.                                                                                      |
 | Mode          | The policy's action and notification level. Values are listed below.                                   |
 | Enabled       | Whether the policy is currently switched on.                                                          |
-| Scoped Locations | Where the policy applies: Exchange, SharePoint, OneDrive, Teams, Devices, On-premises scanner, Third-party apps, Power BI or Microsoft 365 Copilot. A location is listed when the policy covers all of it or names users, groups or sites in it; an exception on its own does not add one. |
+| Scoped Locations | Where the policy applies: Exchange, SharePoint, OneDrive, Teams, Devices, On-premises scanner, Third-party apps, Power BI, or Microsoft 365 Copilot, and any other location Purview lists on the policy, named as Purview names it. A location is listed when the policy covers all of it or names users, groups, or sites in it; an exception on its own does not add one. |
 | Rule Count    | How many DLP rules belong to this policy. Counted by CIPP, so a policy with no rules shows zero here.  |
 | Created By    | The account that created the policy.                                                                  |
 | When Created UTC | When the policy was created, in UTC.                                                               |
@@ -45,7 +45,10 @@ Opens a drawer that creates a DLP policy in one or more tenants from a template 
 The two test modes are the low risk way to introduce a policy to a tenant you do not know well: neither enforces anything, and they differ only in whether users are told. Move to `Enable` once you are satisfied with what the policy is matching.
 {% endhint %}
 
-The Extended Info flyout adds the policy comment and the individual workload location lists, so you can see exactly which mailboxes, sites and Teams a policy is scoped to.
+The Extended Info flyout adds the policy comment, the location lists and their exceptions, so you can see exactly which mailboxes, sites, Teams users and devices a policy is scoped to and which are left out. Below them it shows:
+
+* who the policy applies to: when it is limited to administrative units (shown as a count), to email from members of a group or to OneDrive files shared by certain people, and when it covers Microsoft 365 Copilot;
+* each rule: whether it is on, whether it blocks access, its severity and the sensitive information types it looks for (the first ten, and how many more). A template that sets one of these through a variable shows **Set per tenant** and the variable's name. A rule whose types sit inside a group of conditions shows **Advanced condition**; open the policy in Purview to see them.
 
 ## Table Actions
 

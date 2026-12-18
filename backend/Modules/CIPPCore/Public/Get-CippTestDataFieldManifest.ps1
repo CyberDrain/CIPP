@@ -112,7 +112,7 @@ function Get-CippTestDataFieldManifest {
             'ExoMalwareFilterPolicies'           = @('Name', 'Identity', 'IsDefault', 'EnableFileFilter', 'FileTypes', 'EnableInternalSenderAdminNotifications', 'InternalSenderAdminAddress', 'ZapEnabled', 'Action', 'RecipientDomainIs', 'QuarantineTag', 'EnableExternalSenderAdminNotifications')
             'ExoExternalInOutlook'               = @('Identity', 'Enabled', 'AllowList')
             'ExoOrganizationConfig'              = @('CustomerLockBoxEnabled', 'BookingsEnabled', 'AuditDisabled', 'OAuth2ClientProfileEnabled', 'MailTipsAllTipsEnabled', 'MailTipsExternalRecipientsTipsEnabled', 'MailTipsGroupMetricsEnabled', 'MailTipsLargeAudienceThreshold', 'RejectDirectSend')
-            'ExoPresetSecurityPolicy'            = @('Identity', 'State', 'ImpersonationProtectionState', 'EnableMailboxIntelligence', 'EnableMailboxIntelligenceProtection', 'EnableSimilarUsersSafetyTips', 'EnableSimilarDomainsSafetyTips', 'EnableUnusualCharactersSafetyTips')
+            'ExoPresetSecurityPolicy'            = @('Identity', 'State', 'RuleType', 'ImpersonationProtectionState', 'EnableMailboxIntelligence', 'EnableMailboxIntelligenceProtection', 'EnableSimilarUsersSafetyTips', 'EnableSimilarDomainsSafetyTips', 'EnableUnusualCharactersSafetyTips')
             'ExoProtectionAlert'                 = @('Name', 'Disabled')
             'ExoRemoteDomain'                    = @('Name', 'DomainName', 'AutoForwardEnabled')
             'ExoSafeAttachmentPolicies'          = @('Name', 'Identity', 'Enable', 'Action', 'RecipientDomainIs', 'QuarantineTag', 'Redirect', 'RedirectAddress', 'IsBuiltInProtection', 'IsDefault')

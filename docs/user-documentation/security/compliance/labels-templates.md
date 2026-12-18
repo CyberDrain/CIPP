@@ -1,6 +1,6 @@
 # Sensitivity Label Templates
 
-Sensitivity label templates are saved label configurations held in CIPP rather than in a tenant, so a label you have settled on can be deployed to any number of customers without rebuilding it each time. Templates get here in three ways: capture one from a live label with **Create template based on label** on the Sensitivity Labels page, author one from JSON in the deploy drawer, or import one from a community repository.
+Sensitivity label templates are saved label configurations held in CIPP rather than in a tenant, so a label you have settled on can be deployed to any number of customers without rebuilding it each time. Templates get here in two ways: capture one from a live label with **Create template based on label** on the Sensitivity Labels page, or import one from a community repository. The deploy drawer deploys JSON you enter without saving it as a template.
 
 ## Action Buttons
 

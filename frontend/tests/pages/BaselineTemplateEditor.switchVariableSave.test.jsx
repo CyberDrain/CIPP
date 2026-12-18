@@ -21,7 +21,11 @@ const baselineWith = (value) => ({
     ...stage,
     standardsConfig: stage.standardsConfig.map((config) =>
       config.standard === 'DisableBasicAuthSMTP'
-        ? { ...config, variables: { disabled: value } }
+        ? {
+            ...config,
+            variables:
+              value && typeof value === 'object' ? value : { disabled: value },
+          }
         : config
     ),
   })),
@@ -37,11 +41,35 @@ const variablesResult = getResult({
 })
 const definitionsResult = getResult({ data: fixture.definitions })
 const emptyResult = getResult({ isSuccess: false })
-const renderWith = (value) => {
+// The same standard with a second switch that only shows while the first is on.
+const dependentDefinitionsResult = getResult({
+  data: fixture.definitions.map((definition) =>
+    definition.name === 'DisableBasicAuthSMTP'
+      ? {
+          ...definition,
+          variables: {
+            ...definition.variables,
+            inbound: {
+              type: 'switch',
+              label: 'Inbound',
+              default: false,
+              condition: {
+                field: 'disabled',
+                compareType: 'is',
+                compareValue: true,
+              },
+              clearOnHide: true,
+            },
+          },
+        }
+      : definition
+  ),
+})
+const renderWith = (value, definitions = definitionsResult) => {
   const baselinesResult = getResult({ data: [baselineWith(value)] })
   api.get = (opts) => {
     if (opts?.url === '/api/ListBaselines') return baselinesResult
-    if (opts?.url === '/api/ListBaselineStandards') return definitionsResult
+    if (opts?.url === '/api/ListBaselineStandards') return definitions
     if (opts?.url?.startsWith('/api/ListCustomVariables'))
       return variablesResult
     return emptyResult
@@ -102,5 +130,36 @@ describe('Baseline template editor - switches bound to a custom variable', () =>
 
     expect(await screen.findByText(/Save this baseline\?/)).toBeInTheDocument()
     expect(screen.queryByText(/Fix these settings before saving/)).toBeNull()
+  }, 30000)
+  it('saves when a switch is blank because its condition hides it', async () => {
+    const user = userEvent.setup()
+    renderWith({ disabled: false, inbound: null }, dependentDefinitionsResult)
+    await waitFor(() =>
+      expect(
+        screen.getByText('Enable Activity based Timeout')
+      ).toBeInTheDocument()
+    )
+
+    await user.click(screen.getByRole('button', { name: /Save Baseline/ }))
+
+    expect(await screen.findByText(/Save this baseline\?/)).toBeInTheDocument()
+    expect(screen.queryByText(/Fix these settings before saving/)).toBeNull()
+  }, 30000)
+
+  it('still blocks a shown dependent switch with no variable picked', async () => {
+    const user = userEvent.setup()
+    renderWith({ disabled: true, inbound: null }, dependentDefinitionsResult)
+    await waitFor(() =>
+      expect(
+        screen.getByText('Enable Activity based Timeout')
+      ).toBeInTheDocument()
+    )
+
+    await user.click(screen.getByRole('button', { name: /Save Baseline/ }))
+
+    expect(
+      await screen.findByText(/Inbound: no custom variable is picked/)
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/Save this baseline\?/)).toBeNull()
   }, 30000)
 })

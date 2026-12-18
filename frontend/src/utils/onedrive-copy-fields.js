@@ -58,3 +58,44 @@ export const oneDriveShortcutLocation = {
   libraryRequired: false,
   libraryValueField: 'WebUrl',
 }
+
+export const oneDriveShortcutDefaults = {
+  destination: { label: 'Shortcuts folder (Microsoft UI)', value: 'shortcuts' },
+}
+
+export const oneDriveShortcutFields = [
+  {
+    name: 'location',
+    component: CippOneDriveCopyLibraryPicker,
+    ...oneDriveShortcutLocation,
+  },
+  {
+    type: 'autoComplete',
+    name: 'destination',
+    label: 'Shortcut location',
+    multiple: false,
+    creatable: false,
+    options: [
+      { label: 'OneDrive root', value: 'root' },
+      { label: 'Shortcuts folder (Microsoft UI)', value: 'shortcuts' },
+    ],
+    validators: { required: 'Please select a shortcut location' },
+  },
+  {
+    type: 'textField',
+    name: 'shortcutName',
+    label: 'Shortcut name (optional)',
+    helperText: 'Leave blank to keep the library or site name.',
+    validators: {
+      validate: (value) => {
+        if (!value) return true
+        if (/["*:<>?/\|]/.test(value))
+          return 'Cannot contain any of: " * : < > ? / \ |'
+        if (value !== value.trim()) return 'Cannot start or end with a space'
+        if (value.endsWith('.')) return 'Cannot end with a period'
+        if (value.length > 255) return 'Cannot be longer than 255 characters'
+        return true
+      },
+    },
+  },
+]

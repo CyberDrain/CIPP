@@ -329,13 +329,15 @@ function Get-CIPPBaselineAntiPhishPolicyState {
     }
 
     $Expected.PSObject.Properties.Remove('rule'); $Expected.PSObject.Properties.Add([psnoteproperty]::new('rule', ([PSCustomObject]@{
-            name = $RuleName; policy = $PolicyName; priority = 0; recipientDomainIs = @($AcceptedDomains)
+            name = $RuleName; policy = $PolicyName; priority = 0; recipientDomainIs = @($AcceptedDomains); sentTo = @(); sentToMemberOf = @()
         })))
     $Current.PSObject.Properties.Remove('rule'); $Current.PSObject.Properties.Add([psnoteproperty]::new('rule', ([PSCustomObject]@{
             name              = "$($Rule.Name)"
             policy            = "$($Rule.AntiPhishPolicy)"
             priority          = $(if ($null -eq $Rule.Priority) { -1 } else { [int]$Rule.Priority })
             recipientDomainIs = @(@($Rule.RecipientDomainIs) | Where-Object { $_ } | Sort-Object)
+            sentTo            = @(@($Rule.SentTo) | Where-Object { $_ } | Sort-Object)
+            sentToMemberOf    = @(@($Rule.SentToMemberOf) | Where-Object { $_ } | Sort-Object)
         })))
 
     $Current.PSObject.Properties.Remove('policyName'); $Current.PSObject.Properties.Add([psnoteproperty]::new('policyName', $PolicyName))

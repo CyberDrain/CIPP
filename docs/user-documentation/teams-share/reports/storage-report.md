@@ -1,6 +1,6 @@
 # Storage Report
 
-The Storage Report shows where a single tenant's storage capacity is being used, across SharePoint sites, Teams-connected sites and OneDrive accounts, and highlights sites that are near quota, inactive, or holding storage that could be reclaimed. Teams storage is not a separate pool: a Teams-connected site is SharePoint capacity on a group or channel site, tracked alongside the rest of SharePoint. File-level M365 Archive usage is added to the report once SharePoint admin access is available and the data has been synced. The report requires a single tenant to be selected; under **AllTenants** the page shows a placeholder asking you to pick a tenant instead. The report can be exported as a PDF.
+The Storage Report shows where a single tenant's storage capacity is being used, across SharePoint sites, Teams-connected sites, and OneDrive accounts, and highlights sites that are near quota, inactive, or holding storage that could be reclaimed. Teams storage is not a separate pool: a Teams-connected site is SharePoint capacity on a group or channel site, tracked alongside the rest of SharePoint. Teams sites and other SharePoint sites count against the same tenant storage quota; OneDrive does not. File-level M365 Archive usage is added to the report once SharePoint admin access is available and the data has been synced. The report requires a single tenant to be selected; under **AllTenants** the page shows a placeholder asking you to pick a tenant instead. The report can be exported as a PDF.
 
 ## Syncing Storage Data
 
@@ -11,7 +11,7 @@ The report reads from cached usage data rather than querying SharePoint and OneD
 | Sync usage   | Queues a refresh of SharePoint site usage (including file-level archive metrics, where SharePoint admin access is available) and OneDrive usage for this tenant. This is what feeds the charts, the tables, and the near-quota and inactive views. Progress is shown next to it as **Usage sync**, and the report refreshes itself once the sync finishes. Greyed out unless you have SharePoint report write access; hovering over it shows the permission you need. |
 | Scan cleanup | Queues the cleanup scan described under [#finding-cleanup-opportunities](storage-report.md#finding-cleanup-opportunities "mention"). It fills the reclaim columns only, and does not refresh usage sizes. Unavailable until usage data has been synced, and reads **Rescan cleanup** once a scan has run. Greyed out unless you have SharePoint report write access; hovering over it shows the permission you need. |
 | Refresh      | Reloads the report from the cached data, including the Microsoft 365 Archive banner, without running a new sync.                                                                                                                                                       |
-| Export Report | Opens a preview of the report as a PDF, covering SharePoint and OneDrive storage use, version history and version policies per library, recycle bins, and inactive sites. You can then download it. The PDF is built from the last usage sync and cleanup scan. Greyed out until usage data has been synced.
+| Export Report | Opens a preview of the report as a PDF, covering SharePoint and OneDrive storage use, version history and version policies per library, recycle bins, and inactive sites. Where CIPP has a figure for the tenant's SharePoint storage quota, the PDF also shows the quota, the storage used against it, and the storage still available, or how far the tenant is over quota with a warning that sites can become read-only. You can then download it. The PDF is built from the last usage sync and cleanup scan. Greyed out until usage data has been synced.
 
 A **Last data refresh** line shows when the usage data and the cleanup scan were last refreshed, so you can tell how current the figures are before relying on them.
 
@@ -31,7 +31,7 @@ The fix is on the tenant, not in CIPP. Enabling the **Enable Usernames instead o
 
 ## Tenant Storage
 
-A storage bar above the summary shows how much of the tenant's overall SharePoint storage pool is used, with chips for storage used, storage free and the total quota. On a tenant with more than one geo location, a chip is added for each geo showing its own usage. These figures reflect the quota as of CIPP's last collection of the tenant's data, and **Sync usage** does not refresh them. The bar needs SharePoint admin access; if it can't retrieve a quota figure for the tenant, it reads "Tenant storage usage is unavailable for this tenant" instead.
+A storage bar above the summary shows how much of the tenant's overall SharePoint storage pool is used, with **Used**, **Free**, and **Quota** figures. When the tenant has used more than its quota, **Free** is replaced by an **Over quota by** figure, shown in red. On a tenant with more than one geo location, a chip is added for each geo showing its own usage. These figures reflect the quota as of CIPP's last collection of the tenant's data, and **Sync usage** does not refresh them. The bar needs SharePoint admin access; if it can't retrieve a quota figure for the tenant, it reads "Tenant storage usage is unavailable for this tenant" instead.
 
 ## Summary
 
@@ -54,10 +54,10 @@ A row of chips beneath the summary repeats the near-quota, inactive, Teams-conne
 
 | Chart                                    | Shows                                                                                          |
 | ------------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| Storage by Workload (GB)                   | The share of storage used by SharePoint, Teams and OneDrive.                                      |
-| Files by Workload                          | File counts across SharePoint, Teams and OneDrive.                                                |
+| Storage by Workload (GB)                   | The share of storage used by SharePoint sites, Teams sites, and OneDrive.                          |
+| Files by Workload                          | File counts across SharePoint sites, Teams sites, and OneDrive.                                    |
 | SharePoint by Site Template (GB)           | The top 8 site templates by storage used, across every SharePoint site regardless of workload.    |
-| Largest SharePoint Sites (top 10)          | The 10 SharePoint sites using the most storage, excluding internal system sites such as the tenant admin site, search centres and the app catalogue. A **GB** / **%** toggle on the card switches the bars between gigabytes used and each site's share of the tenant's used storage. **%** is greyed out until a tenant storage figure is available. |
+| Largest SharePoint Sites (top 10)          | The 10 SharePoint sites using the most storage, excluding internal system sites such as the tenant admin site, search centres, and the app catalogue. A toggle on the card switches the bars between **GB** (gigabytes used), **% of used** (each site's share of the tenant's total used storage) and **% of quota** (each site's storage as a percentage of the tenant's storage quota, which a single site can exceed). **% of used** is greyed out until a tenant storage figure is available, and **% of quota** until the tenant's quota is available. |
 
 ## Filters
 
@@ -84,7 +84,7 @@ Once a scan has run, sites with an opportunity show a **Cleanup** value and an e
 Selecting **Cleanup…** on a site, or on a flagged row from the chip row, opens the storage cleanup drawer for that site:
 
 * A composition breakdown, estimating how the site's storage divides between current files, previous file versions, and the recycle bin.
-* A **Versions** tab listing the top libraries by estimated version storage, with a **Configure version cleanup…** button, and the details of the site's most recent cleanup job: its status and mode, when it was created, last processed and finished, how many files were processed and versions deleted, and how much storage was released.
+* A **Versions** tab listing the top libraries by estimated version storage, with a **Configure version cleanup…** button, and the details of the site's most recent cleanup job: its status and mode, when it was created, last processed, and finished, how many files were processed and versions deleted or failed, how much storage was released, and any error the job reported.
 * A **Recycle** tab summarising the first-stage and second-stage recycle bin, with a button to empty it entirely.
 
 {% hint style="info" %}
@@ -94,7 +94,9 @@ The composition and version figures are estimates, not exact counts, and carry n
 Starting a version cleanup job asks for a mode. **Older than X days** removes versions older than a set number of days, on a slider running from 30 to 365 days. **More than X versions** keeps only the newest major versions, with a second slider for how many of those majors keep their minor versions. **Sync policy** trims existing version history to match the site's own version policy, and shows you that policy first so you can see what will be applied. A cleanup job only trims history, it never changes the policy itself: use **Edit Site**, or the SharePoint version control standard, for that. The **Versions** tab needs SharePoint site write access.
 
 {% hint style="danger" %}
-Emptying a recycle bin is permanent and cannot be undone. You choose whether to empty the first stage, the second stage, or both.
+The **Recycle** tab shows the recycle bin total, and the number of items and their size in the first stage and the second stage. It counts the 5,000 most recently deleted items first: when the bin holds more, a note says so and **Load more** counts the next batch.
+
+**Empty recycle bin** is greyed out while the bin is empty. It asks which stage to empty: **Both stages** (the default), **First stage only**, or **Second stage only**, and then asks you to confirm. Emptying a recycle bin is permanent and cannot be undone. The result confirms which stage was emptied and, for the first stage, how many items were deleted. If one stage could not be emptied, the result says which and why while the other stage is still emptied. A very large first-stage bin can stop part-way, and the result then asks you to run it again to continue. To restore or delete individual items instead, use **Recycle Bin** on [README.md](../sharepoint/README.md "mention").
 {% endhint %}
 
 The **Recycle** tab needs SharePoint site recycle bin read access to view, and recycle bin write access to empty it.

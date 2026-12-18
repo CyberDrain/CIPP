@@ -269,6 +269,15 @@ Describe 'HuduAPI requests' {
         $Post[0].Body.relation.toable_type | Should -Be 'Asset'
         $Post[0].Body.relation.toable_id | Should -Be 2
     }
+
+    It 'New-HuduRelation builds the object type lookup once' {
+        $null = New-HuduRelation -FromableType 'Asset' -FromableID 1 -ToableType 'Asset' -ToableID 2 -ErrorAction Stop
+        $Lookup = & (Get-Module HuduAPI) { $script:ObjectTypeLookup }
+        $null = New-HuduRelation -FromableType 'Asset' -FromableID 1 -ToableType 'Asset' -ToableID 3 -ErrorAction Stop
+
+        $Lookup | Should -Not -BeNullOrEmpty
+        [object]::ReferenceEquals($Lookup, (& (Get-Module HuduAPI) { $script:ObjectTypeLookup })) | Should -BeTrue
+    }
 }
 
 Describe 'Connect-HuduAPI configuration source' {

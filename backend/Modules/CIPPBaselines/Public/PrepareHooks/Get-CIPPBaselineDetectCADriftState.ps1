@@ -94,6 +94,13 @@ function Get-CIPPBaselineDetectCADriftState {
         return @{ Expected = [PSCustomObject]@{}; Current = $null }
     }
 
+    $IgnorePatterns = @(foreach ($Rule in @(@('ignoreStartsWith', '{0}*'), @('ignoreContains', '*{0}*'), @('ignoreEndsWith', '*{0}'))) {
+            foreach ($Value in @($Item.Variables.($Rule[0]))) {
+                $Text = "$($Value.value ?? $Value)"
+                if ($Text) { $Rule[1] -f [WildcardPattern]::Escape($Text) }
+            }
+        })
+
     $Expected = [PSCustomObject]@{}
     $Current = [PSCustomObject]@{}
     $Policies = @(@($(try { New-CIPPDbRequest -TenantFilter $TenantFilter -Type 'ConditionalAccessPolicies' } catch { $null })).Where({ $_ }))
@@ -102,6 +109,9 @@ function Get-CIPPBaselineDetectCADriftState {
         if (-not $PolicyName) { continue }
         if ($ManagedNames.Contains($PolicyName)) { continue }
         if ($SharePointAccessManaged -and $PolicyName.StartsWith('[SharePoint admin center]')) { continue }
+        $Ignored = $false
+        foreach ($Pattern in $IgnorePatterns) { if ($PolicyName -like $Pattern) { $Ignored = $true; break } }
+        if ($Ignored) { continue }
         $Expected.PSObject.Properties.Remove($PolicyName); $Expected.PSObject.Properties.Add([psnoteproperty]::new($PolicyName, $null))
         $Current.PSObject.Properties.Remove($PolicyName); $Current.PSObject.Properties.Add([psnoteproperty]::new($PolicyName, ([PSCustomObject]@{
                 state  = "$($Policy.state)"

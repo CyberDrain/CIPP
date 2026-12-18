@@ -33,7 +33,7 @@ Use a superadmin admin account browse to CIPP -> Advanced -> Container Managemen
 
 <summary>Is hosted CIPP faster?</summary>
 
-Yes. Hosted CIPP is maintained by an expert team of Azure Administrators and runs using different infrastructure than self-hosted CIPP. Hosted CIPP is about 100% faster than self-hosted thanks to ongoing maintenance and better specifications used thanks to scale.
+Yes. Hosted CIPP is maintained by an expert team of Azure Administrators. Hosted CIPP is about 100% faster than self-hosted thanks to ongoing maintenance and better specifications used thanks to scale.
 
 </details>
 

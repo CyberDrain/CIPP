@@ -895,10 +895,13 @@ const CippAddEditUser = (props) => {
                   type="autoComplete"
                   // Options are filtered when they load, so remount when the licences change.
                   key={`csp-${licencesToBuy.join(',')}`}
+                  noOptionsText={`No ${cspLicenceLabel} subscriptions found for this tenant. Only licences the tenant already has with ${cspTermsParty} can be purchased here.`}
                   api={{
-                    queryKey: `SKU-${tenantDomain}`,
+                    // Add Subscription caches the full catalogue under SKU-<tenant>.
+                    queryKey: `CurrentSKU-${tenantDomain}`,
                     url: '/api/ListCSPsku',
                     data: { currentSkuOnly: true },
+                    showRefresh: true,
                     labelField: (option) =>
                       `${option?.productName ?? option?.name} (${option?.sku})`,
                     valueField: 'sku',
@@ -921,6 +924,11 @@ const CippAddEditUser = (props) => {
                   }}
                   label={`${cspLicenceLabel} License`}
                   name={isExternalCsp ? 'cspLicense' : 'sherwebLicense'}
+                  // Without a SKU the backend assigns straight away instead of purchasing.
+                  required={true}
+                  validators={{
+                    required: `Select the ${cspLicenceLabel} licence to purchase, or turn off the purchase switch`,
+                  }}
                   formControl={formControl}
                 />
               </Grid>

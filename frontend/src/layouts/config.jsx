@@ -525,6 +525,12 @@ export const nativeMenuItems = [
             permissions: ['Security.SensitivityLabel.*'],
           },
           {
+            title: 'Sensitivity Label Policy Templates',
+            path: '/security/compliance/label-policy-templates',
+            permissions: ['Security.SensitivityLabel.*'],
+            scope: 'global',
+          },
+          {
             title: 'Sensitivity Label Templates',
             path: '/security/compliance/labels-templates',
             permissions: ['Security.SensitivityLabel.*'],
@@ -563,6 +569,11 @@ export const nativeMenuItems = [
       {
         title: 'Copilot Settings',
         path: '/copilot/settings',
+        permissions: ['Tenant.AI.*'],
+      },
+      {
+        title: 'Cost Management',
+        path: '/copilot/cost-management',
         permissions: ['Tenant.AI.*'],
       },
       {

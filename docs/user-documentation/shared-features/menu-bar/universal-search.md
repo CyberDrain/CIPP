@@ -12,7 +12,7 @@ Two icons in the menu bar open the search dialog, each starting on a different s
 | Ctrl/Cmd + Shift + F | Opens search on **Users**.               |
 | Ctrl/Cmd + Alt + K   | Moves the cursor to the tenant selector. |
 
-Where the navigation has collapsed behind the menu button, the two icons are not shown, and search is opened from the **Universal Search** entry in your account menu. It fills the screen, the search types are offered as chips beneath the box so any of them is one tap away, and the results appear in the page rather than in a dropdown. Before you have typed anything, your bookmarks are listed instead. See [mobile-layout.md](../mobile-layout.md "mention").
+Where the navigation has collapsed behind the menu button, the two icons are not shown, and search is opened from the **Universal Search** entry in your account menu. It fills the screen, the search types are offered as chips beneath the box so any of them is one tap away, and the results appear in the page rather than in a dropdown. Before you have typed anything, your bookmarks are listed instead, starting with any [organisation bookmarks](../../cipp/settings/user-defaults.md#organisation-bookmarks) your administrator has added. See [mobile-layout.md](../mobile-layout.md "mention").
 
 ## Search Types
 
@@ -40,6 +40,8 @@ An **Actions** search for something like `reset password` or `sync device` lists
 ## Running a Search
 
 For **Tenants**, **Pages**, **Actions** and **Licences**, matches appear as you type, because they are matched against data already held in the browser.
+
+For **Pages** and **Actions**, you can type several words in any order and each one is matched separately, so `intune templates` finds the template pages under Intune. Results with more of your words in their name are listed first, and shorter names come first among those.
 
 For **Users**, **Groups**, **Applications** and **BitLocker**, type your terms and then press Enter or click **Search**. These types query across every tenant, so they run only when you ask rather than on each keystroke.
 

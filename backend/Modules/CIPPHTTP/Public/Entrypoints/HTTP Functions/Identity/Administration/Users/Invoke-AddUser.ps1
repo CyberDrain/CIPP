@@ -83,7 +83,7 @@ function Invoke-AddUser {
                     'state'      = 'success'
                 })
             $ResultsList.Add(@{
-                    'resultText' = $CreationResults.Results[2]
+                    'resultText' = $CreationResults.Results[2].resultText
                     'copyField'  = $CreationResults.password
                     'state'      = 'success'
                 })

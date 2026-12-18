@@ -765,6 +765,13 @@
     "description": "Monitors MX records for all domains and alerts when changes are detected. This helps identify potential mail routing changes that could indicate security issues or unauthorized modifications."
   },
   {
+    "name": "NSRecordChanged",
+    "label": "Alert on name server (NS) record changes",
+    "recommendedRunInterval": "1d",
+    "minimumRunInterval": "1d",
+    "description": "Monitors the name servers of all domains from the Domain Analyser and alerts when they change. A name server change moves control of every DNS record for the domain, so an unexpected one can indicate a hijacked or lapsed domain."
+  },
+  {
     "name": "GlobalAdminNoAltEmail",
     "label": "Alert on Global Admin accounts without alternate email address",
     "recommendedRunInterval": "7d",

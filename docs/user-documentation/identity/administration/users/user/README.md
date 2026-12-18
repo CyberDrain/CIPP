@@ -26,6 +26,10 @@ Apart from the profile photo, the MFA method controls and the role removal actio
 [conditional-access.md](conditional-access.md)
 {% endcontent-ref %}
 
+{% content-ref url="intune-assignments.md" %}
+[intune-assignments.md](intune-assignments.md)
+{% endcontent-ref %}
+
 ## User Details
 
 The card on the left holds the account's directory properties. The work, contact and address sections only show the fields that have a value, and display a short placeholder when the account has none of them.
@@ -50,7 +54,7 @@ Buttons below the photo change or remove it. Uploads must be JPEG or PNG and no 
 
 ## OneDrive
 
-Below the user details, a card shows how much of the user's OneDrive storage is in use against their quota, and **Open OneDrive** opens it in a new tab. The usage reads N/A when the user has no OneDrive, which is usually an account whose OneDrive has not been set up yet. The card requires SharePoint site read permissions.
+Below the user details, a card shows how much of the user's OneDrive storage is in use against their quota, and **Open OneDrive** opens it in a new tab. The usage reads N/A when the user has no OneDrive, which is usually an account whose OneDrive has not been set up yet, and **Could not load OneDrive usage** when the lookup fails for any other reason. The card is only shown to CIPP users with SharePoint site read permissions.
 
 ## Latest Logon
 
@@ -66,7 +70,7 @@ Sign-in logs require Microsoft Entra ID P1 or higher. Without it this card repor
 
 The most recent change in the Microsoft Entra audit log that involves the user, whether it was made to their account or made by them, along with who made it. Expanding the entry lists the five newest changes from the last 30 days.
 
-**View Audit Log** opens a dialog with every change in the selected period. The buttons above the table switch between the last 1, 7 and 30 days. The **Relation** column shows whether the user was the target of the change, the one who made it, or both, and the filter menu narrows the list to one of those. **More Info** on a row shows which properties changed, with the old and new value, followed by the full audit record.
+**View Audit Log** opens a dialog with every change in the selected period. The buttons above the table switch between the last 1, 7, and 30 days, and the dialog opens on 7 days. The **Relation** column shows whether the user was the target of the change, the one who made it, or both. The **Changes to this user**, **Changes made by this user**, and **Changes to their own account** filters narrow the list to one of those. **More Info** on a row shows which properties changed, with the old and new value, followed by the full audit record.
 
 {% hint style="info" %}
 Microsoft Entra keeps audit events for 30 days, or 7 days on tenants without Microsoft Entra ID P1 or higher, so older changes are not available here.

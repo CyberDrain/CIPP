@@ -76,7 +76,7 @@ Move to the **Tenant Mapping** tab and map each CIPP tenant to its Syncro custom
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Enable Integration      | Turns the integration on. Every other setting, the **Test** and **Create Test Ticket** buttons, and the **Tenant Mapping** tab remain unavailable until this is enabled and saved.                 |
 | Syncro Subdomain        | The subdomain of your Syncro instance. A full URL is reduced to the subdomain automatically.                                                                                                      |
-| Syncro API Key          | The API key created in Syncro. Stored securely and masked once saved; leave blank on subsequent saves to keep the existing value.                                                                 |
+| Syncro API Key          | The API key created in Syncro. Stored securely and masked once saved; leave blank on subsequent saves to keep the existing value. If you change the subdomain, enter the key again in the same save.                                                                 |
 | Syncro Default Priority | Optional. Sets the priority on every CIPP-generated ticket, unless an alert sets its own. One of Syncro's four priorities: 0 Urgent, 1 High, 2 Normal or 3 Low. Leave blank to use Syncro's default. |
 | Syncro Problem Type     | Optional. The issue type stamped on every CIPP-generated ticket. Must match an existing issue type in Syncro exactly.                                                                              |
 | Syncro Initial Status   | Optional. The status new tickets are created with. Must match an existing ticket status in Syncro exactly. Leave blank for New.                                                                   |
@@ -86,7 +86,7 @@ Move to the **Tenant Mapping** tab and map each CIPP tenant to its Syncro custom
 The **Tenant Mapping** tab pairs each CIPP tenant with a Syncro customer. An alert for an unmapped tenant is reported as a failure rather than raised against a customer CIPP had to guess, so mapping is required before the integration is useful.
 
 {% hint style="warning" %}
-Saving on the **Tenant Mapping** tab requires a role with unrestricted tenant access, meaning **Allowed Tenants** left as `AllTenants` with nothing in **Blocked Tenants**. A role scoped to particular tenants or tenant groups can read the existing mappings but is refused when it selects **Submit** or **Automap Companies**. See [roles.md](../../../setup/setting-up-cipp/roles.md "mention").
+Saving the integration settings, and saving on the **Tenant Mapping** tab, requires a role with unrestricted tenant access, meaning **Allowed Tenants** left as `AllTenants` with nothing in **Blocked Tenants**. A role scoped to particular tenants or tenant groups can read the existing settings and mappings but is refused when it selects **Submit** or **Automap Companies**. See [roles.md](../../../setup/setting-up-cipp/roles.md "mention").
 {% endhint %}
 
 To add a mapping manually, choose a tenant and a Syncro customer, then select the add button, and select **Submit** to save. Selecting **Automap Companies** matches automatically, and the refresh button reloads the customer list from Syncro.

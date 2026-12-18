@@ -27,14 +27,10 @@ Switch between three views with the buttons above the table.
 
 Select a row to see more. In **By error code** it explains what the code means and what to try, with a link to Microsoft's app installation error reference, and lists the affected devices. In **By device** it lists the applications failing on that device with the advice for each. CIPP explains the most common codes; for any other code it shows the message Intune gave.
 
-## Actions
+## Table Actions
 
-| Action                    | View      | Description                                                              |
-| ------------------------- | --------- | ------------------------------------------------------------------------ |
-| View App Install Failures | By app    | Opens the application's **Install Failures** tab.                        |
-| View Device               | By device | Opens the device in CIPP.                                                |
-| View in Intune            | By device | Opens the device in the Microsoft Intune admin center.                   |
-| Sync Device               | By device | Asks the device to check in with Intune, which retries the installation. |
-| Reboot Device             | By device | Restarts the device.                                                     |
+The actions available depend on the view. **By app** offers **View App Install Failures**, **By device** offers the device actions, and **By error code** has none.
+
+<table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>View App Install Failures</td><td>Opens the application's <strong>Install Failures</strong> tab.</td><td>false</td></tr><tr><td>View Device</td><td>Opens the device in CIPP.</td><td>false</td></tr><tr><td>View in Intune</td><td>Opens the device in the Microsoft Intune admin center.</td><td>false</td></tr><tr><td>Sync Device</td><td>Asks the device to check in with Intune, which retries the installation. From a single row it opens a panel showing the sync status.</td><td>true</td></tr><tr><td>Reboot Device</td><td>Restarts the device.</td><td>true</td></tr><tr><td>More Info</td><td>Opens the Extended Info flyout with the full details for the selected row.</td><td>false</td></tr></tbody></table>
 
 {% include "../../../../.gitbook/includes/feature-request.md" %}

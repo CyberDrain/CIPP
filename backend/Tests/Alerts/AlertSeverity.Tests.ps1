@@ -2,6 +2,7 @@
 # email, PSA ticket body and both webhook payload shapes. Unset means nothing is added anywhere.
 
 BeforeAll {
+    . (Join-Path $PSScriptRoot '../../Modules/CIPPCore/Public/Tools/Protect-CIPPResultPassword.ps1')
     Add-Type -AssemblyName System.Web -ErrorAction SilentlyContinue
     $BackendRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 

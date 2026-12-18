@@ -15,12 +15,12 @@ The current mode is shown as a chip at the top of the page:
 
 Where the page supports both modes, clicking the chip switches between them. On pages that only ever read cached data the chip is not clickable, and hovering over it explains why.
 
-When the table is in cached mode a **Sync** button appears alongside the chip. This queues a background task to refresh the cache for the selected tenant, and the queue tracker will update the table once the sync completes.
+When the table is in cached mode a **Sync** button appears alongside the chip. This queues a background task to refresh the cache for the selected tenant, and the queue tracker will update the table once the sync completes. Where a page draws on more than one kind of cached data, each is refreshed and tracked separately, and the table updates as each one finishes.
 
-Cached mode also adds a **Cache Timestamp** column so you can see how old the data is. When AllTenants is selected, a **Tenant** column is added as well.
+Cached mode also adds a **Cache Timestamp** column so you can see how old the data is. When AllTenants is selected, a **Tenant** column is added as well, in either mode.
 
 {% hint style="info" %}
-AllTenants always uses cached data, even on pages that otherwise allow the toggle. The **Sync** button is disabled under AllTenants unless the page explicitly supports syncing every tenant at once.
+AllTenants opens on cached data. Most pages stay cached under AllTenants, but a few, such as Users and Conditional Access policies, let you switch to live data across all tenants. Tenant groups always use cached data. The **Sync** button is disabled under AllTenants unless the page explicitly supports syncing every tenant at once.
 {% endhint %}
 
 ### Tenant Coverage
@@ -46,10 +46,34 @@ The circular arrows button reloads the table data. While a request is in progres
 
 ### Search
 
-Typing in the search box filters the table to rows containing the text you enter, matched against all visible columns. The search is applied shortly after you stop typing rather than on every keystroke, so large tables stay responsive. Clearing the box restores the full result set.
+Typing in the search box filters the table to rows containing the text you enter, matched against the table's text and number columns. Every word must match, though each can match a different column. The search is applied shortly after you stop typing rather than on every keystroke, so large tables stay responsive. Clearing the box restores the full result set.
+
+The search box also understands a few shortcuts:
+
+| Type                 | To                                                                                                                                                |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `department:sales`   | Search one column. Use the column's name as shown in its header, with or without spaces, for example `displayname:smith` or `officelocation:york`, or the initials of its words, for example `upn:` for User Principal Name. |
+| `-contoso`           | Hide rows that match. Combine it with a column, for example `-department:sales`.                                                                  |
+| `"John Smith"`       | Keep words together, so they must appear side by side.                                                                                            |
+
+Words that start with a name that is not a column, such as a web address or a time, are searched as ordinary text.
+
+As you type, the search box suggests matching column names, and after a column name and colon it lists that column's values, most common first, with how many rows hold each. Use the arrow keys and **Enter** or **Tab** to pick one, or click it, and **Esc** to close the list. Values are suggested from the rows already loaded, and not in Regex mode.
+
+The magnifying glass at the left of the search box chooses how each word is compared:
+
+| Mode             | Matches                                                                        |
+| ---------------- | ------------------------------------------------------------------------------ |
+| Contains         | Values containing the word. This is the default.                               |
+| Starts with      | Values beginning with the word.                                                |
+| Exact match      | Values that are exactly the word, ignoring capitals.                           |
+| Does not contain | Rows where no column contains the word. A `-word` is then a word that must match. |
+| Regex            | Values matching a regular expression. The whole search is one pattern, spaces included, though `column:` and `-` still work at its start. An unfinished expression is ignored. |
+
+When a mode other than **Contains** is chosen, the magnifying glass is highlighted and the search box names the mode. **Reset all filters** returns the search to **Contains**.
 
 {% hint style="info" %}
-For more precise matching, use column filters instead. These support a full range of operators, described under [#column-filtering-options](table-features.md#column-filtering-options "mention").
+Column filters offer more operators, such as greater than or between, described under [#column-filtering-options](table-features.md#column-filtering-options "mention").
 {% endhint %}
 
 ### Filters
@@ -60,6 +84,7 @@ The **Filters** button opens a menu of preset filters for the page you are viewi
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Show Column Filters / Hide Column Filters | Toggles the per-column filter row beneath the column headers.                                                                                                                                                                               |
 | Reset all filters                         | Clears every active filter, the search box and any column selections made by a preset, returning the table to its default state.                                                                                                            |
+| Save current search                       | Saves what is in the search box, with its mode, under a name you choose. Saved searches appear with the table filters on that page, in this browser only, and the bin icon next to one deletes it. |
 | Edit filters                              | Opens the filter builder so you can construct or amend a query by hand. Only shown on pages backed by Graph Explorer.                                                                                                                       |
 | Graph filters                             | Presets that change the request sent upstream, for example by narrowing the properties returned or applying a server-side query. On Graph Explorer backed pages, any custom presets you have saved appear here alongside the built-in ones. |
 | Table filters                             | Presets that filter the rows already loaded into the table.                                                                                                                                                                                 |
@@ -80,6 +105,7 @@ The **Columns** button controls which columns are visible.
 | Column list                | Tick or untick individual columns to show or hide them.                                 |
 | Search columns             | Narrows the column list to the columns whose names match what you type.                 |
 | Show tenant names instead of domains | Shows tenant display names instead of domains in this table's tenant columns, overriding the setting in your [user-settings.md](menu-bar/user-settings.md "mention") for this page only. Shown only on tables with a tenant column. |
+| Show exact dates instead of relative dates | Shows this table's date columns as the exact date and time instead of a relative time, overriding the setting in your [user-settings.md](menu-bar/user-settings.md "mention") for this page only. Shown only on tables with a date column. |
 
 To change the column order, drag a column header to a new position.
 
@@ -192,7 +218,7 @@ Some values are given a graphical representation for ease of reading.
 | Boolean         | Displayed as a tick for `true` and a crossed circle for `false` rather than the words themselves. Exports render these as `Yes` and `No`.                                                                                  |
 | List of values  | Displayed as a row of chips. The first four are shown, followed by a **+N more** link that expands the rest and a **Show less** link to collapse them again. Clicking a chip copies its value to the clipboard.            |
 | Complex data    | Displayed as a button showing the number of items it contains. Clicking the button opens a dialog with a second table listing the contents. Where there is nothing to show, the button reads **No items** and is disabled. |
-| Dates and times | Displayed as a relative time, for example "about 2 months ago".                                                                                                                                                            |
+| Dates and times | Displayed as a relative time, for example "about 2 months ago". To see the exact date and time instead, turn on **Show exact dates instead of relative dates in tables** in your [user-settings.md](menu-bar/user-settings.md "mention"), or use the matching entry in a table's **Columns** menu for that table only. |
 
 ## Column Sizing
 

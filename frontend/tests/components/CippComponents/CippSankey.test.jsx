@@ -59,3 +59,29 @@ describe("CippSankey theming", () => {
     expect(captured.props.labelTextColor).toBe("#000000");
   });
 });
+
+describe("CippSankey data", () => {
+  it("drops empty links and the nodes they leave unconnected", () => {
+    renderWithProviders(
+      <CippSankey
+        data={{
+          nodes: [...data.nodes, { id: "Empty", nodeColor: "#000" }],
+          links: [...data.links, { source: "Users", target: "Empty", value: 0 }],
+        }}
+      />
+    );
+
+    expect(captured.props.data.links).toEqual(data.links);
+    expect(captured.props.data.nodes.map((n) => n.id)).toEqual(["Users", "MFA"]);
+  });
+
+  // nivo's default node tooltip shows only the node name.
+  it("shows the count in the node tooltip", () => {
+    renderWithProviders(<CippSankey data={data} />);
+    const { container } = renderWithProviders(
+      captured.props.nodeTooltip({ node: { id: "MFA", value: 5 } })
+    );
+
+    expect(container.textContent).toBe("MFA: 5");
+  });
+});

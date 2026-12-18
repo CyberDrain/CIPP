@@ -17,7 +17,7 @@ BeforeAll {
     function Get-AssignedMap { }
     function Get-CIPPTable { param($TableName) }
     function Get-CIPPAzDataTableEntity { param($Filter, $Property) }
-    function Get-CippExtensionReportingData { param($TenantFilter, [switch]$IncludeMailboxes, [string[]]$Exclude) }
+    function Get-CippExtensionReportingData { param($TenantFilter, [switch]$IncludeMailboxes, [string[]]$Exclude, [hashtable]$Properties) }
     function Get-HuduCompanies { param($Id) }
     function Add-HuduAssetLayoutField { param($AssetLayoutId, $Label, $FieldType, $Position, $ShowInList, $AssetLayout) }
     function Get-HuduAssetLayouts { param($Id, $LayoutId) }
@@ -370,6 +370,30 @@ Describe 'Invoke-HuduExtensionSync user license sync' {
         $null = Invoke-HuduSyncWithConfig -Configuration $Configuration -TenantFilter 'contoso.onmicrosoft.com'
 
         $script:ObservedUserFields.licenses | Should -Be '4ef96642-f096-40de-a3e9-d83fb2f90211, cbdc14ab-d96c-4c30-b9f4-6ada7cdc1d46, f30db892-07e9-47e9-837c-80727f46fd3d'
+    }
+
+    It 'drops the stored Microsoft 365 HTML from fetched people and keeps one copy per id, the archived one winning' {
+        Mock Get-HuduAssets {
+            if ($Archived) {
+                [PSCustomObject]@{ id = 202; name = 'Jane Doe'; primary_mail = 'jane@contoso.onmicrosoft.com'; archived = $true; cards = @(); fields = @() }
+            } else {
+                [PSCustomObject]@{ id = 202; name = 'Jane Doe'; primary_mail = 'jane@contoso.onmicrosoft.com'; archived = $false; cards = @(); fields = @() }
+                [PSCustomObject]@{ id = 201; name = 'Jane Doe'; primary_mail = 'jane@contoso.onmicrosoft.com'; archived = $false; cards = @(); fields = @(
+                        [PSCustomObject]@{ label = 'Microsoft 365'; value = '<div>old body</div>' }
+                        [PSCustomObject]@{ label = 'Email Address'; value = 'jane@contoso.onmicrosoft.com' }
+                    )
+                }
+            }
+        }
+        Mock Set-HuduAsset { $script:ObservedExisting = $ExistingAsset }
+
+        $Result = Invoke-HuduSyncWithConfig -Configuration $Configuration -TenantFilter 'contoso.onmicrosoft.com'
+
+        # 202 is only an archived match, so 201 is the one active match rather than one of two
+        $Result.Errors | Where-Object { $_ -like 'User *' } | Should -BeNullOrEmpty
+        Should -Invoke Set-HuduAsset -Times 1 -Exactly -ParameterFilter { $ExistingAsset.id -eq 201 }
+        @($script:ObservedExisting.fields).Where({ $_.label -eq 'Microsoft 365' })[0].value | Should -BeNullOrEmpty
+        @($script:ObservedExisting.fields).Where({ $_.label -eq 'Email Address' })[0].value | Should -Be 'jane@contoso.onmicrosoft.com'
     }
 }
 

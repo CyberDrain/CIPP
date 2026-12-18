@@ -5,6 +5,7 @@ import React, {
   useMemo,
   useRef,
   useCallback,
+  useId,
 } from 'react'
 import { CippIcons } from '../../utils/icon-registry'
 import { createPortal } from 'react-dom'
@@ -28,6 +29,10 @@ import {
   DialogContent,
   DialogActions,
   TextField,
+  Popper,
+  Paper,
+  List,
+  ListItemButton,
 } from '@mui/material'
 import { PDFExportButton, exportRowsToPdf } from '../pdfExportButton'
 import { CSVExportButton, exportRowsToCsv } from '../csvExportButton'
@@ -54,6 +59,13 @@ import { useSheetHandoff } from '../../hooks/use-sheet-handoff'
 import { getShowTenantNames, isTenantColumn } from '../../utils/tenant-display-names'
 import { isCippDateColumn } from '../../utils/get-cipp-formatting'
 import { applyColumnOrder } from './util-subTables'
+import {
+  SEARCH_MODES,
+  applySearchSuggestion,
+  countMoreSuggestionValues,
+  getSearchSuggestions,
+  searchFilter,
+} from '../../utils/table-search'
 import {
   ModernSearchContainer,
   ModernSearchInput,
@@ -111,6 +123,8 @@ export const CIPPTableToptoolbar = React.memo(
     setActiveFilters,
     searchValue = '',
     setSearchValue,
+    searchMode = 'contains',
+    setSearchMode,
     restoredFiltersRef,
     searchFocusRef,
     persistenceKey,
@@ -121,6 +135,17 @@ export const CIPPTableToptoolbar = React.memo(
     const [columnsAnchor, setColumnsAnchor] = useState(null)
     const [exportAnchor, setExportAnchor] = useState(null)
     const [actionMenuAnchor, setActionMenuAnchor] = useState(null)
+    const [searchModeAnchor, setSearchModeAnchor] = useState(null)
+    // Search suggestions: where the caret is, whether the list is open and which entry is highlighted
+    const [searchCaret, setSearchCaret] = useState(0)
+    const [suggestOpen, setSuggestOpen] = useState(false)
+    const [activeSuggestion, setActiveSuggestion] = useState(0)
+    // bumped as a large column's values finish counting between keystrokes
+    const [countedChunks, setCountedChunks] = useState(0)
+    const searchContainerRef = useRef(null)
+    const suggestionListId = useId()
+    // name typed in the Save search dialog; null while it is closed
+    const [saveSearchName, setSaveSearchName] = useState(null)
     const [mobileFilterSheetOpen, setMobileFilterSheetOpen] = useState(false)
     // table branch's own handoff instance — the cards branch (CippMobileTableControls) owns a separate one
     const mobileFilterSheet = useSheetHandoff(() => setMobileFilterSheetOpen(false))
@@ -444,7 +469,7 @@ export const CIPPTableToptoolbar = React.memo(
     // A search the page was opened with (?search=) filters the rows as if it had been typed.
     useEffect(() => {
       if (searchValue && !table.getState().globalFilter) {
-        table.setGlobalFilter(searchValue)
+        table.setGlobalFilter(searchFilter(searchValue, searchMode))
       }
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [table])
@@ -478,9 +503,11 @@ export const CIPPTableToptoolbar = React.memo(
 
           if (last.type === 'global') {
             restoredFiltersRef.current.add(restorationKey)
-            table.setGlobalFilter(last.value)
-            // Keep the visible search box in sync with the filter it now represents
+            const mode = last.mode ?? 'contains'
+            table.setGlobalFilter(searchFilter(last.value, mode))
+            // Keep the visible search box and mode in sync with the filter they now represent
             setSearchValue(typeof last.value === 'string' ? last.value : '')
+            setSearchMode(mode)
             setActiveFilters((prev) => ({
               ...prev,
               table: { id: last.id, name: last.name, type: last.type },
@@ -546,11 +573,21 @@ export const CIPPTableToptoolbar = React.memo(
 
         // Defer the heavy table.setGlobalFilter call.
         searchDebounceRef.current = setTimeout(() => {
-          table.setGlobalFilter(value)
+          table.setGlobalFilter(searchFilter(value, searchMode))
         }, 200)
       },
-      [table]
+      [table, searchMode]
     )
+
+    const searchModeLabel = SEARCH_MODES.find((m) => m.mode === searchMode)?.label ?? 'Contains'
+
+    const handleSearchModeChange = (mode) => {
+      if (searchDebounceRef.current) {
+        clearTimeout(searchDebounceRef.current)
+      }
+      setSearchMode(mode)
+      table.setGlobalFilter(searchFilter(searchValue, mode))
+    }
 
  
 //fixes search popping oiut of focus
@@ -576,6 +613,61 @@ export const CIPPTableToptoolbar = React.memo(
         }
       }
     }, [searchFocusRef])
+
+    const suggestionRows = suggestOpen ? table.getPreFilteredRowModel().rows : null
+    const suggestionResult = useMemo(() => {
+      if (!suggestionRows) return null
+      const columns = table
+        .getAllLeafColumns()
+        .filter((column) => column.accessorFn && !column.id.startsWith('mrt-'))
+        .map((column) => ({
+          id: column.id,
+          header:
+            typeof column.columnDef.header === 'string' ? column.columnDef.header : column.id,
+        }))
+      return getSearchSuggestions(searchValue, searchCaret, columns, suggestionRows, searchMode)
+      // countedChunks: recount the list once more of the column has been counted
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [suggestionRows, searchValue, searchCaret, searchMode, table, countedChunks])
+    const suggestions = suggestionResult?.items.length ? suggestionResult : null
+    useEffect(() => {
+      const ids = suggestionResult?.counting
+      if (!ids) return undefined
+      const timer = setTimeout(() => {
+        countMoreSuggestionValues(suggestionRows, ids)
+        setCountedChunks((n) => n + 1)
+      }, 0)
+      return () => clearTimeout(timer)
+    }, [suggestionResult, suggestionRows])
+    const highlighted = suggestions
+      ? Math.min(activeSuggestion, suggestions.items.length - 1)
+      : 0
+
+    const acceptSuggestion = (item) => {
+      const next = applySearchSuggestion(searchValue, suggestions, item)
+      handleSearchChange({ target: { value: next.query } })
+      setSearchCaret(next.caret)
+      setActiveSuggestion(0)
+      requestAnimationFrame(() =>
+        searchInputRef.current?.setSelectionRange(next.caret, next.caret)
+      )
+    }
+
+    const handleSearchKeyDown = (event) => {
+      if (!suggestions) return
+      const count = suggestions.items.length
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault()
+        const step = event.key === 'ArrowDown' ? 1 : -1
+        setActiveSuggestion((highlighted + step + count) % count)
+      } else if (event.key === 'Enter' || event.key === 'Tab') {
+        event.preventDefault()
+        acceptSuggestion(suggestions.items[highlighted])
+      } else if (event.key === 'Escape') {
+        event.preventDefault()
+        setSuggestOpen(false)
+      }
+    }
 
     // Clean up debounce timer on unmount.
     useEffect(() => {
@@ -775,7 +867,7 @@ export const CIPPTableToptoolbar = React.memo(
       return Object.fromEntries([...ids].map((id) => [id, 'contains']))
     }, [filters])
 
-    const setTableFilter = (filter, filterType, filterName, presetId) => {
+    const setTableFilter = (filter, filterType, filterName, presetId, mode = 'contains') => {
       if (filterType === 'global' || filterType === undefined) {
         if (activeFilters.table?.type === 'column') {
           table.resetColumnFilters()
@@ -786,7 +878,8 @@ export const CIPPTableToptoolbar = React.memo(
           clearTimeout(searchDebounceRef.current)
         }
         setSearchValue(typeof filter === 'string' ? filter : '')
-        table.setGlobalFilter(filter)
+        setSearchMode(mode)
+        table.setGlobalFilter(searchFilter(filter, mode))
         setActiveFilters((prev) => ({
           ...prev,
           table: {
@@ -802,6 +895,7 @@ export const CIPPTableToptoolbar = React.memo(
             name: filterName,
             type: 'global',
             value: filter,
+            mode,
           },
         }))
       }
@@ -862,6 +956,7 @@ export const CIPPTableToptoolbar = React.memo(
           clearTimeout(searchDebounceRef.current)
         }
         setSearchValue('')
+        setSearchMode('contains')
         if (api?.data) {
           setGraphFilterData({})
           resetToDefaultVisibility()
@@ -948,7 +1043,7 @@ export const CIPPTableToptoolbar = React.memo(
       if (activeFilters[layer]?.id === presetKey(filter)) {
         clearFilterSlot(layer)
       } else {
-        setTableFilter(filter.value, filter.type, filter.filterName, filter.id)
+        setTableFilter(filter.value, filter.type, filter.filterName, filter.id, filter.mode)
       }
     }
 
@@ -1008,8 +1103,40 @@ export const CIPPTableToptoolbar = React.memo(
     const graphPresetItems = filterList?.filter((f) => f.type === 'graph') ?? []
     // Raw { id, value } column filters (e.g. ?filters= from a dashboard link) only seed the
     // table; without a filterName they are not presets and would render as blank menu items.
-    const tablePresetItems =
-      filterList?.filter((f) => f.type !== 'graph' && f.filterName) ?? []
+    // Searches a user saved on this page, kept in their browser settings
+    const savedSearches = (pageName && settings.savedSearches?.[pageName]) || []
+    const setSavedSearches = (list) =>
+      settings.handleUpdate({
+        savedSearches: { ...settings.savedSearches, [pageName]: list },
+      })
+    const saveCurrentSearch = () => {
+      const saved = {
+        id: `saved-${Date.now()}`,
+        filterName: saveSearchName.trim(),
+        value: searchValue,
+        mode: searchMode,
+        type: 'global',
+        saved: true,
+      }
+      setSavedSearches([...savedSearches, saved])
+      setActiveFilters((prev) => ({
+        ...prev,
+        table: { id: saved.id, name: saved.filterName, type: 'global' },
+      }))
+      persistFilterSlots((cur) => ({ ...cur, table: { ...saved, name: saved.filterName } }))
+      setSaveSearchName(null)
+    }
+    const deleteSavedSearch = (filter) => {
+      setSavedSearches(savedSearches.filter((f) => f.id !== filter.id))
+      if (activeFilters.table?.id === filter.id) {
+        setActiveFilters((prev) => ({ ...prev, table: null }))
+        persistFilterSlots((cur) => ({ ...cur, table: null }))
+      }
+    }
+    const tablePresetItems = [
+      ...(filterList?.filter((f) => f.type !== 'graph' && f.filterName) ?? []),
+      ...savedSearches,
+    ]
     const showFilterSections =
       graphPresetItems.length > 0 && tablePresetItems.length > 0
     const activeSlotCount =
@@ -1033,6 +1160,22 @@ export const CIPPTableToptoolbar = React.memo(
             </Box>
           }
         />
+        {filter.saved && (
+          <Tooltip title="Delete saved search">
+            <IconButton
+              size="small"
+              edge="end"
+              aria-label={`Delete saved search ${filter.filterName}`}
+              onClick={(event) => {
+                event.stopPropagation()
+                deleteSavedSearch(filter)
+              }}
+              sx={{ ml: 1 }}
+            >
+              <CippIcons.Delete fontSize="small" />
+            </IconButton>
+          </Tooltip>
+        )}
       </MenuItem>
     )
 
@@ -1259,15 +1402,106 @@ export const CIPPTableToptoolbar = React.memo(
             )}
 
             {/* Search Input */}
-            <ModernSearchContainer elevation={0}>
-              <CippIcons.Search sx={{ color: 'text.secondary', fontSize: 20 }} />
+            <ModernSearchContainer elevation={0} ref={searchContainerRef}>
+              <Tooltip title={`Search: ${searchModeLabel}`}>
+                <IconButton
+                  size="small"
+                  aria-label="Search options"
+                  onClick={(event) => setSearchModeAnchor(event.currentTarget)}
+                  sx={{
+                    p: 0.25,
+                    color: searchMode === 'contains' ? 'text.secondary' : 'primary.main',
+                  }}
+                >
+                  <CippIcons.Search sx={{ fontSize: 20 }} />
+                </IconButton>
+              </Tooltip>
               <ModernSearchInput
-                placeholder="Search..."
+                placeholder={
+                  searchMode === 'contains' ? 'Search...' : `Search (${searchModeLabel})...`
+                }
                 value={searchValue}
-                onChange={handleSearchChange}
+                onChange={(event) => {
+                  handleSearchChange(event)
+                  setSearchCaret(event.target.selectionStart ?? event.target.value.length)
+                  setSuggestOpen(true)
+                  setActiveSuggestion(0)
+                }}
+                onSelect={(event) => setSearchCaret(event.target.selectionStart ?? 0)}
+                onKeyDown={handleSearchKeyDown}
+                onFocus={() => setSuggestOpen(true)}
+                onBlur={() => setSuggestOpen(false)}
                 inputRef={searchInputRef}
+                inputProps={{
+                  role: 'combobox',
+                  'aria-label': 'Search',
+                  'aria-autocomplete': 'list',
+                  'aria-expanded': Boolean(suggestions),
+                  'aria-controls': suggestions ? suggestionListId : undefined,
+                  'aria-activedescendant': suggestions
+                    ? `${suggestionListId}-${highlighted}`
+                    : undefined,
+                }}
               />
             </ModernSearchContainer>
+            <Popper
+              open={Boolean(suggestions)}
+              anchorEl={searchContainerRef.current}
+              placement="bottom-start"
+              sx={{ zIndex: (theme) => theme.zIndex.modal }}
+            >
+              <Paper elevation={8} sx={{ mt: 0.5, minWidth: 240, maxWidth: 420 }}>
+                <List dense role="listbox" id={suggestionListId} aria-label="Search suggestions">
+                  {suggestions?.items.map((item, index) => (
+                    <ListItemButton
+                      key={item.key}
+                      id={`${suggestionListId}-${index}`}
+                      role="option"
+                      aria-selected={index === highlighted}
+                      selected={index === highlighted}
+                      // keep focus in the search box
+                      onMouseDown={(event) => {
+                        event.preventDefault()
+                        acceptSuggestion(item)
+                      }}
+                    >
+                      <ListItemText
+                        primary={item.label}
+                        slotProps={{ primary: { noWrap: true } }}
+                      />
+                      <Typography
+                        variant="caption"
+                        sx={{ color: 'text.secondary', ml: 2, flexShrink: 0 }}
+                      >
+                        {item.detail}
+                      </Typography>
+                    </ListItemButton>
+                  ))}
+                </List>
+              </Paper>
+            </Popper>
+            <Menu
+              anchorEl={searchModeAnchor}
+              open={Boolean(searchModeAnchor)}
+              onClose={() => setSearchModeAnchor(null)}
+              slotProps={{ paper: { sx: { mt: 1, borderRadius: 2 } } }}
+            >
+              {SEARCH_MODES.map(({ mode, label }) => (
+                <MenuItem
+                  key={mode}
+                  selected={mode === searchMode}
+                  onClick={() => {
+                    setSearchModeAnchor(null)
+                    handleSearchModeChange(mode)
+                  }}
+                >
+                  <ListItemIcon>
+                    {mode === searchMode && <CippIcons.Check fontSize="small" />}
+                  </ListItemIcon>
+                  <ListItemText primary={label} />
+                </MenuItem>
+              ))}
+            </Menu>
 
             {/* Desktop Buttons - always render for measurement, hide when in compact mode */}
             {!mdDown && (
@@ -1471,6 +1705,17 @@ export const CIPPTableToptoolbar = React.memo(
               >
                 <ListItemText primary="Reset all filters" />
               </MenuItem>
+              {pageName && (
+                <MenuItem
+                  disabled={!searchValue.trim()}
+                  onClick={() => {
+                    setFiltersAnchor(null)
+                    setSaveSearchName(searchValue.trim())
+                  }}
+                >
+                  <ListItemText primary="Save current search" />
+                </MenuItem>
+              )}
               {api?.url === '/api/ListGraphRequest' && (
                 <MenuItem
                   onClick={() => {
@@ -1500,6 +1745,41 @@ export const CIPPTableToptoolbar = React.memo(
                 renderPresetItem(filter, 'table')
               )}
             </Menu>
+
+            <Dialog
+              open={saveSearchName !== null}
+              onClose={() => setSaveSearchName(null)}
+              fullWidth
+              maxWidth="xs"
+            >
+              <DialogTitle>Save search</DialogTitle>
+              <DialogContent>
+                <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
+                  Saves "{searchValue}" ({searchModeLabel}) to this page's Filters menu in this
+                  browser.
+                </Typography>
+                <TextField
+                  autoFocus
+                  fullWidth
+                  label="Name"
+                  value={saveSearchName ?? ''}
+                  onChange={(event) => setSaveSearchName(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' && saveSearchName?.trim()) saveCurrentSearch()
+                  }}
+                />
+              </DialogContent>
+              <DialogActions>
+                <Button onClick={() => setSaveSearchName(null)}>Cancel</Button>
+                <Button
+                  variant="contained"
+                  disabled={!saveSearchName?.trim()}
+                  onClick={saveCurrentSearch}
+                >
+                  Save
+                </Button>
+              </DialogActions>
+            </Dialog>
 
             {/* Columns Menu */}
             <Menu

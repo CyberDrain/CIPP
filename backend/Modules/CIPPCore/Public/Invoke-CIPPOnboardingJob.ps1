@@ -433,7 +433,7 @@ function Invoke-CIPPOnboardingJob {
                 # Helpers report per-item problems as returned 'Error: ...' or 'Failed ...' lines.
                 $Lines = @($StepResults | ForEach-Object { [string]($_.resultText ?? $_) })
                 $StepStatus = if (@($Lines | Where-Object { $_ -match '^\s*(Error|Failed)\b' }).Count -gt 0) { 'failed' } else { 'succeeded' }
-                Set-CIPPAsyncDeploymentStep @Progress -StepStatus $StepStatus -Message ($Lines -join "`n")
+                Set-CIPPAsyncDeploymentStep @Progress -StepStatus $StepStatus -Message (Protect-CIPPResultPassword -Results $StepResults -Text ($Lines -join "`n"))
             }
         }
 

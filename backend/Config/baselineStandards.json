@@ -2054,6 +2054,108 @@
     ]
   },
   {
+    "name": "standards.BlockMaliciousHosts",
+    "cat": "Entra (AAD) Standards",
+    "tag": [],
+    "helpText": "Blocks every sign-in from the networks on the selected block lists. Creates a named location for each list and one Conditional Access policy named 'CIPP: Block known malicious hosts' that blocks all users from those locations. Deselect a list to keep that network allowed, for example when a customer runs servers at that provider or uses that VPN. IPs you enter under excluded IPs are never blocked.",
+    "docsDescription": "Attackers rarely sign in from a home or office connection: they use rented cloud servers, commercial VPNs, Tor and hijacked networks. This standard blocks those networks for every user and every application. Each selected list becomes one or more IP named locations named 'CIPP Malicious hosts - <list> <number>' (a named location holds 2000 ranges, so a large list is split over several). One Conditional Access policy named 'CIPP: Block known malicious hosts' includes all of them with the Block control and is enabled straight away. IPs or ranges entered under excluded IPs are placed in a named location called 'Excluded from malicious policy', which the policy excludes. Deselecting a list removes its named locations. The policy applies to everyone, break-glass accounts included, so add the IPs you must always be able to sign in from to the excluded IPs. The lists ship with CIPP in Config/MaliciousHostLists and are updated with CIPP releases; the standard reports the locations as out of date and updates them when a release brings newer lists. The provider, VPN and Tor lists come from https://github.com/gripebomb/m365-entra-ip-block-lists. The Spamhaus DROP list is (c) The Spamhaus Project, https://www.spamhaus.org/blocklists/do-not-route-or-peer/. A tenant can hold 195 named locations; all lists together use about 22.",
+    "executiveText": "Stops sign-ins from networks attackers commonly use, such as anonymous VPNs, Tor and rented cloud servers, and from networks known to be run by criminals.",
+    "label": "Conditional Access: Block known malicious hosts",
+    "impact": "High Impact",
+    "impactColour": "danger",
+    "addedDate": "2026-12-14",
+    "powershellEquivalent": "New-MgIdentityConditionalAccessNamedLocation; New-MgIdentityConditionalAccessPolicy",
+    "recommendedBy": [],
+    "requiredCapabilities": [
+      "AAD_PREMIUM",
+      "AAD_PREMIUM_P2"
+    ],
+    "secureScoreImpact": 0,
+    "disabledFeatures": {
+      "report": false,
+      "warn": false,
+      "remediate": false
+    },
+    "addedComponent": [
+      {
+        "name": "standards.BlockMaliciousHosts.blockLists",
+        "type": "autoComplete",
+        "multiple": true,
+        "creatable": false,
+        "label": "Networks to block",
+        "helperText": "Deselect a network to keep sign-ins from it allowed.",
+        "default": [
+          "aws",
+          "digitalocean",
+          "hetzner",
+          "hostinger",
+          "linode",
+          "ovh",
+          "protonvpn",
+          "tor-exit-nodes",
+          "vpn",
+          "vultr",
+          "spamhaus"
+        ],
+        "options": [
+          {
+            "label": "Amazon Web Services (AWS)",
+            "value": "aws"
+          },
+          {
+            "label": "DigitalOcean",
+            "value": "digitalocean"
+          },
+          {
+            "label": "Hetzner",
+            "value": "hetzner"
+          },
+          {
+            "label": "Hostinger",
+            "value": "hostinger"
+          },
+          {
+            "label": "Linode (Akamai)",
+            "value": "linode"
+          },
+          {
+            "label": "OVH",
+            "value": "ovh"
+          },
+          {
+            "label": "Proton VPN",
+            "value": "protonvpn"
+          },
+          {
+            "label": "Tor exit nodes",
+            "value": "tor-exit-nodes"
+          },
+          {
+            "label": "Commercial VPN providers",
+            "value": "vpn"
+          },
+          {
+            "label": "Vultr",
+            "value": "vultr"
+          },
+          {
+            "label": "Spamhaus DROP (hijacked and criminal networks)",
+            "value": "spamhaus"
+          }
+        ]
+      },
+      {
+        "name": "standards.BlockMaliciousHosts.excludeIPs",
+        "type": "autoComplete",
+        "multiple": true,
+        "creatable": true,
+        "omitWhenBlank": true,
+        "label": "Excluded IPs",
+        "helperText": "Enter an IP address or a range such as 203.0.113.0/24. These are never blocked by this policy."
+      }
+    ]
+  },
+  {
     "name": "standards.BlockUnapprovedRMM",
     "cat": "Intune Standards",
     "tag": [],
@@ -4086,6 +4188,80 @@
     ]
   },
   {
+    "name": "standards.CopilotSpendingPolicy",
+    "cat": "Copilot (M365) Standards",
+    "tag": [],
+    "helpText": "Sets the monthly and per-user Copilot credit limits, governed services and alert emails for all users. A limit of 0 blocks use.",
+    "docsDescription": "Grades the all-users spending policy with the configured name, or the first all-users policy when none has that name: the credit limits, the governed services, and the alert thresholds and recipients when set. Remediation creates the policy when the tenant has none.",
+    "executiveText": "Keeps usage-based Copilot charges within an agreed budget, so pay-as-you-go use cannot cause unexpected bills.",
+    "label": "Set Copilot Spending Policy",
+    "impact": "Medium Impact",
+    "impactColour": "warning",
+    "addedDate": "2026-10-31",
+    "powershellEquivalent": "Graph: POST/PATCH copilot/costManagement/spendingPolicies",
+    "recommendedBy": [],
+    "requiredCapabilities": [],
+    "secureScoreImpact": 0,
+    "disabledFeatures": {
+      "report": false,
+      "warn": false,
+      "remediate": false
+    },
+    "addedComponent": [
+      {
+        "name": "standards.CopilotSpendingPolicy.PolicyName",
+        "label": "Policy name (10-64 letters, digits and spaces)",
+        "type": "textField",
+        "required": true,
+        "default": "CIPP Copilot spending policy"
+      },
+      {
+        "name": "standards.CopilotSpendingPolicy.PeriodLimit",
+        "label": "Monthly credit limit (blank for unlimited)",
+        "type": "textField",
+        "default": "0"
+      },
+      {
+        "name": "standards.CopilotSpendingPolicy.PerUserLimit",
+        "label": "Monthly credit limit per user (blank for unlimited)",
+        "type": "textField",
+        "default": "0"
+      },
+      {
+        "name": "standards.CopilotSpendingPolicy.Services",
+        "label": "Governed services",
+        "type": "autoComplete",
+        "multiple": true,
+        "creatable": true,
+        "required": true,
+        "options": [
+          {
+            "label": "Cowork",
+            "value": "cowork"
+          },
+          {
+            "label": "Work IQ",
+            "value": "workIQ"
+          }
+        ]
+      },
+      {
+        "name": "standards.CopilotSpendingPolicy.AlertThresholds",
+        "label": "Alert thresholds, such as 80% or 5000 credits (percentages need a monthly limit)",
+        "type": "textField",
+        "omitWhenBlank": true
+      },
+      {
+        "name": "standards.CopilotSpendingPolicy.AlertRecipients",
+        "label": "Alert recipients (alerts need at least one, unless the policy already has some)",
+        "type": "autoComplete",
+        "multiple": true,
+        "creatable": true,
+        "omitWhenBlank": true
+      }
+    ]
+  },
+  {
     "name": "standards.CreateSharedMailbox",
     "cat": "Exchange Standards",
     "tag": [],
@@ -6082,7 +6258,7 @@
       "NIST SP 800-171 (3.4.3)",
       "NIST SP 800-171 (3.12.3)"
     ],
-    "helpText": "Flags every Conditional Access policy in the tenant that is not covered by a CA template from a baseline applying to it, nor deployed by another standard in those baselines such as the compliant network policy (matched by display name across ALL baselines). Each unmanaged policy is its own deviation: accept it to tolerate a tenant-specific policy, or deny it to queue it for deletion. Report-only - nothing is ever changed automatically.",
+    "helpText": "Flags every Conditional Access policy in the tenant that is not covered by a CA template from a baseline applying to it, nor deployed by another standard in those baselines such as the compliant network policy (matched by display name across ALL baselines). Each unmanaged policy is its own deviation: accept it to tolerate a tenant-specific policy, or deny it to queue it for deletion. Policies whose name starts with, contains or ends with one of the ignore entries (case-insensitive) are never flagged. Report-only - nothing is ever changed automatically.",
     "executiveText": "Watches for sign-in security policies created outside the agreed baseline - for example by a local admin - and raises each one for review, so unauthorized changes to account protection never go unnoticed.",
     "label": "Detect Conditional Access Drift",
     "impact": "Low Impact",
@@ -6094,7 +6270,32 @@
       "AAD_PREMIUM_P2"
     ],
     "secureScoreImpact": 0,
-    "addedComponent": []
+    "addedComponent": [
+      {
+        "name": "standards.DetectConditionalAccessDrift.ignoreStartsWith",
+        "type": "autoComplete",
+        "multiple": true,
+        "creatable": true,
+        "omitWhenBlank": true,
+        "label": "Ignore policies whose name starts with (for example [HUNTRESS])"
+      },
+      {
+        "name": "standards.DetectConditionalAccessDrift.ignoreContains",
+        "type": "autoComplete",
+        "multiple": true,
+        "creatable": true,
+        "omitWhenBlank": true,
+        "label": "Ignore policies whose name contains"
+      },
+      {
+        "name": "standards.DetectConditionalAccessDrift.ignoreEndsWith",
+        "type": "autoComplete",
+        "multiple": true,
+        "creatable": true,
+        "omitWhenBlank": true,
+        "label": "Ignore policies whose name ends with"
+      }
+    ]
   },
   {
     "name": "standards.DetectIntuneDrift",
@@ -8032,7 +8233,7 @@
     "name": "standards.EnableAppConsentRequests",
     "cat": "Entra (AAD) Standards",
     "tag": [
-      "CIS M365 7.0.0 (5.3.4)",
+      "CIS M365 7.0.0 (5.1.5.2)",
       "aad_admin_consent_workflow",
       "CMMC (CM.L2-3.4.9)",
       "NIST SP 800-171 (3.4.9)"
@@ -12195,6 +12396,57 @@
     ]
   },
   {
+    "name": "standards.OWAFeedbackSurveys",
+    "cat": "Exchange Standards",
+    "tag": [],
+    "helpText": "Sets whether Outlook on the web and the new Outlook for Windows can ask users for feedback through three surveys: inline feedback surveys on individual features, the Net Promoter Score (NPS) survey that asks users to rate Outlook, and the satisfaction survey. All three are turned off unless you allow them here. Applies to the default OWA mailbox policy only, so exceptions can be made with a separate policy. Changes can take up to 60 minutes to apply.",
+    "docsDescription": "Sets FeedbackEnabled, NpsSurveysEnabled and SatisfactionEnabled on the tenant's default OWA mailbox policy (the policy marked as default, normally OwaMailboxPolicy-Default). Other Microsoft 365 feedback options are managed with the Microsoft 365 feedback policies in Cloud Policy.",
+    "executiveText": "Controls whether Outlook prompts employees with Microsoft's feedback and rating surveys. Turning them off keeps the Outlook interface free of survey prompts and stops employees from sending survey responses about their mailbox experience directly to Microsoft. Other Microsoft 365 feedback options are not affected.",
+    "label": "Configure feedback surveys in Outlook on the web",
+    "impact": "Low Impact",
+    "impactColour": "info",
+    "addedDate": "2026-12-12",
+    "powershellEquivalent": "Set-OwaMailboxPolicy -Identity OwaMailboxPolicy-Default -FeedbackEnabled $false -NpsSurveysEnabled $false -SatisfactionEnabled $false",
+    "recommendedBy": [],
+    "requiredCapabilities": [
+      "EXCHANGE_S_STANDARD",
+      "EXCHANGE_S_ENTERPRISE",
+      "EXCHANGE_S_STANDARD_GOV",
+      "EXCHANGE_S_DESKLESS",
+      "EXCHANGE_S_ENTERPRISE_GOV",
+      "EXCHANGE_LITE"
+    ],
+    "secureScoreImpact": 0,
+    "expected": {
+      "FeedbackEnabled": "%feedbackEnabled%",
+      "NpsSurveysEnabled": "%npsSurveysEnabled%",
+      "SatisfactionEnabled": "%satisfactionEnabled%"
+    },
+    "addedComponent": [
+      {
+        "name": "standards.OWAFeedbackSurveys.feedbackEnabled",
+        "type": "switch",
+        "label": "Allow inline feedback surveys in Outlook on the web",
+        "default": false,
+        "recommended": false
+      },
+      {
+        "name": "standards.OWAFeedbackSurveys.npsSurveysEnabled",
+        "type": "switch",
+        "label": "Allow the Net Promoter Score (NPS) survey in Outlook on the web",
+        "default": false,
+        "recommended": false
+      },
+      {
+        "name": "standards.OWAFeedbackSurveys.satisfactionEnabled",
+        "type": "switch",
+        "label": "Allow the satisfaction survey in Outlook on the web",
+        "default": false,
+        "recommended": false
+      }
+    ]
+  },
+  {
     "name": "standards.OauthConsent",
     "cat": "Entra (AAD) Standards",
     "tag": [
@@ -12431,6 +12683,8 @@
     "name": "standards.PIMRoleSettings",
     "cat": "Templates",
     "tag": [
+      "CIS M365 7.0.0 (5.3.4)",
+      "CIS M365 7.0.0 (5.3.5)",
       "CMMC (AC.L2-3.1.5)",
       "FedRAMP B-D (KSI-IAM-JIT)",
       "NIST SP 800-171 (3.1.5)"
@@ -12450,6 +12704,10 @@
       "AAD_PREMIUM_P2"
     ],
     "multiple": true,
+    "appliesToTest": [
+      "CIS_5_3_4",
+      "CIS_5_3_5"
+    ],
     "secureScoreImpact": 0,
     "disabledFeatures": {
       "report": false,
@@ -18611,7 +18869,6 @@
     "cat": "SharePoint Standards",
     "tag": [
       "CIS M365 7.0.0 (7.2.3)",
-      "CIS M365 7.0.0 (7.2.4)",
       "CISA (MS.AAD.14.1v1)",
       "CISA (MS.SPO.1.1v1)",
       "CMMC (AC.L1-b.1.iv)",
@@ -18642,8 +18899,7 @@
       "ONEDRIVE_ENTERPRISE"
     ],
     "appliesToTest": [
-      "CIS_7_2_3",
-      "CIS_7_2_4"
+      "CIS_7_2_3"
     ],
     "secureScoreImpact": 0,
     "expected": {

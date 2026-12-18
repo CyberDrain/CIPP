@@ -75,6 +75,7 @@ Move to the **Tenant Mapping** tab and pair each CIPP tenant with its Sherweb cu
 | Subscription Key                                         | The subscription key used to access the Sherweb API. Stored securely and masked once saved.                                                                      |
 | Client Secret                                            | The client secret used to authenticate the application. Stored securely and masked once saved.                                                                   |
 | Select CIPP roles that are allowed to purchase licenses  | Restricts subscription changes to CIPP users holding one of the selected custom roles. Leave empty to allow anyone with the relevant CIPP permission.            |
+| Offboarding decreases monthly or annual first           | When the offboarding wizard decreases a licence held in more than one Sherweb subscription, decides which one: the monthly subscription (the default), the annual subscription, or neither, leaving you to decrease it from CSP License Management. |
 | Enable automated migration to Sherweb                    | Reveals the automated migration options described below.                                                                                                         |
 | Select how you'd like automated migrations to be handled | The migration strategy: notify only, buy and notify, or buy and cancel.                                                                                          |
 | Select the vendor to automatically migrate from          | The legacy CSP whose subscriptions should be cancelled. Only appears for the buy and cancel strategy, and currently only supports Pax8.                          |
@@ -91,7 +92,7 @@ The role restriction applies to subscription changes made through CIPP by a sign
 The **Tenant Mapping** tab pairs each CIPP tenant with a Sherweb customer, so CIPP knows which Sherweb account to place orders against. Licence purchasing and automated migrations both depend on this, and an unmapped tenant is simply skipped.
 
 {% hint style="warning" %}
-Saving on the **Tenant Mapping** tab requires a role with unrestricted tenant access, meaning **Allowed Tenants** left as `AllTenants` with nothing in **Blocked Tenants**. A role scoped to particular tenants or tenant groups can read the existing mappings but is refused when it selects **Submit** or **Automap Companies**. See [roles.md](../../../setup/setting-up-cipp/roles.md "mention").
+Saving the integration settings, and saving on the **Tenant Mapping** tab, requires a role with unrestricted tenant access, meaning **Allowed Tenants** left as `AllTenants` with nothing in **Blocked Tenants**. A role scoped to particular tenants or tenant groups can read the existing settings and mappings but is refused when it selects **Submit** or **Automap Companies**. See [roles.md](../../../setup/setting-up-cipp/roles.md "mention").
 {% endhint %}
 
 To map manually, choose a tenant, choose the matching entry under **Select Sherweb Company**, and select the add button. **Automap Companies** fills in matches automatically, and the refresh button reloads the customer list from Sherweb. Mappings are only written when you select **Submit**.
@@ -125,12 +126,14 @@ The CSP License Management page carries row actions for existing subscriptions.
 | Decrease licence count by 1            | Removes a single seat from the subscription immediately.                                                                       |
 | Increase licence count                 | Adds a chosen number of seats to the subscription immediately.                                                                 |
 | Decrease licence count                 | Removes a chosen number of seats from the subscription immediately.                                                            |
-| Schedule decrease of 1 at next renewal | Creates a scheduled task to remove a seat shortly before the subscription's renewal date, defaulting to three days beforehand. |
+| Schedule decrease of 1 at next renewal | Creates a scheduled task to remove a seat just after the subscription next renews. Set **Days after renewal to execute** from 1 to 6, defaulting to 1. Committed subscriptions can only be decreased in the first seven days of a new term, which is why the task runs after renewal rather than before. A subscription with no renewal date, or one whose run date has already passed, cannot be scheduled; use an immediate decrease instead. |
 | Cancel Subscription                    | Cancels the subscription entirely.                                                                                             |
 
 {% hint style="info" %}
 A scheduled decrease checks the tenant's actual assignment state before it runs, and only proceeds when at least the requested number of seats is genuinely unassigned. If they are all in use the task completes without changing anything, so a seat that has been reassigned in the meantime is never pulled out from under a user.
 {% endhint %}
+
+The [offboarding-wizard.md](../../identity/administration/offboarding-wizard.md "mention") can schedule the same decrease when a user leaves. With the integration enabled, turning on **Remove Licenses** reveals **Decrease the removed licences in Sherweb**, which schedules a decrease of one for each licence being removed. When a licence is held in more than one subscription, such as a monthly and an annual one, **Offboarding decreases monthly or annual first** decides which is decreased. Licences with no matching Sherweb subscription are skipped with a line in the offboarding results and a warning in the logbook, as are tenants not mapped to Sherweb.
 
 ## Automated Migrations
 

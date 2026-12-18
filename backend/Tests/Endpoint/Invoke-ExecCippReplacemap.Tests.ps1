@@ -38,7 +38,8 @@ BeforeAll {
     function Get-Tenants { param($TenantFilter, [switch]$IncludeErrors) }
     function Get-CIPPTenantGroupVariables { param($CustomerId) if ($script:GroupVariables) { $script:GroupVariables } else { @{} } }
     $script:AllowedGroups = @('AllGroups')
-    function Test-CippAccess { param($Request, [switch]$GroupList) , @($script:AllowedGroups) }
+    $script:AllowedTenantList = @('AllTenants')
+    function Test-CippAccess { param($Request, [switch]$GroupList, [switch]$TenantList) if ($TenantList) { , @($script:AllowedTenantList) } else { , @($script:AllowedGroups) } }
     function Write-LogMessage { param($headers, $API, $tenant, $message, $Sev, $LogData) }
     function Get-CippException { param($Exception) @{ NormalizedError = $Exception.Exception.Message } }
     $script:CallerPermissions = @('Tenant.Config.ReadWrite', 'Tenant.GlobalVariables.ReadWrite')
@@ -51,6 +52,7 @@ BeforeAll {
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Authentication/Select-CippAllowedTenantData.ps1')
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Get-CippErrorStatusCode.ps1')
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/ConvertTo-CIPPODataFilterValue.ps1')
+    . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Get-CIPPTenantLookup.ps1')
 
     function New-SaveRequest {
         param(
@@ -371,6 +373,42 @@ Describe 'Invoke-ExecCippReplacemap - variable types' {
             $Response.StatusCode | Should -Be 200
             $script:RemovedEntity.RowKey | Should -Be 'wallpaperpath'
         }
+        It 'deletes a variable left by a removed tenant for a caller with all tenants' {
+            Mock -CommandName Get-Tenants -MockWith { }
+            $script:ExistingEntity = [pscustomobject]@{ PartitionKey = 'deleted-tenant-id'; RowKey = 'breakglass' }
+            $Request = [pscustomobject]@{
+                Params  = @{ CIPPEndpoint = 'ExecCippReplacemap' }
+                Headers = @{}
+                Query   = @{}
+                Body    = [pscustomobject]@{ Action = 'Delete'; tenantId = 'deleted-tenant-id'; RowKey = 'breakglass' }
+            }
+
+            $Response = Invoke-ExecCippReplacemap -Request $Request
+
+            $Response.StatusCode | Should -Be 200
+            $script:RemovedEntity.PartitionKey | Should -Be 'deleted-tenant-id'
+        }
+
+        It 'refuses that delete for a caller limited to some tenants' {
+            Mock -CommandName Get-Tenants -MockWith { }
+            $script:AllowedTenantList = @('contoso-id')
+            $script:ExistingEntity = [pscustomobject]@{ PartitionKey = 'deleted-tenant-id'; RowKey = 'breakglass' }
+            $Request = [pscustomobject]@{
+                Params  = @{ CIPPEndpoint = 'ExecCippReplacemap' }
+                Headers = @{}
+                Query   = @{}
+                Body    = [pscustomobject]@{ Action = 'Delete'; tenantId = 'deleted-tenant-id'; RowKey = 'breakglass' }
+            }
+            try {
+                $Response = Invoke-ExecCippReplacemap -Request $Request
+            } finally {
+                $script:AllowedTenantList = @('AllTenants')
+            }
+
+            $Response.StatusCode | Should -Be 404
+            $script:RemovedEntity | Should -BeNullOrEmpty
+        }
+
         It 'cannot widen the delete filter to another partition through the name' {
             $script:RowsByFilter = @{}
             $script:ExistingEntity = $null
@@ -449,7 +487,7 @@ Describe 'Invoke-ExecCippReplacemap - Usage' {
     BeforeEach {
         $script:SavedEntity = $null
         $script:AllTenants = @(
-            [pscustomobject]@{ customerId = 'contoso-id'; displayName = 'Contoso Ltd' }
+            [pscustomobject]@{ customerId = 'contoso-id'; displayName = 'Contoso Ltd'; defaultDomainName = 'contoso.onmicrosoft.com' }
             [pscustomobject]@{ customerId = 'fabrikam-id'; displayName = 'Fabrikam Inc' }
         )
         $script:AllRows = @(
@@ -459,7 +497,10 @@ Describe 'Invoke-ExecCippReplacemap - Usage' {
             [pscustomobject]@{ PartitionKey = 'contoso-id'; RowKey = 'lockseconds'; Value = '300'; VariableType = 'integer' }
             [pscustomobject]@{ PartitionKey = 'fabrikam-id'; RowKey = 'lockseconds'; Value = '900'; VariableType = 'integer' }
             [pscustomobject]@{ PartitionKey = 'contoso-id'; RowKey = 'legacyvar'; Value = 'old' }
-            [pscustomobject]@{ PartitionKey = 'deleted-tenant-id'; RowKey = 'driftvar'; Value = 'true'; VariableType = 'boolean' }
+            [pscustomobject]@{ PartitionKey = 'fabrikam-id'; RowKey = 'driftvar'; Value = 'true'; VariableType = 'boolean' }
+            [pscustomobject]@{ PartitionKey = 'contoso-id'; RowKey = 'breakglass'; Value = '["bg@contoso.com"]'; VariableType = 'list' }
+            [pscustomobject]@{ PartitionKey = 'deleted-tenant-id'; RowKey = 'breakglass'; Value = 'bg@gone.com'; VariableType = 'string' }
+            [pscustomobject]@{ PartitionKey = 'contoso.onmicrosoft.com'; RowKey = 'domainkeyed'; Value = 'old'; VariableType = 'string' }
             [pscustomobject]@{ PartitionKey = 'contoso-id'; RowKey = 'driftvar'; Value = 'yes-ish'; VariableType = 'string' }
         )
         Mock -CommandName Get-CIPPTable -MockWith { @{} }
@@ -539,8 +580,27 @@ Describe 'Invoke-ExecCippReplacemap - Usage' {
 
     It 'falls back to the partition key when a tenant no longer resolves' {
         $Response = Invoke-ExecCippReplacemap -Request (New-UsageRequest)
-        $Drift = $Response.Body.Results | Where-Object { $_.Name -eq 'driftvar' }
-        $Drift.Definitions.TenantName | Should -Contain 'deleted-tenant-id'
+        $BreakGlass = $Response.Body.Results | Where-Object { $_.Name -eq 'breakglass' }
+        $BreakGlass.Definitions.TenantName | Should -Contain 'deleted-tenant-id'
+    }
+
+    It 'marks a removed tenant and leaves it out of the counts and types' {
+        $Response = Invoke-ExecCippReplacemap -Request (New-UsageRequest)
+        $BreakGlass = $Response.Body.Results | Where-Object { $_.Name -eq 'breakglass' }
+
+        ($BreakGlass.Definitions | Where-Object { $_.TenantId -eq 'deleted-tenant-id' }).Removed | Should -BeTrue
+        ($BreakGlass.Definitions | Where-Object { $_.TenantId -eq 'contoso-id' }).Removed | Should -BeFalse
+        $BreakGlass.TenantCount | Should -Be 1
+        $BreakGlass.TypesConsistent | Should -BeTrue
+        $BreakGlass.SuggestedType | Should -Be 'list'
+    }
+
+    It 'resolves a row keyed by a tenant domain instead of marking it removed' {
+        $Response = Invoke-ExecCippReplacemap -Request (New-UsageRequest)
+        $Definition = @(($Response.Body.Results | Where-Object { $_.Name -eq 'domainkeyed' }).Definitions)[0]
+
+        $Definition.Removed | Should -BeFalse
+        $Definition.TenantName | Should -Be 'Contoso Ltd'
     }
 }
 

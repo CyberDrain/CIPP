@@ -2,6 +2,7 @@
 # run in a fixed order, one failure never stops the rest, and a step re-run touches only its own step.
 
 BeforeAll {
+    . (Join-Path $PSScriptRoot '../../Modules/CIPPCore/Public/Tools/Protect-CIPPResultPassword.ps1')
     $RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
     $script:JobPath = Join-Path $RepoRoot 'Modules/CIPPCore/Public/Invoke-CIPPOnboardingJob.ps1'
     $script:EndpointPath = Join-Path $RepoRoot 'Modules/CIPPHTTP/Public/Entrypoints/HTTP Functions/Identity/Administration/Users/Invoke-ExecOnboardUser.ps1'

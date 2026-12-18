@@ -58,6 +58,7 @@ Describe '<_>' -ForEach @('CIS_2_4_2', 'CISAMSEXO111', 'CISAMSEXO112', 'CISAMSEX
         Mock Get-CIPPTestData {
             [PSCustomObject]@{
                 Identity                            = 'Strict Preset Security Policy'
+                RuleType                            = 'ATP'
                 State                               = 'Enabled'
                 EnableSimilarUsersSafetyTips        = $true
                 EnableMailboxIntelligence           = $true
@@ -66,6 +67,13 @@ Describe '<_>' -ForEach @('CIS_2_4_2', 'CISAMSEXO111', 'CISAMSEXO112', 'CISAMSEX
         }
         & "Invoke-CippTest$_" -Tenant 'contoso.onmicrosoft.com'
         Should -Invoke Add-CippTestResult -Times 1 -Exactly -ParameterFilter { $Status -eq 'Passed' }
+    }
+
+    It 'is unlicensed when only EOP rules are cached and there is no Defender for Office 365' -Skip:($_ -eq 'CIS_2_4_2') {
+        Mock Get-CIPPTenantCapabilities { [PSCustomObject]@{ EXCHANGE_S_STANDARD = $true } }
+        Mock Get-CIPPTestData { [PSCustomObject]@{ Identity = 'Standard Preset Security Policy'; RuleType = 'EOP'; State = 'Enabled' } }
+        & "Invoke-CippTest$_" -Tenant 'contoso.onmicrosoft.com'
+        Should -Invoke Add-CippTestResult -Times 1 -Exactly -ParameterFilter { $Status -eq 'Unlicensed' }
     }
 
     It 'reports a cache read error with a zero count' {

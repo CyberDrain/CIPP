@@ -10,24 +10,15 @@ function Get-TenantProperties {
     $tableName = 'TenantProperties'
     $Table = Get-CIPPTable -TableName $tableName
 
-    $SafeCustomerId = ConvertTo-CIPPODataFilterValue -Value $customerId -Type String
-    $Query = "PartitionKey eq '$SafeCustomerId'"
-    $tenantProperties = @(Get-CIPPAzDataTableEntity @Table -Filter $Query)
-
-    if ($tenantProperties.Count -eq 0 -and -not [string]::IsNullOrWhiteSpace($customerId)) {
-        $Tenant = Get-Tenants -TenantFilter $customerId -IncludeErrors | Select-Object -First 1
-        $ResolvedCustomerId = $Tenant.customerId
-
-        if (-not [string]::IsNullOrWhiteSpace($ResolvedCustomerId) -and $ResolvedCustomerId -ne $customerId) {
-            $SafeResolvedCustomerId = ConvertTo-CIPPODataFilterValue -Value $ResolvedCustomerId -Type String
-            $ResolvedQuery = "PartitionKey eq '$SafeResolvedCustomerId'"
-            $tenantProperties = @(Get-CIPPAzDataTableEntity @Table -Filter $ResolvedQuery)
-        }
-    }
-
     $properties = @{}
-    foreach ($property in $tenantProperties) {
-        $properties[$property.RowKey] = $property.Value
+    if ([string]::IsNullOrWhiteSpace($customerId)) { return $properties }
+
+    # Older rows are keyed by a domain; the customerId comes first and wins
+    foreach ($Key in (Get-CIPPTenantPartitionKey -TenantFilter $customerId).All) {
+        $SafeKey = ConvertTo-CIPPODataFilterValue -Value $Key -Type String
+        foreach ($property in @(Get-CIPPAzDataTableEntity @Table -Filter "PartitionKey eq '$SafeKey'")) {
+            if (-not $properties.ContainsKey($property.RowKey)) { $properties[$property.RowKey] = $property.Value }
+        }
     }
 
     return $properties

@@ -1,6 +1,6 @@
 # Sensitivity Labels
 
-Sensitivity labels classify content and carry protection with it. Once a label is applied to a file, an email or a container, it enforces whatever is configured on it: encryption, content marking such as headers, footers and watermarks, and site and group protection. Label policies then publish labels to users. This page lists the sensitivity labels in the selected tenant, shows which policies publish each one, and lets you recolour, delete or capture them as reusable templates.
+Sensitivity labels classify content and carry protection with it. Once a label is applied to a file, an email, or a container, it enforces whatever is configured on it: encryption, content marking such as headers, footers, and watermarks, and site and group protection. Label policies then publish labels to users, as listed on [label-policies.md](label-policies.md "mention"). This page lists the sensitivity labels in the selected tenant, shows which policies publish each one, and lets you recolour, delete, or capture them as reusable templates.
 
 ## Action Buttons
 

@@ -8,11 +8,9 @@ This page lists the Exchange Online mail contacts in the selected tenant. Mail c
 
 The **Templates** tab at the top of the page opens [README.md](../contacts-template/README.md "mention").
 
-With **All Tenants** or a tenant group selected, the table lists the contacts of every tenant with a **Tenant** column, and the table actions run against the tenant of the row they are used on. This view always shows cached data. For a single tenant the **Live** / **Cached** chip switches between reading Exchange Online directly and reading the cache, and **Sync** refreshes the cache. A contact that was changed or removed stays in the cached view until the next sync.
-
 ## Action Buttons
 
-**Add Contact** and **Bulk Add Contacts** are only shown when a single tenant is selected.
+**Add Contact** and **Bulk Add Contacts** are only shown when a single tenant is selected. **Deploy Contact Template** is always available.
 
 <details>
 

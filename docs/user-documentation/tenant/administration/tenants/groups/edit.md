@@ -2,6 +2,8 @@
 
 Tenant groups let you organise your tenants into named collections that can be targeted elsewhere in CIPP. The Edit Tenant Group page is where you create a new group or change an existing one. Every group is one of two types: **Static**, where you choose the member tenants by hand, or **Dynamic**, where membership is resolved automatically from rules you define. The Group Type you select controls which settings appear on the rest of the page.
 
+Users whose role cannot manage tenant groups can open this page to view a group, but cannot save changes. They can still add or remove a single tenant from that tenant's [Edit Tenant](../../../manage/edit.md) page.
+
 ## Properties
 
 These settings apply to every group, regardless of type.
@@ -42,7 +44,7 @@ The following properties can be used to build dynamic membership rules. The valu
 | Member of Tenant Group       | Matches tenants that belong, or do not belong, to another tenant group, letting you compose groups from other groups. | Dropdown of existing tenant groups (dynamic groups are labelled as such) | In, Not In                                                                             |
 | Custom Variable              | Matches tenants by the value of a custom variable.                                                                    | Variable Name and Expected Value fields                                  | Equals, Not Equals, Contains, Does Not Contain                                         |
 | GDAP Relationship Age (days) | Matches tenants by how many days old their GDAP relationship is.                                                      | Number of days                                                           | Greater Than, Greater Than or Equal, Less Than, Less Than or Equal, Equals, Not Equals |
-| Mail Provider                | Matches tenants by the mail provider the Domain Analyser detects for their default domain.                            | Dropdown of mail providers, plus Unknown                                 | Equals, Not Equals                                                                     |
+| Mail Provider                | Matches tenants by the mail provider the Domain Analyser detects for their default domain.                            | Dropdown of mail providers, including any added on [mail-providers.md](../../../../cipp/settings/mail-providers.md "mention"), plus Unknown | Equals, Not Equals                                                                     |
 
 ## How Dynamic Membership Is Evaluated
 
@@ -51,6 +53,7 @@ CIPP re-evaluates dynamic groups on a schedule and updates their membership auto
 * Rules are combined using the Rule Logic setting (AND or OR).
 * GDAP Relationship Age is measured from the activation date of the tenant's oldest active GDAP relationship, so the age does not reset when a newer or replacement relationship is later accepted. Terminated and expired relationships are ignored. Tenants with no active GDAP relationship are never matched by an age rule, so direct tenants will not fall into a "younger than" group.
 * Mail Provider uses the latest [Domain Analyser](../../../standards/domains-analyser/README.md "mention") result for the tenant's default domain. Tenants whose default domain has not been analysed yet are left out of the evaluation and keep their current membership until a result exists.
+* Custom Variable rules leave a tenant out of the evaluation when its variables cannot be read, so it keeps its current membership instead of being treated as having no variables.
 * Member of Tenant Group rules are resolved against current group membership, so a group can build on the results of another group.
 * Saving or deleting a custom variable updates the groups with a Custom Variable rule on it straight away, without waiting for the schedule. A group that builds on one of those groups through a Member of Tenant Group rule follows at the next scheduled run.
 

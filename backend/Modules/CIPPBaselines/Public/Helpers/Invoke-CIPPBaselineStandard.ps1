@@ -117,7 +117,8 @@ function Invoke-CIPPBaselineStandard {
         # the reason visible instead of a silent absence.
         if ($Definition.disabled -eq $true) {
             if ($GradeOnly) { return $null }
-            Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "`"$Label`" is disabled (not ready for use) - skipped without comparing or changing anything. - Run $RunId" -Sev 'Info'
+            $Reason = if ($Definition.deprecated -eq $true) { 'is deprecated' } else { 'is disabled (not ready for use)' }
+            Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "`"$Label`" $Reason - skipped without comparing or changing anything. - Run $RunId" -Sev 'Info'
             $Disabled = [PSCustomObject]@{
                 Item = $Item; Mode = $Mode; TriggeredBy = $TriggeredBy
                 ExpectedValue = $null; CurrentValue = $null; Compliant = $false
@@ -126,7 +127,7 @@ function Invoke-CIPPBaselineStandard {
                 Diff = $null; RowDiff = @(); Manual = $null; Inheritance = @($Item.Tiers)
                 AlertEvent = $null; CacheType = $null
             }
-            Set-CIPPBaselineResult -Result $Disabled -Prior $null -RunId $RunId -Detail 'This standard is disabled - it is not ready for use and was skipped.'
+            Set-CIPPBaselineResult -Result $Disabled -Prior $null -RunId $RunId -Detail "This standard $Reason and was skipped."
             return $Disabled
         }
 
@@ -244,7 +245,7 @@ function Invoke-CIPPBaselineStandard {
         }
 
         if (-not $GradeOnly) {
-            Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "Started `"$Label`" ($Mode) - Run $RunId" -Sev 'Info'
+            Write-Information "Baselines: started `"$Label`" ($Mode) for $TenantFilter - Run $RunId"
         }
 
         $ResolvedTable = Get-CippTable -tablename 'BaselineAlignment'

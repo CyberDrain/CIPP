@@ -7,10 +7,12 @@ on:
       - opened
 jobs:
   add-comment_bug:
+    # Template labels trigger labeled. Labels added later by Label_Issues with GITHUB_TOKEN do not.
     if: >-
       github.repository_owner == 'CyberDrain' && (
         (github.event.action == 'labeled' && github.event.label.name == 'bug') ||
-        (github.event.action == 'opened' && contains(github.event.issue.title, '[Bug]:'))
+        (github.event.action == 'opened' && contains(github.event.issue.title, '[Bug]:') &&
+          !contains(github.event.issue.labels.*.name, 'bug'))
       )
     runs-on: ubuntu-slim
     permissions:

@@ -35,7 +35,7 @@ BeforeAll {
         }
         Mock New-ExoRequest { }
         Mock Write-LogMessage { }
-        New-CIPPRestoreTask -Task $Task -TenantFilter 'contoso.onmicrosoft.com' -backup 'contoso_2026-12-07-2245' -overwrite $true -APINAME 'Restore' -Headers @{}
+        New-CIPPRestoreTask -BackupData (Get-CIPPBackup) -Task $Task -TenantFilter 'contoso.onmicrosoft.com' -backup 'contoso_2026-12-07-2245' -overwrite $true -APINAME 'Restore' -Headers @{}
     }
 
     function Invoke-RulesRestore {
@@ -59,7 +59,7 @@ BeforeAll {
         Mock New-ExoRequest { if ($null -ne $Writes) { $Writes.Add(@{ Cmdlet = $cmdlet; Params = $cmdparams }) } } -ParameterFilter { $cmdlet -like 'New-*Rule' -or $cmdlet -like 'Set-*Rule' }
         Mock New-ExoRequest { }
         Mock Write-LogMessage { }
-        New-CIPPRestoreTask -Task $Task -TenantFilter 'contoso.onmicrosoft.com' -backup 'contoso_2026-12-07-2245' -overwrite $true -APINAME 'Restore' -Headers @{}
+        New-CIPPRestoreTask -BackupData (Get-CIPPBackup) -Task $Task -TenantFilter 'contoso.onmicrosoft.com' -backup 'contoso_2026-12-07-2245' -overwrite $true -APINAME 'Restore' -Headers @{}
     }
 }
 
@@ -95,7 +95,7 @@ Describe 'New-CIPPRestoreTask rule restore' {
         Mock New-ExoRequest { }
         Mock Write-LogMessage { }
 
-        $Results = @(New-CIPPRestoreTask -Task $Task -TenantFilter 'contoso.onmicrosoft.com' -backup 'contoso_2026-12-07-2245' -overwrite $true -APINAME 'Restore' -Headers @{})
+        $Results = @(New-CIPPRestoreTask -BackupData (Get-CIPPBackup) -Task $Task -TenantFilter 'contoso.onmicrosoft.com' -backup 'contoso_2026-12-07-2245' -overwrite $true -APINAME 'Restore' -Headers @{})
 
         Should -Invoke New-ExoRequest -Times 0 -Exactly -ParameterFilter { $cmdlet -notlike 'Get-*' }
         $Results.Count | Should -Be 1

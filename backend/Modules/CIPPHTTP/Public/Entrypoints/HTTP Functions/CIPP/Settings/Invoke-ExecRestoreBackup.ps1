@@ -43,105 +43,76 @@ function Invoke-ExecRestoreBackup {
     }
 
     $StatusCode = [HttpStatusCode]::OK
+    $Restored = @{ Rows = 0 }
     try {
-        if ($Request.Body.BackupName -like 'CippBackup_*') {
-            # Use Get-CIPPBackup which already handles fetching from blob storage
-            $Backup = Get-CIPPBackup -Type 'CIPP' -Name $Request.Body.BackupName
-            if ($Backup) {
-                $raw = $Backup.Backup
-                $BackupData = $null
+        $ByName = $Request.Body.BackupName -like 'CippBackup_*'
+        $Backup = if ($ByName) { Get-CIPPBackup -Type 'CIPP' -Name $Request.Body.BackupName }
+        if ($ByName -and -not $Backup) {
+            $StatusCode = [HttpStatusCode]::NotFound
+            $body = [pscustomobject]@{ 'Results' = 'Backup not found.' }
+        } else {
+            # Categories restored whole (table, or templates:<PartitionKey>)
+            $SelectedTypes = @($Request.Body.SelectedTypes)
+            # Single rows ('table|PartitionKey|RowKey') from categories that are only partly selected
+            $SelectedItems = $Request.Body.SelectedItems
+            $Select = $ByName -and ($Request.Body.SelectedTypes -or $null -ne $SelectedItems)
+            $ItemSet = [System.Collections.Generic.HashSet[string]]::new([string[]]@($SelectedItems), [System.StringComparer]::Ordinal)
+            # A row from an uploaded file cannot vouch that a DLP template capture is complete.
+            $DropProperties = if ($ByName) { @('table', 'ETag', 'Timestamp') } else { @('table', 'ETag', 'Timestamp', 'CompleteSnapshotHash') }
 
-                # Get-CIPPBackup already fetches blob content, so raw should be JSON string
-                try {
-                    if ($raw -is [string]) {
-                        $BackupData = $raw | ConvertFrom-Json -ErrorAction Stop
-                    } else {
-                        $BackupData = $raw | Select-Object * -ExcludeProperty ETag, Timestamp
+            & {
+                if (-not $ByName) {
+                    # An uploaded file, posted in chunks of rows
+                    $Request.Body
+                } elseif ($Backup.BlobResourcePath -like '*.gz') {
+                    Read-CIPPBackupBlob -Resource $Backup.BlobResourcePath
+                } elseif ($Backup.Backup -is [string]) {
+                    try {
+                        $Backup.Backup | ConvertFrom-Json -ErrorAction Stop
+                    } catch {
+                        throw "Failed to parse backup JSON: $($_.Exception.Message)"
                     }
-                } catch {
-                    throw "Failed to parse backup JSON: $($_.Exception.Message)"
+                } else {
+                    $Backup.Backup
                 }
-
-                # Categories restored whole (table, or templates:<PartitionKey>)
-                $SelectedTypes = @($Request.Body.SelectedTypes)
-                # Single rows ('table|PartitionKey|RowKey') from categories that are only partly selected
-                $SelectedItems = $Request.Body.SelectedItems
-                if ($Request.Body.SelectedTypes -or $null -ne $SelectedItems) {
-                    $ItemSet = [System.Collections.Generic.HashSet[string]]::new([string[]]@($SelectedItems), [System.StringComparer]::Ordinal)
-                    $BackupData = foreach ($item in $BackupData) {
-                        $typeKey = if ($item.table -eq 'templates') { "templates:$($item.PartitionKey)" } else { $item.table }
-                        if ($SelectedTypes -contains $typeKey -or $ItemSet.Contains("$($item.table)|$($item.PartitionKey)|$($item.RowKey)")) { $item }
+            } | & {
+                process {
+                    if ($Select) {
+                        $TypeKey = if ($_.table -eq 'templates') { "templates:$($_.PartitionKey)" } else { $_.table }
+                        if ($SelectedTypes -notcontains $TypeKey -and -not $ItemSet.Contains("$($_.table)|$($_.PartitionKey)|$($_.RowKey)")) { return }
                     }
-                }
-                $RestoredCount = 0
-                $BackupData | ForEach-Object {
-                    if ($_.table -like 'cache*') {
-                        return
-                    }
-                    if ($_.table -eq 'Config' -and $_.PartitionKey -eq 'OffloadFunctions') {
-                        return
-                    }
+                    if ($_.table -like 'cache*') { return }
+                    if ($_.table -eq 'Config' -and $_.PartitionKey -eq 'OffloadFunctions') { return }
                     if ($RestorableTables -notcontains $_.table -or ($RestrictedTables -contains $_.table -and -not $IsSuperAdmin)) {
                         $null = $SkippedTables.Add([string]$_.table)
                         return
                     }
-                    $Table = Get-CippTable -tablename $_.table
-                    $ht2 = @{}
-                    $_.psobject.properties | Where-Object { $_.Name -ne 'table' } | ForEach-Object {
-                        $val = $_.Value
-                        $ht2[$_.Name] = if ($null -ne $val -and $AzureTableTypes -contains $val.GetType()) { $val } else { [string]$val }
+                    $Entity = @{}
+                    foreach ($Property in $_.PSObject.Properties) {
+                        if ($Property.Name -in $DropProperties) { continue }
+                        $Value = $Property.Value
+                        $Entity[$Property.Name] = if ($null -ne $Value -and $AzureTableTypes -contains $Value.GetType()) { $Value } else { [string]$Value }
                     }
-                    $Table.Entity = $ht2
-                    Add-AzDataTableEntity @Table -Force
-                    $RestoredCount++
-                }
-                Write-LogMessage -headers $Request.Headers -API $APINAME -message "Restored backup $($Request.Body.BackupName) - $RestoredCount rows restored" -Sev 'Info'
-                $body = [pscustomobject]@{
-                    'Results' = "Successfully restored $RestoredCount rows from backup.$(if ($SkippedTables.Count -gt 0) { " Skipped rows for tables you cannot restore: $(@($SkippedTables) -join ', ')." })"
-                }
-            } else {
-                $StatusCode = [HttpStatusCode]::NotFound
-                $body = [pscustomobject]@{
-                    'Results' = 'Backup not found.'
+                    $Table = Get-CippTable -tablename $_.table
+                    # Rows of an older backup may be the parts of a split entity; they are written as they are.
+                    Add-CIPPAzDataTableEntity @Table -Entity $Entity -Force
+                    $Restored.Rows++
                 }
             }
-        } else {
-            $RestoredCount = 0
-            foreach ($line in ($Request.body | Select-Object * -ExcludeProperty ETag, Timestamp)) {
-                if ($line.table -like 'cache*') {
-                    continue
-                }
-                if ($line.table -eq 'Config' -and $line.PartitionKey -eq 'OffloadFunctions') {
-                    continue
-                }
-                if ($RestorableTables -notcontains $line.table -or ($RestrictedTables -contains $line.table -and -not $IsSuperAdmin)) {
-                    $null = $SkippedTables.Add([string]$line.table)
-                    continue
-                }
-                $Table = Get-CippTable -tablename $line.table
-                $ht2 = @{}
-                $line.psobject.properties | Where-Object { $_.Name -notin 'table', 'CompleteSnapshotHash' } | ForEach-Object {
-                    $val = $_.Value
-                    $ht2[$_.Name] = if ($null -ne $val -and $AzureTableTypes -contains $val.GetType()) { $val } else { [string]$val }
-                }
-                $Table.Entity = $ht2
-                Add-AzDataTableEntity @Table -Force
-                $RestoredCount++
-            }
-            Write-LogMessage -headers $Request.Headers -API $APINAME -message "Restored backup - $RestoredCount rows restored" -Sev 'Info'
-
+            $Source = if ($ByName) { "backup $($Request.Body.BackupName)" } else { 'uploaded backup' }
+            Write-LogMessage -headers $Request.Headers -API $APIName -message "Restored $Source - $($Restored.Rows) rows restored" -Sev 'Info'
             $body = [pscustomobject]@{
-                'Results' = "Successfully restored $RestoredCount rows from backup.$(if ($SkippedTables.Count -gt 0) { " Skipped rows for tables you cannot restore: $(@($SkippedTables) -join ', ')." })"
+                'Results' = "Successfully restored $($Restored.Rows) rows from backup.$(if ($SkippedTables.Count -gt 0) { " Skipped rows for tables you cannot restore: $(@($SkippedTables) -join ', ')." })"
             }
         }
     } catch {
-        Write-LogMessage -headers $Request.Headers -API $APINAME -message "Failed to restore backup: $($_.Exception.Message)" -Sev 'Error'
+        Write-LogMessage -headers $Request.Headers -API $APIName -message "Failed to restore backup: $($_.Exception.Message)" -Sev 'Error' -LogData (Get-CippException -Exception $_)
         $StatusCode = [HttpStatusCode]::InternalServerError
-        $body = [pscustomobject]@{'Results' = "Backup restore failed: $($_.Exception.Message)" }
+        $body = [pscustomobject]@{'Results' = "Backup restore failed after $($Restored.Rows) rows: $($_.Exception.Message)" }
     }
 
     # A restore can replace role definitions and IP ranges
-    if ($RestoredCount) { Clear-CippAccessScopeCache }
+    if ($Restored.Rows) { Clear-CippAccessScopeCache }
 
     return ([HttpResponseContext]@{
             StatusCode = $StatusCode

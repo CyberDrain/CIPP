@@ -69,6 +69,8 @@ function Get-CIPPBaselineSafeAttachmentPolicyState {
             policy            = $PolicyName
             priority          = 0
             recipientDomainIs = @($AcceptedDomains)
+            sentTo            = @()
+            sentToMemberOf    = @()
         }
     }
     $Current = [PSCustomObject]@{
@@ -82,6 +84,8 @@ function Get-CIPPBaselineSafeAttachmentPolicyState {
             policy            = "$($Rule.SafeAttachmentPolicy)"
             priority          = $(if ($null -eq $Rule.Priority) { -1 } else { [int]$Rule.Priority })
             recipientDomainIs = @(@($Rule.RecipientDomainIs) | Where-Object { $_ } | Sort-Object)
+            sentTo            = @(@($Rule.SentTo) | Where-Object { $_ } | Sort-Object)
+            sentToMemberOf    = @(@($Rule.SentToMemberOf) | Where-Object { $_ } | Sort-Object)
         }
     }
 

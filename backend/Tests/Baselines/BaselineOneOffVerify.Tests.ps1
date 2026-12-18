@@ -256,6 +256,7 @@ Describe 'Invoke-CIPPBaselineGraphBulkSweep batch ids' {
 
 Describe 'Convert-CIPPBaselineResolvedEntity identity labels' {
     BeforeAll {
+        Add-Type -Path (Join-Path $script:RepoRoot 'Shared/CIPPSharp/bin/CIPPSharp.dll')
         . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Baselines/Convert-CIPPBaselineResolvedEntity.ps1')
         $script:InstanceDefs = @([PSCustomObject]@{ name = 'CATemplate'; label = 'Conditional Access Template'; instanceIdentity = 'caTemplate'; remediate = [PSCustomObject]@{ executor = 'CATemplate' } })
     }
@@ -268,9 +269,24 @@ Describe 'Convert-CIPPBaselineResolvedEntity identity labels' {
             ExpectedValue = $null; Inheritance = (@(@{ effective = $true; value = @{ caTemplate = @{ label = 'CA003-Policy'; value = 'guid-1' } } }) | ConvertTo-Json -Depth 10)
             Status = 'Drift'
         }
-        $Row = Convert-CIPPBaselineResolvedEntity -Entity $Entity -Definitions $script:InstanceDefs
+        $Row = Convert-CIPPBaselineResolvedEntity -Entity $Entity -DefinitionByName @{ CATemplate = $script:InstanceDefs[0] }
         $Row.standardLabel | Should -Be 'Conditional Access Template - guid-1'
         $Row.standardLabel | Should -Not -Match '@\{'
+    }
+
+    It 'labels from the first effective tier and reads an unparseable column as null without losing the others' {
+        $Entity = [PSCustomObject]@{
+            PartitionKey = 'contoso.onmicrosoft.com'; RowKey = 'CATemplate~abc'; StandardName = 'CATemplate#abc'; Status = 'Drift'
+            ExpectedValue = '{"state":'; CurrentValue = '[]'; Diff = '[{"Property":"state"}]'; AcceptedPaths = 'not json'
+            Inheritance = '[{"effective":false,"value":{"caTemplate":"ignored"}},{"effective":true,"value":{"caTemplate":"first"}},{"effective":true,"value":{"caTemplate":"second"}}]'
+        }
+        $Row = Convert-CIPPBaselineResolvedEntity -Entity $Entity -DefinitionByName @{ CATemplate = $script:InstanceDefs[0] }
+        $Row.standardLabel | Should -Be 'Conditional Access Template - first'
+        $Row.expectedValue | Should -BeNullOrEmpty
+        $Row.currentValue | Should -BeNullOrEmpty
+        $Row.inheritance.Count | Should -Be 3
+        $Row.diff[0].Property | Should -Be 'state'
+        @($Row.acceptedPaths.PSObject.Properties).Count | Should -Be 0
     }
 }
 
@@ -441,6 +457,18 @@ Describe 'Push-CIPPBaselineStandard deferred verification' {
     It 'attributes its outbound requests to the baseline template' {
         $null = Push-CIPPBaselineStandard -Item $script:PushItem
         Should -Invoke Set-CippUserAgentContext -Times 1 -Exactly -ParameterFilter { $Source -eq 'baseline' -and $TemplateId -eq 'tpl-1' }
+    }
+
+    It 'logs the tenant started line only on the item that carries the tenant check count' {
+        Mock Write-LogMessage { }
+        $null = Push-CIPPBaselineStandard -Item $script:PushItem
+        Should -Invoke Write-LogMessage -Times 0 -Exactly
+
+        $script:PushItem.RunCheckCount = 76
+        $null = Push-CIPPBaselineStandard -Item $script:PushItem
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter {
+            $tenant -eq $script:Tenant -and $message -eq 'Baseline oneoff started: 76 standards queued for this tenant - Run run-1' -and $Sev -eq 'Info'
+        }
     }
 
     It 'a <Mode> remediation returns impact records with its standard and never refreshes inline' -ForEach @(@{ Mode = 'oneoff' }, @{ Mode = 'run' }) {

@@ -1,6 +1,6 @@
 # Requests
 
-When JIT Admin approval is switched on, a JIT Admin request that needs approval waits here until enough approvers have agreed. Nothing is created or changed in the tenant while a request is pending. Approval is set up in the JIT Admin Settings card of the [application settings](../../../cipp/settings/README.md#jit-admin-settings), where approval rules choose which tenants and roles need approval, which CIPP roles can approve, and how many approvals each request needs.
+When JIT Admin approval is switched on, a JIT Admin request that needs approval waits here until enough approvers have agreed. Nothing is created or changed in the tenant while a request is pending. Approval is set up on the [jit-admin.md](../../../cipp/settings/jit-admin.md "mention") page, opened from the application settings, where approval rules choose which tenants and roles need approval, which CIPP roles can approve, and how many approvals each request needs.
 
 ## How a request is decided
 

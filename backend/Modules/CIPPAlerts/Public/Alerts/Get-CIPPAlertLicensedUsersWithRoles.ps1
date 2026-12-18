@@ -13,11 +13,9 @@ function Get-CIPPAlertLicensedUsersWithRoles {
 
     try {
         $RoleMemberIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
-        $DirectoryRoles = New-GraphGetRequest -uri "https://graph.microsoft.com/beta/directoryRoles?`$expand=members" -tenantid $TenantFilter
-        foreach ($Role in $DirectoryRoles) {
-            foreach ($Member in $Role.members) {
-                if ($Member.id) { $null = $RoleMemberIds.Add([string]$Member.id) }
-            }
+        $RoleAssignments = New-GraphGetRequest -uri 'https://graph.microsoft.com/v1.0/roleManagement/directory/roleAssignments?$select=principalId&$top=999' -tenantid $TenantFilter
+        foreach ($Assignment in $RoleAssignments) {
+            if ($Assignment.principalId) { $null = $RoleMemberIds.Add([string]$Assignment.principalId) }
         }
 
         $Users = @{}

@@ -12,7 +12,7 @@ The analysis works from CIPP's stored copy of the tenant's policies, so a policy
 
 ## Conditional Access score
 
-A number out of 10 for how well the policies cover what they should. Enforced controls count in full and report-only controls count half, across every persona and control in the grid that applies to the tenant. Critical and high findings then take off up to two points. The caption shows how many of the expected controls are enforced, and how many critical and high findings there are. The score is green from 8, amber from 5, and red below that.
+A number out of 10 for how well the policies cover what they should. Enforced controls count in full, and report-only and partly covered controls count half, across every persona and control in the grid that applies to the tenant. Critical and high findings then take off up to two points. The caption shows how many of the expected controls are enforced, and how many critical and high findings there are. The score is green from 8, amber from 5, and red below that.
 
 {% hint style="info" %}
 Do not aim for 10 out of 10. Use the findings to decide which gaps are worth closing rather than chasing every point.
@@ -36,6 +36,7 @@ Each cell shows one of these states:
 | State          | Meaning                                                                                                                                   |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | Enforced       | An enabled policy applies this control to the persona.                                                                                    |
+| Partly covered | Guests only. The enabled policies that apply this control exempt some guest types, or apply to some guest types from only some external organisations. Hover the cell to see which guest types each policy leaves out. |
 | Report-only    | Only a report-only policy applies it, so nothing is enforced yet.                                                                         |
 | No policy      | No policy applies it.                                                                                                                     |
 | Unlicensed     | The tenant lacks the licence the control needs: Entra ID P2 for the risk controls, Intune for Managed device, or Workload ID Premium for workload identity sign-in risk. |

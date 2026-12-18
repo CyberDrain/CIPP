@@ -21,7 +21,7 @@ BeforeAll {
     function Get-Tenants { param($TenantFilter) }
     function Get-CIPPSchedulerBlockedCommands { @() }
     function Write-LogMessage { param($headers, $API, $message, $sev, $tenant, $tenantid, $LogData) }
-    function Send-CIPPScheduledTaskAlert { param($Results, $TaskInfo, $TenantFilter, $TaskType, $Attachments) }
+    function Send-CIPPScheduledTaskAlert { param($Results, $TaskInfo, $TenantFilter, $TaskType, $Attachments, $RawResults) }
     function Close-CippExtAlertTicket { param($TenantFilter, $ConsolidationKey, $AlertName, $ResolvedCount) }
     function Get-CippException { param($Exception) @{ NormalizedError = "$Exception" } }
     # The executor only runs functions from the CIPP modules, so the command lives in a module of that name.
@@ -72,6 +72,7 @@ Describe 'Push-ExecScheduledCommand minimum alert interval' {
         Mock Add-CIPPAlertRunHistory {}
         Mock Close-CippExtAlertTicket {}
         Mock Get-AzDataTableEntity { [pscustomobject]@{ PartitionKey = 'ScheduledTask'; RowKey = 'task-1'; TaskState = 'Pending' } }
+        Mock Get-CIPPAzDataTableEntity { [pscustomobject]@{ PartitionKey = 'ScheduledTask'; RowKey = 'task-1'; TaskState = 'Pending' } } -ParameterFilter { $Filter -like "PartitionKey eq 'ScheduledTask'*" }
         Mock Get-CIPPAzDataTableEntity { if ($script:LastCompleted) { [pscustomobject]@{ ScheduledTime = [string][datetimeoffset]::new($script:LastCompleted).ToUnixTimeSeconds() } } }
         Mock Get-CIPPAlertBreachAlert { $script:Holder.New = 2; $script:Holder.Continuing = 5; $script:Holder.Reported = $true }
         Mock Get-CIPPAlertNoMinimum {}
@@ -113,14 +114,14 @@ Describe 'Push-ExecScheduledCommand minimum alert interval' {
         $script:LastCompleted = $script:Slot.AddHours(-2)
         Push-ExecScheduledCommand -Item (New-AlertItem 'Get-CIPPAlertBreachAlert' '7d') 6>$null | Out-Null
 
-        Should -Invoke Get-CIPPAzDataTableEntity -Times 0
+        Should -Invoke Get-CIPPAzDataTableEntity -Times 0 -ParameterFilter { $Filter -like "PartitionKey eq 'LastRun'*" }
         Should -Invoke Get-CIPPAlertBreachAlert -Times 1 -Exactly
     }
 
     It 'records an alert without a minimum but stamps no completion, and calls an unreported run Not reported' {
         Push-ExecScheduledCommand -Item (New-AlertItem 'Get-CIPPAlertNoMinimum' '1h') 6>$null | Out-Null
 
-        Should -Invoke Get-CIPPAzDataTableEntity -Times 0
+        Should -Invoke Get-CIPPAzDataTableEntity -Times 0 -ParameterFilter { $Filter -like "PartitionKey eq 'LastRun'*" }
         Should -Invoke Add-CIPPAlertRunHistory -Times 1 -Exactly -ParameterFilter { $Outcome -eq 'Not reported' -and -not $RecordCompletion }
     }
 

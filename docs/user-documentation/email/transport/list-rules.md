@@ -2,7 +2,7 @@
 
 This page lists the mail flow rules (transport rules) configured in Exchange Online for the selected tenant. You can build a rule from scratch, edit an existing one, enable or disable rules, save a rule as a reusable template, and deploy templates out to other tenants. Viewing the list requires the `Exchange.TransportRule.Read` permission, and the action buttons and row actions require `Exchange.TransportRule.ReadWrite`.
 
-For a single tenant the list is read live from Exchange Online; the **Live / Cached** switch and the **Sync** button above the table change the source or refresh the cached copy. With **All Tenants** or a tenant group selected, the list always shows the cached data from the last report sync, and **Sync** refreshes it for every tenant in the selection. A running sync shows a queue status button next to **Sync**, where you can follow its progress and cancel it.
+Saved transport rule templates are on the **Templates** tab of this page, described on [list-templates.md](list-templates.md "mention").
 
 ## Action Buttons
 
@@ -18,13 +18,16 @@ Opens a drawer that deploys a transport rule to one or more tenants. Select the 
 
 <summary>New Transport Rule</summary>
 
-Opens a guided editor that builds a rule in the selected tenant without you writing any JSON. **Basic Information** covers the rule name, priority, comments, rule mode (Enforce, Test with Policy Tips, or Test without Policy Tips), audit severity, and whether the rule is enabled. You then choose conditions under **Apply this rule if...** (or switch on **Apply to all messages**), one or more actions under **Do the following...**, and optional exceptions under **Except if...**. **Advanced Settings** covers where the sender address is matched, whether rule processing stops after this rule, and optional activation and expiry dates. Most condition, action, and exception types reveal further fields once you select them. **Priority** is pre-filled with the next free value for the tenant, and the rule is created when you click **Create Rule**.
+Opens a guided editor that builds a rule in the selected tenant without you writing any JSON. **Basic Information** covers the rule name, priority, comments, rule mode (Enforce, Test with Policy Tips, or Test without Policy Tips), audit severity, and whether the rule is enabled. You then choose conditions under **Apply this rule if...** (or switch on **Apply to all messages**), one or more actions under **Do the following...**, and optional exceptions under **Except if...**. **Advanced Settings** covers where the sender address is matched, whether rule processing stops after this rule, and optional activation and expiry dates. Most condition, action, and exception types reveal further fields once you select them. Group pickers list only mail-enabled groups, because Exchange Online can only match a group that has an email address. If you select a sender, recipient, group, or domain condition or exception and leave its value empty, the rule is not saved and a message names the empty field, because a rule without that value would apply to more mail than intended. **Priority** is pre-filled with the next free value for the tenant, and the rule is created when you click **Create Rule**.
 
 </details>
 
 ## Filters
 
-Preset filters are available from the **Filters** button for **Enabled Rules** and **Disabled Rules** rows.
+| Filter         | Shows                                         |
+| -------------- | --------------------------------------------- |
+| Enabled Rules  | Rules that are currently acting on mail.      |
+| Disabled Rules | Rules that are in place but turned off.       |
 
 ## Table Details
 

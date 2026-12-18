@@ -10,7 +10,10 @@ BeforeAll {
     $script:StoredConfig = $null
     function Get-CIPPTable { param($TableName) @{} }
     function Get-CIPPAzDataTableEntity { param($Filter) if ($Filter -like "*'Connection'*") { $script:Connection } elseif ($null -ne $script:StoredConfig) { @{ config = ($script:StoredConfig | ConvertTo-Json -Depth 10 -Compress) } } }
-    function Add-CIPPAzDataTableEntity { param($Entity, [switch]$Force) $script:SavedConfig = $Entity.config | ConvertFrom-Json }
+    function Add-CIPPAzDataTableEntity {
+        param($Entity, [switch]$Force)
+        if ($Entity.PartitionKey -eq 'HuduSync') { $script:HuduSync = $Entity; $script:HuduSyncAfterSave = $null -ne $script:SavedConfig } else { $script:SavedConfig = $Entity.config | ConvertFrom-Json }
+    }
     function Add-AzDataTableEntity { param($Entity, [switch]$Force) }
     function Remove-CIPPAzDataTableEntity { param($Entity, [switch]$Force) $script:Connection = $null }
     function Remove-ExtensionAPIKey { param($Extension) $script:KeyRemovals.Add($Extension); $script:RemovedBeforeSave = $null -eq $script:SavedConfig }
@@ -67,6 +70,7 @@ Describe 'NinjaOne credential fields on save' {
 Describe 'Extension configuration save ordering' {
     BeforeEach {
         $script:SavedConfig = $null
+        $script:HuduSync = $null
         $script:ScheduleCalls = @()
         $request = @{
             Params = @{ CIPPEndpoint = 'ExecExtensionsConfig' }
@@ -75,22 +79,22 @@ Describe 'Extension configuration save ordering' {
         }
         $script:StoredConfig = @{ Hudu = @{ APIKey = 'SentToKeyVault' } }
     }
-    It 'persists first-time Hudu settings before rescheduling and registers other extensions' {
+    It 'persists first-time Hudu settings, then stores the next Hudu sync time and registers the extensions' {
         $response = Invoke-ExecExtensionsConfig -Request $request
         $response.Body.Results | Should -BeLike 'Successfully saved*'
         $script:SavedConfig.Hudu.Enabled | Should -BeTrue
         $script:SavedConfig.Hudu.IncludeLAPS | Should -BeTrue
         $script:SavedConfig.Hudu.NextSync | Should -Be ''
-        $script:ScheduleCalls.Count | Should -Be 2
-        $script:ScheduleCalls[0].Reschedule | Should -BeTrue
-        $script:ScheduleCalls[0].NextSync | Should -Be 1800000000
-        $script:ScheduleCalls[0].Extensions | Should -Be 'Hudu'
-        $script:ScheduleCalls[1].Reschedule | Should -BeFalse
+        $script:HuduSync.NextSync | Should -Be 1800000000
+        $script:HuduSyncAfterSave | Should -BeTrue
+        $script:ScheduleCalls.Count | Should -Be 1
+        $script:ScheduleCalls[0].Reschedule | Should -BeFalse
     }
     It 'registers normal schedules after saving when no next-sync time is provided' {
         $request.Body.Hudu.NextSync = ''
         $response = Invoke-ExecExtensionsConfig -Request $request
         $response.Body.Results | Should -BeLike 'Successfully saved*'
+        $script:HuduSync | Should -BeNullOrEmpty
         $script:ScheduleCalls.Count | Should -Be 1
         $script:ScheduleCalls[0].Reschedule | Should -BeFalse
     }

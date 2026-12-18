@@ -39,6 +39,10 @@ Use the **Test** button. A successful test names the partner the key belongs to.
 {% endstep %}
 {% endstepper %}
 
+{% hint style="warning" %}
+An API key works for one CIPP instance only. It is tied to the first CIPP instance that uses it, and CyberDrain rejects it from any other, so a key cannot be shared between instances. If you move CIPP to a new tenant, contact CyberDrain. An instance that has not finished the setup wizard cannot use the service.
+{% endhint %}
+
 ## What Happens When It Is Turned Off
 
 Baselines you added or had built stay in CIPP as ordinary baselines and keep running exactly as before. The **Align** and **Merge** actions are no longer offered, the Managed tab goes back to explaining the service, and CIPP stops contacting CyberDrain. Nothing is removed from any tenant.

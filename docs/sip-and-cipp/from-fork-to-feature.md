@@ -7,6 +7,10 @@ hidden: true
 
 # From Fork to Feature
 
+{% hint style="info" %}
+This session predates the move to a single repository. The separate CIPP and CIPP-API repositories it covers are no longer updated: the frontend and backend now both live in [CyberDrain/CIPP](https://github.com/CyberDrain/CIPP). See [contributing-to-the-code.md](../dev-documentation/contributing-to-the-code.md "mention") for the current process.
+{% endhint %}
+
 ### Video TBD
 
 ### Session Abstract

@@ -61,6 +61,7 @@ export const CippSiteRecycleBinDialog = ({
       <DialogContent dividers>
         <CippDataTable
           noCard={true}
+          isInDialog={true}
           title="Deleted Items"
           queryKey={`SiteRecycleBin-${siteUrl}`}
           api={{

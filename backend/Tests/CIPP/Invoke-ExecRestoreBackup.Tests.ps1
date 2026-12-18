@@ -15,8 +15,10 @@ BeforeAll {
     }
 
     function Get-CippTable { param($tablename) }
-    function Add-AzDataTableEntity { param($TableName, $Entity, [switch]$Force) }
+    function Add-CIPPAzDataTableEntity { param($TableName, $Entity, [switch]$Force) }
     function Get-CIPPBackup { param($Type, $Name) }
+    function Read-CIPPBackupBlob { param($Resource) }
+    function Get-CippException { param($Exception) @{ NormalizedError = "$Exception" } }
     function Write-LogMessage { param($headers, $API, $tenant, $message, $Sev, $LogData) }
     function Test-CIPPAccessUserRole { param($User) $User }
     function Get-CippRequestAllowedPermissions { }
@@ -51,7 +53,7 @@ Describe 'Invoke-ExecRestoreBackup selection' {
     BeforeEach {
         $script:Written = [System.Collections.Generic.List[string]]::new()
         Mock Get-CippTable { @{ TableName = $tablename } }
-        Mock Add-AzDataTableEntity { $script:Written.Add("$($TableName)|$($Entity.PartitionKey)|$($Entity.RowKey)") }
+        Mock Add-CIPPAzDataTableEntity { $script:Written.Add("$($TableName)|$($Entity.PartitionKey)|$($Entity.RowKey)") }
         Mock Get-CippRequestAllowedPermissions { , @('CIPP.AppSettings.ReadWrite') }
         Mock Test-CIPPAccess { @('AllTenants') }
         Mock Write-LogMessage {}
@@ -91,7 +93,7 @@ Describe 'Invoke-ExecRestoreBackup table access' {
         $script:Permissions = @('CIPP.AppSettings.ReadWrite')
         $script:TenantList = @('AllTenants')
         Mock Get-CippTable { $script:Opened.Add([string]$tablename); @{ TableName = $tablename } }
-        Mock Add-AzDataTableEntity { $script:Written.Add([string]$TableName) }
+        Mock Add-CIPPAzDataTableEntity { $script:Written.Add([string]$TableName) }
         Mock Get-CippRequestAllowedPermissions { , $script:Permissions }
         Mock Test-CIPPAccess { $script:TenantList }
         Mock Write-LogMessage {}
@@ -193,7 +195,7 @@ Describe 'Invoke-ExecRestoreBackup DLP template completeness mark' {
     BeforeEach {
         $script:Entities = [System.Collections.Generic.List[object]]::new()
         Mock Get-CippTable { @{ TableName = $tablename } }
-        Mock Add-AzDataTableEntity { $script:Entities.Add($Entity) }
+        Mock Add-CIPPAzDataTableEntity { $script:Entities.Add($Entity) }
         Mock Get-CippRequestAllowedPermissions { , @('CIPP.AppSettings.ReadWrite') }
         Mock Test-CIPPAccess { @('AllTenants') }
         Mock Write-LogMessage {}
@@ -216,5 +218,49 @@ Describe 'Invoke-ExecRestoreBackup DLP template completeness mark' {
         $script:Entities.Count | Should -Be 1
         $script:Entities[0].JSON | Should -BeExactly $script:Json
         $script:Entities[0].CompleteSnapshotHash | Should -BeExactly $script:Hash
+    }
+}
+
+Describe 'Invoke-ExecRestoreBackup gzipped backups' {
+    BeforeEach {
+        $script:Entities = [System.Collections.Generic.List[object]]::new()
+        Mock Get-CippTable { @{ TableName = $tablename } }
+        Mock Add-CIPPAzDataTableEntity { $script:Entities.Add($Entity) }
+        Mock Get-CippRequestAllowedPermissions { , @('CIPP.AppSettings.ReadWrite') }
+        Mock Test-CIPPAccess { @('AllTenants') }
+        Mock Write-LogMessage {}
+        $script:Large = 'x' * 200000
+        Mock Get-CIPPBackup { [pscustomobject]@{ RowKey = 'CIPPBackup_2026-12-15-0100'; BlobResourcePath = 'cipp-backups/CIPPBackup_2026-12-15-0100.ndjson.gz'; BackupIsBlobLink = $true } }
+        Mock Read-CIPPBackupBlob {
+            [pscustomobject]@{ PartitionKey = 'contoso.com'; RowKey = 'BEC-1'; Results = $script:Large; table = 'BecResults' }
+            [pscustomobject]@{ PartitionKey = 'd'; RowKey = 'one'; table = 'Domains' }
+        }
+    }
+
+    It 'streams the rows from the blob and writes a large row whole, for the writer to split' {
+        $Response = Invoke-ExecRestoreBackup -Request (New-TestRequest -Body ([pscustomobject]@{ BackupName = 'CippBackup_2026-12-15-0100' }) -HeaderRoles 'admin') -TriggerMetadata $null
+        Should -Invoke Read-CIPPBackupBlob -Times 1 -Exactly -ParameterFilter { $Resource -eq 'cipp-backups/CIPPBackup_2026-12-15-0100.ndjson.gz' }
+        $Response.Body.Results | Should -Match 'Successfully restored 2 rows'
+        $script:Entities[0].Results.Length | Should -Be 200000
+        $script:Entities[0].Keys | Should -Not -Contain 'table'
+    }
+
+    It 'applies the selection to the streamed rows' {
+        $Body = [pscustomobject]@{ BackupName = 'CippBackup_2026-12-15-0100'; SelectedTypes = @('Domains'); SelectedItems = @() }
+        $null = Invoke-ExecRestoreBackup -Request (New-TestRequest -Body $Body -HeaderRoles 'admin') -TriggerMetadata $null
+        @($script:Entities.RowKey) | Should -Be @('one')
+    }
+
+    It 'restores a chunk of rows posted from an uploaded file the same way' {
+        $Rows = @([pscustomobject]@{ table = 'BecResults'; PartitionKey = 'contoso.com'; RowKey = 'BEC-2'; Results = $script:Large })
+        $Response = Invoke-ExecRestoreBackup -Request (New-TestRequest -Body $Rows -HeaderRoles 'admin') -TriggerMetadata $null
+        $Response.Body.Results | Should -Match 'Successfully restored 1 rows'
+        Should -Invoke Read-CIPPBackupBlob -Times 0 -Exactly
+    }
+
+    It 'reports a missing backup as not found' {
+        Mock Get-CIPPBackup { }
+        $Response = Invoke-ExecRestoreBackup -Request (New-TestRequest -Body ([pscustomobject]@{ BackupName = 'CippBackup_gone' }) -HeaderRoles 'admin') -TriggerMetadata $null
+        $Response.StatusCode | Should -Be 404
     }
 }

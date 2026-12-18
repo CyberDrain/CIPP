@@ -14,41 +14,36 @@ Hosted clients do not own the underlying Azure resources, so these links will no
 
 Every card carries a **Launch** button that opens the corresponding Azure portal blade.
 
-| Card                             | Description                                                                                                                                                   |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Resource Group                   | The container holding all CIPP resources in your tenant, with the exception of the SAM application, which lives outside it.                                   |
-| Key Vault                        | The secrets store holding saved authentication details, including the SAM application credentials and integration API keys. Access is not granted by default. |
-| Static Web App (Role Management) | Where users are invited to CIPP and their roles assigned.                                                                                                     |
-| Function App (Deployment Center) | Deployment history and the GitHub connection used for continuous deployment, which is where the API is updated to a newer version.                            |
-| Function App (Configuration)     | The application settings for the API, including the environment variables that control instance behaviour.                                                    |
-| Function App (Overview)          | Performance and usage information for the API, and the controls to stop and start it.                                                                         |
-| Cloud Shell                      | Opens an Azure Cloud Shell session in a new window, preset to PowerShell.                                                                                     |
+| Card                    | Description                                                                                                                                                   |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Resource Group          | The container holding all CIPP resources in your tenant, with the exception of the SAM application, which lives outside it.                                   |
+| Key Vault               | The secrets store holding saved authentication details, including the SAM application credentials and integration API keys. Access is not granted by default. |
+| Web App (Overview)      | The container's status, performance and usage, and the controls to stop, start, and restart the instance.                                                      |
+| Web App (Configuration) | The application settings (environment variables) that control instance behaviour.                                                                            |
+| App Service Plan        | The plan that provides the web app's compute, where it can be scaled up or out.                                                                              |
+| Cloud Shell             | Opens an Azure Cloud Shell session in a new window, preset to PowerShell.                                                                                     |
 
-On CIPP-NG the instance is a container web app rather than a function app and static web app, so the cards differ: **Web App (Overview)** and **Web App (Configuration)** replace the Function App cards, **App Service Plan** opens the plan that provides the web app's compute, and the Static Web App and Deployment Center cards are not shown. Users and roles are managed from the Authentication pages, and updates from Container Management.
+Users and roles are managed from the Authentication pages, and updates from Container Management.
 
 {% hint style="warning" %}
-Stopping the Function App halts all CIPP background processing, including scheduled tasks, alerts and standards runs. Restarting it is usually the safer option when troubleshooting.
+Stopping the web app halts all CIPP background processing, including scheduled tasks, alerts, and standards runs. Restarting it is usually the safer option when troubleshooting.
 {% endhint %}
 
 {% hint style="info" %}
-To set the time zone used by the API, change the relevant application setting on the Function App Configuration page. Microsoft's [general settings documentation](https://learn.microsoft.com/en-us/azure/app-service/configure-common?tabs=portal#configure-general-settings) covers how application settings are edited.
+Application settings are edited on the Web App (Configuration) blade. Microsoft's [general settings documentation](https://learn.microsoft.com/en-us/azure/app-service/configure-common?tabs=portal#configure-general-settings) covers how they are changed.
 {% endhint %}
 
 ## Cloud Shell
 
 The Cloud Shell card behaves slightly differently from the others. **Launch** opens a PowerShell Cloud Shell in a separate browser window rather than a tab, and a second button, **Command Reference**, opens a flyout containing ready-made commands for your instance.
 
-The commands in the flyout are generated with your own resource group, function app and static web app names already substituted, so they can be copied straight into the shell.
+The commands in the flyout are generated with your own resource group and web app names already substituted, so they can be copied straight into the shell.
 
-| Command                 | Purpose                                                                                                                                      |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Function App Config     | Returns the function app's name, status, location, runtime and application settings.                                                         |
-| Function App Deployment | Returns the deployment source, showing the repository URL, branch, and whether deployment runs through GitHub Actions or manual integration. |
-| Watch Function Logs     | Streams the function app log tail live, which is the quickest way to watch what the API is doing during a reproduction.                      |
-| Static Web App Config   | Returns the static web app's name, custom domain, default hostname and repository URLs.                                                      |
-| List CIPP Users         | Lists the users invited to CIPP together with their assigned roles, across all authentication providers.                                     |
-
-On CIPP-NG the flyout lists web-app commands instead: **Web App Config** (name, state, location and kind), **Container Config** (the container image and registry settings) and **Watch Web App Logs** (the live log tail).
+| Command            | Purpose                                                                                                         |
+| ------------------ | --------------------------------------------------------------------------------------------------------------- |
+| Web App Config     | Returns the web app's name, state, location, and kind.                                                           |
+| Container Config   | Returns the container image and registry settings.                                                              |
+| Watch Web App Logs | Streams the web app log tail live, which is the quickest way to watch what CIPP is doing during a reproduction. |
 
 {% hint style="info" %}
 The **Command Reference** button is unavailable on hosted instances, since the commands operate on Azure resources a hosted client does not own.

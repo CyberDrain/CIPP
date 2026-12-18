@@ -23,245 +23,205 @@ function New-CIPPBackup {
         throw 'TenantFilter is required for Scheduled backups'
     }
 
-    $State = 'Backup finished successfully'
-    $RowKey = $null
-    $BackupData = $null
-    $TableName = $null
-    $PartitionKey = $null
-    $ContainerName = $null
-    $CustomerId = $null
+    $BackupTables = @(
+        'AppPermissions'
+        'AccessRoleGroups'
+        'AccessIPRanges'
+        'allowedAppRoles'
+        'allowedUsers'
+        'ApiClients'
+        'CippReplacemap'
+        'CustomPowershellScripts'
+        'CustomData'
+        'CustomRoles'
+        'Config'
+        'CommunityRepos'
+        'Domains'
+        'GraphPresets'
+        'GDAPRoles'
+        'GDAPRoleTemplates'
+        'ExcludedLicenses'
+        'templates'
+        'standards'
+        'SchedulerConfig'
+        'Extensions'
+        'WebhookRules'
+        'ScheduledTasks'
+        'DeltaQueries'
+        'TenantProperties'
+        'TenantGroups'
+        'TenantGroupMembers'
+        'PartnerTenants'
+        'BaselineRollouts'
+        'Baselines'
+        'BaselineRolloutState'
+        'BecReports'
+        'BecResults'
+        'NhiReports'
+        'NhiResults'
+        'Settings'
+        'trustedIps'
+        'FeatureFlags'
+        'SAMRoles'
+        'CustomDataMappings'
+        'CippMapping'
+        'Extensionsconfig'
+        'CveExceptions'
+        'CyberInsuranceAttestations'
+        'ShadowAIConfig'
+        'AuditLogUserExclusions'
+        'LicensePricing'
+        'CippReportTemplates'
+        'DiagnosticsPresets'
+        'AlertSnooze'
+        'UserSettings'
+        'tenantMode'
+        'IntegratedAppPackages'
+        'BaselineAlignment'
+        'tenantDrift'
+        'GDAPInvites'
+        'OffboardingSnapshots'
+    )
 
     try {
-        switch ($backupType) {
-            #If backup type is CIPP, create CIPP backup.
-            'CIPP' {
-                try {
-                    $BackupTables = @(
-                        'AppPermissions'
-                        'AccessRoleGroups'
-                        'AccessIPRanges'
-                        'allowedAppRoles'
-                        'allowedUsers'
-                        'ApiClients'
-                        'CippReplacemap'
-                        'CustomPowershellScripts'
-                        'CustomData'
-                        'CustomRoles'
-                        'Config'
-                        'CommunityRepos'
-                        'Domains'
-                        'GraphPresets'
-                        'GDAPRoles'
-                        'GDAPRoleTemplates'
-                        'ExcludedLicenses'
-                        'templates'
-                        'standards'
-                        'SchedulerConfig'
-                        'Extensions'
-                        'WebhookRules'
-                        'ScheduledTasks'
-                        'DeltaQueries'
-                        'TenantProperties'
-                        'TenantGroups'
-                        'TenantGroupMembers'
-                        'PartnerTenants'
-                        'BaselineRollouts'
-                        'Baselines'
-                        'BaselineRolloutState'
-                        'BecReports'
-                        'BecResults'
-                        'NhiReports'
-                        'NhiResults'
-                        'Settings'
-                        'trustedIps'
-                        'FeatureFlags'
-                        'SAMRoles'
-                        'CustomDataMappings'
-                        'CippMapping'
-                        'Extensionsconfig'
-                        'CveExceptions'
-                        'CyberInsuranceAttestations'
-                        'ShadowAIConfig'
-                        'AuditLogUserExclusions'
-                        'LicensePricing'
-                        'CippReportTemplates'
-                        'DiagnosticsPresets'
-                        'AlertSnooze'
-                        'UserSettings'
-                        'tenantMode'
-                        'IntegratedAppPackages'
-                        'BaselineAlignment'
-                        'tenantDrift'
-                        'GDAPInvites'
-                        'OffboardingSnapshots'
-                    )
-                    $CSVfile = foreach ($CSVTable in $BackupTables) {
-                        $Table = Get-CippTable -tablename $CSVTable
-                        $Entities = if ($CSVTable -eq 'ScheduledTasks') {
-                            Get-AzDataTableEntity @Table -Filter "TaskState ne 'Completed'"
-                        } else {
-                            Get-AzDataTableEntity @Table
-                        }
-                        if ($CSVTable -eq 'Config') {
-                            $Entities = $Entities | Where-Object { $_.PartitionKey -ne 'OffloadFunctions' }
-                        }
-                        if ($CSVTable -eq 'allowedUsers') {
-                            # Rows prefixed with '_' are user sync bookkeeping, rebuilt on the next sync.
-                            $Entities = $Entities | Where-Object { -not "$($_.RowKey)".StartsWith('_') }
-                        }
-                        $ExcludeProps = if ($CSVTable -in 'BecResults', 'NhiResults') {
-                            @('DomainAnalyser', 'table', 'Timestamp', 'ETag')
-                        } else {
-                            @('DomainAnalyser', 'table', 'Timestamp', 'ETag', 'Results')
-                        }
-                        $Entities | Select-Object * -ExcludeProperty $ExcludeProps | Select-Object *, @{l = 'table'; e = { $CSVTable } }
-                    }
-                    # GDAP tenants are rebuilt from the partner's relationships; exclusions and direct tenants
-                    # exist only in this table, so those rows are the ones kept.
-                    $BackupRows = [System.Collections.Generic.List[object]]::new()
-                    foreach ($Row in $CSVfile) { $BackupRows.Add($Row) }
-                    $TenantsTable = Get-CippTable -tablename 'Tenants'
-                    $TenantRows = Get-AzDataTableEntity @TenantsTable -Filter "PartitionKey eq 'Tenants' and (Excluded eq true or delegatedPrivilegeStatus eq 'directTenant')"
-                    foreach ($TenantRow in $TenantRows) {
-                        $BackupRow = if ($TenantRow.delegatedPrivilegeStatus -eq 'directTenant') {
-                            # Restored as needing a refresh: the token is not part of the backup.
-                            $TenantRow | Select-Object PartitionKey, RowKey, customerId, defaultDomainName, initialDomainName, displayName, delegatedPrivilegeStatus, directTenantUserPrincipalName, @{l = 'directTenantAuthDate'; e = { if ($_.directTenantAuthDate -is [DateTimeOffset]) { $_.directTenantAuthDate.UtcDateTime.ToString('o') } else { $_.directTenantAuthDate } } }, Excluded, ExcludeDate, ExcludeUser, @{l = 'RequiresRefresh'; e = { $true } }
-                        } else {
-                            $TenantRow | Select-Object PartitionKey, RowKey, customerId, defaultDomainName, displayName, Excluded, ExcludeDate, ExcludeUser
-                        }
-                        $BackupRows.Add(($BackupRow | Select-Object *, @{l = 'table'; e = { 'Tenants' } }))
-                    }
-                    $RowKey = 'CIPPBackup' + '_' + (Get-Date).ToString('yyyy-MM-dd-HHmm')
-                    $BackupData = [string]($BackupRows | ConvertTo-Json -Compress -Depth 100)
-                    $TableName = 'CIPPBackup'
-                    $PartitionKey = 'CIPPBackup'
-                    $ContainerName = 'cipp-backups'
-                } catch {
-                    $ErrorMessage = Get-CippException -Exception $_
-                    Write-LogMessage -headers $Headers -API $APINAME -message "Failed to create backup: $($ErrorMessage.NormalizedError)" -Sev 'Error' -LogData $ErrorMessage
-                    return [pscustomobject]@{'Results' = "Backup Creation failed: $($ErrorMessage.NormalizedError)" }
-                }
-            }
-
-            #If Backup type is Scheduled, create Scheduled backup.
-            'Scheduled' {
-                try {
-                    $RowKey = $TenantFilter + '_' + (Get-Date).ToString('yyyy-MM-dd-HHmm')
-                    $BackupTenant = @(Get-Tenants -TenantFilter $TenantFilter)
-                    if ($BackupTenant.Count -eq 1) { $CustomerId = $BackupTenant[0].customerId }
-                    $entity = @{
-                        PartitionKey = 'ScheduledBackup'
-                        RowKey       = $RowKey
-                        TenantFilter = $TenantFilter
-                    }
-                    Write-Information "Scheduled backup value psproperties: $(([pscustomobject]$ScheduledBackupValues).psobject.Properties)"
-                    foreach ($ScheduledBackup in ([pscustomobject]$ScheduledBackupValues).psobject.Properties.Name) {
-                        try {
-                            $BackupResult = New-CIPPBackupTask -Task $ScheduledBackup -TenantFilter $TenantFilter
-                            $entity[$ScheduledBackup] = $BackupResult
-                        } catch {
-                            Write-Information "Failed to create backup for $ScheduledBackup - $($_.Exception.Message)"
-                        }
-                    }
-                    if ($CustomerId) { $entity['customerId'] = $CustomerId }
-                    $BackupData = $entity | ConvertTo-Json -Compress -Depth 100
-                    $TableName = 'ScheduledBackup'
-                    $PartitionKey = 'ScheduledBackup'
-                    $ContainerName = 'scheduled-backups'
-                } catch {
-                    $ErrorMessage = Get-CippException -Exception $_
-                    Write-LogMessage -headers $Headers -API $APINAME -message "Failed to create backup: $($ErrorMessage.NormalizedError)" -Sev 'Error' -LogData $ErrorMessage
-                    return [pscustomobject]@{'Results' = "Backup Creation failed: $($ErrorMessage.NormalizedError)" }
-                }
-            }
+        $Stamp = (Get-Date).ToString('yyyy-MM-dd-HHmm')
+        if ($backupType -eq 'CIPP') {
+            $RowKey = "CIPPBackup_$Stamp"
+            $TableName = 'CIPPBackup'
+            $ContainerName = 'cipp-backups'
+        } else {
+            $RowKey = "$($TenantFilter)_$Stamp"
+            $TableName = 'ScheduledBackup'
+            $ContainerName = 'scheduled-backups'
         }
-
-        # Upload backup data to blob storage
-        $blobUrl = $null
-        try {
-            $containers = @()
-            try { $containers = New-CIPPAzStorageRequest -Service 'blob' -Component 'list' -ConnectionString $ConnectionString } catch { $containers = @() }
-            $exists = $null -ne ($containers | Where-Object { $_.Name -eq $ContainerName })
-            if (-not $exists) {
-                $null = New-CIPPAzStorageRequest -Service 'blob' -Resource $ContainerName -Method 'PUT' -QueryParams @{ restype = 'container' } -ConnectionString $ConnectionString
-                Start-Sleep -Milliseconds 500
-            }
-            $blobName = "$RowKey.json"
-            $resourcePath = "$ContainerName/$blobName"
-            $null = New-CIPPAzStorageRequest -Service 'blob' -Resource $resourcePath -Method 'PUT' -ContentType 'application/json; charset=utf-8' -Body $BackupData -ConnectionString $ConnectionString
-
-            # Build full blob URL for storage in table
-            try {
-                $csParts = @{}
-                foreach ($p in ($ConnectionString -split ';')) {
-                    if (-not [string]::IsNullOrWhiteSpace($p)) {
-                        $kv = $p -split '=', 2
-                        if ($kv.Length -eq 2) { $csParts[$kv[0]] = $kv[1] }
-                    }
-                }
-
-                # Handle UseDevelopmentStorage=true (Azurite)
-                if ($csParts.ContainsKey('UseDevelopmentStorage') -and $csParts['UseDevelopmentStorage'] -eq 'true') {
-                    $base = 'http://127.0.0.1:10000/devstoreaccount1'
-                } elseif ($csParts.ContainsKey('BlobEndpoint') -and $csParts['BlobEndpoint']) {
-                    $base = ($csParts['BlobEndpoint']).TrimEnd('/')
-                } else {
-                    $protocol = if ($csParts.ContainsKey('DefaultEndpointsProtocol') -and $csParts['DefaultEndpointsProtocol']) { $csParts['DefaultEndpointsProtocol'] } else { 'https' }
-                    $suffix = if ($csParts.ContainsKey('EndpointSuffix') -and $csParts['EndpointSuffix']) { $csParts['EndpointSuffix'] } else { 'core.windows.net' }
-                    $acct = $csParts['AccountName']
-                    if (-not $acct) { throw 'AccountName missing in ConnectionString' }
-                    $base = "$protocol`://$acct.blob.$suffix"
-                }
-                $blobUrl = "$base/$resourcePath"
-            } catch {
-                # If building full URL fails, fall back to resource path
-                $blobUrl = $resourcePath
-            }
-
-            # Best-effort off-site replication to an external storage account.
-            $ReplType = if ($backupType -eq 'CIPP') { 'Core' } else { 'Tenant' }
-            Push-CIPPBackupReplication -BackupType $ReplType -BlobName $blobName -Content $BackupData -Headers $Headers
-        } catch {
-            $ErrorMessage = Get-CippException -Exception $_
-            Write-LogMessage -headers $Headers -API $APINAME -message "Blob upload failed: $($ErrorMessage.NormalizedError)" -Sev 'Error' -LogData $ErrorMessage
-            return [pscustomobject]@{'Results' = "Blob Upload failed: $($ErrorMessage.NormalizedError)" }
-        }
-
-        # Write table entity pointing to blob resource
-        $entity = @{
-            PartitionKey = $PartitionKey
-            RowKey       = [string]$RowKey
-            Backup       = $blobUrl
+        # One blob of gzipped JSON lines: a CIPP backup line is a row with a 'table' property, a tenant backup
+        # line is { item; data } per entry. The table row points at it; BackupItems lists a tenant backup's items.
+        $BlobName = "$RowKey.ndjson.gz"
+        $Resource = "$ContainerName/$BlobName"
+        $Entity = @{
+            PartitionKey = $TableName
+            RowKey       = $RowKey
             BackupIsBlob = $true
         }
 
-        if ($TenantFilter) {
-            $entity['TenantFilter'] = $TenantFilter
-        }
-        if ($CustomerId) {
-            $entity['customerId'] = $CustomerId
+        $Containers = @(New-CIPPAzStorageRequest -Service 'blob' -Component 'list' -ConnectionString $ConnectionString -ErrorAction SilentlyContinue)
+        if (-not $Containers.Where({ $_.Name -eq $ContainerName }, 'First')) {
+            # A failed create shows up as the first block upload failing.
+            $null = New-CIPPAzStorageRequest -Service 'blob' -Resource $ContainerName -Method 'PUT' -QueryParams @{ restype = 'container' } -ConnectionString $ConnectionString -ErrorAction SilentlyContinue
         }
 
-        $Table = Get-CippTable -tablename $TableName
-        try {
-            if ($PSCmdlet.ShouldProcess("$backupType Backup", 'Create')) {
-                $null = Add-CIPPAzDataTableEntity @Table -Entity $entity -Force
-                Write-LogMessage -headers $Headers -API $APINAME -message "Created $backupType Backup (link stored)" -Sev 'Debug'
+        if ($backupType -eq 'CIPP') {
+            $KeepResults = @('DomainAnalyser', 'table', 'Timestamp', 'ETag')
+            $DropResults = @('DomainAnalyser', 'table', 'Timestamp', 'ETag', 'Results')
+            # Excluded properties are removed in place and the table is added as the last property.
+            $Emit = {
+                process {
+                    if ($BackupTable -eq 'Config' -and $_.PartitionKey -eq 'OffloadFunctions') { return }
+                    # Rows prefixed with '_' are user sync bookkeeping, rebuilt on the next sync.
+                    if ($BackupTable -eq 'allowedUsers' -and "$($_.RowKey)".StartsWith('_')) { return }
+                    $Properties = $_.PSObject.Properties
+                    foreach ($Name in $Exclude) { $Properties.Remove($Name) }
+                    $Properties.Add([psnoteproperty]::new('table', $BackupTable))
+                    $_
+                }
             }
-        } catch {
-            $ErrorMessage = Get-CippException -Exception $_
-            Write-LogMessage -headers $Headers -API $APINAME -message "Failed to create backup for $backupType : $($ErrorMessage.NormalizedError)" -Sev 'Error' -LogData $ErrorMessage
-            return [pscustomobject]@{'Results' = "Backup Creation failed: $($ErrorMessage.NormalizedError)" }
+            & {
+                foreach ($BackupTable in $BackupTables) {
+                    $Table = Get-CippTable -tablename $BackupTable
+                    if ($BackupTable -in 'BecResults', 'NhiResults') {
+                        $Exclude = $KeepResults
+                        # A result is often split over many large rows, and a streamed read holds every split row of
+                        # the table until it ends: list the keys, then read one result at a time.
+                        foreach ($Key in @(Get-CIPPAzDataTableEntity @Table -Property 'PartitionKey', 'RowKey')) {
+                            if ($Key.RowKey -match '-part\d+$') { continue }
+                            $Filter = "PartitionKey eq '{0}' and RowKey eq '{1}'" -f ($Key.PartitionKey -replace "'", "''"), ($Key.RowKey -replace "'", "''")
+                            # Part rows are found by RowKey prefix, which can bring back other results sharing it.
+                            Get-CIPPAzDataTableEntity @Table -Filter $Filter | & { process { if ($_.RowKey -ceq $Key.RowKey) { $_ } } } | & $Emit
+                        }
+                        continue
+                    }
+                    $Exclude = $DropResults
+                    if ($BackupTable -eq 'ScheduledTasks') {
+                        Get-CIPPAzDataTableEntity @Table -Filter "TaskState ne 'Completed'" -Stream | & $Emit
+                    } else {
+                        Get-CIPPAzDataTableEntity @Table -Stream | & $Emit
+                    }
+                }
+                # GDAP tenants are rebuilt from the partner's relationships; exclusions and direct tenants
+                # exist only in this table, so those rows are the ones kept.
+                $TenantsTable = Get-CippTable -tablename 'Tenants'
+                $TenantRows = Get-CIPPAzDataTableEntity @TenantsTable -Filter "PartitionKey eq 'Tenants' and (Excluded eq true or delegatedPrivilegeStatus eq 'directTenant')"
+                foreach ($TenantRow in $TenantRows) {
+                    $BackupRow = if ($TenantRow.delegatedPrivilegeStatus -eq 'directTenant') {
+                        # Restored as needing a refresh: the token is not part of the backup.
+                        $TenantRow | Select-Object PartitionKey, RowKey, customerId, defaultDomainName, initialDomainName, displayName, delegatedPrivilegeStatus, directTenantUserPrincipalName, @{l = 'directTenantAuthDate'; e = { if ($_.directTenantAuthDate -is [DateTimeOffset]) { $_.directTenantAuthDate.UtcDateTime.ToString('o') } else { $_.directTenantAuthDate } } }, Excluded, ExcludeDate, ExcludeUser, @{l = 'RequiresRefresh'; e = { $true } }
+                    } else {
+                        $TenantRow | Select-Object PartitionKey, RowKey, customerId, defaultDomainName, displayName, Excluded, ExcludeDate, ExcludeUser
+                    }
+                    $BackupRow.PSObject.Properties.Add([psnoteproperty]::new('table', 'Tenants'))
+                    $BackupRow
+                }
+            } | Write-CIPPBackupBlob -Resource $Resource -ConnectionString $ConnectionString
+        } else {
+            $BackupTenant = @(Get-Tenants -TenantFilter $TenantFilter)
+            if ($BackupTenant.Count -eq 1) { $Entity['customerId'] = $BackupTenant[0].customerId }
+            $Entity['TenantFilter'] = $TenantFilter
+            # Entries per item; an item whose capture failed is left out, as it was from a single JSON backup.
+            $ItemCounts = [ordered]@{}
+            & {
+                foreach ($Item in ([pscustomobject]$ScheduledBackupValues).PSObject.Properties.Name) {
+                    $ItemCounts[$Item] = 0
+                    try {
+                        New-CIPPBackupTask -Task $Item -TenantFilter $TenantFilter | & {
+                            process {
+                                $ItemCounts[$Item]++
+                                [pscustomobject]@{ item = $Item; data = $_ }
+                            }
+                        }
+                    } catch {
+                        if ($_.FullyQualifiedErrorId -like 'CIPPBackupUploadFailed*') { throw }
+                        $ItemCounts.Remove($Item)
+                        Write-Information "Failed to create backup for $Item - $($_.Exception.Message)"
+                    }
+                }
+            } | Write-CIPPBackupBlob -Resource $Resource -ConnectionString $ConnectionString
+            $Entity['BackupItems'] = [CIPP.CippJson]::ToJson($ItemCounts, 5)
+        }
+
+        # Full blob URL for the table row
+        $csParts = @{}
+        foreach ($p in ($ConnectionString -split ';')) {
+            if (-not [string]::IsNullOrWhiteSpace($p)) {
+                $kv = $p -split '=', 2
+                if ($kv.Length -eq 2) { $csParts[$kv[0]] = $kv[1] }
+            }
+        }
+        if ($csParts['UseDevelopmentStorage'] -eq 'true') {
+            $base = 'http://127.0.0.1:10000/devstoreaccount1'
+        } elseif ($csParts['BlobEndpoint']) {
+            $base = ($csParts['BlobEndpoint']).TrimEnd('/')
+        } else {
+            $base = '{0}://{1}.blob.{2}' -f ($csParts['DefaultEndpointsProtocol'] ?? 'https'), $csParts['AccountName'], ($csParts['EndpointSuffix'] ?? 'core.windows.net')
+        }
+        $Entity['Backup'] = "$base/$Resource"
+
+        # Best-effort off-site replication to an external storage account.
+        $ReplType = if ($backupType -eq 'CIPP') { 'Core' } else { 'Tenant' }
+        Push-CIPPBackupReplication -BackupType $ReplType -BlobName $BlobName -Resource $Resource -Headers $Headers
+
+        $Table = Get-CippTable -tablename $TableName
+        if ($PSCmdlet.ShouldProcess("$backupType Backup", 'Create')) {
+            Add-CIPPAzDataTableEntity @Table -Entity $Entity -Force
+            Write-LogMessage -headers $Headers -API $APIName -message "Created $backupType backup $RowKey" -Sev 'Debug'
         }
     } catch {
         $ErrorMessage = Get-CippException -Exception $_
-        Write-LogMessage -headers $Headers -API $APINAME -message "Failed to create backup: $($ErrorMessage.NormalizedError)" -Sev 'Error' -LogData $ErrorMessage
+        Write-LogMessage -headers $Headers -API $APIName -message "Failed to create backup: $($ErrorMessage.NormalizedError)" -Sev 'Error' -LogData $ErrorMessage
         return [pscustomobject]@{'Results' = "Backup Creation failed: $($ErrorMessage.NormalizedError)" }
     }
 
     return [pscustomobject]@{
         BackupName  = $RowKey
-        BackupState = $State
+        BackupState = 'Backup finished successfully'
     }
 }
-

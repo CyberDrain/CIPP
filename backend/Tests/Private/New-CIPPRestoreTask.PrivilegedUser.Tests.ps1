@@ -19,7 +19,7 @@ BeforeAll {
     . $FunctionPath
 
     function Invoke-UserRestore([bool]$Overwrite) {
-        New-CIPPRestoreTask -Task 'users' -TenantFilter 'contoso.com' -backup 'b' -overwrite $Overwrite -APINAME 'Restore' -Headers @{}
+        New-CIPPRestoreTask -BackupData (Get-CIPPBackup) -Task 'users' -TenantFilter 'contoso.com' -backup 'b' -overwrite $Overwrite -APINAME 'Restore' -Headers @{}
     }
 }
 

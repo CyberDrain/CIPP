@@ -167,6 +167,16 @@ Describe 'Get-Tenants refresh loop' {
             $Result.LastRefresh | Should -BeGreaterThan (Get-Date).ToUniversalTime().AddMinutes(-1)
         }
 
+        It 'keeps the recorded token access failure when the row is rebuilt' {
+            $Row = New-CachedRow -Guid $script:GuidA -DisplayName 'Contoso' -Default 'contoso.onmicrosoft.com' -Initial 'contoso.onmicrosoft.com' -LastRefresh ([DateTimeOffset]::UtcNow.AddDays(-30))
+            $Row | Add-Member -NotePropertyName TokenAccessError -NotePropertyValue 'Exchange AADSTS500014'
+            $script:RowsByKey[$script:GuidA] = $Row
+
+            $null = Get-Tenants -IncludeAll -TriggerRefresh
+
+            Should -Invoke Add-CIPPAzDataTableEntity -ParameterFilter { Test-WrittenRow $Entity { $_.customerId -eq $script:GuidA -and $_.TokenAccessError -eq 'Exchange AADSTS500014' } } -Times 1 -Exactly
+        }
+
         It 'treats a row with no LastRefresh as stale' {
             $script:RowsByKey[$script:GuidA] = New-CachedRow -Guid $script:GuidA -DisplayName 'Contoso' -Default 'contoso.onmicrosoft.com' -Initial 'contoso.onmicrosoft.com' -LastRefresh $null
 

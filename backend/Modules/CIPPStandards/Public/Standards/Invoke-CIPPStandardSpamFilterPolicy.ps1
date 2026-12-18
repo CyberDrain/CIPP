@@ -220,7 +220,8 @@ function Invoke-CIPPStandardSpamFilterPolicy {
     ($RuleState.HostedContentFilterPolicy -eq $PolicyName) -and
     ($RuleState.State -eq 'Enabled') -and
     ($RuleState.Priority -eq 0) -and
-    (!(Compare-Object -ReferenceObject $RuleState.RecipientDomainIs -DifferenceObject $AcceptedDomains.Name))
+    (!(Compare-Object -ReferenceObject $RuleState.RecipientDomainIs -DifferenceObject $AcceptedDomains.Name)) -and
+    (-not $RuleState.SentTo) -and (-not $RuleState.SentToMemberOf)
 
     if ($Settings.remediate -eq $true) {
         if ($StateIsCorrect -eq $true) {
@@ -308,11 +309,19 @@ function Invoke-CIPPStandardSpamFilterPolicy {
                 $cmdParams.Add('HostedContentFilterPolicy', $PolicyName)
             }
 
+            # A user or group inclusion ANDs with the domain list and narrows the policy to those recipients.
+            $ClearedInclusions = @(foreach ($Scope in 'SentTo', 'SentToMemberOf') {
+                    if ($RuleState.$Scope) { $cmdParams[$Scope] = $null; "${Scope}: $($RuleState.$Scope -join ', ')" }
+                })
+
             if ($RuleState.Name -eq $PolicyName) {
                 try {
                     $cmdParams.Add('Identity', "$PolicyName")
                     $null = New-ExoRequest -TenantId $Tenant -cmdlet 'Set-HostedContentFilterRule' -cmdParams $cmdParams -UseSystemMailbox $true
                     Write-LogMessage -API 'Standards' -Tenant $Tenant -message "Updated Spam Filter rule $PolicyName." -sev Info
+                    if ($ClearedInclusions) {
+                        Write-LogMessage -API 'Standards' -tenant $Tenant -message "Removed the user and group inclusions from rule '$PolicyName' so its policy applies to every accepted domain. Removed $($ClearedInclusions -join '; ')" -sev Info
+                    }
                 } catch {
                     Write-LogMessage -API 'Standards' -Tenant $Tenant -message "Failed to update Spam Filter rule $PolicyName." -sev Error -LogData $_
                 }

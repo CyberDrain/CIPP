@@ -332,7 +332,7 @@ const Page = () => {
                 multiline
                 rows={3}
                 formControl={formControl}
-                helperText="Supports %cipptechnician% and %cipptechnicianupn% for the requesting technician."
+                helperText="Supports %cipptechnician%, %cipptechnicianupn%, %cipptechniciandisplayname%, %cipptechnicianfirstname% and %cipptechnicianlastname% for the requesting technician."
               />
             </Grid>
 

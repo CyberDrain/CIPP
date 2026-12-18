@@ -6,6 +6,7 @@
 # The notification step after a failure is kept: a failed run still reaches the task's webhook, email or PSA.
 
 BeforeAll {
+    . (Join-Path $PSScriptRoot '../../Modules/CIPPCore/Public/Tools/Protect-CIPPResultPassword.ps1')
     $RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
     $FunctionPath = Get-ChildItem -Path (Join-Path $RepoRoot 'Modules') -Recurse -Filter 'Push-ExecScheduledCommand.ps1' -File -ErrorAction SilentlyContinue |
         Select-Object -First 1 -ExpandProperty FullName
@@ -15,6 +16,7 @@ BeforeAll {
     function Set-CippUserAgentContext { param($Headers, $Source, $TaskId) }
     function Get-CippTable { param($tablename) }
     function Get-AzDataTableEntity { param($Context, $Filter, $Property) }
+    function Get-CIPPAzDataTableEntity { param($Context, $Filter, $Property) }
     function Update-AzDataTableEntity { param($Context, $Entity, [switch]$Force) }
     function Add-CIPPAzDataTableEntity { param($Context, $Entity, [switch]$Force) }
     function Get-Tenants { param($TenantFilter) }
@@ -22,7 +24,7 @@ BeforeAll {
     function Get-CIPPScheduledTaskNextRun { param($Recurrence, $ScheduledTime) 5000 }
     function Get-CippException { param($Exception) }
     function Write-LogMessage { param($headers, $API, $message, $sev, $tenant, $tenantid, $LogData) }
-    function Send-CIPPScheduledTaskAlert { param($Results, $TaskInfo, $TenantFilter, $TaskType, $Attachments) }
+    function Send-CIPPScheduledTaskAlert { param($Results, $TaskInfo, $TenantFilter, $TaskType, $Attachments, $RawResults) }
     function Get-DeltaQueryUrl { param($TenantFilter, $PartitionKey) }
     function New-GraphDeltaQuery { param($DeltaUrl, $TenantFilter, $PartitionKey) }
     function Test-DeltaQueryConditions { param($Query, $Trigger, $TenantFilter, $LastTrigger) }
@@ -67,6 +69,7 @@ Describe 'Push-ExecScheduledCommand failure outcomes' {
         Mock Set-CippUserAgentContext {}
         Mock Get-CippTable { @{ Context = 'stub' } }
         Mock Get-AzDataTableEntity { [pscustomobject]@{ PartitionKey = 'ScheduledTask'; RowKey = 'task-1'; TaskState = 'Pending' } }
+        Mock Get-CIPPAzDataTableEntity { [pscustomobject]@{ PartitionKey = 'ScheduledTask'; RowKey = 'task-1'; TaskState = 'Pending' } }
         Mock Update-AzDataTableEntity { $script:Writes.Add($Entity) }
         Mock Add-CIPPAzDataTableEntity {}
         Mock Get-Tenants { [pscustomobject]@{ customerId = 'cust-a' } }

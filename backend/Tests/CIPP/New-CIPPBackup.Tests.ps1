@@ -1,28 +1,38 @@
 # A CIPP backup must carry the rows nothing else can recreate: CIPP users with manual roles,
 # tenant exclusions and direct tenants. GDAP tenants are rebuilt from Graph and stay out.
+# Each backup is one gzipped blob of JSON lines; the table row only points at it.
 
 BeforeAll {
     $BackendRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
+    Add-Type -Path (Join-Path $BackendRoot 'Shared/CIPPSharp/bin/CIPPSharp.dll')
 
     function Get-CippTable { param($tablename) @{ TableName = $tablename } }
-    function Get-AzDataTableEntity {
-        param($TableName, $Filter)
+    function Get-CIPPAzDataTableEntity {
+        param($TableName, $Filter, $Property, [switch]$Stream)
         switch ($TableName) {
             'allowedUsers' {
-                [pscustomobject]@{ PartitionKey = 'User'; RowKey = 'tech@contoso.com'; ManualRoles = '["editor"]' }
+                [pscustomobject]@{ PartitionKey = 'User'; RowKey = 'tech@contoso.com'; ManualRoles = '["editor"]'; ETag = 'e'; Timestamp = [DateTimeOffset]::UtcNow }
                 [pscustomobject]@{ PartitionKey = 'User'; RowKey = '_lastSync'; Value = 'x' }
+            }
+            'Config' {
+                [pscustomobject]@{ PartitionKey = 'OffloadFunctions'; RowKey = 'OffloadFunctions'; state = $true }
+                [pscustomobject]@{ PartitionKey = 'InstanceProperties'; RowKey = 'x'; Results = 'dropped'; Value = 'kept' }
             }
             'BecReports' {
                 [pscustomobject]@{ PartitionKey = 'contoso.com'; RowKey = 'BEC-20260901000000-abc123'; Status = 'Completed' }
             }
-            'BecResults' {
-                [pscustomobject]@{ PartitionKey = 'contoso.com'; RowKey = 'BEC-20260901000000-abc123'; Results = '{"Score":{"Value":80}}' }
-            }
-            'NhiReports' {
-                [pscustomobject]@{ PartitionKey = 'contoso.com'; RowKey = 'NHI-20260901000000-def456'; Status = 'Completed' }
-            }
-            'NhiResults' {
-                [pscustomobject]@{ PartitionKey = 'contoso.com'; RowKey = 'NHI-20260901000000-def456'; Results = '{"Score":{"Value":50}}' }
+            { $_ -in 'BecResults', 'NhiResults' } {
+                $script:ResultReads.Add("$TableName|$Filter|$($Property -join ',')")
+                $Id = if ($TableName -eq 'BecResults') { 'BEC-20260901000000-abc123' } else { 'NHI-20260901000000-def456' }
+                if ($Property) {
+                    # Key-only read: raw rows, part rows included
+                    [pscustomobject]@{ PartitionKey = 'contoso.com'; RowKey = $Id }
+                    [pscustomobject]@{ PartitionKey = 'contoso.com'; RowKey = "$Id-part1" }
+                } else {
+                    # A point read finds part rows by RowKey prefix, so a longer key can come back too
+                    [pscustomobject]@{ PartitionKey = 'contoso.com'; RowKey = $Id; Results = $(if ($TableName -eq 'BecResults') { '{"Score":{"Value":80}}' } else { '{"Score":{"Value":50}}' }) }
+                    [pscustomobject]@{ PartitionKey = 'contoso.com'; RowKey = "$($Id)x"; Results = 'other' }
+                }
             }
             'Tenants' {
                 # The real table applies the filter; assert it asks for the right rows and serve them.
@@ -34,7 +44,14 @@ BeforeAll {
     }
     function New-CIPPAzStorageRequest { }
     function Add-CIPPAzDataTableEntity { param($TableName, $Entity, [switch]$Force) $script:Row = $Entity }
-    function New-CIPPBackupTask { param($Task, $TenantFilter) }
+    function New-CIPPBackupTask {
+        param($Task, $TenantFilter)
+        switch ($Task) {
+            'users' { [pscustomobject]@{ id = 'u1' }; [pscustomobject]@{ id = 'u2' } }
+            'ca' { '{"displayName":"Block legacy"}' }
+            'broken' { [pscustomobject]@{ id = 'half' }; throw 'Graph failed part way' }
+        }
+    }
     function Get-Tenants {
         param($TenantFilter)
         switch ($TenantFilter) {
@@ -44,13 +61,20 @@ BeforeAll {
     }
     function Write-LogMessage { }
     function Get-CippException { param($Exception) @{ NormalizedError = "$Exception" } }
-    function Push-CIPPBackupReplication { param($BackupType, $BlobName, $Content, $Headers) $script:Captured = $Content }
+    function Push-CIPPBackupReplication { param($BackupType, $BlobName, $Resource, $Headers) $script:Replicated = $Resource }
+    function Write-CIPPBackupBlob {
+        [CmdletBinding()]
+        param([string]$Resource, [Parameter(ValueFromPipeline = $true)]$InputObject, $ConnectionString)
+        begin { $script:Written = [System.Collections.Generic.List[object]]::new(); $script:Resource = $Resource }
+        process { $script:Written.Add($InputObject) }
+    }
 
     . (Join-Path $BackendRoot 'Modules/CIPPCore/Public/New-CIPPBackup.ps1')
     $script:OriginalStorage = $env:AzureWebJobsStorage
     $env:AzureWebJobsStorage = 'UseDevelopmentStorage=true'
-    $null = New-CIPPBackup -backupType 'CIPP'
-    $script:Rows = $script:Captured | ConvertFrom-Json
+    $script:ResultReads = [System.Collections.Generic.List[string]]::new()
+    $script:Result = New-CIPPBackup -backupType 'CIPP'
+    $script:Rows = @($script:Written)
 }
 
 AfterAll {
@@ -61,6 +85,14 @@ Describe 'New-CIPPBackup storage destination' {
     It 'takes no caller-supplied connection string, so a backup only goes to CIPP storage' {
         { New-CIPPBackup -backupType 'CIPP' -ConnectionString 'DefaultEndpointsProtocol=https;AccountName=attacker;AccountKey=x' } | Should -Throw
     }
+
+    It 'writes one gzipped blob and points the table row and the replica at it' {
+        $Result.BackupName | Should -Match '^CIPPBackup_\d{4}-\d{2}-\d{2}-\d{4}$'
+        $Resource | Should -Be "cipp-backups/$($Result.BackupName).ndjson.gz"
+        $Replicated | Should -Be $Resource
+        $Row.Backup | Should -Be "http://127.0.0.1:10000/devstoreaccount1/$Resource"
+        $Row.BackupIsBlob | Should -BeTrue
+    }
 }
 
 Describe 'New-CIPPBackup CIPP backup contents' {
@@ -69,6 +101,18 @@ Describe 'New-CIPPBackup CIPP backup contents' {
         $Users.Count | Should -Be 1
         $Users[0].RowKey | Should -Be 'tech@contoso.com'
         $Users[0].ManualRoles | Should -Be '["editor"]'
+    }
+
+    It 'drops the row metadata and adds the table as the last property' {
+        $User = $Rows | Where-Object table -EQ 'allowedUsers'
+        $User.PSObject.Properties.Name -join ',' | Should -Be 'PartitionKey,RowKey,ManualRoles,table'
+    }
+
+    It 'leaves out the offload settings and Results outside the result tables' {
+        $Config = @($Rows | Where-Object table -EQ 'Config')
+        $Config.Count | Should -Be 1
+        $Config[0].Value | Should -Be 'kept'
+        $Config[0].PSObject.Properties.Name | Should -Not -Contain 'Results'
     }
 
     It 'asks the tenants table only for excluded and direct tenants' {
@@ -85,9 +129,10 @@ Describe 'New-CIPPBackup CIPP backup contents' {
     }
 
     It 'writes the direct tenant auth date as a UTC string, as the restore reads it' {
-        $Direct = $script:Captured | ConvertFrom-Json -AsHashtable | Where-Object { $_.table -eq 'Tenants' -and $_.RowKey -eq 'direct-id' }
-        $Direct.directTenantAuthDate.Kind | Should -Be 'Utc'
-        $Direct.directTenantAuthDate | Should -Be ([datetime]::new(2026, 1, 1, 9, 30, 0, [DateTimeKind]::Utc))
+        $Direct = $Rows | Where-Object { $_.table -eq 'Tenants' -and $_.RowKey -eq 'direct-id' }
+        $Parsed = [CIPP.CippJson]::ConvertFromJson([CIPP.CippJson]::ToJson($Direct, 10))
+        $Parsed.directTenantAuthDate.Kind | Should -Be 'Utc'
+        $Parsed.directTenantAuthDate | Should -Be ([datetime]::new(2026, 1, 1, 9, 30, 0, [DateTimeKind]::Utc))
     }
 
     It 'keeps an excluded tenant as exclusion state only' {
@@ -99,26 +144,43 @@ Describe 'New-CIPPBackup CIPP backup contents' {
 
     It 'includes BEC and NHI report tables and preserves Results payloads on the results tables' {
         ($Rows | Where-Object table -EQ 'BecReports').RowKey | Should -Be 'BEC-20260901000000-abc123'
+        @($Rows | Where-Object table -EQ 'BecResults').RowKey | Should -Be @('BEC-20260901000000-abc123')
         ($Rows | Where-Object table -EQ 'BecResults').Results | Should -Be '{"Score":{"Value":80}}'
-        ($Rows | Where-Object table -EQ 'NhiReports').RowKey | Should -Be 'NHI-20260901000000-def456'
         ($Rows | Where-Object table -EQ 'NhiResults').Results | Should -Be '{"Score":{"Value":50}}'
+    }
+
+    It 'reads results one at a time: keys first, then a point read per result, never the part rows' {
+        @($ResultReads | Where-Object { $_ -like 'BecResults|*' }) | Should -Be @(
+            'BecResults||PartitionKey,RowKey'
+            "BecResults|PartitionKey eq 'contoso.com' and RowKey eq 'BEC-20260901000000-abc123'|"
+        )
     }
 }
 
 Describe 'New-CIPPBackup tenant backup' {
-    It 'records the tenant id on the backup row and in the backup file' {
+    It 'writes one line per entry, each naming its item, and records the items on the row' {
         $null = New-CIPPBackup -backupType 'Scheduled' -TenantFilter 'contoso.com' -ScheduledBackupValues @{ users = $true }
 
         $Row.TenantFilter | Should -Be 'contoso.com'
         $Row.customerId | Should -Be 'contoso-id'
-        ($Captured | ConvertFrom-Json).customerId | Should -Be 'contoso-id'
+        $Row.RowKey | Should -Match '^contoso\.com_'
+        $Resource | Should -Be "scheduled-backups/$($Row.RowKey).ndjson.gz"
+        @($Written).Count | Should -Be 2
+        $Written[0].item | Should -Be 'users'
+        $Written[1].data.id | Should -Be 'u2'
+        ($Row.BackupItems | ConvertFrom-Json).users | Should -Be 2
     }
 
-    It 'keeps the tenant id in the backup file when a backed up category has the same name' {
-        $null = New-CIPPBackup -backupType 'Scheduled' -TenantFilter 'contoso.com' -ScheduledBackupValues @{ customerId = $true; users = $true }
+    It 'keeps string entries as they are' {
+        $null = New-CIPPBackup -backupType 'Scheduled' -TenantFilter 'contoso.com' -ScheduledBackupValues ([ordered]@{ ca = $true })
+        $Written[0].data | Should -BeExactly '{"displayName":"Block legacy"}'
+    }
 
-        $Row.customerId | Should -Be 'contoso-id'
-        ($Captured | ConvertFrom-Json).customerId | Should -Be 'contoso-id'
+    It 'leaves an item whose capture failed out of the row, as a JSON backup left it out' {
+        $null = New-CIPPBackup -backupType 'Scheduled' -TenantFilter 'contoso.com' -ScheduledBackupValues ([ordered]@{ users = $true; broken = $true })
+        $Items = $Row.BackupItems | ConvertFrom-Json
+        $Items.users | Should -Be 2
+        $Items.PSObject.Properties.Name | Should -Not -Contain 'broken'
     }
 
     It 'records no tenant id when the tenant filter matches <Case>' -ForEach @(
@@ -129,6 +191,13 @@ Describe 'New-CIPPBackup tenant backup' {
 
         $Row.TenantFilter | Should -Be $Filter
         $Row.Keys | Should -Not -Contain 'customerId'
-        ($Captured | ConvertFrom-Json).PSObject.Properties.Name | Should -Not -Contain 'customerId'
+    }
+
+    It 'commits nothing and writes no row when the upload fails' {
+        $script:Row = $null
+        Mock Write-CIPPBackupBlob { throw [System.Management.Automation.ErrorRecord]::new([System.Exception]::new('upload failed'), 'CIPPBackupUploadFailed', 'WriteError', $null) }
+        $Result = New-CIPPBackup -backupType 'Scheduled' -TenantFilter 'contoso.com' -ScheduledBackupValues @{ users = $true }
+        $Result.Results | Should -Match 'Backup Creation failed'
+        $Row | Should -BeNullOrEmpty
     }
 }

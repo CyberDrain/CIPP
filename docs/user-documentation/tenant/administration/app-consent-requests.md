@@ -24,9 +24,9 @@ The table's own filter menu additionally offers Pending requests, Expired reques
 
 | Filter             | Shows                                                                        |
 | ------------------ | ---------------------------------------------------------------------------- |
-| Pending requests   | Shows only requests that are still awaiting a decision.                      |
-| Expired requests   | Shows only requests that expired before being approved or denied.            |
-| Completed requests | Shows only requests that an administrator has already reviewed and resolved. |
+| Pending requests   | Requests that are still awaiting a decision.                                 |
+| Expired requests   | Requests that expired before being approved or denied.                       |
+| Completed requests | Requests that an administrator has already reviewed and resolved.            |
 
 ## Table Details
 

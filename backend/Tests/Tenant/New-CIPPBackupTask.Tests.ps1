@@ -1,8 +1,7 @@
 BeforeAll {
     $RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
 
-    function New-GraphGetRequest { [CmdletBinding()] param($uri, $tenantid, $AsApp, $NoAuthCheck) }
-    function Measure-CippTask { [CmdletBinding()] param($TaskName, $EventName, $Script) & $Script }
+    function New-GraphGetRequest { [CmdletBinding()] param($uri, $tenantid, $AsApp, $NoAuthCheck, [switch]$Stream) }
 
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/New-CIPPBackupTask.ps1')
 }
@@ -23,6 +22,6 @@ Describe 'New-CIPPBackupTask users' {
         $Users[0].PSObject.Properties.Name -join ',' | Should -Be 'id,displayName,city,usageLocation'
         $Users[0].PSObject.Properties['city'].Value | Should -BeNullOrEmpty
         $Users[1].PSObject.Properties.Name -join ',' | Should -Be 'id,displayName,city'
-        Should -Invoke New-GraphGetRequest -Times 1 -ParameterFilter { $uri -eq 'https://graph.microsoft.com/beta/users?$top=999' }
+        Should -Invoke New-GraphGetRequest -Times 1 -ParameterFilter { $uri -eq 'https://graph.microsoft.com/beta/users?$top=999' -and $Stream }
     }
 }

@@ -4,7 +4,6 @@
   "cat": "SharePoint Standards",
   "tag": [
     "CIS M365 7.0.0 (7.2.3)",
-    "CIS M365 7.0.0 (7.2.4)",
     "CISA (MS.AAD.14.1v1)",
     "CISA (MS.SPO.1.1v1)",
     "CMMC (AC.L1-b.1.iv)",
@@ -21,8 +20,7 @@
   "addedDate": "2022-06-15",
   "powershellEquivalent": "Update-MgBetaAdminSharePointSetting",
   "appliesToTest": [
-    "CIS_7_2_3",
-    "CIS_7_2_4"
+    "CIS_7_2_3"
   ],
   "recommendedBy": [
     "CIS",

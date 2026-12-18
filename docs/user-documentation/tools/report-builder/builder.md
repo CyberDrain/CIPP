@@ -131,7 +131,7 @@ Two switches sit below the block controls:
 
 | Setting     | Description                                                                                    |
 | ----------- | ---------------------------------------------------------------------------------------------- |
-| Branding    | The branding preset the report renders against, which carries the cover, footer and watermark. |
+| Branding    | The branding preset the report renders against, which carries the cover, footer, watermark, date format, and fonts. |
 | Page Size   | The paper size the PDF is rendered at.                                                         |
 | Orientation | Portrait or landscape.                                                                         |
 

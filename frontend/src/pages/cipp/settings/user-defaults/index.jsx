@@ -31,7 +31,8 @@ const Page = () => {
 
   useEffect(() => {
     if (!userSettings.data) return
-    const { orgDefaults = {}, enforcedSettings = [] } = userSettings.data
+    const { enforcedSettings = [] } = userSettings.data
+    const orgDefaults = userSettings.data.orgDefaults ?? {}
     formControl.reset({
       ...builtInDefaults,
       ...orgDefaults,

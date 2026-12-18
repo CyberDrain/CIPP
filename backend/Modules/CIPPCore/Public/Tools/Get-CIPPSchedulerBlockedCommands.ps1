@@ -173,6 +173,8 @@ function Get-CIPPSchedulerBlockedCommands {
         # Backup & restore
         'Get-CIPPBackup'
         'New-CIPPRestoreTask'
+        'Read-CIPPBackupBlob'
+        'Write-CIPPBackupBlob'
 
         # Job progress & shared lookups - a free job, template or object id reaches rows outside the task's tenant
         'Get-CIPPAsyncDeployment'

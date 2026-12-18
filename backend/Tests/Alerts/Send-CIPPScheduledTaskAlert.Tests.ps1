@@ -5,6 +5,7 @@
 # be re-attached to each split body or the tickets lose it (#165).
 
 BeforeAll {
+    . (Join-Path $PSScriptRoot '../../Modules/CIPPCore/Public/Tools/Protect-CIPPResultPassword.ps1')
     Add-Type -AssemblyName System.Web -ErrorAction SilentlyContinue
 
     $BackendRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))

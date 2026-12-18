@@ -107,6 +107,16 @@ export const CippWizardOffboarding = (props) => {
     if (currentTenantId && appliedDefaultsForTenant !== currentTenantId) {
       const tenantDefaults = currentTenant?.addedFields?.offboardingDefaults
 
+      // Defaults apply in full: turn off what the user defaults or the previous tenant left on
+      if (tenantDefaults || appliedDefaultsForTenant) {
+        Object.entries(formControl.getValues()).forEach(([key, value]) => {
+          if (value === true) formControl.setValue(key, false)
+        })
+        formControl.setValue('postExecution', null)
+        formControl.setValue('OOO', '')
+        formControl.setValue('HIDDEN_defaultsSource', 'user')
+      }
+
       if (tenantDefaults) {
         // Apply tenant defaults; always clear OOO when the blob omits it so user defaults do not leak
         Object.entries(tenantDefaults).forEach(([key, value]) => {
@@ -147,7 +157,8 @@ export const CippWizardOffboarding = (props) => {
 
   // Clear every field the UI disables when deleting the user, so submitted values match what is shown
   useEffect(() => {
-    if (deleteUser) {
+    // Read the live value: applying the tenant defaults above may have just turned it off
+    if (deleteUser && formControl.getValues('DeleteUser')) {
       formControl.setValue('ConvertToShared', false)
       formControl.setValue('HideFromGAL', false)
       formControl.setValue('removeCalendarInvites', false)
@@ -160,6 +171,7 @@ export const CippWizardOffboarding = (props) => {
       formControl.setValue('RemoveGroupOwnership', false)
       formControl.setValue('NewGroupOwner', null)
       formControl.setValue('RemoveRoles', false)
+      formControl.setValue('RemoveManager', false)
       formControl.setValue('RemoveLicenses', false)
       formControl.setValue('SherwebDecrease', false)
       formControl.setValue('RevokeSessions', false)
@@ -338,6 +350,13 @@ export const CippWizardOffboarding = (props) => {
               <CippFormComponent
                 name="RemoveRoles"
                 label="Remove all admin roles"
+                type="switch"
+                formControl={formControl}
+                disabled={!!deleteUser}
+              />
+              <CippFormComponent
+                name="RemoveManager"
+                label="Remove manager"
                 type="switch"
                 formControl={formControl}
                 disabled={!!deleteUser}

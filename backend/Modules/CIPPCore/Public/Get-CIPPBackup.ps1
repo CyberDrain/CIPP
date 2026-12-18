@@ -1,4 +1,14 @@
 function Get-CIPPBackup {
+    <#
+    .SYNOPSIS
+        Lists backup rows, or reads one by -Name.
+    .DESCRIPTION
+        BlobResourcePath on a row is the backup's container/blob path. A backup blob ending .gz is gzipped JSON
+        lines and is never downloaded here: read it with Read-CIPPBackupBlob. An older .json blob is downloaded
+        into Backup only when the backup is asked for by -Name.
+    .FUNCTIONALITY
+        Internal
+    #>
     [CmdletBinding()]
     param (
         [string]$Type = 'CIPP',
@@ -22,7 +32,7 @@ function Get-CIPPBackup {
         }
 
         if ($NameOnly.IsPresent) {
-            $Table.Property = @('PartitionKey', 'RowKey', 'Timestamp', 'BackupIsBlob')
+            $Table.Property = @('PartitionKey', 'RowKey', 'Timestamp', 'BackupIsBlob', 'BackupItems')
         }
 
         if ($TenantFilter -and $TenantFilter -ne 'AllTenants') {
@@ -36,63 +46,31 @@ function Get-CIPPBackup {
         $Info = Get-CIPPAzDataTableEntity @Table
 
         if ($NameOnly.IsPresent) {
-            $Info = $Info | Where-Object { $_.RowKey -notmatch '-part[0-9]+$' }
-        } else {
-            if ($TenantFilter -and $TenantFilter -ne 'AllTenants') {
-                $Info = $Info | Where-Object { $_.TenantFilter -eq $TenantFilter }
-            }
+            return @($Info | Where-Object { $_.RowKey -notmatch '-part[0-9]+$' })
+        }
+        if ($TenantFilter -and $TenantFilter -ne 'AllTenants') {
+            $Info = $Info | Where-Object { $_.TenantFilter -eq $TenantFilter }
         }
 
-        # Augment results with blob-link awareness and fetch blob content when needed
-        if (-not $NameOnly.IsPresent -and $Info) {
-            foreach ($item in $Info) {
-                $isBlobLink = $false
-                $blobPath = $null
-                if ($null -ne $item.PSObject.Properties['Backup']) {
-                    $b = $item.Backup
-                    if ($b -is [string] -and ($b -like 'https://*' -or $b -like 'http://*')) {
-                        $isBlobLink = $true
-                        $blobPath = $b
-
-                        # Fetch the actual backup content from blob storage
-                        try {
-                            # Extract container/blob path from URL
-                            $resourcePath = $blobPath
-                            if ($resourcePath -like '*:10000/*') {
-                                # Azurite format: http://host:10000/devstoreaccount1/container/blob
-                                $parts = $resourcePath -split ':10000/'
-                                if ($parts.Count -gt 1) {
-                                    # Remove account name to get container/blob
-                                    $resourcePath = ($parts[1] -split '/', 2)[-1]
-                                }
-                            } elseif ($resourcePath -like '*blob.core.windows.net/*') {
-                                # Azure Storage format: https://account.blob.core.windows.net/container/blob
-                                $resourcePath = ($resourcePath -split '.blob.core.windows.net/', 2)[-1]
-                            }
-
-                            # Download the blob content
-                            $ConnectionString = $env:AzureWebJobsStorage
-                            $blobResponse = New-CIPPAzStorageRequest -Service 'blob' -Resource $resourcePath -Method 'GET' -ConnectionString $ConnectionString
-
-                            if ($blobResponse -and $blobResponse.Bytes) {
-                                $backupContent = [System.Text.Encoding]::UTF8.GetString($blobResponse.Bytes)
-                                # Replace the URL with the actual backup content
-                                $item.Backup = $backupContent
-                                Write-Verbose "Successfully retrieved backup content from blob storage for $($item.RowKey)"
-                            } else {
-                                Write-Warning "Failed to retrieve backup content from blob storage for $($item.RowKey)"
-                            }
-                        } catch {
-                            Write-Warning "Error fetching backup from blob storage: $($_.Exception.Message)"
-                            # Leave the URL in place if we can't fetch the content
-                        }
+        foreach ($item in $Info) {
+            $blobPath = $null
+            $b = $item.Backup
+            if ($b -is [string] -and ($b -like 'https://*' -or $b -like 'http://*')) {
+                # http://host:10000/devstoreaccount1/container/blob (Azurite) or https://account.blob.core.windows.net/container/blob
+                $blobPath = if ($b -like '*:10000/*') { (($b -split ':10000/', 2)[1] -split '/', 2)[-1] } else { ($b -split '.blob.core.windows.net/', 2)[-1] }
+                if ($Name -and $blobPath -notlike '*.gz') {
+                    try {
+                        $blobResponse = New-CIPPAzStorageRequest -Service 'blob' -Resource $blobPath -Method 'GET' -ConnectionString $env:AzureWebJobsStorage -ErrorAction Stop
+                        $item.Backup = [System.Text.Encoding]::UTF8.GetString($blobResponse.Bytes)
+                    } catch {
+                        Write-Warning "Error fetching backup from blob storage: $($_.Exception.Message)"
                     }
                 }
-                $item | Add-Member -NotePropertyMembers ([ordered]@{
-                        BackupIsBlobLink = $isBlobLink
-                        BlobResourcePath = $blobPath
-                    }) -Force
             }
+            $item | Add-Member -NotePropertyMembers ([ordered]@{
+                    BackupIsBlobLink = $null -ne $blobPath
+                    BlobResourcePath = $blobPath
+                }) -Force
         }
         return $Info
     } catch {

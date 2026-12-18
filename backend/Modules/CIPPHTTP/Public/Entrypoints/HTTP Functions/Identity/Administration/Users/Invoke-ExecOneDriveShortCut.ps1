@@ -5,21 +5,49 @@ Function Invoke-ExecOneDriveShortCut {
     .ROLE
         Identity.User.ReadWrite
     .SYNOPSIS
-        Creates a OneDrive shortcut to a SharePoint library for one or more users.
+        Creates a OneDrive shortcut to a SharePoint library for one or more users, or for every user in a group.
     .DESCRIPTION
-        Accepts one { username, userid, siteUrl, destination, optional shortcutName, tenantFilter } object or an array of them (the Users table bulk action). Every user is attempted: a failure for one user (for example a shortcut that already exists) is reported in its place and does not stop the remaining users, so a bulk rollout never has to be re-run to find out where it got to. The response is one result per user plus a summary line, and only returns an error status when no user succeeded.
+        Accepts one { username, userid, siteUrl, destination, optional shortcutName, tenantFilter } object or an array of them (the Users table bulk action). An entry with a groupId instead of a user (the Groups table action) is expanded to the group's user members, nested groups included. Every user is attempted: a failure for one user (for example a shortcut that already exists) is reported in its place and does not stop the remaining users, so a bulk rollout never has to be re-run to find out where it got to. The response is one result per user plus a summary line, and only returns an error status when no user succeeded.
     #>
     [CmdletBinding()]
     param($Request, $TriggerMetadata)
     $Headers = $Request.Headers
 
-    # One object from the user page, or an array of them from the Users table bulk action
-    $Entries = @($Request.Body | Where-Object { $_ })
     $Results = [System.Collections.Generic.List[object]]::new()
     $Add = { param($Text, $State) $Results.Add([pscustomobject]@{ resultText = $Text; state = $State }) }
 
+    # One object from the user page, an array of them from the Users table bulk action, or groups whose user members (nested included) each get the shortcut
+    try {
+        $Entries = @(foreach ($Entry in @($Request.Body | Where-Object { $_ })) {
+                if (-not $Entry.groupId) {
+                    $Entry
+                } else {
+                    $Members = New-GraphGetRequest -uri "https://graph.microsoft.com/beta/groups/$($Entry.groupId)/transitiveMembers/microsoft.graph.user?`$select=id,userPrincipalName&`$top=999" -tenantid $Entry.tenantFilter
+                    foreach ($Member in $Members) {
+                        [pscustomobject]@{
+                            tenantFilter = $Entry.tenantFilter
+                            username     = $Member.userPrincipalName
+                            userid       = $Member.id
+                            location     = $Entry.location
+                            siteUrl      = $Entry.siteUrl
+                            destination  = $Entry.destination
+                            shortcutName = $Entry.shortcutName
+                        }
+                    }
+                }
+            })
+    } catch {
+        $ErrorMessage = Get-CippException -Exception $_
+        Write-LogMessage -headers $Headers -API 'Create OneDrive shortcut' -tenant (@($Request.Body)[0].tenantFilter) -message "Could not list the group members to create OneDrive shortcuts for: $($ErrorMessage.NormalizedError)" -Sev 'Error' -LogData $ErrorMessage
+        & $Add "Could not list the group members: $($ErrorMessage.NormalizedError)" 'error'
+        return ([HttpResponseContext]@{
+                StatusCode = Get-CippErrorStatusCode -ErrorRecord $_
+                Body       = @{'Results' = $Results.ToArray() }
+            })
+    }
+
     if ($Entries.Count -eq 0) {
-        & $Add 'No users were supplied to create a OneDrive shortcut for.' 'error'
+        & $Add 'No users were supplied to create a OneDrive shortcut for, or the selected group has no user members.' 'error'
         return ([HttpResponseContext]@{
                 StatusCode = [HttpStatusCode]::BadRequest
                 Body       = @{'Results' = $Results.ToArray() }

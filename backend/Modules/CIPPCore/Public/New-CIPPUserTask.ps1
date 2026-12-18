@@ -6,13 +6,14 @@ function New-CIPPUserTask {
         $TenantFilter,
         $Headers
     )
-    $Results = [System.Collections.Generic.List[string]]::new()
+    $Results = [System.Collections.Generic.List[object]]::new()
 
     try {
         $CreationResults = New-CIPPUser -UserObj $UserObj -APIName $APIName -Headers $Headers
         $Results.Add('Created New User.')
         $Results.Add("Username: $($CreationResults.Username)")
-        $Results.Add("Password: $($CreationResults.Password)")
+        # copyField marks the password so saved and notified copies can leave it out.
+        $Results.Add([pscustomobject]@{ resultText = "Password: $($CreationResults.Password)"; copyField = $CreationResults.Password; state = 'success' })
     } catch {
         $Results.Add("$($_.Exception.Message)" )
         throw ($Results -join ' ')

@@ -13,8 +13,9 @@ function Invoke-ListCSPsku {
     $TenantFilter = $Request.Query.tenantFilter
     $CurrentSkuOnly = $Request.Query.currentSkuOnly
 
+    $Provider = try { Get-CIPPCSPProvider } catch { 'Sherweb' }
     try {
-        if ((Get-CIPPCSPProvider) -eq 'ExternalCSP') {
+        if ($Provider -eq 'ExternalCSP') {
             $ExternalAction = if ($CurrentSkuOnly) { 'Subscriptions' } else { 'Catalog' }
             $GraphRequest = Invoke-ExternalCSPRequest -Action $ExternalAction -TenantFilter $TenantFilter
         } elseif ($CurrentSkuOnly) {
@@ -24,16 +25,15 @@ function Invoke-ListCSPsku {
         }
         $StatusCode = [HttpStatusCode]::OK
     } catch {
-        if ($_.Exception.Message -eq 'No Sherweb mapping found') {
-            $GraphRequest = @()
-            $StatusCode = [HttpStatusCode]::OK
+        $Reason = $_.Exception.Message
+        $GraphRequest = if ($Provider -eq 'ExternalCSP') {
+            "Could not load CSP SKUs. $Reason"
+        } elseif ($Reason -eq 'No Sherweb mapping found') {
+            'This tenant is not mapped to a Sherweb customer. Map it under Integrations > Sherweb > Tenant Mapping.'
         } else {
-            $GraphRequest = [PSCustomObject]@{
-                name = @(@{value = 'Error getting catalog' })
-                sku  = $_.Exception.Message
-            }
-            $StatusCode = [HttpStatusCode]::InternalServerError
+            "Could not load SKUs from Sherweb. Check that the Sherweb integration is enabled and its credentials are valid. $Reason"
         }
+        $StatusCode = Get-CippErrorStatusCode -ErrorRecord $_
     }
 
     return [HttpResponseContext]@{

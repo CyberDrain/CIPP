@@ -2,7 +2,7 @@
 
 This page lists the inbound and outbound mail flow connectors configured in the selected tenant's Exchange Online organisation. From here you can create a connector with a form, edit an existing one (including Enhanced Filtering for Connectors), enable, disable, or delete a connector, capture one as a reusable template, and deploy templates out to other tenants. Viewing the list requires the `Exchange.Connector.Read` permission, and every action on the page requires `Exchange.Connector.ReadWrite`.
 
-For a single tenant the list is read live from Exchange Online; the **Live / Cached** switch and the **Sync** button above the table change the source or refresh the cached copy. With **All Tenants** or a tenant group selected, the list always shows the cached data from the last report sync, and **Sync** refreshes it for every tenant in the selection. A running sync shows a queue status button next to **Sync**, where you can follow its progress and cancel it. In those views connectors can be edited, enabled, disabled and deleted, and templates can be deployed, but **New Connector** is unavailable: select a single tenant to create one.
+With **All Tenants** or a tenant group selected, connectors can still be edited, enabled, disabled, and deleted, and templates can be deployed, but **New Connector** is greyed out: select a single tenant to create one. Saved connector templates are on the **Templates** tab of this page, described on [list-connector-templates.md](list-connector-templates.md "mention").
 
 ## Action Buttons
 
@@ -33,7 +33,10 @@ Opens a drawer that creates a connector in one or more tenants. Select the targe
 
 ## Filters
 
-Preset filters are available from the **Filters** button for **Inbound Connectors** and **Outbound Connectors** rows.
+| Filter              | Shows                                                   |
+| ------------------- | ------------------------------------------------------- |
+| Inbound Connectors  | Connectors that handle mail coming into Microsoft 365.  |
+| Outbound Connectors | Connectors that handle mail leaving Microsoft 365.      |
 
 ## Table Details
 
@@ -49,7 +52,6 @@ Preset filters are available from the **Filters** button for **Inbound Connector
 | Smart Hosts                 | The hosts an outbound connector relays mail through, such as an on-premises server or a filtering service.                                                                                    |
 | Tls Settings                | How much encryption is required when mail is handed over, for example `EncryptionOnly` or `DomainValidation`.                                                                                 |
 | Tls Domain                  | The domain checked against the receiving server's certificate when domain validation is required.                                                                                             |
-| Tenant                      | The tenant the connector belongs to. Shown when All Tenants or a tenant group is selected.                                                                                                    |
 
 Several columns only apply in one direction, so an inbound connector leaves the outbound-only columns empty and the other way round. The full set of properties behind each direction is described in the Microsoft documentation for [Get-InboundConnector](https://learn.microsoft.com/en-us/powershell/module/exchange/get-inboundconnector?view=exchange-ps) and [Get-OutboundConnector](https://learn.microsoft.com/en-us/powershell/module/exchange/get-outboundconnector?view=exchange-ps).
 

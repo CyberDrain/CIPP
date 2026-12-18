@@ -14,7 +14,7 @@ export const CippOffboardingDefaultSettings = (props) => {
   })
 
   const getSourceChip = () => {
-    // Only show the chip if defaultsSource is explicitly provided (for wizard/preferences, not tenant config)
+    // Only show the chip if defaultsSource is explicitly provided
     if (!defaultsSource) return null
 
     const sourceConfig = {
@@ -83,6 +83,16 @@ export const CippOffboardingDefaultSettings = (props) => {
               <CippFormComponent
                 type="switch"
                 name="offboardingDefaults.RemoveRoles"
+                formControl={formControl}
+              />
+            ),
+          },
+          {
+            label: 'Remove manager',
+            value: (
+              <CippFormComponent
+                type="switch"
+                name="offboardingDefaults.RemoveManager"
                 formControl={formControl}
               />
             ),

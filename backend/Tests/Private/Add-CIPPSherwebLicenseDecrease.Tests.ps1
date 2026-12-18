@@ -14,6 +14,8 @@ BeforeAll {
     function Get-SherwebCurrentSubscription { param($TenantFilter, $CustomerId, $SKU, $ProductName) }
     function Add-SherwebScheduledLicenseRemoval { param($TenantFilter, $SKU, $Remove, $DaysAfterRenewal, $Headers) }
     function Write-Information { param($MessageData) }
+    function Get-CIPPTable { param($TableName) @{} }
+    function Get-CIPPAzDataTableEntity { param($Filter) }
 
     . (Join-Path $Public 'Test-CIPPHtmlIsEmpty.ps1')
     . (Join-Path $Public 'Invoke-CIPPOffboardingJob.ps1')
@@ -82,6 +84,12 @@ Describe 'Add-CIPPSherwebLicenseDecrease' {
             @([pscustomobject]@{ sku = 'SW-E3'; productName = 'Office 365 E3'; quantity = 10 })
         }
         Mock Add-SherwebScheduledLicenseRemoval { $script:Scheduled.Add("$SKU/$Remove"); "Scheduled a decrease for $SKU" }
+        $script:TermPreference = $null
+        Mock Get-CIPPAzDataTableEntity { [pscustomobject]@{ config = (@{ Sherweb = @{ Enabled = $true; DecreaseTermPreference = $script:TermPreference } } | ConvertTo-Json -Depth 5) } }
+        $script:MonthlyAndAnnual = @(
+            [pscustomobject]@{ sku = 'SW-E3-A'; productName = 'Office 365 E3'; commitmentTerm = [pscustomobject]@{ type = 'Annual'; renewalConfiguration = [pscustomobject]@{ renewalDate = '2027-01-05' } } }
+            [pscustomobject]@{ sku = 'SW-E3-M'; productName = 'Office 365 E3'; commitmentTerm = [pscustomobject]@{ type = 'Monthly'; renewalConfiguration = [pscustomobject]@{ renewalDate = '2027-01-20' } } }
+        )
     }
 
     It 'schedules one decrease of 1 per mapped licence and skips the unmapped one' {
@@ -91,6 +99,7 @@ Describe 'Add-CIPPSherwebLicenseDecrease' {
         $Result | Should -Contain 'Scheduled a decrease for SW-E3'
         @($Result | Where-Object { $_ -like 'Skipped Sherweb decrease for Visio Plan 2:*' }).Count | Should -Be 1
         @($Result | Where-Object { $_ -match '^(Error|Failed)' }).Count | Should -Be 0
+        Should -Invoke Write-LogMessage -ParameterFilter { $sev -eq 'Warning' -and $message -like '*Skipped Sherweb decrease for Visio Plan 2:*' } -Times 1 -Exactly
     }
 
     It 'does not decrease a kept licence' {
@@ -99,7 +108,44 @@ Describe 'Add-CIPPSherwebLicenseDecrease' {
         $script:Scheduled.Count | Should -Be 0
     }
 
-    It 'skips a licence matched by more than one Sherweb subscription' {
+    It 'decreases the monthly subscription when monthly and annual both match and nothing is set' {
+        Mock Get-SherwebCurrentSubscription { $script:MonthlyAndAnnual }
+        $null = Add-CIPPSherwebLicenseDecrease -TenantFilter 'contoso.com' -UserID 'user-id-1' -Username 'pat@contoso.com'
+
+        @($script:Scheduled) | Should -Be @('SW-E3-M/1')
+    }
+
+    It 'decreases the annual subscription when the settings prefer annual' {
+        $script:TermPreference = @{ label = 'The annual subscription'; value = 'Annual' }
+        Mock Get-SherwebCurrentSubscription { $script:MonthlyAndAnnual }
+        $null = Add-CIPPSherwebLicenseDecrease -TenantFilter 'contoso.com' -UserID 'user-id-1' -Username 'pat@contoso.com'
+
+        @($script:Scheduled) | Should -Be @('SW-E3-A/1')
+    }
+
+    It 'skips and logs when the settings say not to choose' {
+        $script:TermPreference = @{ label = 'Neither'; value = 'Skip' }
+        Mock Get-SherwebCurrentSubscription { $script:MonthlyAndAnnual }
+        $Result = @(Add-CIPPSherwebLicenseDecrease -TenantFilter 'contoso.com' -UserID 'user-id-1' -Username 'pat@contoso.com')
+
+        $script:Scheduled.Count | Should -Be 0
+        @($Result | Where-Object { $_ -like '*Sherweb settings say not to choose*' }).Count | Should -Be 1
+        Should -Invoke Write-LogMessage -ParameterFilter { $sev -eq 'Warning' -and $message -like '*Sherweb settings say not to choose*' } -Times 1 -Exactly
+    }
+
+    It 'decreases the annual subscription that renews first when no monthly one matches' {
+        Mock Get-SherwebCurrentSubscription {
+            @(
+                [pscustomobject]@{ sku = 'SW-E3-A2'; productName = 'Office 365 E3'; commitmentTerm = [pscustomobject]@{ type = 'Annual'; renewalConfiguration = [pscustomobject]@{ renewalDate = '2027-06-01' } } }
+                [pscustomobject]@{ sku = 'SW-E3-A1'; productName = 'Office 365 E3'; commitmentTerm = [pscustomobject]@{ type = 'Annual'; renewalConfiguration = [pscustomobject]@{ renewalDate = '2027-02-01' } } }
+            )
+        }
+        $null = Add-CIPPSherwebLicenseDecrease -TenantFilter 'contoso.com' -UserID 'user-id-1' -Username 'pat@contoso.com'
+
+        @($script:Scheduled) | Should -Be @('SW-E3-A1/1')
+    }
+
+    It 'skips a licence matched by more than one Sherweb subscription with no renewal dates' {
         Mock Get-SherwebCurrentSubscription {
             @(
                 [pscustomobject]@{ sku = 'SW-E3-M'; productName = 'Office 365 E3' }
@@ -110,6 +156,7 @@ Describe 'Add-CIPPSherwebLicenseDecrease' {
 
         $script:Scheduled.Count | Should -Be 0
         @($Result | Where-Object { $_ -like '*more than one Sherweb subscription*' }).Count | Should -Be 1
+        Should -Invoke Write-LogMessage -ParameterFilter { $sev -eq 'Warning' -and $message -like '*more than one Sherweb subscription*' } -Times 1 -Exactly
     }
 
     It 'reports a refused decrease as skipped with the decrease path''s own message' {
@@ -143,6 +190,7 @@ Describe 'Add-CIPPSherwebLicenseDecrease' {
 
         $Result.Count | Should -Be 1
         $Result[0] | Should -BeLike 'Skipped*not mapped to a Sherweb customer*'
+        Should -Invoke Write-LogMessage -ParameterFilter { $sev -eq 'Warning' } -Times 1 -Exactly
         Should -Invoke Add-SherwebScheduledLicenseRemoval -Times 0 -Exactly
     }
 }

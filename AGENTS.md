@@ -48,8 +48,8 @@ browser ──▶ Craft (ASP.NET, port 8080 → host 5196)
                                  └── CIPPCore helpers → Graph / Exchange / Azure Table
 ```
 
-Craft runs on **.NET 10 / PowerShell 7.6**. Self-hosted Azure Function App installs still run the same backend on
-**PowerShell 7.4 (.NET 8)**, so backend code and `backend/Shared/CIPPSharp` (built for net8.0) must work on both.
+Craft runs on **.NET 10 / PowerShell 7.6**, and it is the only supported hosting platform: Azure Function App + Static
+Web App installs are no longer supported, so backend code targets pwsh 7.6 / .NET 10.
 
 Storage is **Azure Table/Blob/Queue** (Azurite locally). There is no SQL database.
 `$env:AzureWebJobsStorage` is the connection string; `Get-CIPPTable -TableName X` is the accessor.
@@ -513,18 +513,17 @@ These are the decisions behind most review feedback. Each has a real example in 
   fix buys, and drop fixes that don't pay.
 - **Every in-memory holder is bounded**: static collections, shared caches, `$script:` / `$global:` memos. Each is
   time-bound, count-bound, or cleared on every exit path, including failed and cancelled runs.
-- **It must run on Azure Functions too.** Craft is .NET 10 / pwsh 7.6, but Function App + Static Web App installs still
-  run this backend on pwsh 7.4 (.NET 8) with several worker processes:
-  no Craft globals (`$global:Craft*`), no reliance on the Craft response cache. A memo that
-  must be shared by every worker in a process lives in a process environment variable (`Get-CIPPFeatureFlag`).
-  CIPPSharp targets net8.0 so it loads on both runtimes: don't use .NET 9/10-only APIs there or in PowerShell.
+- **Craft only: pwsh 7.6 / .NET 10.** PowerShell code may use pwsh 7.6 and .NET 10 APIs. `backend/Shared/CIPPSharp`
+  still builds for net8.0 (it loads on .NET 10), so C# there stays on .NET 8 APIs until it is retargeted. Craft runs
+  many PowerShell workers in one process: a memo every worker must share lives in a process environment variable
+  (`Get-CIPPFeatureFlag`) or static .NET storage, never in `$script:` scope.
 - **Know a memo's lifetime.** `$script:` state persists across invocations on the same worker, HTTP and background
   alike. Register per-request memos in `Initialize-CippRequestContext` (`$script:CIPPVariableMemo = $null`), which
   resets them at the start of every HTTP request; nothing resets them between background tasks, so a memo a background
   task reads also carries a short expiry (`Get-CIPPTextReplacement`). State that must be shared across workers needs
   static .NET storage (`[CIPP.TestDataCache]`) or an environment variable.
 - **Blocking .NET or HTTP calls take `$PSCmdlet.PipelineStopToken`** so a stopped pipeline unblocks instead of
-  hanging the worker. Keep the C# parameter nullable: the token is `$null` on pwsh 7.4.
+  hanging the worker.
 
 ### Helper functions
 Every function is one more place a contributor has to look, so a new one has to earn its place.
@@ -704,8 +703,8 @@ $Result = foreach ($User in $Users) {
   (`Get-CIPPDbItem -TenantFilter allTenants -CountsOnly`), and match both sides of a join: a loop's cost is the product
   of its two collections. A synthetic fixture with 3,000 privileged role assignments once reported 26 s → 1.3 s for a
   test that real tenants run in 199 ms. Say which numbers are synthetic.
-- Measure in the Linux containers (`mcr.microsoft.com/dotnet/sdk:10.0` = pwsh 7.6 as Craft runs it; `sdk:8.0` = pwsh 7.4
-  for Function App installs), not Windows pwsh: Windows adds ~10–20 µs
+- Measure in the Linux container (`mcr.microsoft.com/dotnet/sdk:10.0` = pwsh 7.6 as Craft runs it), not Windows pwsh:
+  Windows adds ~10–20 µs
   and ~1 KB of AMSI logging to every .NET method call, which hides or invents wins.
 - PowerShell hashtable key order differs per process: canonicalise JSON (sorted keys) before diffing two runs.
 

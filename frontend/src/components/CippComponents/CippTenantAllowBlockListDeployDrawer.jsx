@@ -86,6 +86,7 @@ const CombinedEntries = ({ entries }) => (
       return (
         <Stack component="li" key={key} sx={{ overflowWrap: 'anywhere' }}>
           <Stack
+            useFlexGap
             direction="row"
             sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 1 }}
           >
@@ -170,6 +171,7 @@ const TemplatePreview = ({ templates, control }) => {
         )}
       </Stack>
       <Stack
+        useFlexGap
         direction="row"
         sx={{
           alignItems: 'center',

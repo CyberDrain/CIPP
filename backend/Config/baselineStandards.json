@@ -213,6 +213,40 @@
     ]
   },
   {
+    "name": "standards.AllowOWAItemsToOtherAccounts",
+    "cat": "Exchange Standards",
+    "tag": [],
+    "helpText": "Lets users move or copy emails between the accounts they have added in the new Outlook, including accounts from another organisation and personal accounts. Microsoft blocks this by default and users get the error \"Can't move emails between accounts. Your administrator has restricted moving emails to or from this account.\", which is also reported for shared mailboxes added as a separate account. The setting must be on for both the source and the destination account. Applies to the default OWA mailbox policy only. Changes can take up to 60 minutes to apply.",
+    "docsDescription": "Sets ItemsToOtherAccountsEnabled on the default OWA mailbox policy (OwaMailboxPolicy-Default). Microsoft documents the setting as controlling moves and copies to and from external accounts, and states that moves between a mailbox and a shared mailbox or Microsoft 365 group in the same organisation are allowed regardless. Turn the switch off to block moving and copying emails to and from external accounts instead.",
+    "executiveText": "Allows employees to move emails between the accounts they have added in Outlook, which Microsoft blocks by default. Both accounts must allow it, so a move can still be refused when the other account does not. It also means company email can be moved to an account in another organisation or to a personal account.",
+    "label": "Allow moving emails between accounts in Outlook",
+    "impact": "Medium Impact",
+    "impactColour": "warning",
+    "addedDate": "2026-12-18",
+    "powershellEquivalent": "Set-OwaMailboxPolicy -Identity OwaMailboxPolicy-Default -ItemsToOtherAccountsEnabled $true",
+    "recommendedBy": [],
+    "requiredCapabilities": [
+      "EXCHANGE_S_STANDARD",
+      "EXCHANGE_S_ENTERPRISE",
+      "EXCHANGE_S_STANDARD_GOV",
+      "EXCHANGE_S_DESKLESS",
+      "EXCHANGE_S_ENTERPRISE_GOV",
+      "EXCHANGE_LITE"
+    ],
+    "secureScoreImpact": 0,
+    "expected": {
+      "ItemsToOtherAccountsEnabled": "%itemsToOtherAccountsEnabled%"
+    },
+    "addedComponent": [
+      {
+        "name": "standards.AllowOWAItemsToOtherAccounts.itemsToOtherAccountsEnabled",
+        "type": "switch",
+        "label": "Allow moving and copying emails between accounts",
+        "default": true
+      }
+    ]
+  },
+  {
     "name": "standards.AnonReportDisable",
     "cat": "Global Standards",
     "tag": [],
@@ -4188,6 +4222,80 @@
     ]
   },
   {
+    "name": "standards.CopilotSpendingPolicy",
+    "cat": "Copilot (M365) Standards",
+    "tag": [],
+    "helpText": "Sets the monthly and per-user Copilot credit limits, governed services and alert emails for all users. A limit of 0 blocks use.",
+    "docsDescription": "Grades the all-users spending policy with the configured name, or the first all-users policy when none has that name: the credit limits, the governed services, and the alert thresholds and recipients when set. Remediation creates the policy when the tenant has none.",
+    "executiveText": "Keeps usage-based Copilot charges within an agreed budget, so pay-as-you-go use cannot cause unexpected bills.",
+    "label": "Set Copilot Spending Policy",
+    "impact": "Medium Impact",
+    "impactColour": "warning",
+    "addedDate": "2026-10-31",
+    "powershellEquivalent": "Graph: POST/PATCH copilot/costManagement/spendingPolicies",
+    "recommendedBy": [],
+    "requiredCapabilities": [],
+    "secureScoreImpact": 0,
+    "disabledFeatures": {
+      "report": false,
+      "warn": false,
+      "remediate": false
+    },
+    "addedComponent": [
+      {
+        "name": "standards.CopilotSpendingPolicy.PolicyName",
+        "label": "Policy name (10-64 letters, digits and spaces)",
+        "type": "textField",
+        "required": true,
+        "default": "CIPP Copilot spending policy"
+      },
+      {
+        "name": "standards.CopilotSpendingPolicy.PeriodLimit",
+        "label": "Monthly credit limit (blank for unlimited)",
+        "type": "textField",
+        "default": "0"
+      },
+      {
+        "name": "standards.CopilotSpendingPolicy.PerUserLimit",
+        "label": "Monthly credit limit per user (blank for unlimited)",
+        "type": "textField",
+        "default": "0"
+      },
+      {
+        "name": "standards.CopilotSpendingPolicy.Services",
+        "label": "Governed services",
+        "type": "autoComplete",
+        "multiple": true,
+        "creatable": true,
+        "required": true,
+        "options": [
+          {
+            "label": "Cowork",
+            "value": "cowork"
+          },
+          {
+            "label": "Work IQ",
+            "value": "workIQ"
+          }
+        ]
+      },
+      {
+        "name": "standards.CopilotSpendingPolicy.AlertThresholds",
+        "label": "Alert thresholds, such as 80% or 5000 credits (percentages need a monthly limit)",
+        "type": "textField",
+        "omitWhenBlank": true
+      },
+      {
+        "name": "standards.CopilotSpendingPolicy.AlertRecipients",
+        "label": "Alert recipients (alerts need at least one, unless the policy already has some)",
+        "type": "autoComplete",
+        "multiple": true,
+        "creatable": true,
+        "omitWhenBlank": true
+      }
+    ]
+  },
+  {
     "name": "standards.CreateSharedMailbox",
     "cat": "Exchange Standards",
     "tag": [],
@@ -6184,7 +6292,7 @@
       "NIST SP 800-171 (3.4.3)",
       "NIST SP 800-171 (3.12.3)"
     ],
-    "helpText": "Flags every Conditional Access policy in the tenant that is not covered by a CA template from a baseline applying to it, nor deployed by another standard in those baselines such as the compliant network policy (matched by display name across ALL baselines). Each unmanaged policy is its own deviation: accept it to tolerate a tenant-specific policy, or deny it to queue it for deletion. Report-only - nothing is ever changed automatically.",
+    "helpText": "Flags every Conditional Access policy in the tenant that is not covered by a CA template from a baseline applying to it, nor deployed by another standard in those baselines such as the compliant network policy (matched by display name across ALL baselines). Each unmanaged policy is its own deviation: accept it to tolerate a tenant-specific policy, or deny it to queue it for deletion. Policies whose name starts with, contains or ends with one of the ignore entries (case-insensitive) are never flagged. Report-only - nothing is ever changed automatically.",
     "executiveText": "Watches for sign-in security policies created outside the agreed baseline - for example by a local admin - and raises each one for review, so unauthorized changes to account protection never go unnoticed.",
     "label": "Detect Conditional Access Drift",
     "impact": "Low Impact",
@@ -6196,7 +6304,32 @@
       "AAD_PREMIUM_P2"
     ],
     "secureScoreImpact": 0,
-    "addedComponent": []
+    "addedComponent": [
+      {
+        "name": "standards.DetectConditionalAccessDrift.ignoreStartsWith",
+        "type": "autoComplete",
+        "multiple": true,
+        "creatable": true,
+        "omitWhenBlank": true,
+        "label": "Ignore policies whose name starts with (for example [HUNTRESS])"
+      },
+      {
+        "name": "standards.DetectConditionalAccessDrift.ignoreContains",
+        "type": "autoComplete",
+        "multiple": true,
+        "creatable": true,
+        "omitWhenBlank": true,
+        "label": "Ignore policies whose name contains"
+      },
+      {
+        "name": "standards.DetectConditionalAccessDrift.ignoreEndsWith",
+        "type": "autoComplete",
+        "multiple": true,
+        "creatable": true,
+        "omitWhenBlank": true,
+        "label": "Ignore policies whose name ends with"
+      }
+    ]
   },
   {
     "name": "standards.DetectIntuneDrift",

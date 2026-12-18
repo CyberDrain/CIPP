@@ -14,6 +14,7 @@ function Invoke-CIPPBaselineExoPolicyRule {
           policyName / ruleName - the resolved names
           policyExists / ruleExists - which verb to use
           enableRule - the existing rule is disabled and the standard grades it enabled
+          extraRuleParams - rule parameters the hook derives, such as a computed Priority
         Nothing here re-derives them, because a second resolution could disagree with the
         graded one and write to a different object than the row reports.
 
@@ -69,6 +70,9 @@ function Invoke-CIPPBaselineExoPolicyRule {
     if ([string]::IsNullOrWhiteSpace($RuleName)) { throw 'ExoPolicyRule: the prepare hook resolved no rule name.' }
 
     $RuleParams = & $ToHashtable $Remediate.ruleParams
+    foreach ($Extra in ($Current.extraRuleParams ?? [PSCustomObject]@{}).PSObject.Properties) {
+        $RuleParams[$Extra.Name] = $Extra.Value
+    }
     $RuleParams['RecipientDomainIs'] = @($Current.acceptedDomains)
     # Only re-point the rule when it is not already on the right policy - the classic
     # standards omitted the parameter otherwise.

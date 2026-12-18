@@ -404,6 +404,29 @@
       "label": "Allowed sender domains",
       "omitWhenBlank": true,
       "default": ""
+    },
+    "RulePriority": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Rule priority",
+      "helperText": "Where this policy's rule sits among the tenant's other anti-spam rules. Only the highest rule that covers a user applies to them. Highest, the default, puts the rule above every other custom rule. Lowest puts it below every other custom rule, so rules made for particular users or groups apply to them instead. Microsoft's Standard and Strict preset security policies always apply before any custom rule. Leave the priority as it is never moves the rule. This setting has no effect on the tenant's built-in default policy, which has no rule.",
+      "required": true,
+      "options": [
+        {
+          "label": "Highest (above all other custom rules)",
+          "value": "Highest"
+        },
+        {
+          "label": "Lowest (below all other custom rules)",
+          "value": "Lowest"
+        },
+        {
+          "label": "Leave the priority as it is",
+          "value": "Unmanaged"
+        }
+      ],
+      "default": "Highest"
     }
   },
   "read": {
@@ -438,9 +461,6 @@
       "InlineSafetyTipsEnabled": true,
       "PhishZapEnabled": true,
       "SpamZapEnabled": true
-    },
-    "ruleParams": {
-      "Priority": 0
     }
   }
 }

@@ -917,6 +917,6 @@
     "type": "IntegratedAppsOutlook",
     "collectedBy": "IntegratedApps",
     "friendlyName": "Integrated Apps Outlook Add-ins",
-    "description": "Outlook add-ins installed for the organization through Exchange Online (Get-App -OrganizationApp)"
+    "description": "Outlook add-ins installed for the organization through Exchange Online or centralized deployment (Get-App -OrganizationApp -PrivateCatalog)"
   }
 ]

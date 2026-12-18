@@ -1,6 +1,6 @@
 # Password Configuration
 
-This page controls how CIPP generates passwords, covering new users, password resets, JIT admin accounts and anywhere else CIPP produces a credential. The setting applies across the whole instance rather than per tenant or per technician.
+This page controls how CIPP generates passwords, covering new users, password resets, JIT admin accounts, and anywhere else CIPP produces a credential, as well as where task notifications may include those passwords. The settings apply across the whole instance rather than per tenant or per technician.
 
 Choose a type using the toggle at the top of the card, configure the settings that appear for it, then select **Save**. Settings for the type you are not using are retained, so switching back and forth does not lose them.
 
@@ -54,5 +54,18 @@ The separator counts towards complexity. A passphrase using the default hyphen s
 {% hint style="warning" %}
 Avoid setting the separator to a single space. Although the configuration will save, password generation rejects a whitespace-only separator, so credential creation will fail afterwards.
 {% endhint %}
+
+## Passwords in Task Notifications
+
+Scheduled user creation, password resets, onboarding, and offboarding can send their results by email, webhook, or PSA ticket. These switches choose which of those notifications may include a new password. All are off by default, so the password is replaced with `(hidden)`.
+
+| Setting                      | Description                                                                                                                                                                                                      |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Email                        | Includes new passwords in email notifications.                                                                                                                                                                   |
+| Webhook                      | Includes new passwords in webhook notifications.                                                                                                                                                                 |
+| PSA                          | Includes new passwords in PSA tickets.                                                                                                                                                                           |
+| Only send Password Push links | For the notifications switched on above, sends a password only as a [Password Pusher](../integrations/passwordpusher.md) link. If Password Pusher is not set up, or a link could not be created, the password is left out. |
+
+Passwords are never saved with a task's results, whatever these settings say: the saved results show `(hidden)` in their place. A password set from a page in CIPP is still shown on screen.
 
 {% include "../../../../.gitbook/includes/feature-request.md" %}

@@ -36308,6 +36308,9 @@
                   "RemoveLicenses": {
                     "type": "boolean"
                   },
+                  "RemoveManager": {
+                    "type": "boolean"
+                  },
                   "RemoveMFADevices": {
                     "type": "boolean"
                   },

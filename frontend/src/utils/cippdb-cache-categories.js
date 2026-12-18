@@ -139,6 +139,7 @@ const CACHE_TYPE_COLLECTIONS = {
     "DeviceEnrollmentConfigurations",
     "IntuneDeviceManagementSettings",
     "IntuneDataProcessorOnboarding",
+    "IntuneRemoteAssistanceSettings",
     "IntuneBrandingProfile",
     "ManagedDeviceCleanupRules",
   ],

@@ -133,6 +133,8 @@ Each of these standards has a single result per tenant, however many policies it
 
 With automatic fixing on, **Default Spam Filter Policy** and **Default Anti-Phishing Policy** switch their policy's rule back on when it has been disabled, so the policy applies again.
 
+**Define Global Calling Policy for Teams** sets recording, transcription, Copilot, forwarding to external numbers, spam filtering, busy on busy and voicemail for one-to-one and phone calls. It and **Set Teams meeting Copilot and recording defaults** can also turn on **Require participant agreement for recording and transcription**, which mutes the other participants when recording or transcription starts until they agree to be included. A caller on a phone line is treated as having agreed and is not asked. Every setting in both standards starts blank, which leaves the tenant's current value alone and is not checked for drift.
+
 **Default Anti-Phishing Policy** also manages who Defender for Office 365 protects from impersonation, on tenants licensed for it. Tenants without that licence ignore these settings. The standard enables mailbox intelligence, so user impersonation protection applies when the sender and recipient are emailing for the first time.
 
 | Setting                             | Description                                                                                                                                                                                                                                                                                                                                                                     |

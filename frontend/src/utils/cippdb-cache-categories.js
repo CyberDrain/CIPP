@@ -173,6 +173,7 @@ const CACHE_TYPE_COLLECTIONS = {
   ],
   Teams: [
     "CsTeamsMeetingPolicy",
+    "CsTeamsCallingPolicy",
     "CsTeamsClientConfiguration",
     "CsExternalAccessPolicy",
     "CsTenantFederationConfiguration",

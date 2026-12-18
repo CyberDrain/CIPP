@@ -851,6 +851,11 @@
     "description": "Data Loss Prevention compliance rules from the Purview compliance portal"
   },
   {
+    "type": "CsTeamsCallingPolicy",
+    "friendlyName": "Teams Calling Policy",
+    "description": "Global Teams calling policy: call recording, transcription, recording consent, forwarding, spam filtering, busy on busy and voicemail"
+  },
+  {
     "type": "TeamsResourceAccounts",
     "friendlyName": "Teams Resource Accounts",
     "description": "Teams Auto Attendant and Call Queue resource accounts from Teams.PlatformService"

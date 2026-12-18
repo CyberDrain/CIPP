@@ -242,6 +242,7 @@ function Get-CIPPDBCacheSchedule {
             License = 'Teams'
             Types   = @(
                 'CsTeamsMeetingPolicy'
+                'CsTeamsCallingPolicy'
                 'CsTeamsClientConfiguration'
                 'CsExternalAccessPolicy'
                 'CsTenantFederationConfiguration'

@@ -1,0 +1,248 @@
+{
+  "name": "TeamsGlobalCallingPolicy",
+  "label": "Define Global Calling Policy for Teams",
+  "cat": "Teams Standards",
+  "tag": [],
+  "impact": "Low Impact",
+  "helpText": "Sets recording, transcription, recording consent, Copilot, external call forwarding, spam filtering, busy on busy and voicemail for Teams calls on the Global calling policy. Each setting can be left blank to keep the tenant's current value.",
+  "executiveText": "Decides how one-to-one and phone calls in Teams are handled across the organisation: whether calls can be recorded and transcribed, whether the other party is asked for consent first, how long recordings are kept, whether calls can be forwarded to outside phone numbers whether suspected spam calls are flagged, and what happens to a call that arrives while someone is busy or does not answer. This keeps call privacy and fraud protection consistent instead of depending on each tenant's defaults.",
+  "docsDescription": "Sets the recording, privacy, fraud-related and call handling settings on the Global Teams calling policy, which applies to one-to-one Teams calls and phone (PSTN) calls for every user without a custom calling policy. **Require participant agreement for recording and transcription** applies once recording or transcription starts: the other party in a Teams call is muted with their camera and content sharing off, and must agree before they can speak, use video or share content. In a one-to-one phone (PSTN) call the person on the phone line is treated as having agreed and is not asked, and the setting does not apply to call queue calls. **Call forwarding to external phone numbers** controls whether users can forward or simultaneously ring numbers outside the organisation. **Busy on busy during calls** decides whether a second caller gets a busy signal, follows the user's unanswered call settings or rings through. **Voicemail for inbound calls** can be forced on, forced off or left to each user. Meetings and group calls are governed by the meeting policy instead. For more information, see [Microsoft's calling policy documentation](https://learn.microsoft.com/microsoftteams/teams-calling-policy) and [call recording, transcription and captions documentation](https://learn.microsoft.com/microsoftteams/call-recording-transcription-captions).",
+  "impactColour": "info",
+  "addedDate": "2026-12-18",
+  "powershellEquivalent": "Set-CsTeamsCallingPolicy -Identity Global -ExplicitRecordingConsent $ExplicitRecordingConsent -AllowCloudRecordingForCalls $AllowCloudRecordingForCalls -AllowTranscriptionForCalling $AllowTranscriptionForCalling -Copilot $Copilot -CallRecordingExpirationDays $CallRecordingExpirationDays -AllowCallForwardingToPhone $AllowCallForwardingToPhone -SpamFilteringEnabledType $SpamFilteringEnabledType -BusyOnBusyEnabledType $BusyOnBusyEnabledType -AllowVoicemail $AllowVoicemail",
+  "recommendedBy": [],
+  "requiredCapabilities": [
+    "MCOSTANDARD",
+    "MCOEV",
+    "MCOIMP",
+    "TEAMS1",
+    "Teams_Room_Standard"
+  ],
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "variables": {
+    "ExplicitRecordingConsent": {
+      "type": "autoComplete",
+      "label": "Require participant agreement for recording and transcription",
+      "helperText": "When recording or transcription starts, the other party in a Teams call is muted with their camera and content sharing off, and must agree before they can speak, use video or share content. A caller on a phone line is treated as having agreed and is not asked. Does not apply to call queue calls. Leave blank to keep the tenant's current value.",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Keep the tenant's current value",
+          "value": ""
+        },
+        {
+          "label": "On: participants must agree",
+          "value": "Enabled"
+        },
+        {
+          "label": "Off: participants are not asked",
+          "value": "Disabled"
+        }
+      ],
+      "default": ""
+    },
+    "AllowCloudRecordingForCalls": {
+      "type": "autoComplete",
+      "label": "Cloud recording for calling",
+      "helperText": "Whether users can record one-to-one Teams calls and phone calls. Leave blank to keep the tenant's current value.",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Keep the tenant's current value",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "AllowTranscriptionForCalling": {
+      "type": "autoComplete",
+      "label": "Transcription for calling",
+      "helperText": "Whether users can transcribe one-to-one Teams calls and phone calls. Leave blank to keep the tenant's current value.",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Keep the tenant's current value",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "Copilot": {
+      "type": "autoComplete",
+      "label": "Copilot in calls",
+      "helperText": "Whether Copilot can be used in calls and whether it needs a saved transcript. The transcript option also needs transcription for calling to be on. Leave blank to keep the tenant's current value.",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Keep the tenant's current value",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": "Enabled"
+        },
+        {
+          "label": "On with saved transcript required",
+          "value": "EnabledWithTranscript"
+        },
+        {
+          "label": "Off",
+          "value": "Disabled"
+        }
+      ],
+      "default": ""
+    },
+    "CallRecordingExpirationDays": {
+      "type": "number",
+      "label": "Call recording expiration (days)",
+      "helperText": "Number of days after which new call recordings expire. Microsoft's default is 60. Leave blank to keep the tenant's current value.",
+      "omitWhenBlank": true
+    },
+    "AllowCallForwardingToPhone": {
+      "type": "autoComplete",
+      "label": "Call forwarding and simultaneous ringing to external phone numbers",
+      "helperText": "Off stops users from forwarding calls to, or simultaneously ringing, phone numbers outside the organisation. Leave blank to keep the tenant's current value.",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Keep the tenant's current value",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "SpamFilteringEnabledType": {
+      "type": "autoComplete",
+      "label": "Spam filtering",
+      "helperText": "On labels suspected spam on incoming phone calls as 'Spam likely'. Leave blank to keep the tenant's current value.",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Keep the tenant's current value",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": "Enabled"
+        },
+        {
+          "label": "Off",
+          "value": "Disabled"
+        }
+      ],
+      "default": ""
+    },
+    "BusyOnBusyEnabledType": {
+      "type": "autoComplete",
+      "label": "Busy on busy during calls",
+      "helperText": "What happens to a new incoming call while the user is already on a call. Leave blank to keep the tenant's current value.",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Keep the tenant's current value",
+          "value": ""
+        },
+        {
+          "label": "On: the caller gets a busy signal",
+          "value": "Enabled"
+        },
+        {
+          "label": "Use the user's unanswered call settings, such as voicemail or forwarding",
+          "value": "Unanswered"
+        },
+        {
+          "label": "Let users decide",
+          "value": "UserOverride"
+        },
+        {
+          "label": "Off: the new call rings through",
+          "value": "Disabled"
+        }
+      ],
+      "default": ""
+    },
+    "AllowVoicemail": {
+      "type": "autoComplete",
+      "label": "Voicemail for inbound calls",
+      "helperText": "Whether unanswered inbound calls can go to voicemail. Leave blank to keep the tenant's current value.",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Keep the tenant's current value",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": "AlwaysEnabled"
+        },
+        {
+          "label": "Off",
+          "value": "AlwaysDisabled"
+        },
+        {
+          "label": "Let users decide",
+          "value": "UserOverride"
+        }
+      ],
+      "default": ""
+    }
+  },
+  "expected": {
+    "ExplicitRecordingConsent": "%ExplicitRecordingConsent%",
+    "AllowCloudRecordingForCalls": "%AllowCloudRecordingForCalls%",
+    "AllowTranscriptionForCalling": "%AllowTranscriptionForCalling%",
+    "Copilot": "%Copilot%",
+    "CallRecordingExpirationDays": "%CallRecordingExpirationDays%",
+    "AllowCallForwardingToPhone": "%AllowCallForwardingToPhone%",
+    "SpamFilteringEnabledType": "%SpamFilteringEnabledType%",
+    "BusyOnBusyEnabledType": "%BusyOnBusyEnabledType%",
+    "AllowVoicemail": "%AllowVoicemail%"
+  },
+  "read": {
+    "cacheType": "CsTeamsCallingPolicy"
+  },
+  "remediate": {
+    "executor": "TeamsRequest",
+    "cmdlets": [
+      {
+        "cmdlet": "Set-CsTeamsCallingPolicy",
+        "params": {
+          "ExplicitRecordingConsent": "%ExplicitRecordingConsent%",
+          "AllowCloudRecordingForCalls": "%AllowCloudRecordingForCalls%",
+          "AllowTranscriptionForCalling": "%AllowTranscriptionForCalling%",
+          "Copilot": "%Copilot%",
+          "CallRecordingExpirationDays": "%CallRecordingExpirationDays%",
+          "AllowCallForwardingToPhone": "%AllowCallForwardingToPhone%",
+          "SpamFilteringEnabledType": "%SpamFilteringEnabledType%",
+          "BusyOnBusyEnabledType": "%BusyOnBusyEnabledType%",
+          "AllowVoicemail": "%AllowVoicemail%"
+        }
+      }
+    ]
+  }
+}

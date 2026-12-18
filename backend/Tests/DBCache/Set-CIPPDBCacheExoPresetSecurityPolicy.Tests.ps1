@@ -21,7 +21,7 @@ Describe 'Set-CIPPDBCacheExoPresetSecurityPolicy' {
         Mock Write-LogMessage {}
         Mock Add-CIPPAzDataTableEntity {}
         Mock Add-CIPPDbItem {}
-        Mock New-ExoRequest { [pscustomobject]@{ Identity = "$cmdlet rule" } }
+        Mock New-ExoRequest { [pscustomobject]@{ Identity = 'Standard Preset Security Policy'; Source = $cmdlet } }
     }
 
     It 'leaves the cache untouched when the licence lookup fails, also on a retry within the failure memo' {
@@ -36,13 +36,23 @@ Describe 'Set-CIPPDBCacheExoPresetSecurityPolicy' {
         Should -Invoke Write-LogMessage -Times 2 -Exactly -ParameterFilter { $sev -eq 'Error' }
     }
 
-    It 'writes the empty set when the tenant has no Defender for Office 365' {
+    It 'caches only the EOP rules when the tenant has no Defender for Office 365' {
         Mock New-GraphGetRequest { [pscustomobject]@{ servicePlans = @([pscustomobject]@{ servicePlanName = 'EXCHANGE_S_STANDARD'; provisioningStatus = 'Success' }) } }
 
         Set-CIPPDBCacheExoPresetSecurityPolicy -TenantFilter 'unlicensed.onmicrosoft.com'
 
+        Should -Invoke New-ExoRequest -Times 1 -Exactly -ParameterFilter { $cmdlet -eq 'Get-EOPProtectionPolicyRule' }
+        Should -Invoke New-ExoRequest -Times 0 -ParameterFilter { $cmdlet -eq 'Get-ATPProtectionPolicyRule' }
+        Should -Invoke Add-CIPPDbItem -Times 1 -Exactly -ParameterFilter { $Type -eq 'ExoPresetSecurityPolicy' -and @($Data).Count -eq 1 -and $Data.RuleType -eq 'EOP' }
+    }
+
+    It 'writes the empty set when an unlicensed tenant has no EOP rules' {
+        Mock New-GraphGetRequest { [pscustomobject]@{ servicePlans = @([pscustomobject]@{ servicePlanName = 'EXCHANGE_S_STANDARD'; provisioningStatus = 'Success' }) } }
+        Mock New-ExoRequest { }
+
+        Set-CIPPDBCacheExoPresetSecurityPolicy -TenantFilter 'unlicensed.onmicrosoft.com'
+
         Should -Invoke Add-CIPPDbItem -Times 1 -Exactly -ParameterFilter { $Type -eq 'ExoPresetSecurityPolicy' -and $ClearOnEmpty -and @($Data).Count -eq 0 }
-        Should -Invoke New-ExoRequest -Times 0
     }
 
     It 'caches the preset rules on a licensed tenant with one licence lookup' {
@@ -51,6 +61,6 @@ Describe 'Set-CIPPDBCacheExoPresetSecurityPolicy' {
         Set-CIPPDBCacheExoPresetSecurityPolicy -TenantFilter 'licensed.onmicrosoft.com'
 
         Should -Invoke New-GraphGetRequest -Times 1 -Exactly
-        Should -Invoke Add-CIPPDbItem -Times 1 -Exactly -ParameterFilter { $Type -eq 'ExoPresetSecurityPolicy' -and -not $ClearOnEmpty -and @($Data).Count -eq 2 }
+        Should -Invoke Add-CIPPDbItem -Times 1 -Exactly -ParameterFilter { $Type -eq 'ExoPresetSecurityPolicy' -and -not $ClearOnEmpty -and @($Data).Count -eq 2 -and @($Data.id | Select-Object -Unique).Count -eq 2 -and ($Data.RuleType -join ',') -eq 'EOP,ATP' }
     }
 }

@@ -7,6 +7,8 @@ import {
   Alert,
   Button,
   Chip,
+  IconButton,
+  Tooltip,
   Stack,
   Typography,
 } from '@mui/material'
@@ -54,6 +56,71 @@ const expiryLabel = (row) => {
     : 'Removed 45 days after last use'
 }
 
+const combineEntries = (rows) => {
+  const entries = new Map()
+  for (const row of rows) {
+    for (const value of row.entries) {
+      const key = `${row.listType}:${value.toLowerCase()}`
+      if (!entries.has(key)) {
+        entries.set(key, { key, value, type: row.listType, sources: [] })
+      }
+      entries.get(key).sources.push(row)
+    }
+  }
+  return [...entries.values()].sort(
+    (a, b) =>
+      String(a.type).localeCompare(String(b.type)) ||
+      a.value.localeCompare(b.value)
+  )
+}
+
+const CombinedEntries = ({ entries }) => (
+  <Stack
+    component="ul"
+    spacing={1}
+    sx={{ width: '100%', m: 0, p: 0, listStyle: 'none' }}
+  >
+    {entries.map(({ key, value, type, sources }) => {
+      const action = sources[0].listMethod
+      const conflict = sources.some((source) => source.listMethod !== action)
+      return (
+        <Stack component="li" key={key} sx={{ overflowWrap: 'anywhere' }}>
+          <Stack
+            direction="row"
+            sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 1 }}
+          >
+            <Chip
+              size="small"
+              color={
+                conflict ? 'warning' : action === 'Block' ? 'error' : 'success'
+              }
+              label={conflict ? 'Allow / Block conflict' : action}
+            />
+            <Typography variant="body2" sx={{ flex: '1 1 160px' }}>
+              {value}
+            </Typography>
+            <Typography variant="caption" color="text.secondary">
+              {{ Url: 'URL/IPv4', IP: 'IPv6', FileHash: 'File hash' }[type] ??
+                type}
+            </Typography>
+          </Stack>
+          {sources.map((source) => (
+            <Typography
+              key={source.GUID}
+              variant="caption"
+              color="text.secondary"
+            >
+              {source.templateName} &middot;{' '}
+              {conflict && `${source.listMethod} \u00b7 `}
+              {expiryLabel(source)}
+            </Typography>
+          ))}
+        </Stack>
+      )
+    })}
+  </Stack>
+)
+
 const TemplatePreview = ({ templates, control }) => {
   const previewId = useId()
   const tenants = useWatch({ control, name: 'tenantID' }) ?? []
@@ -72,7 +139,10 @@ const TemplatePreview = ({ templates, control }) => {
     setExpanded(remaining.length ? remaining : [rows[0].GUID])
   }
 
-  const total = rows.reduce((sum, row) => sum + row.entries.length, 0)
+  const [byTemplate, setByTemplate] = useState(false)
+  const combined = rows.length > 1 && !byTemplate
+  const entries = useMemo(() => combineEntries(rows), [rows])
+  const total = entries.length
   const tenantLabel = tenants.some((tenant) => tenant?.value === 'AllTenants')
     ? 'All tenants'
     : tenants.length
@@ -92,6 +162,28 @@ const TemplatePreview = ({ templates, control }) => {
         {rows.length > 1 && (
           <Button
             size="small"
+            sx={{ minWidth: '8rem' }}
+            onClick={() => setByTemplate(!byTemplate)}
+          >
+            {combined ? 'By template' : 'Combined list'}
+          </Button>
+        )}
+      </Stack>
+      <Stack
+        direction="row"
+        sx={{
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+        }}
+      >
+        <Typography aria-live="polite" variant="body2" color="text.secondary">
+          {countLabel(rows.length, 'template')} · {total} unique{' '}
+          {total === 1 ? 'entry' : 'entries'} · {tenantLabel}
+        </Typography>
+        {rows.length > 1 && !combined && (
+          <Button
+            size="small"
             onClick={() =>
               setExpanded(allExpanded ? [] : rows.map((row) => row.GUID))
             }
@@ -100,77 +192,79 @@ const TemplatePreview = ({ templates, control }) => {
           </Button>
         )}
       </Stack>
-      <Typography aria-live="polite" variant="body2" color="text.secondary">
-        {countLabel(rows.length, 'template')} · {total}{' '}
-        {total === 1 ? 'entry' : 'entries'} · {tenantLabel}
-      </Typography>
-      <div>
-        {rows.map((row) => (
-          <Accordion
-            key={row.GUID}
-            disableGutters
-            slotProps={{ heading: { component: 'h6' } }}
-            expanded={expanded.includes(row.GUID)}
-            onChange={(_, open) =>
-              setExpanded((ids) =>
-                open ? [...ids, row.GUID] : ids.filter((id) => id !== row.GUID)
-              )
-            }
-          >
-            <AccordionSummary
-              id={`${previewId}-${row.GUID}-heading`}
-              aria-controls={`${previewId}-${row.GUID}-panel`}
-              expandIcon={<CippIcons.ExpandMore />}
-              sx={{
-                '& .MuiAccordionSummary-content': {
-                  alignItems: 'center',
-                  gap: 1,
-                  flexWrap: 'wrap',
-                },
-              }}
+      {combined ? (
+        <CombinedEntries entries={entries} />
+      ) : (
+        <div>
+          {rows.map((row) => (
+            <Accordion
+              key={row.GUID}
+              disableGutters
+              slotProps={{ heading: { component: 'h6' } }}
+              expanded={expanded.includes(row.GUID)}
+              onChange={(_, open) =>
+                setExpanded((ids) =>
+                  open
+                    ? [...ids, row.GUID]
+                    : ids.filter((id) => id !== row.GUID)
+                )
+              }
             >
-              <Chip
-                size="small"
-                color={row.listMethod === 'Block' ? 'error' : 'success'}
-                label={row.listMethod}
-              />
-              <Typography
-                component="span"
-                variant="subtitle2"
-                sx={{ flex: '1 1 140px', overflowWrap: 'anywhere' }}
+              <AccordionSummary
+                id={`${previewId}-${row.GUID}-heading`}
+                aria-controls={`${previewId}-${row.GUID}-panel`}
+                expandIcon={<CippIcons.ExpandMore />}
+                sx={{
+                  '& .MuiAccordionSummary-content': {
+                    alignItems: 'center',
+                    gap: 1,
+                    flexWrap: 'wrap',
+                  },
+                }}
               >
-                {row.templateName}
-              </Typography>
-              <Typography
-                component="span"
-                variant="caption"
-                color="text.secondary"
-                sx={{ mr: 1 }}
-              >
-                {countLabel(
-                  row.entries.length,
-                  ...(entryTypes[row.listType] ?? ['entry', 'entries'])
-                )}
-              </Typography>
-            </AccordionSummary>
-            <AccordionDetails sx={{ overflowWrap: 'anywhere' }}>
-              <Typography
-                component="ul"
-                variant="body2"
-                sx={{ maxHeight: 200, overflowY: 'auto', pl: 2.5, mb: 1 }}
-              >
-                {row.entries.map((entry) => (
-                  <li key={entry}>{entry}</li>
-                ))}
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                {expiryLabel(row)}
-                {row.notes && ` · ${row.notes}`}
-              </Typography>
-            </AccordionDetails>
-          </Accordion>
-        ))}
-      </div>
+                <Chip
+                  size="small"
+                  color={row.listMethod === 'Block' ? 'error' : 'success'}
+                  label={row.listMethod}
+                />
+                <Typography
+                  component="span"
+                  variant="subtitle2"
+                  sx={{ flex: '1 1 140px', overflowWrap: 'anywhere' }}
+                >
+                  {row.templateName}
+                </Typography>
+                <Typography
+                  component="span"
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ mr: 1 }}
+                >
+                  {countLabel(
+                    row.entries.length,
+                    ...(entryTypes[row.listType] ?? ['entry', 'entries'])
+                  )}
+                </Typography>
+              </AccordionSummary>
+              <AccordionDetails sx={{ overflowWrap: 'anywhere' }}>
+                <Typography
+                  component="ul"
+                  variant="body2"
+                  sx={{ maxHeight: 200, overflowY: 'auto', pl: 2.5, mb: 1 }}
+                >
+                  {row.entries.map((entry) => (
+                    <li key={entry}>{entry}</li>
+                  ))}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {expiryLabel(row)}
+                  {row.notes && ` · ${row.notes}`}
+                </Typography>
+              </AccordionDetails>
+            </Accordion>
+          ))}
+        </div>
+      )}
     </Stack>
   )
 }
@@ -249,6 +343,10 @@ export const CippTenantAllowBlockListDeployDrawer = ({
     [template, templateRows, pickedTemplates]
   )
 
+  const missingTemplates = (pickedTemplates ?? []).filter(
+    (option) => !templateRows.some((row) => row.GUID === option.value)
+  )
+
   const handleSubmit = formControl.handleSubmit((values) => {
     setDeployedNames(selected.map((row) => row.templateName))
     deploy.mutate({
@@ -307,7 +405,14 @@ export const CippTenantAllowBlockListDeployDrawer = ({
                 variant="contained"
                 color="primary"
                 onClick={handleSubmit}
-                disabled={deploy.isPending || !isValid}
+                disabled={
+                  deploy.isPending ||
+                  !isValid ||
+                  (!template &&
+                    (templateList.isFetching ||
+                      templateList.isError ||
+                      missingTemplates.length > 0))
+                }
               >
                 {deploy.isPending
                   ? 'Deploying...'
@@ -324,21 +429,56 @@ export const CippTenantAllowBlockListDeployDrawer = ({
       >
         <Grid container spacing={2}>
           {!template && (
-            <Grid size={{ xs: 12 }}>
-              <CippFormComponent
-                type="autoComplete"
-                label="Select Templates"
-                name="templates"
-                formControl={formControl}
-                multiple={true}
-                creatable={false}
-                isFetching={templateList.isFetching}
-                options={templateOptions}
-                validators={{
-                  validate: (value) =>
-                    value?.length > 0 || 'Select at least one template',
-                }}
-              />
+            <Grid
+              size={{ xs: 12 }}
+              container
+              spacing={1}
+              sx={{ alignItems: 'center' }}
+            >
+              <Grid size="grow">
+                <CippFormComponent
+                  type="autoComplete"
+                  label="Select Templates"
+                  name="templates"
+                  formControl={formControl}
+                  multiple={true}
+                  creatable={false}
+                  isFetching={templateList.isFetching}
+                  options={templateOptions}
+                  validators={{
+                    validate: (value) =>
+                      value?.length > 0 || 'Select at least one template',
+                  }}
+                />
+              </Grid>
+              <Grid size="auto">
+                <Tooltip title="Refresh templates">
+                  <span>
+                    <IconButton
+                      aria-label="Refresh templates"
+                      disabled={templateList.isFetching || deploy.isPending}
+                      onClick={() => templateList.refetch()}
+                    >
+                      <CippIcons.Refresh />
+                    </IconButton>
+                  </span>
+                </Tooltip>
+              </Grid>
+              {templateList.isError && (
+                <Grid size={12}>
+                  <Alert severity="error">
+                    Could not load templates. Try refreshing again.
+                  </Alert>
+                </Grid>
+              )}
+              {templateList.isSuccess && missingTemplates.length > 0 && (
+                <Grid size={12}>
+                  <Alert severity="warning">
+                    Remove unavailable templates before deploying:{' '}
+                    {missingTemplates.map((option) => option.label).join(', ')}
+                  </Alert>
+                </Grid>
+              )}
             </Grid>
           )}
           <Grid size={{ xs: 12 }}>
@@ -355,6 +495,13 @@ export const CippTenantAllowBlockListDeployDrawer = ({
               }}
             />
           </Grid>
+          <Grid size={{ xs: 12 }}>
+            <Alert severity="info">
+              Entries a tenant already has are left as they are. An entry that
+              exists with the opposite action is not changed and is reported as
+              a warning.
+            </Alert>
+          </Grid>
           {selected.length > 0 && (
             <Grid size={{ xs: 12 }}>
               <TemplatePreview
@@ -363,13 +510,6 @@ export const CippTenantAllowBlockListDeployDrawer = ({
               />
             </Grid>
           )}
-          <Grid size={{ xs: 12 }}>
-            <Alert severity="info">
-              Entries a tenant already has are left as they are. An entry that
-              exists with the opposite action is not changed and is reported as
-              a warning.
-            </Alert>
-          </Grid>
         </Grid>
       </CippOffCanvas>
     </>

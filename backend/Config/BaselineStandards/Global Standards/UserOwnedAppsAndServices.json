@@ -1,0 +1,61 @@
+{
+  "name": "UserOwnedAppsAndServices",
+  "label": "Restrict user owned apps and services",
+  "cat": "Global Standards",
+  "tag": [
+    "CIS M365 7.0.0 (1.3.4)"
+  ],
+  "impact": "Medium Impact",
+  "helpText": "Sets whether users can install add-ins and apps from the Office Store and start trials of Microsoft apps and services on behalf of the organization. Both are blocked unless you allow them here. Admins can still deploy add-ins centrally and start trials from the Microsoft 365 admin center.",
+  "executiveText": "Stops employees from installing unvetted Office Store add-ins and starting product trials on behalf of the company. Add-ins can read the documents and mail they run against, and trials can turn into unplanned licences, so both decisions stay with IT.",
+  "docsDescription": "Sets isOfficeStoreEnabled and isAppAndServicesTrialEnabled on the organization's apps and services settings (Microsoft 365 admin center > Settings > Org settings > User owned apps and services). CIS Microsoft 365 Foundations Benchmark 1.3.4 expects both to be off. Self-service purchases of licences are a separate setting, managed by the DisableSelfServiceLicenses standard.",
+  "impactColour": "warning",
+  "addedDate": "2026-12-18",
+  "powershellEquivalent": "Graph API",
+  "appliesToTest": [
+    "CIS_1_3_4"
+  ],
+  "recommendedBy": [
+    "CIS"
+  ],
+  "requiredCapabilities": [],
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "variables": {
+    "isOfficeStoreEnabled": {
+      "type": "switch",
+      "label": "Allow users to access the Office Store",
+      "default": false,
+      "recommended": false
+    },
+    "isAppAndServicesTrialEnabled": {
+      "type": "switch",
+      "label": "Allow users to start trials on behalf of the organization",
+      "default": false,
+      "recommended": false
+    }
+  },
+  "expected": {
+    "isOfficeStoreEnabled": "%isOfficeStoreEnabled%",
+    "isAppAndServicesTrialEnabled": "%isAppAndServicesTrialEnabled%"
+  },
+  "read": {
+    "cacheType": "AppsAndServices"
+  },
+  "remediate": {
+    "executor": "GraphRequest",
+    "requests": [
+      {
+        "method": "PATCH",
+        "asApp": false,
+        "uri": "admin/appsAndServices",
+        "body": {
+          "settings": {
+            "isOfficeStoreEnabled": "%isOfficeStoreEnabled%",
+            "isAppAndServicesTrialEnabled": "%isAppAndServicesTrialEnabled%"
+          }
+        }
+      }
+    ]
+  }
+}

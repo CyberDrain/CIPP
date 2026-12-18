@@ -24,11 +24,10 @@ CyberDrain staff cannot sign in to your CIPP instance until someone in your orga
 
 Only a user with the **superadmin** role can add CIPP users or change their roles by hand. Access can also come from an Entra group mapped to a CIPP role, so anyone who can change the membership of a mapped group can grant access too. Assign the lowest role that covers the work, and remove the user once it is done.
 
-**Logging and notification**
+**Logging**
 
 * Adding, changing, or removing a CIPP user by hand is recorded in the [Logbook](../../user-documentation/cipp/logs/README.md), with the name and IP address of the person who made the change.
 * Access granted through an Entra group appears in the Logbook only as a count of users added or updated. Which account was added to the group is recorded in your Entra audit logs.
-* Changes to CIPP users are not one of the log types you can choose on the [notifications.md](../../user-documentation/cipp/settings/notifications.md "mention") page, so no alert is sent. Check the CIPP Users page or the Logbook to see who has access.
 
 ### Communication and Data Privacy.
 

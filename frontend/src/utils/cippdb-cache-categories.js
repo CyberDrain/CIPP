@@ -71,6 +71,7 @@ const CACHE_TYPE_COLLECTIONS = {
     "ExoTenantAllowBlockList",
     "ExoInboundConnector",
     "ExoProtectionAlert",
+    "ExoEmailTenantSettings",
     "OwaMailboxPolicy",
     "ReportSubmissionPolicy",
     "ReportSubmissionRule",
@@ -191,6 +192,7 @@ const CACHE_TYPE_COLLECTIONS = {
     "ExoSafeAttachmentPolicies",
     "ExoAtpPolicyForO365",
     "ExoTeamsProtectionPolicy",
+    "ExoTeamsProtectionPolicyRule",
   ],
 };
 

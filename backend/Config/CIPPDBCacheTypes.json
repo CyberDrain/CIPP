@@ -371,6 +371,11 @@
     "description": "Microsoft 365 protection alert policy definitions (Security & Compliance endpoint) - the configured alert rules, NOT alerts that have fired"
   },
   {
+    "type": "ExoEmailTenantSettings",
+    "friendlyName": "Exchange Email Tenant Settings",
+    "description": "Exchange Online email tenant settings including priority account protection"
+  },
+  {
     "type": "Mailboxes",
     "friendlyName": "Mailboxes",
     "description": "All Exchange Online mailboxes"
@@ -727,6 +732,11 @@
     "type": "ExoTeamsProtectionPolicy",
     "friendlyName": "Teams Protection Policies",
     "description": "Microsoft Teams protection policies including Zero-hour auto purge (ZAP) settings"
+  },
+  {
+    "type": "ExoTeamsProtectionPolicyRule",
+    "friendlyName": "Teams Protection Policy Rules",
+    "description": "Microsoft Teams protection policy rules including the recipients excluded from Zero-hour auto purge (ZAP)"
   },
   {
     "type": "ExoOutboundConnector",

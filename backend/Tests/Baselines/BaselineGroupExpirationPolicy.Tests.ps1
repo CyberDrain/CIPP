@@ -1,6 +1,7 @@
 # GroupExpirationPolicy: the GroupLifecyclePolicy collector caches the tenant's single group lifecycle
-# policy, the hook grades it per mode (All: type, lifetime and the ownerless-groups email as a set;
-# None: type only, no policy counts as None) and the executor POSTs or PATCHes it. These pin the
+# policy, the hook grades it per mode (All and Selected: type, lifetime and the ownerless-groups email as
+# a set, plus the named groups for Selected; None: type only, no policy counts as None) and the executor
+# POSTs or PATCHes it, then adds and removes Selected groups. These pin the
 # definition wiring, the collector's request and row shape, every grading decision and the write shapes.
 
 BeforeAll {
@@ -9,8 +10,10 @@ BeforeAll {
     function New-CIPPDbRequest { param($TenantFilter, $Type, $Fields) }
     function Test-CIPPBaselineCacheCollected { param($TenantFilter, $Type) }
     function Add-CIPPDbItem { param($TenantFilter, $Type, $Data, [switch]$AddCount, [switch]$ClearOnEmpty) }
-    function New-GraphGetRequest { param($uri, $tenantid, $AsApp) }
+    function New-GraphGetRequest { param($uri, $tenantid, $AsApp, [switch]$ComplexFilter) }
     function New-GraphPOSTRequest { param($uri, $tenantid, $type, $body, $AsApp) }
+    function New-GraphBulkRequest { param($Requests, $tenantid, $Version) }
+    function Get-CIPPBaselineCacheRows { param($TenantFilter, $Type) }
     function Write-LogMessage { param($API, $tenant, $message, $sev) }
     . (Join-Path $script:RepoRoot 'Modules/CIPPDB/Public/DBCache/Set-CIPPDBCacheGroupLifecyclePolicy.ps1')
     . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/PrepareHooks/Get-CIPPBaselineGroupExpirationPolicyState.ps1')
@@ -20,12 +23,20 @@ BeforeAll {
     $script:Definition = Get-Content (Join-Path $script:RepoRoot 'Config/BaselineStandards/Entra (AAD) Standards/GroupExpirationPolicy.json') -Raw | ConvertFrom-Json
 
     function script:New-TestItem {
-        param($Mode = 'All', $Days = 180, $Emails = 'it@contoso.com')
-        [PSCustomObject]@{ Variables = [PSCustomObject]@{ managedGroupTypes = [PSCustomObject]@{ label = $Mode; value = $Mode }; groupLifetimeInDays = $Days; alternateNotificationEmails = $Emails } }
+        param($Mode = 'All', $Days = 180, $Emails = 'it@contoso.com', $Groups)
+        [PSCustomObject]@{ Variables = [PSCustomObject]@{ managedGroupTypes = [PSCustomObject]@{ label = $Mode; value = $Mode }; groupLifetimeInDays = $Days; alternateNotificationEmails = $Emails; selectedGroups = $Groups } }
     }
     function script:New-Policy {
-        param($Type = 'All', $Days = 180, $Emails = 'it@contoso.com')
-        [PSCustomObject]@{ id = 'policy-1'; managedGroupTypes = $Type; groupLifetimeInDays = $Days; alternateNotificationEmails = $Emails }
+        param($Type = 'All', $Days = 180, $Emails = 'it@contoso.com', [string[]]$GroupIds = @())
+        [PSCustomObject]@{ id = 'policy-1'; managedGroupTypes = $Type; groupLifetimeInDays = $Days; alternateNotificationEmails = $Emails; groupIds = $GroupIds }
+    }
+    function script:New-Groups {
+        @(
+            [PSCustomObject]@{ id = 'g-east'; displayName = 'Sales East'; groupTypes = @('Unified') }
+            [PSCustomObject]@{ id = 'g-west'; displayName = 'Sales West'; groupTypes = @('Unified') }
+            [PSCustomObject]@{ id = 'g-mkt'; displayName = 'Marketing'; groupTypes = @('Unified') }
+            [PSCustomObject]@{ id = 'g-sec'; displayName = 'Sales Security'; groupTypes = @() }
+        )
     }
     # The engine compares Expected's keys against Current (compare: subset).
     function script:Test-Compliant {
@@ -49,13 +60,23 @@ Describe 'GroupExpirationPolicy definition' {
         @($script:Definition.requiredCapabilities) | Should -Be @('AAD_PREMIUM', 'AAD_PREMIUM_P2')
     }
 
-    It 'requires the email only in the editor and only for All, so None is not gated on it' {
+    It 'requires the email only in the editor and not for None, so None is not gated on it' {
         $Email = $script:Definition.variables.alternateNotificationEmails
         $Email.required | Should -BeNullOrEmpty
         $Email.omitWhenBlank | Should -BeTrue
         $Email.validators.required | Should -Not -BeNullOrEmpty
         $Email.condition.field | Should -Be 'managedGroupTypes'
-        $Email.condition.compareValue | Should -Be 'All'
+        $Email.condition.compareType | Should -Be 'valueNotEq'
+        $Email.condition.compareValue | Should -Be 'None'
+    }
+
+    It 'offers Selected with free-text group names shown only for Selected' {
+        @($script:Definition.variables.managedGroupTypes.options.value) | Should -Be @('All', 'Selected', 'None')
+        $Groups = $script:Definition.variables.selectedGroups
+        $Groups.type | Should -Be 'textField'
+        $Groups.omitWhenBlank | Should -BeTrue
+        $Groups.condition.compareType | Should -Be 'valueEq'
+        $Groups.condition.compareValue | Should -Be 'Selected'
     }
 
     It 'defaults the lifetime to 180 days with Graph''s 30-day minimum' {
@@ -96,6 +117,25 @@ Describe 'Set-CIPPDBCacheGroupLifecyclePolicy' {
         Should -Invoke Add-CIPPDbItem -Times 1 -Exactly
         @($script:Written).Count | Should -Be 0
     }
+
+    It 'records the groups a selected policy covers' {
+        Mock New-GraphGetRequest { @(New-Policy -Type 'Selected') } -ParameterFilter { $uri -like '*groupLifecyclePolicies' }
+        Mock New-GraphGetRequest { @([PSCustomObject]@{ id = 'g1' }, [PSCustomObject]@{ id = 'g2' }) } -ParameterFilter { $uri -like '*/groups?*' }
+        Mock New-GraphBulkRequest {
+            [PSCustomObject]@{ id = 'g1'; status = 200; body = [PSCustomObject]@{ value = @([PSCustomObject]@{ id = 'policy-1' }) } }
+            [PSCustomObject]@{ id = 'g2'; status = 200; body = [PSCustomObject]@{ value = @() } }
+        }
+        Set-CIPPDBCacheGroupLifecyclePolicy -TenantFilter $script:Tenant
+        $script:Written[0].groupIds -join ',' | Should -Be 'g1'
+    }
+
+    It 'skips the group reads for a policy covering all groups' {
+        Mock New-GraphGetRequest { @(New-Policy) }
+        Mock New-GraphBulkRequest {}
+        Set-CIPPDBCacheGroupLifecyclePolicy -TenantFilter $script:Tenant
+        Should -Invoke New-GraphGetRequest -Times 1 -Exactly
+        Should -Invoke New-GraphBulkRequest -Times 0 -Exactly
+    }
 }
 
 Describe 'Get-CIPPBaselineGroupExpirationPolicyState' {
@@ -112,16 +152,18 @@ Describe 'Get-CIPPBaselineGroupExpirationPolicyState' {
         $Prepared.NoDataReason | Should -Not -BeNullOrEmpty
     }
 
-    It 'flags a config error for a mode it does not offer, such as an imported Selected' {
-        $Prepared = Get-CIPPBaselineGroupExpirationPolicyState -Item (New-TestItem -Mode 'Selected') -TenantFilter $script:Tenant
+    It 'flags a config error for a mode it does not offer' {
+        $Prepared = Get-CIPPBaselineGroupExpirationPolicyState -Item (New-TestItem -Mode 'Dynamic') -TenantFilter $script:Tenant
         $Prepared.ConfigError | Should -BeTrue
         $Prepared.Current | Should -BeNullOrEmpty
     }
 
-    It 'flags a config error for All without an email, which Graph would reject' {
-        $Prepared = Get-CIPPBaselineGroupExpirationPolicyState -Item (New-TestItem -Emails ' ; ') -TenantFilter $script:Tenant
-        $Prepared.ConfigError | Should -BeTrue
-        $Prepared.Current | Should -BeNullOrEmpty
+    It 'flags a config error for All or Selected without an email, which Graph would reject' {
+        foreach ($Mode in 'All', 'Selected') {
+            $Prepared = Get-CIPPBaselineGroupExpirationPolicyState -Item (New-TestItem -Mode $Mode -Emails ' ; ') -TenantFilter $script:Tenant
+            $Prepared.ConfigError | Should -BeTrue
+            $Prepared.Current | Should -BeNullOrEmpty
+        }
     }
 
     It 'is compliant when the same addresses are stored in another order and case' {
@@ -157,6 +199,43 @@ Describe 'Get-CIPPBaselineGroupExpirationPolicyState' {
         Test-Compliant $Prepared | Should -BeTrue
         Mock New-CIPPDbRequest { @(New-Policy -Type 'All') }
         Test-Compliant (Get-CIPPBaselineGroupExpirationPolicyState -Item (New-TestItem -Mode 'None' -Emails '') -TenantFilter $script:Tenant) | Should -BeFalse
+    }
+
+    It 'grades selected groups as the Microsoft 365 groups matching the names' {
+        Mock Get-CIPPBaselineCacheRows { New-Groups }
+        Mock New-CIPPDbRequest { @(New-Policy -Type 'Selected' -GroupIds 'g-west', 'g-east') }
+        $Prepared = Get-CIPPBaselineGroupExpirationPolicyState -Item (New-TestItem -Mode 'Selected' -Groups 'Sales*, Nothing') -TenantFilter $script:Tenant
+        $Prepared.Expected.groups | Should -Be 'Sales East, Sales West'
+        Test-Compliant $Prepared | Should -BeTrue
+        Should -Invoke Get-CIPPBaselineCacheRows -ParameterFilter { $Type -eq 'Groups' }
+    }
+
+    It 'drifts when the policy is missing a matching group or holds another one, and hands over the changes' {
+        Mock Get-CIPPBaselineCacheRows { New-Groups }
+        Mock New-CIPPDbRequest { @(New-Policy -Type 'Selected' -GroupIds 'g-east', 'g-mkt') }
+        $Prepared = Get-CIPPBaselineGroupExpirationPolicyState -Item (New-TestItem -Mode 'Selected' -Groups 'Sales*') -TenantFilter $script:Tenant
+        $Prepared.Current.groups | Should -Be 'Marketing, Sales East'
+        Test-Compliant $Prepared | Should -BeFalse
+        @($Prepared.Current.addGroupIds) | Should -Be @('g-west')
+        @($Prepared.Current.removeGroupIds) | Should -Be @('g-mkt')
+    }
+
+    It 'adds every matching group when the policy still covers all groups' {
+        Mock Get-CIPPBaselineCacheRows { New-Groups }
+        $Prepared = Get-CIPPBaselineGroupExpirationPolicyState -Item (New-TestItem -Mode 'Selected' -Groups 'Marketing') -TenantFilter $script:Tenant
+        Test-Compliant $Prepared | Should -BeFalse
+        @($Prepared.Current.addGroupIds) | Should -Be @('g-mkt')
+        @($Prepared.Current.removeGroupIds).Count | Should -Be 0
+    }
+
+    It 'leaves the groups ungraded when no names are given or none match, so a typo never empties the policy' {
+        Mock Get-CIPPBaselineCacheRows { New-Groups }
+        Mock New-CIPPDbRequest { @(New-Policy -Type 'Selected' -GroupIds 'g-mkt') }
+        foreach ($Names in $null, 'Nothing*') {
+            $Prepared = Get-CIPPBaselineGroupExpirationPolicyState -Item (New-TestItem -Mode 'Selected' -Groups $Names) -TenantFilter $script:Tenant
+            Test-Compliant $Prepared | Should -BeTrue
+            $null -eq $Prepared.Current.PSObject.Properties['addGroupIds'] | Should -BeTrue
+        }
     }
 
     It 'carries the policy id for the executor' {
@@ -210,8 +289,50 @@ Describe 'Invoke-CIPPBaselineGroupExpirationPolicy' {
 
     It 'refuses a mode it does not offer instead of writing All' {
         Mock New-GraphGetRequest { @(New-Policy) }
-        { Invoke-CIPPBaselineGroupExpirationPolicy -Remediate ([PSCustomObject]@{ managedGroupTypes = 'Selected'; groupLifetimeInDays = 180; alternateNotificationEmails = 'it@contoso.com' }) -TenantFilter $script:Tenant } | Should -Throw '*unsupported mode*'
+        { Invoke-CIPPBaselineGroupExpirationPolicy -Remediate ([PSCustomObject]@{ managedGroupTypes = 'Dynamic'; groupLifetimeInDays = 180; alternateNotificationEmails = 'it@contoso.com' }) -TenantFilter $script:Tenant } | Should -Throw '*unsupported mode*'
         $script:Sent.Count | Should -Be 0
+    }
+
+    It 'throws instead of sending a lifetime under 30 days' {
+        Mock New-GraphGetRequest { @(New-Policy) }
+        { Invoke-CIPPBaselineGroupExpirationPolicy -Remediate ([PSCustomObject]@{ managedGroupTypes = 'All'; groupLifetimeInDays = ''; alternateNotificationEmails = 'it@contoso.com' }) -TenantFilter $script:Tenant } | Should -Throw '*30 days or more*'
+        $script:Sent.Count | Should -Be 0
+    }
+
+    It 'switches to Selected, then adds the missing matching groups and removes the others' {
+        Mock New-GraphGetRequest { @(New-Policy) }
+        Mock New-GraphBulkRequest { @($Requests).ForEach({ [PSCustomObject]@{ id = $_.id; status = 204 } }) }
+        Invoke-CIPPBaselineGroupExpirationPolicy -Remediate ([PSCustomObject]@{ managedGroupTypes = 'Selected'; groupLifetimeInDays = 180; alternateNotificationEmails = 'it@contoso.com' }) -TenantFilter $script:Tenant -Current ([PSCustomObject]@{ addGroupIds = @('g-west'); removeGroupIds = @('g-mkt') })
+        $script:Sent[0].type | Should -Be 'PATCH'
+        $script:Sent[0].body.managedGroupTypes | Should -Be 'Selected'
+        Should -Invoke New-GraphBulkRequest -Times 1 -Exactly -ParameterFilter {
+            $tenantid -eq $script:Tenant -and (@($Requests).ForEach({ "$($_.url) $($_.body.groupId)" }) -join '|') -eq '/groupLifecyclePolicies/policy-1/addGroup g-west|/groupLifecyclePolicies/policy-1/removeGroup g-mkt'
+        }
+    }
+
+    It 'adds the selected groups to a policy it just created' {
+        Mock New-GraphGetRequest { $null }
+        Mock New-GraphPOSTRequest { [PSCustomObject]@{ id = 'new-policy' } }
+        Mock New-GraphBulkRequest { @($Requests).ForEach({ [PSCustomObject]@{ id = $_.id; status = 204 } }) }
+        Invoke-CIPPBaselineGroupExpirationPolicy -Remediate ([PSCustomObject]@{ managedGroupTypes = 'Selected'; groupLifetimeInDays = 180; alternateNotificationEmails = 'it@contoso.com' }) -TenantFilter $script:Tenant -Current ([PSCustomObject]@{ addGroupIds = @('g-east') })
+        Should -Invoke New-GraphBulkRequest -Times 1 -Exactly -ParameterFilter { (@($Requests).url -join '|') -eq '/groupLifecyclePolicies/new-policy/addGroup' }
+    }
+
+    It 'sends no group changes for All, even with group ids on Current' {
+        Mock New-GraphGetRequest { @(New-Policy -Type 'Selected') }
+        Mock New-GraphBulkRequest {}
+        Invoke-CIPPBaselineGroupExpirationPolicy -Remediate ([PSCustomObject]@{ managedGroupTypes = 'All'; groupLifetimeInDays = 180; alternateNotificationEmails = 'it@contoso.com' }) -TenantFilter $script:Tenant -Current ([PSCustomObject]@{ addGroupIds = @('g-east') })
+        Should -Invoke New-GraphBulkRequest -Times 0 -Exactly
+    }
+
+    It 'accepts a group change Graph already has, but fails on any other error' {
+        Mock New-GraphGetRequest { @(New-Policy -Type 'Selected') }
+        $Remediate = [PSCustomObject]@{ managedGroupTypes = 'Selected'; groupLifetimeInDays = 180; alternateNotificationEmails = 'it@contoso.com' }
+        $Current = [PSCustomObject]@{ addGroupIds = @('g-east') }
+        Mock New-GraphBulkRequest { @($Requests).ForEach({ [PSCustomObject]@{ id = $_.id; status = 400; body = @{ error = @{ message = 'Error in validating lifecycle manangement policy. Error: GroupId x is already present in the policy.' } } } }) }
+        { Invoke-CIPPBaselineGroupExpirationPolicy -Remediate $Remediate -TenantFilter $script:Tenant -Current $Current } | Should -Not -Throw
+        Mock New-GraphBulkRequest { @($Requests).ForEach({ [PSCustomObject]@{ id = $_.id; status = 403; body = @{ error = @{ message = 'Insufficient privileges' } } } }) }
+        { Invoke-CIPPBaselineGroupExpirationPolicy -Remediate $Remediate -TenantFilter $script:Tenant -Current $Current } | Should -Throw '*1 of 1 group changes failed*'
     }
 
     It 'throws instead of sending All without an email' {

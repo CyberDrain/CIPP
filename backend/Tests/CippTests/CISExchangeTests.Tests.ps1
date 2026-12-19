@@ -116,14 +116,34 @@ Describe 'Invoke-CippTestCIS_6_2_1' {
     BeforeEach {
         $script:Rules = @()
         $script:Domains = @([PSCustomObject]@{ DomainName = 'contoso.com' })
+        $script:ForwardingMode = 'Off'
         Mock Add-CippTestResult { }
-        Mock Get-CIPPTestData { [PSCustomObject]@{ IsDefault = $true; AutoForwardingMode = 'Off' } } -ParameterFilter { $Type -eq 'ExoHostedOutboundSpamFilterPolicy' }
+        Mock Get-CIPPDbItem { [PSCustomObject]@{ RowKey = 'ExoTransportRules-Count'; DataCount = 0 } }
+        Mock Get-CIPPTestData { [PSCustomObject]@{ IsDefault = $true; AutoForwardingMode = $script:ForwardingMode } } -ParameterFilter { $Type -eq 'ExoHostedOutboundSpamFilterPolicy' }
         Mock Get-CIPPTestData { [PSCustomObject]@{ Name = 'Default'; AutoForwardEnabled = $false } } -ParameterFilter { $Type -eq 'ExoRemoteDomain' }
         Mock Get-CIPPTestData { $script:Rules } -ParameterFilter { $Type -eq 'ExoTransportRules' }
         Mock Get-CIPPTestData { $script:Domains } -ParameterFilter { $Type -eq 'ExoAcceptedDomains' }
     }
 
-    It 'passes with forwarding off and no transport rules' {
+    It 'is skipped when transport rules were never collected' {
+        Mock Get-CIPPDbItem { }
+
+        Invoke-CippTestCIS_6_2_1 -Tenant $script:Tenant
+
+        Should -Invoke Add-CippTestResult -Times 1 -Exactly -ParameterFilter { $Status -eq 'Skipped' -and $ResultMarkdown -like 'ExoTransportRules*' }
+    }
+
+    It 'still fails on a known problem when other evidence is missing' {
+        $script:ForwardingMode = 'On'
+        $script:Rules = @([PSCustomObject]@{ Name = 'Leak'; State = 'Enabled'; RedirectMessageTo = @('out@evil.example') })
+        $script:Domains = $null
+
+        Invoke-CippTestCIS_6_2_1 -Tenant $script:Tenant
+
+        Should -Invoke Add-CippTestResult -Times 1 -Exactly -ParameterFilter { $Status -eq 'Failed' -and $ResultMarkdown -like '*AutoForwardingMode: On' }
+    }
+
+    It 'passes with forwarding off and a collected, empty transport rule list' {
         Invoke-CippTestCIS_6_2_1 -Tenant $script:Tenant
 
         Should -Invoke Add-CippTestResult -Times 1 -Exactly -ParameterFilter { $Status -eq 'Passed' }

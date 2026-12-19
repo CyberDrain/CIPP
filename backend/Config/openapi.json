@@ -3035,7 +3035,7 @@
                   "ApplyHtmlDisclaimerText": {
                     "type": "string"
                   },
-                  "ApplyOME": {
+                  "ApplyRightsProtectionTemplate": {
                     "type": "string"
                   },
                   "AttachmentContainsWords": {
@@ -31179,7 +31179,7 @@
         "tags": [
           "Identity > Administration > Users"
         ],
-        "description": "Ends a JIT admin early by starting its planned expiration now. A start that has not run yet is cancelled first.",
+        "description": "Ends a JIT admin early by starting its planned expiration now. Refused while the JIT admin has not started yet.",
         "requestBody": {
           "required": true,
           "content": {
@@ -31187,16 +31187,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "id": {
+                  "RowKey": {
                     "type": "string",
-                    "description": "Object id of the JIT admin to end"
+                    "description": "Id of the JIT admin's scheduled expiration task, as returned by ListJITAdmin"
                   },
                   "tenantFilter": {
                     "$ref": "#/components/schemas/LabelValue"
-                  },
-                  "userPrincipalName": {
-                    "type": "string",
-                    "description": "User principal name of the JIT admin to end"
                   }
                 },
                 "required": [
@@ -31217,9 +31213,6 @@
               }
             }
           },
-          "207": {
-            "description": "Partial success - some items failed; per-item results are in the body"
-          },
           "400": {
             "description": "Bad request - missing required field or invalid input"
           },
@@ -31228,9 +31221,6 @@
           },
           "403": {
             "description": "Forbidden - caller lacks the required RBAC role"
-          },
-          "500": {
-            "description": "Internal server error"
           }
         },
         "security": [

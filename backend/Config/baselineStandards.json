@@ -17114,6 +17114,468 @@
     ]
   },
   {
+    "name": "standards.TeamsGuestCallingConfiguration",
+    "cat": "Teams Standards",
+    "tag": [],
+    "helpText": "Controls whether guest users can make private calls in Teams. CIPP preselects Off, so a guest cannot ring your users directly.",
+    "docsDescription": "Sets whether guest users can make private (peer-to-peer) calls in Teams. Microsoft enables this by default, which lets any guest account call your users directly, a route used for fake support calls. Guests can still join meetings when private calling is off.",
+    "executiveText": "Stops guest accounts from placing direct calls to employees in Teams. Attackers use guest calling to pose as IT support and talk staff into handing over access, so turning it off removes that route while guests can still join meetings and collaborate in teams and channels.",
+    "label": "Guest calling in Teams",
+    "impact": "Low Impact",
+    "impactColour": "info",
+    "addedDate": "2026-12-17",
+    "powershellEquivalent": "Set-CsTeamsGuestCallingConfiguration -Identity Global -AllowPrivateCalling $false",
+    "recommendedBy": [
+      "CIPP"
+    ],
+    "requiredCapabilities": [
+      "MCOSTANDARD",
+      "MCOEV",
+      "MCOIMP",
+      "TEAMS1",
+      "Teams_Room_Standard"
+    ],
+    "secureScoreImpact": 0,
+    "expected": {
+      "AllowPrivateCalling": "%AllowPrivateCalling%"
+    },
+    "addedComponent": [
+      {
+        "name": "standards.TeamsGuestCallingConfiguration.AllowPrivateCalling",
+        "type": "switch",
+        "label": "Allow guests to make private calls",
+        "default": false,
+        "recommended": false
+      }
+    ]
+  },
+  {
+    "name": "standards.TeamsGuestMeetingConfiguration",
+    "cat": "Teams Standards",
+    "tag": [],
+    "helpText": "Sets what guest users can do in Teams meetings. Fields left on Don't change keep the tenant's current value.",
+    "docsDescription": "Sets the Teams guest meeting configuration: video, screen sharing, Meet now, transcription and live captions for guest users. Each setting can be left on Don't change to keep the tenant's current value.",
+    "executiveText": "Defines which meeting features guest accounts can use in Teams, such as starting ad-hoc meetings and sharing their screen. Limiting these keeps guests able to take part in meetings they are invited to without letting them start their own or expose more than intended.",
+    "label": "Guest meeting settings in Teams",
+    "impact": "Low Impact",
+    "impactColour": "info",
+    "addedDate": "2026-12-17",
+    "powershellEquivalent": "Set-CsTeamsGuestMeetingConfiguration -Identity Global -AllowMeetNow $false -ScreenSharingMode SingleApplication",
+    "recommendedBy": [],
+    "requiredCapabilities": [
+      "MCOSTANDARD",
+      "MCOEV",
+      "MCOIMP",
+      "TEAMS1",
+      "Teams_Room_Standard"
+    ],
+    "secureScoreImpact": 0,
+    "expected": {
+      "AllowMeetNow": "%AllowMeetNow%",
+      "ScreenSharingMode": "%ScreenSharingMode%",
+      "AllowIPVideo": "%AllowIPVideo%",
+      "AllowTranscription": "%AllowTranscription%",
+      "LiveCaptionsEnabledType": "%LiveCaptionsEnabledType%"
+    },
+    "addedComponent": [
+      {
+        "name": "standards.TeamsGuestMeetingConfiguration.AllowMeetNow",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Guests can start Meet now meetings",
+        "helperText": "Off stops a guest from starting an ad-hoc meeting and ringing your users into it.",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": true
+          },
+          {
+            "label": "Off",
+            "value": false
+          }
+        ],
+        "default": false,
+        "recommended": false
+      },
+      {
+        "name": "standards.TeamsGuestMeetingConfiguration.ScreenSharingMode",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Guest screen sharing",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "Entire screen",
+            "value": "EntireScreen"
+          },
+          {
+            "label": "Single application",
+            "value": "SingleApplication"
+          },
+          {
+            "label": "Off",
+            "value": "Disabled"
+          }
+        ],
+        "default": "SingleApplication",
+        "recommended": "SingleApplication"
+      },
+      {
+        "name": "standards.TeamsGuestMeetingConfiguration.AllowIPVideo",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Guests can use video",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": true
+          },
+          {
+            "label": "Off",
+            "value": false
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.TeamsGuestMeetingConfiguration.AllowTranscription",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Transcription for guests",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": true
+          },
+          {
+            "label": "Off",
+            "value": false
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.TeamsGuestMeetingConfiguration.LiveCaptionsEnabledType",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Live captions for guests",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "Off, but guests can turn them on",
+            "value": "DisabledUserOverride"
+          },
+          {
+            "label": "Off",
+            "value": "Disabled"
+          }
+        ],
+        "default": ""
+      }
+    ]
+  },
+  {
+    "name": "standards.TeamsGuestMessagingConfiguration",
+    "cat": "Teams Standards",
+    "tag": [],
+    "helpText": "Sets what guest users can do in Teams chats and channel conversations. Fields left on Don't change keep the tenant's current value.",
+    "docsDescription": "Sets the Teams guest messaging configuration: chat, editing and deleting messages, deleting chats and bot messages, Giphy, memes, stickers and immersive reader for guest users. Each setting can be left on Don't change to keep the tenant's current value.",
+    "executiveText": "Defines which messaging features guest accounts can use in Teams, such as chatting, editing or deleting their messages, and using GIFs, memes and stickers. These settings keep guest communication in line with company policy.",
+    "label": "Guest messaging settings in Teams",
+    "impact": "Low Impact",
+    "impactColour": "info",
+    "addedDate": "2026-12-17",
+    "powershellEquivalent": "Set-CsTeamsGuestMessagingConfiguration -Identity Global -UsersCanDeleteBotMessages $false",
+    "recommendedBy": [],
+    "requiredCapabilities": [
+      "MCOSTANDARD",
+      "MCOEV",
+      "MCOIMP",
+      "TEAMS1",
+      "Teams_Room_Standard"
+    ],
+    "secureScoreImpact": 0,
+    "expected": {
+      "UsersCanDeleteBotMessages": "%UsersCanDeleteBotMessages%",
+      "AllowUserDeleteMessage": "%AllowUserDeleteMessage%",
+      "AllowUserEditMessage": "%AllowUserEditMessage%",
+      "AllowUserDeleteChat": "%AllowUserDeleteChat%",
+      "AllowUserChat": "%AllowUserChat%",
+      "AllowGiphy": "%AllowGiphy%",
+      "GiphyRatingType": "%GiphyRatingType%",
+      "AllowMemes": "%AllowMemes%",
+      "AllowStickers": "%AllowStickers%",
+      "AllowImmersiveReader": "%AllowImmersiveReader%"
+    },
+    "addedComponent": [
+      {
+        "name": "standards.TeamsGuestMessagingConfiguration.UsersCanDeleteBotMessages",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Guests can delete bot messages",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": true
+          },
+          {
+            "label": "Off",
+            "value": false
+          }
+        ],
+        "default": false,
+        "recommended": false
+      },
+      {
+        "name": "standards.TeamsGuestMessagingConfiguration.AllowUserDeleteMessage",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Guests can delete sent messages",
+        "helperText": "Off is recommended if guests should not be able to remove what they sent.",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": true
+          },
+          {
+            "label": "Off",
+            "value": false
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.TeamsGuestMessagingConfiguration.AllowUserEditMessage",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Guests can edit sent messages",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": true
+          },
+          {
+            "label": "Off",
+            "value": false
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.TeamsGuestMessagingConfiguration.AllowUserDeleteChat",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Guests can delete chats",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": true
+          },
+          {
+            "label": "Off",
+            "value": false
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.TeamsGuestMessagingConfiguration.AllowUserChat",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Guests can chat",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": true
+          },
+          {
+            "label": "Off",
+            "value": false
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.TeamsGuestMessagingConfiguration.AllowGiphy",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Guests can use Giphy",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": true
+          },
+          {
+            "label": "Off",
+            "value": false
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.TeamsGuestMessagingConfiguration.GiphyRatingType",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Giphy content rating",
+        "helperText": "Strict is recommended when Giphy is allowed.",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "Strict",
+            "value": "Strict"
+          },
+          {
+            "label": "Moderate",
+            "value": "Moderate"
+          },
+          {
+            "label": "No restriction",
+            "value": "NoRestriction"
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.TeamsGuestMessagingConfiguration.AllowMemes",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Guests can use memes",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": true
+          },
+          {
+            "label": "Off",
+            "value": false
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.TeamsGuestMessagingConfiguration.AllowStickers",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Guests can use stickers",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": true
+          },
+          {
+            "label": "Off",
+            "value": false
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.TeamsGuestMessagingConfiguration.AllowImmersiveReader",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Guests can use immersive reader",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": true
+          },
+          {
+            "label": "Off",
+            "value": false
+          }
+        ],
+        "default": ""
+      }
+    ]
+  },
+  {
     "name": "standards.TeamsMeetingCopilotDefaults",
     "cat": "Teams Standards",
     "tag": [],

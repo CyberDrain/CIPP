@@ -137,6 +137,8 @@ Each of these standards has a single result per tenant, however many policies it
 
 With automatic fixing on, **Default Spam Filter Policy** and **Default Anti-Phishing Policy** switch their policy's rule back on when it has been disabled, so the policy applies again.
 
+**Guest calling in Teams**, **Guest meeting settings in Teams** and **Guest messaging settings in Teams** control what guest users can do in Teams. Guest calling is a single switch that starts off, so guests cannot make private calls to your users. In the meeting and messaging standards every setting starts on **Don't change**, which leaves the tenant's current value alone and is not checked for drift, except three that are preselected: guests starting Meet now meetings is off, guest screen sharing is limited to a single application, and guests deleting bot messages is off. Set any of them back to **Don't change** to leave it as the tenant has it.
+
 **Default Anti-Phishing Policy** also manages who Defender for Office 365 protects from impersonation, on tenants licensed for it. Tenants without that licence ignore these settings. The standard enables mailbox intelligence, so user impersonation protection applies when the sender and recipient are emailing for the first time.
 
 | Setting                             | Description                                                                                                                                                                                                                                                                                                                                                                     |

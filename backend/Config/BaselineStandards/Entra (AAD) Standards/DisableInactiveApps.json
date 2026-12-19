@@ -8,9 +8,9 @@
     "NIST SP 800-171 (3.5.6)"
   ],
   "impact": "High Impact",
-  "helpText": "Finds enterprise apps with no sign-in for a set number of days (minimum 30), including apps never used since they were added. Microsoft apps and CIPP are skipped. Exclude external MFA (e.g. Cisco Duo) and GSA traffic forwarding apps. Use in Report mode only; auto-remediation is not recommended. Requires Entra ID P1.",
+  "helpText": "Finds enterprise apps with no sign-in for a set number of days (minimum 30), including apps never used since they were added (these can have their own, shorter number of days). Microsoft apps and CIPP are skipped. Exclude external MFA (e.g. Cisco Duo) and GSA traffic forwarding apps. Use in Report mode only; auto-remediation is not recommended. Requires Entra ID P1.",
   "executiveText": "Identifies third-party and custom apps that are no longer used, so dormant apps with broad permissions can be reviewed and removed before they are abused.",
-  "docsDescription": "Reports enterprise apps with no sign-in for the configured number of days (minimum 30), from the Entra sign-in activity report (Entra ID P1); remediate mode disables them. Apps never signed in count once older than the same window. Microsoft-owned apps, managed identities, CIPP's own app and apps re-enabled in the last 7 days are skipped. Exclusions match display name, app ID or object ID and accept custom variables. Exclude external MFA apps (e.g. Cisco Duo) and GSA traffic forwarding apps (GSA-...), which can show no sign-ins while in use. Recommended in Report mode only, not auto-remediate.",
+  "docsDescription": "Reports enterprise apps with no sign-in for the configured number of days (minimum 30), from the Entra sign-in activity report (Entra ID P1); remediate mode disables them. Apps that have never signed in count once older than the same window, or than their own number of days when one is set. Microsoft-owned apps, managed identities, CIPP's own app and apps re-enabled in the last 7 days are skipped. Exclusions match display name, app ID or object ID and accept custom variables. Exclude external MFA apps (e.g. Cisco Duo) and GSA traffic forwarding apps (GSA-...), which can show no sign-ins while in use. Recommended in Report mode only, not auto-remediate.",
   "impactColour": "danger",
   "addedDate": "2026-10-28",
   "powershellEquivalent": "Get-MgBetaReportServicePrincipalSignInActivity & Update-MgServicePrincipal -AccountEnabled:$false",
@@ -25,9 +25,21 @@
     "days": {
       "type": "number",
       "label": "Days without a sign-in (minimum 30)",
-      "helperText": "Also applies to apps that have never signed in, counted from when they were added.",
+      "helperText": "Also applies to apps that have never signed in, counted from when they were added, unless you set a separate number of days below.",
       "required": true,
       "default": 180,
+      "validators": {
+        "min": {
+          "value": 30,
+          "message": "Minimum value is 30"
+        }
+      }
+    },
+    "neverSignedInDays": {
+      "type": "number",
+      "label": "Days for apps that have never signed in (minimum 30)",
+      "helperText": "Leave blank to use the days above. Set a lower number to disable apps that were added but never used sooner.",
+      "omitWhenBlank": true,
       "validators": {
         "min": {
           "value": 30,

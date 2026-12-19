@@ -54,6 +54,14 @@ describe('Sensitivity label policy templates page', () => {
     }
   })
 
+  it('offers the deploy drawer for label policy templates to technicians who can write labels', () => {
+    const button = renderPage('contoso.com').cardButton
+    expect(button.props.mode).toBe('SensitivityLabelPolicy')
+    expect(button.props.requiredPermissions).toEqual([
+      'Security.SensitivityLabel.ReadWrite',
+    ])
+  })
+
   it('deletes one template by its ID only, even with a tenant group selected', async () => {
     const remove = renderPage('group:finance').actions.find(
       (entry) => entry.label === 'Delete Template'

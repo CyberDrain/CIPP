@@ -1,6 +1,8 @@
 import { Layout as DashboardLayout } from '../../../../layouts/index'
 import { CippIcons } from '../../../../utils/icon-registry'
 import { CippTablePage } from '../../../../components/CippComponents/CippTablePage.jsx'
+import { CippDeployCompliancePolicyDrawer } from '../../../../components/CippComponents/CippDeployCompliancePolicyDrawer.jsx'
+import { PermissionButton } from '../../../../utils/permissions'
 
 const Page = () => {
   const actions = [
@@ -38,6 +40,13 @@ const Page = () => {
         actions,
       }}
       simpleColumns={['Name', 'Comment', 'GUID']}
+      cardButton={
+        <CippDeployCompliancePolicyDrawer
+          mode="SensitivityLabelPolicy"
+          requiredPermissions={['Security.SensitivityLabel.ReadWrite']}
+          PermissionButton={PermissionButton}
+        />
+      }
     />
   )
 }

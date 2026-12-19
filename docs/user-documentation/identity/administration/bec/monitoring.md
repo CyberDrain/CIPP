@@ -60,7 +60,7 @@ A tenant in more than one tenant group with settings shows **Conflict** and is n
 
 While a tenant is **Learning**, findings that depend on an account's sign-in history do not flag the account unless something else was found as well. The history comes from the Entra sign-in log where the tenant has Microsoft Entra ID P1 or P2, and from the audit log otherwise.
 
-An account created after the tenant is **Learned** has no history yet. For its first 14 days or 10 sign-ins, whichever comes first, the same rule applies to that account.
+An account created after the tenant is **Learned** has no history yet. For its first 14 days or 10 sign-ins, whichever comes first, the same rule applies to that account. Impossible travel and sign-ins from a risky address always count, also while learning.
 
 ## Actions
 

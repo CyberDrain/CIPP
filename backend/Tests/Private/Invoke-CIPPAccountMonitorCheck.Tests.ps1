@@ -85,7 +85,7 @@ Describe 'Invoke-CIPPAccountMonitorCheck' {
         $script:Baseline.Data = $script:Baseline.Data -replace '"SignIns":40', '"SignIns":2'
         $script:Baseline.LearningUntil = [datetime]::UtcNow.AddDays(10).ToString('o')
         & $script:Run @(& $script:SignIn '198.51.100.7')
-        @($script:Written).Where({ $_.Table -eq 'AccountMonitorHits' }).Row.Learning | Should -Not -Contain $false
+        @($script:Written).Where({ $_.Table -eq 'AccountMonitorHits' -and $_.Row.Rule -eq 'NewCountryAndNetwork' }).Row.Learning | Should -Be $true
 
         $script:Written.Clear()
         $script:Baseline.LearningUntil = [datetime]::UtcNow.AddDays(-1).ToString('o')

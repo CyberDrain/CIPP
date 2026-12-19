@@ -66,7 +66,7 @@ function Get-CIPPAccountMonitorSignInHit {
 
         if ($NewIP) {
             $Reason = if ($BadAddresses[$IP]) { "On the $($BadAddresses[$IP]) block list" } elseif ([string]$Place.Proxy -eq 'True') { 'Proxy or VPN' } elseif ([string]$Place.Hosting -eq 'True') { 'Hosting provider' }
-            if ($Reason) { $Found.Add(@('RiskyAddress', $true, @{ Reason = $Reason })) }
+            if ($Reason) { $Found.Add(@('RiskyAddress', $false, @{ Reason = $Reason })) }
 
             $Last = if ($History.Count -gt 0) { $History[$History.Count - 1] }
             if ($Last -and $null -ne $Last.La -and $null -ne $Place.Lat -and $Last.IP -ne $IP) {
@@ -79,7 +79,7 @@ function Get-CIPPAccountMonitorSignInHit {
                 $Kilometers = 6371 * 2 * [math]::Asin([math]::Min(1.0, [math]::Sqrt($A)))
                 $Hours = [math]::Max(($SignIn.Time - $Last.T) / 3600, 1 / 60)
                 if ($Kilometers -ge [double]$Rules.impossibleTravel.minKilometers -and $Kilometers / $Hours -gt [double]$Rules.impossibleTravel.maxKilometersPerHour) {
-                    $Found.Add(@('ImpossibleTravel', $true, @{ FromIP = $Last.IP; FromCountry = $Last.C; Kilometers = [int]$Kilometers; Minutes = [int]($Hours * 60) }))
+                    $Found.Add(@('ImpossibleTravel', $false, @{ FromIP = $Last.IP; FromCountry = $Last.C; Kilometers = [int]$Kilometers; Minutes = [int]($Hours * 60) }))
                 }
             }
         }

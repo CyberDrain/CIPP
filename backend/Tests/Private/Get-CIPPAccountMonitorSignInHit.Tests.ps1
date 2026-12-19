@@ -56,8 +56,11 @@ Describe 'Get-CIPPAccountMonitorSignInHit' {
     }
 
     It 'marks hits that rest on a baseline still being learned, and no others' {
-        (& $script:Check 'new address at a hosting provider' $true).Hits[0].Learning | Should -BeTrue
-        (& $script:Check 'new address at a hosting provider' $false).Hits[0].Learning | Should -BeFalse
+        (& $script:Check 'new country and new network after a long flight' $true).Hits[0].Learning | Should -BeTrue
+        (& $script:Check 'new country and new network after a long flight' $false).Hits[0].Learning | Should -BeFalse
+        $Travel = (& $script:Check 'sign-in from Dublin fifteen minutes after one from Rotterdam' $true).Hits
+        $Travel.Where({ $_.Rule -eq 'NewCountryAndNetwork' }).Learning | Should -BeTrue
+        $Travel.Where({ $_.Rule -in 'RiskyAddress', 'ImpossibleTravel' }).Learning | Should -Be @($false, $false)
         (& $script:Check 'session used from a second network' $true).Hits[0].Learning | Should -BeFalse
         (& $script:Check 'success after failures for many users from one address' $true).Hits[0].Learning | Should -BeFalse
     }

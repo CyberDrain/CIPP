@@ -3,6 +3,7 @@
   "label": "Reset mailbox audit actions to the Microsoft defaults",
   "cat": "Exchange Standards",
   "tag": [
+    "CIS M365 7.0.0 (6.1.2)",
     "CMMC (AU.L2-3.3.1)",
     "FedRAMP B-D (KSI-MLA-LET)",
     "NIST SP 800-171 (3.3.1)"
@@ -14,6 +15,9 @@
   "impactColour": "info",
   "addedDate": "2026-10-09",
   "powershellEquivalent": "Set-Mailbox -DefaultAuditSet Admin,Delegate,Owner",
+  "appliesToTest": [
+    "CIS_6_1_2"
+  ],
   "recommendedBy": [],
   "requiredCapabilities": [
     "EXCHANGE_S_STANDARD",

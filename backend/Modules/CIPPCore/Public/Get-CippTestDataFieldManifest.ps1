@@ -120,7 +120,7 @@ function Get-CippTestDataFieldManifest {
             'ExoSharingPolicy'                   = @('Name', 'Enabled', 'Domains', 'Default')
             'ExoTenantAllowBlockList'            = @('Action', 'ListType', 'Value', 'ListSubType', 'ExpirationDate', 'LastModifiedDateTime', 'Notes')
             'ExoTransportConfig'                 = @('SmtpClientAuthenticationDisabled')
-            'ExoTransportRules'                  = @('Name', 'State', 'Priority', 'SetSCL', 'SetSpamConfidenceLevel', 'SetHeaderName', 'SetHeaderValue', 'SenderDomainIs', 'ApplyOME', 'ApplyRightsProtectionTemplate', 'ApplyClassification', 'SentToScope', 'WhenChanged')
+            'ExoTransportRules'                  = @('Name', 'State', 'Priority', 'SetSCL', 'SetSpamConfidenceLevel', 'SetHeaderName', 'SetHeaderValue', 'SenderDomainIs', 'RedirectMessageTo', 'ApplyOME', 'ApplyRightsProtectionTemplate', 'ApplyClassification', 'SentToScope', 'WhenChanged')
             'FormsSettings'                      = @('isInOrgFormsPhishingScanEnabled')
             'Groups'                             = @('id', 'displayName', 'mail', 'visibility', 'groupTypes', 'isAssignableToRole')
             'Guests'                             = @('id', 'displayName', 'userPrincipalName', 'accountEnabled', 'signInActivity', 'createdDateTime', 'sponsors')

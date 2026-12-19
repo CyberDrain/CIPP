@@ -972,6 +972,6 @@
   {
     "type": "CsTeamsGuestMessagingConfiguration",
     "friendlyName": "Teams Guest Messaging Configuration",
-    "description": "Outlook add-ins installed for the organization through Exchange Online or centralized deployment (Get-App -OrganizationApp -PrivateCatalog)"
+    "description": "What guest users can do in Teams chats: chatting, editing and deleting messages, Giphy, memes and stickers"
   }
 ]

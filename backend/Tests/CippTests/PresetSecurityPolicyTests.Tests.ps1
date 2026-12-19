@@ -56,20 +56,23 @@ Describe '<_>' -ForEach @('CIS_2_4_2', 'CISAMSEXO111', 'CISAMSEXO112', 'CISAMSEX
     It 'grades a cached rule when capabilities are unavailable' {
         Mock Get-CIPPTenantCapabilities { throw 'Capabilities unavailable' }
         Mock Get-CIPPTestData {
-            [PSCustomObject]@{
-                Identity                            = 'Strict Preset Security Policy'
-                RuleType                            = 'ATP'
-                State                               = 'Enabled'
-                EnableSimilarUsersSafetyTips        = $true
-                EnableMailboxIntelligence           = $true
-                EnableMailboxIntelligenceProtection = $true
+            foreach ($RuleType in 'EOP', 'ATP') {
+                [PSCustomObject]@{
+                    Identity                            = 'Strict Preset Security Policy'
+                    RuleType                            = $RuleType
+                    State                               = 'Enabled'
+                    SentToMemberOf                      = @('priority@contoso.com')
+                    EnableSimilarUsersSafetyTips        = $true
+                    EnableMailboxIntelligence           = $true
+                    EnableMailboxIntelligenceProtection = $true
+                }
             }
         }
         & "Invoke-CippTest$_" -Tenant 'contoso.onmicrosoft.com'
         Should -Invoke Add-CippTestResult -Times 1 -Exactly -ParameterFilter { $Status -eq 'Passed' }
     }
 
-    It 'is unlicensed when only EOP rules are cached and there is no Defender for Office 365' -Skip:($_ -eq 'CIS_2_4_2') {
+    It 'is unlicensed when only EOP rules are cached and there is no Defender for Office 365' {
         Mock Get-CIPPTenantCapabilities { [PSCustomObject]@{ EXCHANGE_S_STANDARD = $true } }
         Mock Get-CIPPTestData { [PSCustomObject]@{ Identity = 'Standard Preset Security Policy'; RuleType = 'EOP'; State = 'Enabled' } }
         & "Invoke-CippTest$_" -Tenant 'contoso.onmicrosoft.com'
@@ -81,5 +84,42 @@ Describe '<_>' -ForEach @('CIS_2_4_2', 'CISAMSEXO111', 'CISAMSEXO112', 'CISAMSEX
         Mock Get-CIPPTestData { Write-Error 'Reporting cache unavailable' }
         & "Invoke-CippTest$_" -Tenant 'contoso.onmicrosoft.com'
         Should -Invoke Add-CippTestResult -Times 1 -Exactly -ParameterFilter { $Status -eq 'Failed' -and $ResultMarkdown -like '*Reporting cache unavailable*' }
+    }
+}
+
+Describe 'Invoke-CippTestCIS_2_4_2 scoping' {
+    BeforeEach {
+        Mock Add-CippTestResult { }
+        Mock Get-CIPPTenantCapabilities { [PSCustomObject]@{ ATP_ENTERPRISE = $true } }
+        Mock Get-CIPPTestData { $script:Rules }
+    }
+
+    It 'passes when the rules are scoped by <Property> alone' -ForEach @(
+        @{ Property = 'SentTo' }
+        @{ Property = 'SentToMemberOf' }
+    ) {
+        $script:Rules = foreach ($RuleType in 'EOP', 'ATP') {
+            [PSCustomObject]@{ Identity = 'Strict Preset Security Policy'; RuleType = $RuleType; State = 'Enabled'; $Property = @('ceo@contoso.com') }
+        }
+
+        Invoke-CippTestCIS_2_4_2 -Tenant 'contoso.onmicrosoft.com'
+
+        Should -Invoke Add-CippTestResult -Times 1 -Exactly -ParameterFilter { $Status -eq 'Passed' }
+    }
+
+    It 'fails and names <Expected> when <Case>' -ForEach @(
+        @{ Case = 'the ATP rule has no users or groups'; Expected = '*ATP Strict preset rule has no users or groups*'; Eop = @{ State = 'Enabled'; SentTo = @('ceo@contoso.com') }; Atp = @{ State = 'Enabled'; SentTo = @() } }
+        @{ Case = 'the EOP rule is disabled'; Expected = '*EOP Strict preset rule is not enabled*'; Eop = @{ State = 'Disabled'; SentTo = @('ceo@contoso.com') }; Atp = @{ State = 'Enabled'; SentToMemberOf = @('vip@contoso.com') } }
+        @{ Case = 'a licensed tenant has no ATP rule'; Expected = '*ATP Strict preset rule does not exist*'; Eop = @{ State = 'Enabled'; SentTo = @('ceo@contoso.com') }; Atp = $null }
+    ) {
+        $script:Rules = @(
+            [PSCustomObject](@{ Identity = 'Strict Preset Security Policy'; RuleType = 'EOP' } + $Eop)
+            if ($Atp) { [PSCustomObject](@{ Identity = 'Strict Preset Security Policy'; RuleType = 'ATP' } + $Atp) }
+            [PSCustomObject]@{ Identity = 'Standard Preset Security Policy'; RuleType = 'ATP'; State = 'Enabled'; SentTo = @('all@contoso.com') }
+        )
+
+        Invoke-CippTestCIS_2_4_2 -Tenant 'contoso.onmicrosoft.com'
+
+        Should -Invoke Add-CippTestResult -Times 1 -Exactly -ParameterFilter { $Status -eq 'Failed' -and $ResultMarkdown -like $Expected }
     }
 }

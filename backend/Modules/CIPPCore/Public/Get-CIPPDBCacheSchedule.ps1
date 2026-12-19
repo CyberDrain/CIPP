@@ -101,6 +101,7 @@ function Get-CIPPDBCacheSchedule {
                 'ExoTenantAllowBlockList'
                 'ExoInboundConnector'
                 'ExoProtectionAlert'
+                'ExoEmailTenantSettings'
                 'OwaMailboxPolicy'
                 'ReportSubmissionPolicy'
                 'ReportSubmissionRule'
@@ -223,6 +224,7 @@ function Get-CIPPDBCacheSchedule {
                 'ExoSafeAttachmentPolicies'
                 'ExoAtpPolicyForO365'
                 'ExoTeamsProtectionPolicy'
+                'ExoTeamsProtectionPolicyRule'
             )
         }
         SharePoint                       = @{

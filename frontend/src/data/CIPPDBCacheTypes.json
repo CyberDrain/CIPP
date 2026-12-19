@@ -331,6 +331,16 @@
     "description": "Exchange Online preset security policy"
   },
   {
+    "type": "ExoEmailTenantSettings",
+    "friendlyName": "Exchange Email Tenant Settings",
+    "description": "Exchange Online email tenant settings including priority account protection"
+  },
+  {
+    "type": "ExoTeamsProtectionPolicyRule",
+    "friendlyName": "Teams Protection Policy Rules",
+    "description": "Microsoft Teams protection policy rules including the recipients excluded from Zero-hour auto purge (ZAP)"
+  },
+  {
     "type": "ExoTenantAllowBlockList",
     "friendlyName": "Exchange Tenant Allow/Block List",
     "description": "Exchange Online tenant allow/block list"

@@ -79,23 +79,52 @@ function Push-AccountMonitorFeed {
             $Seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
             foreach ($Id in @($Feed.Recent | ConvertFrom-Json)) { $null = $Seen.Add([string]$Id) }
             $KeepFrom = $End.AddMinutes(-$OverlapMinutes)
+            # Microsoft can list the same minutes again as different files, so the records processed in the overlap are kept too
+            $SeenRecords = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+            $RecentRecords = @{}
+            if ($Feed.RecentRecords) {
+                $KeepFromUnix = ([datetimeoffset]$KeepFrom).ToUnixTimeSeconds()
+                $Stored = $Feed.RecentRecords | ConvertFrom-Json -AsHashtable
+                foreach ($ProcessedAt in $Stored.Keys) {
+                    $SeenRecords.UnionWith([string[]]$Stored[$ProcessedAt].Split(','))
+                    if ([long]$ProcessedAt -ge $KeepFromUnix) { $RecentRecords[$ProcessedAt] = $Stored[$ProcessedAt] }
+                }
+            }
+            $NewRecords = [System.Collections.Generic.List[string]]::new()
             $Recent = [System.Collections.Generic.List[string]]::new()
             $Events = [System.Collections.Generic.List[object]]::new()
+            $Wanted = [System.Collections.Generic.List[object]]::new()
             foreach ($Content in $Listing) {
-                $ListedAgain = ([datetimeoffset]$Content.contentCreated).UtcDateTime -ge $KeepFrom
-                if (-not $Seen.Contains([string]$Content.contentId)) {
-                    try {
-                        $Events.AddRange(@(Get-CIPPAuditLogContent -ContentUri $Content.contentUri -TenantFilter $TenantFilter))
-                    } catch {
-                        if (-not $ListedAgain) {
-                            Write-LogMessage -API 'AccountMonitor' -tenant $TenantFilter -message "Could not download $ContentType logs created at $($Content.contentCreated). These events were not checked. $($_.Exception.Message)" -sev Error -LogData (Get-CippException -Exception $_)
+                if (-not $Seen.Contains([string]$Content.contentId)) { $Wanted.Add($Content) }
+            }
+            # a failed download is tried again while it is still listed
+            $Failed = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+            if ($Wanted.Count -gt 0) {
+                $Index = 0
+                foreach ($Download in Get-CIPPAuditLogContent -ContentUri @($Wanted.contentUri) -TenantFilter $TenantFilter) {
+                    $Content = $Wanted[$Index++]
+                    if ($Download.Error) {
+                        $null = $Failed.Add([string]$Content.contentId)
+                        if (([datetimeoffset]$Content.contentCreated).UtcDateTime -lt $KeepFrom) {
+                            Write-LogMessage -API 'AccountMonitor' -tenant $TenantFilter -message "Could not download $ContentType logs created at $($Content.contentCreated). These events were not checked. $($Download.Error)" -sev Error
                         }
                         continue
                     }
+                    foreach ($Record in $Download.Records) {
+                        $RecordId = [string]$Record.Id
+                        if ($RecordId) {
+                            if (-not $SeenRecords.Add($RecordId)) { continue }
+                            $NewRecords.Add($RecordId)
+                        }
+                        $Events.Add($Record)
+                    }
                 }
-                if ($ListedAgain) { $Recent.Add([string]$Content.contentId) }
             }
-            Write-Information "AccountMonitor: $($Events.Count) new $ContentType events for $TenantFilter"
+            foreach ($Content in $Listing) {
+                if (([datetimeoffset]$Content.contentCreated).UtcDateTime -ge $KeepFrom -and -not $Failed.Contains([string]$Content.contentId)) { $Recent.Add([string]$Content.contentId) }
+            }
+            if ($NewRecords.Count -gt 0) { $RecentRecords[[string]([datetimeoffset]$End).ToUnixTimeSeconds()] = $NewRecords -join ',' }
+            Write-Information "AccountMonitor: $($Events.Count) new $ContentType events for $TenantFilter from $($Wanted.Count) of $($Listing.Count) listed files"
             if ($Events.Count -gt 0) {
                 $Hits.AddRange(@(Invoke-CIPPAccountMonitorCheck -TenantFilter $TenantFilter -CustomerId $CustomerId -Records $Events -Settings $Item.Settings))
             }
@@ -107,6 +136,7 @@ function Push-AccountMonitorFeed {
                 Subscribed   = $true
                 HighWater    = $End.ToString('o')
                 Recent       = [string](ConvertTo-Json -InputObject @($Recent) -Compress)
+                RecentRecords = [string](ConvertTo-Json -InputObject $RecentRecords -Compress)
                 LastPoll     = $Now.ToString('o')
                 LastEventAt  = if ($Events.Count -gt 0) { $Now.ToString('o') } else { [string]$Feed.LastEventAt }
             } -Force
@@ -121,6 +151,7 @@ function Push-AccountMonitorFeed {
                 Subscribed      = $Feed.Subscribed -eq $true
                 HighWater       = $HighWater
                 Recent          = if ($Feed.Recent) { [string]$Feed.Recent } else { '[]' }
+                RecentRecords   = [string]$Feed.RecentRecords
                 LastPoll        = [string]$Feed.LastPoll
                 LastEventAt     = [string]$Feed.LastEventAt
                 Error           = $Message

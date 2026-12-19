@@ -39,7 +39,7 @@ Describe 'Push-AccountMonitorFeed' {
         Mock Start-CIPPOrchestrator { }
         Mock New-GraphPOSTRequest { }
         Mock New-GraphGetRequest { }
-        Mock Get-CIPPAuditLogContent { [pscustomobject]@{ Id = 'e1' } }
+        Mock Get-CIPPAuditLogContent { foreach ($Uri in $ContentUri) { @{ Records = @([pscustomobject]@{ Id = "e-$Uri" }); Error = $null } } }
         Mock Write-LogMessage { }
         Mock Invoke-CIPPAccountMonitorCheck { }
         Mock Update-CIPPAccountMonitorDetection { }
@@ -198,7 +198,7 @@ Describe 'Push-AccountMonitorFeed' {
 
     It 'tries a failed download again while the content is still listed' {
         Mock New-GraphGetRequest { & $script:Content 'new' 2 }
-        Mock Get-CIPPAuditLogContent { throw 'timeout' }
+        Mock Get-CIPPAuditLogContent { @{ Records = @(); Error = 'timeout' } }
         Push-AccountMonitorFeed -Item $script:Item
 
         $script:Saved.Recent | Should -Be '[]'
@@ -208,11 +208,40 @@ Describe 'Push-AccountMonitorFeed' {
     It 'logs an error when a failed download will not be listed again' {
         $script:Feed.HighWater = [datetime]::UtcNow.AddHours(-2).ToString('o')
         Mock New-GraphGetRequest { & $script:Content 'old' 90 }
-        Mock Get-CIPPAuditLogContent { throw 'timeout' }
+        Mock Get-CIPPAuditLogContent { @{ Records = @(); Error = 'timeout' } }
         Push-AccountMonitorFeed -Item $script:Item
 
         Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $sev -eq 'Error' }
         $script:Saved.Status | Should -Be 'Active'
+    }
+
+    It 'downloads all new content in one call and still checks the files that did arrive when one fails' {
+        Mock New-GraphGetRequest { (& $script:Content 'a' 3), (& $script:Content 'b' 2) }
+        Mock Get-CIPPAuditLogContent { @{ Records = @(); Error = 'timeout' }; @{ Records = @([pscustomobject]@{ Id = 'e2' }); Error = $null } }
+        Push-AccountMonitorFeed -Item $script:Item
+
+        Should -Invoke Get-CIPPAuditLogContent -Times 1 -Exactly -ParameterFilter { @($ContentUri).Count -eq 2 }
+        Should -Invoke Invoke-CIPPAccountMonitorCheck -Times 1 -Exactly -ParameterFilter { @($Records).Count -eq 1 -and $Records[0].Id -eq 'e2' }
+        $script:Saved.Recent | Should -Be '["b"]'
+    }
+
+    It 'skips records it already checked when Microsoft lists the same minutes as different files' {
+        $script:Feed | Add-Member -NotePropertyName RecentRecords -NotePropertyValue (@{ "$([datetimeoffset]::UtcNow.AddMinutes(-1).ToUnixTimeSeconds())" = 'r1,r2' } | ConvertTo-Json -Compress)
+        Mock New-GraphGetRequest { & $script:Content 'relisted' 2 }
+        Mock Get-CIPPAuditLogContent { @{ Records = @([pscustomobject]@{ Id = 'r1' }, [pscustomobject]@{ Id = 'r2' }, [pscustomobject]@{ Id = 'r3' }); Error = $null } }
+        Push-AccountMonitorFeed -Item $script:Item
+
+        Should -Invoke Invoke-CIPPAccountMonitorCheck -Times 1 -Exactly -ParameterFilter { @($Records).Count -eq 1 -and $Records[0].Id -eq 'r3' }
+        $Kept = $script:Saved.RecentRecords | ConvertFrom-Json -AsHashtable
+        ($Kept.Values -join ',').Split(',') | Sort-Object | Should -Be @('r1', 'r2', 'r3')
+    }
+
+    It 'forgets checked records once their files can no longer be listed' {
+        $script:Feed | Add-Member -NotePropertyName RecentRecords -NotePropertyValue (@{ "$([datetimeoffset]::UtcNow.AddMinutes(-40).ToUnixTimeSeconds())" = 'old1' } | ConvertTo-Json -Compress)
+        Mock New-GraphGetRequest { & $script:Content 'new' 2 }
+        Push-AccountMonitorFeed -Item $script:Item
+
+        $script:Saved.RecentRecords | Should -Not -Match 'old1'
     }
 
     It 'restarts the subscription after it was stopped outside CIPP' {

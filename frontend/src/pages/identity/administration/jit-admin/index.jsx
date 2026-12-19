@@ -31,12 +31,12 @@ const Page = () => {
       type: "POST",
       icon: <CippIcons.PlayArrow />,
       url: "/api/ExecJITAdminEnd",
-      data: { userPrincipalName: "userPrincipalName", id: "id" },
+      data: { RowKey: "jitAdminEndTaskId" },
       confirmText:
         "End JIT admin access for [userPrincipalName] now? This runs the expiration action chosen when the JIT admin was created (remove roles, disable or delete the user) instead of waiting for the expiration date. Vacation mode exclusions keep their own schedule, end those from the Vacation Mode page.",
       multiPost: false,
-      // The expiration task clears the JIT properties, so a row without an expiration has nothing left to end
-      condition: (row) => Boolean(row?.jitAdminExpiration),
+      // jitAdminEnabled is only set once the start has run; the expiration task id is only returned while one is planned
+      condition: (row) => Boolean(row?.jitAdminEnabled && row?.jitAdminEndTaskId),
     },
   ];
 

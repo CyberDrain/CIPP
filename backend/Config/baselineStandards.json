@@ -114,7 +114,9 @@
   {
     "name": "standards.AddDKIM",
     "cat": "Exchange Standards",
-    "tag": [],
+    "tag": [
+      "CIS M365 7.0.0 (2.1.9)"
+    ],
     "helpText": "Enables DKIM signing for every accepted domain that supports it. Service domains (onmicrosoft, signature services) are excluded.",
     "docsDescription": "Grades which accepted domains lack enabled DKIM signing, excluding the service domains that never get DKIM through Exchange. Remediation creates missing 2048-bit configs and enables disabled ones in one bulk batch.",
     "executiveText": "Cryptographically signs outbound email for every domain so recipients can verify it genuinely came from the organization - a core defence against spoofing of the company brand.",
@@ -123,7 +125,9 @@
     "impactColour": "info",
     "addedDate": "2026-08-16",
     "powershellEquivalent": "New-DkimSigningConfig or Set-DkimSigningConfig",
-    "recommendedBy": [],
+    "recommendedBy": [
+      "CIS"
+    ],
     "requiredCapabilities": [
       "EXCHANGE_S_STANDARD",
       "EXCHANGE_S_ENTERPRISE",
@@ -131,6 +135,9 @@
       "EXCHANGE_S_DESKLESS",
       "EXCHANGE_S_ENTERPRISE_GOV",
       "EXCHANGE_LITE"
+    ],
+    "appliesToTest": [
+      "CIS_2_1_9"
     ],
     "secureScoreImpact": 0,
     "disabledFeatures": {
@@ -713,6 +720,10 @@
     "name": "standards.AppManagementPolicy",
     "cat": "Entra (AAD) Standards",
     "tag": [
+      "CIS M365 7.0.0 (5.1.5.3)",
+      "CIS M365 7.0.0 (5.1.5.4)",
+      "CIS M365 7.0.0 (5.1.5.5)",
+      "CIS M365 7.0.0 (5.1.5.6)",
       "FedRAMP B-D (KSI-IAM-SNU)",
       "FedRAMP B-D (KSI-SVC-ASM)"
     ],
@@ -724,8 +735,16 @@
     "impactColour": "warning",
     "addedDate": "2026-08-16",
     "powershellEquivalent": "Update-MgPolicyDefaultAppManagementPolicy",
-    "recommendedBy": [],
+    "recommendedBy": [
+      "CIS"
+    ],
     "requiredCapabilities": [],
+    "appliesToTest": [
+      "CIS_5_1_5_3",
+      "CIS_5_1_5_4",
+      "CIS_5_1_5_5",
+      "CIS_5_1_5_6"
+    ],
     "secureScoreImpact": 0,
     "disabledFeatures": {
       "report": false,
@@ -3695,6 +3714,7 @@
     "name": "standards.CollaborationDomainRestriction",
     "cat": "Entra (AAD) Standards",
     "tag": [
+      "CIS M365 7.0.0 (5.1.6.1)",
       "CMMC (AC.L1-b.1.i)",
       "CMMC (AC.L2-3.1.1)",
       "FedRAMP B-D (KSI-IAM-ELP)",
@@ -3708,8 +3728,13 @@
     "impactColour": "error",
     "addedDate": "2026-08-16",
     "powershellEquivalent": "Graph: PATCH policies/b2bManagementPolicies",
-    "recommendedBy": [],
+    "recommendedBy": [
+      "CIS"
+    ],
     "requiredCapabilities": [],
+    "appliesToTest": [
+      "CIS_5_1_6_1"
+    ],
     "secureScoreImpact": 0,
     "disabledFeatures": {
       "report": false,
@@ -4683,6 +4708,7 @@
     "name": "standards.CustomBannedPasswordList",
     "cat": "Entra (AAD) Standards",
     "tag": [
+      "CIS M365 7.0.0 (5.2.3.2)",
       "aad_custom_banned_passwords",
       "CMMC (IA.L2-3.5.7)",
       "FedRAMP A-D (KSI-IAM-APM)",
@@ -4696,10 +4722,15 @@
     "impactColour": "warning",
     "addedDate": "2026-08-16",
     "powershellEquivalent": "Graph: PATCH settings (directory setting 5cf42378)",
-    "recommendedBy": [],
+    "recommendedBy": [
+      "CIS"
+    ],
     "requiredCapabilities": [
       "AAD_PREMIUM",
       "AAD_PREMIUM_P2"
+    ],
+    "appliesToTest": [
+      "CIS_5_2_3_2"
     ],
     "secureScoreImpact": 5,
     "disabledFeatures": {
@@ -4720,6 +4751,7 @@
     "name": "standards.DefaultPlatformRestrictions",
     "cat": "Intune Standards",
     "tag": [
+      "CIS M365 7.0.0 (4.2)",
       "CMMC (AC.L2-3.1.18)",
       "NIST SP 800-171 (3.1.18)"
     ],
@@ -4731,7 +4763,9 @@
     "impactColour": "warning",
     "addedDate": "2024-07-15",
     "powershellEquivalent": "Graph API",
-    "recommendedBy": [],
+    "recommendedBy": [
+      "CIS"
+    ],
     "requiredCapabilities": [
       "INTUNE_EDU",
       "INTUNE_A",
@@ -4739,6 +4773,9 @@
       "EMS",
       "SCCM",
       "MICROSOFTINTUNEPLAN1"
+    ],
+    "appliesToTest": [
+      "CIS_4_2"
     ],
     "secureScoreImpact": 0,
     "addedComponent": [
@@ -7312,6 +7349,7 @@
     "name": "standards.DisableM365GroupUsers",
     "cat": "Entra (AAD) Standards",
     "tag": [
+      "CIS M365 7.0.0 (5.1.3.4)",
       "CMMC (AC.L1-b.1.ii)",
       "CMMC (AC.L2-3.1.2)",
       "CMMC (AC.L2-3.1.5)",
@@ -7327,8 +7365,13 @@
     "impactColour": "info",
     "addedDate": "2026-08-16",
     "powershellEquivalent": "Graph: PATCH settings (Group.Unified)",
-    "recommendedBy": [],
+    "recommendedBy": [
+      "CIS"
+    ],
     "requiredCapabilities": [],
+    "appliesToTest": [
+      "CIS_5_1_3_4"
+    ],
     "secureScoreImpact": 0,
     "disabledFeatures": {
       "report": false,
@@ -7407,6 +7450,7 @@
     "name": "standards.DisableOutlookAddins",
     "cat": "Exchange Standards",
     "tag": [
+      "CIS M365 7.0.0 (6.3.1)",
       "exo_outlookaddins",
       "CMMC (CM.L2-3.4.9)",
       "NIST SP 800-171 (3.4.9)"
@@ -7419,7 +7463,9 @@
     "impactColour": "warning",
     "addedDate": "2026-08-16",
     "powershellEquivalent": "Get-ManagementRoleAssignment | Remove-ManagementRoleAssignment",
-    "recommendedBy": [],
+    "recommendedBy": [
+      "CIS"
+    ],
     "requiredCapabilities": [
       "EXCHANGE_S_STANDARD",
       "EXCHANGE_S_ENTERPRISE",
@@ -7427,6 +7473,9 @@
       "EXCHANGE_S_DESKLESS",
       "EXCHANGE_S_ENTERPRISE_GOV",
       "EXCHANGE_LITE"
+    ],
+    "appliesToTest": [
+      "CIS_6_3_1"
     ],
     "secureScoreImpact": 3,
     "disabledFeatures": {
@@ -8467,6 +8516,9 @@
       "CIS"
     ],
     "requiredCapabilities": [],
+    "appliesToTest": [
+      "CIS_5_1_5_2"
+    ],
     "secureScoreImpact": 5,
     "disabledFeatures": {
       "report": false,
@@ -10689,6 +10741,7 @@
     "name": "standards.GuestInvite",
     "cat": "Entra (AAD) Standards",
     "tag": [
+      "CIS M365 7.0.0 (5.1.6.3)",
       "CISA (MS.AAD.18.1v1)",
       "EIDSCA.AP04",
       "EIDSCA.AP07",
@@ -10707,7 +10760,9 @@
     "impactColour": "warning",
     "addedDate": "2024-11-12",
     "powershellEquivalent": "Graph API",
-    "recommendedBy": [],
+    "recommendedBy": [
+      "CIS"
+    ],
     "requiredCapabilities": [],
     "appliesToTest": [
       "CIS_5_1_6_3",
@@ -12055,6 +12110,7 @@
     "cat": "Defender Standards",
     "tag": [
       "CIS M365 7.0.0 (2.1.2)",
+      "CIS M365 7.0.0 (2.1.3)",
       "mdo_commonattachmentsfilter",
       "mdo_zapmalware",
       "NIST CSF 2.0 (DE.CM-09)",
@@ -12085,7 +12141,8 @@
       "EXCHANGE_LITE"
     ],
     "appliesToTest": [
-      "CIS_2_1_2"
+      "CIS_2_1_2",
+      "CIS_2_1_3"
     ],
     "secureScoreImpact": 11,
     "addedComponent": [
@@ -12828,6 +12885,7 @@
     "name": "standards.OauthConsent",
     "cat": "Entra (AAD) Standards",
     "tag": [
+      "CIS M365 7.0.0 (5.1.5.1)",
       "CMMC (AC.L1-b.1.ii)",
       "CMMC (AC.L2-3.1.2)",
       "CMMC (CM.L2-3.4.9)",
@@ -12843,8 +12901,13 @@
     "impactColour": "warning",
     "addedDate": "2026-08-16",
     "powershellEquivalent": "Graph: PATCH policies/authorizationPolicy",
-    "recommendedBy": [],
+    "recommendedBy": [
+      "CIS"
+    ],
     "requiredCapabilities": [],
+    "appliesToTest": [
+      "CIS_5_1_5_1"
+    ],
     "secureScoreImpact": 0,
     "disabledFeatures": {
       "report": false,
@@ -13785,6 +13848,7 @@
     "name": "standards.RestrictThirdPartyStorageServices",
     "cat": "Global Standards",
     "tag": [
+      "CIS M365 7.0.0 (1.3.7)",
       "CMMC (AC.L1-b.1.iii)",
       "CMMC (AC.L2-3.1.20)",
       "NIST SP 800-171 (3.1.20)"
@@ -13797,7 +13861,9 @@
     "impactColour": "warning",
     "addedDate": "2026-08-16",
     "powershellEquivalent": "New-MgServicePrincipal and Update-MgServicePrincipal",
-    "recommendedBy": [],
+    "recommendedBy": [
+      "CIS"
+    ],
     "requiredCapabilities": [
       "SHAREPOINTWAC",
       "SHAREPOINTSTANDARD",
@@ -13807,6 +13873,9 @@
       "SHAREPOINTENTERPRISE_GOV",
       "ONEDRIVE_BASIC",
       "ONEDRIVE_ENTERPRISE"
+    ],
+    "appliesToTest": [
+      "CIS_1_3_7"
     ],
     "secureScoreImpact": 0,
     "disabledFeatures": {
@@ -14090,6 +14159,7 @@
     "name": "standards.SPDirectSharing",
     "cat": "SharePoint Standards",
     "tag": [
+      "CIS M365 7.0.0 (7.2.7)",
       "CMMC (AC.L2-3.1.3)",
       "FedRAMP A-D (KSI-SVC-SIN)",
       "NIST SP 800-171 (3.1.3)"
@@ -14102,7 +14172,9 @@
     "impactColour": "warning",
     "addedDate": "2026-08-16",
     "powershellEquivalent": "Set-SPOTenant -DefaultSharingLinkType Direct",
-    "recommendedBy": [],
+    "recommendedBy": [
+      "CIS"
+    ],
     "requiredCapabilities": [
       "SHAREPOINTWAC",
       "SHAREPOINTSTANDARD",
@@ -14111,6 +14183,9 @@
       "SHAREPOINTENTERPRISE_EDU",
       "ONEDRIVE_BASIC",
       "ONEDRIVE_ENTERPRISE"
+    ],
+    "appliesToTest": [
+      "CIS_7_2_7"
     ],
     "secureScoreImpact": 0,
     "disabledFeatures": {
@@ -15618,6 +15693,8 @@
     "name": "standards.SmartLockout",
     "cat": "Entra (AAD) Standards",
     "tag": [
+      "CIS M365 7.0.0 (5.2.3.8)",
+      "CIS M365 7.0.0 (5.2.3.9)",
       "EIDSCA.PR01",
       "EIDSCA.PR02",
       "EIDSCA.PR03",
@@ -15638,12 +15715,16 @@
     "impactColour": "warning",
     "addedDate": "2026-08-16",
     "powershellEquivalent": "Graph: PATCH settings (directory setting 5cf42378)",
-    "recommendedBy": [],
+    "recommendedBy": [
+      "CIS"
+    ],
     "requiredCapabilities": [
       "AAD_PREMIUM",
       "AAD_PREMIUM_P2"
     ],
     "appliesToTest": [
+      "CIS_5_2_3_8",
+      "CIS_5_2_3_9",
       "EIDSCAPR01",
       "EIDSCAPR02",
       "EIDSCAPR03",
@@ -15724,7 +15805,7 @@
     "name": "standards.SpamFilterPolicy",
     "cat": "Defender Standards",
     "tag": [
-      "CIS M365 7.0.0 (2.1.6)",
+      "CIS M365 7.0.0 (2.1.14)",
       "NIST CSF 2.0 (DE.CM-09)",
       "mdo_spamaction",
       "mdo_highconfidencespamaction",
@@ -15758,7 +15839,7 @@
       "EXCHANGE_LITE"
     ],
     "appliesToTest": [
-      "CIS_2_1_6"
+      "CIS_2_1_14"
     ],
     "secureScoreImpact": 28,
     "addedComponent": [
@@ -16381,7 +16462,6 @@
     "name": "standards.TeamsAppPermissionPolicy",
     "cat": "Teams Standards",
     "tag": [
-      "CIS M365 7.0.0 (8.4.1)",
       "CMMC (CM.L2-3.4.8)",
       "CMMC (CM.L2-3.4.9)",
       "NIST SP 800-171 (3.4.8)",
@@ -16395,18 +16475,13 @@
     "impactColour": "warning",
     "addedDate": "2026-10-10",
     "powershellEquivalent": "Set-CsTeamsAppPermissionPolicy -Identity Global -GlobalCatalogAppsType AllowedAppList -PrivateCatalogAppsType AllowedAppList",
-    "recommendedBy": [
-      "CIS"
-    ],
+    "recommendedBy": [],
     "requiredCapabilities": [
       "MCOSTANDARD",
       "MCOEV",
       "MCOIMP",
       "TEAMS1",
       "Teams_Room_Standard"
-    ],
-    "appliesToTest": [
-      "CIS_8_4_1"
     ],
     "secureScoreImpact": 0,
     "expected": {
@@ -16893,6 +16968,9 @@
     "name": "standards.TeamsFederationConfiguration",
     "cat": "Teams Standards",
     "tag": [
+      "CIS M365 7.0.0 (8.2.1)",
+      "CIS M365 7.0.0 (8.2.2)",
+      "CIS M365 7.0.0 (8.2.3)",
       "CMMC (AC.L1-b.1.iii)",
       "CMMC (AC.L2-3.1.20)",
       "NIST SP 800-171 (3.1.20)"
@@ -16905,13 +16983,20 @@
     "impactColour": "warning",
     "addedDate": "2026-08-16",
     "powershellEquivalent": "Set-CsTenantFederationConfiguration",
-    "recommendedBy": [],
+    "recommendedBy": [
+      "CIS"
+    ],
     "requiredCapabilities": [
       "MCOSTANDARD",
       "MCOEV",
       "MCOIMP",
       "TEAMS1",
       "Teams_Room_Standard"
+    ],
+    "appliesToTest": [
+      "CIS_8_2_1",
+      "CIS_8_2_2",
+      "CIS_8_2_3"
     ],
     "secureScoreImpact": 0,
     "disabledFeatures": {
@@ -20132,6 +20217,7 @@
     "name": "standards.sharingDomainRestriction",
     "cat": "SharePoint Standards",
     "tag": [
+      "CIS M365 7.0.0 (7.2.6)",
       "spo_external_sharing_managed",
       "CMMC (AC.L2-3.1.3)",
       "FedRAMP A-D (KSI-SVC-SIN)",
@@ -20145,7 +20231,9 @@
     "impactColour": "error",
     "addedDate": "2026-08-16",
     "powershellEquivalent": "Graph: PATCH admin/sharepoint/settings",
-    "recommendedBy": [],
+    "recommendedBy": [
+      "CIS"
+    ],
     "requiredCapabilities": [
       "SHAREPOINTWAC",
       "SHAREPOINTSTANDARD",
@@ -20154,6 +20242,9 @@
       "SHAREPOINTENTERPRISE_EDU",
       "ONEDRIVE_BASIC",
       "ONEDRIVE_ENTERPRISE"
+    ],
+    "appliesToTest": [
+      "CIS_7_2_6"
     ],
     "secureScoreImpact": 3,
     "disabledFeatures": {

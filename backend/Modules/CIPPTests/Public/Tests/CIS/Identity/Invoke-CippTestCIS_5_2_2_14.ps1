@@ -1,40 +1,35 @@
 function Invoke-CippTestCIS_5_2_2_14 {
     <#
     .SYNOPSIS
-    Tests CIS M365 7.0.0 (5.2.2.14) - Named locations are defined and applied
+    Tests CIS M365 7.0.0 (5.2.2.14) - Ensure trusted 'named locations' are defined
     #>
     param($Tenant)
 
     try {
-        $CA = Get-CIPPTestData -TenantFilter $Tenant -Type 'ConditionalAccessPolicies'
+        $Locations = Get-CIPPTestData -TenantFilter $Tenant -Type 'NamedLocations'
 
-        if (-not $CA) {
-            Add-CippTestResult -TenantFilter $Tenant -TestId 'CIS_5_2_2_14' -TestType 'Identity' -Status 'Skipped' -ResultMarkdown 'ConditionalAccessPolicies cache not found.' -Risk 'High' -Name 'Named locations are defined and applied' -UserImpact 'Low' -ImplementationEffort 'Low' -Category 'Authentication'
+        # The collector records a count row even for zero named locations; no row means it has not run
+        if (-not $Locations -and -not (Get-CIPPDbItem -TenantFilter $Tenant -Type 'NamedLocations' -CountsOnly)) {
+            Add-CippTestResult -TenantFilter $Tenant -TestId 'CIS_5_2_2_14' -TestType 'Identity' -Status 'Skipped' -ResultMarkdown 'NamedLocations cache not found. Please refresh the cache for this tenant.' -Risk 'High' -Name 'Trusted named locations are defined' -UserImpact 'Low' -ImplementationEffort 'Low' -Category 'Authentication'
             return
         }
 
-        # A named location reference is any include/exclude location GUID (i.e. not 'All' or 'AllTrusted')
-        $Matching = $CA.Where({
-            $_.state -eq 'enabled' -and
-            $_.conditions.locations -and
-            (
-                ($_.conditions.locations.includeLocations.Where({ $_ -and $_ -notin @('All', 'AllTrusted') })) -or
-                ($_.conditions.locations.excludeLocations.Where({ $_ -and $_ -notin @('All', 'AllTrusted') }))
-            )
+        $Trusted = @($Locations).Where({
+            $_.'@odata.type' -eq '#microsoft.graph.ipNamedLocation' -and $_.isTrusted -eq $true -and @($_.ipRanges).Where({ $_ })
         })
 
-        if ($Matching) {
+        if ($Trusted) {
             $Status = 'Passed'
-            $Result = "$($Matching.Count) enabled Conditional Access policy/policies reference a named location:`n`n"
-            $Result += ($Matching | ForEach-Object { "- $($_.displayName)" }) -join "`n"
+            $Result = "$($Trusted.Count) trusted IP range named location(s) defined:`n`n"
+            $Result += ($Trusted | ForEach-Object { "- $($_.displayName)" }) -join "`n"
         } else {
             $Status = 'Failed'
-            $Result = 'No enabled Conditional Access policy references a defined named location in its location conditions.'
+            $Result = 'No IP range named location is marked as trusted with at least one IP range.'
         }
 
-        Add-CippTestResult -TenantFilter $Tenant -TestId 'CIS_5_2_2_14' -TestType 'Identity' -Status $Status -ResultMarkdown $Result -Risk 'High' -Name 'Named locations are defined and applied' -UserImpact 'Low' -ImplementationEffort 'Low' -Category 'Authentication'
+        Add-CippTestResult -TenantFilter $Tenant -TestId 'CIS_5_2_2_14' -TestType 'Identity' -Status $Status -ResultMarkdown $Result -Risk 'High' -Name 'Trusted named locations are defined' -UserImpact 'Low' -ImplementationEffort 'Low' -Category 'Authentication'
     } catch {
         $ErrorMessage = Get-CippException -Exception $_
-        Add-CippTestResult -TenantFilter $Tenant -TestId 'CIS_5_2_2_14' -TestType 'Identity' -Status 'Failed' -ResultMarkdown "Test failed: $($ErrorMessage.NormalizedError)" -Risk 'High' -Name 'Named locations are defined and applied' -UserImpact 'Low' -ImplementationEffort 'Low' -Category 'Authentication'
+        Add-CippTestResult -TenantFilter $Tenant -TestId 'CIS_5_2_2_14' -TestType 'Identity' -Status 'Failed' -ResultMarkdown "Test failed: $($ErrorMessage.NormalizedError)" -Risk 'High' -Name 'Trusted named locations are defined' -UserImpact 'Low' -ImplementationEffort 'Low' -Category 'Authentication'
     }
 }

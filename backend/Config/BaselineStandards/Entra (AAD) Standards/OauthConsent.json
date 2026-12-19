@@ -3,6 +3,7 @@
   "label": "Require admin consent for applications (Prevent OAuth phishing)",
   "cat": "Entra (AAD) Standards",
   "tag": [
+    "CIS M365 7.0.0 (5.1.5.1)",
     "CMMC (AC.L1-b.1.ii)",
     "CMMC (AC.L2-3.1.2)",
     "CMMC (CM.L2-3.4.9)",
@@ -17,7 +18,12 @@
   "impactColour": "warning",
   "addedDate": "2026-08-16",
   "powershellEquivalent": "Graph: PATCH policies/authorizationPolicy",
-  "recommendedBy": [],
+  "appliesToTest": [
+    "CIS_5_1_5_1"
+  ],
+  "recommendedBy": [
+    "CIS"
+  ],
   "requiredCapabilities": [],
   "disabledFeatures": {
     "report": false,

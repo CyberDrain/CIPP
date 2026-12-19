@@ -3,6 +3,9 @@
   "label": "Federation Configuration for Microsoft Teams",
   "cat": "Teams Standards",
   "tag": [
+    "CIS M365 7.0.0 (8.2.1)",
+    "CIS M365 7.0.0 (8.2.2)",
+    "CIS M365 7.0.0 (8.2.3)",
     "CMMC (AC.L1-b.1.iii)",
     "CMMC (AC.L2-3.1.20)",
     "NIST SP 800-171 (3.1.20)"
@@ -14,7 +17,14 @@
   "impactColour": "warning",
   "addedDate": "2026-08-16",
   "powershellEquivalent": "Set-CsTenantFederationConfiguration",
-  "recommendedBy": [],
+  "appliesToTest": [
+    "CIS_8_2_1",
+    "CIS_8_2_2",
+    "CIS_8_2_3"
+  ],
+  "recommendedBy": [
+    "CIS"
+  ],
   "requiredCapabilities": [
     "MCOSTANDARD",
     "MCOEV",

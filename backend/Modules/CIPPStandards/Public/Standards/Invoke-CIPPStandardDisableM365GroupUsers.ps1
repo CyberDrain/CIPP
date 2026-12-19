@@ -13,6 +13,7 @@ function Invoke-CIPPStandardDisableM365GroupUsers {
         CAT
             Entra (AAD) Standards
         TAG
+            "CIS M365 7.0.0 (5.1.3.4)"
             "CISA (MS.AAD.21.1v1)"
             "CIS_5_1_3_4"
         EXECUTIVETEXT

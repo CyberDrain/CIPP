@@ -6,6 +6,8 @@ Limiting guest invitations to administrators and a dedicated Guest Inviter role 
 Update-MgPolicyAuthorizationPolicy -AllowInvitesFrom 'adminsAndGuestInviters'
 ```
 
+`none` (no one can invite guests, including admins) is more restrictive and also passes.
+
 **Links**
 - [CIS Microsoft 365 Foundations Benchmark v7.0.0 - 5.1.6.3](https://www.cisecurity.org/benchmark/microsoft_365)
 

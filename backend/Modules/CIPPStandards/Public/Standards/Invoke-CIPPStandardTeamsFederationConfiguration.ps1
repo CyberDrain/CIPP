@@ -13,7 +13,13 @@ function Invoke-CIPPStandardTeamsFederationConfiguration {
         CAT
             Teams Standards
         TAG
+            "CIS M365 7.0.0 (8.2.1)"
+            "CIS M365 7.0.0 (8.2.2)"
+            "CIS M365 7.0.0 (8.2.3)"
+        APPLIESTOTEST
+            "CIS_8_2_1"
             "CIS_8_2_2"
+            "CIS_8_2_3"
         EXECUTIVETEXT
             Configures how the organization federates with external organizations for Teams communication, controlling whether employees can communicate with specific external domains or all external organizations. This setting enables secure inter-organizational collaboration while maintaining control over external communications.
         ADDEDCOMPONENT

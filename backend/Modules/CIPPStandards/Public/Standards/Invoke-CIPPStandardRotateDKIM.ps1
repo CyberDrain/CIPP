@@ -13,7 +13,6 @@ function Invoke-CIPPStandardRotateDKIM {
         CAT
             Exchange Standards
         TAG
-            "CIS M365 5.0 (2.1.9)"
         EXECUTIVETEXT
             Upgrades email security by replacing older 1024-bit encryption keys with stronger 2048-bit keys for email authentication. This improves the organization's email security posture and helps prevent email spoofing and tampering, maintaining trust with email recipients.
         ADDEDCOMPONENT
@@ -24,7 +23,6 @@ function Invoke-CIPPStandardRotateDKIM {
         POWERSHELLEQUIVALENT
             Rotate-DkimSigningConfig
         RECOMMENDEDBY
-            "CIS"
             "CIPP"
         REQUIREDCAPABILITIES
             "EXCHANGE_S_STANDARD"

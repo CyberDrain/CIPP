@@ -116,11 +116,10 @@ Describe 'Invoke-CippTestCIS_6_2_1' {
     BeforeEach {
         $script:Rules = @()
         $script:Domains = @([PSCustomObject]@{ DomainName = 'contoso.com' })
-        $script:ForwardingMode = 'Off'
+        $script:Outbound = @([PSCustomObject]@{ Identity = 'Default'; IsDefault = $true; AutoForwardingMode = 'Off' })
         Mock Add-CippTestResult { }
         Mock Get-CIPPDbItem { [PSCustomObject]@{ RowKey = 'ExoTransportRules-Count'; DataCount = 0 } }
-        Mock Get-CIPPTestData { [PSCustomObject]@{ IsDefault = $true; AutoForwardingMode = $script:ForwardingMode } } -ParameterFilter { $Type -eq 'ExoHostedOutboundSpamFilterPolicy' }
-        Mock Get-CIPPTestData { [PSCustomObject]@{ Name = 'Default'; AutoForwardEnabled = $false } } -ParameterFilter { $Type -eq 'ExoRemoteDomain' }
+        Mock Get-CIPPTestData { $script:Outbound } -ParameterFilter { $Type -eq 'ExoHostedOutboundSpamFilterPolicy' }
         Mock Get-CIPPTestData { $script:Rules } -ParameterFilter { $Type -eq 'ExoTransportRules' }
         Mock Get-CIPPTestData { $script:Domains } -ParameterFilter { $Type -eq 'ExoAcceptedDomains' }
     }
@@ -134,13 +133,21 @@ Describe 'Invoke-CippTestCIS_6_2_1' {
     }
 
     It 'still fails on a known problem when other evidence is missing' {
-        $script:ForwardingMode = 'On'
+        $script:Outbound[0].AutoForwardingMode = 'On'
         $script:Rules = @([PSCustomObject]@{ Name = 'Leak'; State = 'Enabled'; RedirectMessageTo = @('out@evil.example') })
         $script:Domains = $null
 
         Invoke-CippTestCIS_6_2_1 -Tenant $script:Tenant
 
         Should -Invoke Add-CippTestResult -Times 1 -Exactly -ParameterFilter { $Status -eq 'Failed' -and $ResultMarkdown -like '*AutoForwardingMode: On' }
+    }
+
+    It 'fails on a custom outbound policy that still allows forwarding' {
+        $script:Outbound += [PSCustomObject]@{ Identity = 'Sales'; IsDefault = $false; AutoForwardingMode = 'Automatic' }
+
+        Invoke-CippTestCIS_6_2_1 -Tenant $script:Tenant
+
+        Should -Invoke Add-CippTestResult -Times 1 -Exactly -ParameterFilter { $Status -eq 'Failed' -and $ResultMarkdown -like "*policy 'Sales' AutoForwardingMode: Automatic" }
     }
 
     It 'passes with forwarding off and a collected, empty transport rule list' {

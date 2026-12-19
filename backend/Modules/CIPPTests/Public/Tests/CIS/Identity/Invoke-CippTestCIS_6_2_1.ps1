@@ -7,24 +7,16 @@ function Invoke-CippTestCIS_6_2_1 {
 
     try {
         $Outbound = Get-CIPPTestData -TenantFilter $Tenant -Type 'ExoHostedOutboundSpamFilterPolicy'
-        $RemoteDomain = Get-CIPPTestData -TenantFilter $Tenant -Type 'ExoRemoteDomain'
 
         if (-not $Outbound) {
             Add-CippTestResult -TenantFilter $Tenant -TestId 'CIS_6_2_1' -TestType 'Identity' -Status 'Skipped' -ResultMarkdown 'ExoHostedOutboundSpamFilterPolicy cache not found.' -Risk 'High' -Name 'All forms of mail forwarding are blocked and/or disabled' -UserImpact 'Medium' -ImplementationEffort 'Low' -Category 'Data Protection'
             return
         }
 
-        $Default = $Outbound.Where({ $_.IsDefault -eq $true }, 'First')[0]
-        if (-not $Default) { $Default = @($Outbound)[0] }
-
-        $AutoForwardOff = $Default.AutoForwardingMode -eq 'Off'
-
-        $RemoteDefault = $RemoteDomain.Where({ $_.Name -eq 'Default' }, 'First')[0]
-        $RemoteForwardOff = -not $RemoteDefault -or $RemoteDefault.AutoForwardEnabled -eq $false
-
         $Problems = [System.Collections.Generic.List[string]]::new()
-        if (-not $AutoForwardOff) { $Problems.Add("- Outbound spam filter AutoForwardingMode: $($Default.AutoForwardingMode)") }
-        if (-not $RemoteForwardOff) { $Problems.Add("- Default remote domain AutoForwardEnabled: $($RemoteDefault.AutoForwardEnabled)") }
+        foreach ($Policy in $Outbound) {
+            if ($Policy.AutoForwardingMode -ne 'Off') { $Problems.Add("- Outbound spam policy '$($Policy.Identity)' AutoForwardingMode: $($Policy.AutoForwardingMode)") }
+        }
 
         # Missing evidence only matters when nothing else already fails the control
         $Unknown = $null
@@ -57,7 +49,7 @@ function Invoke-CippTestCIS_6_2_1 {
             $Result = "$Unknown Please refresh the cache for this tenant."
         } else {
             $Status = 'Passed'
-            $Result = 'Auto-forwarding is blocked at the outbound spam filter (AutoForwardingMode: Off), disabled on the default remote domain, and no enabled transport rule redirects mail to an external domain.'
+            $Result = 'Auto-forwarding is off in every outbound spam policy and no enabled transport rule redirects mail to an external domain.'
         }
 
         Add-CippTestResult -TenantFilter $Tenant -TestId 'CIS_6_2_1' -TestType 'Identity' -Status $Status -ResultMarkdown $Result -Risk 'High' -Name 'All forms of mail forwarding are blocked and/or disabled' -UserImpact 'Medium' -ImplementationEffort 'Low' -Category 'Data Protection'

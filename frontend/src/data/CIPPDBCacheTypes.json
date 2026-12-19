@@ -528,6 +528,9 @@
     "description": "Domain Analyser results per domain: SPF, MX, DMARC, DKIM, DNSSEC, enrollment CNAMEs and the domain health score"
   },
   {
+    "type": "CsTeamsCallingPolicy",
+    "friendlyName": "Teams Calling Policy",
+    "description": "Global Teams calling policy: call recording, transcription, recording consent, forwarding, spam filtering, busy on busy and voicemail"
     "type": "CsTeamsGuestCallingConfiguration",
     "friendlyName": "Teams Guest Calling Configuration",
     "description": "Whether guest users can make private calls in Teams (TeamsGuestCallingConfiguration)"

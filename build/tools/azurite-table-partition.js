@@ -34,7 +34,8 @@ function createAdapter() {
   }
 
   async function write(file, text) {
-    await fsp.writeFile(`${file}~`, text)
+    // Flushed before the rename: a hard stop otherwise leaves the renamed page empty.
+    await fsp.writeFile(`${file}~`, text, { flush: true })
     await fsp.rename(`${file}~`, file)
   }
 
@@ -70,6 +71,10 @@ function createAdapter() {
             let rev = 0
             let doc
             const text = fs.readFileSync(file, 'utf8')
+            if (!text) {
+              console.warn(`azurite-table-partition: skipped empty page ${file}`)
+              continue
+            }
             const rows = text.split('\n')
             for (const row of rows) {
               doc = JSON.parse(row)

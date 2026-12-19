@@ -151,15 +151,21 @@ export const CippTransportRuleDrawer = ({
       return null;
     }
 
-    const rule = templateMode
+    const rawRule = templateMode
       ? isEditMode && templateRule
       : ruleInfo.data?.Results 
       ? (Array.isArray(ruleInfo.data.Results) ? ruleInfo.data.Results[0] : ruleInfo.data.Results)
       : (Array.isArray(ruleInfo.data) ? ruleInfo.data[0] : ruleInfo.data);
 
-    if (!rule) {
+    if (!rawRule) {
       return null;
     }
+
+    // Exchange retired ApplyOME; older templates map to the "Encrypt" rights protection template.
+    const rule =
+      rawRule.ApplyOME === true && !rawRule.ApplyRightsProtectionTemplate
+        ? { ...rawRule, ApplyRightsProtectionTemplate: "Encrypt" }
+        : rawRule;
 
     // Map of condition field names to their display labels
     const conditionFieldMap = {
@@ -224,7 +230,7 @@ export const CippTransportRuleDrawer = ({
       ApplyHtmlDisclaimerText: "Apply HTML disclaimer...",
       GenerateIncidentReport: "Generate incident report and send to...",
       GenerateNotification: "Notify the sender with a message...",
-      ApplyOME: "Apply Office 365 Message Encryption",
+      ApplyRightsProtectionTemplate: "Apply Office 365 Message Encryption with template...",
     };
 
     // Detect active conditions
@@ -813,7 +819,10 @@ export const CippTransportRuleDrawer = ({
     { value: "ApplyHtmlDisclaimer", label: "Apply HTML disclaimer..." },
     { value: "GenerateIncidentReport", label: "Generate incident report and send to..." },
     { value: "GenerateNotification", label: "Notify the sender with a message..." },
-    { value: "ApplyOME", label: "Apply Office 365 Message Encryption" },
+    {
+      value: "ApplyRightsProtectionTemplate",
+      label: "Apply Office 365 Message Encryption with template...",
+    },
   ];
   const incidentReportContentOptions = [
     { value: "Sender", label: "Sender" },
@@ -1122,7 +1131,6 @@ export const CippTransportRuleDrawer = ({
       case "DeleteMessage":
       case "Quarantine":
       case "ModerateMessageByManager":
-      case "ApplyOME":
         return (
           <Grid size={12} key={actionValue}>
             <CippFormComponent
@@ -1361,6 +1369,20 @@ export const CippTransportRuleDrawer = ({
 
       case "PrependSubject":
       case "ApplyClassification":
+      case "ApplyRightsProtectionTemplate":
+        return (
+          <Grid size={12} key={actionValue}>
+            <CippFormComponent
+              type="textField"
+              label={actionLabel}
+              name={actionValue}
+              formControl={formControl}
+              placeholder="Encrypt"
+              helperText='Name of the encryption template, for example "Encrypt" or "Do Not Forward".'
+            />
+          </Grid>
+        );
+
       case "GenerateNotification":
         return (
           <Grid size={12} key={actionValue}>

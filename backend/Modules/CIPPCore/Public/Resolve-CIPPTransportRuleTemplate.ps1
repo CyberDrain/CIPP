@@ -23,6 +23,15 @@ function Resolve-CIPPTransportRuleTemplate {
             }
             $Copy[$Property.Name] = Resolve-CIPPTransportRuleTemplate -Template $Value -TenantFilter $TenantFilter
         }
+        # Exchange rejects the retired OMEv1 parameters; ApplyRightsProtectionTemplate 'Encrypt' and RemoveOMEv2 replace them.
+        if ($Copy.Contains('ApplyOME')) {
+            if ($Copy.ApplyOME -eq $true -and -not $Copy.ApplyRightsProtectionTemplate) { $Copy.ApplyRightsProtectionTemplate = 'Encrypt' }
+            $Copy.Remove('ApplyOME')
+        }
+        if ($Copy.Contains('RemoveOME')) {
+            if ($Copy.RemoveOME -eq $true) { $Copy.RemoveOMEv2 = $true }
+            $Copy.Remove('RemoveOME')
+        }
         return [PSCustomObject]$Copy
     }
     if ($Template -is [array]) {

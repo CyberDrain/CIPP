@@ -107,7 +107,7 @@ function Invoke-AddEditTransportRule {
     $GenerateIncidentReport = $Request.Body.GenerateIncidentReport
     $IncidentReportContent = $Request.Body.IncidentReportContent
     $GenerateNotification = $Request.Body.GenerateNotification
-    $ApplyOME = $Request.Body.ApplyOME
+    $ApplyRightsProtectionTemplate = $Request.Body.ApplyRightsProtectionTemplate
 
     # Extract exception fields (ExceptIf versions)
     $ExceptIfFrom = $Request.Body.ExceptIfFrom
@@ -545,7 +545,7 @@ function Invoke-AddEditTransportRule {
         if ($null -ne $GenerateNotification -and $GenerateNotification -ne '') {
             $ruleParams.Add('GenerateNotification', $GenerateNotification)
         }
-        if ($null -ne $ApplyOME) { $ruleParams.Add('ApplyOME', $ApplyOME) }
+        if ($ApplyRightsProtectionTemplate) { $ruleParams.Add('ApplyRightsProtectionTemplate', $ApplyRightsProtectionTemplate) }
 
         # Exception parameters (ExceptIf versions)
         if ($null -ne $ExceptIfFrom -and $ExceptIfFrom.Count -gt 0) { $ruleParams.Add('ExceptIfFrom', $ExceptIfFrom) }

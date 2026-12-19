@@ -131,6 +131,28 @@ describe('getCippFormatting (component mode)', () => {
     expect(getCippFormatting(null, 'Severity', 'text')).toBe('No data')
   })
 
+  it('formats CVE severity and exploitability as chips but keeps the raw text', () => {
+    expect(getCippFormatting('Critical', 'vulnerabilitySeverityLevel').props).toMatchObject({
+      label: 'Critical',
+      color: 'error',
+    })
+    expect(getCippFormatting('Low', 'vulnerabilitySeverityLevel').props.color).toBe('info')
+    expect(getCippFormatting('', 'vulnerabilitySeverityLevel', 'text')).toBe('No data')
+    expect(getCippFormatting('ExploitIsPublic', 'exploitabilityLevel').props).toMatchObject({
+      label: 'Public Exploit Available',
+      color: 'warning',
+    })
+    expect(getCippFormatting('NoExploit', 'exploitabilityLevel').props.color).toBe('default')
+    expect(getCippFormatting('SomethingNew', 'exploitabilityLevel').props.label).toBe(
+      'SomethingNew'
+    )
+    // filters and exports match on the text value, so it must stay Defender's own
+    expect(getCippFormatting('ExploitIsPublic', 'exploitabilityLevel', 'text')).toBe(
+      'ExploitIsPublic'
+    )
+    expect(getCippFormatting('Critical', 'vulnerabilitySeverityLevel', 'text')).toBe('Critical')
+  })
+
   it('colours GDAP GroupStatus by severity', () => {
     const colorOf = (value) => getCippFormatting(value, 'GroupStatus').props.color
     expect(colorOf('Valid')).toBe('success')

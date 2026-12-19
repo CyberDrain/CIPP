@@ -240,8 +240,12 @@ export const getCippFormatting = (
     return formatCellText(readablePolicyTypeName(data), isText)
   }
 
-  if (cellName === 'Severity' || cellName === 'logsToInclude') {
-    if (data == null) {
+  if (
+    cellName === 'Severity' ||
+    cellName === 'logsToInclude' ||
+    cellName === 'vulnerabilitySeverityLevel'
+  ) {
+    if (data == null || data === '') {
       return isText ? (
         'No data'
       ) : (
@@ -270,6 +274,17 @@ export const getCippFormatting = (
         <Chip variant="outlined" label={label} size="small" color={color} />
       )
     }
+  }
+
+  if (cellName === 'exploitabilityLevel' && !isText && data) {
+    const exploitLevels = {
+      NoExploit: ['No Known Exploit', 'default'],
+      ExploitIsPublic: ['Public Exploit Available', 'warning'],
+      ExploitIsVerified: ['Exploit Verified', 'error'],
+      ExploitIsInKit: ['Exploit In Kit', 'error'],
+    }
+    const [label, color] = exploitLevels[data] ?? [data, 'info']
+    return <Chip variant="outlined" label={label} size="small" color={color} />
   }
 
   if (cellNameLower === 'compliancestate') {

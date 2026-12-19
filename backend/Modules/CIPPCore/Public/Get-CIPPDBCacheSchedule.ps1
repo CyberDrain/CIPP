@@ -173,6 +173,7 @@ function Get-CIPPDBCacheSchedule {
                 'RoleAssignmentScheduleInstances'
                 'RoleManagementPolicies'
                 'PIMGroupEligibilitySchedules'
+                'AccessReviewDefinitions'
             )
         }
         Intune                          = @{

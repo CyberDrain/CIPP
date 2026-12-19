@@ -124,6 +124,7 @@ const CACHE_TYPE_COLLECTIONS = {
     "RoleAssignmentScheduleInstances",
     "RoleManagementPolicies",
     "PIMGroupEligibilitySchedules",
+    "AccessReviewDefinitions",
   ],
   Intune: [
     "ManagedDevices",

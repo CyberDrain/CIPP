@@ -78,6 +78,7 @@ Describe 'Account Monitoring: which tenants are monitored, and with which settin
         Start-AccountMonitorPoller
 
         $script:Started.AllowCollision | Should -BeFalse
+        $script:Started.Priority | Should -Be 0
         @($script:Started.Batch.customerId) | Should -Be @('g1', 'g2', 'g3')
         @($script:Started.Batch[0].ContentTypes) | Should -Be @('Audit.AzureActiveDirectory', 'Audit.Exchange')
         $script:Started.Batch[0].TenantFilter | Should -Be 'contoso.com'

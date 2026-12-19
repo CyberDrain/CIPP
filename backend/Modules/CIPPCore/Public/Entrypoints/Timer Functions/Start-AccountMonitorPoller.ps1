@@ -34,6 +34,8 @@ function Start-AccountMonitorPoller {
             Batch            = @($Batch)
             SkipLog          = $true
             AllowCollision   = $false
+            # ahead of tests, cache and standards runs, which otherwise hold collection back until they finish
+            Priority         = 0
         }
         if ($PSCmdlet.ShouldProcess('Account Monitoring', 'Starting feed poll')) {
             Start-CIPPOrchestrator -InputObject $InputObject

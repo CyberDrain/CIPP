@@ -13,21 +13,24 @@ function Invoke-CippTestCIS_3_2_2 {
             return
         }
 
-        $TeamsDlp = $Dlp.Where({
-            $_.Mode -eq 'Enable' -and $_.Enabled -eq $true -and (
-                $_.TeamsLocation -or
-                $_.Workload -match 'Teams' -or
-                $_.TeamsLocationException
-            )
-        })
+        # CIS: Mode is Enable and TeamsLocation includes All. Exceptions are a judgement call, so they are listed and not graded.
+        $Teams = $Dlp.Where({ @($_.TeamsLocation).Where({ $_ }).Count -gt 0 })
+        $TeamsDlp = $Teams.Where({ $_.Mode -eq 'Enable' -and $_.Enabled -eq $true -and @($_.TeamsLocation) -contains 'All' })
 
         if ($TeamsDlp.Count -gt 0) {
             $Status = 'Passed'
-            $Result = "$($TeamsDlp.Count) DLP policy/policies cover Microsoft Teams:`n`n"
-            $Result += ($TeamsDlp | ForEach-Object { "- $($_.Name)" }) -join "`n"
+            $Result = "$($TeamsDlp.Count) enforced DLP policy/policies cover all Microsoft Teams accounts:`n`n"
+            $Result += ($TeamsDlp | ForEach-Object {
+                    $Exceptions = @($_.TeamsLocationException).Where({ $_ }).ForEach({ $_.DisplayName ?? $_.Name ?? $_ })
+                    "- $($_.Name)$(if ($Exceptions) { " (review the exceptions: $($Exceptions -join ', '))" })"
+                }) -join "`n"
+        } elseif ($Teams.Count -gt 0) {
+            $Status = 'Failed'
+            $Result = "No enforced DLP policy covers all Microsoft Teams accounts. These policies include Teams but are not in Enforce mode or are scoped to selected accounts:`n`n"
+            $Result += ($Teams | ForEach-Object { "- $($_.Name) (mode $($_.Mode))" }) -join "`n"
         } else {
             $Status = 'Failed'
-            $Result = 'No enabled DLP policy currently covers Microsoft Teams. Add Teams to the locations of at least one enforced DLP policy.'
+            $Result = 'No DLP policy covers Microsoft Teams. Add the Teams chat and channel messages location, for all accounts, to at least one enforced DLP policy.'
         }
 
         Add-CippTestResult -TenantFilter $Tenant -TestId 'CIS_3_2_2' -TestType 'Identity' -Status $Status -ResultMarkdown $Result -Risk 'Medium' -Name 'DLP policies are enabled for Microsoft Teams' -UserImpact 'Medium' -ImplementationEffort 'High' -Category 'Data Protection'

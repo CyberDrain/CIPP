@@ -36,6 +36,8 @@ See [permission-sets.md](../permission-sets.md "mention") for building permissio
 
 **Application Manifest** asks for **Application Manifest (JSON)**, where you paste a manifest in the Microsoft Graph app manifest format. The manifest must be valid JSON, must include a `displayName`, and must either omit `signInAudience` or set it to `AzureADMyOrg`. It must also contain no `keyCredentials` or `passwordCredentials` sections; where it does, a **Remove Forbidden Sections** button appears that strips them out and reformats what remains.
 
+A manifest captured from an app that was added from the Entra application gallery shows a warning with a **Switch to Gallery Template** button, which changes the template to a Gallery Template for the same gallery entry, so each tenant gets the app with Microsoft's preset sign-in and provisioning settings. A manifest from a custom single sign-on app shows a note instead: the app registration is deployed, but its SAML single sign-on settings are not included, so set up single sign-on in each tenant after deployment.
+
 {% hint style="warning" %}
 Multi-tenant manifests are rejected on purpose. Deploying a manifest creates a new application in the target tenant, and a multi-tenant one created this way would be consentable from outside that tenant. Use an Enterprise Application template for multi-tenant applications instead.
 {% endhint %}

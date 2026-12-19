@@ -1,6 +1,6 @@
 {
   "name": "cipp",
-  "version": "11.3.0",
+  "version": "11.6.1",
   "author": "CIPP Contributors",
   "homepage": "https://cipp.app/",
   "bugs": {
@@ -146,7 +146,7 @@
     "prettier": "^3.9.10",
     "storybook": "11.0.5",
     "typescript": "5.9.3",
-    "vite": "8.2.4",
+    "vite": "8.2.6",
     "vitest": "4.1.12"
   },
   "msw": {
@@ -155,7 +155,7 @@
     ]
   },
   "resolutions": {
-    "vite": "8.2.4",
+    "vite": "8.2.6",
     "postcss": "^8.5.23",
     "sharp": "^0.35.0",
     "monaco-editor/dompurify": "^3.4.14"

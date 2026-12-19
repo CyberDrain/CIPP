@@ -14,6 +14,7 @@ import {
   ListItemText,
   Menu,
   MenuItem,
+  Skeleton,
   Stack,
   SvgIcon,
   TextField,
@@ -62,6 +63,7 @@ import CippBaselineStandardSettings, {
 import { useDialog } from '../../../../hooks/use-dialog'
 import { useSettings } from '../../../../hooks/use-settings'
 import { ApiGetCall, ApiGetCallWithPagination } from '../../../../api/ApiCall'
+import { getCippError } from '../../../../utils/get-cipp-error'
 import { parseCippDate } from '../../../../utils/parse-cipp-date'
 import { CippOffCanvas } from '../../../../components/CippComponents/CippOffCanvas'
 import { CippAutoComplete } from '../../../../components/CippComponents/CippAutocomplete'
@@ -862,6 +864,8 @@ const Page = () => {
       !!currentTenant &&
       !isAllTenants,
   })
+  // No answer yet for this tenant: a first read that is running or paused, not a refetch.
+  const tenantLoading = resolvedApi.isPending && resolvedApi.fetchStatus !== 'idle'
   const expiryPolicy =
     ApiGetCall({ url: '/api/ListBaselineExpiryPolicy', queryKey: 'BaselineExpiryPolicy' }).data ??
     {}
@@ -2729,12 +2733,26 @@ const Page = () => {
 
   const rolloutCard = (
     <CippButtonCard title={`Assigned Baselines - ${tenant.displayName}`}>
-      {stageStates.length === 0 && (
-        <Typography variant="body2" sx={{
-          color: "text.secondary"
-        }}>
-          No baselines are assigned to this tenant.
-        </Typography>
+      {tenantLoading ? (
+        <Grid container spacing={1.5}>
+          {[0, 1, 2].map((tile) => (
+            <Grid key={tile} size={{ xs: 12, md: 4 }}>
+              <Skeleton variant="rounded" height={120} />
+            </Grid>
+          ))}
+        </Grid>
+      ) : resolvedApi.isError && !resolvedApi.data ? (
+        <Alert severity="error">
+          The assigned baselines could not be loaded: {getCippError(resolvedApi.error)}
+        </Alert>
+      ) : (
+        stageStates.length === 0 && (
+          <Typography variant="body2" sx={{
+            color: "text.secondary"
+          }}>
+            No baselines are assigned to this tenant.
+          </Typography>
+        )
       )}
       <Grid container spacing={1.5}>
         {[...stageStates]
@@ -2908,6 +2926,7 @@ const Page = () => {
 
   const tenantScoreBar = (
     <CippInfoBar
+      isFetching={tenantLoading}
       data={[
         {
           icon: <CippIcons.CheckBadgeIcon />,

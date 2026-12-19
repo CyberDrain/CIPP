@@ -16,6 +16,9 @@ function Invoke-ListDefenderTVM {
         # every device x CVE record in memory. Per property the bucket keeps the lowest non-null
         # value (arrays flattened), which is what sorting the group's values and taking the first did.
         $Buckets = @{}
+        # The export files name their fields in PascalCase; the API contract is camelCase.
+        $CamelCase = [System.Text.Json.JsonNamingPolicy]::CamelCase
+        $Names = @{}
         Get-DefenderTvmRaw -TenantId $TenantFilter -Stream | ForEach-Object {
             $CveId = [string]$_.cveId
             $Bucket = $Buckets[$CveId]
@@ -29,10 +32,12 @@ function Invoke-ListDefenderTVM {
                     foreach ($Name in @($Property.Value)) { $Bucket.Devices.Add(@{ deviceName = $Name }) }
                     continue
                 }
-                if (-not $Bucket.Values.ContainsKey($Property.Name)) { $Bucket.Values[$Property.Name] = $null }
+                $Name = $Names[$Property.Name]
+                if (-not $Name) { $Name = $Names[$Property.Name] = $CamelCase.ConvertName($Property.Name) }
+                if (-not $Bucket.Values.ContainsKey($Name)) { $Bucket.Values[$Name] = $null }
                 foreach ($Value in @($Property.Value)) {
-                    if ($null -ne $Value -and ($null -eq $Bucket.Values[$Property.Name] -or $Value -lt $Bucket.Values[$Property.Name])) {
-                        $Bucket.Values[$Property.Name] = $Value
+                    if ($null -ne $Value -and ($null -eq $Bucket.Values[$Name] -or $Value -lt $Bucket.Values[$Name])) {
+                        $Bucket.Values[$Name] = $Value
                     }
                 }
             }

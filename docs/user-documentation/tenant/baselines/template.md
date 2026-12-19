@@ -127,9 +127,13 @@ Three settings are common to every standard.
 
 **Detect Intune Drift** and **Detect Conditional Access Drift** work differently from other standards. Instead of checking one setting, they raise a deviation for every Intune or Conditional Access policy in the tenant that no baseline template covers. They never change anything automatically, even with automatic fixing turned on. Review each policy on the [Alignment](alignment.md) page, where denying it removes the policy on the next run. Temporary travel policies created by Vacation Mode are not reported.
 
+**Detect Conditional Access Drift** can also leave out policies by name, for example ones a security vendor manages. Enter text under **Ignore policies whose name starts with**, **Ignore policies whose name contains**, or **Ignore policies whose name ends with**, such as `[HUNTRESS]`. Each takes several entries, matching ignores upper and lower case, and a policy matching any entry is never reported.
+
 {% hint style="warning" %}
 Each of these standards has a single result per tenant, however many policies it finds. You are alerted when the first uncovered policy appears. Any policy added or changed after that raises no alert of its own while the earlier ones are still awaiting a decision. To be alerted about new policies, accept every existing uncovered policy on the [Alignment](alignment.md) page, or add a template to the baseline that covers it, so the standard is back to compliant.
 {% endhint %}
+
+**Default Anti-Phishing Policy**, **Default Malware Filter Policy**, **Default Safe Attachment Policy**, **Default SafeLinks Policy**, and **Default Spam Filter Policy** apply their policy to every accepted domain in the tenant. A user or group added to the policy's rule narrows it to those recipients only, so it is reported as a deviation, and automatic fixing removes it.
 
 With automatic fixing on, **Default Spam Filter Policy** and **Default Anti-Phishing Policy** switch their policy's rule back on when it has been disabled, so the policy applies again.
 

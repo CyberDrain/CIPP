@@ -13,14 +13,15 @@ function Invoke-CippTestCIS_2_1_8 {
             return
         }
 
-        $Failing = $Results.Where({ [string]::IsNullOrWhiteSpace($_.ActualSPFRecord) -or $_.ActualSPFRecord -notmatch 'v=spf1' })
+        # CIS wants the record to end in a hard or soft fail: +all, ?all, no all term and anything after the all term fail
+        $Failing = $Results.Where({ $_.ActualSPFRecord -notmatch 'v=spf1' -or $_.ActualSPFRecord -notmatch '\s[-~]all\s*$' })
 
         if (-not $Failing -or $Failing.Count -eq 0) {
             $Status = 'Passed'
-            $Result = [System.Text.StringBuilder]::new("All $($Results.Count) domain(s) have an SPF record published.")
+            $Result = [System.Text.StringBuilder]::new("All $($Results.Count) domain(s) have an SPF record ending in -all or ~all.")
         } else {
             $Status = 'Failed'
-            $Result = [System.Text.StringBuilder]::new("$($Failing.Count) of $($Results.Count) domain(s) are missing a valid SPF record:`n`n| Domain | SPF Record |`n| :----- | :--------- |`n")
+            $Result = [System.Text.StringBuilder]::new("$($Failing.Count) of $($Results.Count) domain(s) have no SPF record ending in -all or ~all:`n`n| Domain | SPF Record |`n| :----- | :--------- |`n")
             foreach ($D in $Failing.Where({ $true }, 'First', 25)) {
                 $null = $Result.Append("| $($D.Domain) | $($D.ActualSPFRecord) |`n")
             }

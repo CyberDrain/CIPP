@@ -8,7 +8,7 @@ function Set-CIPPDBCacheIntegratedApps {
         - deployed apps           -> IntegratedApps
         - blocked store apps      -> IntegratedAppsBlocked
         - org-wide app settings   -> IntegratedAppSettings (one row)
-        - Exchange Outlook add-ins -> IntegratedAppsOutlook (Get-App -OrganizationApp)
+        - Exchange Outlook add-ins -> IntegratedAppsOutlook (Get-App -OrganizationApp -PrivateCatalog)
         Empty results are written as empty sets: no deployed or blocked apps is real state.
 
     .PARAMETER TenantFilter
@@ -43,7 +43,7 @@ function Set-CIPPDBCacheIntegratedApps {
         }
         Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'IntegratedAppSettings' -Data @($SettingsRow) -AddCount
 
-        $Outlook = @(foreach ($App in @(New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-App' -cmdParams @{ OrganizationApp = $true })) {
+        $Outlook = @(foreach ($App in @(New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-App' -cmdParams @{ OrganizationApp = $true; PrivateCatalog = $true })) {
                 [PSCustomObject]@{
                     id                  = "$($App.AppId)"
                     appId               = "$($App.AppId)"

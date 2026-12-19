@@ -169,10 +169,20 @@ export const CippBaselineStandardItem = ({
   const remediateEnabled = watched?.remediateEnabled ?? false
   const alertEnabled = watched?.alertEnabled ?? true
   const alertOnRemediate = watched?.alertOnRemediate ?? false
-  const renderedExpected = renderExpectedValue(
-    standard.expected,
-    watched?.variables
-  )
+  // A blank value previews as its default, as the engine runs it.
+  const renderedExpected = renderExpectedValue(standard.expected, {
+    ...watched?.variables,
+    ...Object.fromEntries(
+      Object.entries(standard.variables ?? {}).flatMap(([key, definition]) => {
+        const value = watched?.variables?.[key]
+        const fallback = definition.default ?? definition.recommended
+        const blank = value === undefined || value === null || value === ''
+        return blank && definition.omitWhenBlank !== true && fallback !== undefined
+          ? [[key, fallback]]
+          : []
+      })
+    ),
+  })
 
   const recommendedEntries = variableEntries.filter(
     ([, definition]) =>

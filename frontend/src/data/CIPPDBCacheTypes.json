@@ -95,6 +95,11 @@
     "description": "Idle session timeout policies for Microsoft 365 web apps"
   },
   {
+    "type": "GroupLifecyclePolicy",
+    "friendlyName": "Group Lifecycle Policy",
+    "description": "Microsoft 365 group expiration policy"
+  },
+  {
     "type": "Settings",
     "friendlyName": "Directory Settings",
     "description": "Directory settings configuration"
@@ -329,6 +334,16 @@
     "type": "ExoPresetSecurityPolicy",
     "friendlyName": "Exchange Preset Security Policy",
     "description": "Exchange Online preset security policy"
+  },
+  {
+    "type": "ExoEmailTenantSettings",
+    "friendlyName": "Exchange Email Tenant Settings",
+    "description": "Exchange Online email tenant settings including priority account protection"
+  },
+  {
+    "type": "ExoTeamsProtectionPolicyRule",
+    "friendlyName": "Teams Protection Policy Rules",
+    "description": "Microsoft Teams protection policy rules including the recipients excluded from Zero-hour auto purge (ZAP)"
   },
   {
     "type": "ExoTenantAllowBlockList",

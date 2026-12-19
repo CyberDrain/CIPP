@@ -13,6 +13,7 @@ import {
   ListItemText,
   Menu,
   MenuItem,
+  Skeleton,
   Stack,
   SvgIcon,
   Tab,
@@ -27,7 +28,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useRouter } from 'next/router'
 import Link from 'next/link'
-import { get } from 'lodash'
+import { get, isEqual } from 'lodash'
 import { Layout as DashboardLayout } from '../../../layouts/index'
 import { CippHead } from '../../../components/CippComponents/CippHead'
 import CippButtonCard from '../../../components/CippCards/CippButtonCard'
@@ -1569,6 +1570,14 @@ const Page = () => {
               return Object.entries(entry.variables).flatMap(([key, value]) => {
                 const variable = definition?.variables?.[key]
                 if (!['switch', 'number'].includes(variable?.type) || variable.locked) return []
+                // A switch cleared because its condition hides it is blank, not an empty variable pick.
+                if (
+                  value === null &&
+                  variable.clearOnHide === true &&
+                  variable.condition?.compareType === 'is' &&
+                  !isEqual(entry.variables[variable.condition.field], variable.condition.compareValue)
+                )
+                  return []
                 const problem = variableBindingProblem(
                   value,
                   allCustomVariables.options,
@@ -1584,13 +1593,83 @@ const Page = () => {
     if (problems.length === 0) saveDialog.handleOpen()
   }
 
-  const pageTitle = isDelivery
-    ? managedRequestId
-      ? 'Review Managed Baseline'
-      : 'Review Recommended Baseline'
-    : template
-      ? 'Edit Baseline'
-      : 'Add Baseline'
+  // The address names a baseline that is not in the editor yet. Without this the editor would show
+  // as an empty new baseline, and saving it would create a second baseline instead of updating.
+  const loadApi = draftKey ? draftApi : baselinesApi
+  const awaitingTemplate =
+    router.isReady === false ||
+    (!!(draftKey || router.query.id) && !template && loadedTemplateId === null)
+  // A list cached before this visit can lack a baseline created since, so a miss is checked against
+  // a fresh read before the editor says the baseline is gone.
+  const [openedAt] = useState(() => Date.now())
+  const missUnconfirmed =
+    awaitingTemplate &&
+    !draftKey &&
+    baselinesApi.isSuccess &&
+    !(baselinesApi.dataUpdatedAt >= openedAt)
+  const refetchBaselines = baselinesApi.refetch
+  useEffect(() => {
+    if (missUnconfirmed && !baselinesApi.isFetching) refetchBaselines()
+  }, [missUnconfirmed, baselinesApi.isFetching, refetchBaselines])
+
+  const pageTitle =
+    isDelivery || (awaitingTemplate && draftKey)
+      ? managedRequestId
+        ? 'Review Managed Baseline'
+        : 'Review Recommended Baseline'
+      : template || awaitingTemplate
+        ? 'Edit Baseline'
+        : 'Add Baseline'
+
+  if (awaitingTemplate) {
+    return (
+      <Box sx={{ flexGrow: 1, px: 3, maxWidth: '1900px' }}>
+        <CippHead title={pageTitle} />
+        <Stack spacing={2}>
+          <Stack spacing={1} sx={{ alignItems: 'flex-start', mb: 1 }}>
+            <Button
+              component={Link}
+              href="/tenant/baselines/templates"
+              color="inherit"
+              size="small"
+              startIcon={<CippIcons.ArrowBack fontSize="small" />}
+            >
+              Back to Baselines
+            </Button>
+            <Typography variant="h4">{pageTitle}</Typography>
+          </Stack>
+          {router.isReady === false ||
+          loadApi.isFetching ||
+          loadApi.isPending ||
+          missUnconfirmed ? (
+            <Grid container spacing={3}>
+              <Grid size={{ xs: 12, lg: 4 }}>
+                <Skeleton variant="rounded" height={480} />
+              </Grid>
+              <Grid size={{ xs: 12, lg: 8 }}>
+                <Skeleton variant="rounded" height={480} />
+              </Grid>
+            </Grid>
+          ) : loadApi.isError ? (
+            <Alert
+              severity="error"
+              action={
+                <Button color="inherit" size="small" onClick={() => loadApi.refetch()}>
+                  Retry
+                </Button>
+              }
+            >
+              This baseline could not be loaded: {getCippError(loadApi.error)}
+            </Alert>
+          ) : (
+            <Alert severity="warning">
+              This baseline no longer exists. It may have been deleted.
+            </Alert>
+          )}
+        </Stack>
+      </Box>
+    )
+  }
 
   return (
     <Box sx={{ flexGrow: 1, px: 3, maxWidth: '1900px' }}>

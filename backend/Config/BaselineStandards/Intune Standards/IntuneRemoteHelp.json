@@ -1,0 +1,80 @@
+{
+  "name": "IntuneRemoteHelp",
+  "label": "Configure Intune Remote Help",
+  "cat": "Intune Standards",
+  "tag": [],
+  "impact": "Low Impact",
+  "helpText": "**Requires the Remote Help add-on or Intune Suite.** Enables or disables Remote Help for the tenant and sets whether helpers can start sessions on unenrolled devices and whether chat is blocked. More information can be found in [Microsoft's documentation.](https://learn.microsoft.com/en-us/intune/intune-service/fundamentals/remote-help)",
+  "executiveText": "Turns on Intune Remote Help so support staff can securely view or take control of a user's device from the Intune admin center, with every session tied to the helper's identity and role. Configuring it centrally removes a manual setup step from each tenant deployment and keeps the support experience consistent across customers.",
+  "docsDescription": "Configures the tenant-wide Remote Help settings in Intune Tenant Administration. Sets the Remote Help state, whether sessions to devices that are not enrolled in Intune are allowed, and whether the chat function is blocked during sessions. Tenants without a Remote Help licence are skipped. More information can be found in [Microsoft's documentation.](https://learn.microsoft.com/en-us/intune/intune-service/fundamentals/remote-help)",
+  "impactColour": "info",
+  "addedDate": "2026-12-18",
+  "powershellEquivalent": "Graph API",
+  "recommendedBy": [],
+  "requiredCapabilities": [
+    [
+      "INTUNE_EDU",
+      "INTUNE_A",
+      "MDM_Services",
+      "EMS",
+      "SCCM",
+      "MICROSOFTINTUNEPLAN1"
+    ],
+    [
+      "REMOTE_HELP"
+    ]
+  ],
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "variables": {
+    "remoteAssistanceState": {
+      "type": "autoComplete",
+      "multiple": false,
+      "label": "Remote Help",
+      "required": true,
+      "options": [
+        {
+          "label": "Enabled",
+          "value": "enabled"
+        },
+        {
+          "label": "Disabled",
+          "value": "disabled"
+        }
+      ],
+      "default": "enabled"
+    },
+    "allowSessionsToUnenrolledDevices": {
+      "type": "switch",
+      "label": "Allow Remote Help sessions to unenrolled devices",
+      "default": true
+    },
+    "blockChat": {
+      "type": "switch",
+      "label": "Block chat during Remote Help sessions",
+      "default": true
+    }
+  },
+  "expected": {
+    "remoteAssistanceState": "%remoteAssistanceState%",
+    "allowSessionsToUnenrolledDevices": "%allowSessionsToUnenrolledDevices%",
+    "blockChat": "%blockChat%"
+  },
+  "read": {
+    "cacheType": "IntuneRemoteAssistanceSettings"
+  },
+  "remediate": {
+    "executor": "GraphRequest",
+    "requests": [
+      {
+        "method": "PATCH",
+        "uri": "deviceManagement/remoteAssistanceSettings",
+        "body": {
+          "remoteAssistanceState": "%remoteAssistanceState%",
+          "allowSessionsToUnenrolledDevices": "%allowSessionsToUnenrolledDevices%",
+          "blockChat": "%blockChat%"
+        }
+      }
+    ]
+  }
+}

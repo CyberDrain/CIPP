@@ -1,8 +1,3 @@
----
-hidden: true
-noIndex: true
----
-
 # Sensitivity Label Policy Templates
 
 A sensitivity label policy template holds a label policy in CIPP rather than in a tenant: the policy's name, the labels it publishes and its settings. Templates get here in two ways: capture one from a live policy with **Create template based on policy** on the [Sensitivity Label Policies](label-policies.md) page, or save a template written by hand through the API.

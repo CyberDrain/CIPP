@@ -100,6 +100,11 @@
     "description": "Idle session timeout policies for Microsoft 365 web apps"
   },
   {
+    "type": "GroupLifecyclePolicy",
+    "friendlyName": "Group Lifecycle Policy",
+    "description": "Microsoft 365 group expiration policy"
+  },
+  {
     "type": "Settings",
     "friendlyName": "Directory Settings",
     "description": "Directory settings configuration"
@@ -369,6 +374,11 @@
     "type": "ExoProtectionAlert",
     "friendlyName": "Exchange Protection Alert Policies",
     "description": "Microsoft 365 protection alert policy definitions (Security & Compliance endpoint) - the configured alert rules, NOT alerts that have fired"
+  },
+  {
+    "type": "ExoEmailTenantSettings",
+    "friendlyName": "Exchange Email Tenant Settings",
+    "description": "Exchange Online email tenant settings including priority account protection"
   },
   {
     "type": "Mailboxes",
@@ -663,6 +673,11 @@
     "description": "Microsoft Secure Score control profiles with control metadata and remediation details"
   },
   {
+    "type": "AppsAndServices",
+    "friendlyName": "Apps and Services Settings",
+    "description": "Organization settings for user owned apps and services: Office Store access and self-service trials"
+  },
+  {
     "type": "FormsSettings",
     "friendlyName": "Forms Settings",
     "description": "Microsoft Forms tenant settings including external sharing and collaboration options"
@@ -698,6 +713,11 @@
     "description": "Windows diagnostic data processor service onboarding state"
   },
   {
+    "type": "IntuneRemoteAssistanceSettings",
+    "friendlyName": "Intune Remote Help Settings",
+    "description": "Tenant-wide Intune Remote Help settings (state, unenrolled devices, chat)"
+  },
+  {
     "type": "IntuneBrandingProfile",
     "friendlyName": "Intune Branding Profiles",
     "description": "Intune Company Portal branding profiles"
@@ -727,6 +747,11 @@
     "type": "ExoTeamsProtectionPolicy",
     "friendlyName": "Teams Protection Policies",
     "description": "Microsoft Teams protection policies including Zero-hour auto purge (ZAP) settings"
+  },
+  {
+    "type": "ExoTeamsProtectionPolicyRule",
+    "friendlyName": "Teams Protection Policy Rules",
+    "description": "Microsoft Teams protection policy rules including the recipients excluded from Zero-hour auto purge (ZAP)"
   },
   {
     "type": "ExoOutboundConnector",
@@ -932,6 +957,6 @@
   {
     "type": "CsTeamsGuestMessagingConfiguration",
     "friendlyName": "Teams Guest Messaging Configuration",
-    "description": "What guest users can do in Teams chats: chatting, editing and deleting messages, Giphy, memes and stickers"
+    "description": "Outlook add-ins installed for the organization through Exchange Online or centralized deployment (Get-App -OrganizationApp -PrivateCatalog)"
   }
 ]

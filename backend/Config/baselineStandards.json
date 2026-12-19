@@ -213,6 +213,40 @@
     ]
   },
   {
+    "name": "standards.AllowOWAItemsToOtherAccounts",
+    "cat": "Exchange Standards",
+    "tag": [],
+    "helpText": "Lets users move or copy emails between the accounts they have added in the new Outlook, including accounts from another organisation and personal accounts. Microsoft blocks this by default and users get the error \"Can't move emails between accounts. Your administrator has restricted moving emails to or from this account.\", which is also reported for shared mailboxes added as a separate account. The setting must be on for both the source and the destination account. Applies to the default OWA mailbox policy only. Changes can take up to 60 minutes to apply.",
+    "docsDescription": "Sets ItemsToOtherAccountsEnabled on the default OWA mailbox policy (OwaMailboxPolicy-Default). Microsoft documents the setting as controlling moves and copies to and from external accounts, and states that moves between a mailbox and a shared mailbox or Microsoft 365 group in the same organisation are allowed regardless. Turn the switch off to block moving and copying emails to and from external accounts instead.",
+    "executiveText": "Allows employees to move emails between the accounts they have added in Outlook, which Microsoft blocks by default. Both accounts must allow it, so a move can still be refused when the other account does not. It also means company email can be moved to an account in another organisation or to a personal account.",
+    "label": "Allow moving emails between accounts in Outlook",
+    "impact": "Medium Impact",
+    "impactColour": "warning",
+    "addedDate": "2026-12-18",
+    "powershellEquivalent": "Set-OwaMailboxPolicy -Identity OwaMailboxPolicy-Default -ItemsToOtherAccountsEnabled $true",
+    "recommendedBy": [],
+    "requiredCapabilities": [
+      "EXCHANGE_S_STANDARD",
+      "EXCHANGE_S_ENTERPRISE",
+      "EXCHANGE_S_STANDARD_GOV",
+      "EXCHANGE_S_DESKLESS",
+      "EXCHANGE_S_ENTERPRISE_GOV",
+      "EXCHANGE_LITE"
+    ],
+    "secureScoreImpact": 0,
+    "expected": {
+      "ItemsToOtherAccountsEnabled": "%itemsToOtherAccountsEnabled%"
+    },
+    "addedComponent": [
+      {
+        "name": "standards.AllowOWAItemsToOtherAccounts.itemsToOtherAccountsEnabled",
+        "type": "switch",
+        "label": "Allow moving and copying emails between accounts",
+        "default": true
+      }
+    ]
+  },
+  {
     "name": "standards.AnonReportDisable",
     "cat": "Global Standards",
     "tag": [],
@@ -8233,7 +8267,7 @@
     "name": "standards.EnableAppConsentRequests",
     "cat": "Entra (AAD) Standards",
     "tag": [
-      "CIS M365 7.0.0 (5.3.4)",
+      "CIS M365 7.0.0 (5.1.5.2)",
       "aad_admin_consent_workflow",
       "CMMC (CM.L2-3.4.9)",
       "NIST SP 800-171 (3.4.9)"
@@ -10339,6 +10373,84 @@
     ]
   },
   {
+    "name": "standards.GroupExpirationPolicy",
+    "cat": "Entra (AAD) Standards",
+    "tag": [],
+    "helpText": "Sets the Microsoft 365 group expiration policy. Groups with activity renew automatically; owners of inactive groups are asked to renew them, and groups that are not renewed are deleted (restorable for 30 days). The contact address is notified for groups without owners.",
+    "docsDescription": "Configures the tenant's Microsoft 365 group expiration policy (Entra ID > Groups > Expiration). With All, every Microsoft 365 group expires after the set lifetime unless it shows activity or an owner renews it; expired groups are soft deleted and can be restored for 30 days. The contact email receives renewal notices for groups with no owners and accepts several addresses separated by semicolons, including tenant variables. None turns expiration off on an existing policy. ASD's Blueprint for Secure Cloud configures 180 days for all Microsoft 365 groups. Requires Microsoft Entra ID P1.",
+    "executiveText": "Automatically retires Microsoft 365 groups and Teams that are no longer used, so old workspaces and the data and access they hold do not pile up. Active groups renew on their own, and owners are asked before anything inactive is removed.",
+    "label": "Set Microsoft 365 group expiration policy",
+    "impact": "Low Impact",
+    "impactColour": "info",
+    "addedDate": "2026-12-18",
+    "powershellEquivalent": "New-MgGroupLifecyclePolicy / Update-MgGroupLifecyclePolicy",
+    "recommendedBy": [
+      "CIPP"
+    ],
+    "requiredCapabilities": [
+      "AAD_PREMIUM",
+      "AAD_PREMIUM_P2"
+    ],
+    "expected": {
+      "managedGroupTypes": "%managedGroupTypes%"
+    },
+    "addedComponent": [
+      {
+        "name": "standards.GroupExpirationPolicy.managedGroupTypes",
+        "type": "autoComplete",
+        "multiple": false,
+        "label": "Enable expiration for these Microsoft 365 groups",
+        "required": true,
+        "options": [
+          {
+            "label": "All Microsoft 365 groups",
+            "value": "All"
+          },
+          {
+            "label": "None (turn expiration off)",
+            "value": "None"
+          }
+        ],
+        "default": "All",
+        "recommended": "All"
+      },
+      {
+        "name": "standards.GroupExpirationPolicy.groupLifetimeInDays",
+        "type": "number",
+        "label": "Group lifetime (in days)",
+        "required": true,
+        "default": 180,
+        "recommended": 180,
+        "validators": {
+          "min": {
+            "value": 30,
+            "message": "Minimum value is 30"
+          }
+        },
+        "condition": {
+          "field": "managedGroupTypes",
+          "compareType": "contains",
+          "compareValue": "All"
+        }
+      },
+      {
+        "name": "standards.GroupExpirationPolicy.alternateNotificationEmails",
+        "type": "textField",
+        "label": "Email contact for groups with no owners (separate several with ;)",
+        "omitWhenBlank": true,
+        "default": "",
+        "validators": {
+          "required": "An email contact is required when expiration applies to all groups"
+        },
+        "condition": {
+          "field": "managedGroupTypes",
+          "compareType": "contains",
+          "compareValue": "All"
+        }
+      }
+    ]
+  },
+  {
     "name": "standards.GroupTemplate",
     "cat": "Templates",
     "tag": [],
@@ -10815,6 +10927,71 @@
         "creatable": true,
         "omitWhenBlank": true,
         "label": "Do not change or alert on policies containing the following name (wildcards allowed)"
+      }
+    ]
+  },
+  {
+    "name": "standards.IntuneRemoteHelp",
+    "cat": "Intune Standards",
+    "tag": [],
+    "helpText": "**Requires the Remote Help add-on or Intune Suite.** Enables or disables Remote Help for the tenant and sets whether helpers can start sessions on unenrolled devices and whether chat is blocked. More information can be found in [Microsoft's documentation.](https://learn.microsoft.com/en-us/intune/intune-service/fundamentals/remote-help)",
+    "docsDescription": "Configures the tenant-wide Remote Help settings in Intune Tenant Administration. Sets the Remote Help state, whether sessions to devices that are not enrolled in Intune are allowed, and whether the chat function is blocked during sessions. Tenants without a Remote Help licence are skipped. More information can be found in [Microsoft's documentation.](https://learn.microsoft.com/en-us/intune/intune-service/fundamentals/remote-help)",
+    "executiveText": "Turns on Intune Remote Help so support staff can securely view or take control of a user's device from the Intune admin center, with every session tied to the helper's identity and role. Configuring it centrally removes a manual setup step from each tenant deployment and keeps the support experience consistent across customers.",
+    "label": "Configure Intune Remote Help",
+    "impact": "Low Impact",
+    "impactColour": "info",
+    "addedDate": "2026-12-18",
+    "powershellEquivalent": "Graph API",
+    "recommendedBy": [],
+    "requiredCapabilities": [
+      [
+        "INTUNE_EDU",
+        "INTUNE_A",
+        "MDM_Services",
+        "EMS",
+        "SCCM",
+        "MICROSOFTINTUNEPLAN1"
+      ],
+      [
+        "REMOTE_HELP"
+      ]
+    ],
+    "secureScoreImpact": 0,
+    "expected": {
+      "remoteAssistanceState": "%remoteAssistanceState%",
+      "allowSessionsToUnenrolledDevices": "%allowSessionsToUnenrolledDevices%",
+      "blockChat": "%blockChat%"
+    },
+    "addedComponent": [
+      {
+        "name": "standards.IntuneRemoteHelp.remoteAssistanceState",
+        "type": "autoComplete",
+        "multiple": false,
+        "label": "Remote Help",
+        "required": true,
+        "options": [
+          {
+            "label": "Enabled",
+            "value": "enabled"
+          },
+          {
+            "label": "Disabled",
+            "value": "disabled"
+          }
+        ],
+        "default": "enabled"
+      },
+      {
+        "name": "standards.IntuneRemoteHelp.allowSessionsToUnenrolledDevices",
+        "type": "switch",
+        "label": "Allow Remote Help sessions to unenrolled devices",
+        "default": true
+      },
+      {
+        "name": "standards.IntuneRemoteHelp.blockChat",
+        "type": "switch",
+        "label": "Block chat during Remote Help sessions",
+        "default": true
       }
     ]
   },
@@ -12683,6 +12860,8 @@
     "name": "standards.PIMRoleSettings",
     "cat": "Templates",
     "tag": [
+      "CIS M365 7.0.0 (5.3.4)",
+      "CIS M365 7.0.0 (5.3.5)",
       "CMMC (AC.L2-3.1.5)",
       "FedRAMP B-D (KSI-IAM-JIT)",
       "NIST SP 800-171 (3.1.5)"
@@ -12702,6 +12881,10 @@
       "AAD_PREMIUM_P2"
     ],
     "multiple": true,
+    "appliesToTest": [
+      "CIS_5_3_4",
+      "CIS_5_3_5"
+    ],
     "secureScoreImpact": 0,
     "disabledFeatures": {
       "report": false,
@@ -18446,6 +18629,49 @@
     ]
   },
   {
+    "name": "standards.UserOwnedAppsAndServices",
+    "cat": "Global Standards",
+    "tag": [
+      "CIS M365 7.0.0 (1.3.4)"
+    ],
+    "helpText": "Sets whether users can install add-ins and apps from the Office Store and start trials of Microsoft apps and services on behalf of the organization. Both are blocked unless you allow them here. Admins can still deploy add-ins centrally and start trials from the Microsoft 365 admin center.",
+    "docsDescription": "Sets isOfficeStoreEnabled and isAppAndServicesTrialEnabled on the organization's apps and services settings (Microsoft 365 admin center > Settings > Org settings > User owned apps and services). CIS Microsoft 365 Foundations Benchmark 1.3.4 expects both to be off. Self-service purchases of licences are a separate setting, managed by the DisableSelfServiceLicenses standard.",
+    "executiveText": "Stops employees from installing unvetted Office Store add-ins and starting product trials on behalf of the company. Add-ins can read the documents and mail they run against, and trials can turn into unplanned licences, so both decisions stay with IT.",
+    "label": "Restrict user owned apps and services",
+    "impact": "Medium Impact",
+    "impactColour": "warning",
+    "addedDate": "2026-12-18",
+    "powershellEquivalent": "Graph API",
+    "recommendedBy": [
+      "CIS"
+    ],
+    "requiredCapabilities": [],
+    "appliesToTest": [
+      "CIS_1_3_4"
+    ],
+    "secureScoreImpact": 0,
+    "expected": {
+      "isOfficeStoreEnabled": "%isOfficeStoreEnabled%",
+      "isAppAndServicesTrialEnabled": "%isAppAndServicesTrialEnabled%"
+    },
+    "addedComponent": [
+      {
+        "name": "standards.UserOwnedAppsAndServices.isOfficeStoreEnabled",
+        "type": "switch",
+        "label": "Allow users to access the Office Store",
+        "default": false,
+        "recommended": false
+      },
+      {
+        "name": "standards.UserOwnedAppsAndServices.isAppAndServicesTrialEnabled",
+        "type": "switch",
+        "label": "Allow users to start trials on behalf of the organization",
+        "default": false,
+        "recommended": false
+      }
+    ]
+  },
+  {
     "name": "standards.UserPreferredLanguage",
     "cat": "Entra (AAD) Standards",
     "tag": [],
@@ -19325,7 +19551,6 @@
     "cat": "SharePoint Standards",
     "tag": [
       "CIS M365 7.0.0 (7.2.3)",
-      "CIS M365 7.0.0 (7.2.4)",
       "CISA (MS.AAD.14.1v1)",
       "CISA (MS.SPO.1.1v1)",
       "CMMC (AC.L1-b.1.iv)",
@@ -19356,8 +19581,7 @@
       "ONEDRIVE_ENTERPRISE"
     ],
     "appliesToTest": [
-      "CIS_7_2_3",
-      "CIS_7_2_4"
+      "CIS_7_2_3"
     ],
     "secureScoreImpact": 0,
     "expected": {

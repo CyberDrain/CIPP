@@ -278,6 +278,21 @@ export const REPORT_COVER_PRESETS = [
     footer: "Point-in-time assessment of public DNS records",
   },
   {
+    id: "offboarding",
+    label: "Offboarding Report",
+    reportName: "Offboarding Report",
+    coverLabel: "User Offboarding",
+    title: "Offboarding",
+    accent: "Report",
+    subtitle:
+      "The actions taken to offboard megan.bowen@contoso.com, and what still needs attention.",
+    metaPrimary: SAMPLE_TENANT_NAME,
+    metaSecondary: "megan.bowen@contoso.com",
+    metaTertiary: (dateFormat) =>
+      `Completed ${formatPreviewDate("2026-08-05T14:20:00.000Z", dateFormat)}`,
+    footer: "Confidential",
+  },
+  {
     // Last: this one has no fixed content of its own — it renders whatever an operator assembles in
     // the report builder, so it belongs after the reports that are the same every time.
     id: "reportBuilder",

@@ -7,13 +7,14 @@ import { CippWizardAutoComplete } from "../../../../components/CippWizard/CippWi
 import { CippWizardOffboarding } from "../../../../components/CippWizard/CippWizardOffboarding";
 import { useSettings } from "../../../../hooks/use-settings";
 import CippTablePage from "../../../../components/CippComponents/CippTablePage";
-import { Button } from "@mui/material";
+import { Alert, Button, Snackbar } from "@mui/material";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
 import ScheduledTaskDetails from "../../../../components/CippComponents/ScheduledTaskDetails";
 import { CippScheduledTaskActions } from "../../../../components/CippComponents/CippScheduledTaskActions";
 import { CippSchedulerDrawer } from "../../../../components/CippComponents/CippSchedulerDrawer";
 import { OFFBOARDING_PROGRESS_ACTIONS } from "../../../../components/CippComponents/CippJobProgress";
+import { downloadOffboardingReport } from "../../../../components/CippPdf/downloadOffboardingReport";
 
 const Page = () => {
   const [wizardOpen, setWizardOpen] = useState(false);
@@ -22,6 +23,7 @@ const Page = () => {
   const initialState = useSettings();
   const currentTenant = initialState.currentTenant;
   const router = useRouter();
+  const [reportError, setReportError] = useState(null);
   // Deep link: ?tenantFilter=<tenant>&users=<upn>,<upn> opens the wizard with those users selected
   const linkedUsers = router.query.users
     ? String(router.query.users)
@@ -49,9 +51,24 @@ const Page = () => {
     openCloneDrawer: (row) => setCloneTaskId(row.RowKey),
   };
 
-  const actions = CippScheduledTaskActions(drawerHandlers, {
-    hideActions: ["Edit Job", "Clone Job"],
-  });
+  const actions = [
+    ...CippScheduledTaskActions(drawerHandlers, {
+      hideActions: ["Edit Job", "Clone Job"],
+    }),
+    {
+      label: "Download Report",
+      icon: <CippIcons.PictureAsPdf />,
+      noConfirm: true,
+      multiPost: false,
+      customFunction: (row) =>
+        downloadOffboardingReport({
+          tenantFilter: row.Tenant?.value ?? row.Tenant,
+          taskId: row.RowKey,
+          username: row.Parameters?.Username,
+        }).then(setReportError),
+      condition: (row) => ["Completed", "Failed"].includes(row?.TaskState),
+    },
+  ];
 
   const steps = [
     {
@@ -171,6 +188,17 @@ const Page = () => {
           condition: (row) => Boolean(row?.RowKey),
         }}
       />
+
+      <Snackbar
+        open={!!reportError}
+        autoHideDuration={10000}
+        onClose={() => setReportError(null)}
+        anchorOrigin={{ vertical: "top", horizontal: "center" }}
+      >
+        <Alert severity="warning" variant="filled" onClose={() => setReportError(null)}>
+          {reportError}
+        </Alert>
+      </Snackbar>
 
       {/* Edit Drawer */}
       {editTaskId && (

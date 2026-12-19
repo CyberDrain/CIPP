@@ -131,6 +131,12 @@ Notification channels chosen for the job (webhook, e-mail, PSA, push) are the la
 
 **Re-run** queues that user's full set of actions again, the same as **Run Now** on the task. The arrow next to a single action runs only that action again: it is queued as its own job, named after the action, so it has results and logs of its own, and it reports into the same progress block. Both use the wizard's own permission, and actions that are not repeatable without effect, such as a password reset, happen again.
 
+## Customer report
+
+Once a user's offboarding has finished, **Report** on that user's progress block, or **Download Report** on the job in the table, downloads a PDF you can hand to the customer. It lists the actions that completed and, under **Needs attention**, each action that failed together with the message it ended with. Notification deliveries are left out. Licence removal and OneDrive copies are listed as scheduled, because they finish after the offboarding itself, and the report does not show how they ended.
+
+The report is available for 30 days after the offboarding, and it shows the latest result of each action, so download it again after a re-run. It uses the branding preset chosen for **Offboarding Report** under [Branding](../../cipp/settings/branding.md). Anyone who can view users in the tenant can download it.
+
 ## Filters
 
 | Filter    | Shows                            |
@@ -152,6 +158,6 @@ Notification channels chosen for the job (webhook, e-mail, PSA, push) are the la
 
 ## Table Actions
 
-<table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>View Task Details</td><td>Opens the <a data-mention href="../../tools/scheduler/task.md">task.md</a> page for the selected job, showing its full parameters and results. Requires scheduler read permissions.</td><td>false</td></tr><tr><td>Run Now</td><td>Runs the selected job immediately rather than waiting for its scheduled date. Requires scheduler write permissions.</td><td>true</td></tr><tr><td>Delete Job</td><td>Removes the job so it never runs. Requires scheduler write permissions.</td><td>true</td></tr><tr><td>More Info</td><td>Opens the Extended Info flyout with the full details for the selected row.</td><td>false</td></tr></tbody></table>
+<table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>View Task Details</td><td>Opens the <a data-mention href="../../tools/scheduler/task.md">task.md</a> page for the selected job, showing its full parameters and results. Requires scheduler read permissions.</td><td>false</td></tr><tr><td>Run Now</td><td>Runs the selected job immediately rather than waiting for its scheduled date. Requires scheduler write permissions.</td><td>true</td></tr><tr><td>Delete Job</td><td>Removes the job so it never runs. Requires scheduler write permissions.</td><td>true</td></tr><tr><td>Download Report</td><td>Downloads the customer report of a finished offboarding as a PDF. See <a href="#customer-report">Customer report</a>.</td><td>false</td></tr><tr><td>More Info</td><td>Opens the Extended Info flyout with the full details for the selected row.</td><td>false</td></tr></tbody></table>
 
 {% include "../../../../.gitbook/includes/feature-request.md" %}

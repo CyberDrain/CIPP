@@ -21983,7 +21983,7 @@
         "tags": [
           "Tenant > AI"
         ],
-        "description": "Sets a single Microsoft 365 Copilot policy setting to Enabled (1), Disabled (0) or Not configured (cleared).",
+        "description": "Sets a single Microsoft 365 Copilot policy setting to Enabled (1), Disabled (0) or Not configured (cleared).\nAlso sets anthropicAccess and openAIAccess (allUsers, noUsers), anthropicHosting (withinEU, withinAndOutsideEU) and\nflexRouting (allowed, blocked, default).",
         "requestBody": {
           "required": true,
           "content": {
@@ -56955,7 +56955,7 @@
         "tags": [
           "Tenant > AI"
         ],
-        "description": "Lists the Microsoft 365 Copilot admin policy settings for a tenant, one row per setting,\nwith the current raw value and a friendly state (Enabled / Disabled / Not configured).",
+        "description": "Lists the Microsoft 365 Copilot admin policy settings for a tenant, one row per setting,\nwith the current raw value and a friendly state (Enabled / Disabled / Not configured). Includes who can use\nAnthropic and OpenAI models, where Anthropic models are hosted, and whether flex routing outside the EU is allowed.",
         "parameters": [
           {
             "$ref": "#/components/parameters/tenantFilter"
@@ -76458,7 +76458,7 @@
                       },
                       "id": {
                         "type": "string",
-                        "x-cipp-field-source": "graph-entity"
+                        "x-cipp-field-source": "graph-entity,frontend"
                       },
                       "impactDescription": {
                         "type": "string",

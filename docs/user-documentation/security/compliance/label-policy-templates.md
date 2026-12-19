@@ -93,6 +93,23 @@ The answer warns, without stopping the deploy, when the template turns on mandat
 
 Users get the change within 24 hours. A policy that is still being distributed can be deployed to again. A label may be published by more than one policy; a user in several policies gets the settings of the one with the highest priority.
 
+## In a baseline
+
+Add the **Sensitivity Label Policy Template** standard to a baseline and pick a template. Add the standard once for each template; each one grades its own policy. The standard needs a Microsoft Purview Information Protection licence in the tenant; tenants without it are skipped.
+
+Each run grades the tenant's policy of the same name from CIPP's cache of the tenant's labels and label policies, not from the tenant directly. The standard is compliant when the policy publishes every label the template names and has every setting the template states. Labels and settings the policy has beyond the template are not graded and are never removed. A policy that is still being distributed is graded the same way.
+
+When the policy is not compliant, the row says why:
+
+- **The policy does not exist.** With remediation on, CIPP creates it for all users. Only a template whose audience is all users can do this; for a template without an audience the row says the policy is missing and nothing is written.
+- **Labels or settings differ.** The row lists them. With remediation on, CIPP adds the missing labels and sets the differing settings in one change, exactly as a deploy does. Mandatory labelling is only turned on when the template says so.
+- **A label does not exist yet.** The row names the label and nothing is written. Deploy the label first, for example with the Sensitivity Label Template standard. Once the label exists and the cache has refreshed, the next run publishes it. On a new tenant this usually means the policy is published on the second run.
+- **The policy is being deleted**, or **the template is for all users and the policy publishes to a restricted audience** (named users or groups, exclusions, Microsoft 365 groups, administrative units or adaptive scopes). Nothing is written; change the policy in Purview.
+
+After a change, the row shows compliant once the cache has refreshed and the next run confirms it. Because the standard works from the cache, a change made in the tenant since the last cache refresh is not seen until the next refresh; with remediation on, the template's values are written over it.
+
+Keep one template per label policy. When two templates in a tenant's baselines describe the same policy, both rows report it and nothing is written. If a sensitivity label template also creates or changes this policy (its policy settings), remove those settings from the label template so only one standard manages the policy.
+
 ## Table Details
 
 | Column | Description |

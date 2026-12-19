@@ -14,7 +14,6 @@ function Invoke-CIPPStandardEnableMailboxAuditing {
             Exchange Standards
         TAG
             "CIS M365 5.0 (6.1.1)"
-            "CIS M365 5.0 (6.1.2)"
             "CIS M365 5.0 (6.1.3)"
             "exo_mailboxaudit"
             "Essential 8 (1509)"

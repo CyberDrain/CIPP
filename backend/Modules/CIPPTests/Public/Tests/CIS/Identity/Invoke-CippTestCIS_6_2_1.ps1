@@ -22,12 +22,30 @@ function Invoke-CippTestCIS_6_2_1 {
         $RemoteDefault = $RemoteDomain.Where({ $_.Name -eq 'Default' }, 'First')[0]
         $RemoteForwardOff = -not $RemoteDefault -or $RemoteDefault.AutoForwardEnabled -eq $false
 
-        if ($AutoForwardOff -and $RemoteForwardOff) {
+        $RedirectRules = @(Get-CIPPTestData -TenantFilter $Tenant -Type 'ExoTransportRules').Where({ $_.State -eq 'Enabled' -and $_.RedirectMessageTo })
+        $ExternalRedirects = [System.Collections.Generic.List[string]]::new()
+        if ($RedirectRules) {
+            $Accepted = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+            foreach ($Domain in Get-CIPPTestData -TenantFilter $Tenant -Type 'ExoAcceptedDomains') {
+                if ($Domain.DomainName) { $null = $Accepted.Add($Domain.DomainName) }
+            }
+            if ($Accepted.Count -eq 0) {
+                Add-CippTestResult -TenantFilter $Tenant -TestId 'CIS_6_2_1' -TestType 'Identity' -Status 'Skipped' -ResultMarkdown 'ExoAcceptedDomains cache not found, so transport rule redirects cannot be checked. Please refresh the cache for this tenant.' -Risk 'High' -Name 'All forms of mail forwarding are blocked and/or disabled' -UserImpact 'Medium' -ImplementationEffort 'Low' -Category 'Data Protection'
+                return
+            }
+            foreach ($Rule in $RedirectRules) {
+                $External = @($Rule.RedirectMessageTo).Where({ "$_" -match '@' -and -not $Accepted.Contains(("$_" -split '@')[-1]) })
+                if ($External) { $ExternalRedirects.Add("- Transport rule '$($Rule.Name)' redirects to $($External -join ', ')") }
+            }
+        }
+
+        if ($AutoForwardOff -and $RemoteForwardOff -and $ExternalRedirects.Count -eq 0) {
             $Status = 'Passed'
-            $Result = "Auto-forwarding is blocked at the outbound spam filter (AutoForwardingMode: Off) and disabled on the default remote domain."
+            $Result = 'Auto-forwarding is blocked at the outbound spam filter (AutoForwardingMode: Off), disabled on the default remote domain, and no enabled transport rule redirects mail to an external domain.'
         } else {
             $Status = 'Failed'
-            $Result = "Auto-forwarding is not fully blocked.`n`n- Outbound spam filter AutoForwardingMode: $($Default.AutoForwardingMode)`n- Default remote domain AutoForwardEnabled: $($RemoteDefault.AutoForwardEnabled)"
+            $Result = "Mail forwarding is not fully blocked.`n`n- Outbound spam filter AutoForwardingMode: $($Default.AutoForwardingMode)`n- Default remote domain AutoForwardEnabled: $($RemoteDefault.AutoForwardEnabled)"
+            if ($ExternalRedirects.Count) { $Result += "`n" + ($ExternalRedirects -join "`n") }
         }
 
         Add-CippTestResult -TenantFilter $Tenant -TestId 'CIS_6_2_1' -TestType 'Identity' -Status $Status -ResultMarkdown $Result -Risk 'High' -Name 'All forms of mail forwarding are blocked and/or disabled' -UserImpact 'Medium' -ImplementationEffort 'Low' -Category 'Data Protection'

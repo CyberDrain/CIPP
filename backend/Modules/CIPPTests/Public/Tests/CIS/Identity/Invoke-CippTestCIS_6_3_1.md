@@ -2,7 +2,7 @@ Outlook add-ins can read mailbox contents and exfiltrate data via outbound HTTP.
 
 **Remediation Action**
 
-Remove the three add-in roles from every role assignment policy:
+Remove the three add-in roles from the default role assignment policy (the one this test checks), and ideally from every policy:
 
 ```powershell
 Get-RoleAssignmentPolicy | ForEach-Object {

@@ -316,6 +316,25 @@ Describe 'Invoke-CIPPIntegratedAppTemplate for Outlook add-in manifests' {
         Should -Invoke New-ExoRequest -ParameterFilter { $cmdlet -eq 'Get-App' } -Times 1 -Exactly
     }
 
+    It 'finds a centrally deployed add-in instead of installing it again' {
+        Mock New-ExoRequest { @([PSCustomObject]@{ AppId = 'a-1'; Type = 'PrivateCatalog'; AppVersion = '1.6.1'; ProvidedTo = 'Everyone'; DefaultStateForUser = 'AlwaysEnabled' }) } -ParameterFilter { $cmdlet -eq 'Get-App' -and $cmdParams.PrivateCatalog }
+        Mock New-ExoRequest { @() } -ParameterFilter { $cmdlet -eq 'Get-App' -and -not $cmdParams.PrivateCatalog }
+        Mock New-ExoRequest {} -ParameterFilter { $cmdlet -ne 'Get-App' }
+        Invoke-CIPPIntegratedAppTemplate -TenantFilter $script:Tenant -Template $script:XmlTemplate | Should -BeLike '*already installed*'
+        Should -Invoke New-ExoRequest -ParameterFilter { $cmdlet -ne 'Get-App' } -Times 0 -Exactly
+    }
+
+    It 'refuses to change a centrally deployed add-in that is <Case>' -TestCases @(
+        @{ Case = 'older'; Type = 'PrivateCatalog'; Version = '1.6.0'; State = 'AlwaysEnabled' }
+        @{ Case = 'optional for users'; Type = 'PrivateCatalog'; Version = '1.6.1'; State = 'Enabled' }
+        @{ Case = 'from the store and optional'; Type = 'MarketplacePrivateCatalog'; Version = '1.6.1'; State = 'Enabled' }
+    ) {
+        Mock New-ExoRequest { @([PSCustomObject]@{ AppId = 'a-1'; Type = $Type; AppVersion = $Version; ProvidedTo = 'Everyone'; DefaultStateForUser = $State }) } -ParameterFilter { $cmdlet -eq 'Get-App' }
+        Mock New-ExoRequest {} -ParameterFilter { $cmdlet -ne 'Get-App' }
+        { Invoke-CIPPIntegratedAppTemplate -TenantFilter $script:Tenant -Template $script:XmlTemplate } | Should -Throw -ExceptionType ([System.ArgumentException]) -ExpectedMessage '*centrally deployed*'
+        Should -Invoke New-ExoRequest -ParameterFilter { $cmdlet -ne 'Get-App' } -Times 0 -Exactly
+    }
+
     Context 'for groups' {
         BeforeEach {
             Mock-AddInCaches

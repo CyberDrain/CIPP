@@ -29191,6 +29191,192 @@
         "x-cipp-role": "Tenant.Application.Read"
       }
     },
+    "/api/ExecGetOffboardingReportPdf": {
+      "post": {
+        "summary": "Download the customer report of a finished user offboarding",
+        "operationId": "ExecGetOffboardingReportPdf",
+        "tags": [
+          "Identity > Administration > Users"
+        ],
+        "description": "Server-renders one user's finished offboarding as application/pdf bytes: the actions that\ncompleted, and the ones that failed with the message they ended with. Reads the stored progress\nof the run (the rows ListOffboardingProgress returns), which is kept for 30 days, and never\ntouches the tenant. Uses the branding preset chosen for the offboarding report.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "TaskId": {
+                    "type": "string",
+                    "description": "RowKey of the offboarding task to report on"
+                  },
+                  "tenantFilter": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "tenantFilter"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "TaskId",
+            "in": "query",
+            "description": "RowKey of the offboarding task to report on",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/tenantFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "Derived from the fields written into the storage table it reads. Fields taken from the storage writers may be omitted by this endpoint, and the response may carry computed fields not listed here.",
+                  "properties": {
+                    "AdditionalProperties": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "AlertComment": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "AlertReNotify": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "Command": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "CustomSubject": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "ETag": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "excludedTenantGroups": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "excludedTenants": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "ExecutedTime": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "Hidden": {
+                      "type": "boolean",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "Name": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "Parameters": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "PartitionKey": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "PostExecution": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "PsaTicketId": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "PsaTicketPriority": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "PsaTicketStrategy": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "Recurrence": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "Reference": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "Results": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "RowKey": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "ScheduledTime": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "SyncType": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "TaskState": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "Tenant": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "Timestamp": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "Trigger": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Identity.User.Read"
+      }
+    },
     "/api/ExecGetPermissionsReportPdf": {
       "post": {
         "summary": "ExecGetPermissionsReportPdf",
@@ -37823,7 +38009,7 @@
                   },
                   "reportType": {
                     "type": "string",
-                    "description": "Which report to preview: executive, reportBuilder, shadowAI, bec, becSummary, nhi, nhiSummary, sharing, permissions, mailFlow, storage, licensing, baseline or domain."
+                    "description": "Which report to preview: executive, reportBuilder, shadowAI, bec, becSummary, nhi, nhiSummary, sharing, permissions, mailFlow, storage, licensing, baseline, domain or offboarding."
                   },
                   "tenantFilter": {
                     "type": "string",

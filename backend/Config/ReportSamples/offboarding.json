@@ -1,0 +1,15 @@
+{
+  "Username": "megan.bowen@contoso.com",
+  "CompletedOn": "2026-08-05T14:20:00.000Z",
+  "Reference": "Ticket 48213",
+  "Steps": [
+    { "Title": "Revoke all sessions", "Status": "succeeded", "Message": "Revoked sessions for megan.bowen@contoso.com." },
+    { "Title": "Reset password", "Status": "succeeded", "Message": "Reset the password for megan.bowen@contoso.com." },
+    { "Title": "Disable sign in", "Status": "failed", "Message": "Failed to execute Set-CIPPSignInState : WARNING: User megan.bowen@contoso.com is AD Sync enabled. Please enable/disable in the local AD." },
+    { "Title": "Hide from Global Address List", "Status": "succeeded", "Message": "Hid megan.bowen@contoso.com from the Global Address List." },
+    { "Title": "Remove from all groups", "Status": "succeeded", "Message": "Removed megan.bowen@contoso.com from 6 groups." },
+    { "Title": "Convert to shared mailbox", "Status": "succeeded", "Message": "Converted megan.bowen@contoso.com to a shared mailbox." },
+    { "Title": "Remove licenses", "Status": "succeeded", "Message": "Scheduled license removal for megan.bowen@contoso.com." },
+    { "Title": "Notify via Email", "Kind": "notify", "Status": "succeeded", "Message": "Sent" }
+  ]
+}

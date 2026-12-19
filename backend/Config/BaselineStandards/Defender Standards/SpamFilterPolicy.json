@@ -3,7 +3,7 @@
   "label": "Default Spam Filter Policy",
   "cat": "Defender Standards",
   "tag": [
-    "CIS M365 7.0.0 (2.1.6)",
+    "CIS M365 7.0.0 (2.1.14)",
     "NIST CSF 2.0 (DE.CM-09)",
     "mdo_spamaction",
     "mdo_highconfidencespamaction",
@@ -25,7 +25,7 @@
   "addedDate": "2024-03-25",
   "powershellEquivalent": "Set-HostedContentFilterPolicy or New-HostedContentFilterPolicy",
   "appliesToTest": [
-    "CIS_2_1_6"
+    "CIS_2_1_14"
   ],
   "recommendedBy": [
     "CIS"

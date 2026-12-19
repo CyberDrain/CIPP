@@ -3,6 +3,7 @@
   "label": "Guest Invite setting",
   "cat": "Entra (AAD) Standards",
   "tag": [
+    "CIS M365 7.0.0 (5.1.6.3)",
     "CISA (MS.AAD.18.1v1)",
     "EIDSCA.AP04",
     "EIDSCA.AP07",
@@ -25,7 +26,9 @@
     "EIDSCAAP04",
     "ZTNA21791"
   ],
-  "recommendedBy": [],
+  "recommendedBy": [
+    "CIS"
+  ],
   "requiredCapabilities": [],
   "secureScoreImpact": 0,
   "compare": "subset",

@@ -13,6 +13,7 @@ function Invoke-CIPPStandardGuestInvite {
         CAT
             Entra (AAD) Standards
         TAG
+            "CIS M365 7.0.0 (5.1.6.3)"
             "CISA (MS.AAD.18.1v1)"
             "EIDSCA.AP04"
             "EIDSCA.AP07"

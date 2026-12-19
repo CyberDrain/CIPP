@@ -2,7 +2,7 @@ Microsoft 365 Copilot can retrieve, summarize, and generate content from data th
 
 **Remediation Action**
 
-Create or edit a DLP policy in the Microsoft Purview portal to include the Microsoft 365 Copilot and Copilot Chat - All accounts location, add rules for the organization's sensitive information types, and set the policy mode to On (Enable).
+Create or edit a DLP policy in the Microsoft Purview portal to include the Microsoft 365 Copilot and Copilot Chat - All accounts location, add rules for the organization's sensitive information types, and set the policy mode to On (Enable). A policy scoped to selected accounts does not meet this control. Accounts excluded from the policy are listed in the result for review.
 
 **Links**
 - [CIS Microsoft 365 Foundations Benchmark v7.0.0 - 3.2.3](https://www.cisecurity.org/benchmark/microsoft_365)

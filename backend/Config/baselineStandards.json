@@ -15294,6 +15294,7 @@
     "name": "standards.SensitivityLabelPolicyTemplate",
     "cat": "Templates",
     "tag": [
+      "CIS M365 7.0.0 (3.3.1)",
       "CMMC (AC.L2-3.1.3)",
       "CMMC (MP.L2-3.8.4)",
       "FedRAMP A-D (KSI-SVC-SIN)",
@@ -15308,7 +15309,9 @@
     "impactColour": "warning",
     "addedDate": "2026-12-10",
     "powershellEquivalent": "New-LabelPolicy / Set-LabelPolicy",
-    "recommendedBy": [],
+    "recommendedBy": [
+      "CIS"
+    ],
     "requiredCapabilities": [
       "RMS_S_PREMIUM",
       "RMS_S_PREMIUM2",
@@ -15316,6 +15319,9 @@
       "MIP_S_CLP2"
     ],
     "multiple": true,
+    "appliesToTest": [
+      "CIS_3_3_1"
+    ],
     "secureScoreImpact": 0,
     "disabledFeatures": {
       "report": false,

@@ -13,11 +13,21 @@ function Invoke-CippTestCIS_3_2_1 {
             return
         }
 
+        # CIS audits the mode and that one of these four locations is defined; a Copilot-only or device-only policy does not count
+        $Locations = [ordered]@{ ExchangeLocation = 'Exchange'; SharePointLocation = 'SharePoint'; OneDriveLocation = 'OneDrive'; TeamsLocation = 'Teams' }
         $Enabled = $Dlp.Where({ $_.Mode -eq 'Enable' -and $_.Enabled -eq $true })
+        $Covered = foreach ($Policy in $Enabled) {
+            $Defined = $Locations.Keys.Where({ @($Policy.$_).Where({ $_ }).Count -gt 0 })
+            if ($Defined) { "- $($Policy.Name) ($($Defined.ForEach({ $Locations[$_] }) -join ', '))" }
+        }
 
-        if ($Enabled.Count -gt 0) {
+        if ($Covered) {
             $Status = 'Passed'
-            $Result = "$($Enabled.Count) of $($Dlp.Count) DLP policy/policies are enabled and in Enforce mode:`n`n"
+            $Result = "$(@($Covered).Count) of $($Dlp.Count) DLP policy/policies are enabled in Enforce mode with an Exchange, SharePoint, OneDrive or Teams location:`n`n"
+            $Result += $Covered -join "`n"
+        } elseif ($Enabled.Count -gt 0) {
+            $Status = 'Failed'
+            $Result = "$($Enabled.Count) DLP policy/policies are enabled in Enforce mode, but none has an Exchange, SharePoint, OneDrive or Teams location:`n`n"
             $Result += ($Enabled | ForEach-Object { "- $($_.Name)" }) -join "`n"
         } else {
             $Status = 'Failed'

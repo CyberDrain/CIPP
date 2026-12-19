@@ -97,7 +97,7 @@ function Get-CippTestDataFieldManifest {
             'DefaultAppManagementPolicy'         = @('isEnabled', 'applicationRestrictions', 'servicePrincipalRestrictions')
             'DeviceRegistrationPolicy'           = @('azureADJoin', 'userDeviceQuota', 'localAdminPassword', 'multiFactorAuthConfiguration')
             'DirectoryRecommendations'           = @('status', 'priority', 'displayName', 'impactType', 'lastModifiedDateTime', 'insights', 'recommendationType', 'applicationDisplayName', 'applicationId')
-            'DlpCompliancePolicies'              = @('Name', 'DisplayName', 'Mode', 'Enabled', 'TeamsLocation', 'TeamsLocationException', 'Workload', 'EnforcementPlanes', 'Identity', 'PolicyCategory', 'CreatedBy', 'CreationTimeUtc', 'WhenCreatedUTC', 'WhenChangedUTC')
+            'DlpCompliancePolicies'              = @('Name', 'DisplayName', 'Mode', 'Enabled', 'ExchangeLocation', 'SharePointLocation', 'OneDriveLocation', 'TeamsLocation', 'TeamsLocationException', 'LocationInclusions', 'LocationExclusions', 'Workload', 'EnforcementPlanes', 'Identity', 'PolicyCategory', 'CreatedBy', 'CreationTimeUtc', 'WhenCreatedUTC', 'WhenChangedUTC')
             'Domains'                            = @('id', 'passwordValidityPeriodInDays', 'authenticationType')
             'ExoAcceptedDomains'                 = @('DomainName', 'DomainType', 'SendingFromDomainDisabled')
             'ExoAdminAuditLogConfig'             = @('UnifiedAuditLogIngestionEnabled', 'AdminAuditLogEnabled')

@@ -108,6 +108,8 @@ const timeAgoArray = [
   'LastFlagged', // Account Monitoring
   'LastCollected', // Account Monitoring status
   'LastActivity', // Account Monitoring status
+  'LearningStarted', // Account Monitoring status
+  'LearningCompleted', // Account Monitoring status
   'ExecutedTime',
   'ScheduledTime',
   'Timestamp',

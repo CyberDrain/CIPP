@@ -8,14 +8,12 @@ function Start-AccountMonitorHealthCheck {
     [CmdletBinding(SupportsShouldProcess = $true)]
     param()
     try {
-        $SettingsTable = Get-CIPPTable -TableName 'Settings'
-        $Settings = Get-CIPPAzDataTableEntity @SettingsTable -Filter "PartitionKey eq 'AccountMonitor' and RowKey eq 'Config'"
-        if ($Settings.AlertWhenBehind -ne $true) { return }
-        $Destinations = @(if ($null -eq $Settings.AlertDestinations) { 'Email', 'Webhook', 'PSA' } else { $Settings.AlertDestinations | ConvertFrom-Json })
-        if ($Destinations.Count -eq 0) { return }
-
+        # tenants whose settings ask for the alert, with where it goes
         $Tenants = @{}
-        foreach ($Tenant in Get-CIPPAccountMonitorTenant -Config $Settings) { $Tenants[[string]$Tenant.customerId] = $Tenant }
+        foreach ($Covered in Get-CIPPAccountMonitorTenant) {
+            if ($Covered.Settings.AlertWhenBehind -ne $true -or $Covered.Settings.Paused -eq $true -or -not $Covered.Settings.AlertDestinations) { continue }
+            $Tenants[[string]$Covered.Tenant.customerId] = $Covered
+        }
         if ($Tenants.Count -eq 0) { return }
 
         $Logs = @{ 'Audit.AzureActiveDirectory' = 'Sign-ins and directory changes'; 'Audit.Exchange' = 'Exchange changes' }
@@ -27,7 +25,7 @@ function Start-AccountMonitorHealthCheck {
         $Behind = [System.Collections.Generic.List[object]]::new()
         $Rows = foreach ($Row in $All) {
             $Tenant = $Tenants[[string]$Row.PartitionKey]
-            if (-not $Tenant -or $Row.RowKey -eq 'Paused' -or $Paused[[string]$Row.PartitionKey] -or $Row.BehindAlertedAt) { continue }
+            if (-not $Tenant -or -not $Logs.ContainsKey([string]$Row.RowKey) -or $Paused[[string]$Row.PartitionKey] -or $Row.BehindAlertedAt) { continue }
             $LastRead = if ($Row.LastPoll) { ([datetimeoffset]$Row.LastPoll).UtcDateTime }
             $Status = switch ($Row.Status) {
                 'Failed' { 'Failed' }
@@ -36,7 +34,8 @@ function Start-AccountMonitorHealthCheck {
             }
             if (-not $Status) { continue }
             $Behind.Add([pscustomobject]@{
-                    Tenant           = $Tenant.defaultDomainName
+                    Tenant           = $Tenant.Tenant.defaultDomainName
+                    Destinations     = [string]$Tenant.Settings.AlertDestinations
                     Logs             = $Logs[[string]$Row.RowKey]
                     Status           = $Status
                     'Last collected' = if ($LastRead) { $LastRead.ToString('u') } else { 'Never' }
@@ -53,15 +52,20 @@ function Start-AccountMonitorHealthCheck {
             $CippConfigTable = Get-CIPPTable -TableName 'Config'
             $CIPPURL = 'https://{0}' -f (Get-CIPPAzDataTableEntity @CippConfigTable -Filter "PartitionKey eq 'InstanceProperties' and RowKey eq 'CIPPURL'").Value
 
-            $Email = New-CIPPAlertTemplate -Format 'html' -InputObject 'accountMonitorFeed' -Data @($Behind) -CIPPURL $CIPPURL
-            if ('Email' -in $Destinations) { $null = Send-CIPPAlert -Type 'email' -Title $Email.title -HTMLContent $Email.htmlcontent -TenantFilter 'AllTenants' -APIName 'AccountMonitor' }
-            if ('PSA' -in $Destinations -and $Config.sendtoIntegration) {
-                $Ticket = New-CIPPAlertTemplate -Format 'psa' -InputObject 'accountMonitorFeed' -Data @($Behind) -CIPPURL $CIPPURL
-                $null = Send-CIPPAlert -Type 'psa' -Title $Ticket.title -HTMLContent $Ticket.htmlcontent -TenantFilter 'AllTenants' -APIName 'AccountMonitor'
-            }
-            if ('Webhook' -in $Destinations) {
-                $WebhookData = [pscustomobject]@{ Title = $Email.title; Logs = @($Behind) } | ConvertTo-Json -Depth 5 -Compress
-                $null = Send-CIPPAlert -Type 'webhook' -Title $Email.title -JSONContent $WebhookData -TenantFilter 'AllTenants' -APIName 'AccountMonitor' -SchemaSource 'Account Monitoring' -InvokingCommand 'Start-AccountMonitorHealthCheck' -UseStandardizedSchema:$([boolean]$Config.UseStandardizedSchema)
+            # one alert per set of destinations, so each tenant's alert goes where its settings say
+            foreach ($Group in $Behind | Group-Object -Property Destinations) {
+                $Destinations = @($Group.Name | ConvertFrom-Json)
+                $Data = @($Group.Group | Select-Object -ExcludeProperty Destinations)
+                $Email = New-CIPPAlertTemplate -Format 'html' -InputObject 'accountMonitorFeed' -Data $Data -CIPPURL $CIPPURL
+                if ('Email' -in $Destinations) { $null = Send-CIPPAlert -Type 'email' -Title $Email.title -HTMLContent $Email.htmlcontent -TenantFilter 'AllTenants' -APIName 'AccountMonitor' }
+                if ('PSA' -in $Destinations -and $Config.sendtoIntegration) {
+                    $Ticket = New-CIPPAlertTemplate -Format 'psa' -InputObject 'accountMonitorFeed' -Data $Data -CIPPURL $CIPPURL
+                    $null = Send-CIPPAlert -Type 'psa' -Title $Ticket.title -HTMLContent $Ticket.htmlcontent -TenantFilter 'AllTenants' -APIName 'AccountMonitor'
+                }
+                if ('Webhook' -in $Destinations) {
+                    $WebhookData = [pscustomobject]@{ Title = $Email.title; Logs = $Data } | ConvertTo-Json -Depth 5 -Compress
+                    $null = Send-CIPPAlert -Type 'webhook' -Title $Email.title -JSONContent $WebhookData -TenantFilter 'AllTenants' -APIName 'AccountMonitor' -SchemaSource 'Account Monitoring' -InvokingCommand 'Start-AccountMonitorHealthCheck' -UseStandardizedSchema:$([boolean]$Config.UseStandardizedSchema)
+                }
             }
             $null = Add-CIPPAzDataTableEntity @Table -Entity @($Rows) -Force
             Write-LogMessage -API 'AccountMonitor' -tenant 'Global' -message "Account Monitoring log collection is failing or more than an hour behind for $(@($Behind.Tenant | Select-Object -Unique).Count) tenant(s). An alert was sent." -sev Warning -LogData @($Behind)

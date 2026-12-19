@@ -8,8 +8,9 @@ BeforeAll {
     function New-GraphPOSTRequest { param($uri, $tenantid, $scope, $body) }
     function New-GraphGetRequest { param($uri, $tenantid, $scope, [switch]$IncludeResponseHeaders) }
     function Get-CIPPAuditLogContent { param($ContentUri, $TenantFilter) }
-    function Invoke-CIPPAccountMonitorCheck { param($TenantFilter, $CustomerId, $Records) }
-    function Update-CIPPAccountMonitorDetection { param($TenantFilter, $CustomerId, $Hits) }
+    function Invoke-CIPPAccountMonitorCheck { param($TenantFilter, $CustomerId, $Records, $Settings) }
+    function Update-CIPPAccountMonitorDetection { param($TenantFilter, $CustomerId, $Hits, $Settings) }
+    function Start-CIPPOrchestrator { param($InputObject) }
     function Write-LogMessage { param($API, $tenant, $message, $LogData, $sev) }
     function Get-CippException { param($Exception) }
 
@@ -25,8 +26,17 @@ Describe 'Push-AccountMonitorFeed' {
         $script:Saved = $null
         $script:Feed = [pscustomobject]@{ Status = 'Active'; Subscribed = $true; HighWater = [datetime]::UtcNow.AddMinutes(-1).ToString('o'); Recent = '["seen"]' }
         $script:PausedRow = $null
-        Mock Get-CIPPAzDataTableEntity { if ($Filter -like "*RowKey eq 'Paused'") { $script:PausedRow } else { $script:Feed } }
-        Mock Add-CIPPAzDataTableEntity { $script:Saved = $Entity }
+        $script:LearningRow = [pscustomobject]@{ RowKey = 'Learning'; Status = 'Learned' }
+        # the tenant's partition: one row per log, plus the pause and learning rows
+        Mock Get-CIPPAzDataTableEntity {
+            foreach ($Log in 'Audit.Exchange', 'Audit.AzureActiveDirectory') {
+                if ($script:Feed) { $Row = $script:Feed.PSObject.Copy(); $Row | Add-Member -NotePropertyName RowKey -NotePropertyValue $Log -Force; $Row }
+            }
+            $script:PausedRow
+            $script:LearningRow
+        }
+        Mock Add-CIPPAzDataTableEntity { if ($Entity.RowKey -eq 'Learning') { $script:LearningSaved = $Entity } else { $script:Saved = $Entity } }
+        Mock Start-CIPPOrchestrator { }
         Mock New-GraphPOSTRequest { }
         Mock New-GraphGetRequest { }
         Mock Get-CIPPAuditLogContent { [pscustomobject]@{ Id = 'e1' } }
@@ -104,6 +114,20 @@ Describe 'Push-AccountMonitorFeed' {
         $script:Saved.ContainsKey('Error') | Should -BeFalse
     }
 
+    It 'starts learning the tenant''s sign-in history once, and passes the tenant''s settings to the rules' {
+        $script:LearningRow = $null
+        Mock New-GraphGetRequest { & $script:Content 'new' 2 }
+        Push-AccountMonitorFeed -Item @{ customerId = 'g1'; TenantFilter = 'contoso.com'; ContentTypes = @('Audit.Exchange'); Settings = @{ CaseLevel = 'High' } }
+
+        $script:LearningSaved.Status | Should -Be 'Learning'
+        Should -Invoke Start-CIPPOrchestrator -Times 1 -Exactly -ParameterFilter { $InputObject.OrchestratorName -eq 'AccountMonitorLearn_g1' -and $InputObject.Batch[0].FunctionName -eq 'AccountMonitorLearn' }
+        Should -Invoke Invoke-CIPPAccountMonitorCheck -Times 1 -Exactly -ParameterFilter { $Settings.CaseLevel -eq 'High' }
+
+        $script:LearningRow = [pscustomobject]@{ RowKey = 'Learning'; Status = 'Learning'; StartedAt = [datetime]::UtcNow.AddMinutes(-5).ToString('o') }
+        Push-AccountMonitorFeed -Item $script:Item
+        Should -Invoke Start-CIPPOrchestrator -Times 1 -Exactly
+    }
+
     It 'collects nothing for a tenant that is paused' {
         $script:PausedRow = [pscustomobject]@{ RowKey = 'Paused' }
         Push-AccountMonitorFeed -Item $script:Item
@@ -163,11 +187,13 @@ Describe 'Push-AccountMonitorFeed' {
     }
 
     It 'lists from before the high-water mark so late content is not missed' {
-        $script:Feed.HighWater = '2026-12-10T12:00:00.0000000Z'
+        $Mark = [datetime]::UtcNow.Date.AddDays(-2).AddHours(12)
+        $script:Feed.HighWater = $Mark.ToString('o')
         Push-AccountMonitorFeed -Item $script:Item
 
-        Should -Invoke New-GraphGetRequest -Times 1 -Exactly -ParameterFilter { $uri -like '*startTime=2026-12-10T11:45:00&endTime=2026-12-11T11:45:00' }
-        $script:Saved.HighWater | Should -BeLike '2026-12-11T11:45:00*'
+        $From = $Mark.AddMinutes(-15)
+        Should -Invoke New-GraphGetRequest -Times 1 -Exactly -ParameterFilter { $uri -like "*startTime=$($From.ToString('yyyy-MM-ddTHH:mm:ss'))&endTime=$($From.AddHours(24).ToString('yyyy-MM-ddTHH:mm:ss'))" }
+        $script:Saved.HighWater | Should -BeLike "$($From.AddHours(24).ToString('yyyy-MM-ddTHH:mm:ss'))*"
     }
 
     It 'tries a failed download again while the content is still listed' {

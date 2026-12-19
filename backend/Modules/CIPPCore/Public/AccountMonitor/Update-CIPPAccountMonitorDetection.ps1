@@ -12,7 +12,8 @@ function Update-CIPPAccountMonitorDetection {
     param(
         [Parameter(Mandatory = $true)][string]$TenantFilter,
         [Parameter(Mandatory = $true)][string]$CustomerId,
-        $Hits
+        $Hits,
+        $Settings
     )
 
     $Rules = [System.IO.File]::ReadAllText((Join-Path $env:CIPPRootPath 'Config\AccountMonitorRules.json')) | ConvertFrom-Json
@@ -30,15 +31,13 @@ function Update-CIPPAccountMonitorDetection {
 
     $HitTable = Get-CIPPTable -TableName 'AccountMonitorHits'
     $DetectionTable = Get-CIPPTable -TableName 'AccountMonitorDetections'
-    $SettingsTable = Get-CIPPTable -TableName 'Settings'
-    $Settings = Get-CIPPAzDataTableEntity @SettingsTable -Filter "PartitionKey eq 'AccountMonitor' and RowKey eq 'Config'"
     $Levels = @{}
     foreach ($Level in $Rules.levels.PSObject.Properties) { $Levels[$Level.Name] = [int]$Level.Value }
     $CaseScore = if ($Settings.CaseLevel) { $Levels[[string]$Settings.CaseLevel] }
     $RemediateScore = if ($Settings.RemediateLevel) { $Levels[[string]$Settings.RemediateLevel] }
     $Protected = $null
     $Disabled = @(if ($Settings.DisabledRules) { $Settings.DisabledRules | ConvertFrom-Json })
-    $Destinations = @(if ($null -eq $Settings.AlertDestinations) { 'Email', 'Webhook', 'PSA' } else { $Settings.AlertDestinations | ConvertFrom-Json })
+    $Destinations = @(if ($Settings.AlertDestinations) { $Settings.AlertDestinations | ConvertFrom-Json })
 
     # a detection a new hit joins started at most one window before it, and holds hits from one window before that
     $ByUser = @{}

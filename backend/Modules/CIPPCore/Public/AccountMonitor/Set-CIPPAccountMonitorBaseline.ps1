@@ -3,13 +3,12 @@ function Set-CIPPAccountMonitorBaseline {
     .SYNOPSIS
         Adds successful sign-ins to each user's Account Monitoring baseline: IPs, networks and countries seen.
     .DESCRIPTION
-        A new user is learning until LearningUntil, or at once when the tenant's sign-in log history could be read.
+        An account first seen here is learning until LearningUntil; Push-AccountMonitorLearn fills in the history.
     .FUNCTIONALITY
         Internal
     #>
     [CmdletBinding(SupportsShouldProcess = $true)]
     param(
-        [Parameter(Mandatory = $true)][string]$TenantFilter,
         [Parameter(Mandatory = $true)][string]$CustomerId,
         $SignIns,
         [hashtable]$Rows = @{},
@@ -18,19 +17,19 @@ function Set-CIPPAccountMonitorBaseline {
     )
 
     $ByUser = @{}
+    $Names = @{}
     foreach ($SignIn in $SignIns) {
         if (-not $SignIn.Success) { continue }
         $UserId = [string]$SignIn.UserId
         if (-not $ByUser[$UserId]) { $ByUser[$UserId] = [System.Collections.Generic.List[object[]]]::new() }
         $ByUser[$UserId].Add(@([string]$SignIn.IP, $SignIn.Time))
+        $Names[$UserId] = [string]$SignIn.UserPrincipalName
     }
     if ($ByUser.Count -eq 0) { return }
 
     $Table = Get-CIPPTable -TableName 'AccountMonitorBaseline'
     $Now = [datetime]::UtcNow
     $Expired = ([datetimeoffset]$Now.AddDays(-[int]$Config.retainDays)).ToUnixTimeSeconds()
-    $HasSignInLog = $null
-    $Backfills = 0
 
     $Entities = foreach ($UserId in $ByUser.Keys) {
         $Row = $Rows[$UserId]
@@ -38,9 +37,9 @@ function Set-CIPPAccountMonitorBaseline {
         $Entity = @{
             PartitionKey  = $CustomerId
             RowKey        = $UserId
+            UserPrincipalName = if ($Names[$UserId]) { $Names[$UserId] } else { [string]$Row.UserPrincipalName }
             Created       = if ($Row.Created) { [string]$Row.Created } else { $Now.ToString('o') }
             LearningUntil = if ($Row.LearningUntil) { [string]$Row.LearningUntil } else { $Now.AddDays([int]$Config.learningDays).ToString('o') }
-            Backfilled    = $Row.Backfilled -eq $true
         }
 
         # each item: map, key, first seen, last seen, sign-ins
@@ -50,29 +49,6 @@ function Set-CIPPAccountMonitorBaseline {
             $Seen.Add(@('IPs', $SignIn[0], $SignIn[1], $SignIn[1], 1))
             if ([string]$Place.AS -match '^AS(\d+)') { $Seen.Add(@('ASNs', $Matches[1], $SignIn[1], $SignIn[1], 1)) }
             if ($Place.CountryOrRegion) { $Seen.Add(@('Countries', [string]$Place.CountryOrRegion, $SignIn[1], $SignIn[1], 1)) }
-        }
-
-        if (-not $Entity.Backfilled -and $Backfills -lt [int]$Config.backfillsPerPoll) {
-            if ($null -eq $HasSignInLog) {
-                $Plans = Get-CIPPTenantCapabilities -TenantFilter $TenantFilter
-                $HasSignInLog = $Plans.AAD_PREMIUM -eq $true -or $Plans.AAD_PREMIUM_P2 -eq $true
-            }
-            if ($HasSignInLog) {
-                $Backfills++
-                $History = Get-CIPPBecSignInBaseline -TenantFilter $TenantFilter -UserId $UserId -StartDate $Now.AddDays(-[int]$Config.backfillDays) -EndDate $Now
-                if (-not $History.Error) {
-                    foreach ($Known in $History.Data.IPs) {
-                        if (-not $Known.FirstSeen) { continue }
-                        $First = ([datetimeoffset]$Known.FirstSeen).ToUnixTimeSeconds()
-                        $Last = ([datetimeoffset]$Known.LastSeen).ToUnixTimeSeconds()
-                        $Seen.Add(@('IPs', [string]$Known.IP, $First, $Last, [int]$Known.SignIns))
-                        if ($Known.ASN) { $Seen.Add(@('ASNs', [string]$Known.ASN, $First, $Last, [int]$Known.SignIns)) }
-                        if ($Known.Country) { $Seen.Add(@('Countries', [string]$Known.Country, $First, $Last, [int]$Known.SignIns)) }
-                    }
-                    $Entity.Backfilled = $true
-                    $Entity.LearningUntil = $Now.ToString('o')
-                }
-            }
         }
 
         foreach ($Item in $Seen) {
@@ -86,6 +62,12 @@ function Set-CIPPAccountMonitorBaseline {
             if ($Item[3] -gt $Entry.LastSeen) { $Entry.LastSeen = $Item[3] }
             $Entry.SignIns = [int]$Entry.SignIns + $Item[4]
         }
+        foreach ($SignIn in $ByUser[$UserId]) {
+            $Place = $Geo[$SignIn[0]]
+            if (-not $Place) { continue }
+            $Data['IPs'][$SignIn[0]].Country = [string]$Place.CountryOrRegion
+            $Data['IPs'][$SignIn[0]].ASN = if ([string]$Place.AS -match '^AS(\d+)') { $Matches[1] } else { '' }
+        }
         foreach ($Map in $Data['IPs'], $Data['ASNs'], $Data['Countries']) {
             foreach ($Key in @($Map.PSBase.Keys)) {
                 if ($Map[$Key].LastSeen -lt $Expired) { $Map.Remove($Key) }
@@ -96,7 +78,7 @@ function Set-CIPPAccountMonitorBaseline {
         $Entity
     }
 
-    if ($PSCmdlet.ShouldProcess($TenantFilter, 'Update the Account Monitoring baseline')) {
+    if ($PSCmdlet.ShouldProcess($CustomerId, 'Update the Account Monitoring baseline')) {
         $null = Add-CIPPAzDataTableEntity @Table -Entity @($Entities) -Force
     }
 }

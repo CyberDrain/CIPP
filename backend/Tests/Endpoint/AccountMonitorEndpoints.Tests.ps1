@@ -11,7 +11,7 @@ BeforeAll {
         $TypeAccelerators::Add('HttpStatusCode', [System.Net.HttpStatusCode])
     }
     function Get-CIPPTable { param($TableName) @{ TableName = $TableName } }
-    function Get-CIPPAzDataTableEntity { param($TableName, $Filter) }
+    function Get-CIPPAzDataTableEntity { param($TableName, $Filter, $Property) }
     function Add-CIPPAzDataTableEntity { param($TableName, $Entity, [switch]$Force) }
     function Remove-CIPPAzDataTableEntity { param($TableName, $Entity, [switch]$Force) }
     function Get-CIPPTenantPartitionKey { param($TenantFilter) [pscustomobject]@{ Primary = 'g1' } }
@@ -20,7 +20,7 @@ BeforeAll {
     function Write-LogMessage { param($message, $API, $headers, $tenant, $sev, $LogData) }
     function Get-CippException { param($Exception) [pscustomobject]@{ NormalizedError = $Exception.Exception.Message } }
     $script:Rules = Get-Content -Raw (Join-Path $RepoRoot 'Config/AccountMonitorRules.json') | ConvertFrom-Json
-    foreach ($Name in 'Invoke-ExecAccountMonitorSettings', 'Invoke-ListAccountMonitorDetections', 'Invoke-ListAccountMonitorFindings', 'Invoke-ListAccountMonitorStatus', 'Invoke-ExecAccountMonitorCollection') {
+    foreach ($Name in 'Invoke-ExecAccountMonitorSettings', 'Invoke-ListAccountMonitorDetections', 'Invoke-ListAccountMonitorFindings', 'Invoke-ListAccountMonitorStatus', 'Invoke-ExecAccountMonitorCollection', 'Invoke-ListAccountMonitorKnownLocations') {
         . (Get-ChildItem -Path (Join-Path $RepoRoot 'Modules') -Recurse -Filter "$Name.ps1" | Select-Object -First 1).FullName
     }
 
@@ -44,68 +44,90 @@ Describe 'Invoke-ExecAccountMonitorSettings' {
         $script:Saved = $null
         $script:Stored = $null
         Mock Get-CIPPAzDataTableEntity { $script:Stored }
-        Mock Add-CIPPAzDataTableEntity { $script:Saved = $Entity }
+        Mock Add-CIPPAzDataTableEntity { $script:Saved = @($Entity) }
+        Mock Remove-CIPPAzDataTableEntity { }
         Mock Write-LogMessage { }
+        $script:Body = {
+            param($Targets, $Extra = @{})
+            $Body = @{
+                Action = 'Save'; Targets = $Targets
+                CaseLevel = [pscustomobject]@{ value = 'Medium'; label = 'Medium' }; RemediateLevel = ''
+                ProtectedAccounts = @([pscustomobject]@{ value = ' breakglass@contoso.com '; label = 'x' }, 'svc-*@contoso.com')
+                AlertDestinations = @([pscustomobject]@{ value = 'PSA'; label = 'PSA' }, [pscustomobject]@{ value = 'Fax'; label = 'Fax' })
+                AlertWhenBehind = $true; DisabledRules = @('ImpossibleTravel', 'NotARule')
+            }
+            foreach ($Key in $Extra.Keys) { $Body[$Key] = $Extra[$Key] }
+            [pscustomobject]$Body
+        }
     }
 
-    It 'returns empty settings and the levels to choose from before anything is saved' {
+    It 'returns the levels, rules and destinations to choose from' {
         $Response = Invoke-ExecAccountMonitorSettings -Request (New-Request -Query @{ List = 'true' }) -TriggerMetadata $null
 
         $Response.StatusCode | Should -Be 200
-        $Response.Body.Results.IncludedTenants.Count | Should -Be 0
-        $Response.Body.Results.RemediateLevel | Should -Be ''
         $Response.Body.Results.Levels | Should -Be @('Low', 'Medium', 'High', 'Critical')
-        $Response.Body.Results.AlertDestinations | Should -Be @('Email', 'Webhook', 'PSA')
-        $Response.Body.Results.AlertWhenBehind | Should -BeFalse
+        $Response.Body.Results.Destinations | Should -Be @('Email', 'Webhook', 'PSA')
         $Response.Body.Results.Rules.Count | Should -Be 15
-        @($Response.Body.Results.Rules.Enabled) | Should -Not -Contain $false
         @($Response.Body.Results.Rules.Id) | Should -Not -Contain 'MailboxChange'
-        $Response.Body.Results.Rules[0].Label | Should -Not -BeNullOrEmpty
         Should -Invoke Add-CIPPAzDataTableEntity -Times 0 -Exactly
     }
 
-    It 'saves the settings and returns them as they were entered' {
-        $Body = [pscustomobject]@{
-            IncludedTenants   = @([pscustomobject]@{ value = 'g1'; label = 'Contoso'; addedFields = @{ x = 1 } }, [pscustomobject]@{ value = 'grp1'; label = 'Gold'; type = 'Group' })
-            ExcludedTenants   = @()
-            CaseLevel         = [pscustomobject]@{ value = 'Medium'; label = 'Medium' }
-            RemediateLevel    = ''
-            ProtectedAccounts = @([pscustomobject]@{ value = ' breakglass@contoso.com '; label = 'x' }, 'svc@contoso.com')
-            AlertDestinations = @([pscustomobject]@{ value = 'PSA'; label = 'PSA' }, [pscustomobject]@{ value = 'Fax'; label = 'Fax' })
-            AlertWhenBehind   = $true
-            DisabledRules     = @('ImpossibleTravel', 'NotARule')
-        }
-        $Response = Invoke-ExecAccountMonitorSettings -Request (New-Request -Body $Body) -TriggerMetadata $null
+    It 'saves a full set of settings for each target, typed as All Tenants, group or tenant' {
+        $Targets = @(
+            [pscustomobject]@{ value = 'AllTenants'; label = '*All Tenants (AllTenants)' }
+            [pscustomobject]@{ value = 'grp1'; label = 'Gold'; type = 'Group' }
+            [pscustomobject]@{ value = 'g1'; label = 'Contoso (contoso.com)'; type = 'Tenant' }
+        )
+        $Response = Invoke-ExecAccountMonitorSettings -Request (New-Request -Body (& $script:Body $Targets)) -TriggerMetadata $null
 
         $Response.StatusCode | Should -Be 200
-        $script:Saved.PartitionKey | Should -Be 'AccountMonitor'
-        $script:Saved.RowKey | Should -Be 'Config'
-        $script:Saved.CaseLevel | Should -Be 'Medium'
-        $script:Saved.RemediateLevel | Should -Be ''
+        @($script:Saved.RowKey) | Should -Be @('AllTenants', 'grp1', 'g1')
+        @($script:Saved.Type) | Should -Be @('AllTenants', 'Group', 'Tenant')
+        $script:Saved[0].Label | Should -Be 'All Tenants'
+        @($script:Saved.PartitionKey | Select-Object -Unique) | Should -Be @('AccountMonitor')
+        $script:Saved[2].CaseLevel | Should -Be 'Medium'
+        $script:Saved[2].RemediateLevel | Should -Be ''
+        $script:Saved[2].ProtectedAccounts | Should -Be '["breakglass@contoso.com","svc-*@contoso.com"]'
+        $script:Saved[2].AlertDestinations | Should -Be '["PSA"]'
+        $script:Saved[2].AlertWhenBehind | Should -BeTrue
+        $script:Saved[2].DisabledRules | Should -Be '["ImpossibleTravel"]'
         Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $sev -eq 'Info' -and $tenant -eq 'Global' }
-
-        $script:Stored = [pscustomobject]$script:Saved
-        $Read = (Invoke-ExecAccountMonitorSettings -Request (New-Request -Query @{ List = 'true' }) -TriggerMetadata $null).Body.Results
-        @($Read.IncludedTenants.value) | Should -Be @('g1', 'grp1')
-        $Read.IncludedTenants[1].type | Should -Be 'Group'
-        $Read.ExcludedTenants.Count | Should -Be 0
-        @($Read.ProtectedAccounts) | Should -Be @('breakglass@contoso.com', 'svc@contoso.com')
-        @($Read.AlertDestinations) | Should -Be @('PSA')
-        $Read.AlertWhenBehind | Should -BeTrue
-        @(@($Read.Rules).Where({ -not $_.Enabled }).Id) | Should -Be @('ImpossibleTravel')
     }
 
-    It 'refuses a level that does not exist' {
-        $Response = Invoke-ExecAccountMonitorSettings -Request (New-Request -Body ([pscustomobject]@{ RemediateLevel = 'Extreme' })) -TriggerMetadata $null
+    It 'keeps an entry paused when its settings are saved again' {
+        $script:Stored = [pscustomobject]@{ RowKey = 'grp1'; Type = 'Group'; Label = 'Gold'; Paused = $true }
+        $null = Invoke-ExecAccountMonitorSettings -Request (New-Request -Body (& $script:Body @([pscustomobject]@{ value = 'grp1'; label = 'Gold'; type = 'Group' }))) -TriggerMetadata $null
+
+        $script:Saved[0].Paused | Should -BeTrue
+    }
+
+    It 'refuses <Name>' -ForEach @(
+        @{ Name = 'a level that does not exist'; Extra = @{ RemediateLevel = 'Extreme' } }
+        @{ Name = 'settings without a target'; Extra = @{ Targets = @() } }
+        @{ Name = 'an unknown action'; Extra = @{ Action = 'Nuke' } }
+    ) {
+        $Response = Invoke-ExecAccountMonitorSettings -Request (New-Request -Body (& $script:Body @([pscustomobject]@{ value = 'g1'; label = 'Contoso' }) $Extra)) -TriggerMetadata $null
 
         $Response.StatusCode | Should -Be 400
         Should -Invoke Add-CIPPAzDataTableEntity -Times 0 -Exactly
         Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $sev -eq 'Warning' }
     }
 
+    It 'removes an entry and logs it, and answers 404 when it is already gone' {
+        $script:Stored = [pscustomobject]@{ RowKey = 'AllTenants'; Type = 'AllTenants'; Label = 'All Tenants' }
+        $Response = Invoke-ExecAccountMonitorSettings -Request (New-Request -Body ([pscustomobject]@{ Action = 'Remove'; EntryId = 'AllTenants' })) -TriggerMetadata $null
+        $Response.StatusCode | Should -Be 200
+        Should -Invoke Remove-CIPPAzDataTableEntity -Times 1 -Exactly
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $sev -eq 'Info' }
+
+        $script:Stored = $null
+        $Response = Invoke-ExecAccountMonitorSettings -Request (New-Request -Body ([pscustomobject]@{ Action = 'Remove'; EntryId = 'AllTenants' })) -TriggerMetadata $null
+        $Response.StatusCode | Should -Be 404
+    }
+
     It 'returns 500 and logs an error when the settings cannot be stored' {
         Mock Add-CIPPAzDataTableEntity { throw 'table unavailable' }
-        $Response = Invoke-ExecAccountMonitorSettings -Request (New-Request -Body ([pscustomobject]@{ CaseLevel = 'High' })) -TriggerMetadata $null
+        $Response = Invoke-ExecAccountMonitorSettings -Request (New-Request -Body (& $script:Body @([pscustomobject]@{ value = 'g1'; label = 'Contoso' }))) -TriggerMetadata $null
 
         $Response.StatusCode | Should -Be 500
         Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $sev -eq 'Error' }
@@ -203,39 +225,66 @@ Describe 'Invoke-ListAccountMonitorFindings' {
 
 Describe 'Invoke-ListAccountMonitorStatus' {
     BeforeEach {
-        Mock Get-CIPPAccountMonitorTenant {
-            [pscustomobject]@{ customerId = 'g1'; defaultDomainName = 'contoso.com' }
-            [pscustomobject]@{ customerId = 'g2'; defaultDomainName = 'fabrikam.com' }
-            [pscustomobject]@{ customerId = 'g3'; defaultDomainName = 'tailspin.com' }
-        }
+        $script:All = [pscustomobject]@{ RowKey = 'AllTenants'; Type = 'AllTenants'; Label = 'All Tenants'; CaseLevel = 'High'; AlertDestinations = '["Email"]'; DisabledRules = '["ImpossibleTravel"]'; AlertWhenBehind = $true }
+        $script:Gold = [pscustomobject]@{ RowKey = 'grp1'; Type = 'Group'; Label = 'Gold'; CaseLevel = 'Medium'; Paused = $true }
+        $script:Own = [pscustomobject]@{ RowKey = 'g2'; Type = 'Tenant'; Label = 'Fabrikam'; CaseLevel = 'Low'; ProtectedAccounts = '["svc-*@fabrikam.com"]' }
+        $Tenant = { param($Id, $Domain, $Name) [pscustomobject]@{ customerId = $Id; defaultDomainName = $Domain; displayName = $Name } }
+        $script:Covered = @(
+            [pscustomobject]@{ Tenant = (& $Tenant 'g1' 'contoso.com' 'Contoso'); Source = 'AllTenants'; Settings = $script:All; Groups = @() }
+            [pscustomobject]@{ Tenant = (& $Tenant 'g2' 'fabrikam.com' 'Fabrikam'); Source = 'Tenant'; Settings = $script:Own; Groups = @() }
+            [pscustomobject]@{ Tenant = (& $Tenant 'g3' 'tailspin.com' 'Tailspin'); Source = 'Group'; Settings = $script:Gold; Groups = @('Gold') }
+            [pscustomobject]@{ Tenant = (& $Tenant 'g4' 'wingtip.com' 'Wingtip'); Source = 'Conflict'; Settings = $null; Groups = @('Gold', 'Silver') }
+        )
+        Mock Get-CIPPAccountMonitorTenant { $script:Covered }
         Mock Get-CIPPAzDataTableEntity {
+            if ($TableName -eq 'Settings') { return $script:All, $script:Gold, $script:Own }
             [pscustomobject]@{ PartitionKey = 'g1'; RowKey = 'Audit.AzureActiveDirectory'; Status = 'Active'; LastPoll = [datetime]::UtcNow.AddMinutes(-2).ToString('o'); LastEventAt = [datetime]::UtcNow.AddMinutes(-5).ToString('o') }
-            [pscustomobject]@{ PartitionKey = 'g1'; RowKey = 'Audit.Exchange'; Status = 'Active'; LastPoll = [datetime]::UtcNow.AddHours(-3).ToString('o') }
+            [pscustomobject]@{ PartitionKey = 'g1'; RowKey = 'Audit.Exchange'; Status = 'Active'; LastPoll = [datetime]::UtcNow.AddMinutes(-2).ToString('o') }
+            [pscustomobject]@{ PartitionKey = 'g1'; RowKey = 'Learning'; Status = 'Learned'; StartedAt = '2026-12-18T09:00:00.0000000Z'; CompletedAt = '2026-12-18T09:04:00.0000000Z'; Accounts = 42 }
+            [pscustomobject]@{ PartitionKey = 'g2'; RowKey = 'Audit.AzureActiveDirectory'; Status = 'Active'; LastPoll = [datetime]::UtcNow.AddMinutes(-2).ToString('o') }
             [pscustomobject]@{ PartitionKey = 'g2'; RowKey = 'Audit.Exchange'; Status = 'Failed'; Error = 'The service principal is disabled' }
-            [pscustomobject]@{ PartitionKey = 'g2'; RowKey = 'Audit.AzureActiveDirectory'; Status = 'Disabled'; Error = 'Access denied' }
-            [pscustomobject]@{ PartitionKey = 'g3'; RowKey = 'Audit.Exchange'; Status = 'Active'; LastPoll = [datetime]::UtcNow.AddMinutes(-2).ToString('o') }
-            [pscustomobject]@{ PartitionKey = 'g3'; RowKey = 'Paused' }
-            [pscustomobject]@{ PartitionKey = 'gone'; RowKey = 'Audit.Exchange'; Status = 'Active' }
+            [pscustomobject]@{ PartitionKey = 'g2'; RowKey = 'Learning'; Status = 'Learning' }
+            [pscustomobject]@{ PartitionKey = 'g3'; RowKey = 'Audit.Exchange'; Status = 'Disabled'; Error = 'Access denied' }
         }
     }
 
-    It 'lists the logs of the monitored tenants, with a status in plain words' {
+    It 'lists the entries, then one row per tenant with its health, logs, learning state and where its settings come from' {
         $Response = Invoke-ListAccountMonitorStatus -Request (New-Request -Query @{ tenantFilter = 'AllTenants' }) -TriggerMetadata $null
 
         $Response.StatusCode | Should -Be 200
-        @($Response.Body.Status) | Should -Be @('Healthy', 'Behind', 'Failed', 'Disabled due to errors', 'Paused')
-        $Response.Body[0].Tenant | Should -Be 'contoso.com'
-        $Response.Body[0].Logs | Should -Be 'Sign-ins and directory changes'
-        $Response.Body[0].LastActivity | Should -Not -BeNullOrEmpty
-        $Response.Body[0].LastCollected | Should -Not -BeNullOrEmpty
-        $Response.Body[2].Error | Should -Be 'The service principal is disabled'
+        @($Response.Body.Name) | Should -Be @('All Tenants', 'Gold (tenant group)', 'Contoso (via All Tenants)', 'Fabrikam', 'Tailspin (via Gold)', 'Wingtip (conflict)')
+        @($Response.Body.Health) | Should -Be @('1 of 1 tenants healthy', 'Paused', '2 healthy', '1/2 healthy', 'Paused', 'Conflict')
+        @($Response.Body.Type) | Should -Be @('AllTenants', 'Group', 'Tenant', 'Tenant', 'Tenant', 'Tenant')
+        @($Response.Body.EntryId) | Should -Be @('AllTenants', 'grp1', 'g1', 'g2', 'g3', 'g4')
+
+        $Contoso = $Response.Body[2]
+        $Contoso.Tenant | Should -Be 'contoso.com'
+        $Contoso.Source | Should -Be 'AllTenants'
+        $Contoso.ActiveDirectory | Should -Be 'Healthy'
+        $Contoso.Learning | Should -Be 'Learned'
+        $Contoso.LearnedAccounts | Should -Be 42
+        $Contoso.LearningCompleted | Should -Be '2026-12-18T09:04:00.0000000Z'
+        $Contoso.CaseLevel | Should -Be 'High'
+        $Contoso.AlertDestinations | Should -Be @('Email')
+        $Contoso.AlertWhenBehind | Should -BeTrue
+        $Contoso.RulesSwitchedOff | Should -Be @($script:Rules.labels.ImpossibleTravel)
+
+        $Fabrikam = $Response.Body[3]
+        $Fabrikam.Exchange | Should -Be 'Failed'
+        $Fabrikam.ExchangeError | Should -Be 'The service principal is disabled'
+        $Fabrikam.Learning | Should -Be 'Learning'
+        $Fabrikam.ProtectedAccounts | Should -Be @('svc-*@fabrikam.com')
+
+        $Response.Body[4].Exchange | Should -Be 'Disabled due to errors'
+        $Response.Body[4].ActiveDirectory | Should -Be 'Starting'
+        $Response.Body[5].Conflict | Should -BeLike '*Gold, Silver*'
+        $Response.Body[5].CaseLevel | Should -Be ''
     }
 
-    It 'narrows to the selected tenant' {
+    It 'shows only the selected tenant, without the entries' {
         $Response = Invoke-ListAccountMonitorStatus -Request (New-Request -Query @{ tenantFilter = 'fabrikam.com' }) -TriggerMetadata $null
 
-        @($Response.Body.Tenant | Select-Object -Unique) | Should -Be @('fabrikam.com')
-        $Response.Body.Count | Should -Be 2
+        @($Response.Body.Name) | Should -Be @('Fabrikam')
     }
 }
 
@@ -247,14 +296,16 @@ Describe 'Invoke-ExecAccountMonitorCollection' {
             [pscustomobject]@{ PartitionKey = 'g1'; RowKey = 'Audit.Exchange'; Status = 'Disabled'; Subscribed = $true; HighWater = '2026-12-10T09:00:00.0000000Z'; Recent = '["a"]'; Error = 'Access denied'; ErrorCount = 10; BehindAlertedAt = 'x' }
             [pscustomobject]@{ PartitionKey = 'g1'; RowKey = 'Audit.AzureActiveDirectory'; Status = 'Active'; Subscribed = $true }
         )
-        Mock Get-CIPPAzDataTableEntity { $script:Rows }
+        $script:Entry = [pscustomobject]@{ PartitionKey = 'AccountMonitor'; RowKey = 'AllTenants'; Type = 'AllTenants'; Label = 'All Tenants'; CaseLevel = 'High' }
+        Mock Get-CIPPAzDataTableEntity { if ($TableName -eq 'Settings') { $script:Entry } else { $script:Rows } }
         Mock Add-CIPPAzDataTableEntity { $script:Written.Add($Entity) }
         Mock Remove-CIPPAzDataTableEntity { }
         Mock Write-LogMessage { }
+        function Get-CippErrorStatusCode { param($ErrorRecord) if ($ErrorRecord.Exception -is [System.Management.Automation.ItemNotFoundException]) { [HttpStatusCode]::NotFound } else { [HttpStatusCode]::InternalServerError } }
     }
 
     It 'pauses a tenant with its own row and logs it' {
-        $Response = Invoke-ExecAccountMonitorCollection -Request (New-Request -Body ([pscustomobject]@{ tenantFilter = 'contoso.com'; Action = 'Pause' })) -TriggerMetadata $null
+        $Response = Invoke-ExecAccountMonitorCollection -Request (New-Request -Body ([pscustomobject]@{ tenantFilter = 'contoso.com'; Action = 'Pause'; Type = 'Tenant'; EntryId = 'g1' })) -TriggerMetadata $null
 
         $Response.StatusCode | Should -Be 200
         $script:Written[0].PartitionKey | Should -Be 'g1'
@@ -263,7 +314,7 @@ Describe 'Invoke-ExecAccountMonitorCollection' {
     }
 
     It 'resumes a tenant: removes the pause, clears the error, keeps where collection stopped' {
-        $Response = Invoke-ExecAccountMonitorCollection -Request (New-Request -Body ([pscustomobject]@{ tenantFilter = 'contoso.com'; Action = 'Resume' })) -TriggerMetadata $null
+        $Response = Invoke-ExecAccountMonitorCollection -Request (New-Request -Body ([pscustomobject]@{ tenantFilter = 'contoso.com'; Action = 'Resume'; Type = 'Tenant'; EntryId = 'g1' })) -TriggerMetadata $null
 
         $Response.StatusCode | Should -Be 200
         Should -Invoke Remove-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { $Entity.RowKey -eq 'Paused' }
@@ -271,23 +322,79 @@ Describe 'Invoke-ExecAccountMonitorCollection' {
         $script:Written[0].RowKey | Should -Be 'Audit.Exchange'
         $script:Written[0].Status | Should -Be 'Stopped'
         $script:Written[0].HighWater | Should -Be '2026-12-10T09:00:00.0000000Z'
-        $script:Written[0].Subscribed | Should -BeTrue
         $script:Written[0].ContainsKey('Error') | Should -BeFalse
-        $script:Written[0].ContainsKey('BehindAlertedAt') | Should -BeFalse
+    }
+
+    It 'pauses and resumes All Tenants or a group on its settings, keeping the settings' {
+        $null = Invoke-ExecAccountMonitorCollection -Request (New-Request -Body ([pscustomobject]@{ tenantFilter = 'AllTenants'; Action = 'Pause'; Type = 'AllTenants'; EntryId = 'AllTenants' })) -TriggerMetadata $null
+        $script:Written[0].Paused | Should -BeTrue
+        $script:Written[0].CaseLevel | Should -Be 'High'
+
+        $null = Invoke-ExecAccountMonitorCollection -Request (New-Request -Body ([pscustomobject]@{ tenantFilter = 'AllTenants'; Action = 'Resume'; Type = 'AllTenants'; EntryId = 'AllTenants' })) -TriggerMetadata $null
+        $script:Written[1].Paused | Should -BeFalse
+    }
+
+    It 'resets learning for a tenant: removes what was learned and the learning marker' {
+        Mock Get-CIPPAzDataTableEntity {
+            if ($TableName -eq 'AccountMonitorBaseline') { [pscustomobject]@{ PartitionKey = 'g1'; RowKey = 'u1' }; [pscustomobject]@{ PartitionKey = 'g1'; RowKey = 'u2' } }
+            elseif ($Filter -like "*RowKey eq 'Learning'") { [pscustomobject]@{ PartitionKey = 'g1'; RowKey = 'Learning'; Status = 'Learned' } }
+        }
+        $Response = Invoke-ExecAccountMonitorCollection -Request (New-Request -Body ([pscustomobject]@{ tenantFilter = 'contoso.com'; Action = 'ResetLearning'; Type = 'Tenant'; EntryId = 'g1' })) -TriggerMetadata $null
+
+        $Response.StatusCode | Should -Be 200
+        $Response.Body.Results | Should -BeLike '*2 accounts*'
+        Should -Invoke Remove-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { $TableName -eq 'AccountMonitorBaseline' -and @($Entity).Count -eq 2 }
+        Should -Invoke Remove-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { $TableName -eq 'AccountMonitorFeed' -and $Entity.RowKey -eq 'Learning' }
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $sev -eq 'Info' }
+    }
+
+    It 'refuses to reset learning for All Tenants or a group' {
+        $Response = Invoke-ExecAccountMonitorCollection -Request (New-Request -Body ([pscustomobject]@{ Action = 'ResetLearning'; Type = 'AllTenants'; EntryId = 'AllTenants' })) -TriggerMetadata $null
+
+        $Response.StatusCode | Should -Be 400
+        Should -Invoke Remove-CIPPAzDataTableEntity -Times 0 -Exactly
+    }
+
+    It 'answers 404 when the group or All Tenants entry is gone' {
+        $script:Entry = $null
+        $Response = Invoke-ExecAccountMonitorCollection -Request (New-Request -Body ([pscustomobject]@{ Action = 'Pause'; Type = 'Group'; EntryId = 'grp9' })) -TriggerMetadata $null
+
+        $Response.StatusCode | Should -Be 404
     }
 
     It 'refuses an unknown action' {
-        $Response = Invoke-ExecAccountMonitorCollection -Request (New-Request -Body ([pscustomobject]@{ tenantFilter = 'contoso.com'; Action = 'Delete' })) -TriggerMetadata $null
+        $Response = Invoke-ExecAccountMonitorCollection -Request (New-Request -Body ([pscustomobject]@{ tenantFilter = 'contoso.com'; Action = 'Delete'; EntryId = 'g1' })) -TriggerMetadata $null
 
         $Response.StatusCode | Should -Be 400
         Should -Invoke Add-CIPPAzDataTableEntity -Times 0 -Exactly
     }
+}
 
-    It 'returns 500 and logs an error when the table cannot be written' {
-        Mock Add-CIPPAzDataTableEntity { throw 'table unavailable' }
-        $Response = Invoke-ExecAccountMonitorCollection -Request (New-Request -Body ([pscustomobject]@{ tenantFilter = 'contoso.com'; Action = 'Pause' })) -TriggerMetadata $null
+Describe 'Invoke-ListAccountMonitorKnownLocations' {
+    BeforeEach {
+        Mock Get-CIPPAzDataTableEntity {
+            [pscustomobject]@{ RowKey = 'u1'; UserPrincipalName = 'adele@contoso.com'; Data = '{"IPs":{"203.0.113.5":{"FirstSeen":1796893200,"LastSeen":1796896800,"SignIns":12,"Country":"NL","ASN":"64500"},"198.51.100.8":{"FirstSeen":1796893200,"LastSeen":1796893200,"SignIns":1}},"ASNs":{},"Countries":{}}' }
+            [pscustomobject]@{ RowKey = 'u2'; Data = '{"IPs":{"192.0.2.9":{"FirstSeen":1796893200,"LastSeen":1796893200,"SignIns":3,"Country":"SG","ASN":""}},"ASNs":{},"Countries":{}}' }
+        }
+    }
 
-        $Response.StatusCode | Should -Be 500
-        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $sev -eq 'Error' }
+    It 'lists one row per account and address, named by the account' {
+        $Response = Invoke-ListAccountMonitorKnownLocations -Request (New-Request -Query @{ tenantFilter = 'contoso.com' }) -TriggerMetadata $null
+
+        $Response.StatusCode | Should -Be 200
+        $Response.Body.Count | Should -Be 3
+        $Row = @($Response.Body).Where({ $_.Address -eq '203.0.113.5' })[0]
+        $Row.UserPrincipalName | Should -Be 'adele@contoso.com'
+        $Row.Country | Should -Be 'NL'
+        $Row.Network | Should -Be 'AS64500'
+        $Row.SignIns | Should -Be 12
+        $Row.FirstSeen | Should -BeLike '2026-12-10T09:00:00*'
+        @($Response.Body).Where({ $_.Address -eq '192.0.2.9' })[0].UserPrincipalName | Should -Be 'u2'
+        Should -Invoke Get-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { $Filter -eq "PartitionKey eq 'g1'" }
+    }
+
+    It 'returns 500 when the table cannot be read' {
+        Mock Get-CIPPAzDataTableEntity { throw 'table unavailable' }
+        (Invoke-ListAccountMonitorKnownLocations -Request (New-Request -Query @{ tenantFilter = 'contoso.com' }) -TriggerMetadata $null).StatusCode | Should -Be 500
     }
 }

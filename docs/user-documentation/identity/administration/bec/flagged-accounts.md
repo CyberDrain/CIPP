@@ -12,7 +12,7 @@ Account Monitoring is part of [Business Email Compromise](README.md). It checks 
 The checks are automatic. Nobody at CyberDrain reviews flagged accounts, so review each one yourself.
 {% endhint %}
 
-Tenants are included on the [Monitoring Settings](monitoring-settings.md) tab. A tenant needs unified audit logging turned on, and it can take several minutes before activity in a tenant reaches CIPP. The [Monitoring Status](monitoring-status.md) tab shows whether CIPP is collecting logs from each tenant.
+Tenants are added on the [Monitoring](monitoring.md) tab, which also shows whether CIPP is collecting each tenant's logs. A tenant needs unified audit logging turned on, and it can take several minutes before activity in a tenant reaches CIPP.
 
 ## What the Table Shows
 
@@ -69,7 +69,7 @@ A score is a prompt to look, not a verdict. Use **Open BEC case** or **Start BEC
 
 "After a flagged sign-in" means within 24 hours of it.
 
-CIPP learns where each account normally signs in from. With Microsoft Entra ID P1 or P2 it reads the last 30 days of the account's sign-ins the first time the account is seen. Without it, CIPP learns for 14 days, and in that time a finding that uses the sign-in history does not flag an account unless something else was found as well.
+CIPP learns where each account normally signs in from when a tenant is added; see [Learning](monitoring.md#learning).
 
 A sign-in from a country covered by an approved trip in [Vacation Mode](../vacation-mode/README.md) is not flagged as a new country or as impossible travel.
 
@@ -79,6 +79,6 @@ Activity by accounts from outside the tenant is ignored: guests, and accounts wh
 
 ## Alerts
 
-Each flagged account sends one alert to the destinations chosen on the [Monitoring Settings](monitoring-settings.md) tab. The level is sent to the PSA as the severity. The alert lists what was found and what CIPP did automatically.
+Each flagged account sends one alert to the destinations chosen on the [Monitoring](monitoring.md) tab. The level is sent to the PSA as the severity. The alert lists what was found and what CIPP did automatically.
 
 {% include "../../../../../.gitbook/includes/feature-request.md" %}

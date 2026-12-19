@@ -5,9 +5,9 @@ function Invoke-ListAccountMonitorStatus {
     .ROLE
         Identity.User.Read
     .SYNOPSIS
-        Lists whether Account Monitoring is collecting logs from each monitored tenant.
+        Lists the tenants Account Monitoring covers, with their health and settings.
     .DESCRIPTION
-        Lists, for one tenant or for every tenant with tenantFilter=AllTenants, the logs Account Monitoring collects: the status (Healthy, Behind, Failed, Disabled due to errors, Paused or Starting), when CIPP last collected them, when they last held new activity, and the last error. Only tenants that are included in the settings are listed, once CIPP has tried to collect from them.
+        Lists one row per monitored tenant, for one tenant or for every tenant with tenantFilter=AllTenants: whether its settings are its own or come from a tenant group or All Tenants, how many of its two logs are healthy, the status of the Active Directory and Exchange logs, whether CIPP is still learning the tenant's sign-in history, and the settings that apply. With AllTenants it also lists the All Tenants and tenant group entries themselves.
     #>
     [CmdletBinding()]
     param($Request, $TriggerMetadata)
@@ -15,42 +15,102 @@ function Invoke-ListAccountMonitorStatus {
     $TenantFilter = $Request.Query.tenantFilter ?? 'AllTenants'
 
     try {
-        $Logs = @{ 'Audit.AzureActiveDirectory' = 'Sign-ins and directory changes'; 'Audit.Exchange' = 'Exchange changes' }
-        $Tenants = @{}
-        foreach ($Tenant in Get-CIPPAccountMonitorTenant) {
-            if ($TenantFilter -eq 'AllTenants' -or $TenantFilter -in $Tenant.defaultDomainName, $Tenant.customerId) { $Tenants[[string]$Tenant.customerId] = $Tenant }
-        }
+        $Rules = [System.IO.File]::ReadAllText((Join-Path $env:CIPPRootPath 'Config\AccountMonitorRules.json')) | ConvertFrom-Json
         $Now = [datetime]::UtcNow
-        $Table = Get-CIPPTable -TableName 'AccountMonitorFeed'
-        $Rows = @(Get-CIPPAzDataTableEntity @Table)
-        $Paused = @{}
-        foreach ($Row in $Rows) { if ($Row.RowKey -eq 'Paused') { $Paused[[string]$Row.PartitionKey] = $true } }
-        $Body = @(foreach ($Row in $Rows) {
-                $Tenant = $Tenants[[string]$Row.PartitionKey]
-                if (-not $Tenant -or $Row.RowKey -eq 'Paused') { continue }
-                $Status = if ($Paused[[string]$Row.PartitionKey]) {
-                    'Paused'
-                } else {
-                    switch ($Row.Status) {
-                        'Active' { if ($Row.LastPoll -and ([datetimeoffset]$Row.LastPoll).UtcDateTime -gt $Now.AddMinutes(-15)) { 'Healthy' } else { 'Behind' } }
-                        'Failed' { 'Failed' }
-                        'Disabled' { 'Disabled due to errors' }
-                        default { 'Starting' }
-                    }
+        $FeedTable = Get-CIPPTable -TableName 'AccountMonitorFeed'
+        $State = @{}
+        foreach ($Row in Get-CIPPAzDataTableEntity @FeedTable) {
+            if (-not $State[[string]$Row.PartitionKey]) { $State[[string]$Row.PartitionKey] = @{} }
+            $State[[string]$Row.PartitionKey][[string]$Row.RowKey] = $Row
+        }
+
+        $Healthy = @{}
+        $Tenants = foreach ($Covered in Get-CIPPAccountMonitorTenant) {
+            $Entry = $Covered.Settings
+            if ($TenantFilter -ne 'AllTenants' -and $TenantFilter -notin $Covered.Tenant.defaultDomainName, $Covered.Tenant.customerId) { continue }
+            $Rows = $State[[string]$Covered.Tenant.customerId] ?? @{}
+            $Paused = [bool]$Rows['Paused'] -or $Entry.Paused -eq $true
+            $Logs = foreach ($Log in 'Audit.AzureActiveDirectory', 'Audit.Exchange') {
+                switch ($Rows[$Log].Status) {
+                    'Active' { if ($Rows[$Log].LastPoll -and ([datetimeoffset]$Rows[$Log].LastPoll).UtcDateTime -gt $Now.AddMinutes(-15)) { 'Healthy' } else { 'Behind' } }
+                    'Failed' { 'Failed' }
+                    'Disabled' { 'Disabled due to errors' }
+                    default { 'Starting' }
                 }
+            }
+            $Good = @($Logs).Where({ $_ -eq 'Healthy' }).Count
+            $Health = if ($Covered.Source -eq 'Conflict') { 'Conflict' } elseif ($Paused) { 'Paused' } elseif ($Good -eq 2) { '2 healthy' } else { "$Good/2 healthy" }
+            if ($Entry -and $Covered.Source -ne 'Tenant') {
+                if (-not $Healthy[[string]$Entry.RowKey]) { $Healthy[[string]$Entry.RowKey] = @{ Good = 0; Total = 0 } }
+                $Healthy[[string]$Entry.RowKey].Total++
+                if ($Health -eq '2 healthy') { $Healthy[[string]$Entry.RowKey].Good++ }
+            }
+            [pscustomobject]@{
+                Name                 = switch ($Covered.Source) {
+                    'Tenant' { $Covered.Tenant.displayName }
+                    'Group' { "$($Covered.Tenant.displayName) (via $($Entry.Label))" }
+                    'AllTenants' { "$($Covered.Tenant.displayName) (via All Tenants)" }
+                    'Conflict' { "$($Covered.Tenant.displayName) (conflict)" }
+                }
+                Tenant               = $Covered.Tenant.defaultDomainName
+                Type                 = 'Tenant'
+                Source               = $Covered.Source
+                EntryId              = [string]$Covered.Tenant.customerId
+                Health               = $Health
+                TenantPaused         = [bool]$Rows['Paused']
+                ActiveDirectory      = $Logs[0]
+                Exchange             = $Logs[1]
+                Learning             = if ($Rows['Learning'].Status -eq 'Learned') { 'Learned' } else { 'Learning' }
+                LearningStarted      = $Rows['Learning'].StartedAt
+                LearningCompleted    = $Rows['Learning'].CompletedAt
+                LearnedAccounts      = $Rows['Learning'].Accounts
+                LearningError        = $Rows['Learning'].Error
+                LastCollected        = $Rows['Audit.AzureActiveDirectory'].LastPoll
+                LastActivity         = $Rows['Audit.AzureActiveDirectory'].LastEventAt
+                ActiveDirectoryError = $Rows['Audit.AzureActiveDirectory'].Error
+                ExchangeError        = $Rows['Audit.Exchange'].Error
+                Conflict             = if ($Covered.Source -eq 'Conflict') { "This tenant is in more than one tenant group with settings: $($Covered.Groups -join ', '). It is not monitored until you give it its own settings." }
+                Settings             = $Entry
+            }
+        }
+
+        $EntryRows = if ($TenantFilter -eq 'AllTenants') {
+            $SettingsTable = Get-CIPPTable -TableName 'Settings'
+            foreach ($Entry in Get-CIPPAzDataTableEntity @SettingsTable -Filter "PartitionKey eq 'AccountMonitor'") {
+                if ($Entry.Type -notin 'AllTenants', 'Group') { continue }
+                $Count = $Healthy[[string]$Entry.RowKey]
                 [pscustomobject]@{
-                    Tenant        = $Tenant.defaultDomainName
-                    Logs          = $Logs[[string]$Row.RowKey]
-                    Status        = $Status
-                    LastCollected = $Row.LastPoll
-                    LastActivity  = $Row.LastEventAt
-                    Error         = $Row.Error
+                    Name     = if ($Entry.Type -eq 'AllTenants') { 'All Tenants' } else { "$($Entry.Label) (tenant group)" }
+                    Tenant   = 'AllTenants'
+                    Type     = $Entry.Type
+                    Source   = $Entry.Type
+                    EntryId  = [string]$Entry.RowKey
+                    Health   = if ($Entry.Paused -eq $true) { 'Paused' } else { "$([int]$Count.Good) of $([int]$Count.Total) tenants healthy" }
+                    Settings = $Entry
                 }
+            }
+        }
+
+        $Body = @(foreach ($Row in @($EntryRows) + @($Tenants)) {
+                if (-not $Row) { continue }
+                $Entry = $Row.Settings
+                $Off = @(if ($Entry.DisabledRules) { $Entry.DisabledRules | ConvertFrom-Json })
+                $Row | Add-Member -NotePropertyMembers @{
+                    CaseLevel         = [string]$Entry.CaseLevel
+                    RemediateLevel    = [string]$Entry.RemediateLevel
+                    ProtectedAccounts = @(if ($Entry.ProtectedAccounts) { $Entry.ProtectedAccounts | ConvertFrom-Json })
+                    AlertDestinations = @(if ($Entry.AlertDestinations) { $Entry.AlertDestinations | ConvertFrom-Json })
+                    AlertWhenBehind   = $Entry.AlertWhenBehind -eq $true
+                    DisabledRules     = $Off
+                    RulesSwitchedOff  = @(foreach ($Rule in $Off) { [string]$Rules.labels.$Rule })
+                } -Force
+                $Row.PSObject.Properties.Remove('Settings')
+                $Row
             })
         $StatusCode = [HttpStatusCode]::OK
     } catch {
         $ErrorMessage = Get-CippException -Exception $_
-        $Body = @{ Results = "Failed to list the monitoring status: $($ErrorMessage.NormalizedError)" }
+        $Body = @{ Results = "Failed to list the monitored tenants: $($ErrorMessage.NormalizedError)" }
         $StatusCode = [HttpStatusCode]::InternalServerError
     }
 

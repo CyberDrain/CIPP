@@ -1,9 +1,7 @@
 BeforeAll {
     $BackendRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
     . (Join-Path $BackendRoot 'Modules/CIPPCore/Public/Entrypoints/Timer Functions/Start-AccountMonitorPoller.ps1')
-    . (Join-Path $BackendRoot 'Modules/CIPPCore/Public/Get-CIPPTenantLookup.ps1')
     . (Join-Path $BackendRoot 'Modules/CIPPCore/Public/AccountMonitor/Get-CIPPAccountMonitorTenant.ps1')
-    . (Join-Path $BackendRoot 'Modules/CIPPCore/Public/Get-CIPPTenantPartitionKey.ps1')
 
     # Same stand-in for Craft's bridge as Start-CIPPOrchestrator.Craft.Tests.ps1
     if (-not ('Craft.Services.OrchestratorBridge' -as [type])) {
@@ -31,25 +29,34 @@ namespace Craft.Services {
     function Start-CIPPOrchestrator { param($InputObject) }
     function Write-LogMessage { param($API, $tenant, $message, $LogData, $sev) }
     function Get-CippException { param($Exception) }
+
+    $script:Entry = {
+        param($Id, $Type, $Label, $Extra = @{})
+        $Row = @{ RowKey = $Id; Type = $Type; Label = $Label; CaseLevel = 'High'; AlertDestinations = '["Email"]' }
+        foreach ($Key in $Extra.Keys) { $Row[$Key] = $Extra[$Key] }
+        [pscustomobject]$Row
+    }
 }
 
-Describe 'Start-AccountMonitorPoller' {
+Describe 'Account Monitoring: which tenants are monitored, and with which settings' {
     BeforeEach {
         $script:Started = $null
-        $script:Config = $null
-        Mock Get-CIPPAzDataTableEntity { $script:Config }
+        $script:Entries = @()
+        $script:Members = @{ grpA = @('g2', 'g3'); grpB = @('g3') }
+        Mock Get-CIPPAzDataTableEntity { $script:Entries }
         Mock Get-Tenants {
-            [pscustomobject]@{ customerId = 'g1'; defaultDomainName = 'contoso.com'; initialDomainName = 'contoso.onmicrosoft.com' }
-            [pscustomobject]@{ customerId = 'g2'; defaultDomainName = 'fabrikam.com'; initialDomainName = 'fabrikam.onmicrosoft.com' }
+            [pscustomobject]@{ customerId = 'g1'; defaultDomainName = 'contoso.com' }
+            [pscustomobject]@{ customerId = 'g2'; defaultDomainName = 'fabrikam.com' }
+            [pscustomobject]@{ customerId = 'g3'; defaultDomainName = 'tailspin.com' }
         }
-        Mock Expand-CIPPTenantGroups { $TenantFilter }
+        Mock Expand-CIPPTenantGroups { foreach ($Id in $script:Members[[string]$TenantFilter[0].value]) { [pscustomobject]@{ addedFields = [pscustomobject]@{ customerId = $Id } } } }
         Mock Start-CIPPOrchestrator { $script:Started = $InputObject }
         Mock Write-LogMessage { }
         [Craft.Services.OrchestratorBridge]::ActiveNames.Clear()
     }
 
     It 'returns at once, reading nothing and logging nothing, while the last run is still going' {
-        $script:Config = [pscustomobject]@{ IncludedTenants = '[{"value":"AllTenants"}]' }
+        $script:Entries = @(& $script:Entry 'AllTenants' 'AllTenants' 'All Tenants')
         [void][Craft.Services.OrchestratorBridge]::ActiveNames.Add('AccountMonitorPoller')
         Start-AccountMonitorPoller
 
@@ -59,36 +66,58 @@ Describe 'Start-AccountMonitorPoller' {
         Should -Invoke Write-LogMessage -Times 0 -Exactly
     }
 
-    It 'does nothing until tenants are included' {
+    It 'monitors nothing until something is added' {
         Start-AccountMonitorPoller
 
         Should -Invoke Start-CIPPOrchestrator -Times 0 -Exactly
         Should -Invoke Get-Tenants -Times 0 -Exactly
     }
 
-    It 'queues one task with both content types for an included tenant, keyed by customerId' {
-        $script:Config = [pscustomobject]@{ IncludedTenants = '[{"value":"contoso.com"},{"value":"g1"}]' }
+    It 'gives every tenant the All Tenants settings, one task each with both logs' {
+        $script:Entries = @(& $script:Entry 'AllTenants' 'AllTenants' 'All Tenants')
         Start-AccountMonitorPoller
 
         $script:Started.AllowCollision | Should -BeFalse
-        @($script:Started.Batch).Count | Should -Be 1
+        @($script:Started.Batch.customerId) | Should -Be @('g1', 'g2', 'g3')
         @($script:Started.Batch[0].ContentTypes) | Should -Be @('Audit.AzureActiveDirectory', 'Audit.Exchange')
-        @($script:Started.Batch.customerId | Select-Object -Unique) | Should -Be @('g1')
         $script:Started.Batch[0].TenantFilter | Should -Be 'contoso.com'
-        $script:Started.Batch[0].FunctionName | Should -Be 'AccountMonitorFeed'
+        $script:Started.Batch[0].Settings.CaseLevel | Should -Be 'High'
     }
 
-    It 'leaves excluded tenants out of All Tenants' {
-        $script:Config = [pscustomobject]@{ IncludedTenants = '[{"value":"AllTenants"}]'; ExcludedTenants = '[{"value":"fabrikam.com"}]' }
-        Start-AccountMonitorPoller
+    It 'lets a tenant''s own settings win over its group, and a group win over All Tenants' {
+        $script:Entries = @(
+            & $script:Entry 'AllTenants' 'AllTenants' 'All Tenants'
+            & $script:Entry 'grpA' 'Group' 'Gold' @{ CaseLevel = 'Medium' }
+            & $script:Entry 'g2' 'Tenant' 'Fabrikam' @{ CaseLevel = 'Low' }
+        )
+        $Covered = @(Get-CIPPAccountMonitorTenant)
 
-        @($script:Started.Batch.customerId | Select-Object -Unique) | Should -Be @('g1')
+        @($Covered.Source) | Should -Be @('AllTenants', 'Tenant', 'Group')
+        @($Covered.Settings.CaseLevel) | Should -Be @('High', 'Low', 'Medium')
     }
 
-    It 'does not start a run when every included tenant is excluded or unknown' {
-        $script:Config = [pscustomobject]@{ IncludedTenants = '[{"value":"contoso.com"},{"value":"gone.com"}]'; ExcludedTenants = '[{"value":"g1"}]' }
+    It 'does not monitor a tenant that two groups with settings both claim, and names the groups' {
+        $script:Entries = @((& $script:Entry 'grpA' 'Group' 'Gold'), (& $script:Entry 'grpB' 'Group' 'Silver'))
+        $Conflict = @(Get-CIPPAccountMonitorTenant).Where({ $_.Tenant.customerId -eq 'g3' })[0]
+        $Conflict.Source | Should -Be 'Conflict'
+        $Conflict.Settings | Should -BeNullOrEmpty
+        @($Conflict.Groups) | Should -Be @('Gold', 'Silver')
+
+        Start-AccountMonitorPoller
+        @($script:Started.Batch.customerId) | Should -Be @('g2')
+    }
+
+    It 'resolves the conflict when the tenant gets its own settings' {
+        $script:Entries = @((& $script:Entry 'grpA' 'Group' 'Gold'), (& $script:Entry 'grpB' 'Group' 'Silver'), (& $script:Entry 'g3' 'Tenant' 'Tailspin'))
         Start-AccountMonitorPoller
 
-        Should -Invoke Start-CIPPOrchestrator -Times 0 -Exactly
+        @($script:Started.Batch.customerId) | Should -Be @('g2', 'g3')
+    }
+
+    It 'leaves out the tenants of an entry that is paused' {
+        $script:Entries = @((& $script:Entry 'AllTenants' 'AllTenants' 'All Tenants' @{ Paused = $true }), (& $script:Entry 'g2' 'Tenant' 'Fabrikam'))
+        Start-AccountMonitorPoller
+
+        @($script:Started.Batch.customerId) | Should -Be @('g2')
     }
 }

@@ -1,36 +1,58 @@
 function Get-CIPPAccountMonitorTenant {
     <#
     .SYNOPSIS
-        Returns the tenants Account Monitoring is set to check: the included ones minus the excluded ones.
+        Returns each tenant Account Monitoring covers, with the settings that apply to it and where they come from.
+    .DESCRIPTION
+        A tenant's own settings win over a tenant group's, which win over All Tenants. A tenant in two groups
+        that both have settings is returned as a Conflict with no settings.
     .FUNCTIONALITY
         Internal
     #>
     [CmdletBinding()]
-    param($Config)
+    param()
 
-    if (-not $Config) {
-        $SettingsTable = Get-CIPPTable -TableName 'Settings'
-        $Config = Get-CIPPAzDataTableEntity @SettingsTable -Filter "PartitionKey eq 'AccountMonitor' and RowKey eq 'Config'"
-    }
-    if (-not $Config.IncludedTenants) { return }
-    $Included = @(Expand-CIPPTenantGroups -TenantFilter @($Config.IncludedTenants | ConvertFrom-Json))
-    if ($Included.Count -eq 0) { return }
-
-    $Tenants = @(Get-Tenants)
-    $Lookup = Get-CIPPTenantLookup -Tenants $Tenants
-    $Skip = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
-    if ($Config.ExcludedTenants) {
-        foreach ($Entry in @(Expand-CIPPTenantGroups -TenantFilter @($Config.ExcludedTenants | ConvertFrom-Json))) {
-            $Tenant = $Lookup["$($Entry.value)"]
-            if ($Tenant) { $null = $Skip.Add([string]$Tenant.customerId) }
+    $SettingsTable = Get-CIPPTable -TableName 'Settings'
+    $Own = @{}
+    $Groups = [System.Collections.Generic.List[object]]::new()
+    $All = $null
+    foreach ($Entry in Get-CIPPAzDataTableEntity @SettingsTable -Filter "PartitionKey eq 'AccountMonitor'") {
+        switch ($Entry.Type) {
+            'Tenant' { $Own[[string]$Entry.RowKey] = $Entry }
+            'Group' { $Groups.Add($Entry) }
+            'AllTenants' { $All = $Entry }
         }
     }
-    $Selected = if (@($Included.value) -contains 'AllTenants') {
-        $Tenants
-    } else {
-        foreach ($Entry in $Included) { $Lookup["$($Entry.value)"] }
+    if ($Own.Count -eq 0 -and $Groups.Count -eq 0 -and -not $All) { return }
+
+    $ByGroup = @{}
+    foreach ($Group in $Groups) {
+        foreach ($Member in @(Expand-CIPPTenantGroups -TenantFilter @([pscustomobject]@{ type = 'Group'; value = $Group.RowKey }))) {
+            $Id = [string]$Member.addedFields.customerId
+            if (-not $Id) { continue }
+            if (-not $ByGroup[$Id]) { $ByGroup[$Id] = [System.Collections.Generic.List[object]]::new() }
+            $ByGroup[$Id].Add($Group)
+        }
     }
-    foreach ($Tenant in $Selected) {
-        if ($Tenant.customerId -and $Skip.Add([string]$Tenant.customerId)) { $Tenant }
+
+    foreach ($Tenant in Get-Tenants) {
+        $Id = [string]$Tenant.customerId
+        $Matched = $ByGroup[$Id]
+        $Source, $Entry = if ($Own[$Id]) {
+            'Tenant', $Own[$Id]
+        } elseif ($Matched.Count -gt 1) {
+            'Conflict', $null
+        } elseif ($Matched.Count -eq 1) {
+            'Group', $Matched[0]
+        } elseif ($All) {
+            'AllTenants', $All
+        } else {
+            continue
+        }
+        [pscustomobject]@{
+            Tenant   = $Tenant
+            Source   = $Source
+            Settings = $Entry
+            Groups   = @($Matched.Label)
+        }
     }
 }

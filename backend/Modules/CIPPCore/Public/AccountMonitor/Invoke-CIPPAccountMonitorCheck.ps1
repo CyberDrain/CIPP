@@ -11,7 +11,8 @@ function Invoke-CIPPAccountMonitorCheck {
     param(
         [Parameter(Mandatory = $true)][string]$TenantFilter,
         [Parameter(Mandatory = $true)][string]$CustomerId,
-        $Records
+        $Records,
+        $Settings
     )
 
     $Rules = [System.IO.File]::ReadAllText((Join-Path $env:CIPPRootPath 'Config\AccountMonitorRules.json')) | ConvertFrom-Json
@@ -19,8 +20,6 @@ function Invoke-CIPPAccountMonitorCheck {
     $Now = [datetimeoffset]::UtcNow.ToUnixTimeSeconds()
     $Hits = [System.Collections.Generic.List[object]]::new()
 
-    $SettingsTable = Get-CIPPTable -TableName 'Settings'
-    $Settings = Get-CIPPAzDataTableEntity @SettingsTable -Filter "PartitionKey eq 'AccountMonitor' and RowKey eq 'Config'"
     $Disabled = @(if ($Settings.DisabledRules) { $Settings.DisabledRules | ConvertFrom-Json })
 
     # the tenant's own domains, kept for an hour per tenant: read on every poll otherwise
@@ -95,7 +94,7 @@ function Invoke-CIPPAccountMonitorCheck {
                 $Data = $Row.Data | ConvertFrom-Json -AsHashtable
                 $Total = 0
                 foreach ($Entry in $Data.IPs.PSBase.Values) { $Total += [int]$Entry.SignIns }
-                $Baselines[$UserId] = @{ Data = $Data; Learning = ([datetimeoffset]$Row.LearningUntil).ToUnixTimeSeconds() -gt $Now -or $Total -lt [int]$Rules.baseline.minSignIns }
+                $Baselines[$UserId] = @{ Data = $Data; Learning = ([datetimeoffset]$Row.LearningUntil).ToUnixTimeSeconds() -gt $Now -and $Total -lt [int]$Rules.baseline.minSignIns }
             }
             $Recent[$UserId] = [System.Collections.Generic.List[object]]::new()
             $Stored = Get-CIPPAzDataTableEntity @SignInTable -Filter "PartitionKey eq '$CustomerId' and RowKey eq '$UserId'"
@@ -167,6 +166,6 @@ function Invoke-CIPPAccountMonitorCheck {
             @{ PartitionKey = $CustomerId; RowKey = 'FailedSignIns'; Data = [string](ConvertTo-Json -InputObject $Kept -Compress -Depth 3) }
         )
         $null = Add-CIPPAzDataTableEntity @SignInTable -Entity $Entities -Force
-        Set-CIPPAccountMonitorBaseline -TenantFilter $TenantFilter -CustomerId $CustomerId -SignIns $SignIns -Rows $Rows -Geo $Geo -Config $Rules.baseline
+        Set-CIPPAccountMonitorBaseline -CustomerId $CustomerId -SignIns $SignIns -Rows $Rows -Geo $Geo -Config $Rules.baseline
     }
 }

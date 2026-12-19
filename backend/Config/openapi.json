@@ -14388,14 +14388,14 @@
     },
     "/api/ExecAccountMonitorCollection": {
       "post": {
-        "summary": "Pauses or resumes Account Monitoring for one tenant.",
+        "summary": "Pauses or resumes Account Monitoring for a tenant, a tenant group or All Tenants, or resets what was learned about a tenant.",
         "operationId": "ExecAccountMonitorCollection",
         "tags": [
           "Identity > Administration > Users"
         ],
-        "description": "Pause stops CIPP collecting the tenant's logs until it is resumed; the tenant stays included in the settings and its flagged accounts are kept. Resume starts collection again, also for a tenant that was disabled after repeated errors, and clears the stored error. Collection continues from where it stopped, as far back as Microsoft keeps the logs (7 days).",
+        "description": "Pause stops CIPP collecting logs until it is resumed; settings and flagged accounts are kept. Pausing All Tenants or a tenant group pauses every tenant that uses its settings. Resume starts collection again, also for a tenant that was disabled after repeated errors, and clears the stored error. Collection continues from where it stopped, as far back as Microsoft keeps the logs (7 days). ResetLearning removes the known sign-in locations of every account in one tenant and makes CIPP learn the tenant again.",
         "requestBody": {
-          "required": true,
+          "required": false,
           "content": {
             "application/json": {
               "schema": {
@@ -14403,15 +14403,20 @@
                 "properties": {
                   "Action": {
                     "type": "string",
-                    "description": "Pause or Resume"
+                    "description": "Pause, Resume or ResetLearning"
+                  },
+                  "EntryId": {
+                    "type": "string",
+                    "description": "The tenant's customerId, the tenant group id, or AllTenants"
                   },
                   "tenantFilter": {
                     "type": "string"
+                  },
+                  "Type": {
+                    "type": "string",
+                    "description": "Tenant, Group or AllTenants: what EntryId names"
                   }
-                },
-                "required": [
-                  "tenantFilter"
-                ]
+                }
               }
             }
           }
@@ -14445,17 +14450,18 @@
             "bearerAuth": []
           }
         ],
-        "x-cipp-role": "Identity.User.ReadWrite"
+        "x-cipp-role": "Identity.User.ReadWrite",
+        "x-cipp-any-tenant": true
       }
     },
     "/api/ExecAccountMonitorSettings": {
       "post": {
-        "summary": "Gets or sets the Account Monitoring settings.",
+        "summary": "Gets the choices for, saves or removes Account Monitoring settings for All Tenants, a tenant group or a tenant.",
         "operationId": "ExecAccountMonitorSettings",
         "tags": [
           "CIPP > Settings"
         ],
-        "description": "GET with List=true returns which tenants are monitored, the level at which a BEC case is started, the level at which a case is started and remediation runs, the accounts excluded from automatic remediation, where alerts are sent, whether to alert when a tenant's logs are behind, which rules are switched on, and the levels to choose from. POST saves them. Monitoring is off until tenants are included, and automatic remediation is off until a level is chosen for it.",
+        "description": "GET with List=true returns the levels, rules and alert destinations to choose from. POST with Action=Save stores a full set of settings for each target: All Tenants, a tenant group or a tenant. A tenant's own settings replace those of its group or All Tenants. POST with Action=Remove deletes one entry; a tenant then falls back to its group or All Tenants, or is no longer monitored when neither covers it.",
         "requestBody": {
           "required": false,
           "content": {
@@ -14463,6 +14469,10 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "Action": {
+                    "type": "string",
+                    "description": "Save or Remove"
+                  },
                   "AlertDestinations": {
                     "type": "array",
                     "items": {
@@ -14472,7 +14482,7 @@
                   },
                   "AlertWhenBehind": {
                     "type": "boolean",
-                    "description": "Send an alert when a tenant's activity has not been read for more than an hour"
+                    "description": "Send an alert when this tenant's logs are failing or more than an hour behind"
                   },
                   "CaseLevel": {
                     "allOf": [
@@ -14489,40 +14499,16 @@
                     },
                     "description": "Rule ids that are switched off"
                   },
-                  "ExcludedTenants": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "description": "Tenants (customerId) or tenant groups left out of monitoring"
-                  },
-                  "IncludedTenants": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "label": {
-                          "type": "string",
-                          "description": "Tenants (customerId), tenant groups or AllTenants to monitor"
-                        },
-                        "type": {
-                          "type": "string",
-                          "description": "Tenants (customerId), tenant groups or AllTenants to monitor"
-                        },
-                        "value": {
-                          "type": "string",
-                          "description": "Tenants (customerId), tenant groups or AllTenants to monitor"
-                        }
-                      }
-                    },
-                    "description": "Tenants (customerId), tenant groups or AllTenants to monitor"
+                  "EntryId": {
+                    "type": "string",
+                    "description": "The entry to remove: AllTenants, a tenant group id or a tenant's customerId"
                   },
                   "ProtectedAccounts": {
                     "type": "array",
                     "items": {
                       "$ref": "#/components/schemas/LabelValue"
                     },
-                    "description": "User principal names that are never remediated automatically, such as break-glass and service accounts"
+                    "description": "User principal names never remediated automatically; * is a wildcard"
                   },
                   "RemediateLevel": {
                     "allOf": [
@@ -14531,6 +14517,25 @@
                       }
                     ],
                     "description": "Level at which a BEC case is started and the BEC remediation defaults run; empty for never"
+                  },
+                  "Targets": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string"
+                        },
+                        "value": {
+                          "type": "string",
+                          "description": "What the settings apply to: AllTenants, tenant groups (type Group) or tenants (value is the customerId)"
+                        }
+                      }
+                    },
+                    "description": "What the settings apply to: AllTenants, tenant groups (type Group) or tenants (value is the customerId)"
                   }
                 }
               }
@@ -14566,6 +14571,9 @@
           },
           "403": {
             "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "404": {
+            "description": "Not found"
           },
           "500": {
             "description": "Internal server error"
@@ -50225,14 +50233,83 @@
         "x-cipp-role": "Identity.User.Read"
       }
     },
+    "/api/ListAccountMonitorKnownLocations": {
+      "get": {
+        "summary": "Lists the sign-in locations Account Monitoring has learned for each account in a tenant.",
+        "operationId": "ListAccountMonitorKnownLocations",
+        "tags": [
+          "Identity > Administration > Users"
+        ],
+        "description": "Lists one row per account and address for one tenant: the address, its country and network, when the account first and last signed in from it, and how often. A sign-in from an address that is not in this list is new for the account.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/tenantFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Derived from the fields the endpoint selects onto each record. The response may carry more; these are the ones known to exist.",
+                    "properties": {
+                      "Address": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "Country": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "FirstSeen": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "LastSeen": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "Network": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "SignIns": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "UserPrincipalName": {
+                        "x-cipp-field-source": "backend"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Identity.User.Read"
+      }
+    },
     "/api/ListAccountMonitorStatus": {
       "get": {
-        "summary": "Lists whether Account Monitoring is collecting logs from each monitored tenant.",
+        "summary": "Lists the tenants Account Monitoring covers, with their health and settings.",
         "operationId": "ListAccountMonitorStatus",
         "tags": [
           "Identity > Administration > Users"
         ],
-        "description": "Lists, for one tenant or for every tenant with tenantFilter=AllTenants, the logs Account Monitoring collects: the status (Healthy, Behind, Failed, Disabled due to errors, Paused or Starting), when CIPP last collected them, when they last held new activity, and the last error. Only tenants that are included in the settings are listed, once CIPP has tried to collect from them.",
+        "description": "Lists one row per monitored tenant, for one tenant or for every tenant with tenantFilter=AllTenants: whether its settings are its own or come from a tenant group or All Tenants, how many of its two logs are healthy, the status of the Active Directory and Exchange logs, whether CIPP is still learning the tenant's sign-in history, and the settings that apply. With AllTenants it also lists the All Tenants and tenant group entries themselves.",
         "parameters": [
           {
             "name": "tenantFilter",
@@ -50252,25 +50329,46 @@
                   "type": "array",
                   "items": {
                     "type": "object",
-                    "description": "Derived from the fields the endpoint selects onto each record. The response may carry more; these are the ones known to exist.",
+                    "description": "Derived from the columns the CIPP UI renders. The response may carry more; these are the ones known to exist.",
                     "properties": {
-                      "Error": {
-                        "x-cipp-field-source": "backend"
+                      "ActiveDirectory": {
+                        "x-cipp-field-source": "frontend"
                       },
-                      "LastActivity": {
-                        "x-cipp-field-source": "backend"
+                      "Address": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "Country": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "Exchange": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "FirstSeen": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "Health": {
+                        "x-cipp-field-source": "frontend"
                       },
                       "LastCollected": {
-                        "x-cipp-field-source": "backend"
+                        "x-cipp-field-source": "frontend"
                       },
-                      "Logs": {
-                        "x-cipp-field-source": "backend"
+                      "LastSeen": {
+                        "x-cipp-field-source": "frontend"
                       },
-                      "Status": {
-                        "x-cipp-field-source": "backend"
+                      "Learning": {
+                        "x-cipp-field-source": "frontend"
                       },
-                      "Tenant": {
-                        "x-cipp-field-source": "backend"
+                      "Name": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "Network": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "SignIns": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "UserPrincipalName": {
+                        "x-cipp-field-source": "frontend"
                       }
                     }
                   }

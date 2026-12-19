@@ -10,13 +10,8 @@
     "icon": "Flag"
   },
   {
-    "label": "Monitoring Status",
-    "path": "/identity/administration/bec/monitoring-status",
+    "label": "Monitoring",
+    "path": "/identity/administration/bec/monitoring",
     "icon": "FactCheck"
-  },
-  {
-    "label": "Monitoring Settings",
-    "path": "/identity/administration/bec/monitoring-settings",
-    "icon": "Settings"
   }
 ]

@@ -1,9 +1,8 @@
 {
   "baseline": {
-    "backfillDays": 30,
+    "historyDays": 30,
     "learningDays": 14,
     "retainDays": 90,
-    "backfillsPerPoll": 10,
     "minSignIns": 10
   },
   "recentSignIns": {

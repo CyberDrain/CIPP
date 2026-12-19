@@ -28,7 +28,7 @@ BeforeAll {
             ExtendedProperties = @(@{ Name = 'RequestType'; Value = 'OAuth2:Authorize' })
         }
     }
-    $script:Run = { param($Records) Invoke-CIPPAccountMonitorCheck -TenantFilter 'contoso.com' -CustomerId 'g1' -Records $Records }
+    $script:Run = { param($Records) Invoke-CIPPAccountMonitorCheck -TenantFilter 'contoso.com' -CustomerId 'g1' -Records $Records -Settings $script:Settings }
 }
 
 AfterAll {
@@ -41,6 +41,7 @@ Describe 'Invoke-CIPPAccountMonitorCheck' {
         $script:Order = [System.Collections.Generic.List[string]]::new()
         $script:Stored = @{}
         $script:AccountMonitorDomains = $null
+        $script:Settings = $null
         Mock Get-CIPPAzDataTableEntity { $script:Stored["$Name|$Filter"] }
         Mock Add-CIPPAzDataTableEntity { $script:Order.Add($Name); foreach ($Row in @($Entity)) { $script:Written.Add([pscustomobject]@{ Table = $Name; Row = $Row }) } }
         Mock Get-CIPPGeoIPLocationBatch {
@@ -80,11 +81,16 @@ Describe 'Invoke-CIPPAccountMonitorCheck' {
         Should -Invoke Set-CIPPAccountMonitorBaseline -Times 1 -Exactly -ParameterFilter { $Rows[$script:User] -eq $script:Baseline -and @($SignIns).Count -eq 1 }
     }
 
-    It 'marks baseline hits as learning while the user has too little history' {
+    It 'marks baseline hits as learning for a new account with little history, until it has enough days or sign-ins' {
         $script:Baseline.Data = $script:Baseline.Data -replace '"SignIns":40', '"SignIns":2'
+        $script:Baseline.LearningUntil = [datetime]::UtcNow.AddDays(10).ToString('o')
         & $script:Run @(& $script:SignIn '198.51.100.7')
-
         @($script:Written).Where({ $_.Table -eq 'AccountMonitorHits' }).Row.Learning | Should -Not -Contain $false
+
+        $script:Written.Clear()
+        $script:Baseline.LearningUntil = [datetime]::UtcNow.AddDays(-1).ToString('o')
+        & $script:Run @(& $script:SignIn '198.51.100.7' 'UserLoggedIn' 'A' 'e9')
+        @($script:Written).Where({ $_.Table -eq 'AccountMonitorHits' }).Row.Learning | Should -Not -Contain $true
     }
 
     It 'remembers the sign-in so the same session from another network is found on a later poll' {
@@ -154,7 +160,7 @@ Describe 'Invoke-CIPPAccountMonitorCheck' {
     }
 
     It 'drops the hits of rules that are switched off' {
-        $script:Stored["Settings|PartitionKey eq 'AccountMonitor' and RowKey eq 'Config'"] = [pscustomobject]@{ DisabledRules = '["RiskyAddress","ExternalForwarding"]' }
+        $script:Settings = @{ DisabledRules = '["RiskyAddress","ExternalForwarding"]' }
         $Forward = [pscustomobject]@{ Id = 'x4'; CreationTime = '2026-12-10T09:00:00'; Workload = 'Exchange'; Operation = 'Set-Mailbox'; UserId = 'adele@contoso.com'; Parameters = @(@{ Name = 'ForwardingSmtpAddress'; Value = 'smtp:drop@evil.example' }) }
         & $script:Run @((& $script:SignIn '198.51.100.7'), $Forward)
 

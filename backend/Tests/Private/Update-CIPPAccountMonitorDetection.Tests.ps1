@@ -29,7 +29,7 @@ BeforeAll {
     $script:Run = {
         param($New, $Earlier = @())
         $script:HitRows = @($Earlier) + @($New)
-        Update-CIPPAccountMonitorDetection -TenantFilter 'contoso.com' -CustomerId 'g1' -Hits @($New)
+        Update-CIPPAccountMonitorDetection -TenantFilter 'contoso.com' -CustomerId 'g1' -Hits @($New) -Settings $script:Settings
     }
 }
 
@@ -224,7 +224,7 @@ Describe 'Update-CIPPAccountMonitorDetection' {
     }
 
     It 'sends one alert per detection, after the actions it reports' {
-        $script:Settings = [pscustomobject]@{ RemediateLevel = 'Medium' }
+        $script:Settings = [pscustomobject]@{ RemediateLevel = 'Medium'; AlertDestinations = '["Email"]' }
         & $script:Run @((& $script:Hit 'SessionReuse' 30), (& $script:Hit 'RiskyAddress' 20))
 
         Should -Invoke Send-CIPPAccountMonitorAlert -Times 1 -Exactly -ParameterFilter { $Detection.CaseId -eq 'case-1' -and $Detection.Remediation -match 'RevokeSessions' -and $Detection.Level -eq 'Medium' }

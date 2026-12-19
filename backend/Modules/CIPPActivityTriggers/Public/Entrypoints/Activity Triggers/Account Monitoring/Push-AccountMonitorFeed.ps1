@@ -17,15 +17,28 @@ function Push-AccountMonitorFeed {
     $TenantFilter = [string]$Item.TenantFilter
     $Hits = [System.Collections.Generic.List[object]]::new()
     $Table = Get-CIPPTable -TableName 'AccountMonitorFeed'
+    $State = @{}
+    foreach ($Row in Get-CIPPAzDataTableEntity @Table -Filter "PartitionKey eq '$CustomerId'") { $State[[string]$Row.RowKey] = $Row }
     # its own row, so a poll that is already running cannot write the pause away
-    if (Get-CIPPAzDataTableEntity @Table -Filter "PartitionKey eq '$CustomerId' and RowKey eq 'Paused'") { return }
+    if ($State['Paused']) { return }
+
+    # read the tenant's sign-in history once; tried again an hour after a failure or a run that never finished
+    $Learning = $State['Learning']
+    if ($Learning.Status -ne 'Learned' -and (-not $Learning.StartedAt -or ([datetimeoffset]$Learning.StartedAt).UtcDateTime -lt [datetime]::UtcNow.AddHours(-$(if ($Learning.Status -eq 'Failed') { 1 } else { 12 })))) {
+        $null = Add-CIPPAzDataTableEntity @Table -Entity @{ PartitionKey = $CustomerId; RowKey = 'Learning'; Status = 'Learning'; StartedAt = [datetime]::UtcNow.ToString('o') } -Force
+        $null = Start-CIPPOrchestrator -InputObject ([pscustomobject]@{
+                OrchestratorName = "AccountMonitorLearn_$CustomerId"
+                Batch            = @([pscustomobject]@{ FunctionName = 'AccountMonitorLearn'; customerId = $CustomerId; TenantFilter = $TenantFilter })
+                SkipLog          = $true
+            })
+    }
 
     foreach ($ContentType in $Item.ContentTypes) {
         $Scope = 'https://manage.office.com/.default'
         $BaseUri = "https://manage.office.com/api/v1.0/$CustomerId/activity/feed/subscriptions"
         $Query = "contentType=$ContentType&PublisherIdentifier=$($env:TenantID)"
         $Now = [datetime]::UtcNow
-        $Feed = Get-CIPPAzDataTableEntity @Table -Filter "PartitionKey eq '$CustomerId' and RowKey eq '$ContentType'"
+        $Feed = $State[$ContentType]
 
         if ($Feed.Status -eq 'Disabled') { continue }
         $HighWater = if ($Feed.HighWater) { [string]$Feed.HighWater } else { $Now.ToString('o') }
@@ -84,7 +97,7 @@ function Push-AccountMonitorFeed {
             }
             Write-Information "AccountMonitor: $($Events.Count) new $ContentType events for $TenantFilter"
             if ($Events.Count -gt 0) {
-                $Hits.AddRange(@(Invoke-CIPPAccountMonitorCheck -TenantFilter $TenantFilter -CustomerId $CustomerId -Records $Events))
+                $Hits.AddRange(@(Invoke-CIPPAccountMonitorCheck -TenantFilter $TenantFilter -CustomerId $CustomerId -Records $Events -Settings $Item.Settings))
             }
 
             $null = Add-CIPPAzDataTableEntity @Table -Entity @{
@@ -116,7 +129,7 @@ function Push-AccountMonitorFeed {
                 BehindAlertedAt = [string]$Feed.BehindAlertedAt
             } -Force
             if ($Status -eq 'Disabled') {
-                Write-LogMessage -API 'AccountMonitor' -tenant $TenantFilter -message "Account Monitoring stopped collecting $ContentType logs for this tenant because it failed $Count times in a row. Fix the cause, then resume monitoring for the tenant on the Monitoring Status tab of Business Email Compromise. $Message" -sev Error -LogData (Get-CippException -Exception $_)
+                Write-LogMessage -API 'AccountMonitor' -tenant $TenantFilter -message "Account Monitoring stopped collecting $ContentType logs for this tenant because it failed $Count times in a row. Fix the cause, then resume monitoring for the tenant on the Monitoring tab of Business Email Compromise. $Message" -sev Error -LogData (Get-CippException -Exception $_)
             } elseif ($Count -eq 1) {
                 Write-LogMessage -API 'AccountMonitor' -tenant $TenantFilter -message "Account Monitoring could not collect $ContentType logs for this tenant. CIPP keeps trying. $Message" -sev Warning -LogData (Get-CippException -Exception $_)
             }
@@ -124,6 +137,6 @@ function Push-AccountMonitorFeed {
     }
 
     if ($Hits.Count -gt 0) {
-        Update-CIPPAccountMonitorDetection -TenantFilter $TenantFilter -CustomerId $CustomerId -Hits $Hits
+        Update-CIPPAccountMonitorDetection -TenantFilter $TenantFilter -CustomerId $CustomerId -Hits $Hits -Settings $Item.Settings
     }
 }

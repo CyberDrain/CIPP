@@ -212,8 +212,8 @@ function New-CIPPAlertTemplate {
         $Title = 'Account Monitoring is not collecting logs from every tenant'
         $DataHTML = ($Data | ConvertTo-Html -Fragment | Out-String).Replace('<table>', ' <table class="table-modern">')
         $IntroText = "<p>Collecting logs for these tenants is failing or more than an hour behind. Accounts in them are not checked until it works again.</p>$DataHTML"
-        $ButtonUrl = "$CIPPURL/identity/administration/bec/monitoring-status"
-        $ButtonText = 'Open Monitoring Status'
+        $ButtonUrl = "$CIPPURL/identity/administration/bec/monitoring"
+        $ButtonText = 'Open Monitoring'
     }
     if ($InputObject -eq 'accountMonitor') {
         # $Data is one detection: UserPrincipalName, UserId, Rules, CaseId, Remediation

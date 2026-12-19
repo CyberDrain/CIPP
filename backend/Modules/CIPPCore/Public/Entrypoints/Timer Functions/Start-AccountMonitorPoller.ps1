@@ -11,12 +11,20 @@ function Start-AccountMonitorPoller {
         # the last run is still going: skip before reading settings or tenants
         if ([Craft.Services.OrchestratorBridge]::IsRunActive('AccountMonitorPoller')) { return }
 
-        $Batch = foreach ($Tenant in Get-CIPPAccountMonitorTenant) {
+        $Batch = foreach ($Covered in Get-CIPPAccountMonitorTenant) {
+            if ($Covered.Source -eq 'Conflict' -or $Covered.Settings.Paused -eq $true) { continue }
             [PSCustomObject]@{
                 FunctionName = 'AccountMonitorFeed'
-                customerId   = [string]$Tenant.customerId
-                TenantFilter = $Tenant.defaultDomainName
+                customerId   = [string]$Covered.Tenant.customerId
+                TenantFilter = $Covered.Tenant.defaultDomainName
                 ContentTypes = @('Audit.AzureActiveDirectory', 'Audit.Exchange')
+                Settings     = @{
+                    CaseLevel         = [string]$Covered.Settings.CaseLevel
+                    RemediateLevel    = [string]$Covered.Settings.RemediateLevel
+                    ProtectedAccounts = [string]$Covered.Settings.ProtectedAccounts
+                    AlertDestinations = [string]$Covered.Settings.AlertDestinations
+                    DisabledRules     = [string]$Covered.Settings.DisabledRules
+                }
             }
         }
         if (@($Batch).Count -eq 0) { return }

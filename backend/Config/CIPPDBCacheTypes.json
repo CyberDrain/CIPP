@@ -708,6 +708,11 @@
     "description": "Windows diagnostic data processor service onboarding state"
   },
   {
+    "type": "IntuneRemoteAssistanceSettings",
+    "friendlyName": "Intune Remote Help Settings",
+    "description": "Tenant-wide Intune Remote Help settings (state, unenrolled devices, chat)"
+  },
+  {
     "type": "IntuneBrandingProfile",
     "friendlyName": "Intune Branding Profiles",
     "description": "Intune Company Portal branding profiles"

@@ -191,6 +191,7 @@ function Get-CIPPDBCacheSchedule {
                 'DeviceEnrollmentConfigurations'
                 'IntuneDeviceManagementSettings'
                 'IntuneDataProcessorOnboarding'
+                'IntuneRemoteAssistanceSettings'
                 'IntuneBrandingProfile'
                 'ManagedDeviceCleanupRules'
                 'DetectedApps'

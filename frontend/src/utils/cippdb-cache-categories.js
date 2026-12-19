@@ -23,6 +23,7 @@ const CACHE_TYPE_COLLECTIONS = {
     "DefaultAppManagementPolicy",
     "ActivityBasedTimeoutPolicy",
     "GroupLifecyclePolicy",
+    "EntraUxSettings",
     "Settings",
     "SecureScore",
     "PIMSettings",

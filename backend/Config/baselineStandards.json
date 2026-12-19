@@ -4078,6 +4078,148 @@
     ]
   },
   {
+    "name": "standards.CopilotAIProviders",
+    "cat": "Copilot (M365) Standards",
+    "tag": [],
+    "helpText": "Controls who can use models run by Anthropic and OpenAI in Copilot, and whether EU tenants may use Anthropic models hosted outside the EU. Setting Anthropic to All users accepts Microsoft's terms for Anthropic models on behalf of the tenant. Settings left on Do not configure are not checked or changed.",
+    "docsDescription": "Grades the Anthropic and OpenAI settings under AI providers operating as Microsoft subprocessors in the Microsoft 365 admin center. The hosting setting only exists for tenants in the EU Data Boundary and is skipped elsewhere. Setting a provider to all users or no users replaces a selection of specific users and groups.",
+    "executiveText": "Keeps control over which outside AI companies process company data in Copilot, supporting privacy and data residency commitments.",
+    "label": "Set Copilot AI subprocessors (Anthropic and OpenAI)",
+    "impact": "Medium Impact",
+    "impactColour": "warning",
+    "addedDate": "2026-12-18",
+    "powershellEquivalent": "Microsoft 365 admin center > Copilot > Settings",
+    "recommendedBy": [],
+    "requiredCapabilities": [],
+    "secureScoreImpact": 0,
+    "disabledFeatures": {
+      "report": false,
+      "warn": false,
+      "remediate": false
+    },
+    "addedComponent": [
+      {
+        "name": "standards.CopilotAIProviders.anthropicAccess",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Who can use models run by Anthropic in Copilot",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Do not configure",
+            "value": ""
+          },
+          {
+            "label": "All users",
+            "value": "allUsers"
+          },
+          {
+            "label": "No users",
+            "value": "noUsers"
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.CopilotAIProviders.anthropicHosting",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Anthropic model hosting (EU tenants only)",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Do not configure",
+            "value": ""
+          },
+          {
+            "label": "Models hosted within the EU",
+            "value": "withinEU"
+          },
+          {
+            "label": "Models hosted within and outside the EU",
+            "value": "withinAndOutsideEU"
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.CopilotAIProviders.openAIAccess",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Who can use models run by OpenAI in Copilot",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Do not configure",
+            "value": ""
+          },
+          {
+            "label": "All users",
+            "value": "allUsers"
+          },
+          {
+            "label": "No users",
+            "value": "noUsers"
+          }
+        ],
+        "default": ""
+      }
+    ]
+  },
+  {
+    "name": "standards.CopilotFlexRouting",
+    "cat": "Copilot (M365) Standards",
+    "tag": [],
+    "helpText": "Controls whether Microsoft may process Copilot requests outside the EU when demand is high. Applies to EU tenants only; other tenants are skipped. Changing flex routing needs the AI Administrator role: in the GDAP relationship, or on the account CIPP signs in with for direct tenants.",
+    "docsDescription": "Grades the Flex routing during peak load periods setting in the Microsoft 365 admin center. The setting only exists for tenants in the EU Data Boundary and counts as compliant elsewhere. A tenant still on the Microsoft default is graded on what that default currently does.",
+    "executiveText": "Keeps Copilot processing inside the European Union, even at busy times, supporting privacy and data residency commitments.",
+    "label": "Set Copilot flex routing outside the EU",
+    "impact": "Medium Impact",
+    "impactColour": "warning",
+    "addedDate": "2026-12-18",
+    "powershellEquivalent": "Microsoft 365 admin center > Copilot > Settings",
+    "recommendedBy": [],
+    "requiredCapabilities": [],
+    "secureScoreImpact": 0,
+    "expected": {
+      "flexRouting": {
+        "$anyOf": [
+          "%flexRouting%",
+          "notApplicable"
+        ]
+      }
+    },
+    "disabledFeatures": {
+      "report": false,
+      "warn": false,
+      "remediate": false
+    },
+    "addedComponent": [
+      {
+        "name": "standards.CopilotFlexRouting.flexRouting",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Flex routing outside the EU at peak times",
+        "required": true,
+        "options": [
+          {
+            "label": "Not allowed",
+            "value": "blocked"
+          },
+          {
+            "label": "Allowed",
+            "value": "allowed"
+          }
+        ],
+        "default": "blocked"
+      }
+    ]
+  },
+  {
     "name": "standards.CopilotSettings",
     "cat": "Copilot (M365) Standards",
     "tag": [],
@@ -6815,6 +6957,34 @@
         ],
         "default": "disabled",
         "recommended": "disabled"
+      }
+    ]
+  },
+  {
+    "name": "standards.DisableEntraPortal",
+    "cat": "Entra (AAD) Standards",
+    "tag": [],
+    "helpText": "Hides the Microsoft Entra admin center from users who do not hold an admin role. This is not a security control: it only removes the portal, and users can still reach the same directory data through APIs and PowerShell.",
+    "docsDescription": "Sets restrictNonAdminAccess on the Entra admin center user experience setting, which blocks non-administrators from signing in to the Entra admin center portal. This is the same switch as 'Restrict access to Microsoft Entra admin center' in Entra ID user settings. It only hides the portal; it does not prevent users from reading directory data through Graph, PowerShell or other APIs.",
+    "executiveText": "Stops regular employees from opening the Entra admin center, which keeps the portal out of their way and cuts down on support questions. It is a tidiness measure rather than a security safeguard, because the same information remains reachable through other tools.",
+    "label": "Restrict access to the Entra admin center",
+    "impact": "Low Impact",
+    "impactColour": "info",
+    "addedDate": "2026-12-19",
+    "powershellEquivalent": "Graph API",
+    "recommendedBy": [],
+    "requiredCapabilities": [],
+    "secureScoreImpact": 0,
+    "expected": {
+      "restrictNonAdminAccess": "%restrictNonAdminAccess%"
+    },
+    "addedComponent": [
+      {
+        "name": "standards.DisableEntraPortal.restrictNonAdminAccess",
+        "type": "switch",
+        "label": "Restrict access to the Entra admin center",
+        "default": true,
+        "recommended": true
       }
     ]
   },
@@ -10377,7 +10547,7 @@
     "cat": "Entra (AAD) Standards",
     "tag": [],
     "helpText": "Sets the Microsoft 365 group expiration policy. Groups with activity renew automatically; owners of inactive groups are asked to renew them, and groups that are not renewed are deleted (restorable for 30 days). The contact address is notified for groups without owners.",
-    "docsDescription": "Configures the tenant's Microsoft 365 group expiration policy (Entra ID > Groups > Expiration). With All, every Microsoft 365 group expires after the set lifetime unless it shows activity or an owner renews it; expired groups are soft deleted and can be restored for 30 days. The contact email receives renewal notices for groups with no owners and accepts several addresses separated by semicolons, including tenant variables. None turns expiration off on an existing policy. ASD's Blueprint for Secure Cloud configures 180 days for all Microsoft 365 groups. Requires Microsoft Entra ID P1.",
+    "docsDescription": "Configures the tenant's Microsoft 365 group expiration policy (Entra ID > Groups > Expiration). With All, every Microsoft 365 group expires after the set lifetime unless it shows activity or an owner renews it; expired groups are soft deleted and can be restored for 30 days. The contact email receives renewal notices for groups with no owners and accepts several addresses separated by semicolons, including tenant variables. With Selected, the policy covers the Microsoft 365 groups whose display names match the group names given (comma-separated, wildcards allowed), and groups added to the policy outside the baseline are removed; with no group names, the selected groups are left as they are in Entra. None turns expiration off on an existing policy. ASD's Blueprint for Secure Cloud configures 180 days for all Microsoft 365 groups. Requires Microsoft Entra ID P1.",
     "executiveText": "Automatically retires Microsoft 365 groups and Teams that are no longer used, so old workspaces and the data and access they hold do not pile up. Active groups renew on their own, and owners are asked before anything inactive is removed.",
     "label": "Set Microsoft 365 group expiration policy",
     "impact": "Low Impact",
@@ -10407,6 +10577,10 @@
             "value": "All"
           },
           {
+            "label": "Selected groups",
+            "value": "Selected"
+          },
+          {
             "label": "None (turn expiration off)",
             "value": "None"
           }
@@ -10429,8 +10603,20 @@
         },
         "condition": {
           "field": "managedGroupTypes",
-          "compareType": "contains",
-          "compareValue": "All"
+          "compareType": "valueNotEq",
+          "compareValue": "None"
+        }
+      },
+      {
+        "name": "standards.GroupExpirationPolicy.selectedGroups",
+        "type": "textField",
+        "label": "Group name(s) to expire, comma separated (wildcards allowed)",
+        "helperText": "Leave blank to keep choosing the groups in Entra.",
+        "omitWhenBlank": true,
+        "condition": {
+          "field": "managedGroupTypes",
+          "compareType": "valueEq",
+          "compareValue": "Selected"
         }
       },
       {
@@ -10440,12 +10626,12 @@
         "omitWhenBlank": true,
         "default": "",
         "validators": {
-          "required": "An email contact is required when expiration applies to all groups"
+          "required": "An email contact is required unless expiration is turned off"
         },
         "condition": {
           "field": "managedGroupTypes",
-          "compareType": "contains",
-          "compareValue": "All"
+          "compareType": "valueNotEq",
+          "compareValue": "None"
         }
       }
     ]

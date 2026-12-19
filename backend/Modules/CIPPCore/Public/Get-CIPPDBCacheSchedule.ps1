@@ -46,6 +46,7 @@ function Get-CIPPDBCacheSchedule {
                 'DefaultAppManagementPolicy'
                 'ActivityBasedTimeoutPolicy'
                 'GroupLifecyclePolicy'
+                'EntraUxSettings'
                 'Settings'
                 'SecureScore'
                 'PIMSettings'

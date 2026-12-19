@@ -105,6 +105,11 @@
     "description": "Microsoft 365 group expiration policy"
   },
   {
+    "type": "EntraUxSettings",
+    "friendlyName": "Entra Admin Center Settings",
+    "description": "Entra admin center user experience settings (restrict access for non-admins)"
+  },
+  {
     "type": "Settings",
     "friendlyName": "Directory Settings",
     "description": "Directory settings configuration"

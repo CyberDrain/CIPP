@@ -1,0 +1,43 @@
+{
+  "name": "DisableEntraPortal",
+  "label": "Restrict access to the Entra admin center",
+  "cat": "Entra (AAD) Standards",
+  "tag": [],
+  "impact": "Low Impact",
+  "helpText": "Hides the Microsoft Entra admin center from users who do not hold an admin role. This is not a security control: it only removes the portal, and users can still reach the same directory data through APIs and PowerShell.",
+  "executiveText": "Stops regular employees from opening the Entra admin center, which keeps the portal out of their way and cuts down on support questions. It is a tidiness measure rather than a security safeguard, because the same information remains reachable through other tools.",
+  "docsDescription": "Sets restrictNonAdminAccess on the Entra admin center user experience setting, which blocks non-administrators from signing in to the Entra admin center portal. This is the same switch as 'Restrict access to Microsoft Entra admin center' in Entra ID user settings. It only hides the portal; it does not prevent users from reading directory data through Graph, PowerShell or other APIs.",
+  "impactColour": "info",
+  "addedDate": "2026-12-19",
+  "powershellEquivalent": "Graph API",
+  "recommendedBy": [],
+  "requiredCapabilities": [],
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "variables": {
+    "restrictNonAdminAccess": {
+      "type": "switch",
+      "label": "Restrict access to the Entra admin center",
+      "default": true,
+      "recommended": true
+    }
+  },
+  "expected": {
+    "restrictNonAdminAccess": "%restrictNonAdminAccess%"
+  },
+  "read": {
+    "cacheType": "EntraUxSettings"
+  },
+  "remediate": {
+    "executor": "GraphRequest",
+    "requests": [
+      {
+        "method": "PATCH",
+        "uri": "admin/entra/uxSetting",
+        "body": {
+          "restrictNonAdminAccess": "%restrictNonAdminAccess%"
+        }
+      }
+    ]
+  }
+}

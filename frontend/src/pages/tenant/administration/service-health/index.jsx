@@ -240,7 +240,9 @@ const Page = () => {
                                   expandIcon={<CippIcons.ExpandMore />}
                                 >
                                   <Typography variant="subtitle2">
-                                    {item?.title}
+                                    {[item?.id, item?.title]
+                                      .filter(Boolean)
+                                      .join(' · ')}
                                   </Typography>
                                 </AccordionSummary>
                                 <AccordionDetails>

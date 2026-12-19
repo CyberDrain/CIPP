@@ -1,0 +1,50 @@
+{
+  "name": "TeamsGuestCallingConfiguration",
+  "label": "Guest calling in Teams",
+  "cat": "Teams Standards",
+  "tag": [],
+  "impact": "Low Impact",
+  "helpText": "Controls whether guest users can make private calls in Teams. CIPP preselects Off, so a guest cannot ring your users directly.",
+  "executiveText": "Stops guest accounts from placing direct calls to employees in Teams. Attackers use guest calling to pose as IT support and talk staff into handing over access, so turning it off removes that route while guests can still join meetings and collaborate in teams and channels.",
+  "docsDescription": "Sets whether guest users can make private (peer-to-peer) calls in Teams. Microsoft enables this by default, which lets any guest account call your users directly, a route used for fake support calls. Guests can still join meetings when private calling is off.",
+  "impactColour": "info",
+  "addedDate": "2026-12-17",
+  "powershellEquivalent": "Set-CsTeamsGuestCallingConfiguration -Identity Global -AllowPrivateCalling $false",
+  "recommendedBy": [
+    "CIPP"
+  ],
+  "requiredCapabilities": [
+    "MCOSTANDARD",
+    "MCOEV",
+    "MCOIMP",
+    "TEAMS1",
+    "Teams_Room_Standard"
+  ],
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "variables": {
+    "AllowPrivateCalling": {
+      "type": "switch",
+      "label": "Allow guests to make private calls",
+      "default": false,
+      "recommended": false
+    }
+  },
+  "expected": {
+    "AllowPrivateCalling": "%AllowPrivateCalling%"
+  },
+  "read": {
+    "cacheType": "CsTeamsGuestCallingConfiguration"
+  },
+  "remediate": {
+    "executor": "TeamsRequest",
+    "cmdlets": [
+      {
+        "cmdlet": "Set-CsTeamsGuestCallingConfiguration",
+        "params": {
+          "AllowPrivateCalling": "%AllowPrivateCalling%"
+        }
+      }
+    ]
+  }
+}

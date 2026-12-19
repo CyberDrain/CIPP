@@ -213,6 +213,40 @@
     ]
   },
   {
+    "name": "standards.AllowOWAItemsToOtherAccounts",
+    "cat": "Exchange Standards",
+    "tag": [],
+    "helpText": "Lets users move or copy emails between the accounts they have added in the new Outlook, including accounts from another organisation and personal accounts. Microsoft blocks this by default and users get the error \"Can't move emails between accounts. Your administrator has restricted moving emails to or from this account.\", which is also reported for shared mailboxes added as a separate account. The setting must be on for both the source and the destination account. Applies to the default OWA mailbox policy only. Changes can take up to 60 minutes to apply.",
+    "docsDescription": "Sets ItemsToOtherAccountsEnabled on the default OWA mailbox policy (OwaMailboxPolicy-Default). Microsoft documents the setting as controlling moves and copies to and from external accounts, and states that moves between a mailbox and a shared mailbox or Microsoft 365 group in the same organisation are allowed regardless. Turn the switch off to block moving and copying emails to and from external accounts instead.",
+    "executiveText": "Allows employees to move emails between the accounts they have added in Outlook, which Microsoft blocks by default. Both accounts must allow it, so a move can still be refused when the other account does not. It also means company email can be moved to an account in another organisation or to a personal account.",
+    "label": "Allow moving emails between accounts in Outlook",
+    "impact": "Medium Impact",
+    "impactColour": "warning",
+    "addedDate": "2026-12-18",
+    "powershellEquivalent": "Set-OwaMailboxPolicy -Identity OwaMailboxPolicy-Default -ItemsToOtherAccountsEnabled $true",
+    "recommendedBy": [],
+    "requiredCapabilities": [
+      "EXCHANGE_S_STANDARD",
+      "EXCHANGE_S_ENTERPRISE",
+      "EXCHANGE_S_STANDARD_GOV",
+      "EXCHANGE_S_DESKLESS",
+      "EXCHANGE_S_ENTERPRISE_GOV",
+      "EXCHANGE_LITE"
+    ],
+    "secureScoreImpact": 0,
+    "expected": {
+      "ItemsToOtherAccountsEnabled": "%itemsToOtherAccountsEnabled%"
+    },
+    "addedComponent": [
+      {
+        "name": "standards.AllowOWAItemsToOtherAccounts.itemsToOtherAccountsEnabled",
+        "type": "switch",
+        "label": "Allow moving and copying emails between accounts",
+        "default": true
+      }
+    ]
+  },
+  {
     "name": "standards.AnonReportDisable",
     "cat": "Global Standards",
     "tag": [],
@@ -10339,6 +10373,84 @@
     ]
   },
   {
+    "name": "standards.GroupExpirationPolicy",
+    "cat": "Entra (AAD) Standards",
+    "tag": [],
+    "helpText": "Sets the Microsoft 365 group expiration policy. Groups with activity renew automatically; owners of inactive groups are asked to renew them, and groups that are not renewed are deleted (restorable for 30 days). The contact address is notified for groups without owners.",
+    "docsDescription": "Configures the tenant's Microsoft 365 group expiration policy (Entra ID > Groups > Expiration). With All, every Microsoft 365 group expires after the set lifetime unless it shows activity or an owner renews it; expired groups are soft deleted and can be restored for 30 days. The contact email receives renewal notices for groups with no owners and accepts several addresses separated by semicolons, including tenant variables. None turns expiration off on an existing policy. ASD's Blueprint for Secure Cloud configures 180 days for all Microsoft 365 groups. Requires Microsoft Entra ID P1.",
+    "executiveText": "Automatically retires Microsoft 365 groups and Teams that are no longer used, so old workspaces and the data and access they hold do not pile up. Active groups renew on their own, and owners are asked before anything inactive is removed.",
+    "label": "Set Microsoft 365 group expiration policy",
+    "impact": "Low Impact",
+    "impactColour": "info",
+    "addedDate": "2026-12-18",
+    "powershellEquivalent": "New-MgGroupLifecyclePolicy / Update-MgGroupLifecyclePolicy",
+    "recommendedBy": [
+      "CIPP"
+    ],
+    "requiredCapabilities": [
+      "AAD_PREMIUM",
+      "AAD_PREMIUM_P2"
+    ],
+    "expected": {
+      "managedGroupTypes": "%managedGroupTypes%"
+    },
+    "addedComponent": [
+      {
+        "name": "standards.GroupExpirationPolicy.managedGroupTypes",
+        "type": "autoComplete",
+        "multiple": false,
+        "label": "Enable expiration for these Microsoft 365 groups",
+        "required": true,
+        "options": [
+          {
+            "label": "All Microsoft 365 groups",
+            "value": "All"
+          },
+          {
+            "label": "None (turn expiration off)",
+            "value": "None"
+          }
+        ],
+        "default": "All",
+        "recommended": "All"
+      },
+      {
+        "name": "standards.GroupExpirationPolicy.groupLifetimeInDays",
+        "type": "number",
+        "label": "Group lifetime (in days)",
+        "required": true,
+        "default": 180,
+        "recommended": 180,
+        "validators": {
+          "min": {
+            "value": 30,
+            "message": "Minimum value is 30"
+          }
+        },
+        "condition": {
+          "field": "managedGroupTypes",
+          "compareType": "contains",
+          "compareValue": "All"
+        }
+      },
+      {
+        "name": "standards.GroupExpirationPolicy.alternateNotificationEmails",
+        "type": "textField",
+        "label": "Email contact for groups with no owners (separate several with ;)",
+        "omitWhenBlank": true,
+        "default": "",
+        "validators": {
+          "required": "An email contact is required when expiration applies to all groups"
+        },
+        "condition": {
+          "field": "managedGroupTypes",
+          "compareType": "contains",
+          "compareValue": "All"
+        }
+      }
+    ]
+  },
+  {
     "name": "standards.GroupTemplate",
     "cat": "Templates",
     "tag": [],
@@ -10815,6 +10927,71 @@
         "creatable": true,
         "omitWhenBlank": true,
         "label": "Do not change or alert on policies containing the following name (wildcards allowed)"
+      }
+    ]
+  },
+  {
+    "name": "standards.IntuneRemoteHelp",
+    "cat": "Intune Standards",
+    "tag": [],
+    "helpText": "**Requires the Remote Help add-on or Intune Suite.** Enables or disables Remote Help for the tenant and sets whether helpers can start sessions on unenrolled devices and whether chat is blocked. More information can be found in [Microsoft's documentation.](https://learn.microsoft.com/en-us/intune/intune-service/fundamentals/remote-help)",
+    "docsDescription": "Configures the tenant-wide Remote Help settings in Intune Tenant Administration. Sets the Remote Help state, whether sessions to devices that are not enrolled in Intune are allowed, and whether the chat function is blocked during sessions. Tenants without a Remote Help licence are skipped. More information can be found in [Microsoft's documentation.](https://learn.microsoft.com/en-us/intune/intune-service/fundamentals/remote-help)",
+    "executiveText": "Turns on Intune Remote Help so support staff can securely view or take control of a user's device from the Intune admin center, with every session tied to the helper's identity and role. Configuring it centrally removes a manual setup step from each tenant deployment and keeps the support experience consistent across customers.",
+    "label": "Configure Intune Remote Help",
+    "impact": "Low Impact",
+    "impactColour": "info",
+    "addedDate": "2026-12-18",
+    "powershellEquivalent": "Graph API",
+    "recommendedBy": [],
+    "requiredCapabilities": [
+      [
+        "INTUNE_EDU",
+        "INTUNE_A",
+        "MDM_Services",
+        "EMS",
+        "SCCM",
+        "MICROSOFTINTUNEPLAN1"
+      ],
+      [
+        "REMOTE_HELP"
+      ]
+    ],
+    "secureScoreImpact": 0,
+    "expected": {
+      "remoteAssistanceState": "%remoteAssistanceState%",
+      "allowSessionsToUnenrolledDevices": "%allowSessionsToUnenrolledDevices%",
+      "blockChat": "%blockChat%"
+    },
+    "addedComponent": [
+      {
+        "name": "standards.IntuneRemoteHelp.remoteAssistanceState",
+        "type": "autoComplete",
+        "multiple": false,
+        "label": "Remote Help",
+        "required": true,
+        "options": [
+          {
+            "label": "Enabled",
+            "value": "enabled"
+          },
+          {
+            "label": "Disabled",
+            "value": "disabled"
+          }
+        ],
+        "default": "enabled"
+      },
+      {
+        "name": "standards.IntuneRemoteHelp.allowSessionsToUnenrolledDevices",
+        "type": "switch",
+        "label": "Allow Remote Help sessions to unenrolled devices",
+        "default": true
+      },
+      {
+        "name": "standards.IntuneRemoteHelp.blockChat",
+        "type": "switch",
+        "label": "Block chat during Remote Help sessions",
+        "default": true
       }
     ]
   },
@@ -17171,6 +17348,468 @@
     ]
   },
   {
+    "name": "standards.TeamsGuestCallingConfiguration",
+    "cat": "Teams Standards",
+    "tag": [],
+    "helpText": "Controls whether guest users can make private calls in Teams. CIPP preselects Off, so a guest cannot ring your users directly.",
+    "docsDescription": "Sets whether guest users can make private (peer-to-peer) calls in Teams. Microsoft enables this by default, which lets any guest account call your users directly, a route used for fake support calls. Guests can still join meetings when private calling is off.",
+    "executiveText": "Stops guest accounts from placing direct calls to employees in Teams. Attackers use guest calling to pose as IT support and talk staff into handing over access, so turning it off removes that route while guests can still join meetings and collaborate in teams and channels.",
+    "label": "Guest calling in Teams",
+    "impact": "Low Impact",
+    "impactColour": "info",
+    "addedDate": "2026-12-17",
+    "powershellEquivalent": "Set-CsTeamsGuestCallingConfiguration -Identity Global -AllowPrivateCalling $false",
+    "recommendedBy": [
+      "CIPP"
+    ],
+    "requiredCapabilities": [
+      "MCOSTANDARD",
+      "MCOEV",
+      "MCOIMP",
+      "TEAMS1",
+      "Teams_Room_Standard"
+    ],
+    "secureScoreImpact": 0,
+    "expected": {
+      "AllowPrivateCalling": "%AllowPrivateCalling%"
+    },
+    "addedComponent": [
+      {
+        "name": "standards.TeamsGuestCallingConfiguration.AllowPrivateCalling",
+        "type": "switch",
+        "label": "Allow guests to make private calls",
+        "default": false,
+        "recommended": false
+      }
+    ]
+  },
+  {
+    "name": "standards.TeamsGuestMeetingConfiguration",
+    "cat": "Teams Standards",
+    "tag": [],
+    "helpText": "Sets what guest users can do in Teams meetings. Fields left on Don't change keep the tenant's current value.",
+    "docsDescription": "Sets the Teams guest meeting configuration: video, screen sharing, Meet now, transcription and live captions for guest users. Each setting can be left on Don't change to keep the tenant's current value.",
+    "executiveText": "Defines which meeting features guest accounts can use in Teams, such as starting ad-hoc meetings and sharing their screen. Limiting these keeps guests able to take part in meetings they are invited to without letting them start their own or expose more than intended.",
+    "label": "Guest meeting settings in Teams",
+    "impact": "Low Impact",
+    "impactColour": "info",
+    "addedDate": "2026-12-17",
+    "powershellEquivalent": "Set-CsTeamsGuestMeetingConfiguration -Identity Global -AllowMeetNow $false -ScreenSharingMode SingleApplication",
+    "recommendedBy": [],
+    "requiredCapabilities": [
+      "MCOSTANDARD",
+      "MCOEV",
+      "MCOIMP",
+      "TEAMS1",
+      "Teams_Room_Standard"
+    ],
+    "secureScoreImpact": 0,
+    "expected": {
+      "AllowMeetNow": "%AllowMeetNow%",
+      "ScreenSharingMode": "%ScreenSharingMode%",
+      "AllowIPVideo": "%AllowIPVideo%",
+      "AllowTranscription": "%AllowTranscription%",
+      "LiveCaptionsEnabledType": "%LiveCaptionsEnabledType%"
+    },
+    "addedComponent": [
+      {
+        "name": "standards.TeamsGuestMeetingConfiguration.AllowMeetNow",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Guests can start Meet now meetings",
+        "helperText": "Off stops a guest from starting an ad-hoc meeting and ringing your users into it.",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": true
+          },
+          {
+            "label": "Off",
+            "value": false
+          }
+        ],
+        "default": false,
+        "recommended": false
+      },
+      {
+        "name": "standards.TeamsGuestMeetingConfiguration.ScreenSharingMode",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Guest screen sharing",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "Entire screen",
+            "value": "EntireScreen"
+          },
+          {
+            "label": "Single application",
+            "value": "SingleApplication"
+          },
+          {
+            "label": "Off",
+            "value": "Disabled"
+          }
+        ],
+        "default": "SingleApplication",
+        "recommended": "SingleApplication"
+      },
+      {
+        "name": "standards.TeamsGuestMeetingConfiguration.AllowIPVideo",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Guests can use video",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": true
+          },
+          {
+            "label": "Off",
+            "value": false
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.TeamsGuestMeetingConfiguration.AllowTranscription",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Transcription for guests",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": true
+          },
+          {
+            "label": "Off",
+            "value": false
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.TeamsGuestMeetingConfiguration.LiveCaptionsEnabledType",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Live captions for guests",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "Off, but guests can turn them on",
+            "value": "DisabledUserOverride"
+          },
+          {
+            "label": "Off",
+            "value": "Disabled"
+          }
+        ],
+        "default": ""
+      }
+    ]
+  },
+  {
+    "name": "standards.TeamsGuestMessagingConfiguration",
+    "cat": "Teams Standards",
+    "tag": [],
+    "helpText": "Sets what guest users can do in Teams chats and channel conversations. Fields left on Don't change keep the tenant's current value.",
+    "docsDescription": "Sets the Teams guest messaging configuration: chat, editing and deleting messages, deleting chats and bot messages, Giphy, memes, stickers and immersive reader for guest users. Each setting can be left on Don't change to keep the tenant's current value.",
+    "executiveText": "Defines which messaging features guest accounts can use in Teams, such as chatting, editing or deleting their messages, and using GIFs, memes and stickers. These settings keep guest communication in line with company policy.",
+    "label": "Guest messaging settings in Teams",
+    "impact": "Low Impact",
+    "impactColour": "info",
+    "addedDate": "2026-12-17",
+    "powershellEquivalent": "Set-CsTeamsGuestMessagingConfiguration -Identity Global -UsersCanDeleteBotMessages $false",
+    "recommendedBy": [],
+    "requiredCapabilities": [
+      "MCOSTANDARD",
+      "MCOEV",
+      "MCOIMP",
+      "TEAMS1",
+      "Teams_Room_Standard"
+    ],
+    "secureScoreImpact": 0,
+    "expected": {
+      "UsersCanDeleteBotMessages": "%UsersCanDeleteBotMessages%",
+      "AllowUserDeleteMessage": "%AllowUserDeleteMessage%",
+      "AllowUserEditMessage": "%AllowUserEditMessage%",
+      "AllowUserDeleteChat": "%AllowUserDeleteChat%",
+      "AllowUserChat": "%AllowUserChat%",
+      "AllowGiphy": "%AllowGiphy%",
+      "GiphyRatingType": "%GiphyRatingType%",
+      "AllowMemes": "%AllowMemes%",
+      "AllowStickers": "%AllowStickers%",
+      "AllowImmersiveReader": "%AllowImmersiveReader%"
+    },
+    "addedComponent": [
+      {
+        "name": "standards.TeamsGuestMessagingConfiguration.UsersCanDeleteBotMessages",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Guests can delete bot messages",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": true
+          },
+          {
+            "label": "Off",
+            "value": false
+          }
+        ],
+        "default": false,
+        "recommended": false
+      },
+      {
+        "name": "standards.TeamsGuestMessagingConfiguration.AllowUserDeleteMessage",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Guests can delete sent messages",
+        "helperText": "Off is recommended if guests should not be able to remove what they sent.",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": true
+          },
+          {
+            "label": "Off",
+            "value": false
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.TeamsGuestMessagingConfiguration.AllowUserEditMessage",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Guests can edit sent messages",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": true
+          },
+          {
+            "label": "Off",
+            "value": false
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.TeamsGuestMessagingConfiguration.AllowUserDeleteChat",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Guests can delete chats",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": true
+          },
+          {
+            "label": "Off",
+            "value": false
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.TeamsGuestMessagingConfiguration.AllowUserChat",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Guests can chat",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": true
+          },
+          {
+            "label": "Off",
+            "value": false
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.TeamsGuestMessagingConfiguration.AllowGiphy",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Guests can use Giphy",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": true
+          },
+          {
+            "label": "Off",
+            "value": false
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.TeamsGuestMessagingConfiguration.GiphyRatingType",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Giphy content rating",
+        "helperText": "Strict is recommended when Giphy is allowed.",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "Strict",
+            "value": "Strict"
+          },
+          {
+            "label": "Moderate",
+            "value": "Moderate"
+          },
+          {
+            "label": "No restriction",
+            "value": "NoRestriction"
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.TeamsGuestMessagingConfiguration.AllowMemes",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Guests can use memes",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": true
+          },
+          {
+            "label": "Off",
+            "value": false
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.TeamsGuestMessagingConfiguration.AllowStickers",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Guests can use stickers",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": true
+          },
+          {
+            "label": "Off",
+            "value": false
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.TeamsGuestMessagingConfiguration.AllowImmersiveReader",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Guests can use immersive reader",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": true
+          },
+          {
+            "label": "Off",
+            "value": false
+          }
+        ],
+        "default": ""
+      }
+    ]
+  },
+  {
     "name": "standards.TeamsMeetingCopilotDefaults",
     "cat": "Teams Standards",
     "tag": [],
@@ -18243,6 +18882,49 @@
         "type": "switch",
         "label": "Only set accounts that have no usage location (never overwrite an existing value)",
         "default": false
+      }
+    ]
+  },
+  {
+    "name": "standards.UserOwnedAppsAndServices",
+    "cat": "Global Standards",
+    "tag": [
+      "CIS M365 7.0.0 (1.3.4)"
+    ],
+    "helpText": "Sets whether users can install add-ins and apps from the Office Store and start trials of Microsoft apps and services on behalf of the organization. Both are blocked unless you allow them here. Admins can still deploy add-ins centrally and start trials from the Microsoft 365 admin center.",
+    "docsDescription": "Sets isOfficeStoreEnabled and isAppAndServicesTrialEnabled on the organization's apps and services settings (Microsoft 365 admin center > Settings > Org settings > User owned apps and services). CIS Microsoft 365 Foundations Benchmark 1.3.4 expects both to be off. Self-service purchases of licences are a separate setting, managed by the DisableSelfServiceLicenses standard.",
+    "executiveText": "Stops employees from installing unvetted Office Store add-ins and starting product trials on behalf of the company. Add-ins can read the documents and mail they run against, and trials can turn into unplanned licences, so both decisions stay with IT.",
+    "label": "Restrict user owned apps and services",
+    "impact": "Medium Impact",
+    "impactColour": "warning",
+    "addedDate": "2026-12-18",
+    "powershellEquivalent": "Graph API",
+    "recommendedBy": [
+      "CIS"
+    ],
+    "requiredCapabilities": [],
+    "appliesToTest": [
+      "CIS_1_3_4"
+    ],
+    "secureScoreImpact": 0,
+    "expected": {
+      "isOfficeStoreEnabled": "%isOfficeStoreEnabled%",
+      "isAppAndServicesTrialEnabled": "%isAppAndServicesTrialEnabled%"
+    },
+    "addedComponent": [
+      {
+        "name": "standards.UserOwnedAppsAndServices.isOfficeStoreEnabled",
+        "type": "switch",
+        "label": "Allow users to access the Office Store",
+        "default": false,
+        "recommended": false
+      },
+      {
+        "name": "standards.UserOwnedAppsAndServices.isAppAndServicesTrialEnabled",
+        "type": "switch",
+        "label": "Allow users to start trials on behalf of the organization",
+        "default": false,
+        "recommended": false
       }
     ]
   },

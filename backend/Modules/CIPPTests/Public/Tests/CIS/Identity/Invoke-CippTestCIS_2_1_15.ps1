@@ -14,24 +14,29 @@ function Invoke-CippTestCIS_2_1_15 {
         }
 
         $Default = $Outbound.Where({ $_.IsDefault -eq $true }, 'First')[0]
-        if (-not $Default) { $Default = @($Outbound)[0] }
+        if (-not $Default) {
+            Add-CippTestResult -TenantFilter $Tenant -TestId 'CIS_2_1_15' -TestType 'Identity' -Status 'Skipped' -ResultMarkdown 'No default outbound spam policy in the ExoHostedOutboundSpamFilterPolicy cache. Please refresh the cache for this tenant.' -Risk 'Medium' -Name 'Outbound anti-spam message limits are in place' -UserImpact 'Low' -ImplementationEffort 'Low' -Category 'Email Protection'
+            return
+        }
 
         $External = [int]$Default.RecipientLimitExternalPerHour
         $Internal = [int]$Default.RecipientLimitInternalPerHour
         $Daily    = [int]$Default.RecipientLimitPerDay
         $Action   = $Default.ActionWhenThresholdReached
+        $Notify   = @($Default.NotifyOutboundSpamRecipients).Where({ $_ })
 
         $Pass = $External -gt 0 -and $External -le 500 -and
                 $Internal -gt 0 -and $Internal -le 1000 -and
                 $Daily -gt 0 -and $Daily -le 1000 -and
-                $Action -in @('BlockUser', 'BlockUserForToday')
+                $Action -eq 'BlockUser' -and
+                $Notify.Count -gt 0
 
         if ($Pass) {
             $Status = 'Passed'
-            $Result = "Outbound anti-spam limits are within CIS recommendations on '$($Default.Identity)'.`n`n- External/hr: $External`n- Internal/hr: $Internal`n- Daily: $Daily`n- Action: $Action"
+            $Result = "Outbound anti-spam limits are within CIS recommendations on '$($Default.Identity)'.`n`n- External/hr: $External`n- Internal/hr: $Internal`n- Daily: $Daily`n- Action: $Action`n- Notification recipients: $($Notify -join ', ')"
         } else {
             $Status = 'Failed'
-            $Result = "Outbound limits on '$($Default.Identity)' do not meet CIS recommended values (External<=500/hr, Internal<=1000/hr, Daily<=1000, Action=BlockUser):`n`n- External/hr: $External`n- Internal/hr: $Internal`n- Daily: $Daily`n- Action: $Action"
+            $Result = "Outbound limits on '$($Default.Identity)' do not meet CIS recommended values (External<=500/hr, Internal<=1000/hr, Daily<=1000, Action=BlockUser, at least one notification recipient):`n`n- External/hr: $External`n- Internal/hr: $Internal`n- Daily: $Daily`n- Action: $Action`n- Notification recipients: $($Notify -join ', ')"
         }
 
         Add-CippTestResult -TenantFilter $Tenant -TestId 'CIS_2_1_15' -TestType 'Identity' -Status $Status -ResultMarkdown $Result -Risk 'Medium' -Name 'Outbound anti-spam message limits are in place' -UserImpact 'Low' -ImplementationEffort 'Low' -Category 'Email Protection'

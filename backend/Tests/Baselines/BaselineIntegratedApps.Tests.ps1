@@ -8,6 +8,7 @@ BeforeAll {
     function Test-CIPPBaselineCacheCollected { param($TenantFilter, $Type) }
     function Get-CippTable { param($tablename) @{ TableName = $tablename } }
     function Get-CIPPAzDataTableEntity { param($Context, $Filter, $TableName) }
+    function New-ExoRequest { param($tenantid, $cmdlet, $cmdParams) }
     function New-GraphGetRequest { param($uri, $tenantid, $scope, $AsApp, $NoPagination) }
     function New-GraphPOSTRequest { param($uri, $tenantid, $body, $type, $scope, $AsApp) }
     function Add-CIPPDbItem { param($TenantFilter, $Type, $Data, [switch]$AddCount, [switch]$ClearOnEmpty) }
@@ -38,9 +39,12 @@ Describe 'Set-CIPPDBCacheIntegratedApps' {
         $script:Writes = @{}
         Mock Get-CIPPIntegratedApps { [PSCustomObject]@{ Apps = @([PSCustomObject]@{ titleId = "P_$Type" }) } }
         Mock New-GraphGetRequest { [PSCustomObject]@{ settings = [PSCustomObject]@{ areLOBAppsAllowed = $true; areThirdPartyAppsAllowed = $false } } }
+        Mock New-ExoRequest { [PSCustomObject]@{ AppId = 'a-1'; Type = 'PrivateCatalog' } }
         Mock Add-CIPPDbItem { $script:Writes[$Type] = @($Data) }
         Mock Write-LogMessage {}
         Set-CIPPDBCacheIntegratedApps -TenantFilter $script:Tenant
+        Should -Invoke New-ExoRequest -ParameterFilter { $cmdlet -eq 'Get-App' -and $cmdParams.OrganizationApp -and $cmdParams.PrivateCatalog } -Times 1 -Exactly
+        $script:Writes['IntegratedAppsOutlook'][0].type | Should -Be 'PrivateCatalog'
         $script:Writes['IntegratedApps'][0].titleId | Should -Be 'P_deployed'
         $script:Writes['IntegratedAppsBlocked'][0].titleId | Should -Be 'P_blocked'
         $script:Writes['IntegratedAppSettings'][0].areLOBAppsAllowed | Should -BeTrue

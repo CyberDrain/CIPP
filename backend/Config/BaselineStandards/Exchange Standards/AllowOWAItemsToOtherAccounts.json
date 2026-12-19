@@ -1,0 +1,55 @@
+{
+  "name": "AllowOWAItemsToOtherAccounts",
+  "label": "Allow moving emails between accounts in Outlook",
+  "cat": "Exchange Standards",
+  "tag": [],
+  "impact": "Medium Impact",
+  "helpText": "Lets users move or copy emails between the accounts they have added in the new Outlook, including accounts from another organisation and personal accounts. Microsoft blocks this by default and users get the error \"Can't move emails between accounts. Your administrator has restricted moving emails to or from this account.\", which is also reported for shared mailboxes added as a separate account. The setting must be on for both the source and the destination account. Applies to the default OWA mailbox policy only. Changes can take up to 60 minutes to apply.",
+  "executiveText": "Allows employees to move emails between the accounts they have added in Outlook, which Microsoft blocks by default. Both accounts must allow it, so a move can still be refused when the other account does not. It also means company email can be moved to an account in another organisation or to a personal account.",
+  "docsDescription": "Sets ItemsToOtherAccountsEnabled on the default OWA mailbox policy (OwaMailboxPolicy-Default). Microsoft documents the setting as controlling moves and copies to and from external accounts, and states that moves between a mailbox and a shared mailbox or Microsoft 365 group in the same organisation are allowed regardless. Turn the switch off to block moving and copying emails to and from external accounts instead.",
+  "impactColour": "warning",
+  "addedDate": "2026-12-18",
+  "powershellEquivalent": "Set-OwaMailboxPolicy -Identity OwaMailboxPolicy-Default -ItemsToOtherAccountsEnabled $true",
+  "recommendedBy": [],
+  "requiredCapabilities": [
+    "EXCHANGE_S_STANDARD",
+    "EXCHANGE_S_ENTERPRISE",
+    "EXCHANGE_S_STANDARD_GOV",
+    "EXCHANGE_S_DESKLESS",
+    "EXCHANGE_S_ENTERPRISE_GOV",
+    "EXCHANGE_LITE"
+  ],
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "variables": {
+    "itemsToOtherAccountsEnabled": {
+      "type": "switch",
+      "label": "Allow moving and copying emails between accounts",
+      "default": true
+    }
+  },
+  "expected": {
+    "ItemsToOtherAccountsEnabled": "%itemsToOtherAccountsEnabled%"
+  },
+  "read": {
+    "cacheType": "OwaMailboxPolicy",
+    "filter": [
+      {
+        "property": "Identity",
+        "value": "OwaMailboxPolicy-Default"
+      }
+    ]
+  },
+  "remediate": {
+    "executor": "ExoRequest",
+    "cmdlets": [
+      {
+        "cmdlet": "Set-OwaMailboxPolicy",
+        "params": {
+          "Identity": "OwaMailboxPolicy-Default",
+          "ItemsToOtherAccountsEnabled": "%itemsToOtherAccountsEnabled%"
+        }
+      }
+    ]
+  }
+}

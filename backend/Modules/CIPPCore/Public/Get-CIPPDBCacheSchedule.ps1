@@ -45,6 +45,7 @@ function Get-CIPPDBCacheSchedule {
                 'CrossTenantPartners'
                 'DefaultAppManagementPolicy'
                 'ActivityBasedTimeoutPolicy'
+                'GroupLifecyclePolicy'
                 'Settings'
                 'SecureScore'
                 'PIMSettings'
@@ -101,6 +102,7 @@ function Get-CIPPDBCacheSchedule {
                 'ExoTenantAllowBlockList'
                 'ExoInboundConnector'
                 'ExoProtectionAlert'
+                'ExoEmailTenantSettings'
                 'OwaMailboxPolicy'
                 'ReportSubmissionPolicy'
                 'ReportSubmissionRule'
@@ -189,6 +191,7 @@ function Get-CIPPDBCacheSchedule {
                 'DeviceEnrollmentConfigurations'
                 'IntuneDeviceManagementSettings'
                 'IntuneDataProcessorOnboarding'
+                'IntuneRemoteAssistanceSettings'
                 'IntuneBrandingProfile'
                 'ManagedDeviceCleanupRules'
                 'DetectedApps'
@@ -223,6 +226,7 @@ function Get-CIPPDBCacheSchedule {
                 'ExoSafeAttachmentPolicies'
                 'ExoAtpPolicyForO365'
                 'ExoTeamsProtectionPolicy'
+                'ExoTeamsProtectionPolicyRule'
             )
         }
         SharePoint                       = @{
@@ -249,6 +253,9 @@ function Get-CIPPDBCacheSchedule {
                 'CsTeamsMessagingPolicy'
                 'CsTeamsFilesPolicy'
                 'CsTeamsMessagingConfiguration'
+                'CsTeamsGuestCallingConfiguration'
+                'CsTeamsGuestMeetingConfiguration'
+                'CsTeamsGuestMessagingConfiguration'
                 'CsTeamsAppPermissionPolicy'
                 'Teams'
                 'TeamsActivity'

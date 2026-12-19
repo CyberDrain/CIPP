@@ -17,6 +17,16 @@ Software vulnerabilities found by Microsoft Defender across the selected tenant'
 | Exploitability Level         | Microsoft's assessment of how exploitable the vulnerability is.                                          |
 | Cve Id                       | The CVE identifier, and the value the findings are grouped on.                                            |
 
+## Filters
+
+The filter menu above the table has three presets for finding the vulnerabilities to deal with first.
+
+| Filter | Shows |
+| --------------------------- | ------------------------------------------------------------------------ |
+| Known exploit               | CVEs with an exploit that is public, verified or part of an exploit kit. |
+| Critical                    | CVEs Microsoft rates as `Critical`.                                       |
+| Critical with known exploit | CVEs that match both of the filters above.                                |
+
 {% hint style="warning" %}
 Only **Affected Devices Count** and **Affected Devices** reflect every device behind a row. The remaining columns are taken from a single one of the grouped findings, so where a CVE spans more than one platform, vendor or software version, this table shows one of them rather than all of them. Treat those columns as an example of what the CVE was found on, not a complete picture.
 {% endhint %}

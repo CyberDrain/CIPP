@@ -1,0 +1,287 @@
+{
+  "name": "TeamsGuestMessagingConfiguration",
+  "label": "Guest messaging settings in Teams",
+  "cat": "Teams Standards",
+  "tag": [],
+  "impact": "Low Impact",
+  "helpText": "Sets what guest users can do in Teams chats and channel conversations. Fields left on Don't change keep the tenant's current value.",
+  "executiveText": "Defines which messaging features guest accounts can use in Teams, such as chatting, editing or deleting their messages, and using GIFs, memes and stickers. These settings keep guest communication in line with company policy.",
+  "docsDescription": "Sets the Teams guest messaging configuration: chat, editing and deleting messages, deleting chats and bot messages, Giphy, memes, stickers and immersive reader for guest users. Each setting can be left on Don't change to keep the tenant's current value.",
+  "impactColour": "info",
+  "addedDate": "2026-12-17",
+  "powershellEquivalent": "Set-CsTeamsGuestMessagingConfiguration -Identity Global -UsersCanDeleteBotMessages $false",
+  "recommendedBy": [],
+  "requiredCapabilities": [
+    "MCOSTANDARD",
+    "MCOEV",
+    "MCOIMP",
+    "TEAMS1",
+    "Teams_Room_Standard"
+  ],
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "variables": {
+    "UsersCanDeleteBotMessages": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Guests can delete bot messages",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Don't change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": false,
+      "recommended": false
+    },
+    "AllowUserDeleteMessage": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Guests can delete sent messages",
+      "helperText": "Off is recommended if guests should not be able to remove what they sent.",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Don't change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "AllowUserEditMessage": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Guests can edit sent messages",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Don't change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "AllowUserDeleteChat": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Guests can delete chats",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Don't change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "AllowUserChat": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Guests can chat",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Don't change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "AllowGiphy": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Guests can use Giphy",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Don't change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "GiphyRatingType": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Giphy content rating",
+      "helperText": "Strict is recommended when Giphy is allowed.",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Don't change",
+          "value": ""
+        },
+        {
+          "label": "Strict",
+          "value": "Strict"
+        },
+        {
+          "label": "Moderate",
+          "value": "Moderate"
+        },
+        {
+          "label": "No restriction",
+          "value": "NoRestriction"
+        }
+      ],
+      "default": ""
+    },
+    "AllowMemes": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Guests can use memes",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Don't change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "AllowStickers": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Guests can use stickers",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Don't change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "AllowImmersiveReader": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Guests can use immersive reader",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Don't change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    }
+  },
+  "expected": {
+    "UsersCanDeleteBotMessages": "%UsersCanDeleteBotMessages%",
+    "AllowUserDeleteMessage": "%AllowUserDeleteMessage%",
+    "AllowUserEditMessage": "%AllowUserEditMessage%",
+    "AllowUserDeleteChat": "%AllowUserDeleteChat%",
+    "AllowUserChat": "%AllowUserChat%",
+    "AllowGiphy": "%AllowGiphy%",
+    "GiphyRatingType": "%GiphyRatingType%",
+    "AllowMemes": "%AllowMemes%",
+    "AllowStickers": "%AllowStickers%",
+    "AllowImmersiveReader": "%AllowImmersiveReader%"
+  },
+  "read": {
+    "cacheType": "CsTeamsGuestMessagingConfiguration"
+  },
+  "remediate": {
+    "executor": "TeamsRequest",
+    "cmdlets": [
+      {
+        "cmdlet": "Set-CsTeamsGuestMessagingConfiguration",
+        "params": {
+          "UsersCanDeleteBotMessages": "%UsersCanDeleteBotMessages%",
+          "AllowUserDeleteMessage": "%AllowUserDeleteMessage%",
+          "AllowUserEditMessage": "%AllowUserEditMessage%",
+          "AllowUserDeleteChat": "%AllowUserDeleteChat%",
+          "AllowUserChat": "%AllowUserChat%",
+          "AllowGiphy": "%AllowGiphy%",
+          "GiphyRatingType": "%GiphyRatingType%",
+          "AllowMemes": "%AllowMemes%",
+          "AllowStickers": "%AllowStickers%",
+          "AllowImmersiveReader": "%AllowImmersiveReader%"
+        }
+      }
+    ]
+  }
+}

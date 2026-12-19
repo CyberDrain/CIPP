@@ -127,13 +127,18 @@ Three settings are common to every standard.
 
 **Detect Intune Drift** and **Detect Conditional Access Drift** work differently from other standards. Instead of checking one setting, they raise a deviation for every Intune or Conditional Access policy in the tenant that no baseline template covers. They never change anything automatically, even with automatic fixing turned on. Review each policy on the [Alignment](alignment.md) page, where denying it removes the policy on the next run. Temporary travel policies created by Vacation Mode are not reported.
 
+**Detect Conditional Access Drift** can also leave out policies by name, for example ones a security vendor manages. Enter text under **Ignore policies whose name starts with**, **Ignore policies whose name contains**, or **Ignore policies whose name ends with**, such as `[HUNTRESS]`. Each takes several entries, matching ignores upper and lower case, and a policy matching any entry is never reported.
+
 {% hint style="warning" %}
 Each of these standards has a single result per tenant, however many policies it finds. You are alerted when the first uncovered policy appears. Any policy added or changed after that raises no alert of its own while the earlier ones are still awaiting a decision. To be alerted about new policies, accept every existing uncovered policy on the [Alignment](alignment.md) page, or add a template to the baseline that covers it, so the standard is back to compliant.
 {% endhint %}
 
+**Default Anti-Phishing Policy**, **Default Malware Filter Policy**, **Default Safe Attachment Policy**, **Default SafeLinks Policy**, and **Default Spam Filter Policy** apply their policy to every accepted domain in the tenant. A user or group added to the policy's rule narrows it to those recipients only, so it is reported as a deviation, and automatic fixing removes it.
+
 With automatic fixing on, **Default Spam Filter Policy** and **Default Anti-Phishing Policy** switch their policy's rule back on when it has been disabled, so the policy applies again.
 
 **Define Global Calling Policy for Teams** sets recording, transcription, Copilot, forwarding to external numbers, spam filtering, busy on busy and voicemail for one-to-one and phone calls. It and **Set Teams meeting Copilot and recording defaults** can also turn on **Require participant agreement for recording and transcription**, which mutes the other participants when recording or transcription starts until they agree to be included. A caller on a phone line is treated as having agreed and is not asked. Every setting in both standards starts blank, which leaves the tenant's current value alone and is not checked for drift.
+**Guest calling in Teams**, **Guest meeting settings in Teams** and **Guest messaging settings in Teams** control what guest users can do in Teams. Guest calling is a single switch that starts off, so guests cannot make private calls to your users. In the meeting and messaging standards every setting starts on **Don't change**, which leaves the tenant's current value alone and is not checked for drift, except three that are preselected: guests starting Meet now meetings is off, guest screen sharing is limited to a single application, and guests deleting bot messages is off. Set any of them back to **Don't change** to leave it as the tenant has it.
 
 **Default Anti-Phishing Policy** also manages who Defender for Office 365 protects from impersonation, on tenants licensed for it. Tenants without that licence ignore these settings. The standard enables mailbox intelligence, so user impersonation protection applies when the sender and recipient are emailing for the first time.
 

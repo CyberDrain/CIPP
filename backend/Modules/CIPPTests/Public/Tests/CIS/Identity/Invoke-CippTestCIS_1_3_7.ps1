@@ -18,8 +18,8 @@ function Invoke-CippTestCIS_1_3_7 {
         $SP = $ServicePrincipals.Where({ $_.appId -eq $AppId }, 'First')[0]
 
         if (-not $SP) {
-            $Status = 'Passed'
-            $Result = 'The Microsoft 365 on the web service principal is not present in the tenant — third-party storage cannot be enabled.'
+            $Status = 'Failed'
+            $Result = 'The Microsoft 365 on the web service principal does not exist in the tenant, so third-party storage services are allowed (the default). Create it disabled to restrict them.'
         } elseif ($SP.accountEnabled -eq $false) {
             $Status = 'Passed'
             $Result = "The Microsoft 365 on the web service principal exists but is disabled (accountEnabled: $($SP.accountEnabled))."

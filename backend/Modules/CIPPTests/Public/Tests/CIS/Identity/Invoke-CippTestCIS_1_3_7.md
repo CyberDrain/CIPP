@@ -8,6 +8,12 @@ Disable the `Microsoft 365 on the web` service principal (appId `c1f33bc0-bdb4-4
 Update-MgServicePrincipal -ServicePrincipalId <id> -AccountEnabled:$false
 ```
 
+A tenant where the service principal does not exist allows third-party storage. Create it disabled:
+
+```powershell
+New-MgServicePrincipal -AppId 'c1f33bc0-bdb4-4248-ba9b-096807ddb43e' -AccountEnabled:$false
+```
+
 **Links**
 - [CIS Microsoft 365 Foundations Benchmark v7.0.0 - 1.3.7](https://www.cisecurity.org/benchmark/microsoft_365)
 

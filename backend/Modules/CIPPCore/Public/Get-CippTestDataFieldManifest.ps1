@@ -141,7 +141,7 @@ function Get-CippTestDataFieldManifest {
             'NamedLocations'                     = @('@odata.type', 'displayName', 'isTrusted')
             'OfficeActivations'                  = @('userPrincipalName', 'userActivationCounts')
             'Organization'                       = @('onPremisesSyncEnabled', 'onPremisesLastSyncDateTime')
-            'OwaMailboxPolicy'                   = @('Identity', 'IsDefault', 'PersonalAccountsEnabled', 'PersonalAccountCalendarsEnabled', 'AdditionalStorageProvidersAvailable')
+            'OwaMailboxPolicy'                   = @('Identity', 'IsDefault', 'PersonalAccountsEnabled', 'PersonalAccountCalendarsEnabled', 'AdditionalStorageProvidersAvailable', 'BookingsMailboxCreationEnabled')
             'ReportSubmissionPolicy'             = @('ReportJunkToCustomizedAddress', 'ReportPhishToCustomizedAddress', 'ReportChatMessageEnabled', 'ReportChatMessageToCustomizedAddressEnabled', 'Identity', 'EnableReportToMicrosoft', 'ReportNotJunkToCustomizedAddress', 'ReportJunkAddresses', 'ReportNotJunkAddresses', 'ReportPhishAddresses', 'EnableThirdPartyAddress', 'ThirdPartyReportAddresses', 'PostSubmitMessageEnabled')
             'RiskDetections'                     = @('riskState', 'riskLevel', 'riskEventType', 'riskDetail', 'userPrincipalName', 'userDisplayName', 'detectedDateTime', 'activityDateTime')
             'RiskyServicePrincipals'             = @('id', 'appId', 'displayName', 'servicePrincipalType', 'riskState', 'riskLevel', 'riskLastUpdatedDateTime')

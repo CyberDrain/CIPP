@@ -4,9 +4,8 @@ function Invoke-CippTestCIS_1_1_1 {
     Tests CIS M365 7.0.0 (1.1.1) - Administrative accounts SHALL be cloud-only
 
     .DESCRIPTION
-    Privileged role holders should be cloud-only accounts (no onPremisesSyncEnabled),
-    use a *.onmicrosoft.com UPN, and have no licenses assigned that grant access to user
-    productivity applications.
+    Privileged role holders should be cloud-only accounts (no onPremisesSyncEnabled) that
+    use a *.onmicrosoft.com UPN. Their licenses are graded by CIS 1.1.4.
     #>
     param($Tenant)
 
@@ -51,19 +50,18 @@ function Invoke-CippTestCIS_1_1_1 {
 
         $NonCompliant = $PrivilegedUsers.Where({
             $_.onPremisesSyncEnabled -eq $true -or
-            $_.userPrincipalName -notlike '*onmicrosoft.com' -or
-            ($_.assignedLicenses -and $_.assignedLicenses.Count -gt 0)
+            $_.userPrincipalName -notlike '*.onmicrosoft.com'
         })
 
         if ($NonCompliant.Count -eq 0) {
             $Status = 'Passed'
-            $Result = [System.Text.StringBuilder]::new("All $($PrivilegedUsers.Count) privileged users are cloud-only, use an onmicrosoft.com UPN and are unlicensed.")
+            $Result = [System.Text.StringBuilder]::new("All $($PrivilegedUsers.Count) privileged users are cloud-only and use an onmicrosoft.com UPN.")
         } else {
             $Status = 'Failed'
-            $Result = [System.Text.StringBuilder]::new("$($NonCompliant.Count) of $($PrivilegedUsers.Count) privileged user(s) fail one or more checks (synced from on-premises, non-onmicrosoft.com UPN, or licensed):`n`n")
-            $null = $Result.Append("| UPN | Synced | onmicrosoft UPN | Licensed |`n| :-- | :----- | :-------------- | :------- |`n")
+            $Result = [System.Text.StringBuilder]::new("$($NonCompliant.Count) of $($PrivilegedUsers.Count) privileged user(s) fail one or more checks (synced from on-premises or non-onmicrosoft.com UPN):`n`n")
+            $null = $Result.Append("| UPN | Synced | onmicrosoft UPN |`n| :-- | :----- | :-------------- |`n")
             foreach ($U in $NonCompliant.Where({ $true }, 'First', 25)) {
-                $null = $Result.Append("| $($U.userPrincipalName) | $([bool]$U.onPremisesSyncEnabled) | $($U.userPrincipalName -like '*onmicrosoft.com') | $([bool]($U.assignedLicenses.Count -gt 0)) |`n")
+                $null = $Result.Append("| $($U.userPrincipalName) | $([bool]$U.onPremisesSyncEnabled) | $($U.userPrincipalName -like '*.onmicrosoft.com') |`n")
             }
         }
 

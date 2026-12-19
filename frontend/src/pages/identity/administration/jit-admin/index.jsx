@@ -20,11 +20,25 @@ const JIT_ADMIN_ACTION_LABELS = new Set([
 ]);
 
 const Page = () => {
-  const actions = useCippUserActions()
-    .filter((action) => JIT_ADMIN_ACTION_LABELS.has(action.label))
-    .map((action) =>
-      action.label === "Create Temporary Access Pass" ? { ...action, pinned: true } : action
-    );
+  const actions = [
+    ...useCippUserActions()
+      .filter((action) => JIT_ADMIN_ACTION_LABELS.has(action.label))
+      .map((action) =>
+        action.label === "Create Temporary Access Pass" ? { ...action, pinned: true } : action
+      ),
+    {
+      label: "End JIT Now",
+      type: "POST",
+      icon: <CippIcons.PlayArrow />,
+      url: "/api/ExecJITAdminEnd",
+      data: { userPrincipalName: "userPrincipalName", id: "id" },
+      confirmText:
+        "End JIT admin access for [userPrincipalName] now? This runs the expiration action chosen when the JIT admin was created (remove roles, disable or delete the user) instead of waiting for the expiration date. Vacation mode exclusions keep their own schedule, end those from the Vacation Mode page.",
+      multiPost: false,
+      // The expiration task clears the JIT properties, so a row without an expiration has nothing left to end
+      condition: (row) => Boolean(row?.jitAdminExpiration),
+    },
+  ];
 
   const simpleColumns = [
     "userPrincipalName",

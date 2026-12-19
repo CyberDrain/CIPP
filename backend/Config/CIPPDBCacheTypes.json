@@ -673,6 +673,11 @@
     "description": "Microsoft Secure Score control profiles with control metadata and remediation details"
   },
   {
+    "type": "AppsAndServices",
+    "friendlyName": "Apps and Services Settings",
+    "description": "Organization settings for user owned apps and services: Office Store access and self-service trials"
+  },
+  {
     "type": "FormsSettings",
     "friendlyName": "Forms Settings",
     "description": "Microsoft Forms tenant settings including external sharing and collaboration options"

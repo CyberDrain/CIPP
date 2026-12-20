@@ -3,6 +3,7 @@ import { CippIcons } from "../../../../utils/icon-registry"
 import { Layout as DashboardLayout } from "../../../../layouts/index";
 import { CippTablePage } from "../../../../components/CippComponents/CippTablePage.jsx";
 import { useSettings } from "../../../../hooks/use-settings";
+import { isMultiTenant } from "../../../../utils/tenant-selection";
 
 const Page = () => {
   const pageTitle = "Analytics Device Score Report";
@@ -10,6 +11,17 @@ const Page = () => {
 
   // Actions from the source file
   const actions = [
+    {
+      label: "View Device",
+      link: isMultiTenant(tenantFilter)
+        ? "/endpoint/MEM/devices/device?deviceId=[id]&tenantFilter=[Tenant]"
+        : `/endpoint/MEM/devices/device?deviceId=[id]&tenantFilter=${tenantFilter}`,
+      pinned: true,
+      color: "info",
+      icon: <CippIcons.Laptop />,
+      multiPost: false,
+      hideCondition: (row) => !row.id,
+    },
     {
       label: "View in Intune",
       link: `https://intune.microsoft.com/${tenantFilter}/#view/Microsoft_Intune_Devices/DeviceSettingsMenuBlade/~/overview/mdmDeviceId/[id]`,

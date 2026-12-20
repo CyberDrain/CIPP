@@ -139,6 +139,8 @@ function Update-CIPPAccountMonitorDetection {
             if ($StartCase -and $Entity.UserId -and $PSCmdlet.ShouldProcess($Upn, 'Start a BEC case')) {
                 try {
                     $Prepared = New-CIPPBecRunRequest -TenantFilter $TenantFilter -UserId $Entity.UserId -UserPrincipalName $Upn -RequestedBy 'Account Monitoring'
+                    # not at the priority of the collection task that starts it, or a burst of cases holds collection back
+                    $Prepared.InputObject | Add-Member -NotePropertyName Priority -NotePropertyValue 3 -Force
                     $null = Start-CIPPOrchestrator -InputObject $Prepared.InputObject
                     $Entity.CaseId = [string]$Prepared.CaseId
                     Write-LogMessage -API 'AccountMonitor' -tenant $TenantFilter -message "Account Monitoring flagged $Upn at level $LevelName and started a BEC investigation [case $($Prepared.CaseId)]" -sev Info

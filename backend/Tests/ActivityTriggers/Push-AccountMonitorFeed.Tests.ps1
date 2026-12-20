@@ -120,7 +120,7 @@ Describe 'Push-AccountMonitorFeed' {
         Push-AccountMonitorFeed -Item @{ customerId = 'g1'; TenantFilter = 'contoso.com'; ContentTypes = @('Audit.Exchange'); Settings = @{ CaseLevel = 'High' } }
 
         $script:LearningSaved.Status | Should -Be 'Learning'
-        Should -Invoke Start-CIPPOrchestrator -Times 1 -Exactly -ParameterFilter { $InputObject.OrchestratorName -eq 'AccountMonitorLearn_g1' -and $InputObject.Batch[0].FunctionName -eq 'AccountMonitorLearn' }
+        Should -Invoke Start-CIPPOrchestrator -Times 1 -Exactly -ParameterFilter { $InputObject.OrchestratorName -eq 'AccountMonitorLearn_g1' -and $InputObject.Priority -eq 3 -and $InputObject.Batch[0].FunctionName -eq 'AccountMonitorLearn' }
         Should -Invoke Invoke-CIPPAccountMonitorCheck -Times 1 -Exactly -ParameterFilter { $Settings.CaseLevel -eq 'High' }
 
         $script:LearningRow = [pscustomobject]@{ RowKey = 'Learning'; Status = 'Learning'; StartedAt = [datetime]::UtcNow.AddMinutes(-5).ToString('o') }

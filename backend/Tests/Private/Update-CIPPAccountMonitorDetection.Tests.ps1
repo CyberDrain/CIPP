@@ -55,7 +55,7 @@ Describe 'Update-CIPPAccountMonitorDetection' {
         Mock Add-CIPPAzDataTableEntity { $script:Saved.Add($Entity) }
         Mock Remove-CIPPAzDataTableEntity { }
         Mock New-GraphGetRequest { [pscustomobject]@{ id = 'looked-up' } }
-        Mock New-CIPPBecRunRequest { [pscustomobject]@{ CaseId = 'case-1'; InputObject = @{ OrchestratorName = 'BECRun_case-1' } } }
+        Mock New-CIPPBecRunRequest { [pscustomobject]@{ CaseId = 'case-1'; InputObject = [pscustomobject]@{ OrchestratorName = 'BECRun_case-1' } } }
         Mock Start-CIPPOrchestrator { }
         Mock Invoke-CIPPBecContainment { [pscustomobject]@{ Action = 'RevokeSessions'; Target = 'adele@contoso.com'; state = 'success'; resultText = 'Revoked sessions'; copyField = 'secret' } }
         Mock Send-CIPPAccountMonitorAlert { }
@@ -144,7 +144,7 @@ Describe 'Update-CIPPAccountMonitorDetection' {
         & $script:Run @((& $script:Hit 'SessionReuse' 30), (& $script:Hit 'RiskyAddress' 20))
 
         Should -Invoke New-CIPPBecRunRequest -Times 1 -Exactly -ParameterFilter { $UserId -eq 'u1' -and $UserPrincipalName -eq 'adele@contoso.com' }
-        Should -Invoke Start-CIPPOrchestrator -Times 1 -Exactly
+        Should -Invoke Start-CIPPOrchestrator -Times 1 -Exactly -ParameterFilter { $InputObject.Priority -eq 3 }
         Should -Invoke Invoke-CIPPBecContainment -Times 0 -Exactly
         $script:Saved[0].CaseId | Should -Be 'case-1'
 

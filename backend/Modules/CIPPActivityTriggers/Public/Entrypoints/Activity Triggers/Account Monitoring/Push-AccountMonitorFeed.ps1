@@ -30,6 +30,7 @@ function Push-AccountMonitorFeed {
                 OrchestratorName = "AccountMonitorLearn_$CustomerId"
                 Batch            = @([pscustomobject]@{ FunctionName = 'AccountMonitorLearn'; customerId = $CustomerId; TenantFilter = $TenantFilter })
                 SkipLog          = $true
+                Priority         = 3
             })
     }
 

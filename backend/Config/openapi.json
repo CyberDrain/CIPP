@@ -38292,9 +38292,6 @@
                   "Identity": {
                     "type": "string"
                   },
-                  "PolicyName": {
-                    "type": "string"
-                  },
                   "RecipientAddress": {
                     "type": "string"
                   },

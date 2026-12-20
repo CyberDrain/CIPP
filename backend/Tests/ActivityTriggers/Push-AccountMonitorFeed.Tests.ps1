@@ -244,6 +244,43 @@ Describe 'Push-AccountMonitorFeed' {
         $script:Saved.RecentRecords | Should -Not -Match 'old1'
     }
 
+    It 'asks for the same start time on the next run, so Microsoft returns the same file ids' {
+        $ListFrom = [datetime]::UtcNow.AddMinutes(-21)
+        $script:Feed | Add-Member -NotePropertyName ListFrom -NotePropertyValue $ListFrom.ToString('o')
+        Mock New-GraphGetRequest { & $script:Content 'seen' 2 }
+        Push-AccountMonitorFeed -Item $script:Item
+
+        Should -Invoke New-GraphGetRequest -Times 1 -Exactly -ParameterFilter { $uri -like "*startTime=$($ListFrom.ToString('yyyy-MM-ddTHH:mm:ss'))&*" }
+        $script:Saved.ListFrom | Should -Be $ListFrom.ToString('o')
+    }
+
+    It 'moves the start time once it is a whole overlap behind and takes over the new file ids without downloading' {
+        $ListFrom = [datetime]::UtcNow.AddMinutes(-40)
+        $script:Feed | Add-Member -NotePropertyName ListFrom -NotePropertyValue $ListFrom.ToString('o')
+        Mock New-GraphGetRequest {
+            if ($uri -like "*startTime=$($ListFrom.ToString('yyyy-MM-ddTHH:mm:ss'))&*") { & $script:Content 'seen' 2 } else { & $script:Content 'renamed' 2 }
+        }
+        Push-AccountMonitorFeed -Item $script:Item
+
+        Should -Invoke New-GraphGetRequest -Times 2 -Exactly
+        Should -Invoke Get-CIPPAuditLogContent -Times 0 -Exactly
+        $script:Saved.Recent | Should -Be '["renamed"]'
+        ([datetimeoffset]$script:Saved.ListFrom).UtcDateTime | Should -BeGreaterThan $ListFrom.AddMinutes(20)
+    }
+
+    It 'keeps the start time when a download failed, so the file is tried again under the same id' {
+        $ListFrom = [datetime]::UtcNow.AddMinutes(-40)
+        $script:Feed | Add-Member -NotePropertyName ListFrom -NotePropertyValue $ListFrom.ToString('o')
+        Mock New-GraphGetRequest {
+            if ($uri -like "*startTime=$($ListFrom.ToString('yyyy-MM-ddTHH:mm:ss'))&*") { & $script:Content 'new' 2 } else { & $script:Content 'renamed' 2 }
+        }
+        Mock Get-CIPPAuditLogContent { @{ Records = @(); Error = 'timeout' } }
+        Push-AccountMonitorFeed -Item $script:Item
+
+        $script:Saved.ListFrom | Should -Be $ListFrom.ToString('o')
+        $script:Saved.Recent | Should -Be '[]'
+    }
+
     It 'restarts the subscription after it was stopped outside CIPP' {
         Mock New-GraphGetRequest { throw 'AF20022 No subscription found for the specified content type.' }
         Push-AccountMonitorFeed -Item $script:Item

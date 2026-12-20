@@ -4,7 +4,7 @@ noIndex: true
 description: Choose which tenants Account Monitoring covers, set what happens when an account is flagged, and check that logs are coming in.
 ---
 
-# Monitoring
+# Automated Monitoring
 
 The **Monitoring** tab of [Business Email Compromise](README.md) is where you choose which tenants Account Monitoring covers, set what happens when an account is [flagged](flagged-accounts.md), and check that CIPP is collecting each tenant's logs. It follows the tenant selector, and lists every tenant when All Tenants is selected.
 

@@ -201,7 +201,7 @@ const Page = () => {
 
   return (
     <CippTablePage
-      title="Monitoring"
+      title="Automated Monitoring"
       apiUrl="/api/ListAccountMonitorStatus"
       apiData={liveReadData}
       queryKey={queryKey}

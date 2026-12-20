@@ -10,7 +10,7 @@
     "icon": "Flag"
   },
   {
-    "label": "Monitoring",
+    "label": "Automated Monitoring",
     "path": "/identity/administration/bec/monitoring",
     "icon": "FactCheck"
   }

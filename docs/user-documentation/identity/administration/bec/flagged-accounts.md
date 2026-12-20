@@ -12,7 +12,7 @@ Account Monitoring is part of [Business Email Compromise](README.md). It checks 
 The checks are automatic. Nobody at CyberDrain reviews flagged accounts, so review each one yourself.
 {% endhint %}
 
-Tenants are added on the [Monitoring](monitoring.md) tab, which also shows whether CIPP is collecting each tenant's logs. A tenant needs unified audit logging turned on, and it can take several minutes before activity in a tenant reaches CIPP.
+Tenants are added on the [Automated Monitoring](monitoring.md) tab, which also shows whether CIPP is collecting each tenant's logs. A tenant needs unified audit logging turned on, and it can take several minutes before activity in a tenant reaches CIPP.
 
 ## What the Table Shows
 
@@ -79,6 +79,6 @@ Activity by accounts from outside the tenant is ignored: guests, and accounts wh
 
 ## Alerts
 
-Each flagged account sends one alert to the destinations chosen on the [Monitoring](monitoring.md) tab. The level is sent to the PSA as the severity. The alert lists what was found and what CIPP did automatically.
+Each flagged account sends one alert to the destinations chosen on the [Automated Monitoring](monitoring.md) tab. The level is sent to the PSA as the severity. The alert lists what was found and what CIPP did automatically.
 
 {% include "../../../../../.gitbook/includes/feature-request.md" %}

@@ -31,7 +31,7 @@ describe('TenantInfoCard identities', () => {
     renderCard(
       organization({ onPremisesSyncEnabled: true, onPremisesLastSyncDateTime: hoursAgo(2) })
     )
-    expect(screen.getByText('Hybrid (synced from on-premises)')).toBeInTheDocument()
+    expect(screen.getByText('Hybrid')).toBeInTheDocument()
     expect(screen.getByText(/Last sync/)).toHaveTextContent('2 hours ago')
   })
 

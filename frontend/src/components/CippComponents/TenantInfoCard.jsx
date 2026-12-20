@@ -72,79 +72,81 @@ export const TenantInfoCard = ({ data, isLoading, tenantFilter }) => {
               )}
             </Box>
           </Box>
-          <Box>
-            <Typography variant="caption" sx={{
-              color: "text.secondary"
-            }}>
-              Primary Domain
-            </Typography>
-            <Box sx={{ mt: 0.5 }}>
+          <Box sx={{ display: "flex", flexWrap: "wrap", columnGap: 4, rowGap: 2 }}>
+            <Box>
+              <Typography variant="caption" sx={{
+                color: "text.secondary"
+              }}>
+                Primary Domain
+              </Typography>
+              <Box sx={{ mt: 0.5 }}>
+                {isLoading ? (
+                  <Skeleton width={180} height={24} />
+                ) : data?.verifiedDomains?.find((d) => d.isDefault)?.name ? (
+                  <CippCopyToClipBoard
+                    text={data.verifiedDomains.find((d) => d.isDefault).name}
+                    type="chip"
+                  />
+                ) : (
+                  <Typography variant="body2" sx={{
+                    fontSize: "0.75rem"
+                  }}>
+                    Not Available
+                  </Typography>
+                )}
+              </Box>
+            </Box>
+            <Box>
+              <Typography variant="caption" sx={{
+                color: "text.secondary"
+              }}>
+                Identities
+              </Typography>
               {isLoading ? (
-                <Skeleton width={180} height={24} />
-              ) : data?.verifiedDomains?.find((d) => d.isDefault)?.name ? (
-                <CippCopyToClipBoard
-                  text={data.verifiedDomains.find((d) => d.isDefault).name}
-                  type="chip"
-                />
-              ) : (
+                <Skeleton width={220} height={24} />
+              ) : !data ? (
                 <Typography variant="body2" sx={{
                   fontSize: "0.75rem"
                 }}>
                   Not Available
                 </Typography>
-              )}
-            </Box>
-          </Box>
-          <Box>
-            <Typography variant="caption" sx={{
-              color: "text.secondary"
-            }}>
-              Identities
-            </Typography>
-            {isLoading ? (
-              <Skeleton width={220} height={24} />
-            ) : !data ? (
-              <Typography variant="body2" sx={{
-                fontSize: "0.75rem"
-              }}>
-                Not Available
-              </Typography>
-            ) : data.onPremisesSyncEnabled === true ? (
-              <>
+              ) : data.onPremisesSyncEnabled === true ? (
+                <>
+                  <Typography variant="body1" sx={{
+                    fontWeight: 500
+                  }}>
+                    Hybrid
+                  </Typography>
+                  <Typography variant="caption" sx={{
+                    display: "block",
+                    color: isStale(data.onPremisesLastSyncDateTime) ? "warning.main" : "text.secondary"
+                  }}>
+                    Last sync:{" "}
+                    {data.onPremisesLastSyncDateTime ? (
+                      <CippTimeAgo data={data.onPremisesLastSyncDateTime} />
+                    ) : (
+                      "Never"
+                    )}
+                  </Typography>
+                  {data.onPremisesLastPasswordSyncDateTime && (
+                    <Typography variant="caption" sx={{
+                      display: "block",
+                      color: isStale(data.onPremisesLastPasswordSyncDateTime)
+                        ? "warning.main"
+                        : "text.secondary"
+                    }}>
+                      Last password sync: <CippTimeAgo data={data.onPremisesLastPasswordSyncDateTime} />
+                    </Typography>
+                  )}
+                </>
+              ) : (
                 <Typography variant="body1" sx={{
                   fontWeight: 500
                 }}>
-                  Hybrid (synced from on-premises)
+                  Cloud only
                 </Typography>
-                <Typography variant="caption" sx={{
-                  display: "block",
-                  color: isStale(data.onPremisesLastSyncDateTime) ? "warning.main" : "text.secondary"
-                }}>
-                  Last sync:{" "}
-                  {data.onPremisesLastSyncDateTime ? (
-                    <CippTimeAgo data={data.onPremisesLastSyncDateTime} />
-                  ) : (
-                    "Never"
-                  )}
-                </Typography>
-                {data.onPremisesLastPasswordSyncDateTime && (
-                  <Typography variant="caption" sx={{
-                    display: "block",
-                    color: isStale(data.onPremisesLastPasswordSyncDateTime)
-                      ? "warning.main"
-                      : "text.secondary"
-                  }}>
-                    Last password sync: <CippTimeAgo data={data.onPremisesLastPasswordSyncDateTime} />
-                  </Typography>
-                )}
-              </>
-            ) : (
-              <Typography variant="body1" sx={{
-                fontWeight: 500
-              }}>
-                Cloud only
-              </Typography>
-            )}
+              )}
+            </Box>
           </Box>
         </Box>
       </CardContent>

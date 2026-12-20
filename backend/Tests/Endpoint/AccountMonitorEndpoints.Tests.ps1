@@ -54,7 +54,7 @@ Describe 'Invoke-ExecAccountMonitorSettings' {
                 CaseLevel = [pscustomobject]@{ value = 'Medium'; label = 'Medium' }; RemediateLevel = ''
                 ProtectedAccounts = @([pscustomobject]@{ value = ' breakglass@contoso.com '; label = 'x' }, 'svc-*@contoso.com')
                 AlertDestinations = @([pscustomobject]@{ value = 'PSA'; label = 'PSA' }, [pscustomobject]@{ value = 'Fax'; label = 'Fax' })
-                AlertWhenBehind = $true; DisabledRules = @('ImpossibleTravel', 'NotARule')
+                AlertWhenBehind = $true; AlertOnAnyFlag = $true; DisabledRules = @('ImpossibleTravel', 'NotARule')
             }
             foreach ($Key in $Extra.Keys) { $Body[$Key] = $Extra[$Key] }
             [pscustomobject]$Body
@@ -90,6 +90,7 @@ Describe 'Invoke-ExecAccountMonitorSettings' {
         $script:Saved[2].ProtectedAccounts | Should -Be '["breakglass@contoso.com","svc-*@contoso.com"]'
         $script:Saved[2].AlertDestinations | Should -Be '["PSA"]'
         $script:Saved[2].AlertWhenBehind | Should -BeTrue
+        $script:Saved[2].AlertOnAnyFlag | Should -BeTrue
         $script:Saved[2].DisabledRules | Should -Be '["ImpossibleTravel"]'
         Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $sev -eq 'Info' -and $tenant -eq 'Global' }
     }

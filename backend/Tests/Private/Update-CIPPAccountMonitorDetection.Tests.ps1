@@ -237,13 +237,30 @@ Describe 'Update-CIPPAccountMonitorDetection' {
     }
 
     It 'sends the alert to the destinations from the settings, and to none when none is chosen' {
-        $script:Settings = [pscustomobject]@{ AlertDestinations = '["Webhook"]' }
+        $script:Settings = [pscustomobject]@{ AlertDestinations = '["Webhook"]'; AlertOnAnyFlag = $true }
         & $script:Run @((& $script:Hit 'SessionReuse' 30), (& $script:Hit 'RiskyAddress' 20))
         Should -Invoke Send-CIPPAccountMonitorAlert -Times 1 -Exactly -ParameterFilter { @($Destinations) -join ',' -eq 'Webhook' }
 
-        $script:Settings = [pscustomobject]@{ AlertDestinations = '[]' }
+        $script:Settings = [pscustomobject]@{ AlertDestinations = '[]'; AlertOnAnyFlag = $true }
         & $script:Run @((& $script:Hit 'SessionReuse' 30 $false 'megan@contoso.com' 'u2'), (& $script:Hit 'RiskyAddress' 20 $false 'megan@contoso.com' 'u2'))
         Should -Invoke Send-CIPPAccountMonitorAlert -Times 1 -Exactly
+    }
+
+    It 'waits with the alert until a case or remediation starts, unless alerts are wanted for any flagged account' {
+        $script:Settings = [pscustomobject]@{ CaseLevel = 'High'; AlertDestinations = '["Email"]' }
+        & $script:Run @((& $script:Hit 'SessionReuse' 30), (& $script:Hit 'RiskyAddress' 20))
+        $script:Saved[0].Level | Should -Be 'Medium'
+        $script:Saved[0].AlertedAt | Should -BeNullOrEmpty
+        Should -Invoke Send-CIPPAccountMonitorAlert -Times 0 -Exactly
+
+        $script:Detections = @([pscustomobject]$script:Saved[0])
+        & $script:Run @(& $script:Hit 'RiskyTransportRule' 5) $script:HitRows
+        $script:Saved[1].Level | Should -Be 'High'
+        Should -Invoke Send-CIPPAccountMonitorAlert -Times 1 -Exactly
+
+        $script:Settings = [pscustomobject]@{ CaseLevel = 'High'; AlertDestinations = '["Email"]'; AlertOnAnyFlag = $true }
+        & $script:Run @((& $script:Hit 'SessionReuse' 30 $false 'megan@contoso.com' 'u2'), (& $script:Hit 'RiskyAddress' 20 $false 'megan@contoso.com' 'u2'))
+        Should -Invoke Send-CIPPAccountMonitorAlert -Times 2 -Exactly
     }
 
     It 'leaves out a follow-up rule that is switched off' {

@@ -23,6 +23,7 @@ function Start-AccountMonitorPoller {
                     RemediateLevel    = [string]$Covered.Settings.RemediateLevel
                     ProtectedAccounts = [string]$Covered.Settings.ProtectedAccounts
                     AlertDestinations = [string]$Covered.Settings.AlertDestinations
+                    AlertOnAnyFlag    = $Covered.Settings.AlertOnAnyFlag -eq $true
                     DisabledRules     = [string]$Covered.Settings.DisabledRules
                 }
             }

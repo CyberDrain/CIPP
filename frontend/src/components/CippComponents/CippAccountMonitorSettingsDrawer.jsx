@@ -48,6 +48,7 @@ export const CippAccountMonitorSettingsDrawer = ({
       ProtectedAccounts: [],
       AlertDestinations: destinationOptions,
       AlertWhenBehind: false,
+      AlertOnAnyFlag: false,
       Rules: {},
     },
   })
@@ -64,6 +65,7 @@ export const CippAccountMonitorSettingsDrawer = ({
         ? (row.AlertDestinations ?? []).map(option)
         : destinationOptions,
       AlertWhenBehind: !!row?.AlertWhenBehind,
+      AlertOnAnyFlag: !!row?.AlertOnAnyFlag,
       Rules: Object.fromEntries(
         rules.map((rule) => [rule.Id, !off.includes(rule.Id)])
       ),
@@ -231,6 +233,15 @@ export const CippAccountMonitorSettingsDrawer = ({
             options={destinationOptions}
             creatable={false}
             multiple={true}
+            formControl={formControl}
+          />
+        </Grid>
+        <Grid size={{ md: 6, xs: 12 }}>
+          <CippFormComponent
+            type="switch"
+            name="AlertOnAnyFlag"
+            label="Send alert on any flagged account"
+            helperText="Off: an alert is only sent when a BEC case or automatic remediation starts."
             formControl={formControl}
           />
         </Grid>

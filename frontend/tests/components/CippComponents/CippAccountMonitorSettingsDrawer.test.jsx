@@ -39,6 +39,7 @@ const allTenants = {
   ProtectedAccounts: ['svc-*@contoso.com'],
   AlertDestinations: ['PSA'],
   AlertWhenBehind: true,
+  AlertOnAnyFlag: true,
   DisabledRules: ['ImpossibleTravel'],
 }
 const inherited = {
@@ -100,6 +101,7 @@ describe('Account Monitoring settings drawer', () => {
         ],
         AlertDestinations: [{ label: 'PSA', value: 'PSA' }],
         AlertWhenBehind: true,
+        AlertOnAnyFlag: true,
         DisabledRules: ['ImpossibleTravel'],
       },
     })

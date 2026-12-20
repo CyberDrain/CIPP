@@ -101,6 +101,7 @@ function Invoke-ListAccountMonitorStatus {
                     ProtectedAccounts = @(if ($Entry.ProtectedAccounts) { $Entry.ProtectedAccounts | ConvertFrom-Json })
                     AlertDestinations = @(if ($Entry.AlertDestinations) { $Entry.AlertDestinations | ConvertFrom-Json })
                     AlertWhenBehind   = $Entry.AlertWhenBehind -eq $true
+                    AlertOnAnyFlag    = $Entry.AlertOnAnyFlag -eq $true
                     DisabledRules     = $Off
                     RulesSwitchedOff  = @(foreach ($Rule in $Off) { [string]$Rules.labels.$Rule })
                 } -Force

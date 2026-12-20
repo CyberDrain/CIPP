@@ -242,6 +242,7 @@ const Page = () => {
           'RemediateLevel',
           'ProtectedAccounts',
           'AlertDestinations',
+          'AlertOnAnyFlag',
           'AlertWhenBehind',
           'RulesSwitchedOff',
         ],

@@ -78,6 +78,8 @@ function Invoke-ExecAccountMonitorSettings {
                     AlertDestinations = [string](ConvertTo-Json -InputObject $AlertDestinations -Compress)
                     # Send an alert when this tenant's logs are failing or more than an hour behind
                     AlertWhenBehind   = [bool]$Request.Body.AlertWhenBehind
+                    # Send an alert as soon as an account is flagged at any level, instead of only when a BEC case or remediation starts
+                    AlertOnAnyFlag    = [bool]$Request.Body.AlertOnAnyFlag
                     DisabledRules     = [string](ConvertTo-Json -InputObject $DisabledRules -Compress)
                     Paused            = $Existing.Paused -eq $true
                 }

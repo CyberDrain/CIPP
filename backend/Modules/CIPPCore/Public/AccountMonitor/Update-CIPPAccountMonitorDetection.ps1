@@ -174,7 +174,8 @@ function Update-CIPPAccountMonitorDetection {
                 }
             }
 
-            $Alert = -not $Entity.AlertedAt -and $LevelName
+            # without the setting, an alert waits until the account reaches the level that starts a case or remediation
+            $Alert = -not $Entity.AlertedAt -and $LevelName -and ($Settings.AlertOnAnyFlag -eq $true -or ($CaseScore -and $Score -ge $CaseScore) -or ($RemediateScore -and $Score -ge $RemediateScore))
             if ($Alert) { $Entity.AlertedAt = $Now.ToString('o') }
             $null = Add-CIPPAzDataTableEntity @DetectionTable -Entity $Entity -Force
             if ($Alert -and $Destinations.Count -gt 0) { Send-CIPPAccountMonitorAlert -TenantFilter $TenantFilter -Detection $Entity -Destinations $Destinations -Labels $Rules.labels }

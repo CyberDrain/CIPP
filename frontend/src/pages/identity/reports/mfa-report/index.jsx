@@ -29,6 +29,9 @@ const Page = () => {
     'CoveredBySD',
     'CoveredByCA',
     'MFAMethods',
+    'PhoneMFA',
+    'DefaultMethod',
+    'SmsVoiceProvider',
     'CAPolicies',
     'IsAdmin',
     'UserType',
@@ -66,6 +69,27 @@ const Page = () => {
     {
       filterName: 'Admin Users',
       value: [{ id: 'IsAdmin', value: 'Yes' }],
+      type: 'column',
+    },
+    {
+      filterName: 'Phone-only MFA',
+      value: [{ id: 'PhoneMFA', value: 'Phone only' }],
+      type: 'column',
+    },
+    {
+      filterName: 'Phone-only admins',
+      value: [
+        { id: 'PhoneMFA', value: 'Phone only' },
+        { id: 'IsAdmin', value: 'Yes' },
+      ],
+      type: 'column',
+    },
+    {
+      filterName: 'Phone MFA, no SMS or voice provider',
+      value: [
+        { id: 'PhoneMFA', value: 'Phone' },
+        { id: 'SmsVoiceProvider', value: 'None' },
+      ],
       type: 'column',
     },
   ]

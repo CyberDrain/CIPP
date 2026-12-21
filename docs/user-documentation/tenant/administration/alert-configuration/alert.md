@@ -190,6 +190,10 @@ The **Alert on Rogue Apps detected** alert checks tenants against a list of know
 The **Alert on presence of specific app ids** alert reports any service principal in the tenant whose application id is on the list you configure. It comes pre-filled with the ConnectWise Cloud Management application ids named in the ConnectWise breach disclosure, and you can add or remove any application (client) id. Pair it with **Alert on newly added service principal credentials**, which reports every secret or certificate added to a service principal in the last six days by default, so a credential planted on a vendor's multi-tenant app is caught even when the app itself is expected.
 {% endhint %}
 
+{% hint style="info" %}
+The **Alert on users who rely on SMS or voice MFA with no telephony provider** alert reports enabled member accounts whose only second factor is SMS or voice, in tenants where no SMS or voice provider is live. Microsoft stops delivering these codes itself on 1 February 2027. Turn on the switch to also include users who have other methods but still default to SMS or voice. It reads the [MFA Report](../../../identity/reports/mfa-report.md "mention") cache, so sync that report first.
+{% endhint %}
+
 {% hint style="warning" %}
 The **Alert on OneDrive accounts with over-long paths** alert reads from a cache that CIPP does not refresh on a schedule, unlike most alert data. Run **Refresh CIPPDB Cache** for the **OneDrive Long Paths** cache type on the tenant from [tenants.md](../../../cipp/settings/tenants.md "mention") before relying on this alert, and again whenever you want it to reflect current data. It stores each affected user's UPN and a count of long paths only, never file or folder names.
 {% endhint %}

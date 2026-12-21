@@ -26,6 +26,16 @@
     "inputName": "IncludeDisabled"
   },
   {
+    "name": "PhoneOnlyMFA",
+    "label": "Alert on users who rely on SMS or voice MFA with no telephony provider (Microsoft-provided SMS/voice retires 1 Feb 2027, Entra P1 required)",
+    "recommendedRunInterval": "1d",
+    "minimumRunInterval": "1d",
+    "requiresInput": true,
+    "inputType": "switch",
+    "inputLabel": "Also include users whose default method is SMS or voice?",
+    "inputName": "IncludePhonePreferred"
+  },
+  {
     "name": "NewMFADevice",
     "label": "Alert when users register new MFA devices",
     "recommendedRunInterval": "1h",

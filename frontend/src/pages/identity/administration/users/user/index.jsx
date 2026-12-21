@@ -859,8 +859,7 @@ const Page = () => {
         if (tapExpiry) {
           subtext = `${tapExpiry.getTime() < Date.now() ? 'Expired' : 'Expires'} ${tapExpiry.toLocaleString()}`
         } else if (device.lastUsedDateTime) {
-          // lastUsedDateTime is beta-only and optional — Graph nulls it for method
-          // types that don't populate it, so keep a fallback.
+          // lastUsedDateTime is best-effort: null does not mean the method was never used.
           subtext = `Last used ${new Date(device.lastUsedDateTime).toLocaleDateString()}`
         } else {
           subtext = 'Last used unknown'

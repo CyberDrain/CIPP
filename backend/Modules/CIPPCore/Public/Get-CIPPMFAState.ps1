@@ -37,11 +37,52 @@ function Get-CIPPMFAState {
         $SecureDefaultsState = $null
     }
 
+    # Microsoft-provided SMS and voice delivery retires on 1 February 2027; after that a tenant needs its own provider
+    $SmsVoiceProvider = $null
+    try {
+        $ProviderRequests = foreach ($Method in 'Sms', 'Voice') {
+            @{ id = $Method; method = 'GET'; url = "policies/authenticationMethodsPolicy/authenticationMethodConfigurations/$Method" }
+        }
+        $Configs = @{}
+        foreach ($Response in @(New-GraphBulkRequest -Requests @($ProviderRequests) -tenantid $TenantFilter -Version 'beta' -NoPaginateIds @('Sms', 'Voice'))) {
+            $Status = $Response.status -as [int]
+            if ($Status -lt 200 -or $Status -ge 300) { throw "$($Response.id) configuration returned $Status`: $($Response.body.error.message)" }
+            $Configs[[string]$Response.id] = $Response.body
+        }
+        $ProviderStates = [ordered]@{}
+        foreach ($Method in 'Sms', 'Voice') {
+            if (-not $Configs.ContainsKey($Method)) { throw "$Method configuration missing from batch response" }
+            $Config = $Configs[$Method]
+            if ($Config.state -ne 'enabled') { continue }
+            $Provider = $Config.telecomProviderSettings
+            $ProviderStates[$Method] = if (-not $Provider.url) {
+                'None'
+            } elseif ($Provider.isEvaluationModeEnabled -eq $true) {
+                'Evaluation'
+            } elseif ($null -ne $Provider.migrationPercentage -and [int]$Provider.migrationPercentage -lt 100) {
+                "Partial ($([int]$Provider.migrationPercentage)%)"
+            } else {
+                'Live'
+            }
+        }
+        $DistinctStates = @($ProviderStates.Values | Select-Object -Unique)
+        $SmsVoiceProvider = if ($ProviderStates.Count -eq 0) {
+            'SMS and voice off'
+        } elseif ($DistinctStates.Count -eq 1) {
+            $DistinctStates[0]
+        } else {
+            "SMS: $($ProviderStates['Sms']), Voice: $($ProviderStates['Voice'])"
+        }
+    } catch {
+        Write-Information "SMS and voice provider settings not available: $($_.Exception.Message)"
+        $Errors.Add(@{Step = 'SmsVoiceProvider'; Message = $_.Exception.Message })
+    }
+
     $MFARegistration = $null
     $NoRegistrationError = 'MFA registration not available - licensing required for Conditional Access reporting'
     if (Test-CIPPStandardLicense -StandardName 'MFAReport' -TenantFilter $TenantFilter -Preset Entra -SkipLog) {
         try {
-            $MFARegistration = (New-GraphGetRequest -uri "https://graph.microsoft.com/beta/reports/authenticationMethods/userRegistrationDetails?`$top=999&`$select=userPrincipalName,isMfaRegistered,isMfaCapable,methodsRegistered" -tenantid $TenantFilter -asapp $true)
+            $MFARegistration = (New-GraphGetRequest -uri "https://graph.microsoft.com/beta/reports/authenticationMethods/userRegistrationDetails?`$top=999&`$select=userPrincipalName,isMfaRegistered,isMfaCapable,methodsRegistered,userPreferredMethodForSecondaryAuthentication,isSystemPreferredAuthenticationMethodEnabled,systemPreferredAuthenticationMethods" -tenantid $TenantFilter -asapp $true)
             foreach ($MFAEntry in $MFARegistration) {
                 if ($null -ne $MFAEntry.userPrincipalName) {
                     $MFAIndex[$MFAEntry.userPrincipalName] = $MFAEntry
@@ -287,6 +328,9 @@ function Get-CIPPMFAState {
     $GuestCandidates = [System.Collections.Generic.List[object]]::new()
     $IncludeUnknown = [System.Collections.Generic.HashSet[string]]::new()
     $GuestVerdicts = @{}
+    $PhoneMethods = [System.Collections.Generic.HashSet[string]]::new([string[]]@('mobilePhone', 'alternateMobilePhone', 'officePhone'), [System.StringComparer]::OrdinalIgnoreCase)
+    # Registered methods that are not a second factor, so they do not count as a fallback for phone-only users
+    $NonMfaMethods = [System.Collections.Generic.HashSet[string]]::new([string[]]@('email', 'securityQuestion', 'temporaryAccessPass', 'appPassword'), [System.StringComparer]::OrdinalIgnoreCase)
 
     # Rows are emitted as they are built so a streaming caller never holds the whole tenant.
     foreach ($User in $Users) {
@@ -399,25 +443,50 @@ function Get-CIPPMFAState {
         }
 
         $MFARegUser = $MFAIndex[$Upn]
+        $PhoneMFA = $null
+        $DefaultMethod = $null
+        if ($null -ne $MFARegUser) {
+            $HasPhone = $false
+            $HasOtherMfa = $false
+            foreach ($Method in $MFARegUser.methodsRegistered) {
+                if ($PhoneMethods.Contains([string]$Method)) { $HasPhone = $true }
+                elseif (-not $NonMfaMethods.Contains([string]$Method)) { $HasOtherMfa = $true }
+            }
+            $DefaultMethod = if ($MFARegUser.isSystemPreferredAuthenticationMethodEnabled -eq $true -and @($MFARegUser.systemPreferredAuthenticationMethods).Count -gt 0) {
+                [string]@($MFARegUser.systemPreferredAuthenticationMethods)[0]
+            } elseif ($MFARegUser.userPreferredMethodForSecondaryAuthentication -and $MFARegUser.userPreferredMethodForSecondaryAuthentication -ne 'none') {
+                [string]$MFARegUser.userPreferredMethodForSecondaryAuthentication
+            }
+            $PhoneMFA = if ($HasPhone -and -not $HasOtherMfa) {
+                'Phone only'
+            } elseif ($HasPhone -and $DefaultMethod -match '^(sms|voice)') {
+                'Phone preferred'
+            } else {
+                'Not affected'
+            }
+        }
 
         [PSCustomObject]@{
-            Tenant          = $TenantFilter
-            ID              = $UserId
-            UPN             = $User.userPrincipalName
-            DisplayName     = $User.displayName
-            AccountEnabled  = $User.accountEnabled
-            PerUser         = $User.perUserMfaState
-            isLicensed      = [boolean]$User.assignedLicenses.Count
-            MFARegistration = if ($null -ne $MFARegUser) { [bool]$MFARegUser.isMfaRegistered } else { $null }
-            MFACapable      = if ($null -ne $MFARegUser) { [bool]$MFARegUser.isMfaCapable } else { $null }
-            MFAMethods      = @(if ($null -ne $MFARegUser) { $MFARegUser.methodsRegistered })
-            CoveredByCA     = $CoveredByCA
-            CAPolicies      = $UserCAState.ToArray()
-            CoveredBySD     = $SecureDefaultsState
-            IsAdmin         = $adminObjectIds.Contains([string]$UserId)
-            UserType        = $User.userType
-            RowKey          = $Upn.Replace('#', '')
-            PartitionKey    = 'users'
+            Tenant           = $TenantFilter
+            ID               = $UserId
+            UPN              = $User.userPrincipalName
+            DisplayName      = $User.displayName
+            AccountEnabled   = $User.accountEnabled
+            PerUser          = $User.perUserMfaState
+            isLicensed       = [boolean]$User.assignedLicenses.Count
+            MFARegistration  = if ($null -ne $MFARegUser) { [bool]$MFARegUser.isMfaRegistered } else { $null }
+            MFACapable       = if ($null -ne $MFARegUser) { [bool]$MFARegUser.isMfaCapable } else { $null }
+            MFAMethods       = @(if ($null -ne $MFARegUser) { $MFARegUser.methodsRegistered })
+            DefaultMethod    = $DefaultMethod
+            PhoneMFA         = $PhoneMFA
+            SmsVoiceProvider = $SmsVoiceProvider
+            CoveredByCA      = $CoveredByCA
+            CAPolicies       = $UserCAState.ToArray()
+            CoveredBySD      = $SecureDefaultsState
+            IsAdmin          = $adminObjectIds.Contains([string]$UserId)
+            UserType         = $User.userType
+            RowKey           = $Upn.Replace('#', '')
+            PartitionKey     = 'users'
         }
     }
     $ErrorCount = ($Errors | Measure-Object).Count

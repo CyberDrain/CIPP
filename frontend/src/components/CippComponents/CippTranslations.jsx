@@ -1,5 +1,6 @@
 export const CippTranslations = {
   PspdpuLastModifiedTimeUtc: 'Last Reported',
+  SmsVoiceProvider: 'SMS/Voice Provider',
   // Baselines
   status: 'Status',
   sourceTemplate: 'Configured By',

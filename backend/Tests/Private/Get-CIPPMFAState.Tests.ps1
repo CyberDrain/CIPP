@@ -10,6 +10,12 @@ BeforeAll {
     function Write-LogMessage { param($headers, $API, $Tenant, $message, $Sev, $LogData) }
     function Test-CIPPStandardLicense { param($StandardName, $TenantFilter, $Preset, [switch]$SkipLog) $true }
 
+    $script:ProvidersOff = {
+        [pscustomobject]@{ id = 'Sms'; status = 200; body = [pscustomobject]@{ state = 'disabled' } }
+        [pscustomobject]@{ id = 'Voice'; status = 200; body = [pscustomobject]@{ state = 'disabled' } }
+    }
+    $script:IsProviderBatch = { @($Requests.id) -contains 'Sms' }
+
     $script:TenantA = 'aaaaaaaa-0000-0000-0000-000000000001'
     $script:TenantB = 'bbbbbbbb-0000-0000-0000-000000000002'
     $script:Users = @(
@@ -66,6 +72,7 @@ Describe 'Get-CIPPMFAState guest coverage' {
                 else { [pscustomobject]@{ id = $Request.id; status = 404; body = $null } }
             }
         }
+        Mock -CommandName New-GraphBulkRequest -MockWith $script:ProvidersOff -ParameterFilter $script:IsProviderBatch
     }
 
     It 'treats the legacy GuestsOrExternalUsers include token as every guest category' {
@@ -174,7 +181,7 @@ Describe 'Get-CIPPMFAState guest coverage' {
             })
 
         $Result['u-b2bguest'].CoveredByCA | Should -Be 'Enforced - All Apps'
-        Should -Invoke New-GraphBulkRequest -Times 0 -Exactly
+        Should -Invoke New-GraphBulkRequest -Times 0 -Exactly -ParameterFilter { @($Requests.id) -notcontains 'Sms' }
     }
 
     It 'excludes guests from an All users policy via excludeGuestsOrExternalUsers' {
@@ -222,6 +229,8 @@ Describe 'Get-CIPPMFAState licensing' {
         Mock -CommandName New-GraphGetRequest -MockWith { @() }
         Mock -CommandName New-GraphGetRequest -MockWith { $script:Users } -ParameterFilter { $uri -like '*/users?*' }
         Mock -CommandName New-GraphGetRequest -MockWith { [pscustomobject]@{ IsEnabled = $true } } -ParameterFilter { $uri -like '*identitySecurityDefaultsEnforcementPolicy*' }
+        Mock -CommandName New-GraphBulkRequest -MockWith { @() }
+        Mock -CommandName New-GraphBulkRequest -MockWith $script:ProvidersOff -ParameterFilter $script:IsProviderBatch
         Mock -CommandName Write-LogMessage -MockWith {}
     }
 
@@ -247,6 +256,101 @@ Describe 'Get-CIPPMFAState licensing' {
     }
 }
 
+Describe 'Get-CIPPMFAState SMS and voice reliance' {
+    BeforeAll {
+        function Get-PhoneRow {
+            param ($Registrations, $Sms = @{ state = 'disabled' }, $Voice = @{ state = 'disabled' })
+            $PhoneUsers = @(foreach ($Reg in $Registrations) {
+                [pscustomobject]@{ id = $Reg.userPrincipalName; userPrincipalName = $Reg.userPrincipalName; displayName = $Reg.userPrincipalName; accountEnabled = $true; assignedLicenses = @(); userType = 'Member' }
+                })
+            $PhoneUsers += [pscustomobject]@{ id = 'noreg@contoso.com'; userPrincipalName = 'noreg@contoso.com'; displayName = 'No reg'; accountEnabled = $true; assignedLicenses = @(); userType = 'Member' }
+            Mock -CommandName New-GraphGetRequest -MockWith { $PhoneUsers } -ParameterFilter { $uri -like '*/users?*' }
+            Mock -CommandName New-GraphGetRequest -MockWith { foreach ($Reg in $Registrations) { [pscustomobject]$Reg } } -ParameterFilter { $uri -like '*userRegistrationDetails*' }
+            Mock -CommandName New-GraphBulkRequest -ParameterFilter $script:IsProviderBatch -MockWith {
+                [pscustomobject]@{ id = 'Sms'; status = 200; body = [pscustomobject]$Sms }
+                [pscustomobject]@{ id = 'Voice'; status = 200; body = [pscustomobject]$Voice }
+            }
+            $Map = @{}
+            foreach ($Row in @(Get-CIPPMFAState -TenantFilter 'contoso.com')) { $Map[$Row.UPN] = $Row }
+            return $Map
+        }
+        function New-Reg {
+            param ($Upn, [string[]]$Methods, $UserPreferred = 'none', $SystemEnabled = $false, $SystemMethods = @())
+            @{ userPrincipalName = $Upn; isMfaRegistered = $true; isMfaCapable = $true; methodsRegistered = $Methods; userPreferredMethodForSecondaryAuthentication = $UserPreferred; isSystemPreferredAuthenticationMethodEnabled = $SystemEnabled; systemPreferredAuthenticationMethods = $SystemMethods }
+        }
+    }
+
+    BeforeEach {
+        Mock -CommandName New-GraphGetRequest -MockWith { @() }
+        Mock -CommandName New-GraphBulkRequest -MockWith { @() }
+        Mock -CommandName Write-LogMessage -MockWith {}
+        Mock -CommandName Test-CIPPStandardLicense -MockWith { $true }
+    }
+
+    It 'classifies users by how much they rely on phone methods' {
+        $Rows = Get-PhoneRow -Registrations @(
+            (New-Reg 'phone@contoso.com' @('mobilePhone'))
+            (New-Reg 'email@contoso.com' @('mobilePhone', 'email') 'sms')
+            (New-Reg 'smsdefault@contoso.com' @('mobilePhone', 'passKeyDeviceBound', 'microsoftAuthenticatorPush') 'sms')
+            (New-Reg 'push@contoso.com' @('mobilePhone', 'microsoftAuthenticatorPush') 'push')
+            (New-Reg 'system@contoso.com' @('mobilePhone', 'microsoftAuthenticatorPush') 'sms' $true @('push'))
+            (New-Reg 'systemsms@contoso.com' @('mobilePhone', 'microsoftAuthenticatorPush') 'push' $true @('Sms'))
+        )
+
+        $Rows['phone@contoso.com'].PhoneMFA | Should -Be 'Phone only'
+        $Rows['phone@contoso.com'].DefaultMethod | Should -BeNullOrEmpty
+        $Rows['email@contoso.com'].PhoneMFA | Should -Be 'Phone only'
+        $Rows['smsdefault@contoso.com'].PhoneMFA | Should -Be 'Phone preferred'
+        $Rows['smsdefault@contoso.com'].DefaultMethod | Should -Be 'sms'
+        $Rows['push@contoso.com'].PhoneMFA | Should -Be 'Not affected'
+        $Rows['system@contoso.com'].DefaultMethod | Should -Be 'push'
+        $Rows['system@contoso.com'].PhoneMFA | Should -Be 'Not affected'
+        $Rows['systemsms@contoso.com'].DefaultMethod | Should -Be 'Sms'
+        $Rows['systemsms@contoso.com'].PhoneMFA | Should -Be 'Phone preferred'
+        $Rows['noreg@contoso.com'].PhoneMFA | Should -BeNullOrEmpty
+        $Rows['noreg@contoso.com'].DefaultMethod | Should -BeNullOrEmpty
+    }
+
+    It 'reports <Expected> for the tenant provider' -ForEach @(
+        @{ Sms = @{ state = 'enabled'; telecomProviderSettings = $null }; Voice = @{ state = 'disabled' }; Expected = 'None' }
+        @{ Sms = @{ state = 'enabled'; telecomProviderSettings = @{ url = 'https://sms.example'; isEvaluationModeEnabled = $true } }; Voice = @{ state = 'disabled' }; Expected = 'Evaluation' }
+        @{ Sms = @{ state = 'enabled'; telecomProviderSettings = @{ url = 'https://sms.example'; migrationPercentage = 50 } }; Voice = @{ state = 'disabled' }; Expected = 'Partial (50%)' }
+        @{ Sms = @{ state = 'enabled'; telecomProviderSettings = @{ url = 'https://sms.example'; migrationPercentage = 100 } }; Voice = @{ state = 'enabled'; telecomProviderSettings = @{ url = 'https://voice.example' } }; Expected = 'Live' }
+        @{ Sms = @{ state = 'disabled' }; Voice = @{ state = 'disabled' }; Expected = 'SMS and voice off' }
+        @{ Sms = @{ state = 'enabled'; telecomProviderSettings = @{ url = 'https://sms.example' } }; Voice = @{ state = 'enabled' }; Expected = 'SMS: Live, Voice: None' }
+    ) {
+        $Rows = Get-PhoneRow -Registrations @((New-Reg 'phone@contoso.com' @('mobilePhone'))) -Sms $Sms -Voice $Voice
+        $Rows['phone@contoso.com'].SmsVoiceProvider | Should -Be $Expected
+        $Rows['noreg@contoso.com'].SmsVoiceProvider | Should -Be $Expected
+    }
+
+    It 'leaves the provider empty and logs when the settings cannot be read' {
+        Mock -CommandName New-GraphGetRequest -MockWith { $script:Users } -ParameterFilter { $uri -like '*/users?*' }
+        Mock -CommandName New-GraphBulkRequest -MockWith { throw 'Forbidden' } -ParameterFilter $script:IsProviderBatch
+        $Rows = @(Get-CIPPMFAState -TenantFilter 'contoso.com')
+        $Rows.Count | Should -Be $script:Users.Count
+        foreach ($Row in $Rows) { $Row.SmsVoiceProvider | Should -BeNullOrEmpty }
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $Sev -eq 'Error' }
+    }
+
+    It 'leaves the provider empty instead of reading a 403 item as off' {
+        Mock -CommandName New-GraphGetRequest -MockWith { $script:Users } -ParameterFilter { $uri -like '*/users?*' }
+        Mock -CommandName New-GraphBulkRequest -ParameterFilter $script:IsProviderBatch -MockWith {
+            [pscustomobject]@{ id = 'Sms'; status = 200; body = [pscustomobject]@{ state = 'disabled' } }
+            [pscustomobject]@{ id = 'Voice'; status = 403; body = [pscustomobject]@{ error = [pscustomobject]@{ message = 'Forbidden' } } }
+        }
+        $Rows = @(Get-CIPPMFAState -TenantFilter 'contoso.com')
+        foreach ($Row in $Rows) { $Row.SmsVoiceProvider | Should -BeNullOrEmpty }
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $Sev -eq 'Error' -and "$LogData" -match '403' }
+    }
+
+    It 'fetches both configurations in one batch' {
+        $null = Get-PhoneRow -Registrations @((New-Reg 'phone@contoso.com' @('mobilePhone')))
+        Should -Invoke New-GraphBulkRequest -Times 1 -Exactly -ParameterFilter { @($Requests).Count -eq 2 -and @($Requests.id) -contains 'Voice' -and $Version -eq 'beta' }
+        Should -Invoke New-GraphGetRequest -Times 0 -Exactly -ParameterFilter { $uri -like '*authenticationMethodConfigurations*' }
+    }
+}
+
 Describe 'Get-CIPPMFAState MFAMethods shape' {
     BeforeAll {
         $SharpDll = Join-Path (Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))) 'Shared/CIPPSharp/bin/CIPPSharp.dll'
@@ -256,6 +360,7 @@ Describe 'Get-CIPPMFAState MFAMethods shape' {
     BeforeEach {
         Mock -CommandName New-GraphGetRequest -MockWith { @() }
         Mock -CommandName New-GraphBulkRequest -MockWith { @() }
+        Mock -CommandName New-GraphBulkRequest -MockWith $script:ProvidersOff -ParameterFilter $script:IsProviderBatch
         Mock -CommandName Write-LogMessage -MockWith {}
         Mock -CommandName Test-CIPPStandardLicense -MockWith { $true }
         Mock -CommandName New-GraphGetRequest -MockWith { $script:Users[0] } -ParameterFilter { $uri -like '*/users?*' }

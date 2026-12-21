@@ -59,6 +59,32 @@ function Get-CIPPSharePointSharingReport {
     } catch { 0 }
     if ($LinksSummary.CompletedUtc) { $CacheTimestamps.Add([DateTimeOffset]::Parse([string]$LinksSummary.CompletedUtc)) }
     $LastDataRefresh = $CacheTimestamps | Sort-Object | Select-Object -First 1
+    # Tenant sharing settings, from the caches the nightly SharePoint collection writes
+    $ExternalSharingSites = $null
+    $UnlabelledSites = $null
+    $Listing = try { @(New-CIPPDbRequest -TenantFilter $TenantFilter -Type 'SharePointSiteListing' -Fields @('externalSharing', 'sensitivityLabel')) } catch { @() }
+    if ($Listing.Count -gt 0) {
+        $ExternalSharingSites = 0
+        $UnlabelledSites = 0
+        foreach ($Site in $Listing) {
+            if ($Site.externalSharing -eq $true) { $ExternalSharingSites++ }
+            if (-not $Site.sensitivityLabel) { $UnlabelledSites++ }
+        }
+    }
+    $SharingCapability = $null
+    try {
+        foreach ($Item in Get-CIPPDbItem -TenantFilter $TenantFilter -Type 'SharePointAdminSettings') {
+            if ($Item.RowKey -ne 'SharePointAdminSettings-Count' -and $Item.Data) { $SharingCapability = [string]([CIPP.CippJson]::ConvertFromJson($Item.Data, [string[]]@('sharingCapability'))).sharingCapability }
+        }
+    } catch { $SharingCapability = $null }
+    $TenantSharing = switch ($SharingCapability) {
+        'disabled' { 'Only people in the organisation' }
+        'existingExternalUserSharingOnly' { 'Existing guests' }
+        'externalUserSharingOnly' { 'New and existing guests' }
+        'externalUserAndGuestSharing' { 'Anyone' }
+        default { $null }
+    }
+    $GuestCount = try { @(Get-CIPPDbItem -TenantFilter $TenantFilter -Type 'Guests' -CountsOnly) } catch { @() }
 
     # --- Environment summaries per workload. Teams-connected sites (rootWebTemplate 'Group' and 'Team Channel') are
     #     reported separately from the remaining SharePoint sites; OneDrive is per account. ---
@@ -100,6 +126,10 @@ function Get-CIPPSharePointSharingReport {
             folderShares            = @($Links | Where-Object { $_.itemType -eq 'Folder' -and $_.classification -in @('Anonymous', 'External') }).Count
             passwordProtectedLinks  = @($Links | Where-Object { $_.hasPassword -eq $true }).Count
             externalRecipients      = $TopRecipients.Count
+            tenantSharing           = $TenantSharing
+            externalSharingSites    = $ExternalSharingSites
+            unlabelledSites         = $UnlabelledSites
+            guestCount              = $(if ($GuestCount.Count -gt 0) { [int]$GuestCount[0].DataCount } else { $null })
             linksSynced             = $CacheSynced['SharePointSharingLinks']
             pausedLibraries         = $PausedLibraries
             usageSynced             = ($CacheSynced['SharePointSiteUsage'] -or $CacheSynced['OneDriveUsage'])

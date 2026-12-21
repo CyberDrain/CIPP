@@ -1,97 +1,50 @@
-import { useState } from 'react'
-import { CippIcons } from '../../utils/icon-registry'
-import {
-  Box,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  IconButton,
-  Tooltip,
-  Typography,
-} from '@mui/material'
-import { useSettings } from '../../hooks/use-settings'
-import { ServerPdfPane, useServerPdf } from './useServerPdf'
-import { useBrandingQuery } from './useBrandingSettings'
+import { SectionedReportButton } from './SectionedReportButton'
 
-// The report PDF is rendered server-side (ExecGetPermissionsReportPdf) by the shared CIPPSharp
-// component kit; the button fetches the finished PDF as a blob for preview and download.
-export const PermissionsReportButton = ({ permissionsData, tenantName }) => {
-  const [dialogOpen, setDialogOpen] = useState(false)
-  const tenantFilter = useSettings().currentTenant
-  const { branding, ready: brandingReady } = useBrandingQuery({ reportDefaultsOnly: true, waiting: dialogOpen })
-  const hasData = !!permissionsData?.summary
-  const pdf = useServerPdf({
-    url: `/api/ExecGetPermissionsReportPdf?tenantFilter=${encodeURIComponent(tenantFilter)}&brandingPresetId=${encodeURIComponent(branding?.reportDefaults?.permissions ?? '')}`,
-    enabled: dialogOpen && brandingReady,
-  })
-  const handleOpen = () => setDialogOpen(true)
-  const handleClose = () => setDialogOpen(false)
-  const fileName = `Permissions_Report_${(tenantName || 'report').replace(/[^a-zA-Z0-9]/g, '_')}_${new Date().toISOString().split('T')[0]}.pdf`
+export const PERMISSIONS_REPORT_SECTIONS = [
+  {
+    key: 'tenantWide',
+    label: 'Tenant-wide grants',
+    description: 'Access given to Everyone or All Users.',
+  },
+  {
+    key: 'external',
+    label: 'External and guest access',
+    description: 'Permissions held by guests and external identities.',
+  },
+  {
+    key: 'fullControl',
+    label: 'Directly granted Full Control',
+    description: "Full Control held outside a site's Owners group.",
+  },
+  {
+    key: 'libraries',
+    label: 'Libraries with their own permissions',
+    description: 'Libraries that no longer inherit from their site.',
+  },
+  {
+    key: 'recommendations',
+    label: 'Recommendations',
+    description: 'What to do about the findings.',
+  },
+  {
+    key: 'appendix',
+    label: 'Appendix',
+    description: 'Every assignment on a library with its own permissions.',
+  },
+]
 
-  return (
-    <>
-      <Tooltip title="Generate a client-ready PDF of the permission findings">
-        <span>
-          <Button
-            size="small"
-            variant="outlined"
-            startIcon={<CippIcons.PictureAsPdf />}
-            onClick={handleOpen}
-            disabled={!hasData}
-          >
-            Export Report
-          </Button>
-        </span>
-      </Tooltip>
-
-      <Dialog
-        open={dialogOpen}
-        onClose={handleClose}
-        maxWidth="lg"
-        fullWidth
-        slotProps={{
-          paper: { sx: { height: '90vh' } }
-        }}
-      >
-        <DialogTitle>
-          <Box
-            sx={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center"
-            }}>
-            <Typography variant="h6" component="div">
-              Permissions Report Preview
-            </Typography>
-            <IconButton onClick={handleClose} size="small">
-              <CippIcons.Close />
-            </IconButton>
-          </Box>
-        </DialogTitle>
-        <DialogContent dividers sx={{ p: 0 }}>
-          <ServerPdfPane
-            {...pdf}
-            loading={pdf.loading || !brandingReady}
-            title={`Permissions Report - ${tenantName}`}
-            errorText="The report could not be generated. Ensure the permissions data has been synced for this tenant."
-          />
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={handleClose}>Close</Button>
-          <Button
-            variant="contained"
-            startIcon={<CippIcons.Download />}
-            onClick={() => pdf.download(fileName)}
-            disabled={!pdf.pdfUrl}
-          >
-            Download PDF
-          </Button>
-        </DialogActions>
-      </Dialog>
-    </>
-  );
-}
+// Rendered server-side by ExecGetPermissionsReportPdf from the cached permissions scan.
+export const PermissionsReportButton = ({ permissionsData, tenantName }) => (
+  <SectionedReportButton
+    reportName="Permissions Report"
+    url="/api/ExecGetPermissionsReportPdf"
+    brandingKey="permissions"
+    sections={PERMISSIONS_REPORT_SECTIONS}
+    tenantName={tenantName}
+    disabled={!permissionsData?.summary}
+    tooltip="Generate a client-ready PDF of the permission findings"
+    errorText="The report could not be generated. Ensure the permissions data has been synced for this tenant."
+  />
+)
 
 export default PermissionsReportButton

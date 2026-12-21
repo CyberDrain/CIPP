@@ -8,9 +8,15 @@ function Build-CippSharingReportTree {
         component nodes for ConvertTo-CippReportPdf and the cover/footer report variables.
     .PARAMETER Data
         Sharing data: summary (counts), links[], topRecipients[], topLibraries[].
+    .PARAMETER Sections
+        Optional section switches: anonymous, folders, recipients, concentration, recommendations. Only an
+        explicit $false leaves a section out; the executive summary is always included.
     #>
     [CmdletBinding()]
-    param([Parameter(Mandatory)][hashtable]$Data)
+    param(
+        [Parameter(Mandatory)][hashtable]$Data,
+        [hashtable]$Sections = @{}
+    )
 
     $summary = if ($Data.summary) { $Data.summary } else { @{} }
     # `?? @()` so a missing list is empty rather than @($null), which would render as one blank row.
@@ -41,6 +47,11 @@ function Build-CippSharingReportTree {
     $locationOf = { param($r) "$(if ($r.siteName) { $r.siteName } elseif ($r.siteUrl) { $r.siteUrl } else { 'Unknown site' })$(if ($r.driveName) { " / $($r.driveName)" })" }
     $expiryOf = { param($r) if ($r.expirationDateTime) { Format-CippReportDate -Date (ConvertTo-CippReportTime -Value $r.expirationDateTime) -Style Short -DateFormat ([string]$Data.DateFormat) } else { 'Never' } }
 
+    $Show = @{}
+    foreach ($Key in 'anonymous', 'folders', 'recipients', 'concentration', 'recommendations') { $Show[$Key] = $Sections[$Key] -ne $false }
+    # Findings are numbered in the order they appear, so a switched-off one leaves no gap
+    $Finding = 0
+
     $blocks = [System.Collections.Generic.List[object]]::new()
 
     # -- Executive Summary --
@@ -59,69 +70,84 @@ function Build-CippSharingReportTree {
     }
     $blocks.Add((New-CippReportAlertBox -Title "Sharing Exposure: $exposure" -Colour $sevColour -Content $expText))
     $blocks.Add((New-CippReportInfoBox -Title 'What was examined' -Content ("{0} sharing links and external shares across {1} SharePoint sites, {2} Teams-connected sites and {3} OneDrive accounts, covering {4} distinct shared items. Data is taken from the last completed sync, not read live." -f (nz $summary.totalLinks), (nz $summary.sharePointSites), (nz $summary.teamsSites), (nz $summary.oneDriveAccounts), (nz $summary.itemsShared))))
+    if ($summary.tenantSharing) {
+        $blocks.Add((New-CippReportInfoBox -Title 'Sharing settings' -Content ("External sharing for SharePoint and OneDrive is set to '{0}' for the tenant. {1} allow external sharing, {2} no sensitivity label, and the tenant has {3}." -f $summary.tenantSharing, (plural (nz $summary.externalSharingSites) 'site'), $(if ((nz $summary.unlabelledSites) -eq 1) { '1 site has' } else { "$(nz $summary.unlabelledSites) sites have" }), (plural (nz $summary.guestCount) 'guest account'))))
+    }
     $blocks.Add((New-CippReportInfoBox -Title 'What is not covered' -Content 'This report covers sharing links only. Permissions granted on a site or document library are a separate access path, governed differently, and are covered by the Permissions Report. A clean result here does not mean access is restricted - it means nothing has been shared out by link.'))
 
-    # -- Findings --
-    $blocks.Add((New-CippReportPage -Title 'Findings' -Subtitle 'Shares worth reviewing, most urgent first'))
-    $blocks.Add((New-CippReportHeading -Title 'Finding 1: Anonymous Links That Allow Editing'))
-    $blocks.Add((New-CippReportInfoBox -Title 'Why this matters' -Content 'An anonymous link works for anyone who holds it - no sign-in, no record of who used it. When that link also grants editing, anyone it has been forwarded to can change or delete the content, and the change is attributed to nobody. This is the only combination that allows untraceable modification.'))
-    if ($anonEdit.Count -gt 0) {
-        $blocks.Add((New-CippReportAlertBox -Title (plural $anonEdit.Count 'anonymous editable link') -Colour $dangerC -Content 'Revoke these, or downgrade them to view-only where the sharing is still needed.'))
-        $blocks.Add((New-CippReportTable -Columns @(@{ header = 'Item'; key = 'item'; width = 2.4 }, @{ header = 'Location'; key = 'location'; width = 2 }, @{ header = 'Expires'; key = 'expires'; width = 1 }) -Rows @($anonEdit | ForEach-Object { @{ item = $_.fileName; location = (& $locationOf $_); expires = (& $expiryOf $_) } })))
-    } else {
-        $blocks.Add((New-CippReportClearBox -Title 'No anonymous editable links' -Content 'No anonymous link grants write access.'))
-    }
-    $blocks.Add((New-CippReportHeading -Title 'Finding 2: Anonymous Links That Never Expire'))
-    $blocks.Add((New-CippReportInfoBox -Title 'Why this matters' -Content 'A link with no expiry date stays live indefinitely, long after the reason for sharing has passed. Expiry is the only control that withdraws this access without somebody remembering to do it.'))
-    if ($neverExp.Count -gt 0) {
-        $blocks.Add((New-CippReportAlertBox -Title ("$(plural $neverExp.Count 'anonymous link') with no expiry") -Colour $warnC -Content 'Set a tenant-level default expiry so this cannot recur, then revoke the existing links that are no longer needed.'))
-        $blocks.Add((New-CippReportTable -Columns @(@{ header = 'Item'; key = 'item'; width = 2.4 }, @{ header = 'Location'; key = 'location'; width = 2 }, @{ header = 'Permission'; key = 'roles'; width = 1 }) -Rows @($neverExp | ForEach-Object { @{ item = $_.fileName; location = (& $locationOf $_); roles = (joinList $_.roles) } })))
-    } else {
-        $blocks.Add((New-CippReportClearBox -Title 'All anonymous links expire' -Content 'Every anonymous link has an expiry date set.'))
+    if ($Show.anonymous) {
+        # -- Findings --
+        $blocks.Add((New-CippReportPage -Title 'Findings' -Subtitle 'Shares worth reviewing, most urgent first'))
+        $blocks.Add((New-CippReportHeading -Title "Finding $((++$Finding)): Anonymous Links That Allow Editing"))
+        $blocks.Add((New-CippReportInfoBox -Title 'Why this matters' -Content 'An anonymous link works for anyone who holds it - no sign-in, no record of who used it. When that link also grants editing, anyone it has been forwarded to can change or delete the content, and the change is attributed to nobody. This is the only combination that allows untraceable modification.'))
+        if ($anonEdit.Count -gt 0) {
+            $blocks.Add((New-CippReportAlertBox -Title (plural $anonEdit.Count 'anonymous editable link') -Colour $dangerC -Content 'Revoke these, or downgrade them to view-only where the sharing is still needed.'))
+            $blocks.Add((New-CippReportTable -Columns @(@{ header = 'Item'; key = 'item'; width = 2.4 }, @{ header = 'Location'; key = 'location'; width = 2 }, @{ header = 'Expires'; key = 'expires'; width = 1 }) -Rows @($anonEdit | ForEach-Object { @{ item = $_.fileName; location = (& $locationOf $_); expires = (& $expiryOf $_) } })))
+        } else {
+            $blocks.Add((New-CippReportClearBox -Title 'No anonymous editable links' -Content 'No anonymous link grants write access.'))
+        }
+        $blocks.Add((New-CippReportHeading -Title "Finding $((++$Finding)): Anonymous Links That Never Expire"))
+        $blocks.Add((New-CippReportInfoBox -Title 'Why this matters' -Content 'A link with no expiry date stays live indefinitely, long after the reason for sharing has passed. Expiry is the only control that withdraws this access without somebody remembering to do it.'))
+        if ($neverExp.Count -gt 0) {
+            $blocks.Add((New-CippReportAlertBox -Title ("$(plural $neverExp.Count 'anonymous link') with no expiry") -Colour $warnC -Content 'Set a tenant-level default expiry so this cannot recur, then revoke the existing links that are no longer needed.'))
+            $blocks.Add((New-CippReportTable -Columns @(@{ header = 'Item'; key = 'item'; width = 2.4 }, @{ header = 'Location'; key = 'location'; width = 2 }, @{ header = 'Permission'; key = 'roles'; width = 1 }) -Rows @($neverExp | ForEach-Object { @{ item = $_.fileName; location = (& $locationOf $_); roles = (joinList $_.roles) } })))
+        } else {
+            $blocks.Add((New-CippReportClearBox -Title 'All anonymous links expire' -Content 'Every anonymous link has an expiry date set.'))
+        }
     }
 
     # -- Findings continued --
-    $blocks.Add((New-CippReportPage -Title 'Findings (continued)' -Subtitle 'Reach and recipients'))
-    $blocks.Add((New-CippReportHeading -Title 'Finding 3: Shared Folders'))
-    $blocks.Add((New-CippReportInfoBox -Title 'Why this matters' -Content "Sharing a folder shares everything inside it, including anything added later. The recipient's access grows over time without anyone re-approving it, which is the main way a small share quietly becomes a large one."))
-    if ($folderShares.Count -gt 0) {
-        $blocks.Add((New-CippReportAlertBox -Title ("$(plural $folderShares.Count 'folder') shared externally or anonymously") -Colour $warnC -Content 'Check what each folder holds now, not what it held when it was shared.'))
-        $blocks.Add((New-CippReportTable -Columns @(@{ header = 'Folder'; key = 'item'; width = 2.2 }, @{ header = 'Location'; key = 'location'; width = 2 }, @{ header = 'Audience'; key = 'audience'; width = 1.2 }) -Rows @($folderShares | ForEach-Object { @{ item = $_.fileName; location = (& $locationOf $_); audience = $_.classification } })))
-    } else {
-        $blocks.Add((New-CippReportClearBox -Title 'No externally shared folders' -Content 'External and anonymous shares point at individual files rather than folders.'))
+    if ($Show.folders -or $Show.recipients -or ($Show.concentration -and $topLibraries.Count -gt 0)) {
+        $blocks.Add((New-CippReportPage -Title $(if ($Show.anonymous) { 'Findings (continued)' } else { 'Findings' }) -Subtitle 'Reach and recipients'))
     }
-    $blocks.Add((New-CippReportHeading -Title 'Finding 4: External Recipients'))
-    $blocks.Add((New-CippReportInfoBox -Title 'Why this matters' -Content 'Every external recipient is a person outside the organisation holding access that was granted individually, usually for a specific piece of work. Nothing withdraws it when that work ends.'))
-    if ($topRecipients.Count -gt 0) {
-        $blocks.Add((New-CippReportParagraph -Text ("{0} hold shared content, across {1}. The most frequent are listed below." -f (plural (nz $summary.externalRecipients) 'external identity' 'external identities'), (plural $externalRows.Count 'share'))))
-        $blocks.Add((New-CippReportTable -Limit 15 -Columns @(@{ header = 'Recipient'; key = 'recipient'; width = 3 }, @{ header = 'Shares'; key = 'shares'; width = 1 }) -Rows @($topRecipients | ForEach-Object { @{ recipient = $_.recipient; shares = "$($_.links)" } })))
-    } else {
-        $blocks.Add((New-CippReportClearBox -Title 'No external recipients' -Content 'Nothing has been shared with an identity outside the organisation.'))
+    if ($Show.folders) {
+        $blocks.Add((New-CippReportHeading -Title "Finding $((++$Finding)): Shared Folders"))
+        $blocks.Add((New-CippReportInfoBox -Title 'Why this matters' -Content "Sharing a folder shares everything inside it, including anything added later. The recipient's access grows over time without anyone re-approving it, which is the main way a small share quietly becomes a large one."))
+        if ($folderShares.Count -gt 0) {
+            $blocks.Add((New-CippReportAlertBox -Title ("$(plural $folderShares.Count 'folder') shared externally or anonymously") -Colour $warnC -Content 'Check what each folder holds now, not what it held when it was shared.'))
+            $blocks.Add((New-CippReportTable -Columns @(@{ header = 'Folder'; key = 'item'; width = 2.2 }, @{ header = 'Location'; key = 'location'; width = 2 }, @{ header = 'Audience'; key = 'audience'; width = 1.2 }) -Rows @($folderShares | ForEach-Object { @{ item = $_.fileName; location = (& $locationOf $_); audience = $_.classification } })))
+        } else {
+            $blocks.Add((New-CippReportClearBox -Title 'No externally shared folders' -Content 'External and anonymous shares point at individual files rather than folders.'))
+        }
     }
-    if ($topLibraries.Count -gt 0) {
+
+    if ($Show.recipients) {
+        $blocks.Add((New-CippReportHeading -Title "Finding $((++$Finding)): External Recipients"))
+        $blocks.Add((New-CippReportInfoBox -Title 'Why this matters' -Content 'Every external recipient is a person outside the organisation holding access that was granted individually, usually for a specific piece of work. Nothing withdraws it when that work ends.'))
+        if ($topRecipients.Count -gt 0) {
+            $blocks.Add((New-CippReportParagraph -Text ("{0} hold shared content, across {1}. The most frequent are listed below." -f (plural (nz $summary.externalRecipients) 'external identity' 'external identities'), (plural $externalRows.Count 'share'))))
+            $blocks.Add((New-CippReportTable -Limit 15 -Columns @(@{ header = 'Recipient'; key = 'recipient'; width = 3 }, @{ header = 'Shares'; key = 'shares'; width = 1 }) -Rows @($topRecipients | ForEach-Object { @{ recipient = $_.recipient; shares = "$($_.links)" } })))
+        } else {
+            $blocks.Add((New-CippReportClearBox -Title 'No external recipients' -Content 'Nothing has been shared with an identity outside the organisation.'))
+        }
+    }
+
+    if ($Show.concentration -and $topLibraries.Count -gt 0) {
         $blocks.Add((New-CippReportHeading -Title 'Where Sharing Concentrates'))
         $blocks.Add((New-CippReportParagraph -Text 'The libraries below account for the most sharing links. Concentration is not a problem in itself, but it shows where a review will have the most effect.'))
         $blocks.Add((New-CippReportTable -Limit 10 -Columns @(@{ header = 'Library'; key = 'library'; width = 3 }, @{ header = 'Links'; key = 'links'; width = 1 }) -Rows @($topLibraries | ForEach-Object { @{ library = $_.library; links = "$($_.links)" } })))
     }
 
-    # -- Recommendations --
-    $blocks.Add((New-CippReportPage -Title 'Recommendations' -Subtitle 'What to do about the findings'))
-    $blocks.Add((New-CippReportHeading -Title 'Priority Actions'))
-    $blocks.Add((New-CippReportParagraph -Text 'Ordered by how much exposure each removes relative to the effort involved.'))
-    $blocks.Add((New-CippReportBullets -Items @(
-                @{ marker = '1.'; label = 'Revoke or downgrade anonymous editable links.'; text = 'Anonymous plus editable is the only combination allowing untracked changes. Switching to view-only keeps the sharing working while removing the ability to alter content.' }
-                @{ marker = '2.'; label = 'Set a default expiry for anonymous links.'; text = 'A tenant-level expiry policy stops never-expiring links being created again. This fixes the cause rather than the instances, so the problem does not rebuild.' }
-                @{ marker = '3.'; label = 'Review folder-level external shares.'; text = 'Share specific files where practical. A folder share keeps granting access to content that did not exist when it was approved.' }
-                @{ marker = '4.'; label = 'Review long-standing external recipients.'; text = 'Revoke shares belonging to finished engagements. External access has no natural end unless someone gives it one.' }
-                @{ marker = '5.'; label = 'Require sign-in where the audience is known.'; text = 'A link scoped to specific people records who opened it. Anonymous links cannot be attributed to anyone.' }
-            )))
-    $blocks.Add((New-CippReportHeading -Title 'Keeping It That Way'))
-    $blocks.Add((New-CippReportBullets -Items @(
-                @{ label = 'Re-run this review regularly.'; text = 'Sharing accumulates continuously. A periodic review catches it while the list is still short.' }
-                @{ label = 'Set sharing defaults at tenant and site level.'; text = 'Default link type, expiry and permitted domains stop the riskiest shares being created at all, which is far cheaper than finding them later.' }
-                @{ label = 'Restrict anonymous links to view-only.'; text = 'If anonymous sharing is needed at all, removing the edit option eliminates untraceable changes without blocking the sharing itself.' }
-                @{ label = 'Password-protect sensitive shares.'; text = 'A password meaningfully narrows who can use a link that has been forwarded on.' }
-            )))
+    if ($Show.recommendations) {
+        # -- Recommendations --
+        $blocks.Add((New-CippReportPage -Title 'Recommendations' -Subtitle 'What to do about the findings'))
+        $blocks.Add((New-CippReportHeading -Title 'Priority Actions'))
+        $blocks.Add((New-CippReportParagraph -Text 'Ordered by how much exposure each removes relative to the effort involved.'))
+        $blocks.Add((New-CippReportBullets -Items @(
+                    @{ marker = '1.'; label = 'Revoke or downgrade anonymous editable links.'; text = 'Anonymous plus editable is the only combination allowing untracked changes. Switching to view-only keeps the sharing working while removing the ability to alter content.' }
+                    @{ marker = '2.'; label = 'Set a default expiry for anonymous links.'; text = 'A tenant-level expiry policy stops never-expiring links being created again. This fixes the cause rather than the instances, so the problem does not rebuild.' }
+                    @{ marker = '3.'; label = 'Review folder-level external shares.'; text = 'Share specific files where practical. A folder share keeps granting access to content that did not exist when it was approved.' }
+                    @{ marker = '4.'; label = 'Review long-standing external recipients.'; text = 'Revoke shares belonging to finished engagements. External access has no natural end unless someone gives it one.' }
+                    @{ marker = '5.'; label = 'Require sign-in where the audience is known.'; text = 'A link scoped to specific people records who opened it. Anonymous links cannot be attributed to anyone.' }
+                )))
+        $blocks.Add((New-CippReportHeading -Title 'Keeping It That Way'))
+        $blocks.Add((New-CippReportBullets -Items @(
+                    @{ label = 'Re-run this review regularly.'; text = 'Sharing accumulates continuously. A periodic review catches it while the list is still short.' }
+                    @{ label = 'Set sharing defaults at tenant and site level.'; text = 'Default link type, expiry and permitted domains stop the riskiest shares being created at all, which is far cheaper than finding them later.' }
+                    @{ label = 'Restrict anonymous links to view-only.'; text = 'If anonymous sharing is needed at all, removing the edit option eliminates untraceable changes without blocking the sharing itself.' }
+                    @{ label = 'Password-protect sensitive shares.'; text = 'A password meaningfully narrows who can use a link that has been forwarded on.' }
+                )))
+    }
 
     @{
         Blocks    = @($blocks)

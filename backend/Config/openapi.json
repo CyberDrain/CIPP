@@ -29465,6 +29465,29 @@
                   "brandingPresetId": {
                     "type": "string"
                   },
+                  "sections": {
+                    "type": "object",
+                    "properties": {
+                      "appendix": {
+                        "type": "boolean"
+                      },
+                      "external": {
+                        "type": "boolean"
+                      },
+                      "fullControl": {
+                        "type": "boolean"
+                      },
+                      "libraries": {
+                        "type": "boolean"
+                      },
+                      "recommendations": {
+                        "type": "boolean"
+                      },
+                      "tenantWide": {
+                        "type": "boolean"
+                      }
+                    }
+                  },
                   "tenantFilter": {
                     "type": "string"
                   }
@@ -29771,6 +29794,26 @@
                   "brandingPresetId": {
                     "type": "string"
                   },
+                  "sections": {
+                    "type": "object",
+                    "properties": {
+                      "anonymous": {
+                        "type": "boolean"
+                      },
+                      "concentration": {
+                        "type": "boolean"
+                      },
+                      "folders": {
+                        "type": "boolean"
+                      },
+                      "recipients": {
+                        "type": "boolean"
+                      },
+                      "recommendations": {
+                        "type": "boolean"
+                      }
+                    }
+                  },
                   "tenantFilter": {
                     "type": "string"
                   }
@@ -29845,6 +29888,26 @@
                 "properties": {
                   "brandingPresetId": {
                     "type": "string"
+                  },
+                  "sections": {
+                    "type": "object",
+                    "properties": {
+                      "cleanup": {
+                        "type": "boolean"
+                      },
+                      "largest": {
+                        "type": "boolean"
+                      },
+                      "owners": {
+                        "type": "boolean"
+                      },
+                      "recommendations": {
+                        "type": "boolean"
+                      },
+                      "versions": {
+                        "type": "boolean"
+                      }
+                    }
                   },
                   "tenantFilter": {
                     "type": "string"
@@ -77736,6 +77799,55 @@
           }
         ],
         "x-cipp-role": "Sharepoint.Site.Read"
+      }
+    },
+    "/api/ListSharePointStorageTrend": {
+      "get": {
+        "summary": "Daily SharePoint and OneDrive storage totals for a tenant",
+        "operationId": "ListSharePointStorageTrend",
+        "tags": [
+          "Teams-Sharepoint"
+        ],
+        "description": "Returns the tenant's total SharePoint and OneDrive storage used for each of the last 180 days, oldest first,\nfrom the reporting database. The SharePoint usage report cache collects it.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/tenantFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Not described statically: this endpoint returns the upstream response as-is, so its fields are determined by the upstream API rather than by CIPP. Call the endpoint to see the actual shape, or add a response schema in backend/Config/openapi-overrides."
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Sharepoint.Admin.Read"
       }
     },
     "/api/ListSharePointTemplates": {

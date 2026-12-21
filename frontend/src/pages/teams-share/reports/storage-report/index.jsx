@@ -13,6 +13,7 @@ import { CippSharePointArchiveReadiness } from '../../../../components/CippCompo
 import { StorageReportButton } from '../../../../components/CippPdf/StorageReportButton'
 import { useDialog } from '../../../../hooks/use-dialog'
 import { ApiGetCall } from '../../../../api/ApiCall'
+import { Chart } from '../../../../components/chart'
 import { useSettings } from '../../../../hooks/use-settings'
 import { usePermissions } from '../../../../hooks/use-permissions'
 import {
@@ -22,8 +23,13 @@ import {
 import {
   Alert,
   Button,
+  Card,
+  CardContent,
+  CardHeader,
   Chip,
   Container,
+  Divider,
+  Skeleton,
   Stack,
   SvgIcon,
   Tab,
@@ -32,6 +38,7 @@ import {
   ToggleButtonGroup,
   Tooltip,
   Typography,
+  useTheme,
 } from '@mui/material'
 import { Grid } from '@mui/system'
 import {
@@ -66,7 +73,11 @@ const INACTIVE_DAYS = 90
 const NEAR_QUOTA_PCT = 80
 const TOP_SITES_CHART = 10
 
-const syncRows = [{ Name: 'SharePointSiteUsage' }, { Name: 'OneDriveUsage' }]
+const syncRows = [
+  { Name: 'SharePointSiteUsage' },
+  { Name: 'OneDriveUsage' },
+  { Name: 'SharePointUsageReport' },
+]
 const cleanupScanRows = [{ Name: 'StorageCleanupScan' }]
 
 const ARCHIVE_SITE_CONFIRM =
@@ -296,6 +307,51 @@ const topSitesByGb = (rows) =>
     .sort((a, b) => Number(b.storageUsedInGigabytes) - Number(a.storageUsedInGigabytes))
     .slice(0, TOP_SITES_CHART)
 
+const StorageTrendCard = ({ tenant }) => {
+  const theme = useTheme()
+  const storageTrend = ApiGetCall({
+    url: '/api/ListSharePointStorageTrend',
+    data: { ...tenantScope(tenant) },
+    queryKey: `ListSharePointStorageTrend-${tenant}`,
+    retry: false,
+  })
+  const trendRows = Array.isArray(storageTrend.data) ? storageTrend.data : EMPTY_ROWS
+  const series = [
+    { name: 'SharePoint', data: trendRows.map((r) => r.sharePointStorageUsedInGigabytes ?? null) },
+    { name: 'OneDrive', data: trendRows.map((r) => r.oneDriveStorageUsedInGigabytes ?? null) },
+  ]
+  const options = {
+    chart: { type: 'area', background: 'transparent', toolbar: { show: false }, zoom: { enabled: false } },
+    xaxis: { type: 'datetime', categories: trendRows.map((r) => r.reportDate) },
+    yaxis: { min: 0, forceNiceScale: true, labels: { formatter: (v) => `${Math.round(v)} GB` } },
+    colors: [theme.palette.primary.main, theme.palette.info.main],
+    stroke: { curve: 'smooth', width: 2 },
+    fill: { type: 'solid', opacity: 0.2 },
+    dataLabels: { enabled: false },
+    legend: { show: true, position: 'top' },
+    grid: { borderColor: theme.palette.divider },
+    theme: { mode: theme.palette.mode },
+    tooltip: { theme: theme.palette.mode, y: { formatter: (v) => (v == null ? '—' : `${v} GB`) } },
+  }
+  return (
+    <Card>
+      <CardHeader title="Storage Trend (last 180 days)" />
+      <Divider />
+      <CardContent sx={{ minWidth: 0, overflow: 'hidden' }}>
+        {storageTrend.isFetching ? (
+          <Skeleton variant="rounded" sx={{ height: 280 }} />
+        ) : trendRows.length > 0 ? (
+          <Chart options={options} series={series} type="area" height={280} />
+        ) : (
+          <Typography variant="body2" sx={{ color: 'text.secondary', py: 6, textAlign: 'center' }}>
+            No storage history has been collected for this tenant yet. Use Sync usage to collect it.
+          </Typography>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
 const Page = () => {
   const currentTenant = useSettings().currentTenant
   const { checkPermissions } = usePermissions()
@@ -408,6 +464,26 @@ const Page = () => {
   )
   const nearQuota = useMemo(() => nearQuotaRows(spRows), [spRows])
   const inactive = useMemo(() => inactiveRows(spRows), [spRows])
+  const ownerless = useMemo(
+    () =>
+      rawSpRows.filter(
+        (row) =>
+          row.ownerStatus === 'No owner' ||
+          row.ownerStatus === 'No active owner'
+      ),
+    [rawSpRows]
+  )
+  const growth = useMemo(() => {
+    let bytes = 0
+    let since = null
+    for (const row of rawSpRows) {
+      if (row.storageGrowthInBytes == null || !row.storageGrowthSince) continue
+      bytes += Number(row.storageGrowthInBytes) || 0
+      if (!since || row.storageGrowthSince < since)
+        since = row.storageGrowthSince
+    }
+    return since ? { bytes, since } : null
+  }, [rawSpRows])
   const byTemplate = useMemo(() => templateBreakdown(spRows), [spRows])
   const topSites = useMemo(() => topSitesByGb(spRows), [spRows])
   const canShowTopSitesPercent = Number.isFinite(tenantUsedGb) && tenantUsedGb > 0
@@ -432,6 +508,17 @@ const Page = () => {
     }
     return topSites.map((item) => Number(item.storageUsedInGigabytes) || 0)
   }, [topSites, effectiveTopSitesMetric, tenantQuotaGb])
+  // Sites that round to 0 in the chosen measure are not worth a bar
+  const topSitesChart = useMemo(
+    () =>
+      topSites
+        .map((item, index) => ({
+          label: item.displayName || item.webUrl || 'Site',
+          value: topSitesChartSeries[index],
+        }))
+        .filter((entry) => entry.value > 0),
+    [topSites, topSitesChartSeries]
+  )
   const fileArchiveBytes = useMemo(() => sumArchiveBytes(spRows), [spRows])
   const sitesWithFileArchive = useMemo(
     () => spRows.filter((row) => Number(row.archivedFileDiskUsedBytes) > 0).length,
@@ -559,7 +646,13 @@ const Page = () => {
   const needsSync =
     (spUsage.isSuccess && spRows.length === 0) || (odUsage.isSuccess && odRows.length === 0)
 
-  const refreshKeys = [spQueryKey, odQueryKey, `${spQueryKey}-table`, `${odQueryKey}-table`]
+  const refreshKeys = [
+    spQueryKey,
+    odQueryKey,
+    `${spQueryKey}-table`,
+    `${odQueryKey}-table`,
+    `ListSharePointStorageTrend-${currentTenant}`,
+  ]
   const cleanupRefreshKeys = [cleanupQueryKey]
 
   const siteFilters = [
@@ -568,6 +661,11 @@ const Page = () => {
       value: [{ id: 'percentUsed', value: String(NEAR_QUOTA_PCT) }],
       type: 'column',
       filterType: 'greaterThanOrEqual',
+    },
+    {
+      filterName: 'Without an active owner',
+      value: [{ id: 'ownerStatus', value: 'No ' }],
+      type: 'column',
     },
     {
       filterName: 'Has cleanup opportunity',
@@ -879,7 +977,7 @@ const Page = () => {
                       relatedQueryKeys={refreshKeys}
                       label="Usage sync"
                     />
-                    <Tooltip title={canSync ? 'Refresh SharePoint site usage and OneDrive sizes for charts, tables, and near-quota / inactive views.' : 'Requires the Sharepoint.Reports.ReadWrite permission'}>
+                    <Tooltip title={canSync ? 'Refresh SharePoint site usage, OneDrive sizes and the tenant storage trend for charts, tables, and near-quota / inactive views.' : 'Requires the Sharepoint.Reports.ReadWrite permission'}>
                       <span>
                         <Button
                           size="small"
@@ -956,6 +1054,12 @@ const Page = () => {
                 <CippSharePointQuotaCard />
               </Grid>
 
+              {canReadQuota && waiting && (
+                <Grid size={{ md: 12, xs: 12 }}>
+                  <StorageTrendCard tenant={currentTenant} />
+                </Grid>
+              )}
+
               <Grid size={{ md: 12, xs: 12 }}>
                 <CippInfoBar
                   isFetching={isFetching}
@@ -975,17 +1079,15 @@ const Page = () => {
                       name: 'OneDrive Accounts',
                       data: `${odRows.length}`,
                     },
-                    {
-                      icon: <WarningAmber />,
-                      name: `Near quota (≥${NEAR_QUOTA_PCT}%)`,
-                      data: `${nearQuota.length}`,
-                      color: nearQuota.length ? 'warning' : undefined,
-                    },
-                    {
-                      icon: <ExclamationTriangleIcon />,
-                      name: `Inactive (≥${INACTIVE_DAYS}d)`,
-                      data: `${inactive.length}`,
-                    },
+                    ...(growth
+                      ? [
+                          {
+                            icon: <CippIcons.ArrowTrendingUpIcon />,
+                            name: `Growth since ${new Date(growth.since).toLocaleDateString()}`,
+                            data: `${growth.bytes < 0 ? '-' : '+'}${formatCleanupBytes(Math.abs(growth.bytes))}`,
+                          },
+                        ]
+                      : []),
                     ...(archiveMetricsAvailable
                       ? [
                           {
@@ -1001,6 +1103,31 @@ const Page = () => {
                           },
                         ]
                       : []),
+                  ]}
+                />
+              </Grid>
+
+              <Grid size={{ md: 12, xs: 12 }}>
+                <CippInfoBar
+                  isFetching={isFetching}
+                  data={[
+                    {
+                      icon: <WarningAmber />,
+                      name: `Near quota (≥${NEAR_QUOTA_PCT}%)`,
+                      data: `${nearQuota.length}`,
+                      color: nearQuota.length ? 'warning' : undefined,
+                    },
+                    {
+                      icon: <ExclamationTriangleIcon />,
+                      name: `Inactive (≥${INACTIVE_DAYS}d)`,
+                      data: `${inactive.length}`,
+                    },
+                    {
+                      icon: <CippIcons.PersonOff />,
+                      name: 'Without an active owner',
+                      data: `${ownerless.length}`,
+                      color: ownerless.length ? 'warning' : undefined,
+                    },
                     ...(hasScanned
                       ? [
                           {
@@ -1092,11 +1219,16 @@ const Page = () => {
               </Grid>
               <Grid size={{ md: 12, xs: 12 }}>
                 <CippChartCard
-                  title={`Largest SharePoint Sites (top ${TOP_SITES_CHART})`}
+                  title={
+                    topSitesChart.length > 1
+                      ? `Largest SharePoint Sites (top ${topSitesChart.length})`
+                      : 'Largest SharePoint Sites'
+                  }
                   isFetching={isFetching}
                   chartType="bar"
-                  labels={topSites.map((item) => item.displayName || item.webUrl || 'Site')}
-                  chartSeries={topSitesChartSeries}
+                  horizontal
+                  labels={topSitesChart.map((entry) => entry.label)}
+                  chartSeries={topSitesChart.map((entry) => entry.value)}
                   totalLabel={
                     effectiveTopSitesMetric === 'percent'
                       ? '% of total tenant storage'
@@ -1175,11 +1307,13 @@ const Page = () => {
                       'rootWebTemplate',
                       'storageUsedInGigabytes',
                       'storageAllocatedInGigabytes',
+                      'storageGrowthInGigabytes',
                       'percentUsed',
                       'percentOfTenant',
                       'fileCount',
                       'lastActivityDate',
                       'ownerPrincipalName',
+                      'ownerStatus',
                       'webUrl',
                       'reportRefreshDate',
                     ]}

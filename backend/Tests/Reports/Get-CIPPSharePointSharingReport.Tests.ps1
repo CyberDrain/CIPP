@@ -3,6 +3,7 @@
 
 BeforeAll {
     $RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
+    Add-Type -Path (Join-Path $RepoRoot 'Shared/CIPPSharp/bin/CIPPSharp.dll')
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Get-CIPPSharePointSharingReport.ps1')
 
     # Static stubs for the cache reads. No pass-through mocks.
@@ -34,11 +35,25 @@ BeforeAll {
                 )
             }
             'OneDriveUsage' { @([pscustomobject]@{ fileCount = 3; storageUsedInBytes = 512MB }) }
+            'SharePointSiteListing' {
+                @(
+                    [pscustomobject]@{ externalSharing = $true; sensitivityLabel = 'Confidential' }
+                    [pscustomobject]@{ externalSharing = $true; sensitivityLabel = $null }
+                    [pscustomobject]@{ externalSharing = $false; sensitivityLabel = '' }
+                )
+            }
         }
     }
     function Get-CIPPDbItem {
         param($TenantFilter, $Type, [switch]$CountsOnly)
         if ($Type -eq 'OneDriveUsage') { return $null }
+        if ($Type -eq 'SharePointAdminSettings') {
+            return @(
+                [pscustomobject]@{ RowKey = 'SharePointAdminSettings-Count'; DataCount = 1 }
+                [pscustomobject]@{ RowKey = 'SharePointAdminSettings-x'; Data = '{"sharingCapability":"externalUserAndGuestSharing"}' }
+            )
+        }
+        if ($Type -eq 'Guests') { return [pscustomobject]@{ RowKey = 'Guests-Count'; DataCount = 7 } }
         [pscustomobject]@{ Timestamp = [DateTimeOffset]'2026-09-01T00:00:00Z' }
     }
 }
@@ -58,6 +73,10 @@ Describe 'Get-CIPPSharePointSharingReport' {
         $s.neverExpiringAnonymous | Should -Be 1
         $s.folderShares | Should -Be 1
         $s.passwordProtectedLinks | Should -Be 1
+        $s.tenantSharing | Should -Be 'Anyone'
+        $s.externalSharingSites | Should -Be 2
+        $s.unlabelledSites | Should -Be 2
+        $s.guestCount | Should -Be 7
         $s.externalRecipients | Should -Be 2
     }
 

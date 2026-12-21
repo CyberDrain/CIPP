@@ -690,7 +690,26 @@ const Page = () => {
   ]
 
   const offCanvas = {
-    extendedInfoFields: ['displayName', 'description', 'webUrl'],
+    extendedInfoFields: [
+      'displayName',
+      'description',
+      'webUrl',
+      'ownerStatus',
+      'groupOwners',
+      'anonymousLinkCount',
+      'internalLinkCount',
+      'externalLinkCount',
+      'hubSiteName',
+      'teamsChannelType',
+      'externalSharing',
+      'sensitivityLabel',
+      'conditionalAccessPolicy',
+      'blockDownload',
+      'restrictedFromOrgSearch',
+      'pageViews',
+      'pagesVisited',
+      'storageGrowthSince',
+    ],
     actions: actions,
     children: (row) => (
       <CippDataTable
@@ -752,16 +771,27 @@ const Page = () => {
     },
   ]
 
+  const siteFilters = [
+    {
+      filterName: 'Without an active owner',
+      value: [{ id: 'ownerStatus', value: 'No ' }],
+      type: 'column',
+    },
+  ]
+
   const simpleColumns = [
     ...reportDB.cacheColumns.filter((c) => c === 'Tenant'),
     'libraries',
     'displayName',
     'createdDateTime',
     'ownerPrincipalName',
+    'ownerStatus',
     'lastActivityDate',
     'fileCount',
     'storageUsedInGigabytes',
     'storageAllocatedInGigabytes',
+    'storageGrowthInGigabytes',
+    'anonymousLinkCount',
     'reportRefreshDate',
     'webUrl',
     ...reportDB.cacheColumns.filter((c) => c !== 'Tenant'),
@@ -795,6 +825,7 @@ const Page = () => {
         actions={actions}
         offCanvas={offCanvas}
         simpleColumns={simpleColumns}
+        filters={siteFilters}
         subTables={librarySubTables}
         cardButton={pageActions}
         dataSourceControls={reportDB.controls}

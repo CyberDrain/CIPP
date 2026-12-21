@@ -1,97 +1,45 @@
-import { useState } from 'react'
-import { CippIcons } from '../../utils/icon-registry'
-import {
-  Box,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  IconButton,
-  Tooltip,
-  Typography,
-} from '@mui/material'
-import { useSettings } from '../../hooks/use-settings'
-import { ServerPdfPane, useServerPdf } from './useServerPdf'
-import { useBrandingQuery } from './useBrandingSettings'
+import { SectionedReportButton } from './SectionedReportButton'
 
-// The report PDF is rendered server-side (ExecGetSharingReportPdf) by the shared CIPPSharp component
-// kit; the button fetches the finished PDF as a blob for preview and download.
-export const SharingReportButton = ({ sharingData, tenantName }) => {
-  const [dialogOpen, setDialogOpen] = useState(false)
-  const tenantFilter = useSettings().currentTenant
-  const { branding, ready: brandingReady } = useBrandingQuery({ reportDefaultsOnly: true, waiting: dialogOpen })
-  const hasData = !!sharingData?.summary
-  const pdf = useServerPdf({
-    url: `/api/ExecGetSharingReportPdf?tenantFilter=${encodeURIComponent(tenantFilter)}&brandingPresetId=${encodeURIComponent(branding?.reportDefaults?.sharing ?? '')}`,
-    enabled: dialogOpen && brandingReady,
-  })
-  const handleOpen = () => setDialogOpen(true)
-  const handleClose = () => setDialogOpen(false)
-  const fileName = `Sharing_Report_${(tenantName || 'report').replace(/[^a-zA-Z0-9]/g, '_')}_${new Date().toISOString().split('T')[0]}.pdf`
+export const SHARING_REPORT_SECTIONS = [
+  {
+    key: 'anonymous',
+    label: 'Anonymous links',
+    description: 'Anonymous links that allow editing or never expire.',
+  },
+  {
+    key: 'folders',
+    label: 'Shared folders',
+    description: 'Folders shared externally or anonymously.',
+  },
+  {
+    key: 'recipients',
+    label: 'External recipients',
+    description: 'The people outside the organisation holding shares, by name.',
+  },
+  {
+    key: 'concentration',
+    label: 'Where sharing concentrates',
+    description: 'The libraries with the most sharing links.',
+  },
+  {
+    key: 'recommendations',
+    label: 'Recommendations',
+    description: 'What to do about the findings.',
+  },
+]
 
-  return (
-    <>
-      <Tooltip title="Generate a client-ready PDF of the sharing findings">
-        <span>
-          <Button
-            size="small"
-            variant="outlined"
-            startIcon={<CippIcons.PictureAsPdf />}
-            onClick={handleOpen}
-            disabled={!hasData}
-          >
-            Export Report
-          </Button>
-        </span>
-      </Tooltip>
-
-      <Dialog
-        open={dialogOpen}
-        onClose={handleClose}
-        maxWidth="lg"
-        fullWidth
-        slotProps={{
-          paper: { sx: { height: '90vh' } }
-        }}
-      >
-        <DialogTitle>
-          <Box
-            sx={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center"
-            }}>
-            <Typography variant="h6" component="div">
-              Sharing Report Preview
-            </Typography>
-            <IconButton onClick={handleClose} size="small">
-              <CippIcons.Close />
-            </IconButton>
-          </Box>
-        </DialogTitle>
-        <DialogContent dividers sx={{ p: 0 }}>
-          <ServerPdfPane
-            {...pdf}
-            loading={pdf.loading || !brandingReady}
-            title={`Sharing Report - ${tenantName}`}
-            errorText="The report could not be generated. Ensure the sharing data has been synced for this tenant."
-          />
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={handleClose}>Close</Button>
-          <Button
-            variant="contained"
-            startIcon={<CippIcons.Download />}
-            onClick={() => pdf.download(fileName)}
-            disabled={!pdf.pdfUrl}
-          >
-            Download PDF
-          </Button>
-        </DialogActions>
-      </Dialog>
-    </>
-  );
-}
+// Rendered server-side by ExecGetSharingReportPdf from the cached sharing scan.
+export const SharingReportButton = ({ sharingData, tenantName }) => (
+  <SectionedReportButton
+    reportName="Sharing Report"
+    url="/api/ExecGetSharingReportPdf"
+    brandingKey="sharing"
+    sections={SHARING_REPORT_SECTIONS}
+    tenantName={tenantName}
+    disabled={!sharingData?.summary}
+    tooltip="Generate a client-ready PDF of the sharing findings"
+    errorText="The report could not be generated. Ensure the sharing data has been synced for this tenant."
+  />
+)
 
 export default SharingReportButton

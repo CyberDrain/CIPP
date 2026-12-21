@@ -478,6 +478,12 @@
     "description": "Aggregated SharePoint storage usage across all sites in the tenant"
   },
   {
+    "type": "SharePointStorageTrend",
+    "collectedBy": "SharePointUsageReport",
+    "friendlyName": "SharePoint Storage Trend",
+    "description": "Daily SharePoint and OneDrive storage totals for the tenant over the last 180 days"
+  },
+  {
     "type": "SiteActivity",
     "friendlyName": "Site Activity",
     "description": "Per-site activity with siteType classification (SharePoint, SharePointAndTeams, OneDrive) and separate workload activity columns"

@@ -1139,6 +1139,11 @@ export const nativeMenuItems = [
             permissions: ['Tenant.AI.*'],
           },
           {
+            title: 'Agent Identities',
+            path: '/copilot/agent-identities',
+            permissions: ['Tenant.AI.*'],
+          },
+          {
             title: 'Cost Management',
             path: '/copilot/cost-management',
             permissions: ['Tenant.AI.*'],

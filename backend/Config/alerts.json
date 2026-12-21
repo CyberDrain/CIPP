@@ -974,5 +974,26 @@
     "recommendedRunInterval": "1d",
     "minimumRunInterval": "1d",
     "description": "Alerts when a recommendations scan finds a new recommendation for the tenant. Needs the CyberDrain Managed Baselines integration and a first scan from the Managed tab under Baselines. The first run reports every recommendation that is open."
+  },
+  {
+    "name": "AutopilotDeployments",
+    "label": "Alert on failed Windows Autopilot deployments, or deployments that take longer than X minutes",
+    "recommendedRunInterval": "1h",
+    "minimumRunInterval": "30m",
+    "requiresInput": true,
+    "multipleInput": true,
+    "inputs": [
+      {
+        "inputType": "number",
+        "inputLabel": "Only deployments from the last X hours (default: 24)",
+        "inputName": "LookbackHours"
+      },
+      {
+        "inputType": "number",
+        "inputLabel": "Also alert when a deployment takes longer than X minutes (leave empty to alert on failures only)",
+        "inputName": "MaxDurationMinutes"
+      }
+    ],
+    "description": "Reads the Autopilot deployments Intune records. Deployments still running are compared against the limit too, so a device stuck on the Enrollment Status Page is reported while it is stuck."
   }
 ]

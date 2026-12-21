@@ -54,7 +54,7 @@ A score is a prompt to look, not a verdict. Use **Open BEC case** or **Start BEC
 | -------------------------------------------------------------------- | ---------------------------------- |
 | Session used from two networks                                       | No                                 |
 | Sign-in from a proxy, hosting provider or blocked address            | Yes                                |
-| Sign-in after a password spray from the same address                 | No                                 |
+| Sign-in after a password spray from the same address                 | Yes                                |
 | Sign-in from a new country and network                               | Yes                                |
 | Device code sign-in from a new network                               | Yes                                |
 | Impossible travel                                                    | Yes                                |

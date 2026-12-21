@@ -199,44 +199,69 @@
         {
           "Id": "f1",
           "Time": 999000,
-          "IP": "203.0.113.5",
+          "IP": "203.0.113.6",
           "Success": false,
           "UserPrincipalName": "a@contoso.com"
         },
         {
           "Id": "f2",
           "Time": 999010,
-          "IP": "203.0.113.5",
+          "IP": "203.0.113.6",
           "Success": false,
           "UserPrincipalName": "b@contoso.com"
         },
         {
           "Id": "f3",
           "Time": 999020,
-          "IP": "203.0.113.5",
+          "IP": "203.0.113.6",
           "Success": false,
           "UserPrincipalName": "c@contoso.com"
         },
         {
           "Id": "f4",
           "Time": 999030,
-          "IP": "203.0.113.5",
+          "IP": "203.0.113.6",
           "Success": false,
           "UserPrincipalName": "d@contoso.com"
         },
         {
           "Id": "f5",
           "Time": 999040,
-          "IP": "203.0.113.5",
+          "IP": "203.0.113.6",
           "Success": false,
           "UserPrincipalName": "e@contoso.com"
         },
         {
           "Id": "s7",
           "Time": 1000000,
-          "IP": "203.0.113.5",
+          "IP": "203.0.113.6",
           "Success": true,
           "SessionId": "E"
+        }
+      ]
+    },
+    {
+      "Name": "success after failures for many users from an address the tenant already uses",
+      "Expect": [],
+      "Spray": {
+        "203.0.113.5": {
+          "Users": [
+            "a@contoso.com",
+            "b@contoso.com",
+            "c@contoso.com",
+            "d@contoso.com",
+            "e@contoso.com"
+          ],
+          "Last": 999900
+        }
+      },
+      "SignIns": [
+        {
+          "Id": "s7b",
+          "Time": 1000000,
+          "IP": "203.0.113.5",
+          "Success": true,
+          "SessionId": "E2"
         }
       ]
     },

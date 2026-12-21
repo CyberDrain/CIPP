@@ -23,6 +23,15 @@ function Get-CIPPAccountMonitorSignInHit {
     $SprayWindow = [int]$Rules.spray.windowMinutes * 60
     $MinSprayUsers = [int]$Rules.spray.minUsers
 
+    # an office address sees failures from many users all day: only an address no account used before counts as a spray
+    $UsedSince = @{}
+    foreach ($Baseline in $Baselines.PSBase.Values) {
+        foreach ($Address in $Baseline.Data.IPs.PSBase.Keys) {
+            $First = [long]$Baseline.Data.IPs[$Address].FirstSeen
+            if ($First -gt 0 -and (-not $UsedSince[$Address] -or $First -lt $UsedSince[$Address])) { $UsedSince[$Address] = $First }
+        }
+    }
+
     foreach ($SignIn in $SignIns) {
         $IP = [string]$SignIn.IP
         $Place = $Geo[$IP]
@@ -59,7 +68,7 @@ function Get-CIPPAccountMonitorSignInHit {
         }
 
         $Attempts = $Spray[$IP]
-        if ($Attempts -and $Attempts.Last -ge $SignIn.Time - $SprayWindow) {
+        if ($Attempts -and $Attempts.Last -ge $SignIn.Time - $SprayWindow -and -not ($UsedSince[$IP] -and $UsedSince[$IP] -lt $SignIn.Time - $SprayWindow)) {
             $Others = $Attempts.Users.Count - [int]$Attempts.Users.Contains([string]$SignIn.UserPrincipalName)
             if ($Others -ge $MinSprayUsers) { $Found.Add(@('SprayThenSuccess', $false, @{ FailedUsers = $Others })) }
         }

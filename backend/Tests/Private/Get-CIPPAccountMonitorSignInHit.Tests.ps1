@@ -70,7 +70,7 @@ Describe 'Get-CIPPAccountMonitorSignInHit' {
 
         $State.Recent[$script:User].Count | Should -Be 1
         $State.Recent[$script:User][0].S | Should -Be 'E'
-        $State.Spray['203.0.113.5'].Users.Count | Should -Be 5
+        $State.Spray['203.0.113.6'].Users.Count | Should -Be 5
         $State.Hits[0].Details.FailedUsers | Should -Be 5
     }
 

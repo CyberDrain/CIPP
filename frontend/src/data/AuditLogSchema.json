@@ -212,10 +212,6 @@
       "label": "removed member from group"
     },
     {
-      "value": "remove member from a role.",
-      "label": "remove member from a role"
-    },
-    {
       "value": "Disable Strong Authentication.",
       "label": "Disable Strong Authentication."
     },

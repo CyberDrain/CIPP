@@ -50,33 +50,36 @@ function Invoke-ExecQuarantineManagement {
         New-ExoRequest -tenantid $TenantFilter -cmdlet $Cmdlet -cmdParams $params
         $AllowSenderError = $null
 
-        # AllowSender via HostedContentFilterPolicy since -AllowSender switch fails in REST API
+        # The -AllowSender switch fails in the REST API, and a spam policy allow list bypasses the whole policy: use the Tenant Allow/Block List.
         if ($AllowSender) {
             try {
                 $SenderAddress = $Request.Body.SenderAddress
-                $PolicyName = $Request.Body.PolicyName
-                if ([string]::IsNullOrEmpty($SenderAddress) -or [string]::IsNullOrEmpty($PolicyName)) {
-                    if ($Request.Body.Identity -is [string]) {
-                        $QuarantineMessage = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-QuarantineMessage' -cmdParams @{ Identity = $Request.Body.Identity }
-                        if ([string]::IsNullOrEmpty($SenderAddress)) { $SenderAddress = $QuarantineMessage.SenderAddress }
-                        if ([string]::IsNullOrEmpty($PolicyName)) { $PolicyName = $QuarantineMessage.PolicyName }
-                    }
+                if ([string]::IsNullOrEmpty($SenderAddress) -and $Request.Body.Identity -is [string]) {
+                    $SenderAddress = (New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-QuarantineMessage' -cmdParams @{ Identity = $Request.Body.Identity }).SenderAddress
                 }
-                if (-not [string]::IsNullOrEmpty($SenderAddress) -and -not [string]::IsNullOrEmpty($PolicyName)) {
-                    $CurrentPolicy = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-HostedContentFilterPolicy' -cmdParams @{ Identity = $PolicyName }
-                    $CurrentSenders = @($CurrentPolicy.AllowedSenders).Where({ $_ })
-                    if ($SenderAddress -notin $CurrentSenders) {
-                        $UpdatedSenders = @($CurrentSenders + $SenderAddress)
-                        New-ExoRequest -tenantid $TenantFilter -cmdlet 'Set-HostedContentFilterPolicy' -cmdParams @{
-                            Identity       = $PolicyName
-                            AllowedSenders = $UpdatedSenders
-                        }
+                if ($SenderAddress -isnot [string] -or [string]::IsNullOrWhiteSpace($SenderAddress)) {
+                    throw 'The sender of the message could not be determined.'
+                }
+                # An entry for the whole domain covers the address too, and a block always wins over an allow.
+                $Covering = $SenderAddress, ($SenderAddress -split '@')[-1]
+                $Existing = @(New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-TenantAllowBlockListItems' -cmdParams @{ ListType = 'Sender' }).Where({ $_.Value -in $Covering })
+                $Blocked = $Existing.Where({ $_.Action -eq 'Block' })
+                if ($Blocked.Count -gt 0) {
+                    throw "$($Blocked[0].Value) is on the Tenant Allow/Block List as blocked. Remove that entry first."
+                }
+                if ($Existing.Count -eq 0) {
+                    $null = New-ExoRequest -tenantid $TenantFilter -cmdlet 'New-TenantAllowBlockListItems' -cmdParams @{
+                        Entries     = @($SenderAddress)
+                        ListType    = 'Sender'
+                        Allow       = $true
+                        RemoveAfter = 45
+                        Notes       = 'Allowed from quarantine release in CIPP'
                     }
-                    Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message "Added $SenderAddress to allowed senders on policy $PolicyName" -Sev 'Info'
+                    Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message "Added $SenderAddress to the Tenant Allow/Block List as an allowed sender" -Sev 'Info'
                 }
             } catch {
                 $ErrorMessage = Get-CippException -Exception $_
-                $AllowSenderError = "Failed to add sender to allow list: $($ErrorMessage.NormalizedError)"
+                $AllowSenderError = "Failed to add sender to the Tenant Allow/Block List: $($ErrorMessage.NormalizedError)"
                 Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message $AllowSenderError -Sev 'Error' -LogData $ErrorMessage
             }
         }

@@ -3,7 +3,6 @@
   "label": "Global app permission policy for Microsoft Teams",
   "cat": "Teams Standards",
   "tag": [
-    "CIS M365 7.0.0 (8.4.1)",
     "CMMC (CM.L2-3.4.8)",
     "CMMC (CM.L2-3.4.9)",
     "NIST SP 800-171 (3.4.8)",
@@ -16,12 +15,7 @@
   "impactColour": "warning",
   "addedDate": "2026-10-10",
   "powershellEquivalent": "Set-CsTeamsAppPermissionPolicy -Identity Global -GlobalCatalogAppsType AllowedAppList -PrivateCatalogAppsType AllowedAppList",
-  "appliesToTest": [
-    "CIS_8_4_1"
-  ],
-  "recommendedBy": [
-    "CIS"
-  ],
+  "recommendedBy": [],
   "requiredCapabilities": [
     "MCOSTANDARD",
     "MCOEV",

@@ -15,6 +15,9 @@
   "impactColour": "info",
   "addedDate": "2026-08-16",
   "powershellEquivalent": "Update-MgPolicyAdminConsentRequestPolicy",
+  "appliesToTest": [
+    "CIS_5_1_5_2"
+  ],
   "recommendedBy": [
     "CIS"
   ],

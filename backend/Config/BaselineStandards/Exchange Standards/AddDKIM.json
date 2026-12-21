@@ -2,7 +2,9 @@
   "name": "AddDKIM",
   "label": "Enable DKIM for all domains",
   "cat": "Exchange Standards",
-  "tag": [],
+  "tag": [
+    "CIS M365 7.0.0 (2.1.9)"
+  ],
   "impact": "Low Impact",
   "helpText": "Enables DKIM signing for every accepted domain that supports it. Service domains (onmicrosoft, signature services) are excluded.",
   "executiveText": "Cryptographically signs outbound email for every domain so recipients can verify it genuinely came from the organization - a core defence against spoofing of the company brand.",
@@ -10,7 +12,12 @@
   "impactColour": "info",
   "addedDate": "2026-08-16",
   "powershellEquivalent": "New-DkimSigningConfig or Set-DkimSigningConfig",
-  "recommendedBy": [],
+  "appliesToTest": [
+    "CIS_2_1_9"
+  ],
+  "recommendedBy": [
+    "CIS"
+  ],
   "requiredCapabilities": [
     "EXCHANGE_S_STANDARD",
     "EXCHANGE_S_ENTERPRISE",

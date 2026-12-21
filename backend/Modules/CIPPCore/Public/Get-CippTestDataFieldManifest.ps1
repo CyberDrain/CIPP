@@ -138,7 +138,7 @@ function Get-CippTestDataFieldManifest {
             'ManagedDevices'                     = @('deviceName', 'lastSyncDateTime', 'operatingSystem', 'osVersion')
             'MDEOnboarding'                      = @('id', 'partnerState', 'androidEnabled')
             'MFAState'                           = @('UPN', 'userPrincipalName', 'DisplayName', 'AccountEnabled', 'UserType', 'IsAdmin', 'isLicensed', 'PerUser', 'PerUserMFAState', 'CoveredByCA', 'CoveredBySD', 'MFARegistration', 'MFACapable', 'MFAMethods')
-            'NamedLocations'                     = @('@odata.type', 'displayName', 'isTrusted')
+            'NamedLocations'                     = @('@odata.type', 'displayName', 'ipRanges', 'isTrusted')
             'OfficeActivations'                  = @('userPrincipalName', 'userActivationCounts')
             'Organization'                       = @('onPremisesSyncEnabled', 'onPremisesLastSyncDateTime')
             'OwaMailboxPolicy'                   = @('Identity', 'IsDefault', 'PersonalAccountsEnabled', 'PersonalAccountCalendarsEnabled', 'AdditionalStorageProvidersAvailable', 'BookingsMailboxCreationEnabled')

@@ -5,13 +5,13 @@ function Invoke-ListDeletedItems {
     .ROLE
         Tenant.Directory.Read
     .DESCRIPTION
-        Lists soft-deleted directory objects in Entra ID, including users, groups, applications, service principals, and administrative units.
+        Lists soft-deleted directory objects in Entra ID, including users, groups, applications, service principals, administrative units, and devices.
     #>
     [CmdletBinding()]
     param($Request, $TriggerMetadata)
     $TenantFilter = $Request.Query.tenantFilter
 
-    $Types = @('administrativeUnit', 'application', 'externalUserProfile', 'pendingExternalUserProfile', 'user', 'group', 'servicePrincipal', 'certificateBasedAuthPki', 'certificateAuthorityDetail')
+    $Types = @('administrativeUnit', 'application', 'externalUserProfile', 'pendingExternalUserProfile', 'user', 'group', 'servicePrincipal', 'certificateBasedAuthPki', 'certificateAuthorityDetail', 'device')
     $Requests = foreach ($Type in $Types) {
         [PSCustomObject]@{
             id     = $Type

@@ -41,6 +41,10 @@ const Page = () => {
       "city", // City
       "department", // Department
       "onPremisesLastSyncDateTime", // OnPrem Last Sync
+      "deviceId", // Device ID
+      "operatingSystem", // OS
+      "trustType", // Join Type
+      "approximateLastSignInDateTime", // Last Sign-In
       "id", // Unique ID
     ],
     actions: actions,
@@ -54,6 +58,20 @@ const Page = () => {
     "onPremisesSyncEnabled", // AD Synced
   ];
 
+  const typeFilter = (filterName, type) => ({
+    filterName,
+    value: [{ id: "TargetType", value: type, filterFn: "equals" }],
+    type: "column",
+  });
+
+  const filters = [
+    typeFilter("Users", "User"),
+    typeFilter("Groups", "Group"),
+    typeFilter("Devices", "Device"),
+    typeFilter("Applications", "Application"),
+    typeFilter("Service Principals", "Service Principal"),
+  ];
+
   return (
     <CippTablePage
       title={pageTitle}
@@ -61,6 +79,7 @@ const Page = () => {
       actions={actions}
       offCanvas={offCanvas}
       simpleColumns={columns}
+      filters={filters}
     />
   );
 };

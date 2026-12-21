@@ -41,7 +41,7 @@ function Push-ExecAppApprovalTemplate {
             }
 
             # Check if the app already exists in the tenant
-            $ServicePrincipalList = New-GraphGETRequest -uri "https://graph.microsoft.com/beta/servicePrincipals?`$select=AppId,id,displayName&`$top=999" -tenantid $Item.Tenant
+            $ServicePrincipalList = New-GraphGETRequest -uri "https://graph.microsoft.com/beta/servicePrincipals?`$select=AppId,id,displayName,applicationTemplateId&`$top=999" -tenantid $Item.Tenant
             if ($TemplateData.GalleryTemplateId -in $ServicePrincipalList.applicationTemplateId) {
                 Write-LogMessage -message "Gallery Template app $($TemplateData.AppName) already exists in tenant $($Item.Tenant)" -tenant $Item.Tenant -API 'Add Gallery App' -sev Info
                 return $true
@@ -131,13 +131,15 @@ function Push-ExecAppApprovalTemplate {
                 return $true
             }
 
-            $PropertiesToRemove = @('appId', 'id', 'createdDateTime', 'deletedDateTime', 'createdByAppId', 'publisherDomain', 'servicePrincipalLockConfiguration', 'identifierUris', 'applicationIdUris', 'keyCredentials', 'passwordCredentials', 'signInActivity', 'lastSignInDateTime', 'daysSinceLastSignIn', 'lastCredentialSignInDateTime', 'unusedCredentialCount', 'credentialUse')
+            $PropertiesToRemove = @('appId', 'id', 'createdDateTime', 'deletedDateTime', 'createdByAppId', 'publisherDomain', 'servicePrincipalLockConfiguration', 'identifierUris', 'applicationIdUris', 'keyCredentials', 'passwordCredentials', 'signInActivity', 'lastSignInDateTime', 'daysSinceLastSignIn', 'lastCredentialSignInDateTime', 'unusedCredentialCount', 'credentialUse', 'applicationTemplateId', 'isHardDeleteProtectionEnabled')
 
             # Strip tenant-specific data that might cause conflicts
             $CleanManifest = $ApplicationManifest | ConvertTo-Json -Depth 10 | ConvertFrom-Json
             foreach ($Property in $PropertiesToRemove) {
                 $CleanManifest.PSObject.Properties.Remove($Property)
             }
+            # Graph rejects both on create; redirectUriSettings carries the URIs and their indexes.
+            if ($CleanManifest.web.redirectUriSettings) { $CleanManifest.web.PSObject.Properties.Remove('redirectUris') }
 
             # Create the application from manifest
             try {

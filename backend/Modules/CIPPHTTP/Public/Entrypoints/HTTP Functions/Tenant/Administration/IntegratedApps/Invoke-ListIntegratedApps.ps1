@@ -30,19 +30,22 @@ function Invoke-ListIntegratedApps {
         $Result = Get-CIPPIntegratedApps -TenantFilter $TenantFilter -Type $Type -Query $Query -NextLink $Request.Query.nextLink
         # Assigned outside an if-expression: one row or none would otherwise unwrap to an object or $null.
         $Body = @($Result.Apps)
-        # Custom Outlook add-ins installed through Exchange (from .xml templates) are listed with the deployed apps as exo:<AppId>.
+        # Custom Outlook add-ins installed through Exchange (from .xml templates) are listed with the deployed apps as exo:<AppId>,
+        # and ones deployed from the admin center as wxpo:<AppId> (remove only), which partner access doesn't get from the admin center.
         if ($Type -eq 'deployed') {
-            $AddIns = try { @(New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-App' -cmdParams @{ OrganizationApp = $true }) } catch {
+            $AddIns = try { @(New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-App' -cmdParams @{ OrganizationApp = $true; PrivateCatalog = $true }) } catch {
                 Write-LogMessage -headers $Request.Headers -API $Request.Params.CIPPEndpoint -tenant $TenantFilter -message "Could not read Outlook add-ins from Exchange: $($_.Exception.Message)" -Sev 'Warning'
                 @()
             }
+            $Listed = [System.Collections.Generic.HashSet[string]]::new([string[]]@($Body.titleId), [StringComparer]::OrdinalIgnoreCase)
             $Exo = foreach ($AddIn in $AddIns) {
-                if ("$($AddIn.Type)" -ne 'Private') { continue }
+                $Id = switch ("$($AddIn.Type)") { 'Private' { "exo:$($AddIn.AppId)" } 'PrivateCatalog' { "wxpo:$($AddIn.AppId)" } }
+                if (-not $Id -or $Listed.Contains($Id)) { continue }
                 [PSCustomObject]@{
-                    id                     = "exo:$($AddIn.AppId)"
-                    titleId                = "exo:$($AddIn.AppId)"
+                    id                     = $Id
+                    titleId                = $Id
                     title                  = $AddIn.DisplayName
-                    appType                = 'OutlookAddIn'
+                    appType                = if ($Id.StartsWith('wxpo:')) { 'LOB' } else { 'OutlookAddIn' }
                     hostProducts           = 'Outlook'
                     currentVersion         = "$($AddIn.AppVersion)"
                     manifestId             = "$($AddIn.AppId)"

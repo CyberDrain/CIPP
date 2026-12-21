@@ -27,7 +27,7 @@ BeforeAll {
         } -ParameterFilter { $cmdlet -eq 'Get-HostedContentFilterPolicy' }
         Mock New-ExoRequest { }
         Mock Write-LogMessage { }
-        New-CIPPRestoreTask -Task 'antispam' -TenantFilter 'contoso.onmicrosoft.com' -backup 'contoso_2026-12-07-2245' -overwrite $true -APINAME 'Restore' -Headers @{}
+        New-CIPPRestoreTask -BackupData (Get-CIPPBackup) -Task 'antispam' -TenantFilter 'contoso.onmicrosoft.com' -backup 'contoso_2026-12-07-2245' -overwrite $true -APINAME 'Restore' -Headers @{}
     }
 }
 

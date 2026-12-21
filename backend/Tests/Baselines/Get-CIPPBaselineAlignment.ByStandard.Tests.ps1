@@ -3,12 +3,13 @@
 BeforeAll {
     $RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
     $BaselinesPath = Join-Path $RepoRoot 'Modules/CIPPCore/Public/Baselines'
+    Add-Type -Path (Join-Path $RepoRoot 'Shared/CIPPSharp/bin/CIPPSharp.dll')
     function Get-CippTable { param($tablename) @{ TableName = $tablename } }
-    function Get-CIPPAzDataTableEntity { param($TableName, $Filter, $First, $Property) }
+    function Get-CIPPAzDataTableEntity { param($TableName, $Filter, $First, $Property, [switch]$Stream) }
     function ConvertTo-CIPPODataFilterValue { param($Value) "$Value" }
     function Get-CIPPBaselineDefinition { }
     function Get-CIPPBaseline { param($ID) }
-    function Get-Tenants { param([switch]$SkipList) }
+    function Get-Tenants { param([switch]$SkipList, [switch]$IncludeErrors) }
     . (Join-Path $BaselinesPath 'Get-CIPPBaselineAlignment.ps1')
     . (Join-Path $BaselinesPath 'Get-CIPPBaselineStageStandards.ps1')
     . (Join-Path $BaselinesPath 'Convert-CIPPBaselineResolvedEntity.ps1')
@@ -135,6 +136,26 @@ Describe 'Get-CIPPBaselineAlignment -ByStandard' {
         $r.trend[0].date | Should -Be (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd')
         @(($r.standards | Where-Object standardName -EQ 'DisableGuests').trend).Count | Should -Be 1
         Should -Not -Invoke Get-CIPPAzDataTableEntity -ParameterFilter { $TableName -eq 'BaselineTrend' }
+    }
+
+    It "reads only a tenant-limited caller's partitions" {
+        Mock Get-Tenants { if ($IncludeErrors) { [pscustomobject]@{ defaultDomainName = 't2.com'; initialDomainName = 't2.onmicrosoft.com'; customerId = 'id-2' } } }
+        Mock Get-CIPPAzDataTableEntity -ParameterFilter { $TableName -eq 'BaselineAlignment' } { $script:Entities.Where({ $Filter -eq "PartitionKey eq '$($_.PartitionKey)'" }) }
+        $script:CippAllowedTenantsStorage = [System.Threading.AsyncLocal[object]]::new()
+        try {
+            $script:CippAllowedTenantsStorage.Value = @('id-2')
+            $r = Get-CIPPBaselineAlignment -ByStandard
+            @($r.tenants.tenantFilter) | Should -Be @('t2.com')
+            $r.fleet.total | Should -Be 3
+            @((Get-CIPPBaselineAlignment -TenantScores).tenantFilter) | Should -Be @('t2.com')
+            Should -Not -Invoke Get-CIPPAzDataTableEntity -ParameterFilter { $Filter -eq "PartitionKey ne ''" }
+
+            $script:CippAllowedTenantsStorage.Value = @()
+            Mock Get-Tenants { }
+            (Get-CIPPBaselineAlignment -ByStandard).fleet.total | Should -Be 0
+        } finally {
+            $script:CippAllowedTenantsStorage = $null
+        }
     }
 
     It 'throws for an unknown baseline or stage' {

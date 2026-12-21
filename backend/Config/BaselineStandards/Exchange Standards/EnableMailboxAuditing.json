@@ -4,7 +4,6 @@
   "cat": "Exchange Standards",
   "tag": [
     "CIS M365 7.0.0 (6.1.1)",
-    "CIS M365 7.0.0 (6.1.2)",
     "CIS M365 7.0.0 (6.1.3)",
     "exo_mailboxaudit",
     "Essential 8 (1509)",
@@ -26,7 +25,6 @@
   "appliesToTest": [
     "CISAMSEXO131",
     "CIS_6_1_1",
-    "CIS_6_1_2",
     "CIS_6_1_3"
   ],
   "recommendedBy": [

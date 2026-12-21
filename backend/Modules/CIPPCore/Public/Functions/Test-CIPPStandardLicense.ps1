@@ -79,7 +79,7 @@ function Test-CIPPStandardLicense {
 
     # A capabilities lookup that failed moments ago fails the same way; take the error path without throwing again.
     $KnownFailure = if ($script:CIPPTenantCapabilitiesCache) { $script:CIPPTenantCapabilitiesCache["$TenantFilter"] }
-    $FailureMessage = if ($KnownFailure.Error -and $KnownFailure.Expires -gt [datetime]::UtcNow) { $KnownFailure.Error.Exception.Message }
+    $FailureMessage = if ($KnownFailure.Error -and $KnownFailure.Expires -gt [datetime]::UtcNow) { [string]$KnownFailure.Error }
     if (-not $FailureMessage) {
         try {
             $TenantCapabilities = Get-CIPPTenantCapabilities -TenantFilter $TenantFilter

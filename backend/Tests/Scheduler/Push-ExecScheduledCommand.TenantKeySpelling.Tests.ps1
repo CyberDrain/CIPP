@@ -5,6 +5,7 @@
 # the spelling the command reads. Parameters are given as JSON here, parsed the way the queue parses them.
 
 BeforeAll {
+    . (Join-Path $PSScriptRoot '../../Modules/CIPPCore/Public/Tools/Protect-CIPPResultPassword.ps1')
     $RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
     $FunctionPath = Get-ChildItem -Path (Join-Path $RepoRoot 'Modules') -Recurse -Filter 'Push-ExecScheduledCommand.ps1' -File | Select-Object -First 1 -ExpandProperty FullName
 
@@ -14,12 +15,13 @@ BeforeAll {
     function Set-CippUserAgentContext { param($Headers, $Source, $TaskId) }
     function Get-CippTable { param($tablename) }
     function Get-AzDataTableEntity { param($Context, $Filter) }
+    function Get-CIPPAzDataTableEntity { param($Context, $Filter) }
     function Update-AzDataTableEntity { param($Context, $Entity, [switch]$Force) }
     function Add-CIPPAzDataTableEntity { param($Context, $Entity, [switch]$Force) }
     function Get-Tenants { param($TenantFilter) }
     function Get-CIPPSchedulerBlockedCommands { @() }
     function Write-LogMessage { param($headers, $API, $message, $sev, $tenant, $tenantid, $LogData) }
-    function Send-CIPPScheduledTaskAlert { param($Results, $TaskInfo, $TenantFilter, $TaskType, $Attachments) }
+    function Send-CIPPScheduledTaskAlert { param($Results, $TaskInfo, $TenantFilter, $TaskType, $Attachments, $RawResults) }
     function Get-CippException { param($Exception) @{ NormalizedError = "$Exception" } }
 
     $script:Received = $null
@@ -88,17 +90,20 @@ BeforeAll {
         function Set-CippUserAgentContext { }
         function Get-CippTable { @{ Context = 'stub' } }
         function Get-AzDataTableEntity { [pscustomobject]@{ PartitionKey = 'ScheduledTask'; RowKey = 'task-1'; TaskState = 'Running' } }
+        $StoredJson = $Parameters
+        function Get-CIPPAzDataTableEntity { [pscustomobject]@{ PartitionKey = 'ScheduledTask'; RowKey = 'task-1'; TaskState = 'Running'; Parameters = $StoredJson } }
         function Update-AzDataTableEntity { param($Context, $Entity, [switch]$Force) $Seen.States.Add([string]$Entity.TaskState) }
         function Get-Tenants { [pscustomobject]@{ customerId = '11111111-1111-1111-1111-111111111111'; defaultDomainName = 'authorized.onmicrosoft.com' } }
         function Get-CIPPSchedulerBlockedCommands { @() }
         function Write-LogMessage { param($headers, $API, $message, $sev, $tenant, $tenantid, $LogData) $Seen.Log.Add("$sev $message") }
         function Get-CippException { param($Exception) @{ NormalizedError = "$Exception" } }
+        function Protect-CIPPResultPassword { param($Results, $Text) $Text }
         . $NextRunPath
         $null = New-Module -Name CIPPActivityTriggers -ArgumentList { param($Read) $Seen.Received = $Read } -ScriptBlock ([scriptblock]::Create($Readers)) | Import-Module -Force -PassThru
         . $FunctionPath
         $Seen.Result = Push-ExecScheduledCommand -Item ([pscustomobject]@{
                 Command    = $Command
-                Parameters = $Parameters | ConvertFrom-Json -AsHashtable
+                Parameters = @{}
                 TaskInfo   = [pscustomobject]@{ PartitionKey = 'ScheduledTask'; RowKey = 'task-1'; Name = 'Key spelling task'; Tenant = 'authorized.onmicrosoft.com'; Recurrence = '0' }
             })
         $Seen
@@ -133,6 +138,7 @@ Describe 'Push-ExecScheduledCommand passes a nested tenant key under the spellin
         Mock -CommandName Write-LogMessage -MockWith { }
         Mock -CommandName Send-CIPPScheduledTaskAlert -MockWith { }
         Mock -CommandName Get-AzDataTableEntity -MockWith { [pscustomobject]@{ PartitionKey = 'ScheduledTask'; RowKey = 'task-1'; TaskState = 'Running' } }
+        Mock -CommandName Get-CIPPAzDataTableEntity -MockWith { [pscustomobject]@{ PartitionKey = 'ScheduledTask'; RowKey = 'task-1'; TaskState = 'Running' } }
     }
 
     It 'gives a command that reads Item.TenantFilter the task tenant when the task stores Item.tenantFilter' {

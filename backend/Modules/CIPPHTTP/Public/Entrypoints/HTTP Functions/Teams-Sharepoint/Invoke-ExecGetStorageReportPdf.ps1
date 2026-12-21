@@ -22,6 +22,14 @@ function Invoke-ExecGetStorageReportPdf {
         $BrandingPresetId = [string]($Request.Body.brandingPresetId ?? $Request.Query.brandingPresetId)
         $TenantName = Get-CippReportTenantName -TenantFilter $TenantFilter -BrandingPresetId $BrandingPresetId
 
+        # Section switches from the export dialog; a section missing from the request stays in
+        $Sections = @{
+            largest         = $Request.Body.sections.largest -ne $false
+            versions        = $Request.Body.sections.versions -ne $false
+            cleanup         = $Request.Body.sections.cleanup -ne $false
+            owners          = $Request.Body.sections.owners -ne $false
+            recommendations = $Request.Body.sections.recommendations -ne $false
+        }
         # The usage readers throw when their cache has never synced; the report then shows that section as empty.
         $Sites = try { @(Get-CIPPSharePointSiteUsageReport -TenantFilter $TenantFilter -ErrorAction Stop) } catch { @() }
         $OneDrive = try { @(Get-CIPPOneDriveUsageReport -TenantFilter $TenantFilter -ErrorAction Stop) } catch { @() }
@@ -42,7 +50,7 @@ function Invoke-ExecGetStorageReportPdf {
             oneDrive   = $OneDrive
             scan       = $Scan
             quota      = $Quota
-        }
+        } -Sections $Sections
 
         $Bytes = ConvertTo-CippReportPdf -Blocks $Report.Blocks -Variables $Report.Variables -TenantName $TenantName -TenantFilter $TenantFilter -ReportName 'Storage Report' -BrandingPresetId $BrandingPresetId
         $FileName = ConvertTo-CippReportFileName -Name "Storage_Report_$TenantFilter" -Extension 'pdf'

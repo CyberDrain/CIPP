@@ -15,13 +15,7 @@ function Get-CIPPSimulationCache {
         $Fields
     )
 
-    $Read = {
-        if ($Fields) {
-            New-CIPPDbRequest -TenantFilter $TenantFilter -Type $Type -Fields $Fields | Where-Object { $_ }
-        } else {
-            New-CIPPDbRequest -TenantFilter $TenantFilter -Type $Type | Where-Object { $_ }
-        }
-    }
+    $Read = { New-CIPPDbRequest -TenantFilter $TenantFilter -Type $Type -Fields $Fields -PageSize 1000 | & { process { if ($_) { $_ } } } }
 
     $Rows = @(& $Read)
     $CollectedEmpty = $Rows.Count -eq 0 -and @(Get-CIPPDbItem -TenantFilter $TenantFilter -Type $Type -CountsOnly | Where-Object { [int]$_.DataCount -eq 0 }).Count -gt 0

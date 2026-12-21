@@ -4,6 +4,7 @@
 BeforeAll {
     $RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
     $BaselinesPath = Join-Path $RepoRoot 'Modules/CIPPCore/Public/Baselines'
+    Add-Type -Path (Join-Path $RepoRoot 'Shared/CIPPSharp/bin/CIPPSharp.dll')
     function Get-CippTable { param($tablename) @{ TableName = $tablename } }
     function Get-CIPPAzDataTableEntity { param($TableName, $Filter, $First, $Property) }
     function ConvertTo-CIPPODataFilterValue { param($Value) "$Value" -replace "'", "''" }

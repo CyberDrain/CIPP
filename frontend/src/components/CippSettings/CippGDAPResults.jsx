@@ -99,12 +99,13 @@ export const CippGDAPResults = (props) => {
       failureMessage: "User is not a member of the AdminAgents group",
     },
     {
-      resultProperty: "Memberships",
-      matchProperty: "displayName",
-      match: "^M365 GDAP.+",
-      count: 15,
-      successMessage: "User is a member of the 15 CIPP Recommended GDAP groups",
-      failureMessage: "User is not a member of the 15 CIPP Recommended GDAP groups",
+      resultProperty: "MissingGroups",
+      matchProperty: "Name",
+      match: "^(?!AdminAgents$)",
+      count: 0,
+      successMessage: "User is a member of a group for each of the 15 recommended GDAP roles",
+      failureMessage:
+        "User is not a member of a group for every recommended GDAP role. Click Details for more information.",
     },
     {
       resultProperty: "GDAPIssues",
@@ -192,12 +193,7 @@ export const CippGDAPResults = (props) => {
                 new RegExp(test.match)?.test(item?.[test.matchProperty]),
               );
 
-              var testResult = false;
-              if (test.count > 1) {
-                testResult = matchedResults?.length >= test.count;
-              } else {
-                testResult = matchedResults?.length === test.count;
-              }
+              const testResult = matchedResults?.length === test.count;
 
               return (
                 <ListItem sx={{ py: 0 }} key={index}>

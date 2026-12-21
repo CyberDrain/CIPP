@@ -57,7 +57,7 @@ const CippPasswordSettings = () => {
 
   return (
     <CippButtonCard
-      title="Password Style"
+      title="Password Configuration"
       cardSx={{ display: "flex", flexDirection: "column", height: "100%" }}
       CardButton={
         <Tooltip title="Configure password settings">
@@ -78,8 +78,7 @@ const CippPasswordSettings = () => {
       }
     >
       <Typography variant="body2">
-        Configure password generation settings including type, length, character sets, and
-        passphrase options.
+        Configure how CIPP generates passwords, and where task notifications may include them.
       </Typography>
       <Chip
         label={isLoading ? "Loading..." : currentLabel}

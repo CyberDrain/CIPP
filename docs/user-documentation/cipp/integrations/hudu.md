@@ -116,7 +116,7 @@ Work through the **Tenant Mapping** and **Field Mapping** tabs described below. 
 
 ## Organisation Mapping
 
-The **Tenant Mapping** tab pairs each CIPP tenant with a Hudu company. Only mapped tenants are synchronised, and mapping a tenant is what causes CIPP to schedule its daily synchronisation.
+The **Tenant Mapping** tab pairs each CIPP tenant with a Hudu company. Only mapped tenants are synchronised. CIPP synchronises every mapped tenant once a day, a few tenants at a time, so a newly mapped tenant is included in the next daily run. Use **Sync Now** to synchronise it sooner.
 
 {% hint style="warning" %}
 Saving the integration settings, and saving on the **Tenant Mapping** and **Field Mapping** tabs, requires a role with unrestricted tenant access, meaning **Allowed Tenants** left as `AllTenants` with nothing in **Blocked Tenants**. A role scoped to particular tenants or tenant groups can read the existing settings and mappings but is refused when it selects **Submit** or **Automap Companies**. See [roles.md](../../../setup/setting-up-cipp/roles.md "mention").
@@ -144,7 +144,7 @@ Each row also offers these actions:
 The exclude and include actions change the table only, so select **Submit** to save the change. The **Sync Windows LAPS passwords** and **Sync BitLocker recovery keys** settings must still be on for password data to be synchronised at all. On the next synchronisation of an excluded tenant, CIPP clears any LAPS and BitLocker values previously written to that tenant's device assets in Hudu.
 
 {% hint style="info" %}
-Automapping first follows the HaloPSA integration: when a tenant is mapped to a Halo client in CIPP and a Hudu company is synced from that same Halo client, the tenant is mapped to that company. A tenant with no Halo match falls back to a Hudu company whose name exactly matches the tenant's display name. Archived companies are ignored, existing mappings are never overwritten, and these mappings are saved immediately and scheduled for synchronisation.
+Automapping first follows the HaloPSA integration: when a tenant is mapped to a Halo client in CIPP and a Hudu company is synced from that same Halo client, the tenant is mapped to that company. A tenant with no Halo match falls back to a Hudu company whose name exactly matches the tenant's display name. Archived companies are ignored, existing mappings are never overwritten, and these mappings are saved immediately and included in the next daily synchronisation.
 
 **Automap Companies** also suggests looser name matches that ignore case, punctuation and trailing legal suffixes such as Ltd, Limited, LLC, Inc, GmbH or BV. Those appear in the table but are only saved when you select **Submit**, so review them first. Where more than one company matches, the tenant is skipped and left for you to map manually.
 {% endhint %}
@@ -175,7 +175,7 @@ CIPP adds the fields it needs to whichever layouts you map, so no preparation is
 
 ## What Gets Synchronised
 
-Once a tenant is mapped, CIPP schedules a daily synchronisation for it. User, device and licence assets are created or updated in the mapped layouts, domains are imported as website records where enabled, and a Magic Dash card is published on the Hudu company.
+Once a tenant is mapped, it is synchronised daily. User, device and licence assets are created or updated in the mapped layouts, domains are imported as website records where enabled, and a Magic Dash card is published on the Hudu company.
 
 ### Magic Dash
 
@@ -215,10 +215,10 @@ Each tenant's synchronisation first checks that CIPP can reach Hudu with the sav
 Use **Reschedule next sync date** to push the next run to a specific date, which is the cleanest way to keep the initial full synchronisation out of business hours.
 
 {% hint style="warning" %}
-**Force Sync** on this page reschedules the synchronisation tasks rather than running them immediately. The message confirms that tasks will start within fifteen minutes.
+**Force Sync** on this page queues a synchronisation of every mapped tenant straight away, a few tenants at a time, and the daily run then follows a day later. If a synchronisation is still running, the new one is skipped and the message says so.
 {% endhint %}
 
-The Integration Sync page shows per-tenant synchronisation status and is the first place to look when a tenant's data appears stale.
+Each tenant's synchronisation is recorded in the logbook under **Hudu Sync**, including any errors it hit, so that is the first place to look when a tenant's data appears stale.
 
 ## Custom CSS
 

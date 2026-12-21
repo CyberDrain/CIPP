@@ -1,0 +1,72 @@
+{
+  "name": "SensitivityLabelPolicyTemplate",
+  "label": "Sensitivity Label Policy Template",
+  "cat": "Templates",
+  "tag": [
+    "CIS M365 7.0.0 (3.3.1)",
+    "CMMC (AC.L2-3.1.3)",
+    "CMMC (MP.L2-3.8.4)",
+    "FedRAMP A-D (KSI-SVC-SIN)",
+    "NIST SP 800-171 (3.1.3)",
+    "NIST SP 800-171 (3.8.4)"
+  ],
+  "impact": "Medium Impact",
+  "helpText": "Grade a Microsoft Purview sensitivity label policy against a CIPP label policy template. Remediation only adds: it publishes the template's missing labels and sets the settings the template states, and never removes a label, clears a setting or changes who the policy publishes to.",
+  "executiveText": "Keeps the published set of sensitivity labels and the labelling rules (default labels, mandatory labelling) consistent across tenants, so users in every tenant classify documents and emails the same way.",
+  "docsDescription": "One instance per selected label policy template. Each run grades the policy of the same name from CIPP's cache of the tenant's labels and label policies: missing, labels not created yet or being deleted, a restricted audience the template cannot change, or which labels and settings differ. Labels and settings the policy has beyond the template are not graded. Remediation creates a missing policy for all users (only from a template whose audience is all users), or adds the missing labels and sets the differing settings on the existing policy in one change. Nothing is written when a template label does not exist yet, the policy is being deleted, or the template is for all users and the policy publishes to a restricted audience.",
+  "impactColour": "warning",
+  "addedDate": "2026-12-10",
+  "powershellEquivalent": "New-LabelPolicy / Set-LabelPolicy",
+  "appliesToTest": [
+    "CIS_3_3_1"
+  ],
+  "recommendedBy": [
+    "CIS"
+  ],
+  "requiredCapabilities": [
+    "RMS_S_PREMIUM",
+    "RMS_S_PREMIUM2",
+    "MIP_S_CLP1",
+    "MIP_S_CLP2"
+  ],
+  "disabledFeatures": {
+    "report": false,
+    "warn": false,
+    "remediate": false
+  },
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "multiple": true,
+  "instanceIdentity": "sensitivityLabelPolicyTemplate",
+  "identity": {
+    "partition": "SensitivityLabelPolicyTemplate",
+    "nameField": "Name"
+  },
+  "variables": {
+    "sensitivityLabelPolicyTemplate": {
+      "type": "autoComplete",
+      "creatable": false,
+      "label": "Select Sensitivity Label Policy Template",
+      "required": true,
+      "api": {
+        "url": "/api/ListSensitivityLabelPolicyTemplates",
+        "labelField": "Name",
+        "valueField": "GUID",
+        "queryKey": "ListSensitivityLabelPolicyTemplates-baseline-picker",
+        "excludeTenantFilter": true
+      }
+    }
+  },
+  "read": {
+    "cacheType": "ExoLabels",
+    "freshnessType": "ExoLabelPolicies",
+    "requiredCaches": [
+      "ExoLabels",
+      "ExoLabelPolicies"
+    ]
+  },
+  "prepare": "Get-CIPPBaselineSensitivityLabelPolicyTemplateState",
+  "remediate": {
+    "executor": "SensitivityLabelPolicyTemplate"
+  }
+}

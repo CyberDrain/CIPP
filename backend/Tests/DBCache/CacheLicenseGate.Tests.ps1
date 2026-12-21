@@ -2,6 +2,7 @@ BeforeAll {
     $RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
 
     function Test-CIPPStandardLicense { param($StandardName, $TenantFilter, $Preset, [switch]$SkipLog) }
+    function Get-CIPPTokenPrewarm { param($TenantFilter) }
     function Write-LogMessage { param($API, $tenant, $message, $sev, $LogData) }
     function Get-CippException { param($Exception) }
     function Set-CIPPDBCacheExoTransportRules { param($TenantFilter, $QueueId) }
@@ -16,6 +17,7 @@ Describe 'Push-CIPPDBCacheData' {
     BeforeEach {
         Mock Write-LogMessage {}
         Mock Test-CIPPStandardLicense { $Preset -ne 'Exchange' }
+        Mock Get-CIPPTokenPrewarm { @{ Graph = $true; Exchange = $true; SharePoint = $true } }
     }
 
     It 'drops every Exchange task when the tenant has no Exchange license, checking each preset once' {
@@ -28,6 +30,27 @@ Describe 'Push-CIPPDBCacheData' {
         $Names[0..2] | Should -Be @('CopilotUsage', 'Graph', 'MFAState')
         ($Tasks | Where-Object Name -EQ 'SPOSites').QueueName | Should -Be 'DB Cache SPOSites - contoso.com'
         Should -Invoke Test-CIPPStandardLicense -Times 1 -Exactly -ParameterFilter { $Preset -eq 'SharePoint' }
+    }
+
+    It 'queues nothing when CIPP cannot get a Graph token' {
+        Mock Get-CIPPTokenPrewarm { @{ Graph = $false; Exchange = $false; SharePoint = $false } }
+        @(Push-CIPPDBCacheData -Item @{ TenantFilter = 'contoso.com'; QueueId = 'q' }).Count | Should -Be 0
+        Should -Invoke Test-CIPPStandardLicense -Times 0
+        Should -Invoke Write-LogMessage -Times 0
+    }
+
+    It 'drops only the <Service> groups when CIPP cannot get a <Service> token' -ForEach @(
+        @{ Service = 'Exchange'; Dropped = @('ExchangeConfig', 'ExchangeData', 'Mailboxes', 'DefenderForOffice365') }
+        @{ Service = 'SharePoint'; Dropped = @('SharePoint', 'SPOSites', 'SharePointSiteUsage') }
+    ) {
+        Mock Test-CIPPStandardLicense { $true }
+        Mock Get-CIPPTokenPrewarm { $Access = @{ Graph = $true; Exchange = $true; SharePoint = $true }; $Access[$Service] = $false; $Access }
+        $Names = @(Push-CIPPDBCacheData -Item @{ TenantFilter = 'contoso.com'; QueueId = 'q' } | ForEach-Object { $_.CollectionType ?? $_.Name })
+
+        foreach ($Name in $Dropped) { $Names | Should -Not -Contain $Name }
+        $Names | Should -Contain 'Graph'
+        $Names | Should -Contain 'Teams'
+        $Names.Count | Should -Be ((Get-CIPPDBCacheSchedule).Count - $Dropped.Count)
     }
 }
 

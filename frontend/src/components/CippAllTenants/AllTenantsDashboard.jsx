@@ -1,4 +1,18 @@
-import { Box, Card, CardContent, CardHeader, Divider, Stack, Typography } from '@mui/material'
+import { useState } from 'react'
+import {
+  Box,
+  ButtonBase,
+  Card,
+  CardContent,
+  CardHeader,
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  Divider,
+  IconButton,
+  Stack,
+  Typography,
+} from '@mui/material'
 import { CippIcons } from '../../utils/icon-registry'
 import { Grid } from '@mui/system'
 import Link from 'next/link'
@@ -6,6 +20,7 @@ import { Button } from '@mui/material'
 import { getCippError } from '../../utils/get-cipp-error'
 import { CippInfoBar } from '../CippCards/CippInfoBar'
 import { ServiceHealthCard } from '../CippComponents/ServiceHealthCard'
+import { CippDataTable } from '../CippTable/CippDataTable'
 import { useAllTenantsDashboard } from './useAllTenantsDashboard'
 import { useMultiTenantScope } from '../../hooks/use-multi-tenant-scope'
 import {
@@ -60,6 +75,7 @@ export const AllTenantsDashboard = () => {
     countsApi,
     logsApi,
     secureScoreApi,
+    organizationApi,
     delegation,
     alignment,
     tests,
@@ -67,8 +83,10 @@ export const AllTenantsDashboard = () => {
     cache,
     logs,
     secureScore,
+    identitySource,
     attention,
   } = useAllTenantsDashboard()
+  const [identitySourceOpen, setIdentitySourceOpen] = useState(false)
 
   // Four items exactly — CippInfoBar lays out md:3 across and its divider rules target the 3rd and
   // 4th cells. Each tile links to the list page behind its number.
@@ -273,7 +291,7 @@ export const AllTenantsDashboard = () => {
                 </Button>
               }
             >
-              <Stack direction="row" spacing={4} sx={{ mb: 2 }}>
+              <Stack direction="row" useFlexGap spacing={4} sx={{ mb: 2, flexWrap: 'wrap', alignItems: 'flex-start' }}>
                 <Box>
                   <Typography
                     variant="h4"
@@ -292,7 +310,56 @@ export const AllTenantsDashboard = () => {
                     an identity check
                   </Typography>
                 </Box>
+                {organizationApi.isSuccess && tenants.isSuccess && !countsApi.isLoading && (
+                  <>
+                    <ButtonBase
+                      onClick={() => setIdentitySourceOpen(true)}
+                      aria-label={`${identitySource.hybrid} hybrid tenants. Show hybrid and cloud only tenants`}
+                      sx={{ display: 'block', textAlign: 'left', borderRadius: 1 }}
+                    >
+                      <Typography variant="h4" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                        {identitySource.hybrid}
+                      </Typography>
+                      <Typography
+                        variant="caption"
+                        sx={{ color: 'text.secondary', textDecoration: 'underline' }}
+                      >
+                        hybrid
+                        <br />
+                        tenants
+                      </Typography>
+                    </ButtonBase>
+                    <Box>
+                      <Typography variant="h4" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                        {identitySource.cloudOnly}
+                      </Typography>
+                      <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                        cloud only
+                        <br />
+                        tenants
+                      </Typography>
+                    </Box>
+                  </>
+                )}
               </Stack>
+              {organizationApi.isError && (
+                <Typography
+                  variant="caption"
+                  sx={{ color: 'text.secondary', display: 'block', mt: -1, mb: 2 }}
+                >
+                  Hybrid and cloud only counts could not be loaded.
+                </Typography>
+              )}
+              {!countsApi.isLoading && identitySource.stale > 0 && (
+                <Typography
+                  variant="caption"
+                  sx={{ color: severityColor('warning'), display: 'block', mt: -1, mb: 2 }}
+                >
+                  {identitySource.stale} hybrid{' '}
+                  {identitySource.stale === 1 ? 'tenant has' : 'tenants have'} a directory or
+                  password sync over 24 hours behind
+                </Typography>
+              )}
               {tests.identityRows.length > 0 ? (
                 <Stack spacing={0.5}>
                   <Typography variant="overline" sx={{
@@ -655,6 +722,49 @@ export const AllTenantsDashboard = () => {
           </Grid>
         </Grid>
       </Box>
+      <Dialog
+        open={identitySourceOpen}
+        onClose={() => setIdentitySourceOpen(false)}
+        fullWidth
+        maxWidth="lg"
+      >
+        <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+          <IconButton onClick={() => setIdentitySourceOpen(false)} aria-label="Close">
+            <CippIcons.Close />
+          </IconButton>
+          Hybrid and cloud only tenants
+        </DialogTitle>
+        <DialogContent sx={{ p: 0 }}>
+          <CippDataTable
+            title="Identities by tenant"
+            noCard={false}
+            isInDialog
+            queryKey={`AllTenantsDashboard-Organization-${scope}-table`}
+            data={identitySource.rows}
+            isFetching={organizationApi.isFetching || countsApi.isFetching}
+            refreshFunction={() => {
+              organizationApi.refetch()
+              countsApi.refetch()
+            }}
+            simpleColumns={[
+              'TenantName',
+              'Tenant',
+              'Identities',
+              'lastSyncDateTime',
+              'lastPasswordSyncDateTime',
+              'SyncStatus',
+            ]}
+            defaultSorting={[{ id: 'Identities', desc: true }]}
+            actions={[
+              {
+                label: 'View Entra Connect report',
+                link: '/identity/reports/azure-ad-connect-report?tenantFilter=[Tenant]',
+                icon: <CippIcons.EyeIcon />,
+              },
+            ]}
+          />
+        </DialogContent>
+      </Dialog>
     </Stack>
   );
 }

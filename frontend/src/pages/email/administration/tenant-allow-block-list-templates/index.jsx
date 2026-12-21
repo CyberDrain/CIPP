@@ -6,13 +6,24 @@ import tabOptions from '../tenant-allow-block-lists/tabOptions.json'
 import { CippTablePage } from '../../../../components/CippComponents/CippTablePage.jsx'
 import CippJsonView from '../../../../components/CippFormPages/CippJSONView'
 import { CippTenantAllowBlockListTemplateDrawer } from '../../../../components/CippComponents/CippTenantAllowBlockListTemplateDrawer.jsx'
+import { CippTenantAllowBlockListDeployDrawer } from '../../../../components/CippComponents/CippTenantAllowBlockListDeployDrawer.jsx'
+import { Stack } from '@mui/system'
 
 const Page = () => {
   const pageTitle = 'Tenant Allow/Block List Templates'
   const [editDrawerVisible, setEditDrawerVisible] = useState(false)
   const [editData, setEditData] = useState(null)
+  const [deployTemplate, setDeployTemplate] = useState(null)
 
   const actions = [
+    {
+      label: 'Deploy Template',
+      noConfirm: true,
+      customFunction: (row) => setDeployTemplate(row),
+      icon: <CippIcons.RocketLaunch />,
+      color: 'primary',
+      hideBulk: true,
+    },
     {
       label: 'Edit Template',
       noConfirm: true,
@@ -60,7 +71,12 @@ const Page = () => {
         actions={actions}
         offCanvas={offCanvas}
         simpleColumns={simpleColumns}
-        cardButton={<CippTenantAllowBlockListTemplateDrawer />}
+        cardButton={
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+            <CippTenantAllowBlockListDeployDrawer />
+            <CippTenantAllowBlockListTemplateDrawer />
+          </Stack>
+        }
       />
       <CippTenantAllowBlockListTemplateDrawer
         editData={editData}
@@ -68,6 +84,13 @@ const Page = () => {
         setDrawerVisible={(visible) => {
           setEditDrawerVisible(visible)
           if (!visible) setEditData(null)
+        }}
+      />
+      <CippTenantAllowBlockListDeployDrawer
+        template={deployTemplate}
+        drawerVisible={!!deployTemplate}
+        setDrawerVisible={(visible) => {
+          if (!visible) setDeployTemplate(null)
         }}
       />
     </>

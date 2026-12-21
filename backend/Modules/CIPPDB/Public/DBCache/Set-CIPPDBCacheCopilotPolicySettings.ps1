@@ -37,7 +37,8 @@ function Set-CIPPDBCacheCopilotPolicySettings {
         # The Copilot policySettings API currently requires delegated auth (no -AsApp). The entity
         # carries a scalar 'value' property that is data rather than a collection envelope, so
         # -SkipValueExtraction returns the entity intact.
-        $Values = [ordered]@{}
+        # A fixed id keeps one cache row per tenant; without it the re-check after a fix can read the old row.
+        $Values = [ordered]@{ id = 'CopilotPolicySettings' }
         $PolicyIds = [ordered]@{}
         $SucceededSettings = 0
         $Responses = @{}

@@ -100,6 +100,16 @@
     "description": "Idle session timeout policies for Microsoft 365 web apps"
   },
   {
+    "type": "GroupLifecyclePolicy",
+    "friendlyName": "Group Lifecycle Policy",
+    "description": "Microsoft 365 group expiration policy"
+  },
+  {
+    "type": "EntraUxSettings",
+    "friendlyName": "Entra Admin Center Settings",
+    "description": "Entra admin center user experience settings (restrict access for non-admins)"
+  },
+  {
     "type": "Settings",
     "friendlyName": "Directory Settings",
     "description": "Directory settings configuration"
@@ -139,6 +149,11 @@
     "type": "RoleManagementPolicies",
     "friendlyName": "Role Management Policies",
     "description": "Role management policies"
+  },
+  {
+    "type": "AccessReviewDefinitions",
+    "friendlyName": "Access Review Definitions",
+    "description": "Access review schedules for guests, groups and privileged roles"
   },
   {
     "type": "RoleAssignmentScheduleInstances",
@@ -371,6 +386,11 @@
     "description": "Microsoft 365 protection alert policy definitions (Security & Compliance endpoint) - the configured alert rules, NOT alerts that have fired"
   },
   {
+    "type": "ExoEmailTenantSettings",
+    "friendlyName": "Exchange Email Tenant Settings",
+    "description": "Exchange Online email tenant settings including priority account protection"
+  },
+  {
     "type": "Mailboxes",
     "friendlyName": "Mailboxes",
     "description": "All Exchange Online mailboxes"
@@ -456,6 +476,12 @@
     "type": "SharePointUsageReport",
     "friendlyName": "SharePoint Usage Report (Tenant-level)",
     "description": "Aggregated SharePoint storage usage across all sites in the tenant"
+  },
+  {
+    "type": "SharePointStorageTrend",
+    "collectedBy": "SharePointUsageReport",
+    "friendlyName": "SharePoint Storage Trend",
+    "description": "Daily SharePoint and OneDrive storage totals for the tenant over the last 180 days"
   },
   {
     "type": "SiteActivity",
@@ -648,6 +674,16 @@
     "description": "Microsoft 365 Copilot admin limited mode settings for Teams meetings"
   },
   {
+    "type": "CopilotSpendingPolicies",
+    "friendlyName": "Copilot Spending Policies",
+    "description": "Microsoft 365 Copilot spending policies with their credit limits, services, groups and alerts"
+  },
+  {
+    "type": "CopilotAIProviders",
+    "friendlyName": "Copilot AI Providers",
+    "description": "Who can use Anthropic and OpenAI models in Copilot, where Anthropic models are hosted, and whether flex routing outside the EU is allowed"
+  },
+  {
     "type": "CopilotPolicySettings",
     "friendlyName": "Copilot Policy Settings",
     "description": "Microsoft 365 Copilot tenant policy settings including chat pinning, open file access, image generation, web search and admin center Copilot"
@@ -656,6 +692,11 @@
     "type": "SecureScoreControlProfiles",
     "friendlyName": "Secure Score Control Profiles",
     "description": "Microsoft Secure Score control profiles with control metadata and remediation details"
+  },
+  {
+    "type": "AppsAndServices",
+    "friendlyName": "Apps and Services Settings",
+    "description": "Organization settings for user owned apps and services: Office Store access and self-service trials"
   },
   {
     "type": "FormsSettings",
@@ -693,6 +734,11 @@
     "description": "Windows diagnostic data processor service onboarding state"
   },
   {
+    "type": "IntuneRemoteAssistanceSettings",
+    "friendlyName": "Intune Remote Help Settings",
+    "description": "Tenant-wide Intune Remote Help settings (state, unenrolled devices, chat)"
+  },
+  {
     "type": "IntuneBrandingProfile",
     "friendlyName": "Intune Branding Profiles",
     "description": "Intune Company Portal branding profiles"
@@ -722,6 +768,11 @@
     "type": "ExoTeamsProtectionPolicy",
     "friendlyName": "Teams Protection Policies",
     "description": "Microsoft Teams protection policies including Zero-hour auto purge (ZAP) settings"
+  },
+  {
+    "type": "ExoTeamsProtectionPolicyRule",
+    "friendlyName": "Teams Protection Policy Rules",
+    "description": "Microsoft Teams protection policy rules including the recipients excluded from Zero-hour auto purge (ZAP)"
   },
   {
     "type": "ExoOutboundConnector",
@@ -846,6 +897,11 @@
     "description": "Data Loss Prevention compliance rules from the Purview compliance portal"
   },
   {
+    "type": "CsTeamsCallingPolicy",
+    "friendlyName": "Teams Calling Policy",
+    "description": "Global Teams calling policy: call recording, transcription, recording consent, forwarding, spam filtering, busy on busy and voicemail"
+  },
+  {
     "type": "TeamsResourceAccounts",
     "friendlyName": "Teams Resource Accounts",
     "description": "Teams Auto Attendant and Call Queue resource accounts from Teams.PlatformService"
@@ -912,6 +968,21 @@
     "type": "IntegratedAppsOutlook",
     "collectedBy": "IntegratedApps",
     "friendlyName": "Integrated Apps Outlook Add-ins",
-    "description": "Outlook add-ins installed for the organization through Exchange Online (Get-App -OrganizationApp)"
+    "description": "Outlook add-ins installed for the organization through Exchange Online or centralized deployment (Get-App -OrganizationApp -PrivateCatalog)"
+  },
+  {
+    "type": "CsTeamsGuestCallingConfiguration",
+    "friendlyName": "Teams Guest Calling Configuration",
+    "description": "Whether guest users can make private calls in Teams (TeamsGuestCallingConfiguration)"
+  },
+  {
+    "type": "CsTeamsGuestMeetingConfiguration",
+    "friendlyName": "Teams Guest Meeting Configuration",
+    "description": "What guest users can do in Teams meetings: video, screen sharing, Meet now, transcription and live captions"
+  },
+  {
+    "type": "CsTeamsGuestMessagingConfiguration",
+    "friendlyName": "Teams Guest Messaging Configuration",
+    "description": "What guest users can do in Teams chats: chatting, editing and deleting messages, Giphy, memes and stickers"
   }
 ]

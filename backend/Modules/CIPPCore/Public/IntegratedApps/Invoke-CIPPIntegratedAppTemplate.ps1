@@ -51,12 +51,14 @@ function Invoke-CIPPIntegratedAppTemplate {
         }
         $Who = switch ($Audience.ProvidedTo) { 'SpecificUsers' { "$($WantUsers.Count) people" } default { if ($Audience.DefaultStateForUser -eq 'Disabled') { 'everyone to turn on themselves' } else { 'everyone' } } }
         $Installed = $null
-        foreach ($App in @(New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-App' -cmdParams @{ OrganizationApp = $true })) { if ("$($App.AppId)" -eq "$($Template.custom.manifestId)") { $Installed = $App; break } }
+        foreach ($App in @(New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-App' -cmdParams @{ OrganizationApp = $true; PrivateCatalog = $true })) { if ("$($App.AppId)" -eq "$($Template.custom.manifestId)") { $Installed = $App; break } }
         $Have = $null; $Want = $null
         $Older = $Installed -and $(if ([version]::TryParse("$($Installed.AppVersion)", [ref]$Have) -and [version]::TryParse("$($Template.custom.version)", [ref]$Want)) { $Have -lt $Want } else { "$($Installed.AppVersion)" -ne "$($Template.custom.version)" })
         $HaveUsers = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
         foreach ($Id in @($Installed.UserList)) { if ($Id) { [void]$HaveUsers.Add("$Id") } }
         if (-not $Installed -or $Older) {
+            # A centrally deployed add-in can't be installed again (Exchange refuses the duplicate); only the admin center updates it.
+            if ("$($Installed.Type)" -in 'PrivateCatalog', 'MarketplacePrivateCatalog') { throw [System.ArgumentException]::new("$Name $($Installed.AppVersion) was deployed from the Microsoft 365 admin center. Update it to $($Template.custom.version) there.") }
             if (-not $PackageData) {
                 $PackageTable = Get-CippTable -tablename 'IntegratedAppPackages'
                 $SafeId = ConvertTo-CIPPODataFilterValue -Value "$($Template.custom.packageId)" -Type Guid
@@ -67,7 +69,7 @@ function Invoke-CIPPIntegratedAppTemplate {
             $null = New-ExoRequest -tenantid $TenantFilter -cmdlet 'New-App' -cmdParams (@{ OrganizationApp = $true; FileData = [Convert]::FromBase64String($PackageData) } + $Audience)
             $Message = if ($Older) { "Updated $Name from $($Installed.AppVersion) to $($Template.custom.version)" } else { "Installed $Name $($Template.custom.version) for $Who" }
         } elseif ("$($Installed.ProvidedTo)" -ne $Audience.ProvidedTo -or "$($Installed.DefaultStateForUser)" -ne $Audience.DefaultStateForUser -or ($Audience.ProvidedTo -eq 'SpecificUsers' -and -not $HaveUsers.SetEquals([string[]]$WantUsers))) {
-            $null = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Set-App' -cmdParams (@{ OrganizationApp = $true; Identity = "$($Template.custom.manifestId)" } + $Audience)
+            $null = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Set-App' -cmdParams (@{ OrganizationApp = $true; PrivateCatalog = $true; Identity = "$($Template.custom.manifestId)" } + $Audience)
             $Message = "Changed $Name to be installed for $Who"
         } else {
             return "$Name is already installed and up to date"

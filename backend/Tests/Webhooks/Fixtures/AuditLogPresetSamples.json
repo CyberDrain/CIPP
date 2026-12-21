@@ -6102,6 +6102,684 @@
           }
         ]
       }
+    },
+    "aad-named-add-member-to-role": {
+      "id": "17058802-b341-4ccd-8d7d-28bbf3c7965d",
+      "createdDateTime": "12/21/2026 06:39:29Z",
+      "auditLogRecordType": "AzureActiveDirectory",
+      "operation": "Add member to role.",
+      "organizationId": "e75dcc09-5152-44ca-8550-f8f22fa4cfa3",
+      "userType": 4,
+      "userId": "ServicePrincipal_aa368e81-b66d-4161-97a1-002efc518857",
+      "service": "AzureActiveDirectory",
+      "objectId": "cippbg20261221063907_ait@contoso.onmicrosoft.com",
+      "userPrincipalName": "ServicePrincipal_aa368e81-b66d-4161-97a1-002efc518857",
+      "clientIp": null,
+      "administrativeUnits": [],
+      "auditData": {
+        "CreationTime": "2026-12-21T06:39:29",
+        "Id": "17058802-b341-4ccd-8d7d-28bbf3c7965d",
+        "Operation": "Add member to role.",
+        "OrganizationId": "e75dcc09-5152-44ca-8550-f8f22fa4cfa3",
+        "RecordType": 8,
+        "ResultStatus": "Success",
+        "UserKey": "Not Available",
+        "UserType": 4,
+        "Version": 1,
+        "Workload": "AzureActiveDirectory",
+        "ObjectId": "cippbg20261221063907_ait@contoso.onmicrosoft.com",
+        "UserId": "ServicePrincipal_aa368e81-b66d-4161-97a1-002efc518857",
+        "AzureActiveDirectoryEventType": 1,
+        "ExtendedProperties": [
+          {
+            "Name": "additionalDetails",
+            "Value": "{\"User-Agent\":\"CIPP/1.0\"}"
+          },
+          {
+            "Name": "extendedAuditEventCategory",
+            "Value": "Role"
+          }
+        ],
+        "ModifiedProperties": [
+          {
+            "Name": "Role.ObjectID",
+            "NewValue": "b26bbcc0-1327-4617-92f8-0bda655d3b05",
+            "OldValue": ""
+          },
+          {
+            "Name": "Role.DisplayName",
+            "NewValue": "Message Center Reader",
+            "OldValue": ""
+          },
+          {
+            "Name": "Role.TemplateId",
+            "NewValue": "790c1fb9-7f7d-4f88-86a1-ef1f95c05c1b",
+            "OldValue": ""
+          },
+          {
+            "Name": "Role.WellKnownObjectName",
+            "NewValue": "MessageCenterReaders",
+            "OldValue": ""
+          }
+        ],
+        "Actor": [
+          {
+            "ID": "CIPP-SAM",
+            "Type": 1
+          },
+          {
+            "ID": "82f74e4c-3b4d-4567-8fad-f03b4b950cc5",
+            "Type": 2
+          },
+          {
+            "ID": "ServicePrincipal_aa368e81-b66d-4161-97a1-002efc518857",
+            "Type": 2
+          },
+          {
+            "ID": "aa368e81-b66d-4161-97a1-002efc518857",
+            "Type": 2
+          },
+          {
+            "ID": "ServicePrincipal",
+            "Type": 2
+          },
+          {
+            "ID": "NotAgentic",
+            "Type": 2
+          }
+        ],
+        "ActorContextId": "e75dcc09-5152-44ca-8550-f8f22fa4cfa3",
+        "InterSystemsId": "54fbc201-ee98-49ed-bea8-05ad6fa3d910",
+        "IntraSystemId": "acf60734-0807-4b40-b401-d2ddeccf05ca",
+        "SupportTicketId": "",
+        "Target": [
+          {
+            "ID": "User_82a36341-dcdc-434b-b892-97d056338b08",
+            "Type": 2
+          },
+          {
+            "ID": "82a36341-dcdc-434b-b892-97d056338b08",
+            "Type": 2
+          },
+          {
+            "ID": "User",
+            "Type": 2
+          },
+          {
+            "ID": "NotAgentic",
+            "Type": 2
+          },
+          {
+            "ID": "cippbg20261221063907_ait@contoso.onmicrosoft.com",
+            "Type": 5
+          },
+          {
+            "ID": "100320067FFEAB94",
+            "Type": 3
+          }
+        ],
+        "TargetContextId": "e75dcc09-5152-44ca-8550-f8f22fa4cfa3"
+      }
+    },
+    "aad-other-add-member-to-role": {
+      "id": "0e74b120-48dd-4eb4-a0c8-6dad67c2bcf4",
+      "createdDateTime": "12/21/2026 06:39:45Z",
+      "auditLogRecordType": "AzureActiveDirectory",
+      "operation": "Add member to role.",
+      "organizationId": "e75dcc09-5152-44ca-8550-f8f22fa4cfa3",
+      "userType": 4,
+      "userId": "ServicePrincipal_aa368e81-b66d-4161-97a1-002efc518857",
+      "service": "AzureActiveDirectory",
+      "objectId": "cippbg20261221063907plain@contoso.onmicrosoft.com",
+      "userPrincipalName": "ServicePrincipal_aa368e81-b66d-4161-97a1-002efc518857",
+      "clientIp": null,
+      "administrativeUnits": [],
+      "auditData": {
+        "CreationTime": "2026-12-21T06:39:45",
+        "Id": "0e74b120-48dd-4eb4-a0c8-6dad67c2bcf4",
+        "Operation": "Add member to role.",
+        "OrganizationId": "e75dcc09-5152-44ca-8550-f8f22fa4cfa3",
+        "RecordType": 8,
+        "ResultStatus": "Success",
+        "UserKey": "Not Available",
+        "UserType": 4,
+        "Version": 1,
+        "Workload": "AzureActiveDirectory",
+        "ObjectId": "cippbg20261221063907plain@contoso.onmicrosoft.com",
+        "UserId": "ServicePrincipal_aa368e81-b66d-4161-97a1-002efc518857",
+        "AzureActiveDirectoryEventType": 1,
+        "ExtendedProperties": [
+          {
+            "Name": "additionalDetails",
+            "Value": "{\"User-Agent\":\"CIPP/1.0\"}"
+          },
+          {
+            "Name": "extendedAuditEventCategory",
+            "Value": "Role"
+          }
+        ],
+        "ModifiedProperties": [
+          {
+            "Name": "Role.ObjectID",
+            "NewValue": "b26bbcc0-1327-4617-92f8-0bda655d3b05",
+            "OldValue": ""
+          },
+          {
+            "Name": "Role.DisplayName",
+            "NewValue": "Message Center Reader",
+            "OldValue": ""
+          },
+          {
+            "Name": "Role.TemplateId",
+            "NewValue": "790c1fb9-7f7d-4f88-86a1-ef1f95c05c1b",
+            "OldValue": ""
+          },
+          {
+            "Name": "Role.WellKnownObjectName",
+            "NewValue": "MessageCenterReaders",
+            "OldValue": ""
+          }
+        ],
+        "Actor": [
+          {
+            "ID": "CIPP-SAM",
+            "Type": 1
+          },
+          {
+            "ID": "82f74e4c-3b4d-4567-8fad-f03b4b950cc5",
+            "Type": 2
+          },
+          {
+            "ID": "ServicePrincipal_aa368e81-b66d-4161-97a1-002efc518857",
+            "Type": 2
+          },
+          {
+            "ID": "aa368e81-b66d-4161-97a1-002efc518857",
+            "Type": 2
+          },
+          {
+            "ID": "ServicePrincipal",
+            "Type": 2
+          },
+          {
+            "ID": "NotAgentic",
+            "Type": 2
+          }
+        ],
+        "ActorContextId": "e75dcc09-5152-44ca-8550-f8f22fa4cfa3",
+        "InterSystemsId": "47a80e90-74b0-41b1-a920-82fda244d1b8",
+        "IntraSystemId": "488c6c08-baf0-4564-bf50-5b486b7c540d",
+        "SupportTicketId": "",
+        "Target": [
+          {
+            "ID": "User_1f4d78b2-8873-4b15-9feb-5e433fbea607",
+            "Type": 2
+          },
+          {
+            "ID": "1f4d78b2-8873-4b15-9feb-5e433fbea607",
+            "Type": 2
+          },
+          {
+            "ID": "User",
+            "Type": 2
+          },
+          {
+            "ID": "NotAgentic",
+            "Type": 2
+          },
+          {
+            "ID": "cippbg20261221063907plain@contoso.onmicrosoft.com",
+            "Type": 5
+          },
+          {
+            "ID": "1003200680B96779",
+            "Type": 3
+          }
+        ],
+        "TargetContextId": "e75dcc09-5152-44ca-8550-f8f22fa4cfa3"
+      }
+    },
+    "aad-named-remove-member-from-role": {
+      "id": "fe14801f-bdf0-4b00-b4bc-32f8ff9c07e3",
+      "createdDateTime": "12/21/2026 06:39:41Z",
+      "auditLogRecordType": "AzureActiveDirectory",
+      "operation": "Remove member from role.",
+      "organizationId": "e75dcc09-5152-44ca-8550-f8f22fa4cfa3",
+      "userType": 4,
+      "userId": "ServicePrincipal_aa368e81-b66d-4161-97a1-002efc518857",
+      "service": "AzureActiveDirectory",
+      "objectId": "cippbg20261221063907_ait@contoso.onmicrosoft.com",
+      "userPrincipalName": "ServicePrincipal_aa368e81-b66d-4161-97a1-002efc518857",
+      "clientIp": null,
+      "administrativeUnits": [],
+      "auditData": {
+        "CreationTime": "2026-12-21T06:39:41",
+        "Id": "fe14801f-bdf0-4b00-b4bc-32f8ff9c07e3",
+        "Operation": "Remove member from role.",
+        "OrganizationId": "e75dcc09-5152-44ca-8550-f8f22fa4cfa3",
+        "RecordType": 8,
+        "ResultStatus": "Success",
+        "UserKey": "Not Available",
+        "UserType": 4,
+        "Version": 1,
+        "Workload": "AzureActiveDirectory",
+        "ObjectId": "cippbg20261221063907_ait@contoso.onmicrosoft.com",
+        "UserId": "ServicePrincipal_aa368e81-b66d-4161-97a1-002efc518857",
+        "AzureActiveDirectoryEventType": 1,
+        "ExtendedProperties": [
+          {
+            "Name": "additionalDetails",
+            "Value": "{\"User-Agent\":\"CIPP/1.0\"}"
+          },
+          {
+            "Name": "extendedAuditEventCategory",
+            "Value": "Role"
+          }
+        ],
+        "ModifiedProperties": [
+          {
+            "Name": "Role.ObjectID",
+            "NewValue": "",
+            "OldValue": "b26bbcc0-1327-4617-92f8-0bda655d3b05"
+          },
+          {
+            "Name": "Role.DisplayName",
+            "NewValue": "",
+            "OldValue": "Message Center Reader"
+          },
+          {
+            "Name": "Role.TemplateId",
+            "NewValue": "",
+            "OldValue": "790c1fb9-7f7d-4f88-86a1-ef1f95c05c1b"
+          },
+          {
+            "Name": "Role.WellKnownObjectName",
+            "NewValue": "",
+            "OldValue": "MessageCenterReaders"
+          }
+        ],
+        "Actor": [
+          {
+            "ID": "CIPP-SAM",
+            "Type": 1
+          },
+          {
+            "ID": "82f74e4c-3b4d-4567-8fad-f03b4b950cc5",
+            "Type": 2
+          },
+          {
+            "ID": "ServicePrincipal_aa368e81-b66d-4161-97a1-002efc518857",
+            "Type": 2
+          },
+          {
+            "ID": "aa368e81-b66d-4161-97a1-002efc518857",
+            "Type": 2
+          },
+          {
+            "ID": "ServicePrincipal",
+            "Type": 2
+          },
+          {
+            "ID": "NotAgentic",
+            "Type": 2
+          }
+        ],
+        "ActorContextId": "e75dcc09-5152-44ca-8550-f8f22fa4cfa3",
+        "InterSystemsId": "9fe17a66-5abf-4436-86e8-f04e58a18ff6",
+        "IntraSystemId": "9066ebca-4f92-41cc-864c-c4ddc48e96b2",
+        "SupportTicketId": "",
+        "Target": [
+          {
+            "ID": "User_82a36341-dcdc-434b-b892-97d056338b08",
+            "Type": 2
+          },
+          {
+            "ID": "82a36341-dcdc-434b-b892-97d056338b08",
+            "Type": 2
+          },
+          {
+            "ID": "User",
+            "Type": 2
+          },
+          {
+            "ID": "NotAgentic",
+            "Type": 2
+          },
+          {
+            "ID": "cippbg20261221063907_ait@contoso.onmicrosoft.com",
+            "Type": 5
+          },
+          {
+            "ID": "100320067FFEAB94",
+            "Type": 3
+          }
+        ],
+        "TargetContextId": "e75dcc09-5152-44ca-8550-f8f22fa4cfa3"
+      }
+    },
+    "aad-other-remove-member-from-role": {
+      "id": "6f8a3d2f-1c03-4fe2-9462-7767411f1fe0",
+      "createdDateTime": "12/21/2026 06:39:55Z",
+      "auditLogRecordType": "AzureActiveDirectory",
+      "operation": "Remove member from role.",
+      "organizationId": "e75dcc09-5152-44ca-8550-f8f22fa4cfa3",
+      "userType": 4,
+      "userId": "ServicePrincipal_aa368e81-b66d-4161-97a1-002efc518857",
+      "service": "AzureActiveDirectory",
+      "objectId": "cippbg20261221063907plain@contoso.onmicrosoft.com",
+      "userPrincipalName": "ServicePrincipal_aa368e81-b66d-4161-97a1-002efc518857",
+      "clientIp": null,
+      "administrativeUnits": [],
+      "auditData": {
+        "CreationTime": "2026-12-21T06:39:55",
+        "Id": "6f8a3d2f-1c03-4fe2-9462-7767411f1fe0",
+        "Operation": "Remove member from role.",
+        "OrganizationId": "e75dcc09-5152-44ca-8550-f8f22fa4cfa3",
+        "RecordType": 8,
+        "ResultStatus": "Success",
+        "UserKey": "Not Available",
+        "UserType": 4,
+        "Version": 1,
+        "Workload": "AzureActiveDirectory",
+        "ObjectId": "cippbg20261221063907plain@contoso.onmicrosoft.com",
+        "UserId": "ServicePrincipal_aa368e81-b66d-4161-97a1-002efc518857",
+        "AzureActiveDirectoryEventType": 1,
+        "ExtendedProperties": [
+          {
+            "Name": "additionalDetails",
+            "Value": "{\"User-Agent\":\"CIPP/1.0\"}"
+          },
+          {
+            "Name": "extendedAuditEventCategory",
+            "Value": "Role"
+          }
+        ],
+        "ModifiedProperties": [
+          {
+            "Name": "Role.ObjectID",
+            "NewValue": "",
+            "OldValue": "b26bbcc0-1327-4617-92f8-0bda655d3b05"
+          },
+          {
+            "Name": "Role.DisplayName",
+            "NewValue": "",
+            "OldValue": "Message Center Reader"
+          },
+          {
+            "Name": "Role.TemplateId",
+            "NewValue": "",
+            "OldValue": "790c1fb9-7f7d-4f88-86a1-ef1f95c05c1b"
+          },
+          {
+            "Name": "Role.WellKnownObjectName",
+            "NewValue": "",
+            "OldValue": "MessageCenterReaders"
+          }
+        ],
+        "Actor": [
+          {
+            "ID": "CIPP-SAM",
+            "Type": 1
+          },
+          {
+            "ID": "82f74e4c-3b4d-4567-8fad-f03b4b950cc5",
+            "Type": 2
+          },
+          {
+            "ID": "ServicePrincipal_aa368e81-b66d-4161-97a1-002efc518857",
+            "Type": 2
+          },
+          {
+            "ID": "aa368e81-b66d-4161-97a1-002efc518857",
+            "Type": 2
+          },
+          {
+            "ID": "ServicePrincipal",
+            "Type": 2
+          },
+          {
+            "ID": "NotAgentic",
+            "Type": 2
+          }
+        ],
+        "ActorContextId": "e75dcc09-5152-44ca-8550-f8f22fa4cfa3",
+        "InterSystemsId": "b5d848f4-f8a7-4aad-aa16-c8f245a46674",
+        "IntraSystemId": "c815a09c-811a-4d39-906e-a324f09b6f24",
+        "SupportTicketId": "",
+        "Target": [
+          {
+            "ID": "User_1f4d78b2-8873-4b15-9feb-5e433fbea607",
+            "Type": 2
+          },
+          {
+            "ID": "1f4d78b2-8873-4b15-9feb-5e433fbea607",
+            "Type": 2
+          },
+          {
+            "ID": "User",
+            "Type": 2
+          },
+          {
+            "ID": "NotAgentic",
+            "Type": 2
+          },
+          {
+            "ID": "cippbg20261221063907plain@contoso.onmicrosoft.com",
+            "Type": 5
+          },
+          {
+            "ID": "1003200680B96779",
+            "Type": 3
+          }
+        ],
+        "TargetContextId": "e75dcc09-5152-44ca-8550-f8f22fa4cfa3"
+      }
+    },
+    "aad-named-delete-user": {
+      "id": "49ea4ccb-79da-4c6c-a3be-59a792bb937b",
+      "createdDateTime": "12/21/2026 06:39:43Z",
+      "auditLogRecordType": "AzureActiveDirectory",
+      "operation": "Delete user.",
+      "organizationId": "e75dcc09-5152-44ca-8550-f8f22fa4cfa3",
+      "userType": 4,
+      "userId": "ServicePrincipal_aa368e81-b66d-4161-97a1-002efc518857",
+      "service": "AzureActiveDirectory",
+      "objectId": "82a36341dcdc434bb89297d056338b08cippbg20261221063907_ait@contoso.onmicrosoft.com",
+      "userPrincipalName": "ServicePrincipal_aa368e81-b66d-4161-97a1-002efc518857",
+      "clientIp": null,
+      "administrativeUnits": [],
+      "auditData": {
+        "CreationTime": "2026-12-21T06:39:43",
+        "Id": "49ea4ccb-79da-4c6c-a3be-59a792bb937b",
+        "Operation": "Delete user.",
+        "OrganizationId": "e75dcc09-5152-44ca-8550-f8f22fa4cfa3",
+        "RecordType": 8,
+        "ResultStatus": "Success",
+        "UserKey": "Not Available",
+        "UserType": 4,
+        "Version": 1,
+        "Workload": "AzureActiveDirectory",
+        "ObjectId": "82a36341dcdc434bb89297d056338b08cippbg20261221063907_ait@contoso.onmicrosoft.com",
+        "UserId": "ServicePrincipal_aa368e81-b66d-4161-97a1-002efc518857",
+        "AzureActiveDirectoryEventType": 1,
+        "ExtendedProperties": [
+          {
+            "Name": "additionalDetails",
+            "Value": "{\"User-Agent\":\"CIPP/1.0\"}"
+          },
+          {
+            "Name": "extendedAuditEventCategory",
+            "Value": "User"
+          }
+        ],
+        "ModifiedProperties": [
+          {
+            "Name": "Is Hard Deleted",
+            "NewValue": "False",
+            "OldValue": ""
+          }
+        ],
+        "Actor": [
+          {
+            "ID": "CIPP-SAM",
+            "Type": 1
+          },
+          {
+            "ID": "82f74e4c-3b4d-4567-8fad-f03b4b950cc5",
+            "Type": 2
+          },
+          {
+            "ID": "ServicePrincipal_aa368e81-b66d-4161-97a1-002efc518857",
+            "Type": 2
+          },
+          {
+            "ID": "aa368e81-b66d-4161-97a1-002efc518857",
+            "Type": 2
+          },
+          {
+            "ID": "ServicePrincipal",
+            "Type": 2
+          },
+          {
+            "ID": "NotAgentic",
+            "Type": 2
+          }
+        ],
+        "ActorContextId": "e75dcc09-5152-44ca-8550-f8f22fa4cfa3",
+        "InterSystemsId": "6b086afc-3212-4162-8c9b-3296f23a0034",
+        "IntraSystemId": "00000000-0000-0000-0000-000000000000",
+        "SupportTicketId": "",
+        "Target": [
+          {
+            "ID": "User_82a36341-dcdc-434b-b892-97d056338b08",
+            "Type": 2
+          },
+          {
+            "ID": "82a36341-dcdc-434b-b892-97d056338b08",
+            "Type": 2
+          },
+          {
+            "ID": "User",
+            "Type": 2
+          },
+          {
+            "ID": "NotAgentic",
+            "Type": 2
+          },
+          {
+            "ID": "82a36341dcdc434bb89297d056338b08cippbg20261221063907_ait@contoso.onmicrosoft.com",
+            "Type": 5
+          },
+          {
+            "ID": "100320067FFEAB94",
+            "Type": 3
+          }
+        ],
+        "TargetContextId": "e75dcc09-5152-44ca-8550-f8f22fa4cfa3"
+      }
+    },
+    "aad-other-delete-user": {
+      "id": "21f9db3f-715a-4536-b1ce-077e4adf24fb",
+      "createdDateTime": "12/21/2026 06:39:56Z",
+      "auditLogRecordType": "AzureActiveDirectory",
+      "operation": "Delete user.",
+      "organizationId": "e75dcc09-5152-44ca-8550-f8f22fa4cfa3",
+      "userType": 4,
+      "userId": "ServicePrincipal_aa368e81-b66d-4161-97a1-002efc518857",
+      "service": "AzureActiveDirectory",
+      "objectId": "1f4d78b288734b159feb5e433fbea607cippbg20261221063907plain@contoso.onmicrosoft.com",
+      "userPrincipalName": "ServicePrincipal_aa368e81-b66d-4161-97a1-002efc518857",
+      "clientIp": null,
+      "administrativeUnits": [],
+      "auditData": {
+        "CreationTime": "2026-12-21T06:39:56",
+        "Id": "21f9db3f-715a-4536-b1ce-077e4adf24fb",
+        "Operation": "Delete user.",
+        "OrganizationId": "e75dcc09-5152-44ca-8550-f8f22fa4cfa3",
+        "RecordType": 8,
+        "ResultStatus": "Success",
+        "UserKey": "Not Available",
+        "UserType": 4,
+        "Version": 1,
+        "Workload": "AzureActiveDirectory",
+        "ObjectId": "1f4d78b288734b159feb5e433fbea607cippbg20261221063907plain@contoso.onmicrosoft.com",
+        "UserId": "ServicePrincipal_aa368e81-b66d-4161-97a1-002efc518857",
+        "AzureActiveDirectoryEventType": 1,
+        "ExtendedProperties": [
+          {
+            "Name": "additionalDetails",
+            "Value": "{\"User-Agent\":\"CIPP/1.0\"}"
+          },
+          {
+            "Name": "extendedAuditEventCategory",
+            "Value": "User"
+          }
+        ],
+        "ModifiedProperties": [
+          {
+            "Name": "Is Hard Deleted",
+            "NewValue": "False",
+            "OldValue": ""
+          }
+        ],
+        "Actor": [
+          {
+            "ID": "CIPP-SAM",
+            "Type": 1
+          },
+          {
+            "ID": "82f74e4c-3b4d-4567-8fad-f03b4b950cc5",
+            "Type": 2
+          },
+          {
+            "ID": "ServicePrincipal_aa368e81-b66d-4161-97a1-002efc518857",
+            "Type": 2
+          },
+          {
+            "ID": "aa368e81-b66d-4161-97a1-002efc518857",
+            "Type": 2
+          },
+          {
+            "ID": "ServicePrincipal",
+            "Type": 2
+          },
+          {
+            "ID": "NotAgentic",
+            "Type": 2
+          }
+        ],
+        "ActorContextId": "e75dcc09-5152-44ca-8550-f8f22fa4cfa3",
+        "InterSystemsId": "bbc3fde9-beae-4a18-a44e-ea1a5d5c9487",
+        "IntraSystemId": "00000000-0000-0000-0000-000000000000",
+        "SupportTicketId": "",
+        "Target": [
+          {
+            "ID": "User_1f4d78b2-8873-4b15-9feb-5e433fbea607",
+            "Type": 2
+          },
+          {
+            "ID": "1f4d78b2-8873-4b15-9feb-5e433fbea607",
+            "Type": 2
+          },
+          {
+            "ID": "User",
+            "Type": 2
+          },
+          {
+            "ID": "NotAgentic",
+            "Type": 2
+          },
+          {
+            "ID": "1f4d78b288734b159feb5e433fbea607cippbg20261221063907plain@contoso.onmicrosoft.com",
+            "Type": 5
+          },
+          {
+            "ID": "1003200680B96779",
+            "Type": 3
+          }
+        ],
+        "TargetContextId": "e75dcc09-5152-44ca-8550-f8f22fa4cfa3"
+      }
     }
   },
   "cases": [
@@ -6215,7 +6893,7 @@
       ]
     },
     {
-      "preset": "Remove Member from a role.",
+      "preset": "Remove member from role.",
       "trigger": [
         "aad-remove-member-from-role"
       ],
@@ -6230,6 +6908,128 @@
       ],
       "noTrigger": [
         "aad-update-passwordprofile",
+        "aad-update-user-jobtitle"
+      ]
+    },
+    {
+      "preset": "SpecificUserAddedToRole",
+      "input": {
+        "CIPPTargetUser": [
+          {
+            "value": "cippbg20261221063907_ait@contoso.onmicrosoft.com",
+            "label": "cippbg20261221063907_ait@contoso.onmicrosoft.com"
+          }
+        ]
+      },
+      "trigger": [
+        "aad-named-add-member-to-role"
+      ],
+      "noTrigger": [
+        "aad-other-add-member-to-role",
+        "aad-named-remove-member-from-role"
+      ]
+    },
+    {
+      "preset": "SpecificUserRemovedFromRole",
+      "input": {
+        "CIPPTargetUser": [
+          {
+            "value": "cippbg20261221063907_ait@contoso.onmicrosoft.com",
+            "label": "cippbg20261221063907_ait@contoso.onmicrosoft.com"
+          }
+        ]
+      },
+      "trigger": [
+        "aad-named-remove-member-from-role"
+      ],
+      "noTrigger": [
+        "aad-other-remove-member-from-role",
+        "aad-named-add-member-to-role"
+      ]
+    },
+    {
+      "preset": "SpecificUserDeleted",
+      "input": {
+        "CIPPTargetUser": [
+          {
+            "value": "cippbg20261221063907_ait@contoso.onmicrosoft.com",
+            "label": "cippbg20261221063907_ait@contoso.onmicrosoft.com"
+          }
+        ]
+      },
+      "trigger": [
+        "aad-named-delete-user"
+      ],
+      "noTrigger": [
+        "aad-other-delete-user",
+        "aad-named-remove-member-from-role"
+      ]
+    },
+    {
+      "preset": "SpecificUserSessionsRevoked",
+      "input": {
+        "CIPPTargetUser": [
+          {
+            "value": "cipp.audit.preset.20261017172249@contoso.onmicrosoft.com",
+            "label": "cipp.audit.preset.20261017172249@contoso.onmicrosoft.com"
+          }
+        ]
+      },
+      "trigger": [
+        "aad-revoke-sessions"
+      ],
+      "noTrigger": [
+        "aad-update-user-jobtitle"
+      ]
+    },
+    {
+      "preset": "SpecificUserMFADisabled",
+      "input": {
+        "CIPPTargetUser": [
+          {
+            "value": "cipp.audit.preset.20261017172249@contoso.onmicrosoft.com",
+            "label": "cipp.audit.preset.20261017172249@contoso.onmicrosoft.com"
+          }
+        ]
+      },
+      "trigger": [
+        "aad-disable-strong-auth"
+      ],
+      "noTrigger": [
+        "aad-enable-strong-auth"
+      ]
+    },
+    {
+      "preset": "SpecificUserPasswordReset",
+      "input": {
+        "CIPPTargetUser": [
+          {
+            "value": "cipp.audit.preset.20261017172249@contoso.onmicrosoft.com",
+            "label": "cipp.audit.preset.20261017172249@contoso.onmicrosoft.com"
+          }
+        ]
+      },
+      "trigger": [
+        "aad-reset-password"
+      ],
+      "noTrigger": [
+        "aad-update-passwordprofile"
+      ]
+    },
+    {
+      "preset": "SpecificUserTAPCreated",
+      "input": {
+        "CIPPTargetUser": [
+          {
+            "value": "cipp.audit.preset.20261017172249@contoso.onmicrosoft.com",
+            "label": "cipp.audit.preset.20261017172249@contoso.onmicrosoft.com"
+          }
+        ]
+      },
+      "trigger": [
+        "aad-create-tap"
+      ],
+      "noTrigger": [
         "aad-update-user-jobtitle"
       ]
     },

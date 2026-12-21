@@ -1138,6 +1138,11 @@ export const nativeMenuItems = [
             path: '/copilot/agent365/packages',
             permissions: ['Tenant.AI.*'],
           },
+          {
+            title: 'Cost Management',
+            path: '/copilot/cost-management',
+            permissions: ['Tenant.AI.*'],
+          },
         ],
       },
       {

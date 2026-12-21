@@ -56,31 +56,21 @@ function Get-CIPPBaselinePIMRoleSettingsState {
     if ($TemplateSettings.activationRequiresApproval) {
         $Approvers = @(foreach ($Approver in @("$($TemplateSettings.approvers)" -split '[,;]')) { $Approver = $Approver.Trim(); if ($Approver) { $Approver } })
         # Case-insensitive like the Graph eq filters they replace; first match wins.
-        $UsersByUpn = @{}
-        if ($Approvers -match '@') {
-            foreach ($User in @(Get-CIPPBaselineCacheRows -TenantFilter $TenantFilter -Type 'Users' -Fields 'DisplayName', 'Id', 'userPrincipalName')) {
-                if ($User.userPrincipalName -and -not $UsersByUpn.ContainsKey("$($User.userPrincipalName)")) { $UsersByUpn["$($User.userPrincipalName)"] = $User }
-            }
-        }
-        $GroupsByName = @{}
-        if ($Approvers -notmatch '@') {
-            foreach ($Group in @(Get-CIPPBaselineCacheRows -TenantFilter $TenantFilter -Type 'Groups' -Fields 'DisplayName', 'Id')) {
-                if ($Group.displayName -and -not $GroupsByName.ContainsKey("$($Group.displayName)")) { $GroupsByName["$($Group.displayName)"] = $Group }
-            }
-        }
+        $UserLookup = Resolve-CIPPBaselineDirectoryReference -TenantFilter $TenantFilter -Kind User -Reference @($Approvers -match '@')
+        $GroupLookup = Resolve-CIPPBaselineDirectoryReference -TenantFilter $TenantFilter -Kind Group -Reference @($Approvers -notmatch '@')
+        # A missing approver would silently narrow who can approve, so the template is not applied at all
+        foreach ($Lookup in @($UserLookup, $GroupLookup)) { if ($Lookup.Reason) { return @{ Current = $null; NoDataReason = "PIM role settings template '$($Template.templateName)' approvers: $($Lookup.Reason)"; ConfigError = $Lookup.Failed.Count -eq 0 } } }
         foreach ($Approver in $Approvers) {
             if ($Approver -match '@') {
-                $User = $UsersByUpn[$Approver]
-                if ($User) { $ResolvedApprovers.Add([ordered]@{ '@odata.type' = '#microsoft.graph.singleUser'; userId = $User.id; description = $User.userPrincipalName }) }
-                else { Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "PIMRoleSettings: approver '$Approver' was not found." -sev Warning }
+                $User = @($UserLookup.Matches[$Approver])[0]
+                $ResolvedApprovers.Add([ordered]@{ '@odata.type' = '#microsoft.graph.singleUser'; userId = $User.id; description = $User.userPrincipalName })
             } else {
-                $Group = $GroupsByName[$Approver]
-                if ($Group) { $ResolvedApprovers.Add([ordered]@{ '@odata.type' = '#microsoft.graph.groupMembers'; groupId = $Group.id; description = $Group.displayName }) }
-                else { Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "PIMRoleSettings: approver group '$Approver' was not found." -sev Warning }
+                $Group = @($GroupLookup.Matches[$Approver])[0]
+                $ResolvedApprovers.Add([ordered]@{ '@odata.type' = '#microsoft.graph.groupMembers'; groupId = $Group.id; description = $Group.displayName })
             }
         }
         if ($ResolvedApprovers.Count -eq 0) {
-            return @{ Current = $null; NoDataReason = "PIM role settings template '$($Template.templateName)' requires approval but none of its approvers exist in this tenant; the template was not applied"; ConfigError = $true }
+            return @{ Current = $null; NoDataReason = "PIM role settings template '$($Template.templateName)' requires approval but lists no approvers"; ConfigError = $true }
         }
     }
 

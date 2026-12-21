@@ -27,6 +27,17 @@ function Invoke-ListJITAdmin {
         return @($Ids | Where-Object { $AllowedRoles.AllowedRoleIds -notcontains $_ }).Count -eq 0
     }
 
+    # Planned expiration task per tenant and JIT admin, so the page can end one early (ExecJITAdminEnd)
+    $TenantLookup = Get-CIPPTenantLookup
+    $EndTaskIds = @{}
+    $TaskTable = Get-CIPPTable -TableName 'ScheduledTasks'
+    foreach ($Task in Get-CIPPAzDataTableEntity @TaskTable -Filter "PartitionKey eq 'ScheduledTask' and Command eq 'Set-CIPPUserJITAdmin' and (TaskState eq 'Planned' or TaskState eq 'Failed - Planned')" -Property PartitionKey, RowKey, Tenant, Parameters) {
+        $Parameters = try { $Task.Parameters | ConvertFrom-Json } catch { $null }
+        if ($Parameters.Action -match '^(Remove|Disable|Delete)' -and $TenantLookup["$($Task.Tenant)"]) {
+            $EndTaskIds["$($TenantLookup["$($Task.Tenant)"].customerId)|$($Parameters.User.UserPrincipalName)"] = $Task.RowKey
+        }
+    }
+
     if ($TenantFilter -ne 'AllTenants') {
         # Single tenant logic
         $BulkRequests = [System.Collections.Generic.List[object]]::new()
@@ -70,6 +81,7 @@ function Invoke-ListJITAdmin {
                     jitAdminStartDate  = $_.($Schema.id).jitAdminStartDate
                     jitAdminReason     = $_.($Schema.id).jitAdminReason
                     jitAdminCreatedBy  = $_.($Schema.id).jitAdminCreatedBy
+                    jitAdminEndTaskId  = $EndTaskIds["$($TenantLookup[$TenantFilter].customerId)|$($_.userPrincipalName)"] ?? $EndTaskIds["$($TenantLookup[$TenantFilter].customerId)|$($_.id)"]
                     memberOf           = $MemberOf
                 }
             }
@@ -139,6 +151,7 @@ function Invoke-ListJITAdmin {
                         jitAdminStartDate  = $UserObject.jitAdminStartDate
                         jitAdminReason     = $UserObject.jitAdminReason
                         jitAdminCreatedBy  = $UserObject.jitAdminCreatedBy
+                        jitAdminEndTaskId  = $EndTaskIds["$($TenantLookup[$row.Tenant].customerId)|$($UserObject.userPrincipalName)"] ?? $EndTaskIds["$($TenantLookup[$row.Tenant].customerId)|$($UserObject.id)"]
                         memberOf           = $UserObject.memberOf
                     }
                 )

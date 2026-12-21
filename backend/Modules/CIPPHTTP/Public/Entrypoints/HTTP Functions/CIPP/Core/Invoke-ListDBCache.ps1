@@ -257,6 +257,7 @@ function Invoke-ListDBCache {
                 try {
                     $Parsed = [CIPP.CippJson]::ConvertFromJson($Row.Data, $SelectFields)
                 } catch {
+                    if ($_.Exception.GetBaseException() -is [System.OutOfMemoryException]) { throw [System.OutOfMemoryException]::new("Out of memory reading CippReportingDB '$Type' rows for '$($Row.PartitionKey)'", $_.Exception) }
                     Write-Information "Skipping unparseable CippReportingDB row for '$($Row.PartitionKey)'/'$Type': $($_.Exception.Message)"
                     continue
                 }

@@ -217,9 +217,10 @@ BeforeAll {
     }
 
     function Add-CacheRow {
-        param([string]$RowKey, [string]$ScanId = 'previous-scan')
+        param([string]$RowKey, [string]$ScanId = 'previous-scan', [string]$SiteId, [string]$Classification)
         Add-CIPPAzDataTableEntity -TableName 'CippSharingLinks' -Entity @{
             PartitionKey = 'contoso.com'; RowKey = $RowKey; ScanId = $ScanId; itemId = $RowKey.Split('_')[1]; id = $RowKey; ETag = '*'
+            siteId = $SiteId; classification = $Classification
         }
     }
 
@@ -474,6 +475,25 @@ Describe 'Per-drive sharing-links scan' {
             $DriveState.DeltaLink | Should -Be 'https://graph.microsoft.com/beta/drives/b!driveone/root/delta?token=fresh'
             $DriveState.LastScanId | Should -Be $ScanId
             $DriveState.LastFullScanUtc | Should -Not -BeNullOrEmpty
+        }
+
+        It 'skips the "People with existing access" link every item carries' {
+            $ScanId = 'scan-full-existing'
+            Initialize-TestScan -ScanId $ScanId -TotalSites 1
+            Mock New-GraphBulkRequest {
+                foreach ($Request in @($Requests)) {
+                    $Permissions = @(
+                        [pscustomobject]@{ id = 'perm-real'; roles = @('read'); link = [pscustomobject]@{ scope = 'organization'; type = 'view'; webUrl = 'https://share/real' } }
+                        [pscustomobject]@{ id = 'perm-existing'; roles = @('read'); link = [pscustomobject]@{ scope = 'existingAccess'; type = 'unknown'; webUrl = 'https://share/existing' } }
+                    )
+                    [pscustomobject]@{ id = $Request.id; status = 200; body = [pscustomobject]@{ value = $Permissions } }
+                }
+            }
+
+            Invoke-SiteAndDrives -SiteItem (New-SiteItem -ScanId $ScanId -IsPersonalSite $true)
+
+            Get-CacheRowKeys | Should -Contain 'b!driveone_01ITEMA_perm-real'
+            Get-CacheRowKeys | Should -Not -Contain 'b!driveone_01ITEMA_perm-existing'
         }
 
         It 'only finalises when the last site completes' {
@@ -1013,6 +1033,32 @@ Describe 'Per-drive sharing-links scan' {
 
             $CountRow = (Get-FakeTableRows -TableName 'CippSharingLinksState') | Where-Object { $_.RowKey -eq 'summary' }
             [int]$CountRow.LinkCount | Should -Be 2
+        }
+
+        It 'counts links by type for the tenant and for each site, and drops counts for sites with no links left' {
+            $ScanId = 'scan-final-counts'
+            Initialize-TestScan -ScanId $ScanId -TotalSites 2
+            Add-CacheRow -RowKey 'b!one_01ITEMA_p1' -ScanId $ScanId -SiteId 'contoso.sharepoint.com,aaaa,web1' -Classification 'Anonymous'
+            Add-CacheRow -RowKey 'b!one_01ITEMA_p2' -ScanId $ScanId -SiteId 'contoso.sharepoint.com,aaaa,web1' -Classification 'Internal'
+            Add-CacheRow -RowKey 'b!one_01ITEMB_p1' -ScanId $ScanId -SiteId 'contoso.sharepoint.com,aaaa,web1' -Classification 'Anonymous'
+            Add-CacheRow -RowKey 'b!two_01ITEMC_p1' -ScanId $ScanId -SiteId 'contoso.sharepoint.com,bbbb,web2' -Classification 'External'
+            Add-CIPPAzDataTableEntity -TableName 'CippSharingLinksState' -Entity @{ PartitionKey = 'contoso.com'; RowKey = 'sitelinks-gone'; SiteId = 'gone'; AnonymousLinkCount = 4 }
+
+            Push-StoreSharePointSharingLinks -TenantFilter 'contoso.com' -ScanId $ScanId
+
+            $State = Get-FakeTableRows -TableName 'CippSharingLinksState'
+            $Summary = $State | Where-Object { $_.RowKey -eq 'summary' }
+            [int]$Summary.LinkCount | Should -Be 4
+            [int]$Summary.AnonymousLinkCount | Should -Be 2
+            [int]$Summary.InternalLinkCount | Should -Be 1
+            [int]$Summary.ExternalLinkCount | Should -Be 1
+            $SiteA = $State | Where-Object { $_.RowKey -eq 'sitelinks-aaaa' }
+            $SiteA.SiteId | Should -Be 'aaaa'
+            [int]$SiteA.AnonymousLinkCount | Should -Be 2
+            [int]$SiteA.InternalLinkCount | Should -Be 1
+            [int]$SiteA.ExternalLinkCount | Should -Be 0
+            [int]($State | Where-Object { $_.RowKey -eq 'sitelinks-bbbb' }).ExternalLinkCount | Should -Be 1
+            @($State | Where-Object { $_.RowKey -eq 'sitelinks-gone' }) | Should -BeNullOrEmpty
         }
 
         It 'sweeps every row the scan did not write when the scan was a full sweep' {

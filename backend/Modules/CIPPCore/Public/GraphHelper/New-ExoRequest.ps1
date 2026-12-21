@@ -178,6 +178,16 @@ function New-ExoRequest {
                     } elseif ($ReportedError.error.message) { $ReportedError.error.message }
                 } catch { $Message = $_.ErrorDetails }
                 if ($null -eq $Message) { $Message = $ErrorMess }
+                # A tenant that never had a custom Exchange policy refuses policy writes until this has run; it applies slowly, so the write is not retried.
+                if (-not $Compliance.IsPresent -and $cmdlet -ne 'Enable-OrganizationCustomization' -and "$Message" -match 'Enable-OrganizationCustomization') {
+                    try {
+                        $null = New-ExoRequest -tenantid $tenantid -cmdlet 'Enable-OrganizationCustomization' -NoAuthCheck $NoAuthCheck -AsApp:$AsApp -UseCertificate:$UseCertificate
+                        Write-LogMessage -API 'ExoRequest' -tenant $tenantid -message "Turned on Exchange organization customization because $cmdlet needed it" -Sev 'Info'
+                        $Message = "$Message CIPP has now turned on organization customization for this tenant. It can take up to an hour to apply; try again after that."
+                    } catch {
+                        Write-LogMessage -API 'ExoRequest' -tenant $tenantid -message "Could not turn on Exchange organization customization for $cmdlet`: $($_.Exception.Message)" -Sev 'Error' -LogData (Get-CippException -Exception $_)
+                    }
+                }
                 throw $Message
             }
             return $ReturnedData.value

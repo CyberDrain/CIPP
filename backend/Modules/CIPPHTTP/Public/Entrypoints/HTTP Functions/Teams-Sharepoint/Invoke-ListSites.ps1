@@ -126,8 +126,16 @@ function Invoke-ListSites {
                 $Usage = @($UsageBody.value)
             }
 
+            $UsageBySiteId = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::OrdinalIgnoreCase)
+            foreach ($UsageRow in $Usage) {
+                if (-not [string]::IsNullOrWhiteSpace($UsageRow.siteId)) {
+                    $UsageBySiteId[[string]$UsageRow.siteId] = $UsageRow
+                }
+            }
+
             $GraphRequest = foreach ($Site in $Sites) {
-                $SiteUsage = $Usage | Where-Object { $_.siteId -eq $Site.sharepointIds.siteId }
+                $SiteUsage = $null
+                [void]$UsageBySiteId.TryGetValue([string]$Site.sharepointIds.siteId, [ref]$SiteUsage)
                 [PSCustomObject]@{
                     siteId                      = $Site.sharepointIds.siteId
                     webId                       = $Site.sharepointIds.webId

@@ -5,8 +5,8 @@ function Set-CIPPDBCacheExoLabels {
 
     .DESCRIPTION
         Calls Get-Label against the Security & Compliance endpoint and writes the results into the
-        CIPP database under Type 'ExoLabels', and Get-LabelPolicy under 'ExoLabelPolicies'. Selects Name and DisplayName - the fields the
-        SensitivityLabelTemplate standard matches deployed labels on. Distinct from the
+        CIPP database under Type 'ExoLabels', and Get-LabelPolicy under 'ExoLabelPolicies'. Selects the fields the
+        SensitivityLabelTemplate and SensitivityLabelPolicyTemplate standards grade on. Distinct from the
         'SensitivityLabels' type, which caches the Graph informationProtection view.
 
     .PARAMETER TenantFilter
@@ -40,7 +40,7 @@ function Set-CIPPDBCacheExoLabels {
         Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message 'Caching compliance labels' -sev Debug
 
         $Tenant = @(Get-Tenants -TenantFilter $TenantFilter)[0]
-        $Labels = New-ExoRequest -TenantId $Tenant.customerId -cmdlet 'Get-Label' -Compliance -Select 'Name,DisplayName'
+        $Labels = New-ExoRequest -TenantId $Tenant.customerId -cmdlet 'Get-Label' -Compliance -Select 'Name,DisplayName,Guid,ParentId,Mode'
 
         if ($Labels) {
             Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'ExoLabels' -Data @($Labels) -AddCount
@@ -52,7 +52,7 @@ function Set-CIPPDBCacheExoLabels {
             Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message 'Cached 0 compliance labels (none found)' -sev Debug
         }
 
-        $LabelPolicies = New-ExoRequest -TenantId $Tenant.customerId -cmdlet 'Get-LabelPolicy' -Compliance -Select 'Name,Type,Enabled,Labels'
+        $LabelPolicies = New-ExoRequest -TenantId $Tenant.customerId -cmdlet 'Get-LabelPolicy' -Compliance -Select 'Name,Type,Enabled,Labels,Guid,Mode,Settings,ExchangeLocation,ModernGroupLocation,ModernGroupLocationException,ExchangeLocationException,PolicyRBACScopes,ExchangeAdaptiveScopes,ExchangeAdaptiveScopesException'
         Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'ExoLabelPolicies' -Data @(if ($LabelPolicies) { $LabelPolicies }) -AddCount -ClearOnEmpty
 
     } catch {

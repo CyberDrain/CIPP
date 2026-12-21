@@ -411,6 +411,7 @@ Describe 'Instance row labeling' {
     # and name field. The executor-name default would look in the wrong partition for every
     # family whose partition does not match its executor.
     BeforeAll {
+        Add-Type -Path (Join-Path $script:RepoRoot 'Shared/CIPPSharp/bin/CIPPSharp.dll')
         . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Baselines/Convert-CIPPBaselineResolvedEntity.ps1')
         $script:CaDefinition = [PSCustomObject]@{
             name = 'ConditionalAccessTemplate'; label = 'Conditional Access Template'
@@ -441,7 +442,7 @@ Describe 'Instance row labeling' {
             PartitionKey = 'contoso.onmicrosoft.com'; StandardName = 'ConditionalAccessTemplate#ab12cd34'
             ExpectedValue = '{"displayName":"ca-guid","state":"enabled"}'
         }
-        $Row = Convert-CIPPBaselineResolvedEntity -Entity $Entity -Definitions @($script:CaDefinition) -ResolveTemplateName $script:Lookup
+        $Row = Convert-CIPPBaselineResolvedEntity -Entity $Entity -DefinitionByName @{ ConditionalAccessTemplate = $script:CaDefinition } -ResolveTemplateName $script:Lookup
         $Row.standardLabel | Should -Be 'Conditional Access Template - Block legacy auth'
         $script:LookupCalls[0].Partition | Should -Be 'CATemplate'
     }
@@ -452,7 +453,7 @@ Describe 'Instance row labeling' {
             ExpectedValue = '{"deployedTransportRules":[],"missingTransportRules":[]}'
             Inheritance = '[{"templateName":"Third baseline","effective":true,"value":{"transportRuleTemplate":{"label":"Block Autoforward","value":"tpl-t"}}}]'
         }
-        $Row = Convert-CIPPBaselineResolvedEntity -Entity $Entity -Definitions @($script:TransportDefinition) -ResolveTemplateName $script:Lookup
+        $Row = Convert-CIPPBaselineResolvedEntity -Entity $Entity -DefinitionByName @{ TransportRuleTemplate = $script:TransportDefinition } -ResolveTemplateName $script:Lookup
         $Row.standardLabel | Should -Be 'Transport Rule Template - Block Autoforward'
         $script:LookupCalls[0].Partition | Should -Be 'TransportTemplate'
         $script:LookupCalls[0].NameField | Should -Be 'name'
@@ -464,7 +465,7 @@ Describe 'Instance row labeling' {
             ExpectedValue = '{"deployedTransportRules":[],"missingTransportRules":[]}'
             Inheritance = '[{"templateName":"Third baseline","effective":true,"value":{"transportRuleTemplate":"tpl-t"}}]'
         }
-        $Row = Convert-CIPPBaselineResolvedEntity -Entity $Entity -Definitions @($script:TransportDefinition) -ResolveTemplateName $script:Lookup
+        $Row = Convert-CIPPBaselineResolvedEntity -Entity $Entity -DefinitionByName @{ TransportRuleTemplate = $script:TransportDefinition } -ResolveTemplateName $script:Lookup
         $Row.standardLabel | Should -Be 'Transport Rule Template - Block Autoforward'
     }
 
@@ -473,7 +474,7 @@ Describe 'Instance row labeling' {
             PartitionKey = 'contoso.onmicrosoft.com'; StandardName = 'TransportRuleTemplate#ab12cd34'
             ExpectedValue = '{"deployedTransportRules":[],"missingTransportRules":[]}'
         }
-        $Row = Convert-CIPPBaselineResolvedEntity -Entity $Entity -Definitions @($script:TransportDefinition) -ResolveTemplateName $script:Lookup
+        $Row = Convert-CIPPBaselineResolvedEntity -Entity $Entity -DefinitionByName @{ TransportRuleTemplate = $script:TransportDefinition } -ResolveTemplateName $script:Lookup
         $Row.standardLabel | Should -Be 'Transport Rule Template'
     }
 }

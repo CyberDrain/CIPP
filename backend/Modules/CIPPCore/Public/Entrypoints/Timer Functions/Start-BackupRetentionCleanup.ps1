@@ -58,7 +58,7 @@ function Start-BackupRetentionCleanup {
                         } elseif ($BlobPath -like '*blob.core.windows.net/*') {
                             $BlobPath = ($BlobPath -split '.blob.core.windows.net/', 2)[-1]
                         }
-                        $null = New-CIPPAzStorageRequest -Service 'blob' -Resource $BlobPath -Method 'DELETE' -ConnectionString $ConnectionString
+                        $null = New-CIPPAzStorageRequest -Service 'blob' -Resource $BlobPath -Method 'DELETE' -ConnectionString $ConnectionString -ErrorAction Stop
                         $BlobDeletedCount++
                     } catch {
                         Write-LogMessage -API 'BackupRetentionCleanup' -message "Failed to delete blob $($Backup.Backup): $($_.Exception.Message)" -sev 'Warning'

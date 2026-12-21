@@ -33,17 +33,11 @@ function Get-CIPPBaselinePlannerBlockTaskDeleteState {
     $IncludedIds = @{}
     $ExcludedIds = @{}
     if ($IncludeNames.Count -gt 0 -or $ExcludeNames.Count -gt 0) {
+        $GroupLookup = Resolve-CIPPBaselineDirectoryReference -TenantFilter $TenantFilter -Kind Group -Reference (@($IncludeNames) + @($ExcludeNames))
+        if ($GroupLookup.Reason) { return @{ Current = $null; NoDataReason = $GroupLookup.Reason; ConfigError = $GroupLookup.Failed.Count -eq 0 } }
         $GroupIdsByName = @{}
-        foreach ($Group in @(Get-CIPPBaselineCacheRows -TenantFilter $TenantFilter -Type 'Groups' -Fields 'displayName', 'id')) {
-            $Name = "$($Group.displayName)".Trim()
-            if (-not $Name -or -not $Group.id) { continue }
-            if (-not $GroupIdsByName.ContainsKey($Name)) { $GroupIdsByName[$Name] = [System.Collections.Generic.List[string]]::new() }
-            $GroupIdsByName[$Name].Add("$($Group.id)")
-        }
-        $Unresolved = @(foreach ($Name in @($IncludeNames) + @($ExcludeNames)) { if (-not $GroupIdsByName.ContainsKey($Name)) { $Name } })
-        if ($Unresolved.Count -gt 0) {
-            Write-Information "Baselines: PlannerBlockTaskDelete on $TenantFilter cannot resolve group(s) $($Unresolved -join ', ') - refusing to grade a partial scope."
-            return @{ Current = $null; NoDataReason = "group(s) $($Unresolved -join ', ') could not be found, so the scope cannot be graded"; ConfigError = $true }
+        foreach ($Name in @($IncludeNames) + @($ExcludeNames)) {
+            if ($GroupLookup.Matches[$Name].Count -gt 0) { $GroupIdsByName[$Name] = @(foreach ($Group in $GroupLookup.Matches[$Name]) { "$($Group.id)" }) }
         }
 
         $Requests = [System.Collections.Generic.List[hashtable]]::new()

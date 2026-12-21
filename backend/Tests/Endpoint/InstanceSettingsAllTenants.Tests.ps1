@@ -31,7 +31,7 @@ BeforeAll {
         'Test-CIPPAccessPermissions', 'Test-CIPPGDAPRelationships', 'Get-CIPPAuthentication', 'Add-CIPPScheduledTask',
         'Set-CIPPNotificationConfig', 'Get-CIPPSAMCredentials', 'Update-CIPPSAMSecret', 'Clear-CippTokenCache',
         'Start-UpdateTokensTimer', 'Get-CIPPSchemaExtensions', 'Remove-CIPPAzDataTableEntity', 'Register-CIPPExtensionScheduledTasks',
-        'Get-AzDataTableEntity'
+        'Get-AzDataTableEntity', 'Start-CIPPOrchestrator'
     )
     foreach ($Name in $Downstream) {
         Set-Item -Path "function:script:$Name" -Value ([scriptblock]::Create("`$script:Calls.Add('$Name'); throw 'stopped at $Name'"))

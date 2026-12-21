@@ -10,6 +10,10 @@ import { useCippReportDB } from '../../../../components/CippComponents/CippRepor
 import { getRowTenant } from '../../../../utils/resolve-row-templates'
 import { CippAddGroupDrawer } from '../../../../components/CippComponents/CippAddGroupDrawer'
 import { isMultiTenant, tenantScope } from '../../../../utils/tenant-selection'
+import {
+  oneDriveShortcutDefaults,
+  oneDriveShortcutFields,
+} from '../../../../utils/onedrive-copy-fields'
 
 const Page = () => {
   const pageTitle = 'Groups'
@@ -497,6 +501,19 @@ const Page = () => {
       multiPost: false,
       condition: (row) =>
         row?.onPremisesSyncEnabled !== true && row?.isHardDeleteProtectionEnabled !== true,
+    },
+    {
+      label: 'Add OneDrive Shortcut to Members',
+      type: 'POST',
+      icon: <CippIcons.Shortcut />,
+      url: '/api/ExecOneDriveShortCut',
+      data: { groupId: 'id' },
+      defaultvalues: oneDriveShortcutDefaults,
+      fields: oneDriveShortcutFields,
+      confirmText:
+        'Create a OneDrive shortcut for every user in [displayName], including members of nested groups. Users added to the group later do not get it.',
+      multiPost: true,
+      allowResubmit: true,
     },
     {
       label: 'Delete Group',

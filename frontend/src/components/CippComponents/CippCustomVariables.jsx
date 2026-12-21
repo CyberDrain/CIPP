@@ -7,6 +7,7 @@ import {
   SvgIcon,
   Alert,
   Chip,
+  IconButton,
   Stack,
   Table,
   TableBody,
@@ -197,7 +198,7 @@ export const CippVariablePreview = ({ formControl, previewUrl, tenantId }) => {
 // PowerShell serializes a single-element array as a bare object, so normalize before iterating.
 const asArray = (value) => (Array.isArray(value) ? value : value ? [value] : [])
 
-const CippVariableUsage = ({ usage }) => {
+const CippVariableUsage = ({ usage, onDeleteRemoved }) => {
   if (!usage) {
     return (
       <Typography
@@ -251,16 +252,33 @@ const CippVariableUsage = ({ usage }) => {
             <TableCell>Scope</TableCell>
             <TableCell>Value</TableCell>
             <TableCell>Type</TableCell>
+            <TableCell />
           </TableRow>
         </TableHead>
         <TableBody>
           {asArray(usage.Definitions).map((definition) => (
             <TableRow key={`${definition.TenantId}-${definition.Scope}`}>
-              <TableCell>{definition.TenantName}</TableCell>
+              <TableCell>
+                {definition.TenantName}
+                {definition.Removed && (
+                  <Chip size="small" label="Removed tenant" sx={{ ml: 1 }} />
+                )}
+              </TableCell>
               <TableCell sx={{ wordBreak: 'break-all' }}>
                 {definition.Value}
               </TableCell>
               <TableCell>{definition.VariableType}</TableCell>
+              <TableCell padding="checkbox">
+                {definition.Removed && (
+                  <IconButton
+                    size="small"
+                    aria-label="Delete"
+                    onClick={() => onDeleteRemoved(definition)}
+                  >
+                    <CippIcons.Delete fontSize="small" />
+                  </IconButton>
+                )}
+              </TableCell>
             </TableRow>
           ))}
         </TableBody>
@@ -274,6 +292,7 @@ const CippCustomVariables = ({ id }) => {
   const [openPreviewDialog, setOpenPreviewDialog] = useState(false)
   const previewFormHook = useForm()
   const [usageVariable, setUsageVariable] = useState(null)
+  const [removedDefinition, setRemovedDefinition] = useState(null)
 
   const isGroupView = String(id).startsWith('group:')
   const isTenantView = id !== 'AllTenants' && !isGroupView
@@ -690,8 +709,28 @@ const CippCustomVariables = ({ id }) => {
       >
         <CippVariableUsage
           usage={usageByName.get(String(usageVariable ?? '').toLowerCase())}
+          onDeleteRemoved={(definition) =>
+            setRemovedDefinition({ ...definition, RowKey: usageVariable })
+          }
         />
       </CippOffCanvas>
+      <CippApiDialog
+        createDialog={{
+          open: Boolean(removedDefinition),
+          handleClose: () => setRemovedDefinition(null),
+        }}
+        title="Delete Variable"
+        row={removedDefinition ?? {}}
+        fields={[]}
+        api={{
+          type: 'POST',
+          url: '/api/ExecCippReplacemap',
+          data: { Action: 'Delete', tenantId: 'TenantId', RowKey: 'RowKey' },
+          confirmText:
+            'Delete %[RowKey]% from [TenantName]? This tenant has been removed from CIPP, so the value is no longer used.',
+          relatedQueryKeys: allRelatedKeys,
+        }}
+      />
 
       <CippApiResults apiObject={updateCustomVariablesApi} />
       {isTenantView && (

@@ -40,8 +40,29 @@ With All Tenants selected, the bar is replaced by a **Tenant Storage** table wit
 | File Count                    | The number of files stored across the site.                                              |
 | Storage Used In Gigabytes     | How much storage the site is using, rounded to two decimal places.                       |
 | Storage Allocated In Gigabytes | The storage quota allocated to the site, rounded to two decimal places.                  |
+| Owner Status                  | **Has owner**; **No owner** when nobody owns the site, its Microsoft 365 group has no owners, or the group has been deleted; or **No active owner** when every owner of the site's group has a disabled account. Blank for Teams private and shared channel sites. The **Without an active owner** filter lists the sites that need a new owner. |
+| Anonymous Link Count          | The number of "Anyone" links on the site, as of the last sync on the [sharing report](../reports/sharing-report.md). A sharing report sync shows here after the next sync of this page. Blank until the sharing report has been synced. |
+| Storage Growth In Gigabytes   | How much the site's storage has grown (or shrunk, when negative) since the start of the previous month. Blank until the site has been collected in two different months, and in live mode. |
 | Report Refresh Date           | When CIPP read the usage figures on this row: the request time in live mode, or the last sync time in cached mode. |
 | Web Url                       | The address of the site.                                                                 |
+
+The site settings below are shown in the Extended Info flyout, and you can add any of them to the table as columns.
+
+| Field                      | Description                                                                                                  |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Group Owners               | The owners of the site's Microsoft 365 group.                                                                |
+| Internal / External Link Count | Sharing links on the site shared within the organisation, and links or direct grants shared with people outside it, as of the last sharing report sync. |
+| Hub Site Name              | The hub site the site belongs to. N/A when it is not part of a hub.                                          |
+| Teams Channel Type         | **Private** or **Shared** for the site behind a Teams private or shared channel. N/A for other sites.        |
+| External Sharing           | Whether the site allows sharing with people outside the organisation.                                        |
+| Sensitivity Label          | The sensitivity label applied to the site. N/A when it has none.                                             |
+| Conditional Access Policy  | The site's access control for unmanaged devices: **Full access**, **Limited, web-only access**, **Blocked** or **Authentication context**. |
+| Block Download             | Whether the site blocks downloads, so files can only be viewed in the browser.                               |
+| Restricted From Org Search | Whether Restricted Content Discovery is on, which keeps the site out of organisation-wide search and Copilot results for people who have not used it. |
+| Page Views / Pages Visited | Page views on the site, and the number of distinct pages viewed, as shown in the SharePoint admin center.    |
+| Storage Growth Since       | The date the **Storage Growth In Gigabytes** figure is measured from.                                        |
+
+The table also has a **Group Id** column for sites connected to a Microsoft 365 group.
 
 The Extended Info flyout also lists the site's members, showing each person's name, email address, the site group they belong to, whether they are a guest, and whether they are a site administrator.
 

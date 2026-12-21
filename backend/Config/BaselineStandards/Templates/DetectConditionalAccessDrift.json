@@ -11,14 +11,36 @@
     "NIST SP 800-171 (3.12.3)"
   ],
   "impact": "Low Impact",
-  "helpText": "Flags every Conditional Access policy in the tenant that is not covered by a CA template from a baseline applying to it, nor deployed by another standard in those baselines such as the compliant network policy (matched by display name across ALL baselines). Each unmanaged policy is its own deviation: accept it to tolerate a tenant-specific policy, or deny it to queue it for deletion. Report-only - nothing is ever changed automatically.",
+  "helpText": "Flags every Conditional Access policy in the tenant that is not covered by a CA template from a baseline applying to it, nor deployed by another standard in those baselines such as the compliant network policy (matched by display name across ALL baselines). Each unmanaged policy is its own deviation: accept it to tolerate a tenant-specific policy, or deny it to queue it for deletion. Policies whose name starts with, contains or ends with one of the ignore entries (case-insensitive) are never flagged. Report-only - nothing is ever changed automatically.",
   "executiveText": "Watches for sign-in security policies created outside the agreed baseline - for example by a local admin - and raises each one for review, so unauthorized changes to account protection never go unnoticed.",
   "recommendedBy": ["CIPP"],
   "requiredCapabilities": ["AAD_PREMIUM", "AAD_PREMIUM_P2"],
   "secureScoreImpact": 0,
   "compare": "subset",
   "hardCompare": false,
-  "variables": {},
+  "variables": {
+    "ignoreStartsWith": {
+      "type": "autoComplete",
+      "multiple": true,
+      "creatable": true,
+      "omitWhenBlank": true,
+      "label": "Ignore policies whose name starts with (for example [HUNTRESS])"
+    },
+    "ignoreContains": {
+      "type": "autoComplete",
+      "multiple": true,
+      "creatable": true,
+      "omitWhenBlank": true,
+      "label": "Ignore policies whose name contains"
+    },
+    "ignoreEndsWith": {
+      "type": "autoComplete",
+      "multiple": true,
+      "creatable": true,
+      "omitWhenBlank": true,
+      "label": "Ignore policies whose name ends with"
+    }
+  },
   "read": {
     "cacheType": "ConditionalAccessPolicies",
     "requiredCaches": [

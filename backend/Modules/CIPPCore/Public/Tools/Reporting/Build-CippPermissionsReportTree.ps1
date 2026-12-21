@@ -5,9 +5,20 @@ function Build-CippPermissionsReportTree {
         PermissionsReportButton.jsx).
     .PARAMETER Data
         Permissions data: summary (counts), assignments[], skippedSites[]. Returns @{ Blocks; Variables }.
+    .PARAMETER Sections
+        Optional section switches: tenantWide, external, fullControl, libraries, recommendations, appendix.
+        Only an explicit $false leaves a section out; the executive summary is always included.
     #>
     [CmdletBinding()]
-    param([Parameter(Mandatory)][hashtable]$Data)
+    param(
+        [Parameter(Mandatory)][hashtable]$Data,
+        [hashtable]$Sections = @{}
+    )
+
+    $Show = @{}
+    foreach ($Key in 'tenantWide', 'external', 'fullControl', 'libraries', 'recommendations', 'appendix') { $Show[$Key] = $Sections[$Key] -ne $false }
+    # Findings are numbered in the order they appear, so a switched-off one leaves no gap
+    $Finding = 0
 
     $summary = if ($Data.summary) { $Data.summary } else { @{} }
     # `?? @()` so a missing list is empty rather than @($null), which would count as one row.
@@ -59,56 +70,74 @@ function Build-CippPermissionsReportTree {
     }
 
     # -- Findings --
-    $blocks.Add((New-CippReportPage -Title 'Findings' -Subtitle 'Permissions worth reviewing, most urgent first'))
-    $blocks.Add((New-CippReportHeading -Title 'Finding 1: Tenant-Wide Grants'))
-    $blocks.Add((New-CippReportInfoBox -Title 'Why this matters' -Content "SharePoint offers a handful of special audiences - Everyone, Everyone except external users, and All Users - that resolve to the whole organisation rather than to named people. A library carrying one is readable by every employee no matter what the site's membership says, and it is the single most common cause of data appearing in search results or AI assistant answers where it was not expected."))
-    if ($broad.Count -gt 0) {
-        $blocks.Add((New-CippReportAlertBox -Title ("$(plural $broad.Count 'tenant-wide grant') found") -Colour $dangerC -Content 'Confirm the content is genuinely meant to be organisation-wide. If not, replace the grant with a specific group - one edit removes access for everyone who was never meant to have it.'))
-        $blocks.Add((New-CippReportTable -Columns @(@{ header = 'Location'; key = 'location'; width = 2.4 }, @{ header = 'Audience'; key = 'audience'; width = 2 }, @{ header = 'Permission'; key = 'level'; width = 1.2 }) -Rows @($broad | ForEach-Object { @{ location = (& $scopeLabel $_); audience = ($claimLabels[$_.broadClaim] ?? $_.broadClaim); level = $_.permissionLevel } })))
-    } else { $blocks.Add((New-CippReportClearBox -Title 'No tenant-wide grants found' -Content 'No site or library grants access to Everyone, Everyone except external users, or All Users.')) }
-    $blocks.Add((New-CippReportHeading -Title 'Finding 2: External and Guest Access'))
-    $blocks.Add((New-CippReportInfoBox -Title 'Why this matters' -Content 'Guest accounts holding permissions retain that access until somebody removes it - unlike a sharing link, nothing expires it. Guests from finished projects are a common source of standing access nobody is reviewing.'))
-    if ($external.Count -gt 0) {
-        $blocks.Add((New-CippReportAlertBox -Title ("$(plural $external.Count 'grant') held by external identities") -Colour $warnC -Content 'Verify each guest still needs access and that the relationship is current.'))
-        $blocks.Add((New-CippReportTable -Columns @(@{ header = 'Location'; key = 'location'; width = 2.2 }, @{ header = 'Identity'; key = 'identity'; width = 2.4 }, @{ header = 'Permission'; key = 'level'; width = 1.2 }) -Rows @($external | ForEach-Object { @{ location = (& $scopeLabel $_); identity = ($_.email ?? $_.title ?? $_.loginName); level = $_.permissionLevel } })))
-    } else { $blocks.Add((New-CippReportClearBox -Title 'No external grants found' -Content 'No guest or external identity holds a permission on a scanned site or library.')) }
+    if ($Show.tenantWide -or $Show.external) {
+        $blocks.Add((New-CippReportPage -Title 'Findings' -Subtitle 'Permissions worth reviewing, most urgent first'))
+    }
+    if ($Show.tenantWide) {
+        $blocks.Add((New-CippReportHeading -Title "Finding $((++$Finding)): Tenant-Wide Grants"))
+        $blocks.Add((New-CippReportInfoBox -Title 'Why this matters' -Content "SharePoint offers a handful of special audiences - Everyone, Everyone except external users, and All Users - that resolve to the whole organisation rather than to named people. A library carrying one is readable by every employee no matter what the site's membership says, and it is the single most common cause of data appearing in search results or AI assistant answers where it was not expected."))
+        if ($broad.Count -gt 0) {
+            $blocks.Add((New-CippReportAlertBox -Title ("$(plural $broad.Count 'tenant-wide grant') found") -Colour $dangerC -Content 'Confirm the content is genuinely meant to be organisation-wide. If not, replace the grant with a specific group - one edit removes access for everyone who was never meant to have it.'))
+            $blocks.Add((New-CippReportTable -Columns @(@{ header = 'Location'; key = 'location'; width = 2.4 }, @{ header = 'Audience'; key = 'audience'; width = 2 }, @{ header = 'Permission'; key = 'level'; width = 1.2 }) -Rows @($broad | ForEach-Object { @{ location = (& $scopeLabel $_); audience = ($claimLabels[$_.broadClaim] ?? $_.broadClaim); level = $_.permissionLevel } })))
+        } else { $blocks.Add((New-CippReportClearBox -Title 'No tenant-wide grants found' -Content 'No site or library grants access to Everyone, Everyone except external users, or All Users.')) }
+    }
+
+    if ($Show.external) {
+        $blocks.Add((New-CippReportHeading -Title "Finding $((++$Finding)): External and Guest Access"))
+        $blocks.Add((New-CippReportInfoBox -Title 'Why this matters' -Content 'Guest accounts holding permissions retain that access until somebody removes it - unlike a sharing link, nothing expires it. Guests from finished projects are a common source of standing access nobody is reviewing.'))
+        if ($external.Count -gt 0) {
+            $blocks.Add((New-CippReportAlertBox -Title ("$(plural $external.Count 'grant') held by external identities") -Colour $warnC -Content 'Verify each guest still needs access and that the relationship is current.'))
+            $blocks.Add((New-CippReportTable -Columns @(@{ header = 'Location'; key = 'location'; width = 2.2 }, @{ header = 'Identity'; key = 'identity'; width = 2.4 }, @{ header = 'Permission'; key = 'level'; width = 1.2 }) -Rows @($external | ForEach-Object { @{ location = (& $scopeLabel $_); identity = ($_.email ?? $_.title ?? $_.loginName); level = $_.permissionLevel } })))
+        } else { $blocks.Add((New-CippReportClearBox -Title 'No external grants found' -Content 'No guest or external identity holds a permission on a scanned site or library.')) }
+    }
 
     # -- Findings continued --
-    $blocks.Add((New-CippReportPage -Title 'Findings (continued)' -Subtitle 'Elevated rights and inheritance'))
-    $blocks.Add((New-CippReportHeading -Title 'Finding 3: Directly Granted Full Control'))
-    $blocks.Add((New-CippReportInfoBox -Title 'Why this matters' -Content 'Every site has an Owners group that holds Full Control by design, and that is expected. Full Control granted straight to a person or a directory group is different: it sits outside the membership structure, so it is not removed when someone leaves a team and it is easy to overlook when reviewing who administers a site.'))
-    if ($fullCtl.Count -gt 0) {
-        $blocks.Add((New-CippReportAlertBox -Title (plural $fullCtl.Count 'direct Full Control grant') -Colour $warnC -Content "Move these into the site's Owners group where the access is legitimate, so membership changes take effect automatically."))
-        $blocks.Add((New-CippReportTable -Columns @(@{ header = 'Location'; key = 'location'; width = 2.2 }, @{ header = 'Principal'; key = 'principal'; width = 2.2 }, @{ header = 'Type'; key = 'type'; width = 1.2 }) -Rows @($fullCtl | ForEach-Object { @{ location = (& $scopeLabel $_); principal = ($_.title ?? $_.email ?? $_.loginName); type = $_.principalType } })))
-    } else { $blocks.Add((New-CippReportClearBox -Title 'Full Control is held through Owners groups' -Content "No user or directory group holds Full Control outside a site's Owners group.")) }
-    $blocks.Add((New-CippReportHeading -Title 'Finding 4: Libraries With Their Own Permissions'))
-    $blocks.Add((New-CippReportInfoBox -Title 'Why this matters' -Content 'A library normally inherits from its site, so managing the site manages everything in it. A detached library keeps its own permissions and later site-level changes no longer reach it. That is legitimate when deliberate and a blind spot when not - removing somebody from the site does not remove them here.'))
-    if ((nz $summary.uniquePermissionLibraries) -gt 0) {
-        $blocks.Add((New-CippReportParagraph -Text ("{0} of {1} libraries no longer inherit from their site. Their assignments are listed in the appendix. Review whether each detachment was intentional and is still needed." -f (nz $summary.uniquePermissionLibraries), (nz $summary.librariesScanned))))
-    } else { $blocks.Add((New-CippReportClearBox -Title 'All libraries inherit from their site' -Content 'Every scanned library takes its permissions from its site, so site-level access management covers them all.')) }
+    if ($Show.fullControl -or $Show.libraries) {
+        $blocks.Add((New-CippReportPage -Title $(if ($Show.tenantWide -or $Show.external) { 'Findings (continued)' } else { 'Findings' }) -Subtitle 'Elevated rights and inheritance'))
+    }
+    if ($Show.fullControl) {
+        $blocks.Add((New-CippReportHeading -Title "Finding $((++$Finding)): Directly Granted Full Control"))
+        $blocks.Add((New-CippReportInfoBox -Title 'Why this matters' -Content 'Every site has an Owners group that holds Full Control by design, and that is expected. Full Control granted straight to a person or a directory group is different: it sits outside the membership structure, so it is not removed when someone leaves a team and it is easy to overlook when reviewing who administers a site.'))
+        if ($fullCtl.Count -gt 0) {
+            $blocks.Add((New-CippReportAlertBox -Title (plural $fullCtl.Count 'direct Full Control grant') -Colour $warnC -Content "Move these into the site's Owners group where the access is legitimate, so membership changes take effect automatically."))
+            $blocks.Add((New-CippReportTable -Columns @(@{ header = 'Location'; key = 'location'; width = 2.2 }, @{ header = 'Principal'; key = 'principal'; width = 2.2 }, @{ header = 'Type'; key = 'type'; width = 1.2 }) -Rows @($fullCtl | ForEach-Object { @{ location = (& $scopeLabel $_); principal = ($_.title ?? $_.email ?? $_.loginName); type = $_.principalType } })))
+        } else { $blocks.Add((New-CippReportClearBox -Title 'Full Control is held through Owners groups' -Content "No user or directory group holds Full Control outside a site's Owners group.")) }
+    }
 
-    # -- Recommendations --
-    $blocks.Add((New-CippReportPage -Title 'Recommendations' -Subtitle 'What to do about the findings'))
-    $blocks.Add((New-CippReportHeading -Title 'Priority Actions'))
-    $blocks.Add((New-CippReportParagraph -Text 'Ordered by how much access each removes relative to the effort involved.'))
-    $blocks.Add((New-CippReportBullets -Items @(
-                @{ marker = '1.'; label = 'Replace tenant-wide grants.'; text = 'Swap Everyone and All Users grants for a specific group. This is the highest-value change available: a single edit removes access for everyone who was never meant to have it.' }
-                @{ marker = '2.'; label = 'Review guest permissions.'; text = 'Guests keep permissions indefinitely. Remove those whose projects have ended, and prefer time-boxed sharing for new external work.' }
-                @{ marker = '3.'; label = 'Move direct Full Control into Owners groups.'; text = 'Administrative rights held through the Owners group follow joiners and leavers. Held directly, they have to be remembered.' }
-                @{ marker = '4.'; label = 'Re-inherit libraries detached without reason.'; text = "Restoring inheritance brings a library back under site-level management. Only do this where the detachment was not deliberate - it discards the library's own permissions." }
-                @{ marker = '5.'; label = 'Prefer groups over individual grants.'; text = 'A permission held by a group updates itself as people join and leave. One held by a person does not.' }
-            )))
-    $blocks.Add((New-CippReportHeading -Title 'Keeping It That Way'))
-    $blocks.Add((New-CippReportBullets -Items @(
-                @{ label = 'Re-run this review regularly.'; text = 'Permissions drift as projects start and end. A periodic review catches drift while it is still small.' }
-                @{ label = 'Manage access at the site, not the library.'; text = 'Leaving libraries inherited keeps one place to look when somebody joins or leaves.' }
-                @{ label = 'Check effective access, not just the lists.'; text = 'A group holding Edit says nothing about who is in it. Use the access check on a site to confirm what a specific person can actually reach.' }
-                @{ label = 'Avoid tenant-wide audiences by default.'; text = 'Where content genuinely is organisation-wide, say so deliberately and review it, rather than reaching for Everyone because it is convenient.' }
-            )))
+    if ($Show.libraries) {
+        $blocks.Add((New-CippReportHeading -Title "Finding $((++$Finding)): Libraries With Their Own Permissions"))
+        $blocks.Add((New-CippReportInfoBox -Title 'Why this matters' -Content 'A library normally inherits from its site, so managing the site manages everything in it. A detached library keeps its own permissions and later site-level changes no longer reach it. That is legitimate when deliberate and a blind spot when not - removing somebody from the site does not remove them here.'))
+        if ((nz $summary.uniquePermissionLibraries) -gt 0) {
+            $blocks.Add((New-CippReportParagraph -Text ("{0} of {1} libraries no longer inherit from their site. {2}Review whether each detachment was intentional and is still needed." -f (nz $summary.uniquePermissionLibraries), (nz $summary.librariesScanned), $(if ($Show.appendix) { 'Their assignments are listed in the appendix. ' }))))
+        } else { $blocks.Add((New-CippReportClearBox -Title 'All libraries inherit from their site' -Content 'Every scanned library takes its permissions from its site, so site-level access management covers them all.')) }
+    }
 
-    # -- Appendix --
-    $blocks.Add((New-CippReportPage -Title 'Appendix: Detached Library Permissions' -Subtitle 'Assignments on libraries that no longer inherit from their site'))
-    $blocks.Add((New-CippReportTable -Limit 40 -EmptyText 'No libraries hold their own permissions.' -Columns @(@{ header = 'Site'; key = 'site'; width = 1.8 }, @{ header = 'Library'; key = 'library'; width = 1.6 }, @{ header = 'Principal'; key = 'principal'; width = 2.2 }, @{ header = 'Permission'; key = 'level'; width = 1.2 }) -Rows @($libRows | ForEach-Object { @{ site = (& $siteLabel $_); library = $_.libraryTitle; principal = ($_.title ?? $_.email ?? $_.loginName); level = $_.permissionLevel } })))
+    if ($Show.recommendations) {
+        # -- Recommendations --
+        $blocks.Add((New-CippReportPage -Title 'Recommendations' -Subtitle 'What to do about the findings'))
+        $blocks.Add((New-CippReportHeading -Title 'Priority Actions'))
+        $blocks.Add((New-CippReportParagraph -Text 'Ordered by how much access each removes relative to the effort involved.'))
+        $blocks.Add((New-CippReportBullets -Items @(
+                    @{ marker = '1.'; label = 'Replace tenant-wide grants.'; text = 'Swap Everyone and All Users grants for a specific group. This is the highest-value change available: a single edit removes access for everyone who was never meant to have it.' }
+                    @{ marker = '2.'; label = 'Review guest permissions.'; text = 'Guests keep permissions indefinitely. Remove those whose projects have ended, and prefer time-boxed sharing for new external work.' }
+                    @{ marker = '3.'; label = 'Move direct Full Control into Owners groups.'; text = 'Administrative rights held through the Owners group follow joiners and leavers. Held directly, they have to be remembered.' }
+                    @{ marker = '4.'; label = 'Re-inherit libraries detached without reason.'; text = "Restoring inheritance brings a library back under site-level management. Only do this where the detachment was not deliberate - it discards the library's own permissions." }
+                    @{ marker = '5.'; label = 'Prefer groups over individual grants.'; text = 'A permission held by a group updates itself as people join and leave. One held by a person does not.' }
+                )))
+        $blocks.Add((New-CippReportHeading -Title 'Keeping It That Way'))
+        $blocks.Add((New-CippReportBullets -Items @(
+                    @{ label = 'Re-run this review regularly.'; text = 'Permissions drift as projects start and end. A periodic review catches drift while it is still small.' }
+                    @{ label = 'Manage access at the site, not the library.'; text = 'Leaving libraries inherited keeps one place to look when somebody joins or leaves.' }
+                    @{ label = 'Check effective access, not just the lists.'; text = 'A group holding Edit says nothing about who is in it. Use the access check on a site to confirm what a specific person can actually reach.' }
+                    @{ label = 'Avoid tenant-wide audiences by default.'; text = 'Where content genuinely is organisation-wide, say so deliberately and review it, rather than reaching for Everyone because it is convenient.' }
+                )))
+    }
+
+    if ($Show.appendix) {
+        # -- Appendix --
+        $blocks.Add((New-CippReportPage -Title 'Appendix: Detached Library Permissions' -Subtitle 'Assignments on libraries that no longer inherit from their site'))
+        $blocks.Add((New-CippReportTable -Limit 40 -EmptyText 'No libraries hold their own permissions.' -Columns @(@{ header = 'Site'; key = 'site'; width = 1.8 }, @{ header = 'Library'; key = 'library'; width = 1.6 }, @{ header = 'Principal'; key = 'principal'; width = 2.2 }, @{ header = 'Permission'; key = 'level'; width = 1.2 }) -Rows @($libRows | ForEach-Object { @{ site = (& $siteLabel $_); library = $_.libraryTitle; principal = ($_.title ?? $_.email ?? $_.loginName); level = $_.permissionLevel } })))
+    }
 
     @{
         Blocks    = @($blocks)

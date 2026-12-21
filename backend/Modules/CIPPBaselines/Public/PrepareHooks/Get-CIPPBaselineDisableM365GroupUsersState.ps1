@@ -28,8 +28,9 @@ function Get-CIPPBaselineDisableM365GroupUsersState {
     $AllowedGroupName = "$($Item.Variables.AllowedGroupName)"
     $DesiredGroupId = $null
     if (-not [string]::IsNullOrWhiteSpace($AllowedGroupName)) {
-        $Groups = @(Get-CIPPBaselineCacheRows -TenantFilter $TenantFilter -Type 'Groups' -Fields 'displayName', 'id')
-        $DesiredGroupId = "$((@($Groups.Where({ "$($_.displayName)" -eq $AllowedGroupName })) | Select-Object -First 1).id)"
+        $GroupLookup = Resolve-CIPPBaselineDirectoryReference -TenantFilter $TenantFilter -Kind Group -Reference $AllowedGroupName
+        if ($GroupLookup.Reason) { return @{ Current = $null; NoDataReason = $GroupLookup.Reason; ConfigError = $GroupLookup.Failed.Count -eq 0 } }
+        $DesiredGroupId = "$(@($GroupLookup.Matches[$AllowedGroupName.Trim()])[0].id)"
     }
 
     $Expected = [PSCustomObject]@{ groupCreationDisabled = $true }

@@ -45,6 +45,7 @@ function New-CIPPTenantRow {
         ExcludeDate              = ''
         GraphErrorCount          = 0
         LastGraphError           = ''
+        TokenAccessError         = "$($Item.existingTokenError)"
         RequiresRefresh          = $RequiresRefresh
         LastRefresh              = (Get-Date).ToUniversalTime()
     }

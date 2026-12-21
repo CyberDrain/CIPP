@@ -38,7 +38,7 @@ function Push-CIPPOffboardingTask {
             # (group removal, for one), so a returned error line counts as a failed step.
             $Lines = @($Result | ForEach-Object { [string]($_.resultText ?? $_) })
             $StepStatus = if (@($Lines | Where-Object { $_ -match '^\s*(Error|Failed)\b' }).Count -gt 0) { 'failed' } else { 'succeeded' }
-            Set-CIPPAsyncDeploymentStep @Step -StepStatus $StepStatus -Message ($Lines -join "`n")
+            Set-CIPPAsyncDeploymentStep @Step -StepStatus $StepStatus -Message (Protect-CIPPResultPassword -Results $Result -Text ($Lines -join "`n"))
         }
         return $Result
 

@@ -30,6 +30,10 @@ function Invoke-ExecPasswordConfig {
                     capitalizeWords     = $false
                     appendNumber        = $false
                     appendSpecialChar   = $false
+                    passwordNotifyEmail      = $false
+                    passwordNotifyWebhook    = $false
+                    passwordNotifyPSA        = $false
+                    passwordLinksOnly        = $false
                 }
             } else {
                 # Migrate legacy 'Correct-Battery-Horse' type to 'Passphrase'
@@ -52,6 +56,10 @@ function Invoke-ExecPasswordConfig {
                     capitalizeWords     = if ($null -ne $PasswordSettings.capitalizeWords) { [bool]$PasswordSettings.capitalizeWords } else { $false }
                     appendNumber        = if ($null -ne $PasswordSettings.appendNumber) { [bool]$PasswordSettings.appendNumber } else { $false }
                     appendSpecialChar   = if ($null -ne $PasswordSettings.appendSpecialChar) { [bool]$PasswordSettings.appendSpecialChar } else { $false }
+                    passwordNotifyEmail      = [bool]$PasswordSettings.passwordNotifyEmail
+                    passwordNotifyWebhook    = [bool]$PasswordSettings.passwordNotifyWebhook
+                    passwordNotifyPSA        = [bool]$PasswordSettings.passwordNotifyPSA
+                    passwordLinksOnly        = [bool]$PasswordSettings.passwordLinksOnly
                 }
 
                 # Persist migrated config so legacy type is upgraded in storage
@@ -71,6 +79,10 @@ function Invoke-ExecPasswordConfig {
                         'capitalizeWords'     = $resolvedConfig.capitalizeWords
                         'appendNumber'        = $resolvedConfig.appendNumber
                         'appendSpecialChar'   = $resolvedConfig.appendSpecialChar
+                        'passwordNotifyEmail'      = $resolvedConfig.passwordNotifyEmail
+                        'passwordNotifyWebhook'    = $resolvedConfig.passwordNotifyWebhook
+                        'passwordNotifyPSA'        = $resolvedConfig.passwordNotifyPSA
+                        'passwordLinksOnly'        = $resolvedConfig.passwordLinksOnly
                     }
                     Add-CIPPAzDataTableEntity @Table -Entity $MigratedEntity -Force | Out-Null
                     Write-LogMessage -headers $Request.Headers -API $APIName -message "Migrated legacy password type 'Correct-Battery-Horse' to 'Passphrase'" -Sev 'Info'
@@ -99,6 +111,12 @@ function Invoke-ExecPasswordConfig {
             $capitalizeWords = [bool]$Request.Body.capitalizeWords
             $appendNumber = [bool]$Request.Body.appendNumber
             $appendSpecialChar = [bool]$Request.Body.appendSpecialChar
+            # Where generated passwords may be sent in task notifications. They are never saved with task results.
+            $passwordNotifyEmail = [bool]$Request.Body.passwordNotifyEmail
+            $passwordNotifyWebhook = [bool]$Request.Body.passwordNotifyWebhook
+            $passwordNotifyPSA = [bool]$Request.Body.passwordNotifyPSA
+            # Only send a password as a Password Push link, never as plain text.
+            $passwordLinksOnly = [bool]$Request.Body.passwordLinksOnly
 
             # Char count validation (classic only)
             $charCount = 0
@@ -225,6 +243,10 @@ function Invoke-ExecPasswordConfig {
                 'capitalizeWords'     = $capitalizeWords
                 'appendNumber'        = $appendNumber
                 'appendSpecialChar'   = $appendSpecialChar
+                'passwordNotifyEmail'      = $passwordNotifyEmail
+                'passwordNotifyWebhook'    = $passwordNotifyWebhook
+                'passwordNotifyPSA'        = $passwordNotifyPSA
+                'passwordLinksOnly'        = $passwordLinksOnly
             }
 
             Add-CIPPAzDataTableEntity @Table -Entity $PasswordConfig -Force | Out-Null

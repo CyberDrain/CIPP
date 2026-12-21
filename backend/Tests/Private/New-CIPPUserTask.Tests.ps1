@@ -64,6 +64,16 @@ Describe 'New-CIPPUserTask' {
         }
     }
 
+    Context 'Password in the results' {
+        It 'marks the password as copyField, so saved and notified copies can leave it out' {
+            $Out = New-CIPPUserTask -UserObj (New-TestUserObj)
+
+            $Out.Password | Should -Be 'Correct-Horse-Battery'
+            $Out.Results[2].resultText | Should -Be 'Password: Correct-Horse-Battery'
+            $Out.Results[2].copyField | Should -Be 'Correct-Horse-Battery'
+        }
+    }
+
     Context 'User creation fails' {
         It 'throws the reason, so a scheduled creation shows it in the task result' {
             Mock -CommandName New-CIPPUser -MockWith { throw 'Failed to create user. Error:Another object with the same value for property userPrincipalName already exists.' }

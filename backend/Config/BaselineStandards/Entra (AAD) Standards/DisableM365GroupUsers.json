@@ -3,6 +3,7 @@
   "label": "Disable M365 Group creation by users",
   "cat": "Entra (AAD) Standards",
   "tag": [
+    "CIS M365 7.0.0 (5.1.3.4)",
     "CMMC (AC.L1-b.1.ii)",
     "CMMC (AC.L2-3.1.2)",
     "CMMC (AC.L2-3.1.5)",
@@ -17,7 +18,12 @@
   "impactColour": "info",
   "addedDate": "2026-08-16",
   "powershellEquivalent": "Graph: PATCH settings (Group.Unified)",
-  "recommendedBy": [],
+  "appliesToTest": [
+    "CIS_5_1_3_4"
+  ],
+  "recommendedBy": [
+    "CIS"
+  ],
   "requiredCapabilities": [],
   "disabledFeatures": {
     "report": false,

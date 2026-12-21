@@ -1,0 +1,101 @@
+{
+  "name": "GroupExpirationPolicy",
+  "label": "Set Microsoft 365 group expiration policy",
+  "cat": "Entra (AAD) Standards",
+  "tag": [],
+  "impact": "Low Impact",
+  "helpText": "Sets the Microsoft 365 group expiration policy. Groups with activity renew automatically; owners of inactive groups are asked to renew them, and groups that are not renewed are deleted (restorable for 30 days). The contact address is notified for groups without owners.",
+  "executiveText": "Automatically retires Microsoft 365 groups and Teams that are no longer used, so old workspaces and the data and access they hold do not pile up. Active groups renew on their own, and owners are asked before anything inactive is removed.",
+  "docsDescription": "Configures the tenant's Microsoft 365 group expiration policy (Entra ID > Groups > Expiration). With All, every Microsoft 365 group expires after the set lifetime unless it shows activity or an owner renews it; expired groups are soft deleted and can be restored for 30 days. The contact email receives renewal notices for groups with no owners and accepts several addresses separated by semicolons, including tenant variables. With Selected, the policy covers the Microsoft 365 groups whose display names match the group names given (comma-separated, wildcards allowed), and groups added to the policy outside the baseline are removed; with no group names, the selected groups are left as they are in Entra. None turns expiration off on an existing policy. ASD's Blueprint for Secure Cloud configures 180 days for all Microsoft 365 groups. Requires Microsoft Entra ID P1.",
+  "impactColour": "info",
+  "addedDate": "2026-12-18",
+  "powershellEquivalent": "New-MgGroupLifecyclePolicy / Update-MgGroupLifecyclePolicy",
+  "recommendedBy": [
+    "CIPP"
+  ],
+  "requiredCapabilities": [
+    "AAD_PREMIUM",
+    "AAD_PREMIUM_P2"
+  ],
+  "compare": "subset",
+  "variables": {
+    "managedGroupTypes": {
+      "type": "autoComplete",
+      "multiple": false,
+      "label": "Enable expiration for these Microsoft 365 groups",
+      "required": true,
+      "options": [
+        {
+          "label": "All Microsoft 365 groups",
+          "value": "All"
+        },
+        {
+          "label": "Selected groups",
+          "value": "Selected"
+        },
+        {
+          "label": "None (turn expiration off)",
+          "value": "None"
+        }
+      ],
+      "default": "All",
+      "recommended": "All"
+    },
+    "groupLifetimeInDays": {
+      "type": "number",
+      "label": "Group lifetime (in days)",
+      "required": true,
+      "default": 180,
+      "recommended": 180,
+      "validators": {
+        "min": {
+          "value": 30,
+          "message": "Minimum value is 30"
+        }
+      },
+      "condition": {
+        "field": "managedGroupTypes",
+        "compareType": "valueNotEq",
+        "compareValue": "None"
+      }
+    },
+    "selectedGroups": {
+      "type": "textField",
+      "label": "Group name(s) to expire, comma separated (wildcards allowed)",
+      "helperText": "Leave blank to keep choosing the groups in Entra.",
+      "omitWhenBlank": true,
+      "condition": {
+        "field": "managedGroupTypes",
+        "compareType": "valueEq",
+        "compareValue": "Selected"
+      }
+    },
+    "alternateNotificationEmails": {
+      "type": "textField",
+      "label": "Email contact for groups with no owners (separate several with ;)",
+      "omitWhenBlank": true,
+      "default": "",
+      "validators": {
+        "required": "An email contact is required unless expiration is turned off"
+      },
+      "condition": {
+        "field": "managedGroupTypes",
+        "compareType": "valueNotEq",
+        "compareValue": "None"
+      }
+    }
+  },
+  "expected": {
+    "managedGroupTypes": "%managedGroupTypes%"
+  },
+  "read": {
+    "cacheType": "GroupLifecyclePolicy"
+  },
+  "prepare": "Get-CIPPBaselineGroupExpirationPolicyState",
+  "remediate": {
+    "executor": "GroupExpirationPolicy",
+    "managedGroupTypes": "%managedGroupTypes%",
+    "groupLifetimeInDays": "%groupLifetimeInDays%",
+    "alternateNotificationEmails": "%alternateNotificationEmails%"
+  }
+}

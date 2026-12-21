@@ -6,10 +6,11 @@
 # mocked transitive-membership lookup.
 
 BeforeAll {
-    $script:RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
+    $script:RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
+    . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/Helpers/Resolve-CIPPBaselineDirectoryReference.ps1')
 
     function New-CIPPDbRequest { param($TenantFilter, $Type, $Fields) }
-    function Get-CIPPBaselineCacheRows { param($TenantFilter, $Type, $CollectorType, $CollectorArgs) }
+    function Get-CIPPBaselineCacheRows { param($TenantFilter, $Type, $CollectorType, $CollectorArgs, $Fields) }
     function New-GraphBulkRequest { param($tenantid, $Requests, $asapp, $Version, $scope) }
     . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/PrepareHooks/Get-CIPPBaselineUsageLocationState.ps1')
 
@@ -104,7 +105,7 @@ Describe 'Get-CIPPBaselineUsageLocationState' {
         It 'reports No Data rather than sweeping when a configured group does not exist in the tenant' {
             $Prepared = Invoke-Hook ([PSCustomObject]@{ usageLocation = 'US'; excludeGroups = @('Does Not Exist') })
             $Prepared.Current | Should -BeNullOrEmpty
-            Should -Invoke New-GraphBulkRequest -Times 0
+            Should -Invoke New-GraphBulkRequest -Times 0 -ParameterFilter { $Requests.url -like '*transitiveMembers*' }
         }
 
         It 'reports No Data when the membership lookup throws' {

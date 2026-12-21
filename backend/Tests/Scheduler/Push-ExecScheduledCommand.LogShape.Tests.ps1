@@ -16,12 +16,13 @@ BeforeAll {
     function Set-CippUserAgentContext { param($Headers, $Source, $TaskId) }
     function Get-CippTable { param($tablename) }
     function Get-AzDataTableEntity { param($Context, $Filter) }
+    function Get-CIPPAzDataTableEntity { param($Context, $Filter) }
     function Update-AzDataTableEntity { param($Context, $Entity, [switch]$Force) }
     function Add-CIPPAzDataTableEntity { param($Context, $Entity, [switch]$Force) }
     function Get-Tenants { param($TenantFilter) }
     function Get-CIPPSchedulerBlockedCommands { @() }
     function Write-LogMessage { param($headers, $API, $message, $sev, $tenant, $tenantid, $LogData) }
-    function Send-CIPPScheduledTaskAlert { param($Results, $TaskInfo, $TenantFilter, $TaskType, $Attachments) }
+    function Send-CIPPScheduledTaskAlert { param($Results, $TaskInfo, $TenantFilter, $TaskType, $Attachments, $RawResults) }
     function Get-CippException { param($Exception) @{ NormalizedError = "$Exception" } }
 
     # Each command declares Headers, so the unknown-parameter strip does not remove it before logging.
@@ -73,6 +74,7 @@ Describe 'Push-ExecScheduledCommand log shape' {
         Mock Write-LogMessage {}
         Mock Send-CIPPScheduledTaskAlert {}
         Mock Get-AzDataTableEntity { [pscustomobject]@{ PartitionKey = 'ScheduledTask'; RowKey = 'task-shape-1'; TaskState = 'Pending' } }
+        Mock Get-CIPPAzDataTableEntity { [pscustomobject]@{ PartitionKey = 'ScheduledTask'; RowKey = 'task-shape-1'; TaskState = 'Pending' } }
 
         $script:Shapes = @(
             New-ShapeItem -Command 'Push-ExecGenerateReportBuilderReport' -Name 'Scheduled tenUsers365 - AllTenants' -Tenant 'contoso.onmicrosoft.com' -Parameters @{

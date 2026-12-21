@@ -170,3 +170,73 @@ Describe 'Invoke-ListSiteUserAccess owners claim on a group-connected site' {
         @($Paths | Where-Object { $_.PermissionLevel -eq 'Edit' }).Count | Should -Be 1
     }
 }
+
+Describe 'Invoke-ListSiteUserAccess for a guest user' {
+    BeforeEach {
+        $script:GuestUpn = 'guest_fabrikam.com#EXT#@contoso.onmicrosoft.com'
+        $script:UserType = 'Guest'
+
+        Mock -CommandName Get-CippException -MockWith { [PSCustomObject]@{ NormalizedError = $Exception.Exception.Message } }
+        Mock -CommandName Write-LogMessage -MockWith { }
+        Mock -CommandName Get-CIPPSharingLinks -MockWith { @() }
+        Mock -CommandName Resolve-CIPPSharePointPermissionScope -MockWith {
+            [PSCustomObject]@{
+                BaseUri                  = 'https://contoso.sharepoint.com/sites/team/_api'
+                Scope                    = 'https://contoso.sharepoint.com/.default'
+                Headers                  = @{}
+                AssignmentUri            = 'https://contoso.sharepoint.com/sites/team/_api/web/roleassignments'
+                IsLibrary                = $false
+                TargetLabel              = 'site root'
+                HasUniqueRoleAssignments = $true
+            }
+        }
+        Mock -CommandName New-GraphGetRequest -MockWith {
+            if ($uri -like '*/transitiveMemberOf*' -or $uri -like '*/web/siteusers*') { return @() }
+            if ($uri -like '*/web/roleassignments*') {
+                return @(
+                    [PSCustomObject]@{
+                        Member                 = [PSCustomObject]@{ Id = 7; Title = 'Everyone except external users'; LoginName = 'c:0-.f|rolemanager|spo-grid-all-users/00000000-0000-0000-0000-0000000000d1'; PrincipalType = 4 }
+                        RoleDefinitionBindings = @([PSCustomObject]@{ Name = 'Read'; RoleTypeKind = 2 })
+                    }
+                    [PSCustomObject]@{
+                        Member                 = [PSCustomObject]@{ Id = 9; Title = 'Guest'; LoginName = "i:0#.f|membership|$($script:GuestUpn.ToLower())"; PrincipalType = 1 }
+                        RoleDefinitionBindings = @([PSCustomObject]@{ Name = 'Edit'; RoleTypeKind = 6 })
+                    }
+                )
+            }
+            if ($uri -like '*/v1.0/users/*') {
+                return [PSCustomObject]@{ id = $script:UserId; displayName = 'Guest'; userPrincipalName = $script:GuestUpn; mail = 'guest@fabrikam.com'; userType = $script:UserType }
+            }
+            throw "Unexpected Graph request: $uri"
+        }
+    }
+
+    It 'escapes the #EXT# in the UPN so Graph does not read it as a URL fragment' {
+        $Request = New-TestRequest
+        $Request.Query.UserPrincipalName = $script:GuestUpn
+
+        $null = Invoke-ListSiteUserAccess -Request $Request -TriggerMetadata $null
+
+        Should -Invoke New-GraphGetRequest -Times 1 -Exactly -ParameterFilter { $uri -like '*/v1.0/users/guest_fabrikam.com%23EXT%23%40contoso.onmicrosoft.com`?*' }
+    }
+
+    It 'reports the direct grant but not Everyone except external users' {
+        $Request = New-TestRequest
+        $Request.Query.UserPrincipalName = $script:GuestUpn
+
+        $Response = Invoke-ListSiteUserAccess -Request $Request -TriggerMetadata $null
+
+        $Response.Body.Results.IsGuest | Should -BeTrue
+        $Paths = @($Response.Body.Results.Paths)
+        $Paths.Count | Should -Be 1
+        $Paths[0].Route | Should -Be 'Direct grant'
+    }
+
+    It 'still matches Everyone except external users for a member' {
+        $script:UserType = 'Member'
+
+        $Response = Invoke-ListSiteUserAccess -Request (New-TestRequest) -TriggerMetadata $null
+
+        @($Response.Body.Results.Paths | Where-Object { $_.Via -eq 'Everyone except external users' }).Count | Should -Be 1
+    }
+}

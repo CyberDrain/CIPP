@@ -1,0 +1,112 @@
+{
+  "name": "CopilotAIProviders",
+  "label": "Set Copilot AI subprocessors (Anthropic and OpenAI)",
+  "cat": "Copilot (M365) Standards",
+  "tag": [],
+  "impact": "Medium Impact",
+  "helpText": "Controls who can use models run by Anthropic and OpenAI in Copilot, and whether EU tenants may use Anthropic models hosted outside the EU. Setting Anthropic to All users accepts Microsoft's terms for Anthropic models on behalf of the tenant. Settings left on Do not configure are not checked or changed.",
+  "executiveText": "Keeps control over which outside AI companies process company data in Copilot, supporting privacy and data residency commitments.",
+  "docsDescription": "Grades the Anthropic and OpenAI settings under AI providers operating as Microsoft subprocessors in the Microsoft 365 admin center. The hosting setting only exists for tenants in the EU Data Boundary and is skipped elsewhere. Setting a provider to all users or no users replaces a selection of specific users and groups.",
+  "impactColour": "warning",
+  "addedDate": "2026-12-18",
+  "powershellEquivalent": "Microsoft 365 admin center > Copilot > Settings",
+  "recommendedBy": [],
+  "requiredCapabilities": [],
+  "disabledFeatures": {
+    "report": false,
+    "warn": false,
+    "remediate": false
+  },
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "variables": {
+    "anthropicAccess": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Who can use models run by Anthropic in Copilot",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Do not configure",
+          "value": ""
+        },
+        {
+          "label": "All users",
+          "value": "allUsers"
+        },
+        {
+          "label": "No users",
+          "value": "noUsers"
+        }
+      ],
+      "default": ""
+    },
+    "anthropicHosting": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Anthropic model hosting (EU tenants only)",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Do not configure",
+          "value": ""
+        },
+        {
+          "label": "Models hosted within the EU",
+          "value": "withinEU"
+        },
+        {
+          "label": "Models hosted within and outside the EU",
+          "value": "withinAndOutsideEU"
+        }
+      ],
+      "default": ""
+    },
+    "openAIAccess": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Who can use models run by OpenAI in Copilot",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Do not configure",
+          "value": ""
+        },
+        {
+          "label": "All users",
+          "value": "allUsers"
+        },
+        {
+          "label": "No users",
+          "value": "noUsers"
+        }
+      ],
+      "default": ""
+    }
+  },
+  "valueLabels": {
+    "anthropicAccess": {
+      "selectedUsers": "Selected users and groups"
+    },
+    "anthropicHosting": {
+      "notApplicable": "Not available outside the EU"
+    },
+    "openAIAccess": {
+      "selectedUsers": "Selected users and groups",
+      "unreadable": "Could not be read"
+    }
+  },
+  "read": {
+    "requiredCaches": [
+      "CopilotAIProviders"
+    ],
+    "cacheType": "CopilotAIProviders"
+  },
+  "prepare": "Get-CIPPBaselineCopilotAIProvidersState",
+  "remediate": {
+    "executor": "CopilotAIProviders"
+  }
+}

@@ -46,6 +46,7 @@ A label on the card indicates which defaults are currently in effect: **Using Te
 | Remove from all groups                        | Removes the user from every group they belong to.                      |
 | Remove group ownership                        | Removes the user as owner of every group they own. The replacement owner is chosen in the wizard itself. |
 | Remove all admin roles                        | Removes every Entra directory role the user holds, PIM assignments included. |
+| Remove manager | Clears the user's manager, so they drop out of the organisational chart in Teams and Outlook. |
 | Hide from Global Address List                 | Hides the user's mailbox from the address list.                        |
 | Remove Licenses                               | Removes all licences assigned to the user.                             |
 | Cancel all calendar invites                   | Cancels the meetings the user has organised.                           |

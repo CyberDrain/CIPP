@@ -5,7 +5,8 @@ function Set-CIPPDBCacheSharePointUsageReport {
 
     .DESCRIPTION
         Retrieves SharePoint Online storage quota live from the SPO admin endpoint
-        this can be delayed for multiple days due to SPO server processing times
+        this can be delayed for multiple days due to SPO server processing times.
+        Also writes SharePointStorageTrend: daily SharePoint and OneDrive storage totals for 180 days.
 
     .PARAMETER TenantFilter
         The tenant to cache SharePoint quota usage report for
@@ -26,7 +27,32 @@ function Set-CIPPDBCacheSharePointUsageReport {
         if ($LicenseCheck -eq $false) {
             Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message 'Tenant does not have SharePoint license, skipping SharePoint quota usage report cache' -sev Debug
             Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'SharePointUsageReport' -Data @() -AddCount -ClearOnEmpty
+            Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'SharePointStorageTrend' -Data @() -AddCount -ClearOnEmpty
             return
+        }
+
+        try {
+            # Daily tenant totals for the last 180 days; usage reports do not conceal anything at this level
+            $TrendByDate = [System.Collections.Generic.SortedDictionary[string, object]]::new([System.StringComparer]::Ordinal)
+            foreach ($Report in 'getSharePointSiteUsageStorage', 'getOneDriveUsageStorage') {
+                $Field = if ($Report -eq 'getSharePointSiteUsageStorage') { 'sharePoint' } else { 'oneDrive' }
+                foreach ($Day in New-GraphGetRequest -uri "https://graph.microsoft.com/beta/reports/$Report(period='D180')?`$format=application%2fjson" -tenantid $TenantFilter -AsApp $true) {
+                    if ($Day.siteType -ne 'All' -or -not $Day.reportDate) { continue }
+                    $Date = ([datetime]$Day.reportDate).ToString('yyyy-MM-dd')
+                    $Point = $null
+                    if (-not $TrendByDate.TryGetValue($Date, [ref]$Point)) {
+                        $Point = @{ id = $Date; reportDate = $Date; sharePointStorageUsedInBytes = $null; oneDriveStorageUsedInBytes = $null; sharePointStorageUsedInGigabytes = $null; oneDriveStorageUsedInGigabytes = $null }
+                        $TrendByDate[$Date] = $Point
+                    }
+                    $Bytes = [int64]$Day.storageUsedInBytes
+                    $Point["$($Field)StorageUsedInBytes"] = $Bytes
+                    $Point["$($Field)StorageUsedInGigabytes"] = [math]::Round($Bytes / 1GB, 2)
+                }
+            }
+            Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'SharePointStorageTrend' -Data @($TrendByDate.Values) -AddCount -ClearOnEmpty
+        } catch {
+            $ErrorMessage = Get-CippException -Exception $_
+            Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message "Failed to cache SharePoint storage trend: $($ErrorMessage.NormalizedError)" -sev Warning -LogData $ErrorMessage
         }
 
         Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message 'Caching SharePoint tenant-wide quota usage report' -sev Debug

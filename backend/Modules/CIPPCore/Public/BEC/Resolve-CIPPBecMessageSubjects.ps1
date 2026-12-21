@@ -36,7 +36,8 @@ function Resolve-CIPPBecMessageSubjects {
 
     $Subjects = @{}
     $Pending = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
-    foreach ($Id in @($MessageIds | Where-Object { $_ } | Select-Object -Unique)) {
+    foreach ($Id in $MessageIds) {
+        if (-not $Id) { continue }
         $Key = [string]$Id
         if ($Known.ContainsKey($Key) -and $Known[$Key]) { $Subjects[$Key] = [string]$Known[$Key] } else { $null = $Pending.Add($Key) }
     }
@@ -74,10 +75,12 @@ function Resolve-CIPPBecMessageSubjects {
         $End = $Start
     }
 
+    $Unresolved = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::CurrentCulture)
+    foreach ($Id in $MessageIds) { if ($Id -and -not $Subjects.ContainsKey([string]$Id)) { $null = $Unresolved.Add($Id) } }
     [pscustomobject]@{
         Subjects   = $Subjects
         Resolved   = $Subjects.Count
-        Unresolved = @($MessageIds | Where-Object { $_ -and -not $Subjects.ContainsKey([string]$_) } | Select-Object -Unique).Count
+        Unresolved = $Unresolved.Count
         Error      = $ErrorText
     }
 }

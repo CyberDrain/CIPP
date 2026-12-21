@@ -4,6 +4,7 @@ import {
   Accordion,
   AccordionDetails,
   AccordionSummary,
+  Alert,
   Box,
   Button,
   Chip,
@@ -17,11 +18,14 @@ import { CippCopyToClipBoard } from './CippCopyToClipboard'
 import { CippApiDialog } from './CippApiDialog'
 import { useDialog } from '../../hooks/use-dialog'
 import { usePermissions } from '../../hooks/use-permissions'
+import { downloadOffboardingReport } from '../CippPdf/downloadOffboardingReport'
 
 // Re-run actions for offboarding jobs. Both go through the offboarding endpoint, so they need the
 // wizard's own permission rather than the scheduler's. Rows carry TaskId and TenantFilter.
 export const OFFBOARDING_PROGRESS_ACTIONS = {
   permissions: ['Identity.User.ReadWrite'],
+  // The customer report of a finished offboarding; reading it needs no more than seeing the row.
+  report: true,
   rerun: {
     url: '/api/ExecOffboardUser?Action=Rerun',
     data: { TaskId: 'TaskId', tenantFilter: 'TenantFilter' },
@@ -43,6 +47,7 @@ export const OFFBOARDING_PROGRESS_ACTIONS = {
 // The onboarding job takes the same re-run requests on its own endpoint.
 export const ONBOARDING_PROGRESS_ACTIONS = {
   ...OFFBOARDING_PROGRESS_ACTIONS,
+  report: false,
   rerun: {
     ...OFFBOARDING_PROGRESS_ACTIONS.rerun,
     url: '/api/ExecOnboardUser?Action=Rerun',
@@ -117,6 +122,7 @@ export const CippJobProgress = ({ rows, onRerun, actions }) => {
     (actions.permissions ? checkPermissions(actions.permissions) : true)
   const dialog = useDialog()
   const [pending, setPending] = useState(null)
+  const [reportError, setReportError] = useState(null)
   const openRerun = (row, action) => {
     setPending({ row, action })
     dialog.handleOpen()
@@ -164,6 +170,26 @@ export const CippJobProgress = ({ rows, onRerun, actions }) => {
                   }}
                   onClick={(e) => e.stopPropagation()}
                 >
+                  {actions?.report && !!row.TaskId && (
+                    <Button
+                      size="small"
+                      startIcon={<CippIcons.PictureAsPdf />}
+                      disabled={!done}
+                      onClick={() =>
+                        downloadOffboardingReport({
+                          tenantFilter: row.TenantFilter,
+                          taskId: row.TaskId,
+                          username: row.Name,
+                        }).then((message) =>
+                          setReportError(
+                            message && { taskId: row.TaskId, message }
+                          )
+                        )
+                      }
+                    >
+                      Report
+                    </Button>
+                  )}
                   {rerunnable && actions.rerun && (
                     <Button
                       size="small"
@@ -189,6 +215,14 @@ export const CippJobProgress = ({ rows, onRerun, actions }) => {
             </AccordionSummary>
             <AccordionDetails>
               <Stack spacing={1}>
+                {reportError && reportError.taskId === row.TaskId && (
+                  <Alert
+                    severity="warning"
+                    onClose={() => setReportError(null)}
+                  >
+                    {reportError.message}
+                  </Alert>
+                )}
                 {steps.map((step, index) => (
                   <Stack
                     direction="row"

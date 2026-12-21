@@ -1,4 +1,6 @@
 import { Layout as DashboardLayout } from '../../../../layouts/index'
+import { TabbedLayout } from '../../../../layouts/TabbedLayout'
+import tabOptions from './tabOptions.json'
 import { CippIcons } from '../../../../utils/icon-registry'
 import { CippTablePage } from '../../../../components/CippComponents/CippTablePage.jsx'
 import { useSettings } from '../../../../hooks/use-settings'
@@ -9,6 +11,18 @@ const Page = () => {
   const tenantFilter = useSettings().currentTenant
 
   const actions = [
+    {
+      label: 'Create template based on policy',
+      type: 'POST',
+      icon: <CippIcons.Book />,
+      url: '/api/AddSensitivityLabelPolicyTemplate',
+      data: {
+        Guid: 'Guid',
+      },
+      confirmText:
+        'Save the label policy [Name] as a template? Labels and default labels are kept by name, and the audience only when the policy publishes to all users.',
+      relatedQueryKeys: ['ListSensitivityLabelPolicyTemplates*'],
+    },
     {
       label: 'Retry distribution',
       type: 'POST',
@@ -94,6 +108,8 @@ const Page = () => {
 }
 
 Page.getLayout = (page) => (
-  <DashboardLayout allTenantsSupport={false}>{page}</DashboardLayout>
+  <DashboardLayout allTenantsSupport={false}>
+    <TabbedLayout tabOptions={tabOptions}>{page}</TabbedLayout>
+  </DashboardLayout>
 )
 export default Page

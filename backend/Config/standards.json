@@ -1606,7 +1606,7 @@
   {
     "name": "standards.DisableM365GroupUsers",
     "cat": "Entra (AAD) Standards",
-    "tag": ["CISA (MS.AAD.21.1v1)", "SMB1001 (2.8)"],
+    "tag": ["CIS M365 7.0.0 (5.1.3.4)", "CISA (MS.AAD.21.1v1)", "SMB1001 (2.8)"],
     "appliesToTest": ["SMB1001_2_8", "CIS_5_1_3_4"],
     "helpText": "Restricts M365 group creation to certain admin roles. This disables the ability to create Teams, SharePoint sites, Planner, etc. Optionally allows members of a specific security group to keep creating groups (GroupCreationAllowedGroupId).",
     "docsDescription": "Users by default are allowed to create M365 groups. This restricts M365 group creation to certain admin roles. This disables the ability to create Teams, SharePoint sites, Planner, etc. Optionally, a security group can be named whose members remain allowed to create groups; the group is resolved by display name in each tenant and can be created automatically when it does not exist. When no group is named, the existing GroupCreationAllowedGroupId value in the tenant is left untouched.",
@@ -1745,7 +1745,7 @@
   {
     "name": "standards.DisableSelfServiceLicenses",
     "cat": "Entra (AAD) Standards",
-    "tag": ["CIS M365 7.0.0 (1.3.4)", "SMB1001 (2.8)"],
+    "tag": ["SMB1001 (2.8)"],
     "appliesToTest": ["EIDSCAAP05", "SMB1001_2_8"],
     "helpText": "This standard disables all self service licenses and enables all exclusions",
     "executiveText": "Prevents employees from purchasing Microsoft 365 licenses independently, ensuring all software acquisitions go through proper procurement channels. This maintains budget control, prevents unauthorized spending, and ensures compliance with corporate licensing agreements.",
@@ -1888,7 +1888,7 @@
   {
     "name": "standards.GuestInvite",
     "cat": "Entra (AAD) Standards",
-    "tag": ["CISA (MS.AAD.18.1v1)", "EIDSCA.AP04", "EIDSCA.AP07", "SMB1001 (2.8)"],
+    "tag": ["CIS M365 7.0.0 (5.1.6.3)", "CISA (MS.AAD.18.1v1)", "EIDSCA.AP04", "EIDSCA.AP07", "SMB1001 (2.8)"],
     "appliesToTest": ["CIS_5_1_6_3", "EIDSCAAP04", "ZTNA21791"],
     "helpText": "This setting controls who can invite guests to your directory to collaborate on resources secured by your company, such as SharePoint sites or Azure resources.",
     "executiveText": "Controls who within the organization can invite external partners and vendors to access company resources, ensuring proper oversight of external access while enabling necessary business collaboration. This helps maintain security while supporting partnership and vendor relationships.",
@@ -2762,7 +2762,7 @@
   {
     "name": "standards.RotateDKIM",
     "cat": "Exchange Standards",
-    "tag": ["CIS M365 7.0.0 (2.1.9)", "SMB1001 (2.12)"],
+    "tag": ["SMB1001 (2.12)"],
     "appliesToTest": [],
     "helpText": "Rotate DKIM keys that are 1024 bit to 2048 bit",
     "executiveText": "Upgrades email security by replacing older 1024-bit encryption keys with stronger 2048-bit keys for email authentication. This improves the organization's email security posture and helps prevent email spoofing and tampering, maintaining trust with email recipients.",
@@ -2772,7 +2772,7 @@
     "impactColour": "info",
     "addedDate": "2023-03-14",
     "powershellEquivalent": "Rotate-DkimSigningConfig",
-    "recommendedBy": ["CIS", "CIPP"],
+    "recommendedBy": ["CIPP"],
     "requiredCapabilities": [
       "EXCHANGE_S_STANDARD",
       "EXCHANGE_S_ENTERPRISE",
@@ -2870,14 +2870,13 @@
     "cat": "Exchange Standards",
     "tag": [
       "CIS M365 7.0.0 (6.1.1)",
-      "CIS M365 7.0.0 (6.1.2)",
       "CIS M365 7.0.0 (6.1.3)",
       "exo_mailboxaudit",
       "Essential 8 (1509)",
       "Essential 8 (1683)",
       "NIST CSF 2.0 (DE.CM-09)"
     ],
-    "appliesToTest": ["CISAMSEXO131", "CIS_6_1_1", "CIS_6_1_2", "CIS_6_1_3"],
+    "appliesToTest": ["CISAMSEXO131", "CIS_6_1_1", "CIS_6_1_3"],
     "helpText": "Enables Mailbox auditing on tenant level and on the room, equipment, discovery and Bookings mailboxes the tenant default does not cover. Disables audit bypass on all mailboxes. Unified Audit Log needs to be enabled for this standard to function.",
     "docsDescription": "Enables mailbox auditing on tenant level. Microsoft only enables auditing by default for user, shared and group mailboxes, so auditing is also turned on for each room, equipment, discovery and Bookings mailbox. Public folder mailboxes are not covered. Disables audit bypass on all mailboxes. Unified Audit Log needs to be enabled for this standard to function.",
     "executiveText": "Enables comprehensive logging of all email access and modifications across all employee mailboxes, providing detailed audit trails for security investigations and compliance requirements. This helps detect unauthorized access, data breaches, and supports regulatory compliance efforts.",
@@ -3505,8 +3504,8 @@
   {
     "name": "standards.UserSubmissions",
     "cat": "Exchange Standards",
-    "tag": ["CIS M365 7.0.0 (8.6.1)"],
-    "appliesToTest": ["CIS_8_6_1"],
+    "tag": [],
+    "appliesToTest": [],
     "helpText": "Set the state of the spam submission button in Outlook",
     "docsDescription": "Set the state of the built-in Report button in Outlook. This gives the users the ability to report emails as spam or phish. When a destination email address is set, the 'Send reported items to' setting controls whether reported messages go to Microsoft and the reporting mailbox, or to the reporting mailbox only (for third-party phishing report services).",
     "executiveText": "Enables employees to easily report suspicious emails directly from Outlook, helping improve the organization's spam and phishing detection systems. This crowdsourced approach to security allows users to contribute to threat detection while providing valuable feedback to enhance email security filters.",
@@ -4217,7 +4216,6 @@
     "tag": [
       "CIS M365 7.0.0 (2.1.2)",
       "CIS M365 7.0.0 (2.1.3)",
-      "CIS M365 7.0.0 (2.1.11)",
       "mdo_zapmalware",
       "NIST CSF 2.0 (DE.CM-09)",
       "mdo_commonattachmentsfilter"
@@ -4227,7 +4225,6 @@
       "CISAMSEXO102",
       "CISAMSEXO103",
       "CISAMSEXO95",
-      "CIS_2_1_11",
       "CIS_2_1_2",
       "CIS_2_1_3",
       "ORCA120_malware",
@@ -4364,6 +4361,7 @@
     "name": "standards.SpamFilterPolicy",
     "cat": "Defender Standards",
     "tag": [
+      "CIS M365 7.0.0 (2.1.14)",
       "mdo_spamaction",
       "mdo_highconfidencespamaction",
       "mdo_bulkspamaction",
@@ -5664,7 +5662,8 @@
     "name": "standards.SPDirectSharing",
     "deprecated": true,
     "cat": "SharePoint Standards",
-    "tag": [],
+    "tag": ["CIS M365 7.0.0 (7.2.7)"],
+    "appliesToTest": ["CIS_7_2_7"],
     "helpText": "This standard has been deprecated in favor of the Default Sharing Link standard. ",
     "executiveText": "Configures SharePoint and OneDrive to share files directly with specific people rather than creating anonymous links, improving security by ensuring only intended recipients can access shared documents. This reduces the risk of accidental data exposure through link sharing.",
     "addedComponent": [],
@@ -5890,11 +5889,10 @@
     "cat": "SharePoint Standards",
     "tag": [
       "CIS M365 7.0.0 (7.2.3)",
-      "CIS M365 7.0.0 (7.2.4)",
       "CISA (MS.AAD.14.1v1)",
       "CISA (MS.SPO.1.1v1)"
     ],
-    "appliesToTest": ["CIS_7_2_3", "CIS_7_2_4"],
+    "appliesToTest": ["CIS_7_2_3"],
     "helpText": "Sets the default sharing level for OneDrive and SharePoint. This is a tenant wide setting and overrules any settings set on the site level",
     "executiveText": "Defines the organization's default policy for sharing files and folders in SharePoint and OneDrive, balancing collaboration needs with security requirements. This fundamental setting determines whether employees can share with external users, anonymous links, or only internal colleagues.",
     "addedComponent": [
@@ -6536,8 +6534,8 @@
   {
     "name": "standards.TeamsFederationConfiguration",
     "cat": "Teams Standards",
-    "tag": ["CIS M365 7.0.0 (8.2.1)"],
-    "appliesToTest": ["CIS_8_2_1", "CIS_8_2_4", "CIS_8_2_2"],
+    "tag": ["CIS M365 7.0.0 (8.2.1)", "CIS M365 7.0.0 (8.2.2)", "CIS M365 7.0.0 (8.2.3)"],
+    "appliesToTest": ["CIS_8_2_1", "CIS_8_2_2", "CIS_8_2_3"],
     "helpText": "Sets the properties of the Global federation configuration.",
     "docsDescription": "Sets the properties of the Global federation configuration. Federation configuration settings determine whether or not your users can communicate with users who have SIP accounts with a federated organization.",
     "executiveText": "Configures how the organization federates with external organizations for Teams communication, controlling whether employees can communicate with specific external domains or all external organizations. This setting enables secure inter-organizational collaboration while maintaining control over external communications.",
@@ -9102,7 +9100,7 @@
       "CIS M365 7.0.0 (5.2.3.9)",
       "aad_password_protection"
     ],
-    "appliesToTest": ["CIS_5_2_3_8", "CIS_5_2_3_9", "ZTNA21849", "ZTNA21850", "EIDSCAPR01", "EIDSCAPR02", "EIDSCAPR05", "EIDSCAPR06", "CIS_5_2_3_3"],
+    "appliesToTest": ["CIS_5_2_3_8", "CIS_5_2_3_9", "ZTNA21849", "ZTNA21850", "EIDSCAPR01", "EIDSCAPR02", "EIDSCAPR05", "EIDSCAPR06"],
     "helpText": "**Requires Entra ID P1.** Configures the Entra ID Smart Lockout settings including lockout duration, lockout threshold, and on-premises integration mode.",
     "docsDescription": "Configures the Entra ID Smart Lockout policy which protects against brute-force password attacks. Smart Lockout locks out bad actors who try to guess user passwords or use brute-force methods. It recognizes sign-ins from valid users and treats them differently from attackers. Settings include lockout duration (seconds), lockout threshold (failed attempts before lockout), and on-premises password protection mode (Audit or Enforce).",
     "addedComponent": [
@@ -9205,8 +9203,8 @@
     "impact": "High Impact",
     "impactColour": "danger",
     "addedDate": "2026-08-23",
-    "tag": [],
-    "appliesToTest": ["ZTNA21817", "ZTNA21819", "ZTNA21820"],
+    "tag": ["CIS M365 7.0.0 (5.3.4)", "CIS M365 7.0.0 (5.3.5)"],
+    "appliesToTest": ["CIS_5_3_4", "CIS_5_3_5", "ZTNA21817", "ZTNA21819", "ZTNA21820"],
     "helpText": "Deploys a Privileged Identity Management role settings template to the tenant: activation limits, MFA or authentication context, justification, approval, eligibility and active-assignment expiry and notification rules for the roles the template covers. Templates cannot weaken settings below CIPP's secure floor.",
     "docsDescription": "Deploys a Privileged Identity Management role settings template to the tenant. The template defines, for a set of roles, the maximum activation duration, whether activation requires MFA or an authentication context, justification, ticket and approval requirements, the maximum lifetime of eligible and active assignments, and additional notification recipients. Templates are validated against CIPP's secure floor (activation within 24 hours with MFA or an authentication context and a justification; eligible and active assignments must expire within a year; active assignments require a justification) and are refused, not adjusted, when they fall below it. Requires Entra ID P2.",
     "executiveText": "Enforces consistent Privileged Identity Management settings so that administrator roles can only be used for a limited time, after strong authentication and with a recorded reason. This keeps standing administrative access to a minimum and makes every use of privilege visible and accountable.",

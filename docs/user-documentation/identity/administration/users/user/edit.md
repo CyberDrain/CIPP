@@ -40,7 +40,7 @@ Emptying the **Licenses** box on an account that has licences turns **Remove all
 {% endhint %}
 
 {% hint style="info" %}
-When the [sherweb.md](../../../../cipp/integrations/sherweb.md "mention") integration is enabled and a selected licence shows `(0 available)`, a **Purchase new licence?** switch and a **Sherweb License** selector appear. The purchase is placed immediately and the assignment is queued as a scheduled task, so the licence lands on the account shortly afterwards rather than as part of this submission.
+When the [sherweb.md](../../../../cipp/integrations/sherweb.md "mention") integration is enabled and a selected licence shows `(0 available)`, a **Purchase new licence?** switch and a **Sherweb License** selector appear. The purchase is placed immediately and the assignment is queued as a scheduled task, so the licence lands on the account shortly afterwards rather than as part of this submission. With the switch on, a licence must be chosen before the form submits; turn the switch off to assign without purchasing. Only subscriptions the tenant already has with Sherweb are listed.
 {% endhint %}
 
 ## Contact and organisation

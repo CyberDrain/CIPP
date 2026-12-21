@@ -1,8 +1,16 @@
 # Tenant Allow/Block List Templates
 
-Tenant allow/block list templates hold a saved set of entries for Exchange Online Protection's tenant allow/block list, so the same senders, URLs, file hashes, or IP addresses can be pushed out to many tenants instead of being typed into each one. Templates are not tied to a tenant. They are deployed through the **Tenant Allow/Block List Template** standard, which applies the entries to whichever tenants the standard is assigned to.
+Tenant allow/block list templates hold a saved set of entries for Exchange Online Protection's tenant allow/block list, so the same senders, URLs, file hashes, or IP addresses can be pushed out to many tenants instead of being typed into each one. Templates are not tied to a tenant. They can be deployed directly with **Deploy Template**, or through the **Tenant Allow/Block List Template** standard, which applies the entries to whichever tenants the standard is assigned to.
 
 ## Action Buttons
+
+<details>
+
+<summary>Deploy Template</summary>
+
+Opens the **Deploy Tenant Allow/Block List Template** drawer. Choose one or more templates and the tenants to add their entries to, then select **Deploy**. See Deploying a Template below.
+
+</details>
 
 <details>
 
@@ -60,7 +68,7 @@ Entry formats are validated before the template can be saved, and the hint under
 
 ## Table Actions
 
-<table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>Edit Template</td><td>Reopens the template in the drawer so its entries and settings can be changed. Saving overwrites the existing template rather than creating a new one, so tenants the template is already deployed to will pick up the change the next time the standard runs.</td><td>true</td></tr><tr><td>Delete Template</td><td>Permanently deletes the selected template(s).</td><td>true</td></tr><tr><td>More Info</td><td>Opens the Extended Info flyout with the full details for the selected row.</td><td>false</td></tr></tbody></table>
+<table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>Deploy Template</td><td>Opens the deploy drawer for this template, so only the tenants need to be chosen.</td><td>false</td></tr><tr><td>Edit Template</td><td>Reopens the template in the drawer so its entries and settings can be changed. Saving overwrites the existing template rather than creating a new one, so tenants the template is already deployed to will pick up the change the next time the standard runs.</td><td>true</td></tr><tr><td>Delete Template</td><td>Permanently deletes the selected template(s).</td><td>true</td></tr><tr><td>More Info</td><td>Opens the Extended Info flyout with the full details for the selected row.</td><td>false</td></tr></tbody></table>
 
 {% hint style="warning" %}
 Deleting a template does not remove anything from a tenant. Entries already deployed stay in the tenant's allow/block list and have to be removed from tenant-allow-block-lists. Any standard still pointing at the deleted template will log an error when it next runs.
@@ -68,12 +76,16 @@ Deleting a template does not remove anything from a tenant. Entries already depl
 
 ## Deploying a Template
 
-Templates do nothing on their own. To apply one, add the **Tenant Allow/Block List Template** standard to a standards template, select one or more of your saved templates in it, and assign it to tenants. See templates.
+Templates do nothing on their own. There are two ways to apply one.
+
+**Deploy Template** adds a template's entries to the tenants you select straight away. It is available as a button on this page and on tenant-allow-block-lists, and as a table action on a single template. Entries a tenant already has are skipped, so a template can be deployed again after entries are added to it. An entry that already exists in the tenant with the opposite action is left as it is and reported as a warning.
+
+To keep tenants aligned over time instead, add the **Tenant Allow/Block List Template** standard to a standards template, select one or more of your saved templates in it, and assign it to tenants. See templates.
 
 When the standard remediates, it reads the tenant's current allow/block list for that list type and submits only the entries that are not already there, so re-running it does not fail on duplicates. When it reports, it compares the template's entries against the tenant and flags any that are missing.
 
 {% hint style="info" %}
-The standard adds entries and never removes them. An entry deleted from a template is not withdrawn from the tenants it was already deployed to, and an entry added by hand in the tenant is left alone.
+Deploying a template, directly or through the standard, adds entries and never removes them. An entry deleted from a template is not withdrawn from the tenants it was already deployed to, and an entry added by hand in the tenant is left alone.
 {% endhint %}
 
 {% include "../../../../.gitbook/includes/feature-request.md" %}

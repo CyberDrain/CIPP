@@ -1,0 +1,63 @@
+{
+  "name": "CopilotFlexRouting",
+  "label": "Set Copilot flex routing outside the EU",
+  "cat": "Copilot (M365) Standards",
+  "tag": [],
+  "impact": "Medium Impact",
+  "helpText": "Controls whether Microsoft may process Copilot requests outside the EU when demand is high. Applies to EU tenants only; other tenants are skipped. Changing flex routing needs the AI Administrator role: in the GDAP relationship, or on the account CIPP signs in with for direct tenants.",
+  "executiveText": "Keeps Copilot processing inside the European Union, even at busy times, supporting privacy and data residency commitments.",
+  "docsDescription": "Grades the Flex routing during peak load periods setting in the Microsoft 365 admin center. The setting only exists for tenants in the EU Data Boundary and counts as compliant elsewhere. A tenant still on the Microsoft default is graded on what that default currently does.",
+  "impactColour": "warning",
+  "addedDate": "2026-12-18",
+  "powershellEquivalent": "Microsoft 365 admin center > Copilot > Settings",
+  "recommendedBy": [],
+  "requiredCapabilities": [],
+  "disabledFeatures": {
+    "report": false,
+    "warn": false,
+    "remediate": false
+  },
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "variables": {
+    "flexRouting": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Flex routing outside the EU at peak times",
+      "required": true,
+      "options": [
+        {
+          "label": "Not allowed",
+          "value": "blocked"
+        },
+        {
+          "label": "Allowed",
+          "value": "allowed"
+        }
+      ],
+      "default": "blocked"
+    }
+  },
+  "valueLabels": {
+    "flexRouting": {
+      "notApplicable": "Not available outside the EU",
+      "unreadable": "Could not be read"
+    }
+  },
+  "expected": {
+    "flexRouting": {
+      "$anyOf": [
+        "%flexRouting%",
+        "notApplicable"
+      ]
+    }
+  },
+  "read": {
+    "cacheType": "CopilotAIProviders"
+  },
+  "remediate": {
+    "executor": "CopilotFlexRouting",
+    "flexRouting": "%flexRouting%"
+  }
+}

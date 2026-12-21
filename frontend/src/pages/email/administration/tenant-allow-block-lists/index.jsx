@@ -4,6 +4,7 @@ import tabOptions from './tabOptions.json'
 import { CippIcons } from '../../../../utils/icon-registry'
 import { CippTablePage } from '../../../../components/CippComponents/CippTablePage.jsx'
 import { CippAddTenantAllowBlockListDrawer } from '../../../../components/CippComponents/CippAddTenantAllowBlockListDrawer.jsx'
+import { CippTenantAllowBlockListDeployDrawer } from '../../../../components/CippComponents/CippTenantAllowBlockListDeployDrawer.jsx'
 import { useCippReportDB } from '../../../../components/CippComponents/CippReportDBControls'
 import { Stack } from '@mui/system'
 
@@ -68,6 +69,7 @@ const Page = () => {
             alignItems: "center"
           }}>
             <CippAddTenantAllowBlockListDrawer requiredPermissions={cardButtonPermissions} />
+            <CippTenantAllowBlockListDeployDrawer requiredPermissions={cardButtonPermissions} />
           </Stack>
         }
         dataSourceControls={reportDB.controls}

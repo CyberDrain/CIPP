@@ -50,7 +50,7 @@ If the username and Primary Domain name together match an existing account's use
 | Remove all licenses                   | Strips every licence from the account, which is mainly useful when a template or a copied user has brought licences in that are not wanted.                                    |
 
 {% hint style="info" %}
-When the [sherweb.md](../../../cipp/integrations/sherweb.md "mention") integration is enabled and a selected licence shows `(0 available)`, a **Purchase new licence?** switch appears along with a **Sherweb License** selector. Choosing this purchases a new licence under your terms with Sherweb and assigns it to the user once it becomes available.
+When the [sherweb.md](../../../cipp/integrations/sherweb.md "mention") integration is enabled and a selected licence shows `(0 available)`, a **Purchase new licence?** switch appears along with a **Sherweb License** selector. Choosing this purchases a new licence under your terms with Sherweb and assigns it to the user once it becomes available. With the switch on, a licence must be chosen before the form submits; turn the switch off to assign without purchasing. Only subscriptions the tenant already has with Sherweb are listed.
 {% endhint %}
 
 **Contact and organisation**
@@ -155,12 +155,13 @@ Opens a flyout showing the CIPP log entries recorded for user actions in this te
 | Account Enabled  | Accounts that are able to sign in.               |
 | Account Disabled | Accounts that have been blocked from signing in. |
 | Guest Accounts   | Accounts with a user type of Guest.              |
+| Include managers | Live data only: loads each user's manager into the **Manager** column. Large tenants load noticeably slower with it on. |
 
 ## Table Details
 
 The properties returned are for the Graph resource type `user`. For more information on the properties please see the [Graph documentation](https://learn.microsoft.com/en-us/graph/api/resources/user?view=graph-rest-beta#properties).
 
-The **Manager** column shows the user's manager in Entra ID, and is empty when no manager is assigned. Click a manager's name to open their user page. Sort on the column to bring the users without a manager together.
+The **Manager** column shows the user's manager in Entra ID, and is empty when no manager is assigned. Cached data always includes it; with live data, choose the **Include managers** filter first. Click a manager's name to open their user page. Sort on the column to bring the users without a manager together.
 
 ## Table Actions
 

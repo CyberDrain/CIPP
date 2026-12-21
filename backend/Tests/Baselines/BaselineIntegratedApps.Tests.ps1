@@ -8,6 +8,7 @@ BeforeAll {
     function Test-CIPPBaselineCacheCollected { param($TenantFilter, $Type) }
     function Get-CippTable { param($tablename) @{ TableName = $tablename } }
     function Get-CIPPAzDataTableEntity { param($Context, $Filter, $TableName) }
+    function New-ExoRequest { param($tenantid, $cmdlet, $cmdParams) }
     function New-GraphGetRequest { param($uri, $tenantid, $scope, $AsApp, $NoPagination) }
     function New-GraphPOSTRequest { param($uri, $tenantid, $body, $type, $scope, $AsApp) }
     function Add-CIPPDbItem { param($TenantFilter, $Type, $Data, [switch]$AddCount, [switch]$ClearOnEmpty) }
@@ -38,14 +39,30 @@ Describe 'Set-CIPPDBCacheIntegratedApps' {
         $script:Writes = @{}
         Mock Get-CIPPIntegratedApps { [PSCustomObject]@{ Apps = @([PSCustomObject]@{ titleId = "P_$Type" }) } }
         Mock New-GraphGetRequest { [PSCustomObject]@{ settings = [PSCustomObject]@{ areLOBAppsAllowed = $true; areThirdPartyAppsAllowed = $false } } }
+        Mock New-ExoRequest { [PSCustomObject]@{ AppId = 'a-1'; Type = 'PrivateCatalog' } }
         Mock Add-CIPPDbItem { $script:Writes[$Type] = @($Data) }
         Mock Write-LogMessage {}
         Set-CIPPDBCacheIntegratedApps -TenantFilter $script:Tenant
+        Should -Invoke New-ExoRequest -ParameterFilter { $cmdlet -eq 'Get-App' -and $cmdParams.OrganizationApp -and $cmdParams.PrivateCatalog } -Times 1 -Exactly
+        $script:Writes['IntegratedAppsOutlook'][0].type | Should -Be 'PrivateCatalog'
         $script:Writes['IntegratedApps'][0].titleId | Should -Be 'P_deployed'
         $script:Writes['IntegratedAppsBlocked'][0].titleId | Should -Be 'P_blocked'
         $script:Writes['IntegratedAppSettings'][0].areLOBAppsAllowed | Should -BeTrue
         $script:Writes['IntegratedAppSettings'][0].areThirdPartyAppsAllowed | Should -BeFalse
         Should -Invoke Add-CIPPDbItem -ParameterFilter { $Type -eq 'IntegratedApps' -and $ClearOnEmpty } -Times 1 -Exactly
+    }
+
+    It 'still caches the Outlook add-ins when the admin center fails' {
+        $script:Writes = @{}
+        Mock Get-CIPPIntegratedApps { [PSCustomObject]@{ Apps = @() } }
+        Mock New-GraphGetRequest { throw 'Response status code does not indicate success: 500' }
+        Mock New-ExoRequest { [PSCustomObject]@{ AppId = 'a-1'; Type = 'Private' } }
+        Mock Add-CIPPDbItem { $script:Writes[$Type] = @($Data) }
+        Mock Write-LogMessage {}
+        Set-CIPPDBCacheIntegratedApps -TenantFilter $script:Tenant
+        $script:Writes['IntegratedAppsOutlook'][0].appId | Should -Be 'a-1'
+        $script:Writes.ContainsKey('IntegratedAppSettings') | Should -BeFalse
+        Should -Invoke Write-LogMessage -ParameterFilter { $sev -eq 'Error' -and $message -like 'Failed to cache Integrated apps*' } -Times 1 -Exactly
     }
 }
 

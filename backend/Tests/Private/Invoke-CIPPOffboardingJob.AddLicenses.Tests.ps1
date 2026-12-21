@@ -3,6 +3,7 @@
 # is reported as a failed step without stopping the run.
 
 BeforeAll {
+    . (Join-Path $PSScriptRoot '../../Modules/CIPPCore/Public/Tools/Protect-CIPPResultPassword.ps1')
     $RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
     $Public = Join-Path $RepoRoot 'Modules/CIPPCore/Public'
 

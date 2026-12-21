@@ -69,9 +69,24 @@ function Invoke-HuduExtensionSync {
         $CIPPURL = 'https://{0}' -f $Config.Value
         $EnableCIPP = $true
 
-        # Get CIPP Extension Reporting Data (from new CippReportingDB)
-        # Include mailboxes if needed for Hudu sync
-        $ExtensionCache = Get-CippExtensionReportingData -TenantFilter $Tenant.defaultDomainName -IncludeMailboxes -Exclude 'SecureScore', 'SecureScoreControlProfiles', 'Organization'
+        # Only the fields this sync and its view models read are kept from each cached row
+        $ExtensionCache = Get-CippExtensionReportingData -TenantFilter $Tenant.defaultDomainName -IncludeMailboxes -Exclude 'SecureScore', 'SecureScoreControlProfiles', 'Organization' -Properties @{
+            Users                          = 'id', 'displayName', 'userPrincipalName', 'userType', 'jobTitle', 'accountEnabled', 'businessPhones', 'mobilePhone', 'officeLocation', 'proxyAddresses', 'assignedLicenses', 'assignedPlans'
+            Domains                        = 'id', 'isVerified'
+            ConditionalAccessPolicies      = 'id', 'displayName', 'state', 'createdDateTime', 'modifiedDateTime', 'conditions', 'grantControls', 'sessionControls'
+            ManagedDevices                 = 'id', 'azureADDeviceId', 'deviceName', 'managedDeviceName', 'serialNumber', 'deviceType', 'operatingSystem', 'osVersion', 'userId', 'userPrincipalName', 'userDisplayName',
+            'complianceState', 'lastSyncDateTime', 'enrolledDateTime', 'model', 'manufacturer', 'ownerType', 'managedDeviceOwnerType', 'managementAgent', 'chassisType', 'deviceEnrollmentType',
+            'deviceRegistrationState', 'joinType', 'autopilotEnrolled', 'totalStorageSpaceInBytes', 'freeStorageSpaceInBytes', 'hardwareInformation'
+            Groups                         = 'id', 'displayName', 'mailEnabled', 'mail', 'securityEnabled', 'groupTypes', 'members'
+            Roles                          = 'id', 'roleTemplateId', 'displayName', 'description'
+            LicenseOverview                = 'skuId', 'skuPartNumber', 'CountUsed', 'TotalLicenses', 'TermInfo'
+            IntuneDeviceCompliancePolicies = 'id', 'displayName'
+            Mailboxes                      = 'ExternalDirectoryObjectId', 'id', 'UPN', 'primarySmtpAddress', 'InternalForwardingAddress', 'ForwardingSmtpAddress', 'DeliverToMailboxAndForward', 'LitigationHoldEnabled', 'HiddenFromAddressListsEnabled'
+            CASMailbox                     = 'ExternalDirectoryObjectId', 'EwsEnabled', 'MAPIEnabled', 'OWAEnabled', 'ImapEnabled', 'PopEnabled', 'ActiveSyncEnabled'
+            MailboxPermissions             = 'Identity', 'User', 'Deny', 'AccessRights'
+            OneDriveUsage                  = 'ownerPrincipalName', 'storageUsedInBytes', 'storageAllocatedInBytes', 'fileCount', 'activeFileCount', 'lastActivityDate', 'siteUrl', 'isDeleted'
+            MailboxUsage                   = 'userPrincipalName', 'storageUsedInBytes', 'prohibitSendQuotaInBytes', 'prohibitSendReceiveQuotaInBytes', 'itemCount', 'totalItemSize'
+        }
         $company_id = $TenantMap.IntegrationId
         $HuduCompany = Get-HuduCompanies -Id $company_id
         if ($HuduCompany.archived -eq $true) {
@@ -97,19 +112,21 @@ function Invoke-HuduExtensionSync {
         $DeviceLayoutId = $Mappings | Where-Object { $_.RowKey -eq 'Devices' } | Select-Object -ExpandProperty IntegrationId
         $LicenseLayoutId = $Mappings | Where-Object { $_.RowKey -eq 'Licenses' } | Select-Object -ExpandProperty IntegrationId
 
-        # Company assets with archived ones included, so an archived copy blocks re-creation.
+        # Company assets with archived ones included, so an archived copy blocks re-creation, in id order and once per id
+        # (an asset archived between the two calls keeps its archived copy).
         # HuduAPI reports a failed page as a non-terminating error and returns nothing; Stop makes a partial list throw.
-        $GetHuduPeople = {
-            @(
-                Get-HuduAssets -CompanyId $company_id -AssetLayoutId $PeopleLayout.id -ErrorAction Stop
-                Get-HuduAssets -CompanyId $company_id -AssetLayoutId $PeopleLayout.id -Archived -ErrorAction Stop
-            ) | Where-Object { $_ } | Sort-Object -Property id -Unique
-        }
-        $GetHuduDevices = {
-            @(
-                Get-HuduAssets -CompanyId $company_id -AssetLayoutId $DesktopsLayout.id -ErrorAction Stop
-                Get-HuduAssets -CompanyId $company_id -AssetLayoutId $DesktopsLayout.id -Archived -ErrorAction Stop
-            ) | Where-Object { $_ } | Sort-Object -Property id -Unique
+        # The Microsoft 365 field holds the HTML this sync writes and is never read back, so it is dropped as pages arrive.
+        $GetHuduAssets = {
+            param($LayoutId)
+            $AssetsById = [System.Collections.Generic.SortedDictionary[long, object]]::new()
+            foreach ($Archived in $false, $true) {
+                Get-HuduAssets -CompanyId $company_id -AssetLayoutId $LayoutId -Archived:$Archived -ErrorAction Stop | & { process {
+                        if (-not $_) { return }
+                        foreach ($Field in $_.fields) { if ($Field.label -eq 'Microsoft 365') { $Field.value = $null } }
+                        $AssetsById[$_.id] = $_
+                    } }
+            }
+            $AssetsById.Values
         }
         # Once Hudu holds assets, creating more than half the source records in one run means matching has failed.
         $CreateLimit = { param($ExistingCount, $SourceCount) if ($ExistingCount -gt 0) { [Math]::Max(10, [Math]::Floor($SourceCount / 2)) } else { [int]::MaxValue } }
@@ -129,7 +146,7 @@ function Invoke-HuduExtensionSync {
                 }
                 $CreateUsers = $Configuration.CreateMissingUsers
                 if ($PeopleLayout.id) {
-                    $People = [System.Collections.Generic.List[object]]::new([object[]]@(& $GetHuduPeople))
+                    $People = [System.Collections.Generic.List[object]]::new([object[]]@(& $GetHuduAssets $PeopleLayout.id))
                 } else {
                     $CreateUsers = $false
                     $People = [System.Collections.Generic.List[object]]::new()
@@ -171,7 +188,7 @@ function Invoke-HuduExtensionSync {
                 }
                 $CreateDevices = $Configuration.CreateMissingDevices
                 if ($DesktopsLayout.id) {
-                    $HuduDevices = [System.Collections.Generic.List[object]]::new([object[]]@(& $GetHuduDevices))
+                    $HuduDevices = [System.Collections.Generic.List[object]]::new([object[]]@(& $GetHuduAssets $DesktopsLayout.id))
                 } else {
                     $CreateDevices = $false
                     $HuduDevices = [System.Collections.Generic.List[object]]::new()
@@ -783,7 +800,7 @@ function Invoke-HuduExtensionSync {
                         # Refetch once before the first create, so a stale or partial list cannot create duplicates.
                         $PeopleRefreshed = $true
                         try {
-                            $People = [System.Collections.Generic.List[object]]::new([object[]]@(& $GetHuduPeople))
+                            $People = [System.Collections.Generic.List[object]]::new([object[]]@(& $GetHuduAssets $PeopleLayout.id))
                             . $IndexPeople
                             $MaxUserCreates = & $CreateLimit $People.Count @($licensedUsers).Count
                             $HuduUser = & $MatchPeople $user.userPrincipalName -UserId $user.id -IncludeArchived
@@ -976,7 +993,7 @@ function Invoke-HuduExtensionSync {
                         # Refetch once before the first create, so a stale or partial list cannot create duplicates.
                         $DevicesRefreshed = $true
                         try {
-                            $HuduDevices = [System.Collections.Generic.List[object]]::new([object[]]@(& $GetHuduDevices))
+                            $HuduDevices = [System.Collections.Generic.List[object]]::new([object[]]@(& $GetHuduAssets $DesktopsLayout.id))
                             . $IndexHuduDevices
                             $MaxDeviceCreates = & $CreateLimit $HuduDevices.Count @($Devices).Count
                             $HuduDevice = Find-HuduDeviceMatch -Device $Device -HuduDevices $HuduDevices -ExcludeSerials $ExcludeSerials -SerialIndex $HuduDevicesBySerial -NameIndex $HuduDevicesByName

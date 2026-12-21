@@ -11,8 +11,9 @@ function Get-CIPPBecMailActivity {
         folders or item ids are kept in the counts. MailItemsAccessed is part of Audit (Standard) for
         E3/E5 licences; when the log does not carry it the other operations still count. Each row also
         lists the mailbox SessionIds it saw (one session moving between addresses is one actor), and
-        the raw records ride along on the result (Records, not stored) so the attacker-activity pass
-        can take item-level detail for the attacker's addresses without searching again.
+        the raw records ride along on the result (Records, not stored, AuditData left as its JSON
+        string) so the attacker-activity pass can take item-level detail for the attacker's addresses
+        without searching again.
     .PARAMETER TenantFilter
         Tenant default domain name.
     .PARAMETER UserPrincipalName
@@ -53,7 +54,7 @@ function Get-CIPPBecMailActivity {
     # fed from the pipeline: one process block for all the records, not a call per record
     $Accumulate = { process {
         $Record = $_
-        $AD = $Record.AuditData
+        $AD = try { [CIPP.CippJson]::ConvertFromJson($Record.AuditData) } catch { $null }
         if (-not $AD) { return }
         $Operation = [string]($AD.Operation ?? $Record.Operation)
         $ClientIP = [string](ConvertTo-CIPPBecHostAddress -Address ($AD.ClientIP ?? $AD.ClientIPAddress))
@@ -95,7 +96,7 @@ function Get-CIPPBecMailActivity {
 
     if ($UserOps.Count -gt 0) {
         try {
-            $Search = Search-CIPPBecAuditLog -TenantFilter $TenantFilter -StartDate $StartDate -EndDate $EndDate -Operations $UserOps -UserIds @($UserPrincipalName) -Anchor $Anchor -MaxPages $MaxPages
+            $Search = Search-CIPPBecAuditLog -TenantFilter $TenantFilter -StartDate $StartDate -EndDate $EndDate -Operations $UserOps -UserIds @($UserPrincipalName) -Anchor $Anchor -MaxPages $MaxPages -RawAuditData
             $Search.Records | & $Accumulate
             $RecordCount = $RecordCount + @($Search.Records).Count
             if (-not $Search.Complete) { $Complete = $false; $Cap = $Search.Cap }
@@ -105,8 +106,11 @@ function Get-CIPPBecMailActivity {
     }
     if ($OwnerOps.Count -gt 0) {
         try {
-            $Search = Search-CIPPBecAuditLog -TenantFilter $TenantFilter -StartDate $StartDate -EndDate $EndDate -Operations $OwnerOps -Anchor $Anchor -MaxPages $MaxPages
-            $Owned = @($Search.Records).Where({ $_.AuditData -and ($_.AuditData.MailboxOwnerUPN -eq $UserPrincipalName -or $_.AuditData.UserId -eq $UserPrincipalName) })
+            $Search = Search-CIPPBecAuditLog -TenantFilter $TenantFilter -StartDate $StartDate -EndDate $EndDate -Operations $OwnerOps -Anchor $Anchor -MaxPages $MaxPages -RawAuditData
+            $Owned = @($Search.Records).Where({
+                    $AD = try { [CIPP.CippJson]::ConvertFromJson($_.AuditData, [string[]]@('MailboxOwnerUPN', 'UserId')) } catch { $null }
+                    $AD -and ($AD.MailboxOwnerUPN -eq $UserPrincipalName -or $AD.UserId -eq $UserPrincipalName)
+                })
             $Owned | & $Accumulate
             $RecordCount = $RecordCount + $Owned.Count
             if (-not $Search.Complete) { $Complete = $false; $Cap = $Search.Cap }

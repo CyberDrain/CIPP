@@ -5,35 +5,53 @@ function Invoke-CippTestCIS_6_1_2 {
     #>
     param($Tenant)
 
+    $Meta = @{ TenantFilter = $Tenant; TestId = 'CIS_6_1_2'; TestType = 'Identity'; Risk = 'High'; Name = 'Mailbox audit actions are configured'; UserImpact = 'Low'; ImplementationEffort = 'Low'; Category = 'Audit & Compliance' }
+
     try {
         $Mailboxes = Get-CIPPTestData -TenantFilter $Tenant -Type 'Mailboxes'
 
         if (-not $Mailboxes) {
-            Add-CippTestResult -TenantFilter $Tenant -TestId 'CIS_6_1_2' -TestType 'Identity' -Status 'Skipped' -ResultMarkdown 'Mailboxes cache not found.' -Risk 'High' -Name 'Mailbox audit actions are configured' -UserImpact 'Low' -ImplementationEffort 'Low' -Category 'Audit & Compliance'
+            Add-CippTestResult @Meta -Status 'Skipped' -ResultMarkdown 'Mailboxes cache not found.'
             return
         }
 
-        $User = $Mailboxes.Where({ $_.RecipientTypeDetails -eq 'UserMailbox' })
-        # CIS 6.1.2 requires per-mailbox audit ACTIONS to be configured. With mailbox auditing on by
-        # default Microsoft applies the default action sets and Get-Mailbox reports AuditEnabled = True,
-        # so the reliable signal is a non-empty AuditOwner (the effective owner actions) or a
-        # DefaultAuditSet that still lists the Owner sign-in type (Microsoft-managed defaults).
-        # AuditEnabled itself can arrive as a string from EXO REST and is not graded directly.
-        $Failures = $User.Where({
-            @($_.AuditOwner).Count -eq 0 -and ("$($_.DefaultAuditSet)" -notmatch 'Owner')
-        })
+        # A sign-in type still in DefaultAuditSet is managed by Microsoft and passes. A customised one
+        # must hold the CIS action list. AuditEnabled is not graded: Exchange ignores it on user
+        # mailboxes while auditing is on for the organisation (CIS 6.1.1).
+        $Required = @{
+            Admin    = @('ApplyRecord', 'Copy', 'Create', 'FolderBind', 'HardDelete', 'MailItemsAccessed', 'Move', 'MoveToDeletedItems', 'SendAs', 'SendOnBehalf', 'Send', 'SoftDelete', 'Update', 'UpdateCalendarDelegation', 'UpdateFolderPermissions', 'UpdateInboxRules')
+            Delegate = @('ApplyRecord', 'Create', 'FolderBind', 'HardDelete', 'Move', 'MailItemsAccessed', 'MoveToDeletedItems', 'SendAs', 'SendOnBehalf', 'SoftDelete', 'Update', 'UpdateFolderPermissions', 'UpdateInboxRules')
+            Owner    = @('ApplyRecord', 'Create', 'HardDelete', 'MailboxLogin', 'Move', 'MailItemsAccessed', 'MoveToDeletedItems', 'Send', 'SoftDelete', 'Update', 'UpdateCalendarDelegation', 'UpdateFolderPermissions', 'UpdateInboxRules')
+        }
+
+        $UserCount = 0
+        $Failures = [System.Collections.Generic.List[string]]::new()
+        foreach ($Mailbox in $Mailboxes) {
+            if ($Mailbox.RecipientTypeDetails -ne 'UserMailbox') { continue }
+            $UserCount++
+            $DefaultSet = "$($Mailbox.DefaultAuditSet)"
+            $Gaps = foreach ($SignInType in 'Admin', 'Delegate', 'Owner') {
+                if ($DefaultSet -match $SignInType) { continue }
+                $Actual = @($Mailbox."Audit$SignInType")
+                $Missing = $Required[$SignInType].Where({ $_ -notin $Actual })
+                if ($Missing) { "$SignInType missing $($Missing -join ', ')" }
+            }
+            if ($Gaps) { $Failures.Add("- $($Mailbox.UPN): $(@($Gaps) -join '; ')") }
+        }
 
         if ($Failures.Count -eq 0) {
             $Status = 'Passed'
-            $Result = "All $($User.Count) user mailbox(es) have owner audit actions configured."
+            $Result = "All $UserCount user mailbox(es) use the Microsoft default audit actions or a customised set that holds the CIS actions."
         } else {
             $Status = 'Failed'
-            $Result = "$($Failures.Count) of $($User.Count) user mailbox(es) have no owner audit actions configured."
+            $Shown = $Failures.GetRange(0, [Math]::Min(50, $Failures.Count))
+            $Result = "$($Failures.Count) of $UserCount user mailbox(es) have customised audit actions that lack CIS actions:`n`n" + ($Shown -join "`n")
+            if ($Failures.Count -gt 50) { $Result += "`n- ...and $($Failures.Count - 50) more" }
         }
 
-        Add-CippTestResult -TenantFilter $Tenant -TestId 'CIS_6_1_2' -TestType 'Identity' -Status $Status -ResultMarkdown $Result -Risk 'High' -Name 'Mailbox audit actions are configured' -UserImpact 'Low' -ImplementationEffort 'Low' -Category 'Audit & Compliance'
+        Add-CippTestResult @Meta -Status $Status -ResultMarkdown $Result
     } catch {
         $ErrorMessage = Get-CippException -Exception $_
-        Add-CippTestResult -TenantFilter $Tenant -TestId 'CIS_6_1_2' -TestType 'Identity' -Status 'Failed' -ResultMarkdown "Test failed: $($ErrorMessage.NormalizedError)" -Risk 'High' -Name 'Mailbox audit actions are configured' -UserImpact 'Low' -ImplementationEffort 'Low' -Category 'Audit & Compliance'
+        Add-CippTestResult @Meta -Status 'Failed' -ResultMarkdown "Test failed: $($ErrorMessage.NormalizedError)"
     }
 }

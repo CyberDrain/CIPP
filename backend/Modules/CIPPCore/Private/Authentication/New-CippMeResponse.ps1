@@ -123,6 +123,56 @@ function New-CippMeResponse {
     $MeResponse['initialSetupComplete'] = $SamState.Complete
     $MeResponse['samAppPresent'] = $SamState.HasAppId
 
+    # Technician name for the JIT Admin %cipptechnician*% template variables: the sign-in token's
+    # claims when they carry it, else the partner tenant's cached user, else Graph. Misses are cached
+    # too: a multi-tenant SSO user who is not in the partner tenant would 404 on every /me.
+    $ClaimName = $ClaimGiven = $ClaimSurname = $null
+    foreach ($Claim in @($User.claims)) {
+        switch ($Claim.typ) {
+            'name' { $ClaimName = $Claim.val }
+            { $_ -in 'given_name', 'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/givenname' } { $ClaimGiven = $Claim.val }
+            { $_ -in 'family_name', 'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/surname' } { $ClaimSurname = $Claim.val }
+        }
+    }
+    if ($ClaimGiven -and $ClaimSurname) {
+        $MeResponse['userProfile'] = @{ displayName = $ClaimName ?? "$ClaimGiven $ClaimSurname"; givenName = $ClaimGiven; surname = $ClaimSurname }
+    } elseif ($SamState.Complete -and $HasAnyPermission -and $User.userDetails) {
+        if (-not $script:CippUserProfileCache -or $script:CippUserProfileCache.PSBase.Count -ge 500) {
+            $script:CippUserProfileCache = @{}
+        }
+        $CachedProfile = $script:CippUserProfileCache[$User.userDetails]
+        if (-not $CachedProfile -or $CachedProfile.Expires -le [DateTime]::UtcNow) {
+            $FoundUser = $null
+            # The partner tenant's Users cache holds the technician when the partner tenant is managed
+            if ($User.userId -match '^[0-9a-fA-F-]{36}$') {
+                try {
+                    $PartnerTenant = Get-Tenants -TenantFilter $env:TenantID
+                    if ($PartnerTenant.defaultDomainName) {
+                        $DbTable = Get-CippTable -tablename 'CippReportingDB'
+                        $DbFilter = "PartitionKey eq '{0}' and RowKey eq 'Users-{1}'" -f (ConvertTo-CIPPODataFilterValue -Value $PartnerTenant.defaultDomainName -Type String), $User.userId.ToLowerInvariant()
+                        $DbRow = Get-CIPPAzDataTableEntity @DbTable -Filter $DbFilter -Property PartitionKey, RowKey, Data
+                        if ($DbRow.Data) { $FoundUser = [CIPP.CippJson]::ConvertFromJson($DbRow.Data, [string[]]@('displayName', 'givenName', 'surname')) }
+                    }
+                } catch {
+                    Write-Information "Could not read the cached user profile for $($User.userDetails): $($_.Exception.Message)"
+                }
+            }
+            if (-not $FoundUser) {
+                try {
+                    $FoundUser = New-GraphGetRequest -uri "https://graph.microsoft.com/v1.0/users/$([uri]::EscapeDataString($User.userDetails))?`$select=displayName,givenName,surname" -NoAuthCheck $true -AsApp $true
+                } catch {
+                    Write-Information "Could not resolve the user profile for $($User.userDetails): $($_.Exception.Message)"
+                }
+            }
+            $UserProfile = if ($FoundUser) { @{ displayName = $FoundUser.displayName; givenName = $FoundUser.givenName; surname = $FoundUser.surname } }
+            $CachedProfile = @{ Profile = $UserProfile; Expires = [DateTime]::UtcNow.AddMinutes(15) }
+            $script:CippUserProfileCache[$User.userDetails] = $CachedProfile
+        }
+        if ($CachedProfile.Profile) {
+            $MeResponse['userProfile'] = $CachedProfile.Profile
+        }
+    }
+
     # Forced SSO migration: non-dismissible prompt when migration env var is set.
     # Suppressed until initial setup (SAM app) is complete — the setup wizard has
     # to run first, and ExecSSOSetup needs the SAM app to create the CIPP-SSO

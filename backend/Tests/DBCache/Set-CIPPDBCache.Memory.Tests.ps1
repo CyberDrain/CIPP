@@ -11,6 +11,7 @@
 BeforeAll {
     $RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
     $CacheRoot = Join-Path $RepoRoot 'Modules/CIPPDB/Public/DBCache'
+    Add-Type -Path (Join-Path $RepoRoot 'Shared/CIPPSharp/bin/CIPPSharp.dll')
 
     function Get-CollectorPath {
         param([string]$Name)
@@ -37,6 +38,13 @@ BeforeAll {
     function Update-CippQueueEntry { param($RowKey, $TotalTasks, [switch]$IncrementTotalTasks) }
     function Start-CIPPOrchestrator { param($InputObject, $InputObjectGuid, [switch]$CallerIsQueueTrigger) }
     function Get-ExoOnlineStringBytes { param($SizeString) }
+    function Get-CIPPDbItem { param($TenantFilter, $Type, [switch]$CountsOnly) if ($Type -eq 'SharePointSiteUsage') { $script:CachedRows } }
+    function Get-CippTable { param($tablename) @{ TableName = $tablename } }
+    function ConvertTo-CIPPODataFilterValue { param($Value, $Type) [string]$Value }
+    function Get-CIPPAzDataTableEntity {
+        param($TableName, $Filter, $Property)
+        if ($TableName -eq 'CippReportingDB' -and $Filter -like "*RowKey ge 'SharePointSiteUsage-'*") { return $script:CachedRows }
+    }
 
     # Recording stand-in for the real writer. Mirrors its parameter surface so binding behaves the
     # same (pipeline + -Data alias), and records one entry per invocation with the rows it received.
@@ -95,12 +103,14 @@ BeforeAll {
     . (Get-CollectorPath 'Set-CIPPDBCacheMailboxes')
     . (Get-CollectorPath 'Set-CIPPDBCacheUserRegistrationDetails')
     . (Get-CollectorPath 'Set-CIPPDBCacheCopilotUsageUserDetail')
+    . (Get-CollectorPath 'Set-CIPPDBCacheTeamsActivity')
 }
 
 Describe 'DBCache collectors reworked for bounded memory' {
 
     BeforeEach {
         $script:DbWrites = [System.Collections.Generic.List[object]]::new()
+        $script:CachedRows = @()
         Mock -CommandName Write-LogMessage -MockWith { }
         Mock -CommandName Get-CippException -MockWith { [pscustomobject]@{ NormalizedError = 'boom' } }
         Mock -CommandName Test-CIPPStandardLicense -MockWith { $true }
@@ -381,6 +391,46 @@ Describe 'DBCache collectors reworked for bounded memory' {
             ($script:DbWrites | Where-Object Type -EQ 'SharePointSiteUsage').Rows[0].rootWebTemplate | Should -Be 'STS'
             ($script:DbWrites | Where-Object Type -EQ 'SharePointSiteUsage').Rows[1].rootWebTemplate | Should -Be 'Group'
             ($script:DbWrites | Where-Object Type -EQ 'SharePointSiteUsage').Rows[0].reportRefreshDate | Should -Not -BeNullOrEmpty
+        }
+
+        It 'records the month-start storage and no growth on the first collection' {
+            Set-CIPPDBCacheSharePointSiteUsage -TenantFilter 'contoso.com'
+
+            $Usage = ($script:DbWrites | Where-Object Type -EQ 'SharePointSiteUsage').Rows[0]
+            $Usage.monthStartDate | Should -Be (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd')
+            $Usage.monthStartStorageBytes | Should -Be 1073741824
+            $Usage.previousMonthStartDate | Should -BeNullOrEmpty
+            $Usage.storageGrowthInBytes | Should -BeNullOrEmpty
+        }
+
+        It 'keeps this month''s start and reports growth since the previous month''s start' {
+            $Month = (Get-Date).ToUniversalTime().ToString('yyyy-MM')
+            $script:CachedRows = @(
+                [pscustomobject]@{ RowKey = 'SharePointSiteUsage-Count' }
+                [pscustomobject]@{ RowKey = 'SharePointSiteUsage-site-1'; Data = (@{ siteId = 'site-1'; monthStartDate = "$Month-01"; monthStartStorageBytes = 900; previousMonthStartDate = '2000-01-01'; previousMonthStartStorageBytes = 73741824 } | ConvertTo-Json) }
+            )
+            Set-CIPPDBCacheSharePointSiteUsage -TenantFilter 'contoso.com'
+
+            $Usage = ($script:DbWrites | Where-Object Type -EQ 'SharePointSiteUsage').Rows
+            $Usage[0].monthStartDate | Should -Be "$Month-01"
+            $Usage[0].monthStartStorageBytes | Should -Be 900
+            $Usage[0].storageGrowthInBytes | Should -Be 1000000000
+            $Usage[0].storageGrowthSince | Should -Be '2000-01-01'
+            $Usage[1].storageGrowthInBytes | Should -BeNullOrEmpty
+        }
+
+        It 'moves last month''s start to the previous slot when a new month begins' {
+            $script:CachedRows = @(
+                [pscustomobject]@{ RowKey = 'SharePointSiteUsage-site-1'; Data = (@{ siteId = 'site-1'; monthStartDate = '2000-02-01'; monthStartStorageBytes = 1073741000; previousMonthStartDate = '2000-01-01'; previousMonthStartStorageBytes = 5 } | ConvertTo-Json) }
+            )
+            Set-CIPPDBCacheSharePointSiteUsage -TenantFilter 'contoso.com'
+
+            $Usage = ($script:DbWrites | Where-Object Type -EQ 'SharePointSiteUsage').Rows[0]
+            $Usage.previousMonthStartDate | Should -Be '2000-02-01'
+            $Usage.monthStartDate | Should -Be (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd')
+            $Usage.monthStartStorageBytes | Should -Be 1073741824
+            $Usage.storageGrowthInBytes | Should -Be 824
+            $Usage.storageGrowthSince | Should -Be '2000-02-01'
         }
 
         It 'merges file-level archive fields from Get-CIPPSPOSite into the site listing' {
@@ -705,6 +755,21 @@ Describe 'DBCache collectors reworked for bounded memory' {
             $script:DbWrites.Count | Should -Be 1
             $script:DbWrites[0].Rows.Count | Should -Be 0
             $script:DbWrites[0].AddCount | Should -BeTrue
+        }
+    }
+
+    Context 'Set-CIPPDBCacheTeamsActivity' {
+        It 'streams each CSV row into the writer with the cached fields' {
+            Mock -CommandName New-GraphGetRequest -MockWith {
+                "Report Refresh Date,User Principal Name,Last Activity Date,Team Chat Message Count,Call Count,Meeting Count,Report Period`r`n2026-12-13,a@contoso.com,2026-12-01,4,2,1,30`r`n2026-12-13,,,0,0,0,30`r`n"
+            }
+
+            Set-CIPPDBCacheTeamsActivity -TenantFilter 'contoso.com'
+
+            $script:DbWrites.Count | Should -Be 1
+            $script:DbWrites[0].Type | Should -Be 'TeamsActivityTeamsUserActivityUser'
+            $script:DbWrites[0].AddCount | Should -BeTrue
+            ($script:DbWrites[0].Rows | ConvertTo-Json -Compress) | Should -BeExactly '[{"id":"a@contoso.com","UPN":"a@contoso.com","LastActive":"2026-12-01","TeamsChat":"4","CallCount":"2","MeetingCount":"1"},{"id":null,"UPN":"","LastActive":"","TeamsChat":"0","CallCount":"0","MeetingCount":"0"}]'
         }
     }
 }

@@ -10,7 +10,8 @@ function Get-CIPPGeoIPLocationBatch {
         written back to knownlocationdbv2 and cachegeoip so later processing is a cache hit.
 
         Returns a hashtable keyed by normalized IP -> flattened location object
-        @{ CountryOrRegion; City; Proxy; Hosting; ASName; Org }. Org is the registered owner, which
+        @{ CountryOrRegion; City; Proxy; Hosting; ASName; Org; Country; Region; RegionName; Zip; Lat;
+        Lon; Timezone; ISP; AS; Mobile }. Org is the registered owner, which
         ip-api still reports for ranges no network announces (so ASName is Unknown). Failed/unknown lookups are NOT cached
         (no poisoning) and are absent from the returned hashtable.
 
@@ -100,8 +101,8 @@ function Get-CIPPGeoIPLocationBatch {
             continue
         }
         $cached = Get-CIPPAzDataTableEntity @LocationTable -Filter "PartitionKey eq 'ip' and RowKey eq '$ip' and Timestamp ge datetime'$ValidAfter'"
-        # rows cached before Org was kept are re-read when they also lack a network name
-        if ($cached -and $cached.CountryOrRegion -and $cached.CountryOrRegion -ne 'Unknown' -and -not ($cached.ASName -eq 'Unknown' -and -not $cached.Org)) {
+        # rows cached before the full lookup result was kept (no Country) are looked up again
+        if ($cached -and $cached.Country -and $cached.CountryOrRegion -and $cached.CountryOrRegion -ne 'Unknown' -and -not ($cached.ASName -eq 'Unknown' -and -not $cached.Org)) {
             $Result[$ip] = [pscustomobject]@{
                 CountryOrRegion = $cached.CountryOrRegion
                 City            = $cached.City
@@ -109,6 +110,16 @@ function Get-CIPPGeoIPLocationBatch {
                 Hosting         = $cached.Hosting
                 ASName          = $cached.ASName
                 Org             = $cached.Org
+                Country         = $cached.Country
+                Region          = $cached.Region
+                RegionName      = $cached.RegionName
+                Zip             = $cached.Zip
+                Lat             = $cached.Lat
+                Lon             = $cached.Lon
+                Timezone        = $cached.Timezone
+                ISP             = $cached.ISP
+                AS              = $cached.AS
+                Mobile          = $cached.Mobile
             }
             if ($Memo.Count -lt $MemoCap) { $Memo[$ip] = [object[]]@($MemoExpiry, $Result[$ip]) }
         } else {
@@ -134,7 +145,7 @@ function Get-CIPPGeoIPLocationBatch {
             foreach ($ip in $chunk) {
                 try {
                     $s = Invoke-GeoRetry -Uri "https://geoipdb.azurewebsites.net/api/GetIPInfo?IP=$ip"
-                    if ($s -and $s.status -ne 'fail') { $fb.Add([pscustomobject]@{ query = $ip; status = 'success'; countryCode = $s.countryCode; city = $s.city; proxy = $s.proxy; hosting = $s.hosting; asname = $s.asname; org = $s.org; isp = $s.isp }) }
+                    if ($s -and $s.status -ne 'fail') { $fb.Add([pscustomobject]@{ query = $ip; status = 'success'; country = $s.country; countryCode = $s.countryCode; region = $s.region; regionName = $s.regionName; city = $s.city; zip = $s.zip; lat = $s.lat; lon = $s.lon; timezone = $s.timezone; isp = $s.isp; org = $s.org; as = $s.as; asname = $s.asname; mobile = $s.mobile; proxy = $s.proxy; hosting = $s.hosting }) }
                 } catch { }
             }
             $resp = $fb
@@ -149,6 +160,16 @@ function Get-CIPPGeoIPLocationBatch {
                 Hosting         = if ($null -ne $r.hosting) { $r.hosting } else { 'Unknown' }
                 ASName          = if ($r.asname) { $r.asname } else { 'Unknown' }
                 Org             = if ($r.org) { $r.org } elseif ($r.isp) { $r.isp } else { 'Unknown' }
+                Country         = if ($r.country) { $r.country } else { 'Unknown' }
+                Region          = $r.region
+                RegionName      = $r.regionName
+                Zip             = $r.zip
+                Lat             = $r.lat
+                Lon             = $r.lon
+                Timezone        = $r.timezone
+                ISP             = $r.isp
+                AS              = $r.as
+                Mobile          = if ($null -ne $r.mobile) { $r.mobile } else { 'Unknown' }
             }
             $Result[$ip] = $loc
             # Only cache real results - never persist Unknown (no poisoning, matches single path).
@@ -156,16 +177,27 @@ function Get-CIPPGeoIPLocationBatch {
             # for the whole TTL instead of being retried.
             if ($loc.CountryOrRegion -ne 'Unknown') {
                 if ($Memo.Count -lt $MemoCap) { $Memo[$ip] = [object[]]@($MemoExpiry, $loc) }
-                $KnownEntities.Add(@{
-                        PartitionKey    = 'ip'
-                        RowKey          = $ip
-                        CountryOrRegion = "$($loc.CountryOrRegion)"
-                        City            = "$($loc.City)"
-                        Proxy           = "$($loc.Proxy)"
-                        Hosting         = "$($loc.Hosting)"
-                        ASName          = "$($loc.ASName)"
-                        Org             = "$($loc.Org)"
-                    })
+                $KnownEntity = @{
+                    PartitionKey    = 'ip'
+                    RowKey          = $ip
+                    CountryOrRegion = "$($loc.CountryOrRegion)"
+                    City            = "$($loc.City)"
+                    Proxy           = "$($loc.Proxy)"
+                    Hosting         = "$($loc.Hosting)"
+                    ASName          = "$($loc.ASName)"
+                    Org             = "$($loc.Org)"
+                    Country         = "$($loc.Country)"
+                    Region          = "$($loc.Region)"
+                    RegionName      = "$($loc.RegionName)"
+                    Zip             = "$($loc.Zip)"
+                    Timezone        = "$($loc.Timezone)"
+                    ISP             = "$($loc.ISP)"
+                    AS              = "$($loc.AS)"
+                    Mobile          = "$($loc.Mobile)"
+                }
+                if ($null -ne $loc.Lat) { $KnownEntity.Lat = [double]$loc.Lat }
+                if ($null -ne $loc.Lon) { $KnownEntity.Lon = [double]$loc.Lon }
+                $KnownEntities.Add($KnownEntity)
                 $CacheGeoEntities.Add(@{
                         PartitionKey = 'IP'
                         RowKey       = $ip

@@ -96,6 +96,7 @@ describe('CippWizardOffboarding', () => {
           RemoveMobile: true,
           RemoveGroups: true,
           RemoveRoles: true,
+          RemoveManager: true,
           RemoveLicenses: true,
           RevokeSessions: true,
           DisableSignIn: true,
@@ -131,6 +132,7 @@ describe('CippWizardOffboarding', () => {
     expect(formApi.getValues('RemoveMobile')).toBe(false)
     expect(formApi.getValues('RemoveGroups')).toBe(false)
     expect(formApi.getValues('RemoveRoles')).toBe(false)
+    expect(formApi.getValues('RemoveManager')).toBe(false)
     expect(formApi.getValues('RemoveLicenses')).toBe(false)
     expect(formApi.getValues('RevokeSessions')).toBe(false)
     expect(formApi.getValues('DisableSignIn')).toBe(false)
@@ -174,6 +176,25 @@ describe('CippWizardOffboarding', () => {
     await waitFor(() => expect(formApi.getValues('RemoveLicenses')).toBe(true))
     expect(formApi.getValues('ConvertToShared')).toBe(true)
     expect(formApi.getValues('OOO')).toBe('<p>Out until Monday</p>')
+  })
+
+  it('drops the previous tenant defaults when the next tenant has none', async () => {
+    const tenant = (value, offboardingDefaults) => ({ value, addedFields: { offboardingDefaults } })
+    renderWithProviders(
+      <Harness
+        defaultValues={{
+          tenantFilter: tenant('contoso.com', { RemoveLicenses: true, postExecution: { psa: true } }),
+          user: [{ value: 'user-guid-2' }],
+        }}
+      />
+    )
+    await waitFor(() => expect(formApi.getValues('RemoveLicenses')).toBe(true))
+
+    await setField('tenantFilter', tenant('fabrikam.com', null))
+
+    await waitFor(() => expect(formApi.getValues('RemoveLicenses')).toBe(false))
+    expect(formApi.getValues('postExecution')?.psa).not.toBe(true)
+    expect(screen.getByText('Using User Defaults')).toBeInTheDocument()
   })
 
   describe('shared mailbox license warning', () => {

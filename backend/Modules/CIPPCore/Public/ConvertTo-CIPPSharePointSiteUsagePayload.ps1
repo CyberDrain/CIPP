@@ -48,6 +48,25 @@ function ConvertTo-CIPPSharePointSiteUsagePayload {
         allowFileArchive              = $Site.allowFileArchive
         archiveStatus                 = $Site.archiveStatus
         dataLocation                  = $Site.dataLocation
+        groupId                       = $Site.groupId
+        hubSiteId                     = $Site.hubSiteId
+        hubSiteName                   = $Site.hubSiteName
+        externalSharing               = $Site.externalSharing
+        sensitivityLabel              = $Site.sensitivityLabel
+        teamsChannelType              = $Site.teamsChannelType
+        restrictedFromOrgSearch       = $Site.restrictedFromOrgSearch
+        blockDownload                 = $Site.blockDownload
+        conditionalAccessPolicy       = $Site.conditionalAccessPolicy
+        ownerStatus                   = $Site.ownerStatus
+        groupOwners                   = $Site.groupOwners
+        anonymousLinkCount            = $Site.anonymousLinkCount
+        internalLinkCount             = $Site.internalLinkCount
+        externalLinkCount             = $Site.externalLinkCount
+        pageViews                     = if ($SiteUsage) { $SiteUsage.pageViews } else { $null }
+        pagesVisited                  = if ($SiteUsage) { $SiteUsage.pagesVisited } else { $null }
+        storageGrowthInGigabytes      = if ($SiteUsage -and $null -ne $SiteUsage.storageGrowthInBytes) { [math]::Round([double]$SiteUsage.storageGrowthInBytes / 1GB, 2) } else { $null }
+        storageGrowthInBytes          = if ($SiteUsage) { $SiteUsage.storageGrowthInBytes } else { $null }
+        storageGrowthSince            = if ($SiteUsage) { $SiteUsage.storageGrowthSince } else { $null }
         AutoMapUrl                    = $Site.AutoMapUrl
     }
 

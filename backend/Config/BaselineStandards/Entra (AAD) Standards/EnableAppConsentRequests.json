@@ -3,7 +3,7 @@
   "label": "Enable App Consent Admin Requests",
   "cat": "Entra (AAD) Standards",
   "tag": [
-    "CIS M365 7.0.0 (5.3.4)",
+    "CIS M365 7.0.0 (5.1.5.2)",
     "aad_admin_consent_workflow",
     "CMMC (CM.L2-3.4.9)",
     "NIST SP 800-171 (3.4.9)"
@@ -15,6 +15,9 @@
   "impactColour": "info",
   "addedDate": "2026-08-16",
   "powershellEquivalent": "Update-MgPolicyAdminConsentRequestPolicy",
+  "appliesToTest": [
+    "CIS_5_1_5_2"
+  ],
   "recommendedBy": [
     "CIS"
   ],

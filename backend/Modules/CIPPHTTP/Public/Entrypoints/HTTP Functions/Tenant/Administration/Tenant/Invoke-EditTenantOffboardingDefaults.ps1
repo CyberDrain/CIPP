@@ -14,8 +14,6 @@ function Invoke-EditTenantOffboardingDefaults {
 
     # Interact with query parameters or the body of the request.
     $customerId = $Request.Body.customerId
-    # Older rows are keyed by domain; take it from the tenant, never the body, so a clear cannot reach another tenant's row
-    $defaultDomainName = @(Get-Tenants -TenantFilter $customerId -IncludeErrors)[0].defaultDomainName
     $offboardingDefaults = $Request.Body.offboardingDefaults
 
     if (!$customerId) {
@@ -65,7 +63,8 @@ function Invoke-EditTenantOffboardingDefaults {
             $resultText = 'Tenant offboarding defaults updated successfully'
         } else {
             # Remove offboarding defaults if empty or null
-            $partitionKeys = @($customerId, $defaultDomainName) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -Unique
+            # Older rows are keyed by a domain; take it from the tenant, never the body, so a clear cannot reach another tenant's row
+            $partitionKeys = (Get-CIPPTenantPartitionKey -TenantFilter $customerId).All
             $existingDefaults = Get-CIPPAzDataTableEntity @PropertiesTable -Filter "RowKey eq 'OffboardingDefaults'"
             $toRemove = $existingDefaults | Where-Object { $_.PartitionKey -in $partitionKeys }
             if ($toRemove) {

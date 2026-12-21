@@ -91,6 +91,32 @@ const MODE_CONFIG = {
   }
 }`,
   },
+  SensitivityLabelPolicy: {
+    title: "Deploy Sensitivity Label Policy",
+    buttonLabel: "Deploy Label Policy",
+    postUrl: "/api/AddSensitivityLabelPolicy",
+    listTemplatesUrl: "/api/ListSensitivityLabelPolicyTemplates",
+    templateQueryKey: "ListSensitivityLabelPolicyTemplates-deploy-picker",
+    excludeTenantFilter: true,
+    relatedQueryKeys: ["ListSensitivityLabelPolicy-*", "ListSensitivityLabelPolicyTemplates*"],
+    templateLabelField: (option) => option.Name,
+    placeholder: `{
+  "Name": "Company Labels",
+  "Comment": "Published to all users",
+  "Labels": [
+    { "DisplayName": "Public" },
+    { "DisplayName": "Internal" },
+    { "DisplayName": "All Employees", "ParentDisplayName": "Confidential" }
+  ],
+  "ExchangeLocation": ["All"],
+  "AdvancedSettings": {
+    "defaultlabelid": { "DisplayName": "Internal" },
+    "outlookdefaultlabel": { "DisplayName": "Internal" },
+    "mandatory": "true",
+    "attachmentaction": "Automatic"
+  }
+}`,
+  },
   SensitiveInfoType: {
     title: "Deploy Sensitive Information Type",
     buttonLabel: "Deploy SIT",
@@ -321,6 +347,7 @@ export const CippDeployCompliancePolicyDrawer = ({
               multiple={false}
               api={{
                 queryKey: config.templateQueryKey,
+                excludeTenantFilter: config.excludeTenantFilter,
                 labelField: config.templateLabelField ?? "name",
                 valueField: (option) => option,
                 url: config.listTemplatesUrl,

@@ -243,6 +243,7 @@ const Page = () => {
                     title="Top Sites by Detached Libraries"
                     isFetching={permissions.isFetching}
                     chartType="bar"
+                    horizontal
                     labels={topSitesByUniqueLibraries.map((item) => item.site)}
                     chartSeries={topSitesByUniqueLibraries.map((item) => item.libraries)}
                     totalLabel="Libraries"

@@ -84,7 +84,7 @@ const Page = () => {
                   {
                     label: 'Outlook add-ins uploaded in the admin center',
                     value:
-                      'Microsoft hides these from partner (GDAP) connections. The Outlook add-ins listed here are the ones installed through Exchange; install new ones with Add app or an integrated app template.',
+                      'Partner (GDAP) connections can only remove these, so Remove is their only action here. Install new ones with Add app or an integrated app template.',
                   },
                 ]
               : []),

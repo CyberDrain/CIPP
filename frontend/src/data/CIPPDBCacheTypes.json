@@ -95,6 +95,16 @@
     "description": "Idle session timeout policies for Microsoft 365 web apps"
   },
   {
+    "type": "GroupLifecyclePolicy",
+    "friendlyName": "Group Lifecycle Policy",
+    "description": "Microsoft 365 group expiration policy"
+  },
+  {
+    "type": "EntraUxSettings",
+    "friendlyName": "Entra Admin Center Settings",
+    "description": "Entra admin center user experience settings (restrict access for non-admins)"
+  },
+  {
     "type": "Settings",
     "friendlyName": "Directory Settings",
     "description": "Directory settings configuration"
@@ -139,6 +149,11 @@
     "type": "RoleManagementPolicies",
     "friendlyName": "Role Management Policies",
     "description": "Role management policies"
+  },
+  {
+    "type": "AccessReviewDefinitions",
+    "friendlyName": "Access Review Definitions",
+    "description": "Access review schedules for guests, groups and privileged roles"
   },
   {
     "type": "RoleAssignmentScheduleInstances",
@@ -331,6 +346,16 @@
     "description": "Exchange Online preset security policy"
   },
   {
+    "type": "ExoEmailTenantSettings",
+    "friendlyName": "Exchange Email Tenant Settings",
+    "description": "Exchange Online email tenant settings including priority account protection"
+  },
+  {
+    "type": "ExoTeamsProtectionPolicyRule",
+    "friendlyName": "Teams Protection Policy Rules",
+    "description": "Microsoft Teams protection policy rules including the recipients excluded from Zero-hour auto purge (ZAP)"
+  },
+  {
     "type": "ExoTenantAllowBlockList",
     "friendlyName": "Exchange Tenant Allow/Block List",
     "description": "Exchange Online tenant allow/block list"
@@ -511,5 +536,30 @@
     "type": "DomainAnalyser",
     "friendlyName": "Domain Analyser",
     "description": "Domain Analyser results per domain: SPF, MX, DMARC, DKIM, DNSSEC, enrollment CNAMEs and the domain health score"
+  },
+  {
+    "type": "CsTeamsCallingPolicy",
+    "friendlyName": "Teams Calling Policy",
+    "description": "Global Teams calling policy: call recording, transcription, recording consent, forwarding, spam filtering, busy on busy and voicemail"
+  },
+  {
+    "type": "CsTeamsGuestCallingConfiguration",
+    "friendlyName": "Teams Guest Calling Configuration",
+    "description": "Whether guest users can make private calls in Teams (TeamsGuestCallingConfiguration)"
+  },
+  {
+    "type": "CsTeamsGuestMeetingConfiguration",
+    "friendlyName": "Teams Guest Meeting Configuration",
+    "description": "What guest users can do in Teams meetings: video, screen sharing, Meet now, transcription and live captions"
+  },
+  {
+    "type": "CsTeamsGuestMessagingConfiguration",
+    "friendlyName": "Teams Guest Messaging Configuration",
+    "description": "What guest users can do in Teams chats: chatting, editing and deleting messages, Giphy, memes and stickers"
+  },
+  {
+    "type": "CopilotAIProviders",
+    "friendlyName": "Copilot AI Providers",
+    "description": "Who can use Anthropic and OpenAI models in Copilot, where Anthropic models are hosted, and whether flex routing outside the EU is allowed"
   }
 ]

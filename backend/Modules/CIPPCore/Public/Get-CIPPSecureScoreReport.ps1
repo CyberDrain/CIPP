@@ -63,6 +63,7 @@ function Get-CIPPSecureScoreReport {
             try {
                 $Summary = @([CIPP.CippJson]::ConvertFromJson($Row.Data, $Projection))[0]
             } catch {
+                if ($_.Exception.GetBaseException() -is [System.OutOfMemoryException]) { throw [System.OutOfMemoryException]::new("Out of memory reading SecureScoreSummary rows for '$($Row.PartitionKey)'", $_.Exception) }
                 Write-Information "Skipping unparseable SecureScoreSummary row for '$($Row.PartitionKey)': $($_.Exception.Message)"
                 continue
             }
@@ -140,6 +141,7 @@ function Get-CIPPSecureScoreReport {
             try {
                 $Parsed = [CIPP.CippJson]::ConvertFromJson($Row.Data, $Projection)
             } catch {
+                if ($_.Exception.GetBaseException() -is [System.OutOfMemoryException]) { throw [System.OutOfMemoryException]::new("Out of memory reading SecureScore rows for '$($Row.PartitionKey)'", $_.Exception) }
                 Write-Information "Skipping unparseable SecureScore row for '$($Row.PartitionKey)': $($_.Exception.Message)"
                 continue
             }

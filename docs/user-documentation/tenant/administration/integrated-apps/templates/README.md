@@ -39,4 +39,6 @@ Three baselines use integrated apps:
 * **Block Integrated Apps** keeps the catalogue apps you choose blocked.
 * **Integrated Apps Org Settings** enforces whether users can install Microsoft, third-party and custom apps.
 
+An Outlook add-in that was deployed from the Microsoft 365 admin center counts as installed, so CIPP does not install it a second time. CIPP changes who it is installed for, but cannot update it to a newer version: do that in the Microsoft 365 admin center.
+
 {% include "../../../../../../.gitbook/includes/feature-request.md" %}

@@ -486,7 +486,7 @@ const Page = () => {
                 ]}
               />
             </Grid>
-            <Grid size={{ md: 6, xs: 12 }}>
+            <Grid size={{ md: 4, xs: 12 }}>
               <CippPropertyListCard
                 title="Sharing Risk Highlights"
                 isFetching={sharing.isFetching}
@@ -502,7 +502,29 @@ const Page = () => {
                 ]}
               />
             </Grid>
-            <Grid size={{ md: 6, xs: 12 }}>
+            <Grid size={{ md: 4, xs: 12 }}>
+              <CippPropertyListCard
+                title="Sharing Settings"
+                isFetching={sharing.isFetching}
+                showDivider={false}
+                propertyItems={[
+                  {
+                    label: 'Tenant Sharing Level',
+                    value: summary.tenantSharing ?? 'Not synced yet',
+                  },
+                  {
+                    label: 'Sites Open to External Sharing',
+                    value: `${summary.externalSharingSites ?? '—'}`,
+                  },
+                  {
+                    label: 'Sites Without a Sensitivity Label',
+                    value: `${summary.unlabelledSites ?? '—'}`,
+                  },
+                  { label: 'Guests', value: `${summary.guestCount ?? '—'}` },
+                ]}
+              />
+            </Grid>
+            <Grid size={{ md: 4, xs: 12 }}>
               <CippPropertyListCard
                 title="Environment"
                 isFetching={sharing.isFetching}
@@ -533,6 +555,7 @@ const Page = () => {
                     title="Top Sites by Sharing Links"
                     isFetching={sharing.isFetching}
                     chartType="bar"
+                    horizontal
                     labels={topSites.map((item) => item.site)}
                     chartSeries={topSites.map((item) => item.links)}
                     totalLabel="Links"
@@ -553,6 +576,7 @@ const Page = () => {
                     title="Top Libraries by Sharing Links"
                     isFetching={sharing.isFetching}
                     chartType="bar"
+                    horizontal
                     labels={topLibraries.map((item) => item.library)}
                     chartSeries={topLibraries.map((item) => item.links)}
                     totalLabel="Links"
@@ -563,6 +587,7 @@ const Page = () => {
                     title="Top External Recipients"
                     isFetching={sharing.isFetching}
                     chartType="bar"
+                    horizontal
                     labels={topRecipients.map((item) => item.recipient)}
                     chartSeries={topRecipients.map((item) => item.links)}
                     totalLabel="Shares"

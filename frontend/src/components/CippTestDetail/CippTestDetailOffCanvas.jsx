@@ -52,6 +52,7 @@ const getImpactColor = (impact) => {
 // Find every CIPP standard whose appliesToTest array includes this test's RowKey.
 // appliesToTest stores TestIds (e.g. "CIS_1_1_1", "ZTNA21772", "SMB1001_2_5"); the
 // row's RowKey is the same TestId, so this is an exact lookup.
+// TODO: also match the baseline catalog's appliesToTest once classic standards are deprecated. -Bobby
 const getMatchingStandards = (testName) => {
   if (!testName) return [];
   return getStandards().filter(

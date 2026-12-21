@@ -16,6 +16,7 @@ const AddSharedMailbox = () => {
       displayName: "",
       username: "",
       domain: null,
+      alias: "",
     },
   });
 
@@ -33,6 +34,7 @@ const AddSharedMailbox = () => {
           displayName: values.displayName,
           username: values.username,
           domain: values.domain?.value,
+          alias: values.alias,
         };
       }}
     >
@@ -44,6 +46,7 @@ const AddSharedMailbox = () => {
             name="displayName"
             formControl={formControl}
             validators={{ required: "Display Name is required" }}
+            required
           />
         </Grid>
 
@@ -56,10 +59,21 @@ const AddSharedMailbox = () => {
             label="Username"
             name="username"
             formControl={formControl}
+            validators={{ required: "Username is required" }}
+            required
           />
         </Grid>
         <Grid size={{ md: 6, xs: 12 }}>
           <CippFormDomainSelector formControl={formControl} name="domain" label="Domain" required />
+        </Grid>
+        <Grid size={{ xs: 12 }}>
+          <CippFormComponent
+            type="textField"
+            label="Alias (optional)"
+            name="alias"
+            formControl={formControl}
+            helperText="A short unique name for the mailbox, not an email address (no @ or spaces). Only needed when the username is already in use on another domain."
+          />
         </Grid>
       </Grid>
     </CippFormPage>

@@ -1,0 +1,17 @@
+[
+  {
+    "label": "Spending Policies",
+    "path": "/copilot/cost-management",
+    "icon": "Policy"
+  },
+  {
+    "label": "Credit Requests",
+    "path": "/copilot/cost-management/credit-requests",
+    "icon": "ReceiptLong"
+  },
+  {
+    "label": "Usage",
+    "path": "/copilot/cost-management/usage",
+    "icon": "BarChart"
+  }
+]

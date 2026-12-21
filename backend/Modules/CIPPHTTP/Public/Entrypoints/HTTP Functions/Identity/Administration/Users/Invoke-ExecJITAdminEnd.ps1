@@ -1,0 +1,77 @@
+function Invoke-ExecJITAdminEnd {
+    <#
+    .FUNCTIONALITY
+        Entrypoint
+    .ROLE
+        Identity.Role.ReadWrite
+
+    .DESCRIPTION
+        Ends a JIT admin early by starting its planned expiration now. Refused while the JIT admin has not started yet.
+    #>
+    [CmdletBinding()]
+    param($Request, $TriggerMetadata)
+
+    $APIName = $Request.Params.CIPPEndpoint
+    $Headers = $Request.Headers
+    $TenantFilter = $Request.Body.tenantFilter.value ?? $Request.Body.tenantFilter
+    # Id of the JIT admin's scheduled expiration task, as returned by ListJITAdmin
+    $TaskId = $Request.Body.RowKey
+    $UserLabel = $TaskId
+
+    if (-not $TenantFilter -or -not (Test-IsGuid -String $TaskId)) {
+        return ([HttpResponseContext]@{
+                StatusCode = [HttpStatusCode]::BadRequest
+                Body       = @{ Results = @('tenantFilter and the id of the JIT Admin expiration task are required.') }
+            })
+    }
+
+    try {
+        $Table = Get-CIPPTable -TableName 'ScheduledTasks'
+        $Task = Get-CIPPAzDataTableEntity @Table -Filter "PartitionKey eq 'ScheduledTask' and RowKey eq '$TaskId'" -Property PartitionKey, RowKey, Command, Tenant, TaskState, Parameters
+        $Parameters = try { $Task.Parameters | ConvertFrom-Json } catch { $null }
+        if ($Task.Command -ne 'Set-CIPPUserJITAdmin' -or $Parameters.Action -notmatch '^(Remove|Disable|Delete)' -or $Task.TaskState -notin @('Planned', 'Failed - Planned')) {
+            throw [System.Management.Automation.ItemNotFoundException]::new('No pending JIT Admin expiration found, so nothing was changed. It may have already ended or be running right now.')
+        }
+        $UserLabel = $Parameters.User.UserPrincipalName
+
+        $TenantLookup = Get-CIPPTenantLookup
+        if (-not $TenantLookup["$TenantFilter"] -or $TenantLookup["$($Task.Tenant)"].customerId -ne $TenantLookup["$TenantFilter"].customerId) {
+            throw [System.ArgumentException]::new("The JIT Admin expiration does not belong to tenant $TenantFilter, so nothing was changed.")
+        }
+
+        # Ending before the start has run would let the start grant the roles afterwards with nothing left to remove them
+        $Schema = Get-CIPPSchemaExtensions | Where-Object { $_.id -match '_cippUser' } | Select-Object -First 1
+        $User = New-GraphGetRequest -uri "https://graph.microsoft.com/beta/users/$([uri]::EscapeDataString($UserLabel))?`$select=id,userPrincipalName,$($Schema.id)" -tenantid $TenantFilter
+        if ($User.($Schema.id).jitAdminEnabled -ne $true) {
+            throw [System.ArgumentException]::new("The JIT Admin for $UserLabel has not started yet or has already ended, so nothing was changed.")
+        }
+
+        # Same rule as ListJITAdmin: a restricted caller only manages JIT admins whose roles are all in their allow-list
+        $AllowedRoles = Get-CIPPJITAdminAllowedRoles -Headers $Headers
+        if ($AllowedRoles.Restricted) {
+            $RoleIds = @($Parameters.Roles)
+            foreach ($Role in New-GraphGetRequest -uri "https://graph.microsoft.com/v1.0/users/$($User.id)/memberOf/microsoft.graph.directoryRole?`$select=roleTemplateId" -tenantid $TenantFilter) {
+                if ($Role.roleTemplateId) { $RoleIds += $Role.roleTemplateId }
+            }
+            if ($RoleIds.Where({ $_ -and $AllowedRoles.AllowedRoleIds -notcontains $_ }).Count -gt 0) {
+                throw [System.UnauthorizedAccessException]::new("You are not permitted to end the JIT Admin for $UserLabel, it holds roles outside your allowed roles.")
+            }
+        }
+
+        $RunResult = [string](Add-CIPPScheduledTask -RowKey $TaskId -RunNow -Headers $Headers)
+        if ($RunResult -like 'Could not run task*') { throw $RunResult }
+        $Results = @("Started the expiration for the JIT Admin $UserLabel.")
+        $StatusCode = [HttpStatusCode]::OK
+        Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message "End JIT Admin now for $($UserLabel): started the expiration" -Sev 'Info'
+    } catch {
+        $ErrorMessage = Get-CippException -Exception $_
+        $StatusCode = Get-CippErrorStatusCode -ErrorRecord $_
+        $Results = @($StatusCode -lt 500 ? $_.Exception.Message : "Failed to end JIT Admin for $UserLabel early: $($ErrorMessage.NormalizedError)")
+        Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message $Results[0] -Sev ($StatusCode -lt 500 ? 'Warning' : 'Error') -LogData $ErrorMessage
+    }
+
+    return ([HttpResponseContext]@{
+            StatusCode = $StatusCode
+            Body       = @{ Results = @($Results) }
+        })
+}

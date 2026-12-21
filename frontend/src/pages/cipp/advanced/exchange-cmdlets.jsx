@@ -170,6 +170,7 @@ const Page = () => {
           ) : (
             <CippDataTable
               noCard={true}
+              isInDialog={true}
               title="Permitted Roles"
               simpleColumns={roleColumns}
               data={roleDetails?.data?.Results ?? []}

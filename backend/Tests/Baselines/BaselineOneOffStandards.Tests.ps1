@@ -3,7 +3,9 @@
 # Drift) and nobody notices.
 
 BeforeAll {
-    $script:RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
+    $script:RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
+    function New-GraphBulkRequest { param($tenantid, $Requests, $asapp, $Version, $scope) }
+    . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/Helpers/Resolve-CIPPBaselineDirectoryReference.ps1')
     $Baselines = Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public'
 
     function New-CIPPDbRequest { param($TenantFilter, $Type) }
@@ -205,12 +207,15 @@ Describe 'Get-CIPPBaselineEnableAppConsentRequestsState' {
                 @(@{ isEnabled = $true; reviewers = @() } | ConvertTo-Cached)
             }
         }
-        $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ ReviewerUsers = @('MSP Support', 'Ghost Account') } }
+        $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ ReviewerUsers = @('MSP Support') } }
         $Prepared = Get-CIPPBaselineEnableAppConsentRequestsState -Item $Item -TenantFilter $script:Tenant
         $Prepared.Current.missingReviewerUsers | Should -Contain 'MSP Support'
-        # A name that resolves to no user at all is missing too - the reviewer account
-        # the operator expects does not exist in the tenant.
-        $Prepared.Current.missingReviewerUsers | Should -Contain 'Ghost Account'
+        # A reviewer that does not exist in the tenant is a settings error, not drift remediation could fix
+        $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ ReviewerUsers = @('MSP Support', 'Ghost Account') } }
+        $Prepared = Get-CIPPBaselineEnableAppConsentRequestsState -Item $Item -TenantFilter $script:Tenant
+        $Prepared.Current | Should -BeNullOrEmpty
+        $Prepared.ConfigError | Should -BeTrue
+        $Prepared.NoDataReason | Should -Be "no user 'Ghost Account' exists in this tenant"
     }
 
     It 'resolves reviewer users by display name and does not duplicate one already present' {
@@ -256,10 +261,13 @@ Describe 'Get-CIPPBaselineEnableAppConsentRequestsState' {
                 @(@{ isEnabled = $true; reviewers = @() } | ConvertTo-Cached)
             }
         }
-        $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ ReviewerGroups = @('Consent Reviewers', 'Ghost Group') } }
+        $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ ReviewerGroups = @('Consent Reviewers') } }
         $Prepared = Get-CIPPBaselineEnableAppConsentRequestsState -Item $Item -TenantFilter $script:Tenant
         $Prepared.Current.missingReviewerGroups | Should -Contain 'Consent Reviewers'
-        $Prepared.Current.missingReviewerGroups | Should -Contain 'Ghost Group'
+        $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ ReviewerGroups = @('Consent Reviewers', 'Ghost Group') } }
+        $Prepared = Get-CIPPBaselineEnableAppConsentRequestsState -Item $Item -TenantFilter $script:Tenant
+        $Prepared.ConfigError | Should -BeTrue
+        $Prepared.NoDataReason | Should -Be "no group named 'Ghost Group' exists in this tenant"
     }
 
     It 'leaves an unconfigured reviewer group alone instead of grading it' {

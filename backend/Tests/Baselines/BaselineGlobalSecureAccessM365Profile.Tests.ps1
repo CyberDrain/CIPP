@@ -3,7 +3,8 @@
 # Graph batch call is mocked, so the request URLs and bodies (including property order) are pinned.
 
 BeforeAll {
-    $script:RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
+    $script:RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
+    . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/Helpers/Resolve-CIPPBaselineDirectoryReference.ps1')
 
     function Write-LogMessage { param($API, $tenant, $message, $Sev, $LogData) }
     function Set-CippBaselineRunContext { param($RunId) }
@@ -73,7 +74,7 @@ Describe 'GlobalSecureAccessM365Profile' {
         Mock Get-CIPPTenantCapabilities { [pscustomobject]@{ AAD_PREMIUM = $true } }
         Mock New-CIPPDbRequest { $script:Row } -ParameterFilter { $Type -eq 'NetworkAccess' }
         Mock New-CIPPDbRequest { $script:Groups } -ParameterFilter { $Type -eq 'Groups' }
-        Mock New-GraphBulkRequest { foreach ($Request in $Requests) { $script:Requests.Add($Request); [pscustomobject]@{ id = $Request.id; status = 204 } } }
+        Mock New-GraphBulkRequest { foreach ($Request in $Requests) { if ($Request.method -eq 'GET') { [pscustomobject]@{ id = $Request.id; status = 200; body = [pscustomobject]@{ value = @($script:Groups) } } } else { $script:Requests.Add($Request); [pscustomobject]@{ id = $Request.id; status = 204 } } } }
     }
 
     It 'is compliant when the profile is enabled with every link enabled and assigned to all, and writes nothing' {
@@ -113,11 +114,18 @@ Describe 'GlobalSecureAccessM365Profile' {
         (Invoke-CIPPBaselineStandard -Item $Item -Mode 'compare').Status | Should -Be 'Compliant'
     }
 
-    It 'reports a group name that matches no group, and assigns only the ones that resolve' {
+    It 'reports a group name that matches no group as a settings error and assigns nothing' {
         Set-Cache -Required $true -Assigned (New-Assignee 'Group' 'g-hand')
         $Item = New-EngineItem @{ assignTo = 'customGroup'; customGroup = 'Nobody, GSA Pilot - IT' }
-        $Graded = Invoke-CIPPBaselineStandard -Item $Item -Mode 'compare'
-        @($Graded.CurrentValue.missingGroups) | Should -Be @('GSA Pilot - IT', 'Nobody')
+        (Invoke-CIPPBaselineStandard -Item $Item -Mode 'compare').Status | Should -Be 'Error'
+        $null = Invoke-CIPPBaselineStandard -Item $Item -Mode 'run' -Force
+        $script:Requests.Count | Should -Be 0
+    }
+
+    It 'reports a pattern that matches no group as missing, and assigns the groups that resolve' {
+        Set-Cache -Required $true -Assigned (New-Assignee 'Group' 'g-hand')
+        $Item = New-EngineItem @{ assignTo = 'customGroup'; customGroup = 'Nobody*, GSA Pilot - IT' }
+        @((Invoke-CIPPBaselineStandard -Item $Item -Mode 'compare').CurrentValue.missingGroups) | Should -Be @('GSA Pilot - IT', 'Nobody*')
         $null = Invoke-CIPPBaselineStandard -Item $Item -Mode 'run' -Force
         Get-Calls | Should -Be @('POST /servicePrincipals/sp-m365/appRoleAssignedTo')
         Get-Body $script:Requests[0] | Should -Match ([regex]::Escape('"principalId":"g-pilot2"'))

@@ -93,7 +93,7 @@ Describe 'Push-BECRun' {
         $script:StateRows = [System.Collections.Generic.List[object]]::new()
         $script:StateWrites = [System.Collections.Generic.List[object]]::new()
         Mock Add-CIPPAzDataTableEntity {
-            $script:StateWrites.Add([pscustomobject]@{ RowKey = $Entity.RowKey; Names = @(($Entity.Data | ConvertFrom-Json).PSObject.Properties.Name) })
+            $script:StateWrites.Add([pscustomobject]@{ RowKey = $Entity.RowKey; Names = $(if ($Entity.RowKey -like 'z-*') { @($Entity.RowKey.Substring(2)) } else { @(($Entity.Data | ConvertFrom-Json).PSObject.Properties.Name) }) })
             foreach ($Old in @($script:StateRows | Where-Object { $_.PartitionKey -eq $Entity.PartitionKey -and $_.RowKey -eq $Entity.RowKey })) { $null = $script:StateRows.Remove($Old) }
             $script:StateRows.Add([pscustomobject]$Entity)
         }

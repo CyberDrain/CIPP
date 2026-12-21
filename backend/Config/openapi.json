@@ -1761,6 +1761,106 @@
         "x-cipp-any-tenant": true
       }
     },
+    "/api/AddCopilotSpendingPolicy": {
+      "post": {
+        "summary": "Creates or edits a Microsoft 365 Copilot spending policy",
+        "operationId": "AddCopilotSpendingPolicy",
+        "tags": [
+          "Tenant > AI"
+        ],
+        "description": "Creates a Copilot spending policy, or edits the one named by id: credit limits, governed services,\nassigned groups and alerts. An edit changes only the fields sent.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "alertsEnabled": {
+                    "type": "boolean",
+                    "description": "Send email alerts when a threshold is crossed"
+                  },
+                  "alertThresholds": {
+                    "type": "string",
+                    "description": "Comma-separated thresholds: 80% for a share of the limit, 5000 for a number of credits"
+                  },
+                  "assignedGroups": {
+                    "type": "string",
+                    "description": "Group ids the policy applies to (selectedGroups policies only)"
+                  },
+                  "billingMethods": {
+                    "type": "string",
+                    "description": "prepaidCredits and/or payAsYouGo"
+                  },
+                  "displayName": {
+                    "type": "string",
+                    "description": "Policy name: 10-64 characters, letters, digits and spaces only"
+                  },
+                  "enabledServices": {
+                    "type": "string",
+                    "description": "Service ids the policy governs, such as cowork or workIQ"
+                  },
+                  "id": {
+                    "type": "string",
+                    "description": "Id of the spending policy to edit; omit to create a new policy"
+                  },
+                  "periodLimit": {
+                    "type": "string",
+                    "description": "Monthly Copilot credit limit for the whole policy; blank for unlimited"
+                  },
+                  "perUserLimit": {
+                    "type": "string",
+                    "description": "Monthly Copilot credit limit per user; blank for unlimited"
+                  },
+                  "recipients": {
+                    "type": "string",
+                    "description": "User ids or UPNs that receive the alert emails"
+                  },
+                  "scope": {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/LabelValue"
+                      }
+                    ],
+                    "description": "allUsers or selectedGroups; fixed once the policy exists"
+                  },
+                  "tenantFilter": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "tenantFilter"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Tenant.AI.ReadWrite"
+      }
+    },
     "/api/AddCorporateDeviceIdentifier": {
       "post": {
         "summary": "AddCorporateDeviceIdentifier",
@@ -2935,7 +3035,7 @@
                   "ApplyHtmlDisclaimerText": {
                     "type": "string"
                   },
-                  "ApplyOME": {
+                  "ApplyRightsProtectionTemplate": {
                     "type": "string"
                   },
                   "AttachmentContainsWords": {
@@ -7251,6 +7351,136 @@
         "x-cipp-role": "Security.SensitivityLabel.ReadWrite"
       }
     },
+    "/api/AddSensitivityLabelPolicy": {
+      "post": {
+        "summary": "AddSensitivityLabelPolicy",
+        "operationId": "AddSensitivityLabelPolicy",
+        "tags": [
+          "Security > Compliance-SensitivityLabel"
+        ],
+        "description": "Deploys a sensitivity label policy template to the selected tenants. Creates the policy when it is missing and the template is for all users; otherwise adds the template's missing labels and sets its differing settings on the policy of the same name. Never removes a label, clears a setting or changes who an existing policy publishes to.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "PowerShellCommand": {
+                    "type": "string",
+                    "description": "The label policy template as JSON: Name, Labels, and optionally Comment, ExchangeLocation and AdvancedSettings"
+                  },
+                  "selectedTenants": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/LabelValue"
+                    },
+                    "description": "The tenants to deploy to, each as an object whose value is the tenant's default domain"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "207": {
+            "description": "Partial success - some items failed; per-item results are in the body"
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Security.SensitivityLabel.ReadWrite"
+      }
+    },
+    "/api/AddSensitivityLabelPolicyTemplate": {
+      "post": {
+        "summary": "AddSensitivityLabelPolicyTemplate",
+        "operationId": "AddSensitivityLabelPolicyTemplate",
+        "tags": [
+          "Security > Compliance-SensitivityLabel"
+        ],
+        "description": "Saves a sensitivity label policy as a template. A capture reads the policy from the tenant by its GUID and keeps its labels and default labels by name, a fixed list of settings, and the scope only when the policy publishes to all users without restrictions. A hand-written template is saved from JSON.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "Guid": {
+                    "type": "string",
+                    "description": "The GUID of the label policy to capture"
+                  },
+                  "PowerShellCommand": {
+                    "type": "string",
+                    "description": "A hand-written template as JSON, saved instead of a capture: Name, Labels, and optionally Comment, ExchangeLocation and AdvancedSettings"
+                  },
+                  "tenantFilter": {
+                    "type": "string",
+                    "description": "The tenant to capture the label policy from"
+                  }
+                },
+                "required": [
+                  "tenantFilter"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Security.SensitivityLabel.ReadWrite"
+      }
+    },
     "/api/AddSensitivityLabelTemplate": {
       "post": {
         "summary": "AddSensitivityLabelTemplate",
@@ -7328,6 +7558,10 @@
                 "properties": {
                   "addedAliases": {
                     "type": "string"
+                  },
+                  "alias": {
+                    "type": "string",
+                    "description": "Optional mailbox Name and Alias, for when the username is already another mailbox's name"
                   },
                   "displayName": {
                     "type": "string"
@@ -8223,6 +8457,7 @@
         "tags": [
           "Email-Exchange > Spamfilter"
         ],
+        "description": "Adds entries to the Exchange Online tenant allow/block list of one or more tenants. Entries a tenant already has are left as they are.",
         "requestBody": {
           "required": false,
           "content": {
@@ -8269,6 +8504,9 @@
           },
           "207": {
             "description": "Partial success - some items failed; per-item results are in the body"
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
           },
           "401": {
             "description": "Unauthorized - invalid or missing bearer token"
@@ -13554,7 +13792,13 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "disable",
+                "disabled",
+                "enable",
+                "enabled"
+              ]
             }
           },
           {
@@ -13571,6 +13815,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
           },
           "401": {
             "description": "Unauthorized - invalid or missing bearer token"
@@ -21726,6 +21973,79 @@
         "x-cipp-role": "Exchange.Mailbox.ReadWrite"
       }
     },
+    "/api/ExecCopilotCreditRequest": {
+      "post": {
+        "summary": "Approves or rejects users' requests for Microsoft 365 Copilot credits",
+        "operationId": "ExecCopilotCreditRequest",
+        "tags": [
+          "Tenant > AI"
+        ],
+        "description": "Approves or rejects pending Copilot credit requests. The user's spending policy still sets their\nlimit.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "requests": {
+                    "type": "string",
+                    "description": "The requests to decide, each with the id and etag from ListCopilotCreditRequests"
+                  },
+                  "state": {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/LabelValue"
+                      }
+                    ],
+                    "description": "approved or rejected"
+                  },
+                  "tenantFilter": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "tenantFilter"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "207": {
+            "description": "Partial success - some items failed; per-item results are in the body"
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Tenant.AI.ReadWrite"
+      }
+    },
     "/api/ExecCopilotSettings": {
       "post": {
         "summary": "ExecCopilotSettings",
@@ -21733,7 +22053,7 @@
         "tags": [
           "Tenant > AI"
         ],
-        "description": "Sets a single Microsoft 365 Copilot policy setting to Enabled (1), Disabled (0) or Not configured (cleared).",
+        "description": "Sets a single Microsoft 365 Copilot policy setting to Enabled (1), Disabled (0) or Not configured (cleared).\nAlso sets anthropicAccess and openAIAccess (allUsers, noUsers), anthropicHosting (withinEU, withinAndOutsideEU) and\nflexRouting (allowed, blocked, default).",
         "requestBody": {
           "required": true,
           "content": {
@@ -29024,6 +29344,192 @@
         "x-cipp-role": "Tenant.Application.Read"
       }
     },
+    "/api/ExecGetOffboardingReportPdf": {
+      "post": {
+        "summary": "Download the customer report of a finished user offboarding",
+        "operationId": "ExecGetOffboardingReportPdf",
+        "tags": [
+          "Identity > Administration > Users"
+        ],
+        "description": "Server-renders one user's finished offboarding as application/pdf bytes: the actions that\ncompleted, and the ones that failed with the message they ended with. Reads the stored progress\nof the run (the rows ListOffboardingProgress returns), which is kept for 30 days, and never\ntouches the tenant. Uses the branding preset chosen for the offboarding report.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "TaskId": {
+                    "type": "string",
+                    "description": "RowKey of the offboarding task to report on"
+                  },
+                  "tenantFilter": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "tenantFilter"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "TaskId",
+            "in": "query",
+            "description": "RowKey of the offboarding task to report on",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/tenantFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "Derived from the fields written into the storage table it reads. Fields taken from the storage writers may be omitted by this endpoint, and the response may carry computed fields not listed here.",
+                  "properties": {
+                    "AdditionalProperties": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "AlertComment": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "AlertReNotify": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "Command": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "CustomSubject": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "ETag": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "excludedTenantGroups": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "excludedTenants": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "ExecutedTime": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "Hidden": {
+                      "type": "boolean",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "Name": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "Parameters": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "PartitionKey": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "PostExecution": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "PsaTicketId": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "PsaTicketPriority": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "PsaTicketStrategy": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "Recurrence": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "Reference": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "Results": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "RowKey": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "ScheduledTime": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "SyncType": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "TaskState": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "Tenant": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "Timestamp": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "Trigger": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Identity.User.Read"
+      }
+    },
     "/api/ExecGetPermissionsReportPdf": {
       "post": {
         "summary": "ExecGetPermissionsReportPdf",
@@ -29041,6 +29547,29 @@
                 "properties": {
                   "brandingPresetId": {
                     "type": "string"
+                  },
+                  "sections": {
+                    "type": "object",
+                    "properties": {
+                      "appendix": {
+                        "type": "boolean"
+                      },
+                      "external": {
+                        "type": "boolean"
+                      },
+                      "fullControl": {
+                        "type": "boolean"
+                      },
+                      "libraries": {
+                        "type": "boolean"
+                      },
+                      "recommendations": {
+                        "type": "boolean"
+                      },
+                      "tenantWide": {
+                        "type": "boolean"
+                      }
+                    }
                   },
                   "tenantFilter": {
                     "type": "string"
@@ -29348,6 +29877,26 @@
                   "brandingPresetId": {
                     "type": "string"
                   },
+                  "sections": {
+                    "type": "object",
+                    "properties": {
+                      "anonymous": {
+                        "type": "boolean"
+                      },
+                      "concentration": {
+                        "type": "boolean"
+                      },
+                      "folders": {
+                        "type": "boolean"
+                      },
+                      "recipients": {
+                        "type": "boolean"
+                      },
+                      "recommendations": {
+                        "type": "boolean"
+                      }
+                    }
+                  },
                   "tenantFilter": {
                     "type": "string"
                   }
@@ -29422,6 +29971,26 @@
                 "properties": {
                   "brandingPresetId": {
                     "type": "string"
+                  },
+                  "sections": {
+                    "type": "object",
+                    "properties": {
+                      "cleanup": {
+                        "type": "boolean"
+                      },
+                      "largest": {
+                        "type": "boolean"
+                      },
+                      "owners": {
+                        "type": "boolean"
+                      },
+                      "recommendations": {
+                        "type": "boolean"
+                      },
+                      "versions": {
+                        "type": "boolean"
+                      }
+                    }
                   },
                   "tenantFilter": {
                     "type": "string"
@@ -31005,6 +31574,65 @@
         ]
       }
     },
+    "/api/ExecJITAdminEnd": {
+      "post": {
+        "summary": "ExecJITAdminEnd",
+        "operationId": "ExecJITAdminEnd",
+        "tags": [
+          "Identity > Administration > Users"
+        ],
+        "description": "Ends a JIT admin early by starting its planned expiration now. Refused while the JIT admin has not started yet.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "RowKey": {
+                    "type": "string",
+                    "description": "Id of the JIT admin's scheduled expiration task, as returned by ListJITAdmin"
+                  },
+                  "tenantFilter": {
+                    "$ref": "#/components/schemas/LabelValue"
+                  }
+                },
+                "required": [
+                  "tenantFilter"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Identity.Role.ReadWrite"
+      }
+    },
     "/api/ExecJITAdminRequestDecision": {
       "post": {
         "summary": "Approve or reject a pending JIT Admin request",
@@ -31815,7 +32443,7 @@
         "tags": [
           "CIPP > Core"
         ],
-        "description": "Lists stored CIPP backups, optionally narrowed by Type, tenantFilter or BackupName. NameOnly=true returns just the backup names and the items each one contains, without the backup payload.",
+        "description": "Lists stored CIPP backups, optionally narrowed by Type, tenantFilter or BackupName. NameOnly=true returns just the backup names and the items each one contains, without the backup payload. One backup named by BackupName that is stored gzipped (one JSON object per line) is returned as that file, Content-Type application/gzip.",
         "requestBody": {
           "required": true,
           "content": {
@@ -31894,6 +32522,9 @@
           },
           "403": {
             "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
           }
         },
         "security": [
@@ -36142,6 +36773,9 @@
                   "RemoveLicenses": {
                     "type": "boolean"
                   },
+                  "RemoveManager": {
+                    "type": "boolean"
+                  },
                   "RemoveMFADevices": {
                     "type": "boolean"
                   },
@@ -36777,19 +37411,22 @@
     },
     "/api/ExecOneDriveShortCut": {
       "post": {
-        "summary": "Creates a OneDrive shortcut to a SharePoint library for one or more users.",
+        "summary": "Creates a OneDrive shortcut to a SharePoint library for one or more users, or for every user in a group.",
         "operationId": "ExecOneDriveShortCut",
         "tags": [
           "Identity > Administration > Users"
         ],
-        "description": "Accepts one { username, userid, siteUrl, destination, optional shortcutName, tenantFilter } object or an array of them (the Users table bulk action). Every user is attempted: a failure for one user (for example a shortcut that already exists) is reported in its place and does not stop the remaining users, so a bulk rollout never has to be re-run to find out where it got to. The response is one result per user plus a summary line, and only returns an error status when no user succeeded.",
+        "description": "Accepts one { username, userid, siteUrl, destination, optional shortcutName, tenantFilter } object or an array of them (the Users table bulk action). An entry with a groupId instead of a user (the Groups table action) is expanded to the group's user members, nested groups included. Every user is attempted: a failure for one user (for example a shortcut that already exists) is reported in its place and does not stop the remaining users, so a bulk rollout never has to be re-run to find out where it got to. The response is one result per user plus a summary line, and only returns an error status when no user succeeded.",
         "requestBody": {
           "required": false,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
-                "properties": {}
+                "properties": {},
+                "additionalProperties": true,
+                "x-cipp-passthrough": true,
+                "description": "This endpoint forwards the request body onward rather than reading a fixed set of fields. The properties listed here are the ones it is known to read; others may be accepted."
               }
             }
           }
@@ -37115,6 +37752,20 @@
                   "includeUppercase": {
                     "type": "boolean"
                   },
+                  "passwordLinksOnly": {
+                    "type": "boolean",
+                    "description": "Only send a password as a Password Push link, never as plain text."
+                  },
+                  "passwordNotifyEmail": {
+                    "type": "boolean",
+                    "description": "Where generated passwords may be sent in task notifications. They are never saved with task results."
+                  },
+                  "passwordNotifyPSA": {
+                    "type": "boolean"
+                  },
+                  "passwordNotifyWebhook": {
+                    "type": "boolean"
+                  },
                   "passwordType": {
                     "type": "string",
                     "description": "Password type validation"
@@ -37183,6 +37834,18 @@
                       "x-cipp-field-source": "storage"
                     },
                     "PartitionKey": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "passwordLinksOnly": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "passwordNotifyEmail": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "passwordNotifyPSA": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "passwordNotifyWebhook": {
                       "x-cipp-field-source": "storage"
                     },
                     "passwordType": {
@@ -37562,7 +38225,7 @@
                   },
                   "reportType": {
                     "type": "string",
-                    "description": "Which report to preview: executive, reportBuilder, shadowAI, bec, becSummary, nhi, nhiSummary, sharing, permissions, mailFlow, storage, licensing, baseline or domain."
+                    "description": "Which report to preview: executive, reportBuilder, shadowAI, bec, becSummary, nhi, nhiSummary, sharing, permissions, mailFlow, storage, licensing, baseline, domain or offboarding."
                   },
                   "tenantFilter": {
                     "type": "string",
@@ -37773,9 +38436,6 @@
                     "type": "boolean"
                   },
                   "Identity": {
-                    "type": "string"
-                  },
-                  "PolicyName": {
                     "type": "string"
                   },
                   "RecipientAddress": {
@@ -40208,35 +40868,27 @@
           "CIPP > Settings"
         ],
         "requestBody": {
-          "required": true,
+          "required": false,
           "content": {
             "application/json": {
               "schema": {
-                "type": "array",
-                "description": "The request body is a JSON array. Each element has the shape below.",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "BackupName": {
-                      "type": "string",
-                      "description": "Use Get-CIPPBackup which already handles fetching from blob storage"
-                    },
-                    "PartitionKey": {
-                      "type": "string"
-                    },
-                    "SelectedItems": {
-                      "type": "string",
-                      "description": "Single rows ('table|PartitionKey|RowKey') from categories that are only partly selected"
-                    },
-                    "SelectedTypes": {
-                      "type": "string",
-                      "description": "Categories restored whole (table, or templates:<PartitionKey>)"
-                    },
-                    "table": {
-                      "type": "string"
-                    }
+                "type": "object",
+                "properties": {
+                  "BackupName": {
+                    "type": "string"
+                  },
+                  "SelectedItems": {
+                    "type": "string",
+                    "description": "Single rows ('table|PartitionKey|RowKey') from categories that are only partly selected"
+                  },
+                  "SelectedTypes": {
+                    "type": "string",
+                    "description": "Categories restored whole (table, or templates:<PartitionKey>)"
                   }
-                }
+                },
+                "additionalProperties": true,
+                "x-cipp-passthrough": true,
+                "description": "This endpoint forwards the request body onward rather than reading a fixed set of fields. The properties listed here are the ones it is known to read; others may be accepted."
               }
             }
           }
@@ -40569,6 +41221,7 @@
         "tags": [
           "CIPP > Settings"
         ],
+        "description": "Queues a CIPP backup. It runs in the background and appears in the backup list when it finishes.",
         "requestBody": {
           "required": false,
           "content": {
@@ -40587,18 +41240,13 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "description": "Derived from the fields the endpoint selects onto each record. The response may carry more; these are the ones known to exist.",
-                  "properties": {
-                    "backup": {
-                      "x-cipp-field-source": "backend"
-                    },
-                    "Results": {
-                      "x-cipp-field-source": "backend"
-                    }
-                  }
+                  "description": "Not described statically: this endpoint returns the upstream response as-is, so its fields are determined by the upstream API rather than by CIPP. Call the endpoint to see the actual shape, or add a response schema in backend/Config/openapi-overrides."
                 }
               }
             }
+          },
+          "202": {
+            "description": "Accepted - work was queued and runs asynchronously"
           },
           "401": {
             "description": "Unauthorized - invalid or missing bearer token"
@@ -56495,6 +57143,269 @@
         "x-cipp-any-tenant": true
       }
     },
+    "/api/ListCopilotCreditBalance": {
+      "get": {
+        "summary": "Lists the tenant's Microsoft 365 Copilot credit balance",
+        "operationId": "ListCopilotCreditBalance",
+        "tags": [
+          "Tenant > AI"
+        ],
+        "description": "Returns the tenant's Copilot credits purchased, used and remaining, per billing method.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/tenantFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Derived from the fields the endpoint selects onto each record. The response may carry more; these are the ones known to exist.",
+                    "properties": {
+                      "billingMethod": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "consumedQuantity": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "lastUpdated": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "purchasedQuantity": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "remainingQuantity": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "unit": {
+                        "x-cipp-field-source": "backend"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Tenant.AI.Read"
+      }
+    },
+    "/api/ListCopilotCreditRequests": {
+      "get": {
+        "summary": "Lists users' requests for Microsoft 365 Copilot credits",
+        "operationId": "ListCopilotCreditRequests",
+        "tags": [
+          "Tenant > AI"
+        ],
+        "description": "Lists users' requests for Copilot access or more credits, and whether each is pending, approved or\nrejected.",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "description": "pending, approved or rejected; omit for every request",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "approved",
+                "pending",
+                "rejected"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/tenantFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Derived from the fields the endpoint selects onto each record, and the columns the CIPP UI renders. The response may carry more; these are the ones known to exist.",
+                    "properties": {
+                      "createdDateTime": {
+                        "x-cipp-field-source": "backend,frontend"
+                      },
+                      "decisionBy": {
+                        "x-cipp-field-source": "backend,frontend"
+                      },
+                      "etag": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "expirationDateTime": {
+                        "x-cipp-field-source": "backend,frontend"
+                      },
+                      "id": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "requestedBy": {
+                        "x-cipp-field-source": "backend,frontend"
+                      },
+                      "requestedById": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "requestType": {
+                        "x-cipp-field-source": "backend,frontend"
+                      },
+                      "serviceId": {
+                        "x-cipp-field-source": "backend,frontend"
+                      },
+                      "state": {
+                        "x-cipp-field-source": "backend,frontend"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Tenant.AI.Read"
+      }
+    },
+    "/api/ListCopilotCreditUsage": {
+      "get": {
+        "summary": "Lists Microsoft 365 Copilot credit consumption by service, funding, user or group",
+        "operationId": "ListCopilotCreditUsage",
+        "tags": [
+          "Tenant > AI"
+        ],
+        "description": "Returns Copilot credits used per service, user or security group for one UTC day, or per funding\nsource for one month.",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "description": "Day to report as YYYY-MM-DD (UTC, before today); defaults to yesterday. Not used by funding.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "month",
+            "in": "query",
+            "description": "Month to report as YYYY-MM; defaults to the current month. Only used by funding.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "report",
+            "in": "query",
+            "description": "Which breakdown to return",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "funding",
+                "groups",
+                "service",
+                "users"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/tenantFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Derived from the fields the endpoint selects onto each record. The response may carry more; these are the ones known to exist.",
+                    "properties": {
+                      "consumedQuantity": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "displayName": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "fundingClass": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "groupId": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "lastUpdated": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "serviceId": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "sessionCount": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "unit": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "userId": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "userPrincipalName": {
+                        "x-cipp-field-source": "backend"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Tenant.AI.Read"
+      }
+    },
     "/api/ListCopilotSettings": {
       "get": {
         "summary": "ListCopilotSettings",
@@ -56502,7 +57413,7 @@
         "tags": [
           "Tenant > AI"
         ],
-        "description": "Lists the Microsoft 365 Copilot admin policy settings for a tenant, one row per setting,\nwith the current raw value and a friendly state (Enabled / Disabled / Not configured).",
+        "description": "Lists the Microsoft 365 Copilot admin policy settings for a tenant, one row per setting,\nwith the current raw value and a friendly state (Enabled / Disabled / Not configured). Includes who can use\nAnthropic and OpenAI models, where Anthropic models are hosted, and whether flex routing outside the EU is allowed.",
         "parameters": [
           {
             "$ref": "#/components/parameters/tenantFilter"
@@ -56530,6 +57441,84 @@
                       },
                       "value": {
                         "x-cipp-field-source": "backend"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Tenant.AI.Read"
+      }
+    },
+    "/api/ListCopilotSpendingPolicies": {
+      "get": {
+        "summary": "Lists Microsoft 365 Copilot spending policies",
+        "operationId": "ListCopilotSpendingPolicies",
+        "tags": [
+          "Tenant > AI"
+        ],
+        "description": "Lists a tenant's Copilot spending policies: credit limits, governed services, assigned groups and\nalerts.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/tenantFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Derived from the columns the CIPP UI renders. The response may carry more; these are the ones known to exist.",
+                    "properties": {
+                      "alertsEnabled": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "alertThresholds": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "appliesTo": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "assignedGroups": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "billingMethods": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "displayName": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "enabledServices": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "periodLimitText": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "perUserLimitText": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "recipients": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "status": {
+                        "x-cipp-field-source": "frontend"
                       }
                     }
                   }
@@ -56682,6 +57671,97 @@
           },
           "500": {
             "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Tenant.AI.Read"
+      }
+    },
+    "/api/ListCopilotUserBalance": {
+      "get": {
+        "summary": "Lists a user's Microsoft 365 Copilot credit balance per service",
+        "operationId": "ListCopilotUserBalance",
+        "tags": [
+          "Tenant > AI"
+        ],
+        "description": "Returns a user's Copilot credits per service: limits, used and remaining, and whether they can use\nthe service and why not.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/tenantFilter"
+          },
+          {
+            "name": "userId",
+            "in": "query",
+            "description": "Object id or userPrincipalName of the user to look up",
+            "required": false,
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/LabelValue"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Derived from the fields the endpoint selects onto each record. The response may carry more; these are the ones known to exist.",
+                    "properties": {
+                      "accessDecisionReason": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "consumedQuantity": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "isConsumptionAllowed": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "lastUpdated": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "periodLimit": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "perUserLimit": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "remainingQuantity": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "serviceId": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "spendingPolicyId": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "unit": {
+                        "x-cipp-field-source": "backend"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
           }
         },
         "security": [
@@ -59795,9 +60875,6 @@
                       "ContentHash": {
                         "x-cipp-field-source": "storage"
                       },
-                      "Enabled": {
-                        "x-cipp-field-source": "frontend"
-                      },
                       "ETag": {
                         "type": "string",
                         "x-cipp-field-source": "storage"
@@ -59849,9 +60926,6 @@
                       },
                       "UpdatedBy": {
                         "x-cipp-field-source": "storage"
-                      },
-                      "Workload": {
-                        "x-cipp-field-source": "frontend"
                       }
                     }
                   }
@@ -65691,8 +66765,35 @@
         "tags": [
           "Endpoint > MEM"
         ],
-        "description": "Lists the Intune configuration policies (settings catalog, device configuration profiles, administrative templates and endpoint security) that have at least one device in Error or Conflict, from the same report as Intune's Assignment failures view. With policyId it returns that policy's affected devices and its failing settings with error and conflict device counts, naming the other policies that set a conflicting setting where Intune exposes them.",
+        "description": "Lists the Intune configuration policies (settings catalog, device configuration profiles, administrative templates and endpoint security) that have at least one device in Error or Conflict, from the same report as Intune's Assignment failures view. With policyId it returns that policy's affected devices and its failing settings with error and conflict device counts. With policyId and detail=conflicts it names the other policies in conflict on the same devices, with detail=deletedPolicies the deleted policies that devices without such a policy still report, and with detail=device, deviceId and userId the settings failing on that one device and the other policies in conflict on it.",
         "parameters": [
+          {
+            "name": "detail",
+            "in": "query",
+            "description": "With policyId: omit for devices and failing settings, conflicts for the policies in conflict with it, deletedPolicies for deleted policies its devices still report, device for one device's failing settings and conflicting policies",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "deviceId",
+            "in": "query",
+            "description": "Intune device id (GUID) from the policy's device list; used with detail=device",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "partnerIds",
+            "in": "query",
+            "description": "Comma-separated ids of the conflicting policies already found; used with detail=deletedPolicies",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "policyBaseTypeName",
             "in": "query",
@@ -65713,6 +66814,15 @@
           },
           {
             "$ref": "#/components/parameters/tenantFilter"
+          },
+          {
+            "name": "userId",
+            "in": "query",
+            "description": "User id (GUID) from the same device row; used with detail=device",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -75412,6 +76522,116 @@
         "x-cipp-role": "Security.SensitivityLabel.Read"
       }
     },
+    "/api/ListSensitivityLabelPolicyTemplates": {
+      "get": {
+        "summary": "ListSensitivityLabelPolicyTemplates",
+        "operationId": "ListSensitivityLabelPolicyTemplates",
+        "tags": [
+          "Security > Compliance-SensitivityLabel"
+        ],
+        "description": "Lists saved sensitivity label policy templates: the policy name, its labels by name, the scope when it is all users, and its settings.",
+        "parameters": [
+          {
+            "name": "ID",
+            "in": "query",
+            "description": "Return only the template with this GUID",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Derived from the fields written into the storage table it reads, and the columns the CIPP UI renders. Fields taken from the storage writers may be omitted by this endpoint, and the response may carry computed fields not listed here.",
+                    "properties": {
+                      "Comment": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "CompleteSnapshotHash": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "ContentHash": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "ETag": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "GUID": {
+                        "x-cipp-field-source": "storage,frontend"
+                      },
+                      "JSON": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "ManualImport": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Name": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "Package": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "PartitionKey": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Permissions": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "RowKey": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "SHA": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Source": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "SourcePath": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "TemplateName": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Timestamp": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "UpdatedBy": {
+                        "x-cipp-field-source": "storage"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Security.SensitivityLabel.Read",
+        "x-cipp-any-tenant": true
+      }
+    },
     "/api/ListSensitivityLabelTemplates": {
       "get": {
         "summary": "ListSensitivityLabelTemplates",
@@ -75696,7 +76916,7 @@
                       },
                       "id": {
                         "type": "string",
-                        "x-cipp-field-source": "graph-entity"
+                        "x-cipp-field-source": "graph-entity,frontend"
                       },
                       "impactDescription": {
                         "type": "string",
@@ -76659,6 +77879,55 @@
           }
         ],
         "x-cipp-role": "Sharepoint.Site.Read"
+      }
+    },
+    "/api/ListSharePointStorageTrend": {
+      "get": {
+        "summary": "Daily SharePoint and OneDrive storage totals for a tenant",
+        "operationId": "ListSharePointStorageTrend",
+        "tags": [
+          "Teams-Sharepoint"
+        ],
+        "description": "Returns the tenant's total SharePoint and OneDrive storage used for each of the last 180 days, oldest first,\nfrom the reporting database. The SharePoint usage report cache collects it.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/tenantFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Not described statically: this endpoint returns the upstream response as-is, so its fields are determined by the upstream API rather than by CIPP. Call the endpoint to see the actual shape, or add a response schema in backend/Config/openapi-overrides."
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Sharepoint.Admin.Read"
       }
     },
     "/api/ListSharePointTemplates": {
@@ -86264,6 +87533,69 @@
         "x-cipp-any-tenant": true
       }
     },
+    "/api/RemoveCopilotSpendingPolicy": {
+      "post": {
+        "summary": "Deletes a Microsoft 365 Copilot spending policy",
+        "operationId": "RemoveCopilotSpendingPolicy",
+        "tags": [
+          "Tenant > AI"
+        ],
+        "description": "Deletes a Copilot spending policy. Policies cannot be disabled.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "displayName": {
+                    "type": "string"
+                  },
+                  "id": {
+                    "type": "string",
+                    "description": "Id of the spending policy to delete"
+                  },
+                  "tenantFilter": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "tenantFilter"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Tenant.AI.ReadWrite"
+      }
+    },
     "/api/RemoveCrossTenantPartner": {
       "post": {
         "summary": "RemoveCrossTenantPartner",
@@ -88747,6 +90079,77 @@
           }
         ],
         "x-cipp-role": "Security.SensitivityLabel.ReadWrite"
+      }
+    },
+    "/api/RemoveSensitivityLabelPolicyTemplate": {
+      "post": {
+        "summary": "RemoveSensitivityLabelPolicyTemplate",
+        "operationId": "RemoveSensitivityLabelPolicyTemplate",
+        "tags": [
+          "Security > Compliance-SensitivityLabel"
+        ],
+        "description": "Deletes a saved sensitivity label policy template. The label policies in tenants are not changed.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ID": {
+                    "type": "string",
+                    "description": "The GUID of the template to delete"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "ID",
+            "in": "query",
+            "description": "The GUID of the template to delete",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Security.SensitivityLabel.ReadWrite",
+        "x-cipp-any-tenant": true
       }
     },
     "/api/RemoveSensitivityLabelTemplate": {

@@ -89,7 +89,8 @@ function New-CIPPSPOAdminListViewXml {
             'Title', 'SiteUrl', 'SiteId', 'StorageUsed', 'StorageQuota', 'NumOfFiles',
             'TemplateName', 'TimeCreated', 'GroupId', 'SiteOwnerName', 'SiteOwnerEmail',
             'ExternalSharing', 'LastActivityOn', 'SiteFlags', 'CreatedBy', 'HubSiteId',
-            'IsHubSite', 'SensitivityLabel', 'State', 'TimeDeleted', 'RelatedGroupId', 'ArchiveStatus'
+            'IsHubSite', 'SensitivityLabel', 'State', 'TimeDeleted', 'RelatedGroupId', 'ArchiveStatus', 'ChannelType',
+            'RestrictContentOrgWideSearch', 'BlockDownloadPolicy', 'ConditionalAccessPolicy', 'PageViews', 'PagesVisited'
         )) {
         [void]$AllowedFields.Add($Name)
     }

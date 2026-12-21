@@ -1,0 +1,167 @@
+{
+  "name": "TeamsGuestMeetingConfiguration",
+  "label": "Guest meeting settings in Teams",
+  "cat": "Teams Standards",
+  "tag": [],
+  "impact": "Low Impact",
+  "helpText": "Sets what guest users can do in Teams meetings. Fields left on Don't change keep the tenant's current value.",
+  "executiveText": "Defines which meeting features guest accounts can use in Teams, such as starting ad-hoc meetings and sharing their screen. Limiting these keeps guests able to take part in meetings they are invited to without letting them start their own or expose more than intended.",
+  "docsDescription": "Sets the Teams guest meeting configuration: video, screen sharing, Meet now, transcription and live captions for guest users. Each setting can be left on Don't change to keep the tenant's current value.",
+  "impactColour": "info",
+  "addedDate": "2026-12-17",
+  "powershellEquivalent": "Set-CsTeamsGuestMeetingConfiguration -Identity Global -AllowMeetNow $false -ScreenSharingMode SingleApplication",
+  "recommendedBy": [],
+  "requiredCapabilities": [
+    "MCOSTANDARD",
+    "MCOEV",
+    "MCOIMP",
+    "TEAMS1",
+    "Teams_Room_Standard"
+  ],
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "variables": {
+    "AllowMeetNow": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Guests can start Meet now meetings",
+      "helperText": "Off stops a guest from starting an ad-hoc meeting and ringing your users into it.",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Don't change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": false,
+      "recommended": false
+    },
+    "ScreenSharingMode": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Guest screen sharing",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Don't change",
+          "value": ""
+        },
+        {
+          "label": "Entire screen",
+          "value": "EntireScreen"
+        },
+        {
+          "label": "Single application",
+          "value": "SingleApplication"
+        },
+        {
+          "label": "Off",
+          "value": "Disabled"
+        }
+      ],
+      "default": "SingleApplication",
+      "recommended": "SingleApplication"
+    },
+    "AllowIPVideo": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Guests can use video",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Don't change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "AllowTranscription": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Transcription for guests",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Don't change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "LiveCaptionsEnabledType": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Live captions for guests",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Don't change",
+          "value": ""
+        },
+        {
+          "label": "Off, but guests can turn them on",
+          "value": "DisabledUserOverride"
+        },
+        {
+          "label": "Off",
+          "value": "Disabled"
+        }
+      ],
+      "default": ""
+    }
+  },
+  "expected": {
+    "AllowMeetNow": "%AllowMeetNow%",
+    "ScreenSharingMode": "%ScreenSharingMode%",
+    "AllowIPVideo": "%AllowIPVideo%",
+    "AllowTranscription": "%AllowTranscription%",
+    "LiveCaptionsEnabledType": "%LiveCaptionsEnabledType%"
+  },
+  "read": {
+    "cacheType": "CsTeamsGuestMeetingConfiguration"
+  },
+  "remediate": {
+    "executor": "TeamsRequest",
+    "cmdlets": [
+      {
+        "cmdlet": "Set-CsTeamsGuestMeetingConfiguration",
+        "params": {
+          "AllowMeetNow": "%AllowMeetNow%",
+          "ScreenSharingMode": "%ScreenSharingMode%",
+          "AllowIPVideo": "%AllowIPVideo%",
+          "AllowTranscription": "%AllowTranscription%",
+          "LiveCaptionsEnabledType": "%LiveCaptionsEnabledType%"
+        }
+      }
+    ]
+  }
+}

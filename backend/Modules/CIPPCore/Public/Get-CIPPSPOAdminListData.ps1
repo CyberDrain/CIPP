@@ -9,7 +9,7 @@ function Get-CIPPSPOAdminListData {
     Returns flat admin list Row objects (all pages). Does not join Graph or map browser DTOs.
 
     Dotted numeric props (e.g. StorageUsed.) are an RLD quirk; -NormalizeRows copies them to
-    undotted names when present, coerces StorageUsed / NumOfFiles / StorageQuota to int64,
+    undotted names when present, coerces StorageUsed / NumOfFiles / StorageQuota / PageViews / PagesVisited to int64,
     and adds StorageQuotaBytes. A numeric dotted StorageQuota. explicitly supplies bytes;
     infer legacy MB versus bytes only from valid, non-overlapping SharePoint quota ranges.
 
@@ -182,11 +182,17 @@ function Get-CIPPSPOAdminListData {
                         if ($null -eq $Props[$Plain]) { $Props.Add([psnoteproperty]::new($Plain, $Prop.Value)) }
                     }
                 }
-                foreach ($Field in @('StorageUsed', 'NumOfFiles', 'StorageQuota')) {
+                foreach ($Field in @('StorageUsed', 'NumOfFiles', 'StorageQuota', 'PageViews', 'PagesVisited')) {
                     if ($null -ne $Props[$Field]) {
                         # The plain value is display text grouped per tenant locale ("3.332.263.219.860"); its dotted twin is invariant.
                         $Dotted = $Props["$Field."]
-                        $Coerced = if ($null -ne $Dotted) { ConvertTo-SPOAdminListInt64 -Raw $Dotted.Value }
+                        $Coerced = $null
+                        if ($null -ne $Dotted -and $null -ne $Dotted.Value) {
+                            # ConvertTo-SPOAdminListInt64 inlined: it runs for every field of every site
+                            $Clean = ([string]$Dotted.Value).Trim() -replace '[,\s]', ''
+                            $Parsed = [int64]0
+                            if ($Clean -match '^[+-]?[0-9]+(?:\.0+)?$' -and [int64]::TryParse(($Clean -replace '\.0+$', ''), [System.Globalization.NumberStyles]::Integer, [System.Globalization.CultureInfo]::InvariantCulture, [ref]$Parsed)) { $Coerced = $Parsed }
+                        }
                         $Value = $Row.$Field
                         if ($null -eq $Coerced) { $Coerced = ConvertTo-SPOAdminListInt64 -Raw $Value }
                         if ($null -ne $Coerced -or ($Value -is [string] -and -not [string]::IsNullOrWhiteSpace($Value))) {

@@ -20,6 +20,30 @@ function Push-ExecScheduledCommand {
         Write-Information "${Prefix}: $Json$Suffix"
     }
 
+    # A batch item carries only the task's keys, its claim and its tenant, so a large task is not copied into every
+    # tenant's item. The stored task is read here, and what the item carries wins over the row.
+    $Table = Get-CippTable -tablename 'ScheduledTasks'
+    $CurrentTask = Get-CIPPAzDataTableEntity @Table -Filter "PartitionKey eq '$($Item.TaskInfo.PartitionKey)' and RowKey eq '$($Item.TaskInfo.RowKey)'"
+    if (!$CurrentTask) {
+        Write-Information "The task $($Item.TaskInfo.Name) for tenant $($Item.TaskInfo.Tenant) does not exist in the ScheduledTasks table. Exiting."
+        Remove-Variable -Name ScheduledTaskId -Scope Script -ErrorAction SilentlyContinue
+        return
+    }
+    $StoredParameters = if ($CurrentTask.Parameters) { $CurrentTask.Parameters | ConvertFrom-Json -AsHashtable } else { @{} }
+    $Parameters = $StoredParameters.Clone()
+    $Overrides = $Item.Parameters | ConvertTo-Json -Depth 10 | ConvertFrom-Json -AsHashtable
+    foreach ($Key in $Overrides.Keys) { $Parameters[$Key] = $Overrides[$Key] }
+    $Dispatch = $Item.TaskInfo | ConvertTo-Json -Depth 10 | ConvertFrom-Json -AsHashtable
+    # The task record of a single-tenant run holds the parameters it runs with; a fan-out's holds the stored ones
+    $Dispatch['Parameters'] ??= ($Dispatch['Tenant'] -eq 'AllTenants' -or $Dispatch['TenantGroup']) ? $StoredParameters : $Parameters
+    $TaskInfo = $CurrentTask.PSObject.Copy()
+    foreach ($Key in $Dispatch.Keys) {
+        if ($null -eq $Dispatch[$Key] -and $null -eq $TaskInfo.PSObject.Properties[$Key]) { continue }
+        $TaskInfo.PSObject.Properties.Remove($Key)
+        $TaskInfo.PSObject.Properties.Add([psnoteproperty]::new($Key, $Dispatch[$Key]))
+    }
+    $Item = [pscustomobject]@{ Command = $Item.Command; Parameters = $Parameters; TaskInfo = $TaskInfo }
+
     $item = $Item | ConvertTo-Json -Depth 100 | ConvertFrom-Json
     Write-Information "We are going to be running a scheduled task: $($Item.TaskInfo.Name) ($($Item.TaskInfo.RowKey)), command $($Item.Command), tenant $($Item.TaskInfo.Tenant), recurrence $($Item.TaskInfo.Recurrence), state $($Item.TaskInfo.TaskState)"
 
@@ -37,7 +61,6 @@ function Push-ExecScheduledCommand {
     $Headers = $Item.Parameters.Headers
     Set-CippUserAgentContext -Headers $Headers -Source 'scheduled-task' -TaskId $Item.TaskInfo.RowKey
 
-    $Table = Get-CippTable -tablename 'ScheduledTasks'
     $task = $Item.TaskInfo
     # Set by Add-CIPPScheduledTask when the creator lacked Identity.PrivilegedUser.ReadWrite.
     $PrivilegedUserRestricted = [string]$task.PrivilegedUserRestricted -eq 'True'
@@ -64,12 +87,6 @@ function Push-ExecScheduledCommand {
     $TaskTenantRow = if ($TenantInfo.customerId -or $task.Tenant -eq 'AllTenants') { $TenantInfo } else { Get-Tenants -IncludeAll -TenantFilter $Tenant }
     $TaskTenant = if ($task.Tenant -ne 'AllTenants' -and $TaskTenantRow.customerId -and $TaskTenantRow.customerId -ne $env:TenantID -and $TaskTenantRow.isPartnerTenantRow -ne $true) { $TaskTenantRow.customerId }
 
-    $CurrentTask = Get-AzDataTableEntity @Table -Filter "PartitionKey eq '$($task.PartitionKey)' and RowKey eq '$($task.RowKey)'"
-    if (!$CurrentTask) {
-        Write-Information "The task $($task.Name) for tenant $($task.Tenant) does not exist in the ScheduledTasks table. Exiting."
-        Remove-Variable -Name ScheduledTaskId -Scope Script -ErrorAction SilentlyContinue
-        return
-    }
     if ($CurrentTask.TaskState -eq 'Completed' -and !$IsMultiTenantTask) {
         Write-Information "The task $($task.Name) for tenant $($task.Tenant) is already completed. Skipping execution."
         Remove-Variable -Name ScheduledTaskId -Scope Script -ErrorAction SilentlyContinue
@@ -443,7 +460,7 @@ function Push-ExecScheduledCommand {
                     Set-CippScheduledTaskContext @TaskContext -TaskTenant $TaskTenant
                     & $Item.Command @individualCommandParameters
                 } finally { Set-CippScheduledTaskContext @TaskContext }
-                Write-CippResultLog -Prefix 'Results for individual execution' -Value $results
+                Write-Information "Results for individual execution: $(@($results).Count) item(s)"
             } catch {
                 # Emitted into the results so the failure shows on the task and in its notifications instead of only in the function log.
                 $ResourceFailures++
@@ -494,6 +511,8 @@ function Push-ExecScheduledCommand {
             }
         }
 
+        # Kept before processing drops each row's copyField, so saved copies can leave passwords out.
+        $RawResults = $results
         # Extract TaskAttachments from structured output before general result processing
         $TaskAttachments = $null
         if ($results -is [hashtable] -and $results.ContainsKey('TaskAttachments')) {
@@ -504,7 +523,7 @@ function Push-ExecScheduledCommand {
             $results = $results.Results
         }
 
-        Write-CippResultLog -Prefix 'Results' -Value $results
+        Write-Information "Results: $(@($results).Count) item(s)"
         if ($item.command -like 'Get-CIPPAlert*') {
             Write-Information 'This is an alert task. Processing results as alerts.'
             $Outcome = if ($State -eq 'Failed') { 'Failed' } elseif ($AlertRun.Reported) { 'Completed' } else { 'Not reported' }
@@ -536,22 +555,22 @@ function Push-ExecScheduledCommand {
                     @{ Results = $Message }
                 }
             }
-            Write-CippResultLog -Prefix 'Results after processing' -Value $results
+            Write-Information "Results after processing: $(@($results).Count) item(s)"
             Write-Information 'Moving onto storing results'
             if ($results -is [string]) {
-                $StoredResults = $results
+                $StoredResults = Protect-CIPPResultPassword -Results $RawResults -Text $results
             } else {
                 $results = $results | Select-Object * -ExcludeProperty RowKey, PartitionKey
-                $StoredResults = $results | ConvertTo-Json -Compress -Depth 20 | Out-String
+                $StoredResults = Protect-CIPPResultPassword -Results $RawResults -Text ($results | ConvertTo-Json -Compress -Depth 20 | Out-String)
             }
         }
-        Write-CippResultLog -Prefix 'Results' -Value $results
+        Write-Information "Results: $(@($results).Count) item(s)"
         if ($StoredResults.Length -gt 64000 -or $IsMultiTenantTask) {
             $TaskResultsTable = Get-CippTable -tablename 'ScheduledTaskResults'
             $TaskResults = @{
                 PartitionKey = $task.RowKey
                 RowKey       = $Tenant
-                Results      = [string](ConvertTo-Json -Compress -Depth 20 $results)
+                Results      = Protect-CIPPResultPassword -Results $RawResults -Text ([string](ConvertTo-Json -Compress -Depth 20 $results))
             }
             $null = Add-CIPPAzDataTableEntity @TaskResultsTable -Entity $TaskResults -Force
             $StoredResults = @{ Results = 'Completed, details are available in the More Info pane' } | ConvertTo-Json -Compress
@@ -588,6 +607,7 @@ function Push-ExecScheduledCommand {
         Write-Information "Sending task results to post execution target(s): $($Task.PostExecution -join ', ')."
         $AlertParams = @{
             Results      = $Results
+            RawResults   = $RawResults
             TaskInfo     = $task
             TenantFilter = $Tenant
             TaskType     = $TaskType

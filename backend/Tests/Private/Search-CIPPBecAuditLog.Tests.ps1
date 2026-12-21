@@ -101,6 +101,21 @@ Describe 'Search-CIPPBecAuditLog' {
         @($script:Calls | Where-Object { [int](New-TimeSpan -Start $_.StartDate -End $_.EndDate).TotalMinutes -le 61 }).Count | Should -Be 2
     }
 
+    It 'leaves AuditData as the returned JSON with -RawAuditData, in every bisected slice' {
+        Mock New-ExoRequest {
+            $script:Calls.Add($cmdParams)
+            $Minutes = [int](New-TimeSpan -Start $cmdParams.StartDate -End $cmdParams.EndDate).TotalMinutes
+            if ($Minutes -gt 61) { New-Page -From ($script:Calls.Count * 4) -Count 4 -Total 100 }
+            else { New-Page -From (5000 + 10 * $script:Calls.Count) -Count 2 -Total 2 }
+        }
+        $Result = Search-CIPPBecAuditLog -TenantFilter 'contoso.com' -StartDate $script:End.AddMinutes(-120) -EndDate $script:End -PageSize 4 -MaxPages 2 -MinSliceMinutes 60 -RawAuditData
+        $Result.Records.Count | Should -Be 4
+        foreach ($Record in $Result.Records) {
+            $Record.AuditData | Should -BeOfType [string]
+            $Record.AuditData | Should -Match '^\{"Operation":"New-InboxRule","Id":\d+\}$'
+        }
+    }
+
     It 'terminates and reports incomplete when even the smallest slice stays dense' {
         Mock New-ExoRequest { $script:Calls.Add($cmdParams); New-Page -From (($script:Calls.Count - 1) * 4 + 1) -Count 4 -Total 100 }
         $Result = Search-CIPPBecAuditLog -TenantFilter 'contoso.com' -StartDate $script:End.AddMinutes(-240) -EndDate $script:End -PageSize 4 -MaxPages 2 -MinSliceMinutes 60

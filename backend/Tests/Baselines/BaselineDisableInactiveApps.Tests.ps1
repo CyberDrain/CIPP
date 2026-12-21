@@ -53,8 +53,9 @@ BeforeAll {
     }
 
     function script:New-AppsItem {
-        param($Days = 90, $Excluded)
+        param($Days = 90, $Excluded, $NeverDays)
         $Variables = [pscustomobject]@{ days = $Days }
+        if ($NeverDays) { $Variables | Add-Member -NotePropertyName neverSignedInDays -NotePropertyValue $NeverDays }
         if ($Excluded) { $Variables | Add-Member -NotePropertyName excludedApps -NotePropertyValue @($Excluded | ForEach-Object { [pscustomobject]@{ label = $_; value = $_ } }) }
         [pscustomobject]@{ Variables = $Variables }
     }
@@ -98,6 +99,21 @@ Describe 'Get-CIPPBaselineDisableInactiveAppsState' {
         $Prepared = Get-CIPPBaselineDisableInactiveAppsState -Item (New-AppsItem) -TenantFilter $script:Tenant
 
         @($Prepared.Current.offenders) | Should -Be @('OldUnused (app-OldUnused)')
+    }
+
+    It 'uses its own window for never-signed-in apps and leaves apps that have signed in on the main window' {
+        $script:Apps = @((New-App 'NeverUsed45' -CreatedDaysAgo 45), (New-App 'NeverUsed20' -CreatedDaysAgo 20), (New-App 'UsedRecently' -CreatedDaysAgo 45))
+        $script:Activity = @(New-Activity 'app-UsedRecently' 40)
+
+        $Prepared = Get-CIPPBaselineDisableInactiveAppsState -Item (New-AppsItem -Days 90 -NeverDays 30) -TenantFilter $script:Tenant
+
+        @($Prepared.Current.offenders) | Should -Be @('NeverUsed45 (app-NeverUsed45)')
+    }
+
+    It 'refuses a never-signed-in window under 30 days' {
+        $script:Apps = @(New-App 'Idle')
+
+        { Get-CIPPBaselineDisableInactiveAppsState -Item (New-AppsItem -NeverDays 29) -TenantFilter $script:Tenant } | Should -Throw '*30-day floor*'
     }
 
     It 'gives an app recreated inside the window its grace even with an old sign-in on its appId' {

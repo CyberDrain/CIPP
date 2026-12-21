@@ -5,6 +5,10 @@ import { useCippReportDB } from '../../../components/CippComponents/CippReportDB
 import { useSettings } from '../../../hooks/use-settings'
 import { usePermissions } from '../../../hooks/use-permissions'
 import { CippEditSitePropertiesForm } from '../../../components/CippComponents/CippEditSitePropertiesForm'
+import {
+  CippAnonymizedReportAlert,
+  useReportAnonymized,
+} from '../../../components/CippComponents/CippAnonymizedReportAlert'
 import { isMultiTenant, tenantScope } from '../../../utils/tenant-selection'
 import { oneDriveCopyConfirmText, oneDriveCopyFields } from '../../../utils/onedrive-copy-fields'
 
@@ -24,6 +28,13 @@ const Page = () => {
     defaultCached: false,
     allowAllTenantSync: true,
     serverPagination: true,
+  })
+  const anonymized = useReportAnonymized({
+    url: reportDB.resolvedApiUrl,
+    data: reportDB.resolvedApiData,
+    dataKey: reportDB.apiDataKey,
+    queryKey: reportDB.resolvedQueryKey,
+    fields: ['ownerPrincipalName', 'ownerDisplayName'],
   })
 
   const actions = [
@@ -230,6 +241,12 @@ const Page = () => {
         actions={actions}
         simpleColumns={simpleColumns}
         dataSourceControls={reportDB.controls}
+        tableFilter={
+          <CippAnonymizedReportAlert show={anonymized}>
+            OneDrive owner names in this report are pseudo-anonymised because Microsoft 365 report
+            anonymization is enabled for this tenant, so actions that use the owner will not work.
+          </CippAnonymizedReportAlert>
+        }
       />
       {reportDB.syncDialog}
     </>

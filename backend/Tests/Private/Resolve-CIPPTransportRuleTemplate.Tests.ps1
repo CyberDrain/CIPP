@@ -45,6 +45,19 @@ Describe 'Resolve-CIPPTransportRuleTemplate' {
         $Result.ApplyHtmlDisclaimerFallbackAction | Should -Be 'Wrap'
     }
 
+    It 'replaces the retired OMEv1 parameters with their v2 equivalents' {
+        $Result = Resolve-CIPPTransportRuleTemplate -Template ('{"ApplyOME":true,"RemoveOME":true}' | ConvertFrom-Json) -TenantFilter 'contoso.com'
+        $Result.PSObject.Properties.Name | Should -Not -Contain 'ApplyOME'
+        $Result.PSObject.Properties.Name | Should -Not -Contain 'RemoveOME'
+        $Result.ApplyRightsProtectionTemplate | Should -Be 'Encrypt'
+        $Result.RemoveOMEv2 | Should -BeTrue
+
+        $Result = Resolve-CIPPTransportRuleTemplate -Template ('{"ApplyOME":true,"ApplyRightsProtectionTemplate":"Do Not Forward","RemoveOME":false,"RemoveOMEv2":false}' | ConvertFrom-Json) -TenantFilter 'contoso.com'
+        $Result.ApplyRightsProtectionTemplate | Should -Be 'Do Not Forward'
+        $Result.RemoveOMEv2 | Should -BeFalse
+        $Result.PSObject.Properties.Name | Should -Not -Contain 'RemoveOME'
+    }
+
     It 'returns a copy and leaves the source template untouched' {
         $Template = '{"name":"%tenantname% rule"}' | ConvertFrom-Json
         $null = Resolve-CIPPTransportRuleTemplate -Template $Template -TenantFilter 'contoso.com'

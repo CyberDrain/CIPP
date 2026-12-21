@@ -6,7 +6,8 @@ function Get-CIPPBaselineDisableInactiveAppsState {
     .DESCRIPTION
         Joins the ServicePrincipals cache with the ServicePrincipalSignInActivities cache (the Entra
         sign-in activity report, Entra ID P1). The report only lists apps that have signed in, so an
-        app without a row has never signed in and counts as inactive once it is older than the window.
+        app without a row has never signed in and counts as inactive once it is older than the window,
+        or older than neverSignedInDays when that is set.
 
         The window is measured from when the report was collected rather than from now: if that
         collection starts failing, its old rows must not make an app in daily use look idle.
@@ -28,6 +29,9 @@ function Get-CIPPBaselineDisableInactiveAppsState {
     $CheckDays = if ([string]::IsNullOrWhiteSpace("$($Item.Variables.days)")) { 180 } else { [int]$Item.Variables.days }
     if ($CheckDays -lt 30) { throw "DisableInactiveApps: a threshold of $CheckDays days is below the 30-day floor - refusing to run to prevent mass app changes." }
 
+    $NeverDays = if ([string]::IsNullOrWhiteSpace("$($Item.Variables.neverSignedInDays)")) { $CheckDays } else { [int]$Item.Variables.neverSignedInDays }
+    if ($NeverDays -lt 30) { throw "DisableInactiveApps: a never-signed-in threshold of $NeverDays days is below the 30-day floor - refusing to run to prevent mass app changes." }
+
     $Excluded = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     $Entries = @(foreach ($Entry in @($Item.Variables.excludedApps)) { $Value = "$($Entry.value ?? $Entry)".Trim(); if ($Value) { $Value } })
     if ($Entries.Count -gt 0) {
@@ -45,7 +49,9 @@ function Get-CIPPBaselineDisableInactiveAppsState {
     $Activities = @(Get-CIPPBaselineCacheRows -TenantFilter $TenantFilter -Type 'ServicePrincipalSignInActivities')
     $Collected = @(Get-CIPPDbItem -TenantFilter $TenantFilter -Type 'ServicePrincipalSignInActivities' -CountsOnly)[0]
     if (-not $Collected.Timestamp) { return @{ Current = $null } }
-    $Cutoff = ([datetimeoffset]$Collected.Timestamp).UtcDateTime.AddDays(-$CheckDays)
+    $CollectedAt = ([datetimeoffset]$Collected.Timestamp).UtcDateTime
+    $Cutoff = $CollectedAt.AddDays(-$CheckDays)
+    $NeverCutoff = $CollectedAt.AddDays(-$NeverDays)
 
     $LastSignIn = [System.Collections.Generic.Dictionary[string, datetime]]::new([System.StringComparer]::OrdinalIgnoreCase)
     foreach ($Activity in $Activities) {
@@ -62,9 +68,12 @@ function Get-CIPPBaselineDisableInactiveAppsState {
         $Vendor = $null
         if ($Sp.appOwnerOrganizationId -and $VendorTenants.TryGetValue("$($Sp.appOwnerOrganizationId)", [ref]$Vendor) -and $Vendor.VendorType -eq 'Microsoft') { continue }
         if ($Excluded.Contains("$($Sp.displayName)") -or $Excluded.Contains("$($Sp.appId)") -or $Excluded.Contains("$($Sp.id)")) { continue }
-        if (-not $Sp.createdDateTime -or ([datetimeoffset]$Sp.createdDateTime).UtcDateTime -gt $Cutoff) { continue }
+        if (-not $Sp.createdDateTime) { continue }
+        $Created = ([datetimeoffset]$Sp.createdDateTime).UtcDateTime
         $Last = [datetime]::MinValue
-        if ($LastSignIn.TryGetValue("$($Sp.appId)", [ref]$Last) -and $Last -gt $Cutoff) { continue }
+        if ($LastSignIn.TryGetValue("$($Sp.appId)", [ref]$Last)) {
+            if ($Created -gt $Cutoff -or $Last -gt $Cutoff) { continue }
+        } elseif ($Created -gt $NeverCutoff) { continue }
         $Inactive.Add($Sp)
     }
 

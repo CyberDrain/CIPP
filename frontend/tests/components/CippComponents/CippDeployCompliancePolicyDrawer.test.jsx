@@ -1,7 +1,7 @@
 import React from 'react'
 import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { renderWithProviders } from '../../test-utils'
+import { renderWithProviders, settingsWith } from '../../test-utils'
 import {
   api,
   apiCallMock,
@@ -311,6 +311,71 @@ describe('CippDeployCompliancePolicyDrawer', () => {
     const { data } = api.post.mutate.mock.calls[0][0]
     expect(JSON.parse(data.PowerShellCommand).RestrictiveRetention).toBe(true)
     expect(data.PreservationLock).toBe(false)
+  }, 30000)
+
+  it('deploys a saved label policy while a tenant group is selected in the sidebar', async () => {
+    const labelPolicy = {
+      Name: 'Company Labels',
+      Labels: [{ DisplayName: 'Internal' }],
+      ExchangeLocation: ['All'],
+      GUID: 'tpl-2',
+    }
+    const labelTemplates = paginatedResult([], {
+      data: { pages: [[labelPolicy]] },
+    })
+    const pickerCalls = []
+    api.paginated = (opts) => {
+      pickerCalls.push(opts)
+      return labelTemplates
+    }
+    const deployResult = postResult()
+    const postCalls = []
+    api.post = (opts) => {
+      postCalls.push(opts)
+      return deployResult
+    }
+    const user = userEvent.setup()
+    renderWithProviders(
+      <CippDeployCompliancePolicyDrawer mode="SensitivityLabelPolicy" />,
+      { settings: settingsWith({ currentTenant: 'group:finance' }) }
+    )
+    await user.click(
+      screen.getByRole('button', { name: 'Deploy Label Policy' })
+    )
+    expect(
+      screen.getByRole('heading', { name: 'Deploy Sensitivity Label Policy' })
+    ).toBeInTheDocument()
+
+    await user.click(
+      screen.getByRole('combobox', { name: 'Select a template (optional)' })
+    )
+    await user.click(
+      await screen.findByRole('option', { name: 'Company Labels' })
+    )
+    expect(pickerCalls).toContainEqual(
+      expect.objectContaining({
+        url: '/api/ListSensitivityLabelPolicyTemplates',
+        data: {},
+      })
+    )
+    await user.click(screen.getByRole('combobox', { name: 'Select Tenants' }))
+    await user.click(await screen.findByRole('option', { name: /Test tenant/ }))
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Deploy' })).toBeEnabled()
+    )
+    await user.click(screen.getByRole('button', { name: 'Deploy' }))
+
+    await waitFor(() => expect(deployResult.mutate).toHaveBeenCalledTimes(1))
+    const { url, data } = deployResult.mutate.mock.calls[0][0]
+    expect(url).toBe('/api/AddSensitivityLabelPolicy')
+    expect(JSON.parse(data.PowerShellCommand)).toEqual(labelPolicy)
+    expect(data.selectedTenants.map(({ value }) => value)).toEqual([
+      'testdomain.com',
+    ])
+    expect(postCalls[0].relatedQueryKeys).toEqual([
+      'ListSensitivityLabelPolicy-*',
+      'ListSensitivityLabelPolicyTemplates*',
+    ])
   }, 30000)
 
   it('shows no lock controls and sends no lock field for a DLP policy', async () => {

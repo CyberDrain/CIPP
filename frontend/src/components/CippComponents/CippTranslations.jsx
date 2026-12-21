@@ -237,4 +237,11 @@ export const CippTranslations = {
   rbacGroupNames: 'Device Groups',
   rbacGroupIds: 'Device Group IDs',
   expirationTime: 'Expires',
+  // Copilot cost management
+  periodLimitText: 'Monthly Limit',
+  perUserLimitText: 'Per-User Limit',
+  consumedQuantity: 'Credits Used',
+  billingProvisioning: 'Billing Setup',
+  sessionCount: 'Sessions',
+  enabledServices: 'Governed Services',
 }

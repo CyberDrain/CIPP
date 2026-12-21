@@ -1,0 +1,79 @@
+{
+  "name": "SpamFilterAllowedDomains",
+  "label": "Remove allowed domains from anti-spam policies",
+  "cat": "Defender Standards",
+  "tag": [
+    "CIS M365 7.0.0 (2.1.14)"
+  ],
+  "impact": "Medium Impact",
+  "helpText": "Empties the allowed domains list on every anti-spam policy, and the allowed senders list too when you turn that on. Mail from a sender on these lists skips spam filtering, so Microsoft recommends keeping them empty and using the Tenant Allow/Block List instead. With remediation on, mail from the removed entries is filtered again, so move the ones you still need to the Tenant Allow/Block List first. Do not combine this with allowed sender domains set on the Default Spam Filter Policy standard: the two would keep undoing each other.",
+  "executiveText": "Removes standing exceptions that let mail from chosen senders bypass spam and spoofing protection. Attackers who impersonate one of those senders would otherwise reach inboxes unchecked.",
+  "docsDescription": "Reads every inbound anti-spam (hosted content filter) policy from the ExoHostedContentFilterPolicy cache and reports the policies whose `AllowedSenderDomains` list is not empty. Remediation clears that list on those policies with `Set-HostedContentFilterPolicy`. With **Also remove allowed sender addresses** on, `AllowedSenders` is checked and cleared the same way; CIS 2.1.14 only covers the domains. Blocked senders and domains are left alone. See [Microsoft's guidance on allow lists.](https://learn.microsoft.com/defender-office-365/create-safe-sender-lists-in-office-365)",
+  "impactColour": "warning",
+  "addedDate": "2026-12-20",
+  "powershellEquivalent": "Set-HostedContentFilterPolicy -Identity <policy> -AllowedSenderDomains @{} [-AllowedSenders @{}]",
+  "appliesToTest": [
+    "CIS_2_1_14",
+    "ORCA118_1",
+    "ORCA109"
+  ],
+  "recommendedBy": [
+    "CIS"
+  ],
+  "requiredCapabilities": [
+    "EXCHANGE_S_STANDARD",
+    "EXCHANGE_S_ENTERPRISE",
+    "EXCHANGE_S_STANDARD_GOV",
+    "EXCHANGE_S_DESKLESS",
+    "EXCHANGE_S_ENTERPRISE_GOV",
+    "EXCHANGE_LITE"
+  ],
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "variables": {
+    "clearAllowedSenders": {
+      "type": "switch",
+      "label": "Also remove allowed sender addresses",
+      "default": false
+    }
+  },
+  "expected": {
+    "offenders": []
+  },
+  "read": {
+    "cacheType": "ExoHostedContentFilterPolicy"
+  },
+  "prepare": "Get-CIPPBaselineSpamFilterAllowedDomainsState",
+  "writeTarget": "exoHostedContentFilterPolicy",
+  "writeTargetProperties": {
+    "AllowedSenderDomains": "[]"
+  },
+  "remediate": {
+    "executor": "ExoBulkSweep",
+    "writes": [
+      {
+        "from": "domainTargets",
+        "cmdlet": "Set-HostedContentFilterPolicy",
+        "params": {
+          "Identity": "%id%",
+          "AllowedSenderDomains": {
+            "@odata.type": "#Exchange.GenericHashTable"
+          }
+        }
+      },
+      {
+        "from": "senderTargets",
+        "cmdlet": "Set-HostedContentFilterPolicy",
+        "params": {
+          "Identity": "%id%",
+          "AllowedSenders": {
+            "@odata.type": "#Exchange.GenericHashTable"
+          }
+        }
+      }
+    ],
+    "refreshCache": [
+      "ExoHostedContentFilterPolicy"
+    ]
+  }
+}

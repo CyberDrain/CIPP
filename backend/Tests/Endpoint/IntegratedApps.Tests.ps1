@@ -316,6 +316,29 @@ Describe 'Invoke-CIPPIntegratedAppTemplate for Outlook add-in manifests' {
         Should -Invoke New-ExoRequest -ParameterFilter { $cmdlet -eq 'Get-App' } -Times 1 -Exactly
     }
 
+    It 'finds a centrally deployed add-in instead of installing it again' {
+        Mock New-ExoRequest { @([PSCustomObject]@{ AppId = 'a-1'; Type = 'PrivateCatalog'; AppVersion = '1.6.1'; ProvidedTo = 'Everyone'; DefaultStateForUser = 'AlwaysEnabled' }) } -ParameterFilter { $cmdlet -eq 'Get-App' -and $cmdParams.PrivateCatalog }
+        Mock New-ExoRequest { @() } -ParameterFilter { $cmdlet -eq 'Get-App' -and -not $cmdParams.PrivateCatalog }
+        Mock New-ExoRequest {} -ParameterFilter { $cmdlet -ne 'Get-App' }
+        Invoke-CIPPIntegratedAppTemplate -TenantFilter $script:Tenant -Template $script:XmlTemplate | Should -BeLike '*already installed*'
+        Should -Invoke New-ExoRequest -ParameterFilter { $cmdlet -ne 'Get-App' } -Times 0 -Exactly
+    }
+
+    It 'refuses to update an older centrally deployed add-in: <Type>' -TestCases @(@{ Type = 'PrivateCatalog' }, @{ Type = 'MarketplacePrivateCatalog' }) {
+        Mock New-ExoRequest { @([PSCustomObject]@{ AppId = 'a-1'; Type = $Type; AppVersion = '1.6.0'; ProvidedTo = 'Everyone'; DefaultStateForUser = 'AlwaysEnabled' }) } -ParameterFilter { $cmdlet -eq 'Get-App' }
+        Mock New-ExoRequest {} -ParameterFilter { $cmdlet -ne 'Get-App' }
+        { Invoke-CIPPIntegratedAppTemplate -TenantFilter $script:Tenant -Template $script:XmlTemplate } | Should -Throw -ExceptionType ([System.ArgumentException]) -ExpectedMessage '*Microsoft 365 admin center*'
+        Should -Invoke New-ExoRequest -ParameterFilter { $cmdlet -ne 'Get-App' } -Times 0 -Exactly
+    }
+
+    It 'changes who has a centrally deployed add-in through the private catalog' {
+        Mock New-ExoRequest { @([PSCustomObject]@{ AppId = 'a-1'; Type = 'PrivateCatalog'; AppVersion = '1.6.1'; ProvidedTo = 'Everyone'; DefaultStateForUser = 'Enabled' }) } -ParameterFilter { $cmdlet -eq 'Get-App' }
+        Mock New-ExoRequest {} -ParameterFilter { $cmdlet -ne 'Get-App' }
+        Invoke-CIPPIntegratedAppTemplate -TenantFilter $script:Tenant -Template $script:XmlTemplate | Should -BeLike 'Changed*'
+        Should -Invoke New-ExoRequest -ParameterFilter { $cmdlet -eq 'Set-App' -and $cmdParams.PrivateCatalog -and $cmdParams.Identity -eq 'a-1' -and $cmdParams.DefaultStateForUser -eq 'AlwaysEnabled' } -Times 1 -Exactly
+        Should -Invoke New-ExoRequest -ParameterFilter { $cmdlet -eq 'New-App' } -Times 0 -Exactly
+    }
+
     Context 'for groups' {
         BeforeEach {
             Mock-AddInCaches
@@ -388,6 +411,20 @@ Describe 'Invoke-ListIntegratedApps' {
         $Response.Body.titleId | Should -Be @('P_forms', 'exo:a-1')
         $Response.Body[1].appType | Should -Be 'OutlookAddIn'
         $Response.Body[1].userAssignmentCategory | Should -Be 'Everyone'
+    }
+
+    It 'lists add-ins deployed from the admin center as remove-only wxpo rows, once' {
+        Mock Get-CIPPIntegratedApps { [PSCustomObject]@{ Apps = @([PSCustomObject]@{ titleId = 'wxpo:c-1'; title = 'Seen by the admin center' }) } }
+        Mock New-ExoRequest { @(
+                [PSCustomObject]@{ AppId = 'c-1'; DisplayName = 'Seen by the admin center'; Type = 'PrivateCatalog'; Enabled = $true }
+                [PSCustomObject]@{ AppId = 'c-2'; DisplayName = 'Report Tool'; AppVersion = '2.0.0'; Type = 'PrivateCatalog'; Enabled = $true; ProvidedTo = 'Everyone' }
+                [PSCustomObject]@{ AppId = 'm-1'; DisplayName = 'Report Phishing'; Type = 'MarketplacePrivateCatalog'; Enabled = $true }
+            ) }
+        $Response = Invoke-List @{ tenantFilter = 't' }
+        $Response.Body.titleId | Should -Be @('wxpo:c-1', 'wxpo:c-2')
+        $Response.Body[1].appType | Should -Be 'LOB'
+        $Response.Body[1].currentVersion | Should -Be '2.0.0'
+        Should -Invoke New-ExoRequest -ParameterFilter { $cmdlet -eq 'Get-App' -and $cmdParams.OrganizationApp -and $cmdParams.PrivateCatalog } -Times 1 -Exactly
     }
 
     It 'still lists deployed apps when Exchange cannot be read' {

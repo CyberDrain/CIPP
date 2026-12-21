@@ -31,7 +31,7 @@ Any detail the instance cannot report is shown as **Unknown**. The version numbe
 The frontend and backend are versioned and deployed separately, so it is normal to see one flagged as out of date while the other is current during an upgrade. Both should match once the upgrade completes.
 {% endhint %}
 
-## Password Style
+## Password Configuration
 
 Shows the password generation settings currently in effect, displayed as a chip summarising the type and length.
 
@@ -40,7 +40,7 @@ Shows the password generation settings currently in effect, displayed as a chip 
 | Classic    | A randomised string of letters, numbers and symbols, sized by character count. The default is 14 characters.                                                  |
 | Passphrase | Several random words joined by a separator, sized by word count. The default is 4 words. Passphrases are usually easier for end users to read out and retype. |
 
-Selecting **Configure** opens the [password-config.md](password-config.md "mention") page, where the type, length, character sets and separator are set.
+Selecting **Configure** opens the [password-config.md](password-config.md "mention") page, where the type, length, character sets, and separator are set, along with which task notifications may include passwords.
 
 {% hint style="warning" %}
 If the card shows an error instead of the current setting, CIPP could not read the stored configuration. Open the configuration page and save the settings again to restore it.

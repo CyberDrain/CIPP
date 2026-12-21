@@ -114,7 +114,9 @@
   {
     "name": "standards.AddDKIM",
     "cat": "Exchange Standards",
-    "tag": [],
+    "tag": [
+      "CIS M365 7.0.0 (2.1.9)"
+    ],
     "helpText": "Enables DKIM signing for every accepted domain that supports it. Service domains (onmicrosoft, signature services) are excluded.",
     "docsDescription": "Grades which accepted domains lack enabled DKIM signing, excluding the service domains that never get DKIM through Exchange. Remediation creates missing 2048-bit configs and enables disabled ones in one bulk batch.",
     "executiveText": "Cryptographically signs outbound email for every domain so recipients can verify it genuinely came from the organization - a core defence against spoofing of the company brand.",
@@ -123,7 +125,9 @@
     "impactColour": "info",
     "addedDate": "2026-08-16",
     "powershellEquivalent": "New-DkimSigningConfig or Set-DkimSigningConfig",
-    "recommendedBy": [],
+    "recommendedBy": [
+      "CIS"
+    ],
     "requiredCapabilities": [
       "EXCHANGE_S_STANDARD",
       "EXCHANGE_S_ENTERPRISE",
@@ -131,6 +135,9 @@
       "EXCHANGE_S_DESKLESS",
       "EXCHANGE_S_ENTERPRISE_GOV",
       "EXCHANGE_LITE"
+    ],
+    "appliesToTest": [
+      "CIS_2_1_9"
     ],
     "secureScoreImpact": 0,
     "disabledFeatures": {
@@ -209,6 +216,40 @@
         "label": "Allow administrators to use Self-Service Password Reset",
         "default": false,
         "recommended": false
+      }
+    ]
+  },
+  {
+    "name": "standards.AllowOWAItemsToOtherAccounts",
+    "cat": "Exchange Standards",
+    "tag": [],
+    "helpText": "Lets users move or copy emails between the accounts they have added in the new Outlook, including accounts from another organisation and personal accounts. Microsoft blocks this by default and users get the error \"Can't move emails between accounts. Your administrator has restricted moving emails to or from this account.\", which is also reported for shared mailboxes added as a separate account. The setting must be on for both the source and the destination account. Applies to the default OWA mailbox policy only. Changes can take up to 60 minutes to apply.",
+    "docsDescription": "Sets ItemsToOtherAccountsEnabled on the default OWA mailbox policy (OwaMailboxPolicy-Default). Microsoft documents the setting as controlling moves and copies to and from external accounts, and states that moves between a mailbox and a shared mailbox or Microsoft 365 group in the same organisation are allowed regardless. Turn the switch off to block moving and copying emails to and from external accounts instead.",
+    "executiveText": "Allows employees to move emails between the accounts they have added in Outlook, which Microsoft blocks by default. Both accounts must allow it, so a move can still be refused when the other account does not. It also means company email can be moved to an account in another organisation or to a personal account.",
+    "label": "Allow moving emails between accounts in Outlook",
+    "impact": "Medium Impact",
+    "impactColour": "warning",
+    "addedDate": "2026-12-18",
+    "powershellEquivalent": "Set-OwaMailboxPolicy -Identity OwaMailboxPolicy-Default -ItemsToOtherAccountsEnabled $true",
+    "recommendedBy": [],
+    "requiredCapabilities": [
+      "EXCHANGE_S_STANDARD",
+      "EXCHANGE_S_ENTERPRISE",
+      "EXCHANGE_S_STANDARD_GOV",
+      "EXCHANGE_S_DESKLESS",
+      "EXCHANGE_S_ENTERPRISE_GOV",
+      "EXCHANGE_LITE"
+    ],
+    "secureScoreImpact": 0,
+    "expected": {
+      "ItemsToOtherAccountsEnabled": "%itemsToOtherAccountsEnabled%"
+    },
+    "addedComponent": [
+      {
+        "name": "standards.AllowOWAItemsToOtherAccounts.itemsToOtherAccountsEnabled",
+        "type": "switch",
+        "label": "Allow moving and copying emails between accounts",
+        "default": true
       }
     ]
   },
@@ -567,6 +608,30 @@
         "helperText": "Partner or supplier domains, for example fabrikam.com. Leave blank to leave the policy's list as it is; the tenant's own domains are always protected. Exchange allows 50 domains per policy.",
         "omitWhenBlank": true,
         "default": ""
+      },
+      {
+        "name": "standards.AntiPhishPolicy.RulePriority",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Rule priority",
+        "helperText": "Where this policy's rule sits among the tenant's other anti-phishing rules. Only the highest rule that covers a user applies to them. Highest, the default, puts the rule above every other custom rule. Lowest puts it below every other custom rule, so rules made for particular users or groups apply to them instead. Microsoft's Standard and Strict preset security policies always apply before any custom rule. Leave the priority as it is never moves the rule.",
+        "required": true,
+        "options": [
+          {
+            "label": "Highest (above all other custom rules)",
+            "value": "Highest"
+          },
+          {
+            "label": "Lowest (below all other custom rules)",
+            "value": "Lowest"
+          },
+          {
+            "label": "Leave the priority as it is",
+            "value": "Unmanaged"
+          }
+        ],
+        "default": "Highest"
       }
     ]
   },
@@ -679,6 +744,10 @@
     "name": "standards.AppManagementPolicy",
     "cat": "Entra (AAD) Standards",
     "tag": [
+      "CIS M365 7.0.0 (5.1.5.3)",
+      "CIS M365 7.0.0 (5.1.5.4)",
+      "CIS M365 7.0.0 (5.1.5.5)",
+      "CIS M365 7.0.0 (5.1.5.6)",
       "FedRAMP B-D (KSI-IAM-SNU)",
       "FedRAMP B-D (KSI-SVC-ASM)"
     ],
@@ -690,8 +759,16 @@
     "impactColour": "warning",
     "addedDate": "2026-08-16",
     "powershellEquivalent": "Update-MgPolicyDefaultAppManagementPolicy",
-    "recommendedBy": [],
+    "recommendedBy": [
+      "CIS"
+    ],
     "requiredCapabilities": [],
+    "appliesToTest": [
+      "CIS_5_1_5_3",
+      "CIS_5_1_5_4",
+      "CIS_5_1_5_5",
+      "CIS_5_1_5_6"
+    ],
     "secureScoreImpact": 0,
     "disabledFeatures": {
       "report": false,
@@ -3661,6 +3738,7 @@
     "name": "standards.CollaborationDomainRestriction",
     "cat": "Entra (AAD) Standards",
     "tag": [
+      "CIS M365 7.0.0 (5.1.6.1)",
       "CMMC (AC.L1-b.1.i)",
       "CMMC (AC.L2-3.1.1)",
       "FedRAMP B-D (KSI-IAM-ELP)",
@@ -3674,8 +3752,13 @@
     "impactColour": "error",
     "addedDate": "2026-08-16",
     "powershellEquivalent": "Graph: PATCH policies/b2bManagementPolicies",
-    "recommendedBy": [],
+    "recommendedBy": [
+      "CIS"
+    ],
     "requiredCapabilities": [],
+    "appliesToTest": [
+      "CIS_5_1_6_1"
+    ],
     "secureScoreImpact": 0,
     "disabledFeatures": {
       "report": false,
@@ -4044,6 +4127,148 @@
     ]
   },
   {
+    "name": "standards.CopilotAIProviders",
+    "cat": "Copilot (M365) Standards",
+    "tag": [],
+    "helpText": "Controls who can use models run by Anthropic and OpenAI in Copilot, and whether EU tenants may use Anthropic models hosted outside the EU. Setting Anthropic to All users accepts Microsoft's terms for Anthropic models on behalf of the tenant. Settings left on Do not configure are not checked or changed.",
+    "docsDescription": "Grades the Anthropic and OpenAI settings under AI providers operating as Microsoft subprocessors in the Microsoft 365 admin center. The hosting setting only exists for tenants in the EU Data Boundary and is skipped elsewhere. Setting a provider to all users or no users replaces a selection of specific users and groups.",
+    "executiveText": "Keeps control over which outside AI companies process company data in Copilot, supporting privacy and data residency commitments.",
+    "label": "Set Copilot AI subprocessors (Anthropic and OpenAI)",
+    "impact": "Medium Impact",
+    "impactColour": "warning",
+    "addedDate": "2026-12-18",
+    "powershellEquivalent": "Microsoft 365 admin center > Copilot > Settings",
+    "recommendedBy": [],
+    "requiredCapabilities": [],
+    "secureScoreImpact": 0,
+    "disabledFeatures": {
+      "report": false,
+      "warn": false,
+      "remediate": false
+    },
+    "addedComponent": [
+      {
+        "name": "standards.CopilotAIProviders.anthropicAccess",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Who can use models run by Anthropic in Copilot",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Do not configure",
+            "value": ""
+          },
+          {
+            "label": "All users",
+            "value": "allUsers"
+          },
+          {
+            "label": "No users",
+            "value": "noUsers"
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.CopilotAIProviders.anthropicHosting",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Anthropic model hosting (EU tenants only)",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Do not configure",
+            "value": ""
+          },
+          {
+            "label": "Models hosted within the EU",
+            "value": "withinEU"
+          },
+          {
+            "label": "Models hosted within and outside the EU",
+            "value": "withinAndOutsideEU"
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.CopilotAIProviders.openAIAccess",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Who can use models run by OpenAI in Copilot",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Do not configure",
+            "value": ""
+          },
+          {
+            "label": "All users",
+            "value": "allUsers"
+          },
+          {
+            "label": "No users",
+            "value": "noUsers"
+          }
+        ],
+        "default": ""
+      }
+    ]
+  },
+  {
+    "name": "standards.CopilotFlexRouting",
+    "cat": "Copilot (M365) Standards",
+    "tag": [],
+    "helpText": "Controls whether Microsoft may process Copilot requests outside the EU when demand is high. Applies to EU tenants only; other tenants are skipped. Changing flex routing needs the AI Administrator role: in the GDAP relationship, or on the account CIPP signs in with for direct tenants.",
+    "docsDescription": "Grades the Flex routing during peak load periods setting in the Microsoft 365 admin center. The setting only exists for tenants in the EU Data Boundary and counts as compliant elsewhere. A tenant still on the Microsoft default is graded on what that default currently does.",
+    "executiveText": "Keeps Copilot processing inside the European Union, even at busy times, supporting privacy and data residency commitments.",
+    "label": "Set Copilot flex routing outside the EU",
+    "impact": "Medium Impact",
+    "impactColour": "warning",
+    "addedDate": "2026-12-18",
+    "powershellEquivalent": "Microsoft 365 admin center > Copilot > Settings",
+    "recommendedBy": [],
+    "requiredCapabilities": [],
+    "secureScoreImpact": 0,
+    "expected": {
+      "flexRouting": {
+        "$anyOf": [
+          "%flexRouting%",
+          "notApplicable"
+        ]
+      }
+    },
+    "disabledFeatures": {
+      "report": false,
+      "warn": false,
+      "remediate": false
+    },
+    "addedComponent": [
+      {
+        "name": "standards.CopilotFlexRouting.flexRouting",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Flex routing outside the EU at peak times",
+        "required": true,
+        "options": [
+          {
+            "label": "Not allowed",
+            "value": "blocked"
+          },
+          {
+            "label": "Allowed",
+            "value": "allowed"
+          }
+        ],
+        "default": "blocked"
+      }
+    ]
+  },
+  {
     "name": "standards.CopilotSettings",
     "cat": "Copilot (M365) Standards",
     "tag": [],
@@ -4184,6 +4409,80 @@
           }
         ],
         "default": ""
+      }
+    ]
+  },
+  {
+    "name": "standards.CopilotSpendingPolicy",
+    "cat": "Copilot (M365) Standards",
+    "tag": [],
+    "helpText": "Sets the monthly and per-user Copilot credit limits, governed services and alert emails for all users. A limit of 0 blocks use.",
+    "docsDescription": "Grades the all-users spending policy with the configured name, or the first all-users policy when none has that name: the credit limits, the governed services, and the alert thresholds and recipients when set. Remediation creates the policy when the tenant has none.",
+    "executiveText": "Keeps usage-based Copilot charges within an agreed budget, so pay-as-you-go use cannot cause unexpected bills.",
+    "label": "Set Copilot Spending Policy",
+    "impact": "Medium Impact",
+    "impactColour": "warning",
+    "addedDate": "2026-10-31",
+    "powershellEquivalent": "Graph: POST/PATCH copilot/costManagement/spendingPolicies",
+    "recommendedBy": [],
+    "requiredCapabilities": [],
+    "secureScoreImpact": 0,
+    "disabledFeatures": {
+      "report": false,
+      "warn": false,
+      "remediate": false
+    },
+    "addedComponent": [
+      {
+        "name": "standards.CopilotSpendingPolicy.PolicyName",
+        "label": "Policy name (10-64 letters, digits and spaces)",
+        "type": "textField",
+        "required": true,
+        "default": "CIPP Copilot spending policy"
+      },
+      {
+        "name": "standards.CopilotSpendingPolicy.PeriodLimit",
+        "label": "Monthly credit limit (blank for unlimited)",
+        "type": "textField",
+        "default": "0"
+      },
+      {
+        "name": "standards.CopilotSpendingPolicy.PerUserLimit",
+        "label": "Monthly credit limit per user (blank for unlimited)",
+        "type": "textField",
+        "default": "0"
+      },
+      {
+        "name": "standards.CopilotSpendingPolicy.Services",
+        "label": "Governed services",
+        "type": "autoComplete",
+        "multiple": true,
+        "creatable": true,
+        "required": true,
+        "options": [
+          {
+            "label": "Cowork",
+            "value": "cowork"
+          },
+          {
+            "label": "Work IQ",
+            "value": "workIQ"
+          }
+        ]
+      },
+      {
+        "name": "standards.CopilotSpendingPolicy.AlertThresholds",
+        "label": "Alert thresholds, such as 80% or 5000 credits (percentages need a monthly limit)",
+        "type": "textField",
+        "omitWhenBlank": true
+      },
+      {
+        "name": "standards.CopilotSpendingPolicy.AlertRecipients",
+        "label": "Alert recipients (alerts need at least one, unless the policy already has some)",
+        "type": "autoComplete",
+        "multiple": true,
+        "creatable": true,
+        "omitWhenBlank": true
       }
     ]
   },
@@ -4433,6 +4732,7 @@
     "name": "standards.CustomBannedPasswordList",
     "cat": "Entra (AAD) Standards",
     "tag": [
+      "CIS M365 7.0.0 (5.2.3.2)",
       "aad_custom_banned_passwords",
       "CMMC (IA.L2-3.5.7)",
       "FedRAMP A-D (KSI-IAM-APM)",
@@ -4446,10 +4746,15 @@
     "impactColour": "warning",
     "addedDate": "2026-08-16",
     "powershellEquivalent": "Graph: PATCH settings (directory setting 5cf42378)",
-    "recommendedBy": [],
+    "recommendedBy": [
+      "CIS"
+    ],
     "requiredCapabilities": [
       "AAD_PREMIUM",
       "AAD_PREMIUM_P2"
+    ],
+    "appliesToTest": [
+      "CIS_5_2_3_2"
     ],
     "secureScoreImpact": 5,
     "disabledFeatures": {
@@ -4470,6 +4775,7 @@
     "name": "standards.DefaultPlatformRestrictions",
     "cat": "Intune Standards",
     "tag": [
+      "CIS M365 7.0.0 (4.2)",
       "CMMC (AC.L2-3.1.18)",
       "NIST SP 800-171 (3.1.18)"
     ],
@@ -4481,7 +4787,9 @@
     "impactColour": "warning",
     "addedDate": "2024-07-15",
     "powershellEquivalent": "Graph API",
-    "recommendedBy": [],
+    "recommendedBy": [
+      "CIS"
+    ],
     "requiredCapabilities": [
       "INTUNE_EDU",
       "INTUNE_A",
@@ -4489,6 +4797,9 @@
       "EMS",
       "SCCM",
       "MICROSOFTINTUNEPLAN1"
+    ],
+    "appliesToTest": [
+      "CIS_4_2"
     ],
     "secureScoreImpact": 0,
     "addedComponent": [
@@ -6184,7 +6495,7 @@
       "NIST SP 800-171 (3.4.3)",
       "NIST SP 800-171 (3.12.3)"
     ],
-    "helpText": "Flags every Conditional Access policy in the tenant that is not covered by a CA template from a baseline applying to it, nor deployed by another standard in those baselines such as the compliant network policy (matched by display name across ALL baselines). Each unmanaged policy is its own deviation: accept it to tolerate a tenant-specific policy, or deny it to queue it for deletion. Report-only - nothing is ever changed automatically.",
+    "helpText": "Flags every Conditional Access policy in the tenant that is not covered by a CA template from a baseline applying to it, nor deployed by another standard in those baselines such as the compliant network policy (matched by display name across ALL baselines). Each unmanaged policy is its own deviation: accept it to tolerate a tenant-specific policy, or deny it to queue it for deletion. Policies whose name starts with, contains or ends with one of the ignore entries (case-insensitive) are never flagged. Report-only - nothing is ever changed automatically.",
     "executiveText": "Watches for sign-in security policies created outside the agreed baseline - for example by a local admin - and raises each one for review, so unauthorized changes to account protection never go unnoticed.",
     "label": "Detect Conditional Access Drift",
     "impact": "Low Impact",
@@ -6196,7 +6507,32 @@
       "AAD_PREMIUM_P2"
     ],
     "secureScoreImpact": 0,
-    "addedComponent": []
+    "addedComponent": [
+      {
+        "name": "standards.DetectConditionalAccessDrift.ignoreStartsWith",
+        "type": "autoComplete",
+        "multiple": true,
+        "creatable": true,
+        "omitWhenBlank": true,
+        "label": "Ignore policies whose name starts with (for example [HUNTRESS])"
+      },
+      {
+        "name": "standards.DetectConditionalAccessDrift.ignoreContains",
+        "type": "autoComplete",
+        "multiple": true,
+        "creatable": true,
+        "omitWhenBlank": true,
+        "label": "Ignore policies whose name contains"
+      },
+      {
+        "name": "standards.DetectConditionalAccessDrift.ignoreEndsWith",
+        "type": "autoComplete",
+        "multiple": true,
+        "creatable": true,
+        "omitWhenBlank": true,
+        "label": "Ignore policies whose name ends with"
+      }
+    ]
   },
   {
     "name": "standards.DetectIntuneDrift",
@@ -6686,6 +7022,34 @@
     ]
   },
   {
+    "name": "standards.DisableEntraPortal",
+    "cat": "Entra (AAD) Standards",
+    "tag": [],
+    "helpText": "Hides the Microsoft Entra admin center from users who do not hold an admin role. This is not a security control: it only removes the portal, and users can still reach the same directory data through APIs and PowerShell.",
+    "docsDescription": "Sets restrictNonAdminAccess on the Entra admin center user experience setting, which blocks non-administrators from signing in to the Entra admin center portal. This is the same switch as 'Restrict access to Microsoft Entra admin center' in Entra ID user settings. It only hides the portal; it does not prevent users from reading directory data through Graph, PowerShell or other APIs.",
+    "executiveText": "Stops regular employees from opening the Entra admin center, which keeps the portal out of their way and cuts down on support questions. It is a tidiness measure rather than a security safeguard, because the same information remains reachable through other tools.",
+    "label": "Restrict access to the Entra admin center",
+    "impact": "Low Impact",
+    "impactColour": "info",
+    "addedDate": "2026-12-19",
+    "powershellEquivalent": "Graph API",
+    "recommendedBy": [],
+    "requiredCapabilities": [],
+    "secureScoreImpact": 0,
+    "expected": {
+      "restrictNonAdminAccess": "%restrictNonAdminAccess%"
+    },
+    "addedComponent": [
+      {
+        "name": "standards.DisableEntraPortal.restrictNonAdminAccess",
+        "type": "switch",
+        "label": "Restrict access to the Entra admin center",
+        "default": true,
+        "recommended": true
+      }
+    ]
+  },
+  {
     "name": "standards.DisableExchangeOnlinePowerShell",
     "cat": "Exchange Standards",
     "tag": [
@@ -6898,8 +7262,8 @@
       "FedRAMP A-D (KSI-IAM-AAM)",
       "NIST SP 800-171 (3.5.6)"
     ],
-    "helpText": "Finds enterprise apps with no sign-in for a set number of days (minimum 30), including apps never used since they were added. Microsoft apps and CIPP are skipped. Exclude external MFA (e.g. Cisco Duo) and GSA traffic forwarding apps. Use in Report mode only; auto-remediation is not recommended. Requires Entra ID P1.",
-    "docsDescription": "Reports enterprise apps with no sign-in for the configured number of days (minimum 30), from the Entra sign-in activity report (Entra ID P1); remediate mode disables them. Apps never signed in count once older than the same window. Microsoft-owned apps, managed identities, CIPP's own app and apps re-enabled in the last 7 days are skipped. Exclusions match display name, app ID or object ID and accept custom variables. Exclude external MFA apps (e.g. Cisco Duo) and GSA traffic forwarding apps (GSA-...), which can show no sign-ins while in use. Recommended in Report mode only, not auto-remediate.",
+    "helpText": "Finds enterprise apps with no sign-in for a set number of days (minimum 30), including apps never used since they were added (these can have their own, shorter number of days). Microsoft apps and CIPP are skipped. Exclude external MFA (e.g. Cisco Duo) and GSA traffic forwarding apps. Use in Report mode only; auto-remediation is not recommended. Requires Entra ID P1.",
+    "docsDescription": "Reports enterprise apps with no sign-in for the configured number of days (minimum 30), from the Entra sign-in activity report (Entra ID P1); remediate mode disables them. Apps that have never signed in count once older than the same window, or than their own number of days when one is set. Microsoft-owned apps, managed identities, CIPP's own app and apps re-enabled in the last 7 days are skipped. Exclusions match display name, app ID or object ID and accept custom variables. Exclude external MFA apps (e.g. Cisco Duo) and GSA traffic forwarding apps (GSA-...), which can show no sign-ins while in use. Recommended in Report mode only, not auto-remediate.",
     "executiveText": "Identifies third-party and custom apps that are no longer used, so dormant apps with broad permissions can be reviewed and removed before they are abused.",
     "label": "Disable enterprise applications that have not signed in for a number of days",
     "impact": "High Impact",
@@ -6920,9 +7284,22 @@
         "name": "standards.DisableInactiveApps.days",
         "type": "number",
         "label": "Days without a sign-in (minimum 30)",
-        "helperText": "Also applies to apps that have never signed in, counted from when they were added.",
+        "helperText": "Also applies to apps that have never signed in, counted from when they were added, unless you set a separate number of days below.",
         "required": true,
         "default": 180,
+        "validators": {
+          "min": {
+            "value": 30,
+            "message": "Minimum value is 30"
+          }
+        }
+      },
+      {
+        "name": "standards.DisableInactiveApps.neverSignedInDays",
+        "type": "number",
+        "label": "Days for apps that have never signed in (minimum 30)",
+        "helperText": "Leave blank to use the days above. Set a lower number to disable apps that were added but never used sooner.",
+        "omitWhenBlank": true,
         "validators": {
           "min": {
             "value": 30,
@@ -6996,6 +7373,7 @@
     "name": "standards.DisableM365GroupUsers",
     "cat": "Entra (AAD) Standards",
     "tag": [
+      "CIS M365 7.0.0 (5.1.3.4)",
       "CMMC (AC.L1-b.1.ii)",
       "CMMC (AC.L2-3.1.2)",
       "CMMC (AC.L2-3.1.5)",
@@ -7011,8 +7389,13 @@
     "impactColour": "info",
     "addedDate": "2026-08-16",
     "powershellEquivalent": "Graph: PATCH settings (Group.Unified)",
-    "recommendedBy": [],
+    "recommendedBy": [
+      "CIS"
+    ],
     "requiredCapabilities": [],
+    "appliesToTest": [
+      "CIS_5_1_3_4"
+    ],
     "secureScoreImpact": 0,
     "disabledFeatures": {
       "report": false,
@@ -7091,6 +7474,7 @@
     "name": "standards.DisableOutlookAddins",
     "cat": "Exchange Standards",
     "tag": [
+      "CIS M365 7.0.0 (6.3.1)",
       "exo_outlookaddins",
       "CMMC (CM.L2-3.4.9)",
       "NIST SP 800-171 (3.4.9)"
@@ -7103,7 +7487,9 @@
     "impactColour": "warning",
     "addedDate": "2026-08-16",
     "powershellEquivalent": "Get-ManagementRoleAssignment | Remove-ManagementRoleAssignment",
-    "recommendedBy": [],
+    "recommendedBy": [
+      "CIS"
+    ],
     "requiredCapabilities": [
       "EXCHANGE_S_STANDARD",
       "EXCHANGE_S_ENTERPRISE",
@@ -7111,6 +7497,9 @@
       "EXCHANGE_S_DESKLESS",
       "EXCHANGE_S_ENTERPRISE_GOV",
       "EXCHANGE_LITE"
+    ],
+    "appliesToTest": [
+      "CIS_6_3_1"
     ],
     "secureScoreImpact": 3,
     "disabledFeatures": {
@@ -8134,7 +8523,7 @@
     "name": "standards.EnableAppConsentRequests",
     "cat": "Entra (AAD) Standards",
     "tag": [
-      "CIS M365 7.0.0 (5.3.4)",
+      "CIS M365 7.0.0 (5.1.5.2)",
       "aad_admin_consent_workflow",
       "CMMC (CM.L2-3.4.9)",
       "NIST SP 800-171 (3.4.9)"
@@ -8151,6 +8540,9 @@
       "CIS"
     ],
     "requiredCapabilities": [],
+    "appliesToTest": [
+      "CIS_5_1_5_2"
+    ],
     "secureScoreImpact": 5,
     "disabledFeatures": {
       "report": false,
@@ -8461,7 +8853,6 @@
     "cat": "Exchange Standards",
     "tag": [
       "CIS M365 7.0.0 (6.1.1)",
-      "CIS M365 7.0.0 (6.1.2)",
       "CIS M365 7.0.0 (6.1.3)",
       "exo_mailboxaudit",
       "Essential 8 (1509)",
@@ -8496,7 +8887,6 @@
     "appliesToTest": [
       "CISAMSEXO131",
       "CIS_6_1_1",
-      "CIS_6_1_2",
       "CIS_6_1_3"
     ],
     "secureScoreImpact": 3,
@@ -10240,6 +10630,100 @@
     ]
   },
   {
+    "name": "standards.GroupExpirationPolicy",
+    "cat": "Entra (AAD) Standards",
+    "tag": [],
+    "helpText": "Sets the Microsoft 365 group expiration policy. Groups with activity renew automatically; owners of inactive groups are asked to renew them, and groups that are not renewed are deleted (restorable for 30 days). The contact address is notified for groups without owners.",
+    "docsDescription": "Configures the tenant's Microsoft 365 group expiration policy (Entra ID > Groups > Expiration). With All, every Microsoft 365 group expires after the set lifetime unless it shows activity or an owner renews it; expired groups are soft deleted and can be restored for 30 days. The contact email receives renewal notices for groups with no owners and accepts several addresses separated by semicolons, including tenant variables. With Selected, the policy covers the Microsoft 365 groups whose display names match the group names given (comma-separated, wildcards allowed), and groups added to the policy outside the baseline are removed; with no group names, the selected groups are left as they are in Entra. None turns expiration off on an existing policy. ASD's Blueprint for Secure Cloud configures 180 days for all Microsoft 365 groups. Requires Microsoft Entra ID P1.",
+    "executiveText": "Automatically retires Microsoft 365 groups and Teams that are no longer used, so old workspaces and the data and access they hold do not pile up. Active groups renew on their own, and owners are asked before anything inactive is removed.",
+    "label": "Set Microsoft 365 group expiration policy",
+    "impact": "Low Impact",
+    "impactColour": "info",
+    "addedDate": "2026-12-18",
+    "powershellEquivalent": "New-MgGroupLifecyclePolicy / Update-MgGroupLifecyclePolicy",
+    "recommendedBy": [
+      "CIPP"
+    ],
+    "requiredCapabilities": [
+      "AAD_PREMIUM",
+      "AAD_PREMIUM_P2"
+    ],
+    "expected": {
+      "managedGroupTypes": "%managedGroupTypes%"
+    },
+    "addedComponent": [
+      {
+        "name": "standards.GroupExpirationPolicy.managedGroupTypes",
+        "type": "autoComplete",
+        "multiple": false,
+        "label": "Enable expiration for these Microsoft 365 groups",
+        "required": true,
+        "options": [
+          {
+            "label": "All Microsoft 365 groups",
+            "value": "All"
+          },
+          {
+            "label": "Selected groups",
+            "value": "Selected"
+          },
+          {
+            "label": "None (turn expiration off)",
+            "value": "None"
+          }
+        ],
+        "default": "All",
+        "recommended": "All"
+      },
+      {
+        "name": "standards.GroupExpirationPolicy.groupLifetimeInDays",
+        "type": "number",
+        "label": "Group lifetime (in days)",
+        "required": true,
+        "default": 180,
+        "recommended": 180,
+        "validators": {
+          "min": {
+            "value": 30,
+            "message": "Minimum value is 30"
+          }
+        },
+        "condition": {
+          "field": "managedGroupTypes",
+          "compareType": "valueNotEq",
+          "compareValue": "None"
+        }
+      },
+      {
+        "name": "standards.GroupExpirationPolicy.selectedGroups",
+        "type": "textField",
+        "label": "Group name(s) to expire, comma separated (wildcards allowed)",
+        "helperText": "Leave blank to keep choosing the groups in Entra.",
+        "omitWhenBlank": true,
+        "condition": {
+          "field": "managedGroupTypes",
+          "compareType": "valueEq",
+          "compareValue": "Selected"
+        }
+      },
+      {
+        "name": "standards.GroupExpirationPolicy.alternateNotificationEmails",
+        "type": "textField",
+        "label": "Email contact for groups with no owners (separate several with ;)",
+        "omitWhenBlank": true,
+        "default": "",
+        "validators": {
+          "required": "An email contact is required unless expiration is turned off"
+        },
+        "condition": {
+          "field": "managedGroupTypes",
+          "compareType": "valueNotEq",
+          "compareValue": "None"
+        }
+      }
+    ]
+  },
+  {
     "name": "standards.GroupTemplate",
     "cat": "Templates",
     "tag": [],
@@ -10281,6 +10765,7 @@
     "name": "standards.GuestInvite",
     "cat": "Entra (AAD) Standards",
     "tag": [
+      "CIS M365 7.0.0 (5.1.6.3)",
       "CISA (MS.AAD.18.1v1)",
       "EIDSCA.AP04",
       "EIDSCA.AP07",
@@ -10299,7 +10784,9 @@
     "impactColour": "warning",
     "addedDate": "2024-11-12",
     "powershellEquivalent": "Graph API",
-    "recommendedBy": [],
+    "recommendedBy": [
+      "CIS"
+    ],
     "requiredCapabilities": [],
     "appliesToTest": [
       "CIS_5_1_6_3",
@@ -10716,6 +11203,71 @@
         "creatable": true,
         "omitWhenBlank": true,
         "label": "Do not change or alert on policies containing the following name (wildcards allowed)"
+      }
+    ]
+  },
+  {
+    "name": "standards.IntuneRemoteHelp",
+    "cat": "Intune Standards",
+    "tag": [],
+    "helpText": "**Requires the Remote Help add-on or Intune Suite.** Enables or disables Remote Help for the tenant and sets whether helpers can start sessions on unenrolled devices and whether chat is blocked. More information can be found in [Microsoft's documentation.](https://learn.microsoft.com/en-us/intune/intune-service/fundamentals/remote-help)",
+    "docsDescription": "Configures the tenant-wide Remote Help settings in Intune Tenant Administration. Sets the Remote Help state, whether sessions to devices that are not enrolled in Intune are allowed, and whether the chat function is blocked during sessions. Tenants without a Remote Help licence are skipped. More information can be found in [Microsoft's documentation.](https://learn.microsoft.com/en-us/intune/intune-service/fundamentals/remote-help)",
+    "executiveText": "Turns on Intune Remote Help so support staff can securely view or take control of a user's device from the Intune admin center, with every session tied to the helper's identity and role. Configuring it centrally removes a manual setup step from each tenant deployment and keeps the support experience consistent across customers.",
+    "label": "Configure Intune Remote Help",
+    "impact": "Low Impact",
+    "impactColour": "info",
+    "addedDate": "2026-12-18",
+    "powershellEquivalent": "Graph API",
+    "recommendedBy": [],
+    "requiredCapabilities": [
+      [
+        "INTUNE_EDU",
+        "INTUNE_A",
+        "MDM_Services",
+        "EMS",
+        "SCCM",
+        "MICROSOFTINTUNEPLAN1"
+      ],
+      [
+        "REMOTE_HELP"
+      ]
+    ],
+    "secureScoreImpact": 0,
+    "expected": {
+      "remoteAssistanceState": "%remoteAssistanceState%",
+      "allowSessionsToUnenrolledDevices": "%allowSessionsToUnenrolledDevices%",
+      "blockChat": "%blockChat%"
+    },
+    "addedComponent": [
+      {
+        "name": "standards.IntuneRemoteHelp.remoteAssistanceState",
+        "type": "autoComplete",
+        "multiple": false,
+        "label": "Remote Help",
+        "required": true,
+        "options": [
+          {
+            "label": "Enabled",
+            "value": "enabled"
+          },
+          {
+            "label": "Disabled",
+            "value": "disabled"
+          }
+        ],
+        "default": "enabled"
+      },
+      {
+        "name": "standards.IntuneRemoteHelp.allowSessionsToUnenrolledDevices",
+        "type": "switch",
+        "label": "Allow Remote Help sessions to unenrolled devices",
+        "default": true
+      },
+      {
+        "name": "standards.IntuneRemoteHelp.blockChat",
+        "type": "switch",
+        "label": "Block chat during Remote Help sessions",
+        "default": true
       }
     ]
   },
@@ -11498,6 +12050,7 @@
     "name": "standards.MailboxDefaultAuditSet",
     "cat": "Exchange Standards",
     "tag": [
+      "CIS M365 7.0.0 (6.1.2)",
       "CMMC (AU.L2-3.3.1)",
       "FedRAMP B-D (KSI-MLA-LET)",
       "NIST SP 800-171 (3.3.1)"
@@ -11518,6 +12071,9 @@
       "EXCHANGE_S_DESKLESS",
       "EXCHANGE_S_ENTERPRISE_GOV",
       "EXCHANGE_LITE"
+    ],
+    "appliesToTest": [
+      "CIS_6_1_2"
     ],
     "secureScoreImpact": 0,
     "expected": {
@@ -11578,6 +12134,7 @@
     "cat": "Defender Standards",
     "tag": [
       "CIS M365 7.0.0 (2.1.2)",
+      "CIS M365 7.0.0 (2.1.3)",
       "mdo_commonattachmentsfilter",
       "mdo_zapmalware",
       "NIST CSF 2.0 (DE.CM-09)",
@@ -11608,7 +12165,8 @@
       "EXCHANGE_LITE"
     ],
     "appliesToTest": [
-      "CIS_2_1_2"
+      "CIS_2_1_2",
+      "CIS_2_1_3"
     ],
     "secureScoreImpact": 11,
     "addedComponent": [
@@ -12351,6 +12909,7 @@
     "name": "standards.OauthConsent",
     "cat": "Entra (AAD) Standards",
     "tag": [
+      "CIS M365 7.0.0 (5.1.5.1)",
       "CMMC (AC.L1-b.1.ii)",
       "CMMC (AC.L2-3.1.2)",
       "CMMC (CM.L2-3.4.9)",
@@ -12366,8 +12925,13 @@
     "impactColour": "warning",
     "addedDate": "2026-08-16",
     "powershellEquivalent": "Graph: PATCH policies/authorizationPolicy",
-    "recommendedBy": [],
+    "recommendedBy": [
+      "CIS"
+    ],
     "requiredCapabilities": [],
+    "appliesToTest": [
+      "CIS_5_1_5_1"
+    ],
     "secureScoreImpact": 0,
     "disabledFeatures": {
       "report": false,
@@ -12584,6 +13148,8 @@
     "name": "standards.PIMRoleSettings",
     "cat": "Templates",
     "tag": [
+      "CIS M365 7.0.0 (5.3.4)",
+      "CIS M365 7.0.0 (5.3.5)",
       "CMMC (AC.L2-3.1.5)",
       "FedRAMP B-D (KSI-IAM-JIT)",
       "NIST SP 800-171 (3.1.5)"
@@ -12603,6 +13169,10 @@
       "AAD_PREMIUM_P2"
     ],
     "multiple": true,
+    "appliesToTest": [
+      "CIS_5_3_4",
+      "CIS_5_3_5"
+    ],
     "secureScoreImpact": 0,
     "disabledFeatures": {
       "report": false,
@@ -13302,6 +13872,7 @@
     "name": "standards.RestrictThirdPartyStorageServices",
     "cat": "Global Standards",
     "tag": [
+      "CIS M365 7.0.0 (1.3.7)",
       "CMMC (AC.L1-b.1.iii)",
       "CMMC (AC.L2-3.1.20)",
       "NIST SP 800-171 (3.1.20)"
@@ -13314,7 +13885,9 @@
     "impactColour": "warning",
     "addedDate": "2026-08-16",
     "powershellEquivalent": "New-MgServicePrincipal and Update-MgServicePrincipal",
-    "recommendedBy": [],
+    "recommendedBy": [
+      "CIS"
+    ],
     "requiredCapabilities": [
       "SHAREPOINTWAC",
       "SHAREPOINTSTANDARD",
@@ -13324,6 +13897,9 @@
       "SHAREPOINTENTERPRISE_GOV",
       "ONEDRIVE_BASIC",
       "ONEDRIVE_ENTERPRISE"
+    ],
+    "appliesToTest": [
+      "CIS_1_3_7"
     ],
     "secureScoreImpact": 0,
     "disabledFeatures": {
@@ -13607,6 +14183,7 @@
     "name": "standards.SPDirectSharing",
     "cat": "SharePoint Standards",
     "tag": [
+      "CIS M365 7.0.0 (7.2.7)",
       "CMMC (AC.L2-3.1.3)",
       "FedRAMP A-D (KSI-SVC-SIN)",
       "NIST SP 800-171 (3.1.3)"
@@ -13619,7 +14196,9 @@
     "impactColour": "warning",
     "addedDate": "2026-08-16",
     "powershellEquivalent": "Set-SPOTenant -DefaultSharingLinkType Direct",
-    "recommendedBy": [],
+    "recommendedBy": [
+      "CIS"
+    ],
     "requiredCapabilities": [
       "SHAREPOINTWAC",
       "SHAREPOINTSTANDARD",
@@ -13628,6 +14207,9 @@
       "SHAREPOINTENTERPRISE_EDU",
       "ONEDRIVE_BASIC",
       "ONEDRIVE_ENTERPRISE"
+    ],
+    "appliesToTest": [
+      "CIS_7_2_7"
     ],
     "secureScoreImpact": 0,
     "disabledFeatures": {
@@ -14808,6 +15390,61 @@
     ]
   },
   {
+    "name": "standards.SensitivityLabelPolicyTemplate",
+    "cat": "Templates",
+    "tag": [
+      "CIS M365 7.0.0 (3.3.1)",
+      "CMMC (AC.L2-3.1.3)",
+      "CMMC (MP.L2-3.8.4)",
+      "FedRAMP A-D (KSI-SVC-SIN)",
+      "NIST SP 800-171 (3.1.3)",
+      "NIST SP 800-171 (3.8.4)"
+    ],
+    "helpText": "Grade a Microsoft Purview sensitivity label policy against a CIPP label policy template. Remediation only adds: it publishes the template's missing labels and sets the settings the template states, and never removes a label, clears a setting or changes who the policy publishes to.",
+    "docsDescription": "One instance per selected label policy template. Each run grades the policy of the same name from CIPP's cache of the tenant's labels and label policies: missing, labels not created yet or being deleted, a restricted audience the template cannot change, or which labels and settings differ. Labels and settings the policy has beyond the template are not graded. Remediation creates a missing policy for all users (only from a template whose audience is all users), or adds the missing labels and sets the differing settings on the existing policy in one change. Nothing is written when a template label does not exist yet, the policy is being deleted, or the template is for all users and the policy publishes to a restricted audience.",
+    "executiveText": "Keeps the published set of sensitivity labels and the labelling rules (default labels, mandatory labelling) consistent across tenants, so users in every tenant classify documents and emails the same way.",
+    "label": "Sensitivity Label Policy Template",
+    "impact": "Medium Impact",
+    "impactColour": "warning",
+    "addedDate": "2026-12-10",
+    "powershellEquivalent": "New-LabelPolicy / Set-LabelPolicy",
+    "recommendedBy": [
+      "CIS"
+    ],
+    "requiredCapabilities": [
+      "RMS_S_PREMIUM",
+      "RMS_S_PREMIUM2",
+      "MIP_S_CLP1",
+      "MIP_S_CLP2"
+    ],
+    "multiple": true,
+    "appliesToTest": [
+      "CIS_3_3_1"
+    ],
+    "secureScoreImpact": 0,
+    "disabledFeatures": {
+      "report": false,
+      "warn": false,
+      "remediate": false
+    },
+    "addedComponent": [
+      {
+        "name": "standards.SensitivityLabelPolicyTemplate.sensitivityLabelPolicyTemplate",
+        "type": "autoComplete",
+        "creatable": false,
+        "label": "Select Sensitivity Label Policy Template",
+        "required": true,
+        "api": {
+          "url": "/api/ListSensitivityLabelPolicyTemplates",
+          "labelField": "Name",
+          "valueField": "GUID",
+          "queryKey": "ListSensitivityLabelPolicyTemplates-baseline-picker",
+          "excludeTenantFilter": true
+        }
+      }
+    ]
+  },
+  {
     "name": "standards.SensitivityLabelTemplate",
     "cat": "Templates",
     "tag": [
@@ -15080,6 +15717,8 @@
     "name": "standards.SmartLockout",
     "cat": "Entra (AAD) Standards",
     "tag": [
+      "CIS M365 7.0.0 (5.2.3.8)",
+      "CIS M365 7.0.0 (5.2.3.9)",
       "EIDSCA.PR01",
       "EIDSCA.PR02",
       "EIDSCA.PR03",
@@ -15100,12 +15739,16 @@
     "impactColour": "warning",
     "addedDate": "2026-08-16",
     "powershellEquivalent": "Graph: PATCH settings (directory setting 5cf42378)",
-    "recommendedBy": [],
+    "recommendedBy": [
+      "CIS"
+    ],
     "requiredCapabilities": [
       "AAD_PREMIUM",
       "AAD_PREMIUM_P2"
     ],
     "appliesToTest": [
+      "CIS_5_2_3_8",
+      "CIS_5_2_3_9",
       "EIDSCAPR01",
       "EIDSCAPR02",
       "EIDSCAPR03",
@@ -15183,10 +15826,53 @@
     ]
   },
   {
+    "name": "standards.SpamFilterAllowedDomains",
+    "cat": "Defender Standards",
+    "tag": [
+      "CIS M365 7.0.0 (2.1.14)"
+    ],
+    "helpText": "Empties the allowed domains list on every anti-spam policy, and the allowed senders list too when you turn that on. Mail from a sender on these lists skips spam filtering, so Microsoft recommends keeping them empty and using the Tenant Allow/Block List instead. With remediation on, mail from the removed entries is filtered again, so move the ones you still need to the Tenant Allow/Block List first. Do not combine this with allowed sender domains set on the Default Spam Filter Policy standard: the two would keep undoing each other.",
+    "docsDescription": "Reads every inbound anti-spam (hosted content filter) policy from the ExoHostedContentFilterPolicy cache and reports the policies whose `AllowedSenderDomains` list is not empty. Remediation clears that list on those policies with `Set-HostedContentFilterPolicy`. With **Also remove allowed sender addresses** on, `AllowedSenders` is checked and cleared the same way; CIS 2.1.14 only covers the domains. Blocked senders and domains are left alone. See [Microsoft's guidance on allow lists.](https://learn.microsoft.com/defender-office-365/create-safe-sender-lists-in-office-365)",
+    "executiveText": "Removes standing exceptions that let mail from chosen senders bypass spam and spoofing protection. Attackers who impersonate one of those senders would otherwise reach inboxes unchecked.",
+    "label": "Remove allowed domains from anti-spam policies",
+    "impact": "Medium Impact",
+    "impactColour": "warning",
+    "addedDate": "2026-12-20",
+    "powershellEquivalent": "Set-HostedContentFilterPolicy -Identity <policy> -AllowedSenderDomains @{} [-AllowedSenders @{}]",
+    "recommendedBy": [
+      "CIS"
+    ],
+    "requiredCapabilities": [
+      "EXCHANGE_S_STANDARD",
+      "EXCHANGE_S_ENTERPRISE",
+      "EXCHANGE_S_STANDARD_GOV",
+      "EXCHANGE_S_DESKLESS",
+      "EXCHANGE_S_ENTERPRISE_GOV",
+      "EXCHANGE_LITE"
+    ],
+    "appliesToTest": [
+      "CIS_2_1_14",
+      "ORCA118_1",
+      "ORCA109"
+    ],
+    "secureScoreImpact": 0,
+    "expected": {
+      "offenders": []
+    },
+    "addedComponent": [
+      {
+        "name": "standards.SpamFilterAllowedDomains.clearAllowedSenders",
+        "type": "switch",
+        "label": "Also remove allowed sender addresses",
+        "default": false
+      }
+    ]
+  },
+  {
     "name": "standards.SpamFilterPolicy",
     "cat": "Defender Standards",
     "tag": [
-      "CIS M365 7.0.0 (2.1.6)",
+      "CIS M365 7.0.0 (2.1.14)",
       "NIST CSF 2.0 (DE.CM-09)",
       "mdo_spamaction",
       "mdo_highconfidencespamaction",
@@ -15220,7 +15906,7 @@
       "EXCHANGE_LITE"
     ],
     "appliesToTest": [
-      "CIS_2_1_6"
+      "CIS_2_1_14"
     ],
     "secureScoreImpact": 28,
     "addedComponent": [
@@ -15612,6 +16298,30 @@
         "label": "Allowed sender domains",
         "omitWhenBlank": true,
         "default": ""
+      },
+      {
+        "name": "standards.SpamFilterPolicy.RulePriority",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Rule priority",
+        "helperText": "Where this policy's rule sits among the tenant's other anti-spam rules. Only the highest rule that covers a user applies to them. Highest, the default, puts the rule above every other custom rule. Lowest puts it below every other custom rule, so rules made for particular users or groups apply to them instead. Microsoft's Standard and Strict preset security policies always apply before any custom rule. Leave the priority as it is never moves the rule. This setting has no effect on the tenant's built-in default policy, which has no rule.",
+        "required": true,
+        "options": [
+          {
+            "label": "Highest (above all other custom rules)",
+            "value": "Highest"
+          },
+          {
+            "label": "Lowest (below all other custom rules)",
+            "value": "Lowest"
+          },
+          {
+            "label": "Leave the priority as it is",
+            "value": "Unmanaged"
+          }
+        ],
+        "default": "Highest"
       }
     ]
   },
@@ -15843,7 +16553,6 @@
     "name": "standards.TeamsAppPermissionPolicy",
     "cat": "Teams Standards",
     "tag": [
-      "CIS M365 7.0.0 (8.4.1)",
       "CMMC (CM.L2-3.4.8)",
       "CMMC (CM.L2-3.4.9)",
       "NIST SP 800-171 (3.4.8)",
@@ -15857,18 +16566,13 @@
     "impactColour": "warning",
     "addedDate": "2026-10-10",
     "powershellEquivalent": "Set-CsTeamsAppPermissionPolicy -Identity Global -GlobalCatalogAppsType AllowedAppList -PrivateCatalogAppsType AllowedAppList",
-    "recommendedBy": [
-      "CIS"
-    ],
+    "recommendedBy": [],
     "requiredCapabilities": [
       "MCOSTANDARD",
       "MCOEV",
       "MCOIMP",
       "TEAMS1",
       "Teams_Room_Standard"
-    ],
-    "appliesToTest": [
-      "CIS_8_4_1"
     ],
     "secureScoreImpact": 0,
     "expected": {
@@ -16355,6 +17059,9 @@
     "name": "standards.TeamsFederationConfiguration",
     "cat": "Teams Standards",
     "tag": [
+      "CIS M365 7.0.0 (8.2.1)",
+      "CIS M365 7.0.0 (8.2.2)",
+      "CIS M365 7.0.0 (8.2.3)",
       "CMMC (AC.L1-b.1.iii)",
       "CMMC (AC.L2-3.1.20)",
       "NIST SP 800-171 (3.1.20)"
@@ -16367,13 +17074,20 @@
     "impactColour": "warning",
     "addedDate": "2026-08-16",
     "powershellEquivalent": "Set-CsTenantFederationConfiguration",
-    "recommendedBy": [],
+    "recommendedBy": [
+      "CIS"
+    ],
     "requiredCapabilities": [
       "MCOSTANDARD",
       "MCOEV",
       "MCOIMP",
       "TEAMS1",
       "Teams_Room_Standard"
+    ],
+    "appliesToTest": [
+      "CIS_8_2_1",
+      "CIS_8_2_2",
+      "CIS_8_2_3"
     ],
     "secureScoreImpact": 0,
     "disabledFeatures": {
@@ -16522,6 +17236,240 @@
           {
             "label": "Disabled",
             "value": "Disabled"
+          }
+        ],
+        "default": ""
+      }
+    ]
+  },
+  {
+    "name": "standards.TeamsGlobalCallingPolicy",
+    "cat": "Teams Standards",
+    "tag": [],
+    "helpText": "Sets recording, transcription, recording consent, Copilot, external call forwarding, spam filtering, busy on busy and voicemail for Teams calls on the Global calling policy. Each setting can be left blank to keep the tenant's current value.",
+    "docsDescription": "Sets the recording, privacy, fraud-related and call handling settings on the Global Teams calling policy, which applies to one-to-one Teams calls and phone (PSTN) calls for every user without a custom calling policy. **Require participant agreement for recording and transcription** applies once recording or transcription starts: the other party in a Teams call is muted with their camera and content sharing off, and must agree before they can speak, use video or share content. In a one-to-one phone (PSTN) call the person on the phone line is treated as having agreed and is not asked, and the setting does not apply to call queue calls. **Call forwarding to external phone numbers** controls whether users can forward or simultaneously ring numbers outside the organisation. **Busy on busy during calls** decides whether a second caller gets a busy signal, follows the user's unanswered call settings or rings through. **Voicemail for inbound calls** can be forced on, forced off or left to each user. Meetings and group calls are governed by the meeting policy instead. For more information, see [Microsoft's calling policy documentation](https://learn.microsoft.com/microsoftteams/teams-calling-policy) and [call recording, transcription and captions documentation](https://learn.microsoft.com/microsoftteams/call-recording-transcription-captions).",
+    "executiveText": "Decides how one-to-one and phone calls in Teams are handled across the organisation: whether calls can be recorded and transcribed, whether the other party is asked for consent first, how long recordings are kept, whether calls can be forwarded to outside phone numbers whether suspected spam calls are flagged, and what happens to a call that arrives while someone is busy or does not answer. This keeps call privacy and fraud protection consistent instead of depending on each tenant's defaults.",
+    "label": "Define Global Calling Policy for Teams",
+    "impact": "Low Impact",
+    "impactColour": "info",
+    "addedDate": "2026-12-18",
+    "powershellEquivalent": "Set-CsTeamsCallingPolicy -Identity Global -ExplicitRecordingConsent $ExplicitRecordingConsent -AllowCloudRecordingForCalls $AllowCloudRecordingForCalls -AllowTranscriptionForCalling $AllowTranscriptionForCalling -Copilot $Copilot -CallRecordingExpirationDays $CallRecordingExpirationDays -AllowCallForwardingToPhone $AllowCallForwardingToPhone -SpamFilteringEnabledType $SpamFilteringEnabledType -BusyOnBusyEnabledType $BusyOnBusyEnabledType -AllowVoicemail $AllowVoicemail",
+    "recommendedBy": [],
+    "requiredCapabilities": [
+      "MCOSTANDARD",
+      "MCOEV",
+      "MCOIMP",
+      "TEAMS1",
+      "Teams_Room_Standard"
+    ],
+    "secureScoreImpact": 0,
+    "expected": {
+      "ExplicitRecordingConsent": "%ExplicitRecordingConsent%",
+      "AllowCloudRecordingForCalls": "%AllowCloudRecordingForCalls%",
+      "AllowTranscriptionForCalling": "%AllowTranscriptionForCalling%",
+      "Copilot": "%Copilot%",
+      "CallRecordingExpirationDays": "%CallRecordingExpirationDays%",
+      "AllowCallForwardingToPhone": "%AllowCallForwardingToPhone%",
+      "SpamFilteringEnabledType": "%SpamFilteringEnabledType%",
+      "BusyOnBusyEnabledType": "%BusyOnBusyEnabledType%",
+      "AllowVoicemail": "%AllowVoicemail%"
+    },
+    "addedComponent": [
+      {
+        "name": "standards.TeamsGlobalCallingPolicy.ExplicitRecordingConsent",
+        "type": "autoComplete",
+        "label": "Require participant agreement for recording and transcription",
+        "helperText": "When recording or transcription starts, the other party in a Teams call is muted with their camera and content sharing off, and must agree before they can speak, use video or share content. A caller on a phone line is treated as having agreed and is not asked. Does not apply to call queue calls. Leave blank to keep the tenant's current value.",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Keep the tenant's current value",
+            "value": ""
+          },
+          {
+            "label": "On: participants must agree",
+            "value": "Enabled"
+          },
+          {
+            "label": "Off: participants are not asked",
+            "value": "Disabled"
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.TeamsGlobalCallingPolicy.AllowCloudRecordingForCalls",
+        "type": "autoComplete",
+        "label": "Cloud recording for calling",
+        "helperText": "Whether users can record one-to-one Teams calls and phone calls. Leave blank to keep the tenant's current value.",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Keep the tenant's current value",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": true
+          },
+          {
+            "label": "Off",
+            "value": false
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.TeamsGlobalCallingPolicy.AllowTranscriptionForCalling",
+        "type": "autoComplete",
+        "label": "Transcription for calling",
+        "helperText": "Whether users can transcribe one-to-one Teams calls and phone calls. Leave blank to keep the tenant's current value.",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Keep the tenant's current value",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": true
+          },
+          {
+            "label": "Off",
+            "value": false
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.TeamsGlobalCallingPolicy.Copilot",
+        "type": "autoComplete",
+        "label": "Copilot in calls",
+        "helperText": "Whether Copilot can be used in calls and whether it needs a saved transcript. The transcript option also needs transcription for calling to be on. Leave blank to keep the tenant's current value.",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Keep the tenant's current value",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": "Enabled"
+          },
+          {
+            "label": "On with saved transcript required",
+            "value": "EnabledWithTranscript"
+          },
+          {
+            "label": "Off",
+            "value": "Disabled"
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.TeamsGlobalCallingPolicy.CallRecordingExpirationDays",
+        "type": "number",
+        "label": "Call recording expiration (days)",
+        "helperText": "Number of days after which new call recordings expire. Microsoft's default is 60. Leave blank to keep the tenant's current value.",
+        "omitWhenBlank": true
+      },
+      {
+        "name": "standards.TeamsGlobalCallingPolicy.AllowCallForwardingToPhone",
+        "type": "autoComplete",
+        "label": "Call forwarding and simultaneous ringing to external phone numbers",
+        "helperText": "Off stops users from forwarding calls to, or simultaneously ringing, phone numbers outside the organisation. Leave blank to keep the tenant's current value.",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Keep the tenant's current value",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": true
+          },
+          {
+            "label": "Off",
+            "value": false
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.TeamsGlobalCallingPolicy.SpamFilteringEnabledType",
+        "type": "autoComplete",
+        "label": "Spam filtering",
+        "helperText": "On labels suspected spam on incoming phone calls as 'Spam likely'. Leave blank to keep the tenant's current value.",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Keep the tenant's current value",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": "Enabled"
+          },
+          {
+            "label": "Off",
+            "value": "Disabled"
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.TeamsGlobalCallingPolicy.BusyOnBusyEnabledType",
+        "type": "autoComplete",
+        "label": "Busy on busy during calls",
+        "helperText": "What happens to a new incoming call while the user is already on a call. Leave blank to keep the tenant's current value.",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Keep the tenant's current value",
+            "value": ""
+          },
+          {
+            "label": "On: the caller gets a busy signal",
+            "value": "Enabled"
+          },
+          {
+            "label": "Use the user's unanswered call settings, such as voicemail or forwarding",
+            "value": "Unanswered"
+          },
+          {
+            "label": "Let users decide",
+            "value": "UserOverride"
+          },
+          {
+            "label": "Off: the new call rings through",
+            "value": "Disabled"
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.TeamsGlobalCallingPolicy.AllowVoicemail",
+        "type": "autoComplete",
+        "label": "Voicemail for inbound calls",
+        "helperText": "Whether unanswered inbound calls can go to voicemail. Leave blank to keep the tenant's current value.",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Keep the tenant's current value",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": "AlwaysEnabled"
+          },
+          {
+            "label": "Off",
+            "value": "AlwaysDisabled"
+          },
+          {
+            "label": "Let users decide",
+            "value": "UserOverride"
           }
         ],
         "default": ""
@@ -16832,17 +17780,479 @@
     ]
   },
   {
+    "name": "standards.TeamsGuestCallingConfiguration",
+    "cat": "Teams Standards",
+    "tag": [],
+    "helpText": "Controls whether guest users can make private calls in Teams. CIPP preselects Off, so a guest cannot ring your users directly.",
+    "docsDescription": "Sets whether guest users can make private (peer-to-peer) calls in Teams. Microsoft enables this by default, which lets any guest account call your users directly, a route used for fake support calls. Guests can still join meetings when private calling is off.",
+    "executiveText": "Stops guest accounts from placing direct calls to employees in Teams. Attackers use guest calling to pose as IT support and talk staff into handing over access, so turning it off removes that route while guests can still join meetings and collaborate in teams and channels.",
+    "label": "Guest calling in Teams",
+    "impact": "Low Impact",
+    "impactColour": "info",
+    "addedDate": "2026-12-17",
+    "powershellEquivalent": "Set-CsTeamsGuestCallingConfiguration -Identity Global -AllowPrivateCalling $false",
+    "recommendedBy": [
+      "CIPP"
+    ],
+    "requiredCapabilities": [
+      "MCOSTANDARD",
+      "MCOEV",
+      "MCOIMP",
+      "TEAMS1",
+      "Teams_Room_Standard"
+    ],
+    "secureScoreImpact": 0,
+    "expected": {
+      "AllowPrivateCalling": "%AllowPrivateCalling%"
+    },
+    "addedComponent": [
+      {
+        "name": "standards.TeamsGuestCallingConfiguration.AllowPrivateCalling",
+        "type": "switch",
+        "label": "Allow guests to make private calls",
+        "default": false,
+        "recommended": false
+      }
+    ]
+  },
+  {
+    "name": "standards.TeamsGuestMeetingConfiguration",
+    "cat": "Teams Standards",
+    "tag": [],
+    "helpText": "Sets what guest users can do in Teams meetings. Fields left on Don't change keep the tenant's current value.",
+    "docsDescription": "Sets the Teams guest meeting configuration: video, screen sharing, Meet now, transcription and live captions for guest users. Each setting can be left on Don't change to keep the tenant's current value.",
+    "executiveText": "Defines which meeting features guest accounts can use in Teams, such as starting ad-hoc meetings and sharing their screen. Limiting these keeps guests able to take part in meetings they are invited to without letting them start their own or expose more than intended.",
+    "label": "Guest meeting settings in Teams",
+    "impact": "Low Impact",
+    "impactColour": "info",
+    "addedDate": "2026-12-17",
+    "powershellEquivalent": "Set-CsTeamsGuestMeetingConfiguration -Identity Global -AllowMeetNow $false -ScreenSharingMode SingleApplication",
+    "recommendedBy": [],
+    "requiredCapabilities": [
+      "MCOSTANDARD",
+      "MCOEV",
+      "MCOIMP",
+      "TEAMS1",
+      "Teams_Room_Standard"
+    ],
+    "secureScoreImpact": 0,
+    "expected": {
+      "AllowMeetNow": "%AllowMeetNow%",
+      "ScreenSharingMode": "%ScreenSharingMode%",
+      "AllowIPVideo": "%AllowIPVideo%",
+      "AllowTranscription": "%AllowTranscription%",
+      "LiveCaptionsEnabledType": "%LiveCaptionsEnabledType%"
+    },
+    "addedComponent": [
+      {
+        "name": "standards.TeamsGuestMeetingConfiguration.AllowMeetNow",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Guests can start Meet now meetings",
+        "helperText": "Off stops a guest from starting an ad-hoc meeting and ringing your users into it.",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": true
+          },
+          {
+            "label": "Off",
+            "value": false
+          }
+        ],
+        "default": false,
+        "recommended": false
+      },
+      {
+        "name": "standards.TeamsGuestMeetingConfiguration.ScreenSharingMode",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Guest screen sharing",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "Entire screen",
+            "value": "EntireScreen"
+          },
+          {
+            "label": "Single application",
+            "value": "SingleApplication"
+          },
+          {
+            "label": "Off",
+            "value": "Disabled"
+          }
+        ],
+        "default": "SingleApplication",
+        "recommended": "SingleApplication"
+      },
+      {
+        "name": "standards.TeamsGuestMeetingConfiguration.AllowIPVideo",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Guests can use video",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": true
+          },
+          {
+            "label": "Off",
+            "value": false
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.TeamsGuestMeetingConfiguration.AllowTranscription",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Transcription for guests",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": true
+          },
+          {
+            "label": "Off",
+            "value": false
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.TeamsGuestMeetingConfiguration.LiveCaptionsEnabledType",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Live captions for guests",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "Off, but guests can turn them on",
+            "value": "DisabledUserOverride"
+          },
+          {
+            "label": "Off",
+            "value": "Disabled"
+          }
+        ],
+        "default": ""
+      }
+    ]
+  },
+  {
+    "name": "standards.TeamsGuestMessagingConfiguration",
+    "cat": "Teams Standards",
+    "tag": [],
+    "helpText": "Sets what guest users can do in Teams chats and channel conversations. Fields left on Don't change keep the tenant's current value.",
+    "docsDescription": "Sets the Teams guest messaging configuration: chat, editing and deleting messages, deleting chats and bot messages, Giphy, memes, stickers and immersive reader for guest users. Each setting can be left on Don't change to keep the tenant's current value.",
+    "executiveText": "Defines which messaging features guest accounts can use in Teams, such as chatting, editing or deleting their messages, and using GIFs, memes and stickers. These settings keep guest communication in line with company policy.",
+    "label": "Guest messaging settings in Teams",
+    "impact": "Low Impact",
+    "impactColour": "info",
+    "addedDate": "2026-12-17",
+    "powershellEquivalent": "Set-CsTeamsGuestMessagingConfiguration -Identity Global -UsersCanDeleteBotMessages $false",
+    "recommendedBy": [],
+    "requiredCapabilities": [
+      "MCOSTANDARD",
+      "MCOEV",
+      "MCOIMP",
+      "TEAMS1",
+      "Teams_Room_Standard"
+    ],
+    "secureScoreImpact": 0,
+    "expected": {
+      "UsersCanDeleteBotMessages": "%UsersCanDeleteBotMessages%",
+      "AllowUserDeleteMessage": "%AllowUserDeleteMessage%",
+      "AllowUserEditMessage": "%AllowUserEditMessage%",
+      "AllowUserDeleteChat": "%AllowUserDeleteChat%",
+      "AllowUserChat": "%AllowUserChat%",
+      "AllowGiphy": "%AllowGiphy%",
+      "GiphyRatingType": "%GiphyRatingType%",
+      "AllowMemes": "%AllowMemes%",
+      "AllowStickers": "%AllowStickers%",
+      "AllowImmersiveReader": "%AllowImmersiveReader%"
+    },
+    "addedComponent": [
+      {
+        "name": "standards.TeamsGuestMessagingConfiguration.UsersCanDeleteBotMessages",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Guests can delete bot messages",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": true
+          },
+          {
+            "label": "Off",
+            "value": false
+          }
+        ],
+        "default": false,
+        "recommended": false
+      },
+      {
+        "name": "standards.TeamsGuestMessagingConfiguration.AllowUserDeleteMessage",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Guests can delete sent messages",
+        "helperText": "Off is recommended if guests should not be able to remove what they sent.",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": true
+          },
+          {
+            "label": "Off",
+            "value": false
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.TeamsGuestMessagingConfiguration.AllowUserEditMessage",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Guests can edit sent messages",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": true
+          },
+          {
+            "label": "Off",
+            "value": false
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.TeamsGuestMessagingConfiguration.AllowUserDeleteChat",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Guests can delete chats",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": true
+          },
+          {
+            "label": "Off",
+            "value": false
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.TeamsGuestMessagingConfiguration.AllowUserChat",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Guests can chat",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": true
+          },
+          {
+            "label": "Off",
+            "value": false
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.TeamsGuestMessagingConfiguration.AllowGiphy",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Guests can use Giphy",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": true
+          },
+          {
+            "label": "Off",
+            "value": false
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.TeamsGuestMessagingConfiguration.GiphyRatingType",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Giphy content rating",
+        "helperText": "Strict is recommended when Giphy is allowed.",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "Strict",
+            "value": "Strict"
+          },
+          {
+            "label": "Moderate",
+            "value": "Moderate"
+          },
+          {
+            "label": "No restriction",
+            "value": "NoRestriction"
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.TeamsGuestMessagingConfiguration.AllowMemes",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Guests can use memes",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": true
+          },
+          {
+            "label": "Off",
+            "value": false
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.TeamsGuestMessagingConfiguration.AllowStickers",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Guests can use stickers",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": true
+          },
+          {
+            "label": "Off",
+            "value": false
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.TeamsGuestMessagingConfiguration.AllowImmersiveReader",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Guests can use immersive reader",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Don't change",
+            "value": ""
+          },
+          {
+            "label": "On",
+            "value": true
+          },
+          {
+            "label": "Off",
+            "value": false
+          }
+        ],
+        "default": ""
+      }
+    ]
+  },
+  {
     "name": "standards.TeamsMeetingCopilotDefaults",
     "cat": "Teams Standards",
     "tag": [],
-    "helpText": "Sets how Microsoft 365 Copilot behaves in Teams meetings and whether organisers are offered automatic recording, on the Global meeting policy. Each setting can be left blank to keep the tenant's current value. Copilot with a saved transcript also needs transcription to be allowed in the meeting policy.",
-    "docsDescription": "Sets the Copilot and automatic recording settings on the Global Teams meeting policy. **Copilot** controls Copilot's default in meeting options: Off, Only during the meeting, or During and after the meeting (which needs a saved transcript), and whether organisers can change it. **Automatic recording** controls whether organisers see the **Record and transcribe automatically** meeting option. Turning it on only offers the option: it stays Off by default for each meeting, except webinars and town halls. Copilot in Teams meetings needs a Microsoft 365 Copilot licence for each user. For more information, see [Microsoft's Copilot documentation](https://learn.microsoft.com/microsoftteams/copilot-teams-transcription) and [automatic recording documentation](https://learn.microsoft.com/microsoftteams/manage-teams-auto-recording).",
-    "executiveText": "Decides the default Copilot experience in Teams meetings for licensed users, including whether a transcript is saved by default so Copilot can be used after the meeting, and whether organisers are offered the option to record meetings automatically. This keeps meeting AI and recording behaviour consistent across the organisation instead of depending on each organiser's choices.",
+    "helpText": "Sets how Microsoft 365 Copilot behaves in Teams meetings and whether organisers are offered automatic recording and whether participants must agree to being recorded and transcribed, on the Global meeting policy. Each setting can be left blank to keep the tenant's current value. Copilot with a saved transcript also needs transcription to be allowed in the meeting policy.",
+    "docsDescription": "Sets the Copilot, automatic recording and recording consent settings on the Global Teams meeting policy. **Copilot** controls Copilot's default in meeting options: Off, Only during the meeting, or During and after the meeting (which needs a saved transcript), and whether organisers can change it. **Automatic recording** controls whether organisers see the **Record and transcribe automatically** meeting option. Turning it on only offers the option: it stays Off by default for each meeting, except webinars and town halls. **Require participant agreement for recording and transcription** applies once recording or transcription starts: the other participants are muted with their cameras and content sharing off, and must agree before they can speak, use video or share content. The person who starts the recording is treated as having agreed, and a participant who declines can still watch and listen. Copilot in Teams meetings needs a Microsoft 365 Copilot licence for each user. For more information, see [Microsoft's Copilot documentation](https://learn.microsoft.com/microsoftteams/copilot-teams-transcription), [automatic recording documentation](https://learn.microsoft.com/microsoftteams/manage-teams-auto-recording) and [participant agreement documentation](https://learn.microsoft.com/microsoftteams/participant-agreement-recording-transcription).",
+    "executiveText": "Decides the default Copilot experience in Teams meetings for licensed users, including whether a transcript is saved by default so Copilot can be used after the meeting, and whether organisers are offered the option to record meetings automatically and whether participants are asked for consent before they are recorded or transcribed. This keeps meeting AI and recording behaviour consistent across the organisation instead of depending on each organiser's choices.",
     "label": "Set Teams meeting Copilot and recording defaults",
     "impact": "Low Impact",
     "impactColour": "info",
     "addedDate": "2026-12-01",
-    "powershellEquivalent": "Set-CsTeamsMeetingPolicy -Identity Global -Copilot $Copilot -AutoRecording $AutoRecording",
+    "powershellEquivalent": "Set-CsTeamsMeetingPolicy -Identity Global -Copilot $Copilot -AutoRecording $AutoRecording -ExplicitRecordingConsent $ExplicitRecordingConsent",
     "recommendedBy": [],
     "requiredCapabilities": [
       "MCOSTANDARD",
@@ -16854,7 +18264,8 @@
     "secureScoreImpact": 0,
     "expected": {
       "Copilot": "%Copilot%",
-      "AutoRecording": "%AutoRecording%"
+      "AutoRecording": "%AutoRecording%",
+      "ExplicitRecordingConsent": "%ExplicitRecordingConsent%"
     },
     "addedComponent": [
       {
@@ -16904,6 +18315,28 @@
           },
           {
             "label": "Off: hide the option from organisers",
+            "value": "Disabled"
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.TeamsMeetingCopilotDefaults.ExplicitRecordingConsent",
+        "type": "autoComplete",
+        "label": "Require participant agreement for recording and transcription",
+        "helperText": "When recording or transcription starts, the other participants are muted with their cameras and content sharing off. They must agree before they can speak, use video or share content; a participant who declines can still watch and listen. Leave blank to keep the tenant's current value.",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Keep the tenant's current value",
+            "value": ""
+          },
+          {
+            "label": "On: participants must agree",
+            "value": "Enabled"
+          },
+          {
+            "label": "Off: participants are not asked",
             "value": "Disabled"
           }
         ],
@@ -17885,6 +19318,49 @@
     ]
   },
   {
+    "name": "standards.UserOwnedAppsAndServices",
+    "cat": "Global Standards",
+    "tag": [
+      "CIS M365 7.0.0 (1.3.4)"
+    ],
+    "helpText": "Sets whether users can install add-ins and apps from the Office Store and start trials of Microsoft apps and services on behalf of the organization. Both are blocked unless you allow them here. Admins can still deploy add-ins centrally and start trials from the Microsoft 365 admin center.",
+    "docsDescription": "Sets isOfficeStoreEnabled and isAppAndServicesTrialEnabled on the organization's apps and services settings (Microsoft 365 admin center > Settings > Org settings > User owned apps and services). CIS Microsoft 365 Foundations Benchmark 1.3.4 expects both to be off. Self-service purchases of licences are a separate setting, managed by the DisableSelfServiceLicenses standard.",
+    "executiveText": "Stops employees from installing unvetted Office Store add-ins and starting product trials on behalf of the company. Add-ins can read the documents and mail they run against, and trials can turn into unplanned licences, so both decisions stay with IT.",
+    "label": "Restrict user owned apps and services",
+    "impact": "Medium Impact",
+    "impactColour": "warning",
+    "addedDate": "2026-12-18",
+    "powershellEquivalent": "Graph API",
+    "recommendedBy": [
+      "CIS"
+    ],
+    "requiredCapabilities": [],
+    "appliesToTest": [
+      "CIS_1_3_4"
+    ],
+    "secureScoreImpact": 0,
+    "expected": {
+      "isOfficeStoreEnabled": "%isOfficeStoreEnabled%",
+      "isAppAndServicesTrialEnabled": "%isAppAndServicesTrialEnabled%"
+    },
+    "addedComponent": [
+      {
+        "name": "standards.UserOwnedAppsAndServices.isOfficeStoreEnabled",
+        "type": "switch",
+        "label": "Allow users to access the Office Store",
+        "default": false,
+        "recommended": false
+      },
+      {
+        "name": "standards.UserOwnedAppsAndServices.isAppAndServicesTrialEnabled",
+        "type": "switch",
+        "label": "Allow users to start trials on behalf of the organization",
+        "default": false,
+        "recommended": false
+      }
+    ]
+  },
+  {
     "name": "standards.UserPreferredLanguage",
     "cat": "Entra (AAD) Standards",
     "tag": [],
@@ -18764,7 +20240,6 @@
     "cat": "SharePoint Standards",
     "tag": [
       "CIS M365 7.0.0 (7.2.3)",
-      "CIS M365 7.0.0 (7.2.4)",
       "CISA (MS.AAD.14.1v1)",
       "CISA (MS.SPO.1.1v1)",
       "CMMC (AC.L1-b.1.iv)",
@@ -18795,8 +20270,7 @@
       "ONEDRIVE_ENTERPRISE"
     ],
     "appliesToTest": [
-      "CIS_7_2_3",
-      "CIS_7_2_4"
+      "CIS_7_2_3"
     ],
     "secureScoreImpact": 0,
     "expected": {
@@ -18834,6 +20308,7 @@
     "name": "standards.sharingDomainRestriction",
     "cat": "SharePoint Standards",
     "tag": [
+      "CIS M365 7.0.0 (7.2.6)",
       "spo_external_sharing_managed",
       "CMMC (AC.L2-3.1.3)",
       "FedRAMP A-D (KSI-SVC-SIN)",
@@ -18847,7 +20322,9 @@
     "impactColour": "error",
     "addedDate": "2026-08-16",
     "powershellEquivalent": "Graph: PATCH admin/sharepoint/settings",
-    "recommendedBy": [],
+    "recommendedBy": [
+      "CIS"
+    ],
     "requiredCapabilities": [
       "SHAREPOINTWAC",
       "SHAREPOINTSTANDARD",
@@ -18856,6 +20333,9 @@
       "SHAREPOINTENTERPRISE_EDU",
       "ONEDRIVE_BASIC",
       "ONEDRIVE_ENTERPRISE"
+    ],
+    "appliesToTest": [
+      "CIS_7_2_6"
     ],
     "secureScoreImpact": 3,
     "disabledFeatures": {

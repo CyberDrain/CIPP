@@ -4,10 +4,19 @@ import { CippTablePage } from "../../../../components/CippComponents/CippTablePa
 const Page = () => {
   const pageTitle = "Software Vulnerabilities Status";
 
+  const knownExploit = { id: "exploitabilityLevel", value: "ExploitIs", filterFn: "contains" };
+  const critical = { id: "vulnerabilitySeverityLevel", value: "Critical", filterFn: "contains" };
+  const filters = [
+    { filterName: "Known exploit", value: [knownExploit], type: "column" },
+    { filterName: "Critical", value: [critical], type: "column" },
+    { filterName: "Critical with known exploit", value: [critical, knownExploit], type: "column" },
+  ];
+
   return (
     <CippTablePage
       title={pageTitle}
       apiUrl="/api/ListDefenderTVM"
+      filters={filters}
       simpleColumns={[
         "affectedDevicesCount",
         "affectedDevices",

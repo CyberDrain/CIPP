@@ -138,6 +138,26 @@
         }
       },
       {
+        "type": "autoComplete",
+        "name": "Sherweb.DecreaseTermPreference",
+        "label": "Offboarding decreases monthly or annual first",
+        "options": [
+          { "label": "Monthly subscription", "value": "Monthly" },
+          { "label": "Annual subscription", "value": "Annual" },
+          {
+            "label": "Neither (decrease it yourself from CSP License Management)",
+            "value": "Skip"
+          }
+        ],
+        "multiple": false,
+        "condition": {
+          "field": "Sherweb.Enabled",
+          "compareType": "is",
+          "compareValue": true,
+          "action": "disable"
+        }
+      },
+      {
         "type": "switch",
         "name": "Sherweb.AutoMigrations",
         "label": "Enable automated migration to Sherweb",

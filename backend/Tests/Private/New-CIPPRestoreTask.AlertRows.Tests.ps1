@@ -24,13 +24,13 @@ BeforeAll {
 
     function Invoke-Restore {
         param([string]$Task)
-        New-CIPPRestoreTask -Task $Task -TenantFilter 'contoso.onmicrosoft.com' -backup 'contoso_2026-12-10-0404' -overwrite $false -APINAME 'Restore' -Headers @{}
+        New-CIPPRestoreTask -BackupData (Get-CIPPBackup) -Task $Task -TenantFilter 'contoso.onmicrosoft.com' -backup 'contoso_2026-12-10-0404' -overwrite $false -APINAME 'Restore' -Headers @{}
     }
 }
 
 Describe 'New-CIPPRestoreTask alert rows' {
     BeforeEach {
-        Mock Get-CIPPBackup { [pscustomobject]@{ TenantFilter = 'contoso.onmicrosoft.com'; Backup = $script:Blob; BackupIsBlob = $true } }
+        Mock Get-CIPPBackup { $script:Blob | ConvertFrom-Json }
         Mock Get-CIPPTable { @{ TableName = $TableName } }
         Mock Write-LogMessage { }
         Mock Add-CIPPAzDataTableEntity {

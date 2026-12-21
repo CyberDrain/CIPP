@@ -1,7 +1,9 @@
 # GlobalSecureAccessCompliantNetwork: the decisions that fail silently and lock people out.
 
 BeforeAll {
-    $script:RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
+    $script:RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
+    function New-GraphBulkRequest { param($tenantid, $Requests, $asapp, $Version, $scope) }
+    . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/Helpers/Resolve-CIPPBaselineDirectoryReference.ps1')
     $Baselines = Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public'
 
     function New-CIPPDbRequest { param($TenantFilter, $Type, $Fields) }

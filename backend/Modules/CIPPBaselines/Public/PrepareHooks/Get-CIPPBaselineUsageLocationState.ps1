@@ -52,20 +52,11 @@ function Get-CIPPBaselineUsageLocationState {
     $IncludedIds = @{}
     $ExcludedIds = @{}
     if ($IncludeNames.Count -gt 0 -or $ExcludeNames.Count -gt 0) {
-        $Groups = @(Get-CIPPBaselineCacheRows -TenantFilter $TenantFilter -Type 'Groups' -Fields 'displayName', 'id')
+        $GroupLookup = Resolve-CIPPBaselineDirectoryReference -TenantFilter $TenantFilter -Kind Group -Reference (@($IncludeNames) + @($ExcludeNames))
+        if ($GroupLookup.Reason) { return @{ Current = $null; NoDataReason = $GroupLookup.Reason; ConfigError = $GroupLookup.Failed.Count -eq 0 } }
         $GroupIdsByName = @{}
-        foreach ($Group in $Groups) {
-            $Name = "$($Group.displayName)".Trim()
-            if (-not $Name -or -not $Group.id) { continue }
-            if (-not $GroupIdsByName.ContainsKey($Name)) { $GroupIdsByName[$Name] = [System.Collections.Generic.List[string]]::new() }
-            $GroupIdsByName[$Name].Add("$($Group.id)")
-        }
-        # Case-insensitive lookup: the hashtable literal above is case-insensitive already,
-        # this just makes the intent explicit for the reader.
-        $Unresolved = @(@(@($IncludeNames) + @($ExcludeNames)).Where({ -not $GroupIdsByName.ContainsKey($_) }))
-        if ($Unresolved.Count -gt 0) {
-            Write-Information "Baselines: UsageLocation on $TenantFilter cannot resolve group(s) $($Unresolved -join ', ') - refusing to sweep with a partial scope."
-            return @{ Current = $null }
+        foreach ($Name in @($IncludeNames) + @($ExcludeNames)) {
+            if ($GroupLookup.Matches[$Name].Count -gt 0) { $GroupIdsByName[$Name] = @(foreach ($Group in $GroupLookup.Matches[$Name]) { "$($Group.id)" }) }
         }
 
         $Requests = [System.Collections.Generic.List[hashtable]]::new()

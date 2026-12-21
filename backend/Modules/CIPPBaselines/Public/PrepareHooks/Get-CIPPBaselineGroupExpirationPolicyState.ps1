@@ -48,15 +48,18 @@ function Get-CIPPBaselineGroupExpirationPolicyState {
 
     $Names = @(if ($Mode -eq 'Selected') { "$($V.selectedGroups)".Split(',').Trim().Where({ $_ }) })
     if ($Names.Count -gt 0) {
+        $GroupLookup = Resolve-CIPPBaselineDirectoryReference -TenantFilter $TenantFilter -Kind Group -Reference $Names -NameMatch Wildcard -Fields 'groupTypes'
+        if ($GroupLookup.Reason) { return @{ Current = $null; NoDataReason = $GroupLookup.Reason; ConfigError = $GroupLookup.Failed.Count -eq 0 } }
         $NameById = @{}
+        foreach ($Group in $GroupLookup.ById.Values) { $NameById["$($Group.id)"] = $Group.displayName }
         $Wanted = [System.Collections.Generic.HashSet[string]]::new()
-        foreach ($Group in @(Get-CIPPBaselineCacheRows -TenantFilter $TenantFilter -Type 'Groups')) {
-            if ('Unified' -notin @($Group.groupTypes)) { continue }
-            $NameById[$Group.id] = $Group.displayName
-            foreach ($Name in $Names) {
-                if ($Group.displayName -like ($Name -replace '\[', '`[' -replace '\]', '`]')) { $null = $Wanted.Add($Group.id); break }
-            }
+        $NotUnified = [System.Collections.Generic.List[string]]::new()
+        foreach ($Name in $Names) {
+            $Before = $Wanted.Count
+            foreach ($Group in $GroupLookup.Matches[$Name]) { if ('Unified' -in @($Group.groupTypes)) { $null = $Wanted.Add("$($Group.id)") } }
+            if ($Wanted.Count -eq $Before -and $GroupLookup.Matches[$Name].Count -gt 0 -and $Name -notmatch '[\*\?]') { $NotUnified.Add("'$Name' is not a Microsoft 365 group") }
         }
+        if ($NotUnified.Count -gt 0) { return @{ Current = $null; NoDataReason = "only Microsoft 365 groups expire: $($NotUnified -join '; ')"; ConfigError = $true } }
         if ($Wanted.Count -gt 0) {
             $InPolicy = [System.Collections.Generic.HashSet[string]]::new([string[]]@(@($Policy.groupIds).Where({ $_ })))
             $Expected.PSObject.Properties.Add([psnoteproperty]::new('groups', ((@($Wanted).ForEach({ $NameById[$_] }) | Sort-Object) -join ', ')))

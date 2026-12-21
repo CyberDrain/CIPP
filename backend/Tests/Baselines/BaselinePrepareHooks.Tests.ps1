@@ -18,12 +18,14 @@
 # report drift that production never sees.
 
 BeforeAll {
-    $script:RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
+    $script:RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
+    . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/Helpers/Resolve-CIPPBaselineDirectoryReference.ps1')
     $Baselines = Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public'
 
     function New-CIPPDbRequest { param($TenantFilter, $Type) }
     function Get-CIPPDbItem { param($TenantFilter, $Type, [switch]$CountsOnly) }
     function Write-LogMessage { param($API, $tenant, $message, $Sev, $LogData) }
+    function New-GraphBulkRequest { param($tenantid, $Requests) }
 
     . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Get-CIPPIntuneCompareExclusions.ps1')
     . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Compare-CIPPIntuneObject.ps1')
@@ -132,6 +134,7 @@ Describe 'Get-CIPPBaselineDeviceRegistrationPolicyState selected join groups' {
             if ($Type -eq 'Users') { return $script:Users }
             @(@{ azureADJoin = @{ isAdminConfigurable = $true; allowedToJoin = @{ '@odata.type' = $script:Enumerated; users = $script:PolicyUsers; groups = $script:PolicyGroups } } } | ConvertTo-Cached)
         }
+        Mock New-GraphBulkRequest { foreach ($Request in $Requests) { @{ id = $Request.id; status = 200; body = @{ value = @() } } } }
     }
 
     It 'resolves names and ids and grades the same groups compliant in any order' {
@@ -152,6 +155,44 @@ Describe 'Get-CIPPBaselineDeviceRegistrationPolicyState selected join groups' {
             $Prepared.Current | Should -BeNullOrEmpty
             $Prepared.ConfigError | Should -BeTrue
         }
+    }
+
+    It 'looks up a group missing from the cache live, so a group created since the last refresh resolves' {
+        $script:PolicyGroups = @('eeee-5')
+        Mock New-GraphBulkRequest { @{ id = $Requests[0].id; status = 200; body = (@{ value = @(@{ id = 'eeee-5'; displayName = 'New Joiners' }) } | ConvertTo-Cached) } }
+        $Prepared = Get-CIPPBaselineDeviceRegistrationPolicyState -Item (New-JoinItem 'New Joiners') -TenantFilter $script:Tenant
+        $Prepared.Current.allowedToJoinGroupIds | Should -Be @('eeee-5')
+        $Prepared.Expected.allowedToJoinGroups | Should -Be 'New Joiners (eeee-5)'
+        (Get-Verdict -Expected $Prepared.Expected -Current $Prepared.Current).Count | Should -Be 0
+        Should -Invoke New-GraphBulkRequest -Times 1 -ParameterFilter { $Requests.Count -eq 1 -and $Requests[0].url -like 'groups?$filter=displayName%20eq%20%27New%20Joiners%27*' }
+    }
+
+    It 'does not look up live what the cache already resolves' {
+        $null = Get-CIPPBaselineDeviceRegistrationPolicyState -Item (New-JoinItem 'Device Joiners, bbbb-2' 'itadmin@contoso.com') -TenantFilter $script:Tenant
+        Should -Invoke New-GraphBulkRequest -Times 0
+    }
+
+    It 'reports a failed live lookup as missing data, not as a settings error' {
+        Mock New-GraphBulkRequest { @{ id = $Requests[0].id; status = 403; body = @{ error = @{ message = 'Insufficient privileges' } } } }
+        $Prepared = Get-CIPPBaselineDeviceRegistrationPolicyState -Item (New-JoinItem 'Nobody') -TenantFilter $script:Tenant
+        $Prepared.Current | Should -BeNullOrEmpty
+        $Prepared.ConfigError | Should -BeFalse
+        $Prepared.NoDataReason | Should -BeLike "*looking up the group 'Nobody' failed: Insufficient privileges*"
+    }
+
+    It 'finds a user missing from the cache live and treats a 404 as not found' {
+        Mock New-GraphBulkRequest {
+            foreach ($Request in $Requests) {
+                if ($Request.url -like 'users/new%40contoso.com*') { @{ id = $Request.id; status = 200; body = (@{ id = 'uuuu-9'; userPrincipalName = 'new@contoso.com' } | ConvertTo-Cached) } }
+                else { @{ id = $Request.id; status = 404; body = @{ error = @{ message = 'Not found' } } } }
+            }
+        }
+        $script:PolicyUsers = @('uuuu-9')
+        $Prepared = Get-CIPPBaselineDeviceRegistrationPolicyState -Item (New-JoinItem '' 'new@contoso.com') -TenantFilter $script:Tenant
+        $Prepared.Current.allowedToJoinUserIds | Should -Be @('uuuu-9')
+        $Prepared = Get-CIPPBaselineDeviceRegistrationPolicyState -Item (New-JoinItem '' 'gone@contoso.com') -TenantFilter $script:Tenant
+        $Prepared.ConfigError | Should -BeTrue
+        $Prepared.NoDataReason | Should -BeLike "*no user 'gone@contoso.com' exists in this tenant*"
     }
 
     It 'resolves users by UPN or id alongside groups and grades them compliant' {
@@ -190,7 +231,7 @@ Describe 'Get-CIPPBaselineDeviceRegistrationPolicyState selected join groups' {
         $Prepared = Get-CIPPBaselineDeviceRegistrationPolicyState -Item (New-JoinItem 'Device Joiners' 'nobody@contoso.com') -TenantFilter $script:Tenant
         $Prepared.Current | Should -BeNullOrEmpty
         $Prepared.ConfigError | Should -BeTrue
-        $Prepared.NoDataReason | Should -BeLike "*user 'nobody@contoso.com' was not found*"
+        $Prepared.NoDataReason | Should -BeLike "*no user 'nobody@contoso.com' exists in this tenant*"
     }
 
     It 'leaves the other modes to the definition and never reads groups' {

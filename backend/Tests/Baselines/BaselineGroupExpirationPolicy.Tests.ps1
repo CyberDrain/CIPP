@@ -5,7 +5,8 @@
 # definition wiring, the collector's request and row shape, every grading decision and the write shapes.
 
 BeforeAll {
-    $script:RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
+    $script:RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
+    . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/Helpers/Resolve-CIPPBaselineDirectoryReference.ps1')
 
     function New-CIPPDbRequest { param($TenantFilter, $Type, $Fields) }
     function Test-CIPPBaselineCacheCollected { param($TenantFilter, $Type) }
@@ -13,7 +14,7 @@ BeforeAll {
     function New-GraphGetRequest { param($uri, $tenantid, $AsApp, [switch]$ComplexFilter) }
     function New-GraphPOSTRequest { param($uri, $tenantid, $type, $body, $AsApp) }
     function New-GraphBulkRequest { param($Requests, $tenantid, $Version) }
-    function Get-CIPPBaselineCacheRows { param($TenantFilter, $Type) }
+    function Get-CIPPBaselineCacheRows { param($TenantFilter, $Type, $Fields) }
     function Write-LogMessage { param($API, $tenant, $message, $sev) }
     . (Join-Path $script:RepoRoot 'Modules/CIPPDB/Public/DBCache/Set-CIPPDBCacheGroupLifecyclePolicy.ps1')
     . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/PrepareHooks/Get-CIPPBaselineGroupExpirationPolicyState.ps1')
@@ -204,10 +205,19 @@ Describe 'Get-CIPPBaselineGroupExpirationPolicyState' {
     It 'grades selected groups as the Microsoft 365 groups matching the names' {
         Mock Get-CIPPBaselineCacheRows { New-Groups }
         Mock New-CIPPDbRequest { @(New-Policy -Type 'Selected' -GroupIds 'g-west', 'g-east') }
-        $Prepared = Get-CIPPBaselineGroupExpirationPolicyState -Item (New-TestItem -Mode 'Selected' -Groups 'Sales*, Nothing') -TenantFilter $script:Tenant
+        $Prepared = Get-CIPPBaselineGroupExpirationPolicyState -Item (New-TestItem -Mode 'Selected' -Groups 'Sales*, Nothing*') -TenantFilter $script:Tenant
         $Prepared.Expected.groups | Should -Be 'Sales East, Sales West'
         Test-Compliant $Prepared | Should -BeTrue
         Should -Invoke Get-CIPPBaselineCacheRows -ParameterFilter { $Type -eq 'Groups' }
+    }
+
+    It 'refuses to grade a named group that does not exist' {
+        Mock Get-CIPPBaselineCacheRows { New-Groups }
+        Mock New-CIPPDbRequest { @(New-Policy -Type 'Selected' -GroupIds 'g-west', 'g-east') }
+        $Prepared = Get-CIPPBaselineGroupExpirationPolicyState -Item (New-TestItem -Mode 'Selected' -Groups 'Sales*, Nothing') -TenantFilter $script:Tenant
+        $Prepared.Current | Should -BeNullOrEmpty
+        $Prepared.ConfigError | Should -BeTrue
+        $Prepared.NoDataReason | Should -Be "no group named 'Nothing' exists in this tenant"
     }
 
     It 'drifts when the policy is missing a matching group or holds another one, and hands over the changes' {

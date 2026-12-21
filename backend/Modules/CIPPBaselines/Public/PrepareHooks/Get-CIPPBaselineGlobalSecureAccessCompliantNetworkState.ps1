@@ -76,11 +76,11 @@ function Get-CIPPBaselineGlobalSecureAccessCompliantNetworkState {
     $Expected.policyExcludedRoles = $RoleIds -join ','
     $Current.policyExcludedRoles = @($RoleIds.Where({ $LiveRoles -contains $_ })) -join ','
     if ($UserRefs.Count -gt 0 -or $GroupRefs.Count -gt 0) {
-        $Users = if ($UserRefs.Count -gt 0) { @(Get-CIPPBaselineCacheRows -TenantFilter $TenantFilter -Type 'Users' -Fields 'displayName', 'id', 'state', 'userPrincipalName') } else { @() }
-        $Groups = if ($GroupRefs.Count -gt 0) { @(Get-CIPPBaselineCacheRows -TenantFilter $TenantFilter -Type 'Groups' -Fields 'displayName', 'id') } else { @() }
+        $UserLookup = Resolve-CIPPBaselineDirectoryReference -TenantFilter $TenantFilter -Kind User -Reference $UserRefs
+        $GroupLookup = Resolve-CIPPBaselineDirectoryReference -TenantFilter $TenantFilter -Kind Group -Reference $GroupRefs
+        foreach ($Lookup in @($UserLookup, $GroupLookup)) { if ($Lookup.Reason) { return @{ Current = $null; NoDataReason = "policy exclusions: $($Lookup.Reason)"; ConfigError = $Lookup.Failed.Count -eq 0 } } }
         $ExcludedIds = @($Policy.conditions.users.excludeUsers) + @($Policy.conditions.users.excludeGroups)
-        $Resolved = @($UserRefs | ForEach-Object { $Ref = $_; ($Users | Where-Object { $_.userPrincipalName -eq $Ref -or $_.displayName -eq $Ref -or $_.id -eq $Ref } | Select-Object -First 1).id }) +
-        @($GroupRefs | ForEach-Object { $Ref = $_; ($Groups | Where-Object { $_.displayName -eq $Ref -or $_.id -eq $Ref } | Select-Object -First 1).id })
+        $Resolved = @(foreach ($Ref in $UserRefs) { @($UserLookup.Matches["$Ref".Trim()])[0].id }) + @(foreach ($Ref in $GroupRefs) { @($GroupLookup.Matches["$Ref".Trim()])[0].id })
         $Expected.policyExclusionsPresent = $true
         $Current.policyExclusionsPresent = @(@($Resolved).Where({ -not $_ -or $ExcludedIds -notcontains $_ })).Count -eq 0
     }

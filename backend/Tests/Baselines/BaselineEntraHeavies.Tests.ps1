@@ -4,6 +4,8 @@
 
 BeforeAll {
     $script:RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
+    function New-GraphBulkRequest { param($tenantid, $Requests, $asapp, $Version, $scope) }
+    . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/Helpers/Resolve-CIPPBaselineDirectoryReference.ps1')
     $Baselines = Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public'
 
     function New-CIPPDbRequest { param($TenantFilter, $Type) }
@@ -70,7 +72,10 @@ Describe 'Get-CIPPBaselineNudgeMFAState' {
             if ($Type -eq 'AuthenticationMethodsPolicy') { @($script:Campaign | ConvertTo-Cached) } else { @(@{ id = 'g1'; displayName = 'Some Other Group' } | ConvertTo-Cached) }
         }
         $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ state = 'enabled'; snoozeDurationInDays = 1; enforceRegistrationAfterAllowedSnoozes = $true; includeTargets = 'Nonexistent Group' } }
-        (Get-CIPPBaselineNudgeMFAState -Item $Item -TenantFilter $script:Tenant).Current | Should -BeNullOrEmpty
+        $Prepared = Get-CIPPBaselineNudgeMFAState -Item $Item -TenantFilter $script:Tenant
+        $Prepared.Current | Should -BeNullOrEmpty
+        $Prepared.ConfigError | Should -BeTrue
+        $Prepared.NoDataReason | Should -Be "no group named 'Nonexistent Group' exists in this tenant"
     }
 
     It 'an exact group name match excludes groups that only share its prefix' {
@@ -173,7 +178,7 @@ Describe 'Get-CIPPBaselineAuthenticationMethodsState' {
         @($Prepared.Current.remediationSets[0].Params.ExcludeGroupIds | Sort-Object) | Should -Be @('g-admins', 'g-pilot')
     }
 
-    It 'leaves the include targets alone when the target group does not resolve' {
+    It 'refuses to grade when the target group does not exist, so its targeting is never left unchecked' {
         $PilotPolicy = @{ authenticationMethodConfigurations = @(
                 @{ id = 'Sms'; state = 'disabled'; includeTargets = @(@{ id = 'g-pilot'; targetType = 'group' }) }
             ) }
@@ -182,8 +187,9 @@ Describe 'Get-CIPPBaselineAuthenticationMethodsState' {
         }
         $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ SMSEnabled = $true; SMSGroup = 'CIPPTestMissing' } }
         $Prepared = Get-CIPPBaselineAuthenticationMethodsState -Item $Item -TenantFilter $script:Tenant
-        $Prepared.Current.remediationSets[0].Params.Enabled | Should -BeTrue
-        $Prepared.Current.remediationSets[0].Params.Keys | Should -Not -Contain 'GroupIds'
+        $Prepared.Current | Should -BeNullOrEmpty
+        $Prepared.ConfigError | Should -BeTrue
+        $Prepared.NoDataReason | Should -Be "no group named 'CIPPTestMissing' exists in this tenant"
     }
 
     It 'targets the resolved group, or all users when no group is set' {
@@ -199,6 +205,22 @@ Describe 'Get-CIPPBaselineAuthenticationMethodsState' {
         $Sets = $Prepared.Current.remediationSets
         $Sets.Where({ $_.Label -eq 'SMS' })[0].Params.GroupIds | Should -Be @('g-pilot')
         $Sets.Where({ $_.Label -eq 'Voice Call' })[0].Params.GroupIds | Should -Be @('all_users')
+    }
+
+    It 'targets every group whose name starts with the configured name, including one created since the cache was collected' {
+        $PilotPolicy = @{ authenticationMethodConfigurations = @(@{ id = 'Sms'; state = 'enabled'; includeTargets = @(@{ id = 'g-mfa'; targetType = 'group' }, @{ id = 'g-mfa-pilot'; targetType = 'group' }) }) }
+        Mock New-CIPPDbRequest {
+            if ($Type -eq 'AuthenticationMethodsPolicy') { @($PilotPolicy | ConvertTo-Cached) } else { @(@{ id = 'g-mfa'; displayName = 'MFA' } | ConvertTo-Cached) }
+        }
+        Mock New-GraphBulkRequest { @{ id = $Requests[0].id; status = 200; body = (@{ value = @(@{ id = 'g-mfa'; displayName = 'MFA' }, @{ id = 'g-mfa-pilot'; displayName = 'MFA-Pilot' }) } | ConvertTo-Cached) } }
+        $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ SMSEnabled = $true; SMSGroup = 'MFA'; VoiceEnabled = $true; VoiceGroup = 'Not In Policy' } }
+        $Prepared = Get-CIPPBaselineAuthenticationMethodsState -Item $Item -TenantFilter $script:Tenant
+        $Prepared.NoDataReason | Should -BeNullOrEmpty
+        # The policy already targets both groups the prefix matches, so SMS is compliant and nothing is removed
+        @($Prepared.Current.methodsOutOfPolicy) | Should -Not -Match '^SMS'
+        @($Prepared.Current.remediationSets.Label) | Should -Not -Contain 'SMS'
+        # Voice is not in the tenant's policy, so its group is never looked up or reported missing
+        Should -Invoke New-GraphBulkRequest -Times 1 -Exactly -ParameterFilter { @($Requests).Count -eq 1 }
     }
 
     It 'writes each drifted method through the shared policy helper, compliant ones untouched' {
@@ -510,6 +532,9 @@ Describe 'Get-CIPPBaselineCopilotLimitedModeState' {
             if ($Type -eq 'CopilotAdminSettings') { @(@{ isEnabledForGroup = $false; groupId = $null } | ConvertTo-Cached) } else { @() }
         }
         $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ LimitedModeEnabled = $true; GroupName = 'Missing Group' } }
-        (Get-CIPPBaselineCopilotLimitedModeState -Item $Item -TenantFilter $script:Tenant).Current | Should -BeNullOrEmpty
+        $Prepared = Get-CIPPBaselineCopilotLimitedModeState -Item $Item -TenantFilter $script:Tenant
+        $Prepared.Current | Should -BeNullOrEmpty
+        $Prepared.ConfigError | Should -BeTrue
+        $Prepared.NoDataReason | Should -Be "no group named 'Missing Group' exists in this tenant"
     }
 }

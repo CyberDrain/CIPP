@@ -58,6 +58,16 @@ function Start-CIPPStatsTimer {
         $sensitivityLabelCount = ($counts | Where-Object { $_.RowKey -eq 'SensitivityLabels-Count' } | Measure-Object -Property DataCount -Sum).Sum
         $customSitCount = ($counts | Where-Object { $_.RowKey -eq 'ExoDlpSensitiveInfoTypes-Count' } | Measure-Object -Property DataCount -Sum).Sum
         $retentionPolicyCount = ($counts | Where-Object { $_.RowKey -eq 'ComplianceRetentionPolicies-Count' } | Measure-Object -Property DataCount -Sum).Sum
+        $MonitoredIdentityCount = try {
+            $FeedTable = Get-CippTable -tablename 'AccountMonitorFeed'
+            $MonitoredTenants = @{}
+            foreach ($Row in Get-CIPPAzDataTableEntity @FeedTable -Filter "Status eq 'Active'" -Property PartitionKey, RowKey) { $MonitoredTenants[[string]$Row.PartitionKey] = $true }
+            $MonitoredDomains = @{}
+            foreach ($Tenant in $AllTenants) { if ($MonitoredTenants[[string]$Tenant.customerId]) { $MonitoredDomains[[string]$Tenant.defaultDomainName] = $true } }
+            $Total = 0
+            foreach ($Row in $counts) { if ($Row.RowKey -eq 'Users-Count' -and $MonitoredDomains[[string]$Row.PartitionKey]) { $Total += [long]$Row.DataCount } }
+            $Total
+        } catch { $null }
         $DlpModes = try {
             $DlpRows = Get-CIPPDbItem -TenantFilter allTenants -Type 'DlpCompliancePolicies' -ByTenant
             @(($DlpRows.Values | ForEach-Object { $_.Data } | ConvertFrom-Json).Mode)
@@ -199,6 +209,7 @@ function Start-CIPPStatsTimer {
             CatalogRepositories    = $CatalogRepositories
             ScriptedAlerts         = $ScriptedAlerts
             AuditLogAlerts         = $AuditLogAlerts
+            MonitoredIdentityCount = $MonitoredIdentityCount
         } | ConvertTo-Json
 
         # Every instance fires this timer on the same cron, so the post is staggered by a random 1-5 minutes

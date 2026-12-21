@@ -410,7 +410,7 @@ function Get-CIPPMFAState {
             isLicensed      = [boolean]$User.assignedLicenses.Count
             MFARegistration = if ($null -ne $MFARegUser) { [bool]$MFARegUser.isMfaRegistered } else { $null }
             MFACapable      = if ($null -ne $MFARegUser) { [bool]$MFARegUser.isMfaCapable } else { $null }
-            MFAMethods      = if ($null -ne $MFARegUser) { @($MFARegUser.methodsRegistered) } else { @() }
+            MFAMethods      = @(if ($null -ne $MFARegUser) { $MFARegUser.methodsRegistered })
             CoveredByCA     = $CoveredByCA
             CAPolicies      = $UserCAState.ToArray()
             CoveredBySD     = $SecureDefaultsState

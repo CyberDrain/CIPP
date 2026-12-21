@@ -246,3 +246,35 @@ Describe 'Get-CIPPMFAState licensing' {
         Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $Sev -eq 'Error' }
     }
 }
+
+Describe 'Get-CIPPMFAState MFAMethods shape' {
+    BeforeAll {
+        $SharpDll = Join-Path (Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))) 'Shared/CIPPSharp/bin/CIPPSharp.dll'
+        Add-Type -Path $SharpDll -ErrorAction SilentlyContinue
+    }
+
+    BeforeEach {
+        Mock -CommandName New-GraphGetRequest -MockWith { @() }
+        Mock -CommandName New-GraphBulkRequest -MockWith { @() }
+        Mock -CommandName Write-LogMessage -MockWith {}
+        Mock -CommandName Test-CIPPStandardLicense -MockWith { $true }
+        Mock -CommandName New-GraphGetRequest -MockWith { $script:Users[0] } -ParameterFilter { $uri -like '*/users?*' }
+    }
+
+    It 'stores <Methods.Count> registered method(s) as a JSON array' -ForEach @(
+        @{ Methods = @('mobilePhone'); Json = '["mobilePhone"]' }
+        @{ Methods = @('mobilePhone', 'microsoftAuthenticatorPush'); Json = '["mobilePhone","microsoftAuthenticatorPush"]' }
+        @{ Methods = @(); Json = '[]' }
+    ) {
+        Mock -CommandName New-GraphGetRequest -MockWith { [pscustomobject]@{ userPrincipalName = 'alice@contoso.com'; isMfaRegistered = $true; isMfaCapable = $true; methodsRegistered = $Methods } } -ParameterFilter { $uri -like '*userRegistrationDetails*' }
+        $Row = @(Get-CIPPMFAState -TenantFilter 'contoso.com')[0]
+
+        , $Row.MFAMethods | Should -BeOfType [array]
+        [CIPP.CippJson]::ToJson($Row, 100) | Should -Match ([regex]::Escape("`"MFAMethods`":$Json"))
+    }
+
+    It 'stores an empty array when the user has no registration row' {
+        $Row = @(Get-CIPPMFAState -TenantFilter 'contoso.com')[0]
+        [CIPP.CippJson]::ToJson($Row, 100) | Should -Match ([regex]::Escape('"MFAMethods":[]'))
+    }
+}

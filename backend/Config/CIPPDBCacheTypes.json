@@ -151,6 +151,11 @@
     "description": "Role management policies"
   },
   {
+    "type": "AccessReviewDefinitions",
+    "friendlyName": "Access Review Definitions",
+    "description": "Access review schedules for guests, groups and privileged roles"
+  },
+  {
     "type": "RoleAssignmentScheduleInstances",
     "friendlyName": "Role Assignment Schedule Instances",
     "description": "Active role assignment instances"

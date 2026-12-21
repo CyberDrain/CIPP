@@ -111,3 +111,54 @@ Describe 'SpamFilterAllowedDomains' {
         $Result.Outcome | Should -Be 'Skipped-NoCache'
     }
 }
+
+Describe 'SpamFilterAllowedDomains with the Default Spam Filter Policy standard' {
+    BeforeAll {
+        function Get-TenantGroups { @() }
+        function Get-Tenants { param($TenantFilter, [switch]$IncludeErrors) @([PSCustomObject]@{ customerId = 'cid-contoso'; defaultDomainName = 'contoso.com' }) }
+        function Get-CIPPBaseline { $script:Baselines }
+        function Expand-CIPPBaselineTemplatePackage { param($Definition, $Config, $TemplateRows) @() }
+        . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Baselines/Get-CIPPBaselineWorkItems.ps1')
+        . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Get-CIPPTenantLookup.ps1')
+
+        $script:Definitions = @(
+            $script:Definition
+            Get-Content (Join-Path $script:RepoRoot 'Config/BaselineStandards/Defender Standards/SpamFilterPolicy.json') -Raw | ConvertFrom-Json
+        )
+        function Get-SpamWorkItems {
+            param($AllowedSenderDomains)
+            $Configs = @(
+                [PSCustomObject]@{ standard = 'SpamFilterPolicy'; instance = 'SpamFilterPolicy'; variables = [PSCustomObject]@{ AllowedSenderDomains = $AllowedSenderDomains }; remediateEnabled = $true; alertEnabled = $false }
+                [PSCustomObject]@{ standard = 'SpamFilterAllowedDomains'; instance = 'SpamFilterAllowedDomains'; variables = [PSCustomObject]@{}; remediateEnabled = $true; alertEnabled = $false }
+            )
+            $script:Baselines = @([PSCustomObject]@{
+                    GUID = 'a'; templateName = 'Baseline a'; assignments = @([PSCustomObject]@{ value = 'contoso.com' }); assignedTenants = @('contoso.com'); excludedTenants = @()
+                    disableScheduledRuns = $false; updatedAt = 100; stages = @([PSCustomObject]@{ name = 'Stage 1'; standardsConfig = $Configs })
+                    tenantStates = @([PSCustomObject]@{ tenantFilter = 'contoso.com'; tenantName = 'Contoso'; currentStage = 1 })
+                })
+            @(Get-CIPPBaselineWorkItems)
+        }
+    }
+    BeforeEach {
+        Mock Get-CIPPBaselineDefinition { $script:Definitions }
+        Mock Get-CIPPAzDataTableEntity { @() }
+    }
+
+    It 'parks both at Conflict when the policy standard sets allowed sender domains' {
+        $Items = Get-SpamWorkItems @([PSCustomObject]@{ label = 'contoso.net'; value = 'contoso.net' })
+        $Items.Count | Should -Be 2
+        foreach ($Item in $Items) {
+            $Item.Conflicted | Should -BeTrue
+            $Item.RemediateEnabled | Should -BeFalse
+        }
+    }
+
+    It 'runs both when the policy standard leaves allowed sender domains empty' {
+        $Items = Get-SpamWorkItems $null
+        $Items.Count | Should -Be 2
+        foreach ($Item in $Items) {
+            $Item.Conflicted | Should -Not -BeTrue
+            $Item.RemediateEnabled | Should -BeTrue
+        }
+    }
+}

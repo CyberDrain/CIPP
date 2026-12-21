@@ -433,6 +433,10 @@
     "cacheType": "ExoHostedContentFilterPolicy"
   },
   "prepare": "Get-CIPPBaselineSpamFilterPolicyState",
+  "writeTarget": "exoHostedContentFilterPolicy",
+  "writeTargetProperties": {
+    "AllowedSenderDomains": "%AllowedSenderDomains%"
+  },
   "remediate": {
     "executor": "ExoPolicyRule",
     "policyCmdlet": "HostedContentFilterPolicy",

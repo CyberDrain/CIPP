@@ -44,6 +44,10 @@
     "cacheType": "ExoHostedContentFilterPolicy"
   },
   "prepare": "Get-CIPPBaselineSpamFilterAllowedDomainsState",
+  "writeTarget": "exoHostedContentFilterPolicy",
+  "writeTargetProperties": {
+    "AllowedSenderDomains": "[]"
+  },
   "remediate": {
     "executor": "ExoBulkSweep",
     "writes": [

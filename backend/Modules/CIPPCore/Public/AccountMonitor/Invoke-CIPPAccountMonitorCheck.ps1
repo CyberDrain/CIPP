@@ -59,9 +59,16 @@ function Invoke-CIPPAccountMonitorCheck {
         # a failed sign-in for a name that does not exist has no object id, and still counts towards a spray
         if ($Success -and $Record.UserKey -notmatch '^[0-9a-fA-F-]{36}$') { continue }
         $SessionId = ''
-        foreach ($Property in $Record.DeviceProperties) { if ($Property.Name -eq 'SessionId') { $SessionId = [string]$Property.Value; break } }
+        $OS = ''
+        $Browser = ''
+        foreach ($Property in $Record.DeviceProperties) {
+            if ($Property.Name -eq 'SessionId') { $SessionId = [string]$Property.Value } elseif ($Property.Name -eq 'OS') { $OS = [string]$Property.Value } elseif ($Property.Name -eq 'BrowserType') { $Browser = [string]$Property.Value }
+        }
         $DeviceCode = $false
-        foreach ($Property in $Record.ExtendedProperties) { if ($Property.Name -eq 'RequestType') { $DeviceCode = $Property.Value -eq 'Cmsi:Cmsi'; break } }
+        $UserAgent = ''
+        foreach ($Property in $Record.ExtendedProperties) {
+            if ($Property.Name -eq 'RequestType') { $DeviceCode = $Property.Value -eq 'Cmsi:Cmsi' } elseif ($Property.Name -eq 'UserAgent') { $UserAgent = [string]$Property.Value }
+        }
         $SignIns.Add([pscustomobject]@{
                 Id                = [string]$Record.Id
                 # the feed writes UTC without a zone
@@ -72,6 +79,7 @@ function Invoke-CIPPAccountMonitorCheck {
                 Success           = $Success
                 SessionId         = $SessionId
                 DeviceCode        = $DeviceCode
+                Client            = if ($Success) { Get-CIPPAccountMonitorClient -OS $OS -Browser $Browser -UserAgent $UserAgent }
             })
         $null = $Addresses.Add($IP)
         if ($Success) { $null = $UserIds.Add(([string]$Record.UserKey).ToLowerInvariant()) }
@@ -112,6 +120,11 @@ function Invoke-CIPPAccountMonitorCheck {
             }
         }
 
+        $ClientRow = Get-CIPPAzDataTableEntity @SignInTable -Filter "PartitionKey eq '$CustomerId' and RowKey eq 'Clients'"
+        $Clients = @{ Known = if ($ClientRow.Data) { $ClientRow.Data | ConvertFrom-Json -AsHashtable } else { @{} } }
+        $Clients.Learning = -not $ClientRow.LearningUntil -or ([datetimeoffset]$ClientRow.LearningUntil).ToUnixTimeSeconds() -gt $Now
+        $ClientCount = $Clients.Known.PSBase.Count
+
         $BadAddresses = @{}
         foreach ($SignIn in $SignIns) {
             if (-not $SignIn.Success -or $BadAddresses.ContainsKey($SignIn.IP)) { continue }
@@ -119,7 +132,7 @@ function Invoke-CIPPAccountMonitorCheck {
         }
 
         $Trips = @{}
-        foreach ($Hit in Get-CIPPAccountMonitorSignInHit -SignIns $SignIns -Geo $Geo -Baselines $Baselines -Recent $Recent -Spray $Spray -BadAddresses $BadAddresses -Rules $Rules) {
+        foreach ($Hit in Get-CIPPAccountMonitorSignInHit -SignIns $SignIns -Geo $Geo -Baselines $Baselines -Recent $Recent -Spray $Spray -Clients $Clients -BadAddresses $BadAddresses -Rules $Rules) {
             if ($Hit.Rule -in $Disabled) { continue }
             if ($Hit.Rule -in 'NewCountryAndNetwork', 'ImpossibleTravel') {
                 if (-not $Trips.ContainsKey($Hit.UserId)) { $Trips[$Hit.UserId] = @((Get-CIPPBecTravelWindows -TenantFilter $TenantFilter -UserId $Hit.UserId -UserPrincipalName $Hit.UserPrincipalName).Data) }
@@ -164,6 +177,14 @@ function Invoke-CIPPAccountMonitorCheck {
                 if ($Spray[$Address].Last -ge $SprayFrom -and $Kept.Count -lt [int]$Rules.spray.maxAddresses) { $Kept[$Address] = @{ Users = @($Spray[$Address].Users); Last = $Spray[$Address].Last } }
             }
             @{ PartitionKey = $CustomerId; RowKey = 'FailedSignIns'; Data = [string](ConvertTo-Json -InputObject $Kept -Compress -Depth 3) }
+            if ($Clients.Known.PSBase.Count -ne $ClientCount) {
+                @{
+                    PartitionKey  = $CustomerId
+                    RowKey        = 'Clients'
+                    LearningUntil = if ($ClientRow.LearningUntil) { [string]$ClientRow.LearningUntil } else { [datetime]::UtcNow.AddDays([int]$Rules.clients.learningDays).ToString('o') }
+                    Data          = [string](ConvertTo-Json -InputObject $Clients.Known -Compress -Depth 3)
+                }
+            }
         )
         $null = Add-CIPPAzDataTableEntity @SignInTable -Entity $Entities -Force
         Set-CIPPAccountMonitorBaseline -CustomerId $CustomerId -SignIns $SignIns -Rows $Rows -Geo $Geo -Config $Rules.baseline

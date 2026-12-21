@@ -63,6 +63,8 @@ While a tenant is **Learning**, findings that depend on an account's sign-in his
 
 An account created after the tenant is **Learned** has no history yet. For its first 14 days or 10 sign-ins, whichever comes first, the same rule applies to that account. Impossible travel and sign-ins from a risky address always count, also while learning.
 
+CIPP also learns which apps and browsers the tenant's accounts sign in with. For the first 7 days, a sign-in from an app or browser nobody in the tenant has used does not flag the account unless something else was found as well.
+
 ## Actions
 
 | Action                    | What it does                                                                                                                                                                     |

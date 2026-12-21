@@ -17,6 +17,10 @@
     "minUsers": 5,
     "maxAddresses": 500
   },
+  "clients": {
+    "learningDays": 7,
+    "maxClients": 300
+  },
   "impossibleTravel": {
     "minKilometers": 500,
     "maxKilometersPerHour": 900
@@ -35,7 +39,7 @@
     "High": 9,
     "Critical": 13
   },
-  "signInRules": ["SessionReuse", "RiskyAddress", "SprayThenSuccess", "NewCountryAndNetwork", "DeviceCodeNewNetwork", "ImpossibleTravel"],
+  "signInRules": ["SessionReuse", "RiskyAddress", "SprayThenSuccess", "NewCountryAndNetwork", "DeviceCodeNewNetwork", "ImpossibleTravel", "NewClient"],
   "weights": {
     "SessionReuse": 5,
     "RiskyAddress": 3,
@@ -43,6 +47,7 @@
     "NewCountryAndNetwork": 3,
     "DeviceCodeNewNetwork": 4,
     "ImpossibleTravel": 3,
+    "NewClient": 4,
     "MfaAfterFlaggedSignIn": 4,
     "MailboxChangeAfterFlaggedSignIn": 4,
     "SuspiciousInboxRule": 4,
@@ -62,6 +67,7 @@
     "NewCountryAndNetwork": "Sign-in from a new country and network",
     "DeviceCodeNewNetwork": "Device code sign-in from a new network",
     "ImpossibleTravel": "Impossible travel",
+    "NewClient": "Sign-in from an app or browser nobody in the tenant has used",
     "MfaAfterFlaggedSignIn": "Sign-in method added after a flagged sign-in",
     "MailboxChangeAfterFlaggedSignIn": "Mailbox rule, forwarding or access changed after a flagged sign-in",
     "SuspiciousInboxRule": "Suspicious inbox rule",

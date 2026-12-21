@@ -16,12 +16,12 @@ BeforeAll {
     $script:Covered = @((Get-Content -Raw $script:FixturePath | ConvertFrom-Json).Cases.Expect)
     # read fresh per run: the function adds to the state it is given
     $script:Check = {
-        param($Name, [bool]$Learning = $false)
+        param($Name, [bool]$Learning = $false, [bool]$ClientLearning = $false)
         $Fixtures = Get-Content -Raw $script:FixturePath | ConvertFrom-Json -AsHashtable
         $Case = @($Fixtures.Cases).Where({ $_.Name -eq $Name })[0]
         $SignIns = foreach ($SignIn in $Case.SignIns) {
             [pscustomobject]@{
-                Id = $SignIn.Id; Time = [long]$SignIn.Time; IP = $SignIn.IP; Success = $SignIn.Success; SessionId = $SignIn.SessionId; DeviceCode = $SignIn.DeviceCode -eq $true
+                Id = $SignIn.Id; Time = [long]$SignIn.Time; IP = $SignIn.IP; Success = $SignIn.Success; SessionId = $SignIn.SessionId; DeviceCode = $SignIn.DeviceCode -eq $true; Client = $SignIn.Client
                 UserId = $script:User; UserPrincipalName = $SignIn.UserPrincipalName ?? 'adele@contoso.com'
             }
         }
@@ -30,12 +30,13 @@ BeforeAll {
         $State = @{
             Recent = @{ $script:User = [System.Collections.Generic.List[object]]::new() }
             Spray  = @{}
+            Clients = @{ Known = @{ 'windows/edge' = 1 }; Learning = $ClientLearning }
         }
         foreach ($Entry in $Case.Recent) { $State.Recent[$script:User].Add($Entry) }
         if ($Case.Spray) {
             foreach ($Address in @($Case.Spray.Keys)) { $State.Spray[$Address] = @{ Users = [System.Collections.Generic.List[string]]::new([string[]]$Case.Spray[$Address].Users); Last = $Case.Spray[$Address].Last } }
         }
-        $State.Hits = @(Get-CIPPAccountMonitorSignInHit -SignIns $SignIns -Geo $Geo -Baselines @{ $script:User = @{ Learning = $Learning; Data = $Fixtures.Baseline } } -Recent $State.Recent -Spray $State.Spray -BadAddresses ($Case.Bad ?? @{}) -Rules $script:Rules)
+        $State.Hits = @(Get-CIPPAccountMonitorSignInHit -SignIns $SignIns -Geo $Geo -Baselines @{ $script:User = @{ Learning = $Learning; Data = $Fixtures.Baseline } } -Recent $State.Recent -Spray $State.Spray -Clients $State.Clients -BadAddresses ($Case.Bad ?? @{}) -Rules $script:Rules)
         $State
     }
 }
@@ -51,7 +52,7 @@ Describe 'Get-CIPPAccountMonitorSignInHit' {
         @($State.Hits.Rule | Sort-Object) | Should -Be @($Expect | Sort-Object)
     }
 
-    It 'has a fixture for <_>' -ForEach 'SessionReuse', 'RiskyAddress', 'SprayThenSuccess', 'NewCountryAndNetwork', 'DeviceCodeNewNetwork', 'ImpossibleTravel' {
+    It 'has a fixture for <_>' -ForEach 'SessionReuse', 'RiskyAddress', 'SprayThenSuccess', 'NewCountryAndNetwork', 'DeviceCodeNewNetwork', 'ImpossibleTravel', 'NewClient' {
         $_ | Should -BeIn $script:Covered
     }
 
@@ -63,6 +64,14 @@ Describe 'Get-CIPPAccountMonitorSignInHit' {
         $Travel.Where({ $_.Rule -in 'RiskyAddress', 'ImpossibleTravel' }).Learning | Should -Be @($false, $false)
         (& $script:Check 'session used from a second network' $true).Hits[0].Learning | Should -BeFalse
         (& $script:Check 'success after failures for many users from one address' $true).Hits[0].Learning | Should -BeFalse
+    }
+
+    It 'remembers a new client, and marks the hit as learning only while the tenant''s clients are being learned' {
+        $State = & $script:Check 'sign-in from a client nobody in the tenant has used'
+        $State.Hits[0].Details.Client | Should -Be '/axios'
+        $State.Hits[0].Learning | Should -BeFalse
+        $State.Clients.Known.ContainsKey('/axios') | Should -BeTrue
+        (& $script:Check 'sign-in from a client nobody in the tenant has used' $false $true).Hits[0].Learning | Should -BeTrue
     }
 
     It 'adds successful sign-ins to the recent list and failed ones to the spray counts' {

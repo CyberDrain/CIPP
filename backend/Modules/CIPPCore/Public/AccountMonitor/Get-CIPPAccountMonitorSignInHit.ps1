@@ -3,7 +3,7 @@ function Get-CIPPAccountMonitorSignInHit {
     .SYNOPSIS
         Checks sign-ins against the Account Monitoring rules that compare a sign-in with what came before.
     .DESCRIPTION
-        Reads and writes no storage: the caller loads the state and saves what this adds to -Recent and -Spray.
+        Reads and writes no storage: the caller loads the state and saves what this adds to -Recent, -Spray and -Clients.
     .FUNCTIONALITY
         Internal
     #>
@@ -14,6 +14,7 @@ function Get-CIPPAccountMonitorSignInHit {
         [hashtable]$Baselines = @{},
         [hashtable]$Recent = @{},
         [hashtable]$Spray = @{},
+        [hashtable]$Clients = @{ Known = @{} },
         [hashtable]$BadAddresses = @{},
         [Parameter(Mandatory = $true)]$Rules
     )
@@ -92,8 +93,12 @@ function Get-CIPPAccountMonitorSignInHit {
                 }
             }
         }
-        if ($NewCountry -and $NewAsn) { $Found.Add(@('NewCountryAndNetwork', $true, @{})) }
-        if ($SignIn.DeviceCode -and $NewAsn) { $Found.Add(@('DeviceCodeNewNetwork', $true, @{})) }
+        if ($NewCountry -and $NewAsn) { $Found.Add(@('NewCountryAndNetwork', ($Known.Learning -eq $true), @{})) }
+        if ($SignIn.DeviceCode -and $NewAsn) { $Found.Add(@('DeviceCodeNewNetwork', ($Known.Learning -eq $true), @{})) }
+        if ($SignIn.Client -and -not $Clients.Known.ContainsKey([string]$SignIn.Client) -and $Clients.Known.PSBase.Count -lt [int]$Rules.clients.maxClients) {
+            $Found.Add(@('NewClient', ($Clients.Learning -eq $true), @{ Client = [string]$SignIn.Client }))
+            $Clients.Known[[string]$SignIn.Client] = $SignIn.Time
+        }
 
         foreach ($Hit in $Found) {
             $Details = $Hit[2]
@@ -106,7 +111,7 @@ function Get-CIPPAccountMonitorSignInHit {
                 UserPrincipalName = ([string]$SignIn.UserPrincipalName).ToLowerInvariant()
                 EventId           = [string]$SignIn.Id
                 EventTime         = $SignIn.Time
-                Learning          = $Hit[1] -and $Known.Learning -eq $true
+                Learning          = $Hit[1]
                 Details           = $Details
             }
         }

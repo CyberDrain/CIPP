@@ -20,12 +20,14 @@ function Push-AccountMonitorLearn {
         $From = $Started.AddDays(-[int]$Rules.baseline.historyDays)
         $ByUser = @{}
         $Names = @{}
-        # each item: user id, address, time, network, country, user principal name
+        $Clients = @{}
+        # each item: user id, address, time, network, country, user principal name, client
         $Fold = { process {
                 if ($_[0] -notmatch '^[0-9a-fA-F-]{36}$') { return }
                 $IP = [string](ConvertTo-CIPPBecHostAddress -Address ([string]$_[1]))
                 if (-not $IP) { return }
                 $UserId = ([string]$_[0]).ToLowerInvariant()
+                if ($_[6] -and $Clients.Count -lt [int]$Rules.clients.maxClients -and (-not $Clients[$_[6]] -or $_[2] -lt $Clients[$_[6]])) { $Clients[$_[6]] = $_[2] }
                 if (-not $ByUser[$UserId]) { $ByUser[$UserId] = @{}; $Names[$UserId] = [string]$_[5] }
                 $Seen = $ByUser[$UserId][$IP]
                 if (-not $Seen) { $ByUser[$UserId][$IP] = @{ First = $_[2]; Last = $_[2]; SignIns = 1; ASN = [string]$_[3]; Country = [string]$_[4] }; return }
@@ -36,14 +38,19 @@ function Push-AccountMonitorLearn {
 
         $Plans = Get-CIPPTenantCapabilities -TenantFilter $TenantFilter
         if ($Plans.AAD_PREMIUM -eq $true -or $Plans.AAD_PREMIUM_P2 -eq $true) {
-            Search-CIPPBecSignIn -TenantFilter $TenantFilter -Filter 'status/errorCode eq 0' -StartDate $From -EndDate $Started -Select 'createdDateTime,userId,userPrincipalName,ipAddress,autonomousSystemNumber,location' -Stream | & { process {
-                    , @($_.userId, $_.ipAddress, ([datetimeoffset]$_.createdDateTime).ToUnixTimeSeconds(), $_.autonomousSystemNumber, $_.location.countryOrRegion, $_.userPrincipalName)
+            Search-CIPPBecSignIn -TenantFilter $TenantFilter -Filter 'status/errorCode eq 0' -StartDate $From -EndDate $Started -Select 'createdDateTime,userId,userPrincipalName,ipAddress,autonomousSystemNumber,location,deviceDetail,userAgent' -Stream | & { process {
+                    , @($_.userId, $_.ipAddress, ([datetimeoffset]$_.createdDateTime).ToUnixTimeSeconds(), $_.autonomousSystemNumber, $_.location.countryOrRegion, $_.userPrincipalName, (Get-CIPPAccountMonitorClient -OS $_.deviceDetail.operatingSystem -Browser $_.deviceDetail.browser -UserAgent $_.userAgent))
                 } } | . $Fold
         } else {
             $Audit = Search-CIPPBecAuditLog -TenantFilter $TenantFilter -StartDate $From -EndDate $Started -Operations 'UserLoggedIn' -RecordType 'AzureActiveDirectoryStsLogon' -MaxPages 200
             $Audit.Records | & { process {
                     # the audit log writes UTC without a zone
-                    , @($_.AuditData.UserKey, $_.AuditData.ClientIP, ([datetimeoffset][datetime]::SpecifyKind([datetime]$_.AuditData.CreationTime, 'Utc')).ToUnixTimeSeconds(), '', '', $_.AuditData.UserId)
+                    $OS = ''
+                    $Browser = ''
+                    $UserAgent = ''
+                    foreach ($Property in $_.AuditData.DeviceProperties) { if ($Property.Name -eq 'OS') { $OS = [string]$Property.Value } elseif ($Property.Name -eq 'BrowserType') { $Browser = [string]$Property.Value } }
+                    foreach ($Property in $_.AuditData.ExtendedProperties) { if ($Property.Name -eq 'UserAgent') { $UserAgent = [string]$Property.Value; break } }
+                    , @($_.AuditData.UserKey, $_.AuditData.ClientIP, ([datetimeoffset][datetime]::SpecifyKind([datetime]$_.AuditData.CreationTime, 'Utc')).ToUnixTimeSeconds(), '', '', $_.AuditData.UserId, (Get-CIPPAccountMonitorClient -OS $OS -Browser $Browser -UserAgent $UserAgent))
                 } } | . $Fold
             $Addresses = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
             foreach ($Known in $ByUser.Values) { foreach ($IP in $Known.Keys) { $null = $Addresses.Add($IP) } }
@@ -90,6 +97,19 @@ function Push-AccountMonitorLearn {
             }
         }
         if ($Entities.Count -gt 0) { $null = Add-CIPPAzDataTableEntity @Table -Entity @($Entities) -Force }
+
+        $SignInTable = Get-CIPPTable -TableName 'AccountMonitorSignIns'
+        $ClientRow = Get-CIPPAzDataTableEntity @SignInTable -Filter "PartitionKey eq '$CustomerId' and RowKey eq 'Clients'"
+        if ($ClientRow.Data) {
+            $Live = $ClientRow.Data | ConvertFrom-Json -AsHashtable
+            foreach ($Client in $Live.PSBase.Keys) { if (-not $Clients[$Client]) { $Clients[$Client] = $Live[$Client] } }
+        }
+        $null = Add-CIPPAzDataTableEntity @SignInTable -Entity @{
+            PartitionKey  = $CustomerId
+            RowKey        = 'Clients'
+            LearningUntil = if ($ClientRow.LearningUntil) { [string]$ClientRow.LearningUntil } else { $Started.AddDays([int]$Rules.clients.learningDays).ToString('o') }
+            Data          = [string](ConvertTo-Json -InputObject $Clients -Compress -Depth 3)
+        } -Force
 
         $null = Add-CIPPAzDataTableEntity @FeedTable -Entity @{ PartitionKey = $CustomerId; RowKey = 'Learning'; Status = 'Learned'; StartedAt = $Started.ToString('o'); CompletedAt = [datetime]::UtcNow.ToString('o'); Accounts = $ByUser.Count } -Force
         Write-LogMessage -API 'AccountMonitor' -tenant $TenantFilter -message "Account Monitoring learned the sign-in history of $($ByUser.Count) accounts" -sev Info

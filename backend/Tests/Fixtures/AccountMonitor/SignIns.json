@@ -266,6 +266,44 @@
       ]
     },
     {
+      "Name": "sign-in from a client nobody in the tenant has used",
+      "Expect": [
+        "NewClient"
+      ],
+      "SignIns": [
+        {
+          "Id": "c1",
+          "Time": 1000000,
+          "IP": "203.0.113.5",
+          "Success": true,
+          "SessionId": "C1",
+          "Client": "/axios"
+        },
+        {
+          "Id": "c2",
+          "Time": 1000060,
+          "IP": "203.0.113.5",
+          "Success": true,
+          "SessionId": "C1",
+          "Client": "/axios"
+        }
+      ]
+    },
+    {
+      "Name": "sign-in from a client the tenant already uses",
+      "Expect": [],
+      "SignIns": [
+        {
+          "Id": "c3",
+          "Time": 1000000,
+          "IP": "203.0.113.5",
+          "Success": true,
+          "SessionId": "C3",
+          "Client": "windows/edge"
+        }
+      ]
+    },
+    {
       "Name": "success after the user mistyped their own password",
       "Expect": [],
       "SignIns": [

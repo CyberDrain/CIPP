@@ -58,6 +58,7 @@ A score is a prompt to look, not a verdict. Use **Open BEC case** or **Start BEC
 | Sign-in from a new country and network                               | Yes                                |
 | Device code sign-in from a new network                               | Yes                                |
 | Impossible travel                                                    | Yes                                |
+| Sign-in from an app or browser nobody in the tenant has used         | Yes                                |
 | Sign-in method added after a flagged sign-in                         | No                                 |
 | Mailbox rule, forwarding or access changed after a flagged sign-in   | No                                 |
 | Suspicious inbox rule                                                | No                                 |

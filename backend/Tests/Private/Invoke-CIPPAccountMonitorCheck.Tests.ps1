@@ -3,7 +3,7 @@ BeforeAll {
     $script:OriginalRoot = $env:CIPPRootPath
     $env:CIPPRootPath = $BackendRoot
     $script:Rules = Get-Content -Raw (Join-Path $BackendRoot 'Config/AccountMonitorRules.json') | ConvertFrom-Json
-    foreach ($Name in 'Get-CIPPAccountMonitorEventHit', 'Get-CIPPAccountMonitorSignInHit', 'Find-CIPPMaliciousHost', 'Invoke-CIPPAccountMonitorCheck') {
+    foreach ($Name in 'Get-CIPPAccountMonitorEventHit', 'Get-CIPPAccountMonitorSignInHit', 'Get-CIPPAccountMonitorClient', 'Find-CIPPMaliciousHost', 'Invoke-CIPPAccountMonitorCheck') {
         . (Join-Path $BackendRoot "Modules/CIPPCore/Public/AccountMonitor/$Name.ps1")
     }
     foreach ($Name in 'Get-CIPPBecHeuristics', 'ConvertTo-CIPPBecHostAddress', 'Find-CIPPBecApprovedTravel') {
@@ -113,6 +113,22 @@ Describe 'Invoke-CIPPAccountMonitorCheck' {
         $Row = @($script:Written).Where({ $_.Row.RowKey -eq 'FailedSignIns' })[0].Row
         ($Row.Data | ConvertFrom-Json).'203.0.113.5'.Users | Should -Be @('Adele@contoso.com')
         @($script:Written).Where({ $_.Table -eq 'AccountMonitorSignIns' }).Count | Should -Be 1
+    }
+
+    It 'flags a client the tenant has not used, as learning until the tenant''s clients are learned, and remembers it' {
+        $Scripted = & $script:SignIn '203.0.113.5'
+        $Scripted.ExtendedProperties = @(@{ Name = 'UserAgent'; Value = 'axios/1.7.2' })
+        $Hit = @(& $script:Run @($Scripted)).Where({ $_.Rule -eq 'NewClient' })[0]
+        $Hit.Learning | Should -BeTrue
+        $Row = @($script:Written).Where({ $_.Row.RowKey -eq 'Clients' })[0].Row
+        ($Row.Data | ConvertFrom-Json).'windows/axios' | Should -BeGreaterThan 0
+        ([datetimeoffset]$Row.LearningUntil).UtcDateTime | Should -BeGreaterThan ([datetime]::UtcNow.AddDays(6))
+
+        $script:Stored["AccountMonitorSignIns|PartitionKey eq 'g1' and RowKey eq 'Clients'"] = [pscustomobject]@{ LearningUntil = '2026-12-01T00:00:00.0000000Z'; Data = '{"windows/edge":1}' }
+        $Hit = @(& $script:Run @($Scripted)).Where({ $_.Rule -eq 'NewClient' })[0]
+        $Hit.Learning | Should -BeFalse
+        $Hit.Weight | Should -Be $script:Rules.weights.NewClient
+        ($Hit.Details | ConvertFrom-Json).Client | Should -Be 'windows/axios'
     }
 
     It 'drops a new country hit when the user has an approved trip there' {

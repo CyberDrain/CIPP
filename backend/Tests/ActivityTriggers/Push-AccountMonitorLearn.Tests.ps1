@@ -5,6 +5,7 @@ BeforeAll {
     $env:CIPPRootPath = $BackendRoot
     . (Join-Path $BackendRoot 'Modules/CIPPActivityTriggers/Public/Entrypoints/Activity Triggers/Account Monitoring/Push-AccountMonitorLearn.ps1')
     . (Join-Path $BackendRoot 'Modules/CIPPCore/Public/BEC/ConvertTo-CIPPBecHostAddress.ps1')
+    . (Join-Path $BackendRoot 'Modules/CIPPCore/Public/AccountMonitor/Get-CIPPAccountMonitorClient.ps1')
 
     function Get-CIPPTable { param($TableName) @{ Name = $TableName } }
     function Get-CIPPAzDataTableEntity { param($Name, $Filter) }
@@ -31,17 +32,21 @@ Describe 'Push-AccountMonitorLearn' {
         $script:State = $null
         $script:Premium = $true
         $script:Existing = @()
-        Mock Get-CIPPAzDataTableEntity { $script:Existing }
-        Mock Add-CIPPAzDataTableEntity { if ($Name -eq 'AccountMonitorFeed') { $script:State = $Entity } else { foreach ($Row in @($Entity)) { $script:Baselines.Add($Row) } } }
+        $script:ClientRow = $null
+        $script:Clients = $null
+        Mock Get-CIPPAzDataTableEntity { if ($Name -eq 'AccountMonitorSignIns') { $script:ClientRow } else { $script:Existing } }
+        Mock Add-CIPPAzDataTableEntity {
+            if ($Name -eq 'AccountMonitorFeed') { $script:State = $Entity } elseif ($Name -eq 'AccountMonitorSignIns') { $script:Clients = $Entity } else { foreach ($Row in @($Entity)) { $script:Baselines.Add($Row) } }
+        }
         Mock Get-CIPPTenantCapabilities { [pscustomobject]@{ AAD_PREMIUM = $script:Premium } }
         Mock Search-CIPPBecSignIn {
-            [pscustomobject]@{ userId = $script:Adele; userPrincipalName = 'adele@contoso.com'; ipAddress = '203.0.113.5'; createdDateTime = '2026-12-01T08:00:00Z'; autonomousSystemNumber = 64500; location = [pscustomobject]@{ countryOrRegion = 'NL' } }
+            [pscustomobject]@{ userId = $script:Adele; userPrincipalName = 'adele@contoso.com'; ipAddress = '203.0.113.5'; createdDateTime = '2026-12-01T08:00:00Z'; autonomousSystemNumber = 64500; location = [pscustomobject]@{ countryOrRegion = 'NL' }; deviceDetail = [pscustomobject]@{ operatingSystem = 'Windows10'; browser = 'Edge 143.0.0' } }
             [pscustomobject]@{ userId = $script:Adele; ipAddress = '203.0.113.5'; createdDateTime = '2026-12-05T08:00:00Z'; autonomousSystemNumber = 64500; location = [pscustomobject]@{ countryOrRegion = 'NL' } }
             [pscustomobject]@{ userId = $script:Megan; ipAddress = '198.51.100.8'; createdDateTime = '2026-12-03T08:00:00Z'; autonomousSystemNumber = 64511; location = [pscustomobject]@{ countryOrRegion = 'DE' } }
         }
         Mock Search-CIPPBecAuditLog {
             [pscustomobject]@{ Complete = $true; Records = @(
-                    [pscustomobject]@{ AuditData = [pscustomobject]@{ UserKey = $script:Adele; UserId = 'adele@contoso.com'; ClientIP = '203.0.113.5:443'; CreationTime = '2026-12-01T08:00:00' } }
+                    [pscustomobject]@{ AuditData = [pscustomobject]@{ UserKey = $script:Adele; UserId = 'adele@contoso.com'; ClientIP = '203.0.113.5:443'; CreationTime = '2026-12-01T08:00:00'; DeviceProperties = @(@{ Name = 'OS'; Value = 'Windows10' }, @{ Name = 'BrowserType'; Value = 'Edge' }) } }
                     [pscustomobject]@{ AuditData = [pscustomobject]@{ UserKey = 'Not Available'; ClientIP = '203.0.113.5'; CreationTime = '2026-12-01T08:00:00' } }
                 ) }
         }
@@ -93,6 +98,19 @@ Describe 'Push-AccountMonitorLearn' {
         $Row = @($script:Baselines).Where({ $_.RowKey -eq $script:Adele })[0]
         $Row.Created | Should -Be '2026-12-10T00:00:00.0000000Z'
         @(($Row.Data | ConvertFrom-Json).IPs.PSObject.Properties.Name | Sort-Object) | Should -Be @('192.0.2.9', '203.0.113.5')
+    }
+
+    It 'learns the apps and browsers the tenant uses from the <Source>, keeping what it already knew' -ForEach @(
+        @{ Source = 'sign-in log'; Premium = $true }
+        @{ Source = 'audit log'; Premium = $false }
+    ) {
+        $script:Premium = $Premium
+        $script:ClientRow = [pscustomobject]@{ LearningUntil = '2026-12-20T00:00:00.0000000Z'; Data = '{"ios/mobilesafari":5}' }
+        Push-AccountMonitorLearn -Item $script:Item
+
+        $script:Clients.RowKey | Should -Be 'Clients'
+        $script:Clients.LearningUntil | Should -Be '2026-12-20T00:00:00.0000000Z'
+        @(($script:Clients.Data | ConvertFrom-Json).PSObject.Properties.Name | Sort-Object) | Should -Be @('ios/mobilesafari', 'windows/edge')
     }
 
     It 'marks learning Failed when the history cannot be read, so it is tried again' {

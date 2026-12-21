@@ -60,8 +60,10 @@ export const CippTransportRuleDrawer = ({
   drawerVisible: controlledDrawerVisible,
   setDrawerVisible: controlledSetDrawerVisible,
   rowAction = false,
+  tenantFilter,
 }) => {
-  const currentTenant = useSettings().currentTenant;
+  const selectedTenant = useSettings().currentTenant;
+  const currentTenant = tenantFilter ?? selectedTenant;
   // Template mode edits a stored New-TransportRule parameter set; it has no tenant behind it.
   const isEditMode = templateMode ? Boolean(template?.GUID) : isEditModeProp;
   const templateRule = useMemo(

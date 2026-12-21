@@ -62,6 +62,7 @@ const Page = () => {
         <CippTransportRuleDrawer
           isEditMode={true}
           ruleId={row.Guid}
+          tenantFilter={row.Tenant}
           requiredPermissions={cardButtonPermissions}
           onSuccess={handleRuleSuccess}
           drawerVisible={drawerVisible}

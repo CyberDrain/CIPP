@@ -1565,7 +1565,6 @@ export const CippDataTable = (props) => {
 
       // Handle custom component differently
       if (typeof action.customComponent === 'function') {
-        scopeToRowTenant()
         setCustomComponentData({ data: getActionRow(rowOriginal), action: action })
         setCustomComponentVisible(true)
         closeMenu()

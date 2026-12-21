@@ -1,0 +1,17 @@
+[
+  {
+    "label": "Applications",
+    "path": "/endpoint/applications/list",
+    "icon": "Apps"
+  },
+  {
+    "label": "Templates",
+    "path": "/endpoint/applications/templates",
+    "icon": "Description"
+  },
+  {
+    "label": "Queue",
+    "path": "/endpoint/applications/queue",
+    "icon": "HourglassEmpty"
+  }
+]

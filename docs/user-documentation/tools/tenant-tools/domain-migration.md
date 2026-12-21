@@ -1,6 +1,6 @@
 # Domain Migration
 
-This page moves users, and optionally groups, from one domain to another in a single tenant, for example after a rebrand or to move them off the tenant's onmicrosoft.com domain. It changes each user's sign-in name (UPN) and primary email address together, because Microsoft no longer supports a sign-in name that differs from the primary email address, and keeps the old address as an alias so mail sent to it still arrives. You find it under **Tools > Tenant Tools**. It needs the `Tenant.DomainMigration.ReadWrite` permission, which the built-in editor and admin roles include.
+This page moves users, and optionally groups, from one domain to another in a single tenant, for example after a rebrand or to move them off the tenant's onmicrosoft.com domain. It changes each user's sign-in name (UPN) and primary email address together, because Microsoft no longer supports a sign-in name that differs from the primary email address, and keeps the old address as an alias so mail sent to it still arrives. You find it under **Tenant > Domains**. It needs the `Tenant.DomainMigration.ReadWrite` permission, which the built-in editor and admin roles include.
 
 ## Options
 

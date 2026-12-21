@@ -20,6 +20,11 @@ const DETAIL_DOCS_PATHS = [
   ["/tenant/administration/applications/enterprise-app/exchange", ENTERPRISE_APP_DOCS],
   ["/tenant/administration/applications/app-registration", APP_REGISTRATION_DOCS],
   ["/tenant/administration/applications/app-registration/permissions", APP_REGISTRATION_DOCS],
+  // Template pages opened from a tab, not from the menu.
+  ["/endpoint/applications/templates", "endpoint/applications/application-templates"],
+  ["/endpoint/MEM/list-templates", "endpoint/mem/list-templates"],
+  ["/endpoint/MEM/reusable-settings-templates", "endpoint/mem/reusable-settings-templates"],
+  ["/endpoint/MEM/assignment-filter-templates", "endpoint/mem/assignment-filter-templates"],
 ];
 
 const buildDocsPathMap = (items = [], map = new Map()) => {

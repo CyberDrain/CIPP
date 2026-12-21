@@ -2,5 +2,5 @@
 icon: envelope
 ---
 
-# Email & Exchange
+# Email
 

@@ -14,7 +14,7 @@ For the full reference to every screen, see the [baselines](../../user-documenta
 
 ## Step 1: Turn On Baselines
 
-Baselines is controlled by the **Baselines** flag on the [features.md](../../user-documentation/cipp/settings/features.md "mention") tab of CIPP settings. It is on by default for installs that have no classic Standards templates, so a new install can go straight to **Tenant Administration > Baselines**.
+Baselines is controlled by the **Baselines** flag on the [features.md](../../user-documentation/cipp/settings/features.md "mention") tab of CIPP settings. It is on by default for installs that have no classic Standards templates, so a new install can go straight to **Tenant > Baselines and alerts > Baselines**.
 
 If your install already has Standards templates, Baselines starts switched off. Turning it on hides the classic Standards and Drift pages and stops their scheduled runs, so plan to bring your templates across straight away. [migrating-from-standards.md](../../user-documentation/tenant/baselines/migrating-from-standards.md "mention") walks through it, and your Standards templates are never changed by the migration.
 

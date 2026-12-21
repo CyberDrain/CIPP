@@ -23021,6 +23021,89 @@
         "x-cipp-any-tenant": true
       }
     },
+    "/api/ExecCustomMenus": {
+      "post": {
+        "summary": "ExecCustomMenus",
+        "operationId": "ExecCustomMenus",
+        "tags": [
+          "CIPP > Settings"
+        ],
+        "description": "Lists or saves the custom sidebar menus and the CIPP roles each menu is shown to.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "menus": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "autoAdd": {
+                          "type": "boolean",
+                          "description": "Pages added to CIPP after the menu was saved are shown when this is on"
+                        },
+                        "known": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "roles": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "shown": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "CIPP.AppSettings.ReadWrite",
+        "x-cipp-any-tenant": true
+      }
+    },
     "/api/ExecCustomRole": {
       "post": {
         "summary": "ExecCustomRole",

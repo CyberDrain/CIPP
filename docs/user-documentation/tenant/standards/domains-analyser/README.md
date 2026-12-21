@@ -206,7 +206,7 @@ The settings icon reveals additional options for the check. You can supply a spe
 
 * This feature requires that your Secure Application Model (SAM) app has the delegated permission `Domain.Read.All`.
 * Allow enough time for the analysis to complete. In an environment with 100 tenants this takes around two minutes.
-* Check your permissions under **CIPP > Application Settings > Permissions** and review the Permissions Check results.
+* Check your permissions under **CIPP > Settings > Application Settings > Permissions** and review the Permissions Check results.
 * Make sure CIPP is fully up to date, and review the Domain Analyser entries in the CIPP logs.
 
 {% include "../../../../../.gitbook/includes/feature-request.md" %}

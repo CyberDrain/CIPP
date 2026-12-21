@@ -405,11 +405,15 @@ export const CippBreadcrumbNav = ({ withRail = false } = {}) => {
     if (result.length === 0 && tabOptions.length > 0) {
       const normalizedCurrentPath = currentPath.replace(/\/$/, '')
 
-      // Find matching tab option
-      const matchingTab = tabOptions.find((tab) => {
-        const normalizedTabPath = tab.path.replace(/\/$/, '')
-        return normalizedTabPath === normalizedCurrentPath
-      })
+      // Find matching tab option, or the tab this page sits under (a template's add or edit page)
+      const matchingTab =
+        tabOptions.find((tab) => {
+          const normalizedTabPath = tab.path.replace(/\/$/, '')
+          return normalizedTabPath === normalizedCurrentPath
+        }) ??
+        tabOptions
+          .filter((tab) => normalizedCurrentPath.startsWith(tab.path.replace(/\/$/, '') + '/'))
+          .sort((a, b) => b.path.length - a.path.length)[0]
 
       if (matchingTab) {
         // Find the base page in the menu and build full path to it
@@ -462,7 +466,11 @@ export const CippBreadcrumbNav = ({ withRail = false } = {}) => {
             title: matchingTab.title,
             path: matchingTab.path,
             type: 'tab',
-            query: getCleanQueryParams(router.query), // Include current query params for tab page
+            // A page under the tab keeps its own query; the tab crumb links to the plain tab
+            query:
+              matchingTab.path.replace(/\/$/, '') === normalizedCurrentPath
+                ? getCleanQueryParams(router.query)
+                : {},
           })
         }
       }

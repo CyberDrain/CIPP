@@ -2,5 +2,5 @@
 icon: laptop
 ---
 
-# Intune
+# Endpoint
 

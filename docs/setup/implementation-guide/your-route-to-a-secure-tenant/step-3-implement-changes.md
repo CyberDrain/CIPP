@@ -1,6 +1,6 @@
 # Step 3: Post Implementation reporting
 
-Implement the changes that we've planned by going to Tenant Administration -> Standards & Drift -> Standards Management  and doing the stuff there
+Implement the changes that we've planned by going to Tenant -> Baselines and alerts -> Standards & Drift -> Standards Management  and doing the stuff there
 
 
 

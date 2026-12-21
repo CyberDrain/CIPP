@@ -805,10 +805,10 @@ const AlertWizard = () => {
       const isList = condition.Property?.value?.startsWith('List:')
       const isInSet = mappedOp === 'in' || mappedOp === 'notIn'
       let Input
-      if (isString) {
-        Input = { value: condition.Input?.value ?? '' }
-      } else if (isList && isInSet) {
+      if (isInSet) {
         Input = Array.isArray(condition.Input) ? condition.Input : []
+      } else if (isString) {
+        Input = { value: condition.Input?.value ?? '' }
       } else {
         Input = condition.Input ?? (isList ? [] : '')
       }
@@ -825,7 +825,7 @@ const AlertWizard = () => {
     // Ensure React Hook Form registers nested fields before releasing the guard
     setTimeout(() => {
       formattedConditions.forEach((cond, idx) => {
-        if (cond.Property?.value === 'String') {
+        if (cond.Property?.value === 'String' && !Array.isArray(cond.Input)) {
           formControl.setValue(
             `conditions.${idx}.Input.value`,
             cond.Input?.value ?? '',

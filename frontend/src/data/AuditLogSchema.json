@@ -23,6 +23,7 @@
     "CIPPAddedKeyTypes": "String",
     "CIPPAddedKeys": "String",
     "CIPPActor": "String",
+    "CIPPTargetUser": "String",
     "CIPPMicrosoftAppToMicrosoftApp": "String",
     "CIPPMicrosoftApp": "String"
   },
@@ -229,7 +230,7 @@
     },
     {
       "value": "remove member from role.",
-      "label": "removed a user from a directory role"
+      "label": "removed member from role"
     },
     {
       "value": "remove partner from company.",

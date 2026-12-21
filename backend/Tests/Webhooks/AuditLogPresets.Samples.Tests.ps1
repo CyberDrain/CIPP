@@ -20,6 +20,7 @@ BeforeDiscovery {
         @{ Preset = $Template.value; Triggers = @($Case.trigger).Where({ $_ }).Count; Quiet = @($Case.noTrigger).Where({ $_ }).Count; Pending = [string]$Case.pending }
     }
     $FixtureCases = foreach ($Case in $Cases) { @{ Preset = $Case.preset; Known = $Templates.value -contains $Case.preset } }
+    $OtherUserCases = foreach ($Case in $Cases) { if ($Case.input.CIPPTargetUser) { foreach ($Sample in @($Case.trigger)) { @{ Preset = $Case.preset; Sample = $Sample } } } }
     # Real app-initiated records; in each the acting app is aa368e81 and the changed app 50a3bc2a.
     $MicrosoftCases = @(
         @{ Preset = 'AppAddedSecretToServicePrincipal'; Sample = 'app-sp-secret' }
@@ -95,16 +96,18 @@ BeforeAll {
     # Runs one preset against one sample and returns the records that were dispatched for alerting.
     function Invoke-PresetSample {
         # ConditionsJson runs a rule as the alert form saves it instead of a preset.
-        param([string]$Preset, [string]$Sample, [string]$ConditionsJson)
+        # InputOverride replaces the case's input for the conditions the user fills in.
+        param([string]$Preset, [string]$Sample, [string]$ConditionsJson, [hashtable]$InputOverride)
         $Template = $script:Templates.Where({ $_.value -eq $Preset }, 'First')[0]
         $Case = @($script:Fixture.cases).Where({ $_.preset -eq $Preset }, 'First')[0]
         $Record = $script:Fixture.samples.$Sample
         if (-not $Record) { throw "Sample '$Sample' is not in the fixture" }
+        $CaseInput = $InputOverride ? [pscustomobject]$InputOverride : $Case.input
 
         $Conditions = foreach ($Condition in $Template.template.conditions) {
             $Copy = $Condition | ConvertTo-Json -Depth 10 | ConvertFrom-Json
             if ($null -eq $Copy.Input -or ($Copy.Input -isnot [array] -and [string]::IsNullOrEmpty($Copy.Input.value))) {
-                $Copy | Add-Member -NotePropertyName Input -NotePropertyValue $Case.input.($Copy.Property.label) -Force
+                $Copy | Add-Member -NotePropertyName Input -NotePropertyValue $CaseInput.($Copy.Property.label) -Force
             }
             $Copy
         }
@@ -197,6 +200,12 @@ Describe 'Audit log presets on real audit records' {
         }
         $Triggers | Should -BeGreaterThan 0
         $Quiet | Should -BeGreaterThan 0
+    }
+
+    It '<Preset> ignores <Sample> when it names another user' -ForEach $OtherUserCases {
+        $Other = @{ CIPPTargetUser = @(@{ value = 'someone.else@contoso.onmicrosoft.com'; label = 'someone.else@contoso.onmicrosoft.com' }) }
+        $Dispatched = Invoke-PresetSample -Preset $Preset -Sample $Sample -InputOverride $Other
+        @($Dispatched).Count | Should -Be 0
     }
 
     It 'fixture case <Preset> names a preset that exists' -ForEach $FixtureCases {

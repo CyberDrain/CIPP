@@ -255,11 +255,11 @@
     }
   },
   {
-    "value": "Remove Member from a role.",
+    "value": "Remove member from role.",
     "name": "A user has been removed from a role",
     "template": {
       "preset": {
-        "value": "Remove Member from a role.",
+        "value": "Remove member from role.",
         "label": "A user has been removed from a role"
       },
       "logbook": { "value": "Audit.AzureActiveDirectory", "label": "Azure AD" },
@@ -280,8 +280,8 @@
     "name": "A user password has been reset",
     "template": {
       "preset": {
-        "value": "A user password has been reset",
-        "label": "Reset user password."
+        "value": "Reset user password.",
+        "label": "A user password has been reset"
       },
       "logbook": { "value": "Audit.AzureActiveDirectory", "label": "Azure AD" },
       "conditions": [
@@ -292,6 +292,186 @@
             "value": "Reset user password.",
             "label": "Reset user password."
           }
+        }
+      ]
+    }
+  },
+  {
+    "value": "SpecificUserAddedToRole",
+    "name": "A specific user has been added to an admin role",
+    "template": {
+      "preset": {
+        "value": "SpecificUserAddedToRole",
+        "label": "A specific user has been added to an admin role"
+      },
+      "logbook": { "value": "Audit.AzureActiveDirectory", "label": "Azure AD" },
+      "conditions": [
+        {
+          "Property": { "value": "List:Operation", "label": "Operation" },
+          "Operator": { "value": "EQ", "label": "Equals to" },
+          "Input": {
+            "value": "Add member to role.",
+            "label": "Add member to role."
+          }
+        },
+        {
+          "Property": { "value": "String", "label": "CIPPTargetUser" },
+          "Operator": { "value": "in", "label": "In" }
+        }
+      ]
+    }
+  },
+  {
+    "value": "SpecificUserRemovedFromRole",
+    "name": "A specific user has been removed from a role",
+    "template": {
+      "preset": {
+        "value": "SpecificUserRemovedFromRole",
+        "label": "A specific user has been removed from a role"
+      },
+      "logbook": { "value": "Audit.AzureActiveDirectory", "label": "Azure AD" },
+      "conditions": [
+        {
+          "Property": { "value": "List:Operation", "label": "Operation" },
+          "Operator": { "value": "EQ", "label": "Equals to" },
+          "Input": {
+            "value": "Remove member from role.",
+            "label": "Remove member from role."
+          }
+        },
+        {
+          "Property": { "value": "String", "label": "CIPPTargetUser" },
+          "Operator": { "value": "in", "label": "In" }
+        }
+      ]
+    }
+  },
+  {
+    "value": "SpecificUserDeleted",
+    "name": "A specific user has been deleted",
+    "template": {
+      "preset": {
+        "value": "SpecificUserDeleted",
+        "label": "A specific user has been deleted"
+      },
+      "logbook": { "value": "Audit.AzureActiveDirectory", "label": "Azure AD" },
+      "conditions": [
+        {
+          "Property": { "value": "List:Operation", "label": "Operation" },
+          "Operator": { "value": "EQ", "label": "Equals to" },
+          "Input": {
+            "value": "Delete user.",
+            "label": "Delete user."
+          }
+        },
+        {
+          "Property": { "value": "String", "label": "CIPPTargetUser" },
+          "Operator": { "value": "in", "label": "In" }
+        }
+      ]
+    }
+  },
+  {
+    "value": "SpecificUserSessionsRevoked",
+    "name": "A specific user's sessions have been revoked",
+    "template": {
+      "preset": {
+        "value": "SpecificUserSessionsRevoked",
+        "label": "A specific user's sessions have been revoked"
+      },
+      "logbook": { "value": "Audit.AzureActiveDirectory", "label": "Azure AD" },
+      "conditions": [
+        {
+          "Property": { "value": "List:Operation", "label": "Operation" },
+          "Operator": { "value": "EQ", "label": "Equals to" },
+          "Input": {
+            "value": "Update StsRefreshTokenValidFrom Timestamp.",
+            "label": "Update StsRefreshTokenValidFrom Timestamp."
+          }
+        },
+        {
+          "Property": { "value": "String", "label": "CIPPTargetUser" },
+          "Operator": { "value": "in", "label": "In" }
+        }
+      ]
+    }
+  },
+  {
+    "value": "SpecificUserMFADisabled",
+    "name": "A specific user's MFA has been disabled",
+    "template": {
+      "preset": {
+        "value": "SpecificUserMFADisabled",
+        "label": "A specific user's MFA has been disabled"
+      },
+      "logbook": { "value": "Audit.AzureActiveDirectory", "label": "Azure AD" },
+      "conditions": [
+        {
+          "Property": { "value": "List:Operation", "label": "Operation" },
+          "Operator": { "value": "EQ", "label": "Equals to" },
+          "Input": {
+            "value": "Disable Strong Authentication.",
+            "label": "Disable Strong Authentication."
+          }
+        },
+        {
+          "Property": { "value": "String", "label": "CIPPTargetUser" },
+          "Operator": { "value": "in", "label": "In" }
+        }
+      ]
+    }
+  },
+  {
+    "value": "SpecificUserPasswordReset",
+    "name": "A specific user's password has been reset",
+    "template": {
+      "preset": {
+        "value": "SpecificUserPasswordReset",
+        "label": "A specific user's password has been reset"
+      },
+      "logbook": { "value": "Audit.AzureActiveDirectory", "label": "Azure AD" },
+      "conditions": [
+        {
+          "Property": { "value": "List:Operation", "label": "Operation" },
+          "Operator": { "value": "EQ", "label": "Equals to" },
+          "Input": {
+            "value": "Reset user password.",
+            "label": "Reset user password."
+          }
+        },
+        {
+          "Property": { "value": "String", "label": "CIPPTargetUser" },
+          "Operator": { "value": "in", "label": "In" }
+        }
+      ]
+    }
+  },
+  {
+    "value": "SpecificUserTAPCreated",
+    "name": "A Temporary Access Pass has been created for a specific user",
+    "template": {
+      "preset": {
+        "value": "SpecificUserTAPCreated",
+        "label": "A Temporary Access Pass has been created for a specific user"
+      },
+      "logbook": { "value": "Audit.AzureActiveDirectory", "label": "Azure AD" },
+      "conditions": [
+        {
+          "Property": { "value": "List:Operation", "label": "Operation" },
+          "Operator": { "value": "EQ", "label": "Equals to" },
+          "Input": {
+            "value": "Update user.",
+            "label": "Update user."
+          }
+        },
+        {
+          "Property": { "value": "String", "label": "SecuredAccessPassData" },
+          "Operator": { "value": "like", "label": "Like" },
+          "Input": { "value": "*PassId*" }
+        },
+        {
+          "Property": { "value": "String", "label": "CIPPTargetUser" },
+          "Operator": { "value": "in", "label": "In" }
         }
       ]
     }

@@ -1704,7 +1704,7 @@ const CippBrandingSettings = () => {
                                 placeholder="Name this cover"
                                 defaultValue={coverNames[option.id] || ""}
                                 disabled={busy}
-                                inputProps={{ "aria-label": `Name for ${option.label}`, maxLength: 64 }}
+                                slotProps={{ htmlInput: { "aria-label": `Name for ${option.label}`, maxLength: 64 } }}
                                 onBlur={(event) => handleCoverRename(option.id, event.target.value)}
                                 onKeyDown={(event) => {
                                   if (event.key === "Enter") event.target.blur();

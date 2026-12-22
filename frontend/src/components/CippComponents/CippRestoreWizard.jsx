@@ -532,7 +532,7 @@ export const CippRestoreWizard = ({
                             sx={{ p: 0.5 }}
                             checked={selectedKeys.has(itemKey)}
                             onChange={() => handleToggleItem(itemKey)}
-                            inputProps={{ "aria-label": name }}
+                            slotProps={{ input: { "aria-label": name } }}
                           />
                           <Box sx={{ minWidth: 0 }}>
                           <Typography

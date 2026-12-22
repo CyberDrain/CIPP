@@ -249,7 +249,7 @@ const RestoreItemPicker = ({ label, items, selected, onChange }) => {
                   sx={{ p: 0.5 }}
                   checked={selected.has(item.key)}
                   onChange={() => setKeys([item.key], !selected.has(item.key))}
-                  inputProps={{ 'aria-label': item.label }}
+                  slotProps={{ input: { 'aria-label': item.label } }}
                 />
                 <Box sx={{ minWidth: 0 }}>
                   <Typography variant="body2" noWrap title={item.label}>

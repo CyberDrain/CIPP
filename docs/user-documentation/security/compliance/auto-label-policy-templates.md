@@ -191,6 +191,35 @@ CIPP creates a new policy in simulation mode and starts its simulation, which la
 
 A label's name can differ between tenants. In a template, `ApplySensitivityLabel` may hold a CIPP variable, such as `"DisplayName": "%RestrictedLabel%"`, and `ParentDisplayName` may too. Each tenant's task fills the variable in with that tenant's value, so one template serves clients whose labels are named differently. A tenant where the variable has no value is stopped with a message that names it. Only the label name is filled in: a `%` in a rule's condition is sent as it is.
 
+## In a baseline
+
+The **Auto-labeling Policy Template** baseline standard holds a tenant's auto-labeling policy to a template. Add one instance per template to a baseline and choose the template. Every run compares the policy of the same name in each tenant with it.
+
+It works from CIPP's last copy of the tenant's labels, auto-labeling policies and rules, so a change made in Purview, or a label created minutes ago, shows after the next refresh. A tenant without a licence that includes auto-labeling, such as Business Premium alone, is skipped.
+
+| The policy | What the standard does |
+| ---------- | ---------------------- |
+| Is missing | Reports it. With remediation on, creates it in simulation with its rules. |
+| Lacks a rule or a location the template names | Reports it. With remediation on, adds it. |
+| Has a rule whose condition differs | Reports it. With remediation on, replaces that rule's whole condition, including a condition added by hand in Purview. |
+| Has a different label or overwrite setting, or a rule turned on or off differently | Reports it. With remediation on, sets it as the template says. |
+| Has more rules or locations than the template | Nothing. They are not graded and never removed. |
+| Needs a label the tenant does not have | Reports it and names the label. Nothing is written until the label is deployed. |
+| Needs a rule name that another policy already uses | Reports the rule and the other policy. Nothing is written. |
+| Is limited to named sites, accounts or administrative units | Reports it. Nothing is written, because CIPP never widens a policy. |
+
+The standard's **Policy mode** decides what it does about a policy being in simulation, on or off:
+
+| Option | Meaning |
+| ------ | ------- |
+| Leave as it is (default) | The mode is not graded. |
+| Keep in simulation | A policy that is on or off is set back to simulation and a new simulation starts, even when nothing else can be written to it. Use it to hold policies out of labelling. |
+| Expect it on | A policy that is not on is reported and its mode is left alone; other differences are still repaired. Return a policy that is off to simulation on the Auto-labeling Policies page, review the results once the simulation has finished, then turn it on. |
+
+The standard never turns a policy on. When it creates or changes a policy that is in simulation, it starts a new simulation: review the result once it has finished, then turn the policy on from the Auto-labeling Policies page. A change to a policy that is already on applies at once, without a new simulation.
+
+Keep one template per policy. When two templates for the same policy are in a tenant's baselines, both are reported and nothing is written.
+
 ## Table Details
 
 | Column | Description |

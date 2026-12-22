@@ -487,6 +487,39 @@ const Page = () => {
       condition: (row) => row?.calculatedGroupType === 'm365',
     },
     {
+      label: 'Pause dynamic membership',
+      type: 'POST',
+      url: '/api/ExecGroupMembershipProcessing',
+      icon: <CippIcons.Pause />,
+      data: {
+        ID: 'id',
+        displayName: 'displayName',
+        membershipRuleProcessingState: '!Paused',
+      },
+      confirmText:
+        'Pause the membership rule of [displayName]? Members stay as they are until the rule is turned back on.',
+      condition: (row) =>
+        row?.groupTypes?.includes('DynamicMembership') &&
+        row?.membershipRuleProcessingState !== 'Paused',
+      multiPost: false,
+    },
+    {
+      label: 'Resume dynamic membership',
+      type: 'POST',
+      url: '/api/ExecGroupMembershipProcessing',
+      icon: <CippIcons.PlayArrow />,
+      data: {
+        ID: 'id',
+        displayName: 'displayName',
+        membershipRuleProcessingState: '!On',
+      },
+      confirmText: 'Turn the membership rule of [displayName] back on? Members are re-evaluated.',
+      condition: (row) =>
+        row?.groupTypes?.includes('DynamicMembership') &&
+        row?.membershipRuleProcessingState === 'Paused',
+      multiPost: false,
+    },
+    {
       label: 'Enable Hard Deletion Protection (Preview)',
       type: 'POST',
       url: '/api/ExecHardDeleteProtection',

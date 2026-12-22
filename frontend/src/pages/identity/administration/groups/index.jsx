@@ -368,7 +368,6 @@ const Page = () => {
         description: 'description',
         groupType: 'calculatedGroupType',
         membershipRules: 'membershipRule',
-        allowExternal: 'allowExternal',
         username: 'mailNickname',
       },
       confirmText: 'Are you sure you want to create a template based on this group?',

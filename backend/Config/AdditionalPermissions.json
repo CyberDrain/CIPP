@@ -60,5 +60,14 @@
         "type": "Scope"
       }
     ]
+  },
+  {
+    "resourceAppId": "00000007-0000-0ff1-ce00-000000000000",
+    "resourceAccess": [
+      {
+        "id": "AdminApi.AccessAsUser.All",
+        "type": "Scope"
+      }
+    ]
   }
 ]

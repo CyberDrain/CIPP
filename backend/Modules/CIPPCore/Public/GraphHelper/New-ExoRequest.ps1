@@ -45,9 +45,13 @@ function New-ExoRequest {
         } else {
             $Resource = 'https://outlook.office365.com'
         }
+        # Purview starts a simulation only with the delegated token of Connect-IPPSSession -EnableSearchOnlySession
+        $StartsSimulation = $Compliance.IsPresent -and $cmdlet -eq 'Set-AutoSensitivityLabelPolicy' -and $cmdParams.StartSimulation -eq $true
+        $TokenResource = if ($StartsSimulation) { 'https://dataservice.o365filtering.com' } else { $Resource }
+        $TokenAsApp = $AsApp.IsPresent -and -not $StartsSimulation
         # -UseCertificate authenticates the app with the SAM certificate instead of the
         # client secret: delegated (refresh token) by default, app-only with -AsApp
-        $token = Get-GraphToken -Tenantid $tenantid -scope "$Resource/.default" -AsApp:$AsApp.IsPresent -UseCertificate:$UseCertificate
+        $token = Get-GraphToken -Tenantid $tenantid -scope "$TokenResource/.default" -AsApp:$TokenAsApp -UseCertificate:$UseCertificate
 
         if ($cmdParams) {
             #if cmdParams is a pscustomobject, convert to hashtable, otherwise leave as is

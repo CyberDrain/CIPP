@@ -193,6 +193,25 @@ export const getIntuneDeviceActions = ({ tenantFilter } = {}) => [
     confirmText: 'Are you sure you want to locate [deviceName]?',
   },
   {
+    label: 'Remote Lock',
+    type: 'POST',
+    icon: <CippIcons.Lock />,
+    url: '/api/ExecDeviceAction',
+    data: {
+      GUID: 'id',
+      Action: 'remoteLock',
+    },
+    // macOS needs a recovery PIN this action can't set, so a mixed bulk selection must not reach a Mac
+    hideBulk: true,
+    hideCondition: (row) =>
+      !(
+        ['iOS', 'iPadOS', 'visionOS'].includes(row.operatingSystem) ||
+        (row.operatingSystem === 'Android' && row.managedDeviceOwnerType === 'company')
+      ),
+    confirmText:
+      'Are you sure you want to lock [deviceName]? The screen locks and the user has to enter their existing passcode or PIN to continue. No data is removed. If the device has no passcode set, the screen only turns off.',
+  },
+  {
     label: 'Retrieve LAPS password',
     type: 'POST',
     icon: <CippIcons.Password />,
@@ -290,6 +309,19 @@ export const getIntuneDeviceActions = ({ tenantFilter } = {}) => [
     confirmText: 'Are you sure you want to retrieve the BitLocker keys for [deviceName]?',
   },
   {
+    label: 'Rotate BitLocker Keys',
+    type: 'POST',
+    icon: <CippIcons.LockReset />,
+    url: '/api/ExecDeviceAction',
+    data: {
+      GUID: 'id',
+      Action: 'rotateBitLockerKeys',
+    },
+    hideCondition: (row) => row.operatingSystem !== 'Windows',
+    confirmText:
+      'Are you sure you want to rotate the BitLocker recovery key for [deviceName]? The device creates a new recovery key and saves it to Entra ID, and the current key stops working. The device needs a BitLocker policy with client-driven recovery password rotation enabled.',
+  },
+  {
     label: 'Retrieve FileVault Key',
     type: 'POST',
     icon: <CippIcons.VpnKey />,
@@ -300,6 +332,20 @@ export const getIntuneDeviceActions = ({ tenantFilter } = {}) => [
     },
     hideCondition: (row) => row.operatingSystem !== 'macOS',
     confirmText: 'Are you sure you want to retrieve the FileVault key for [deviceName]?',
+  },
+  {
+    label: 'Rotate FileVault Key',
+    type: 'POST',
+    icon: <CippIcons.LockReset />,
+    url: '/api/ExecDeviceAction',
+    data: {
+      GUID: 'id',
+      Action: 'rotateFileVaultKey',
+    },
+    hideCondition: (row) =>
+      row.operatingSystem !== 'macOS' || row.managedDeviceOwnerType !== 'company',
+    confirmText:
+      'Are you sure you want to rotate the FileVault recovery key for [deviceName]? The Mac creates a new personal recovery key and saves it to Intune, and the current key stops working. The Mac must be encrypted by an Intune FileVault policy with its key saved to Intune.',
   },
   {
     label: 'Reset Passcode',

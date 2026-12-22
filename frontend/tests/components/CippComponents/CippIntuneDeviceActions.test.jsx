@@ -94,3 +94,37 @@ describe('getIntuneDeviceActions wipe/reset consolidation', () => {
     expect(pureOsConditionActions).toEqual([])
   })
 })
+
+describe('getIntuneDeviceActions lock and key rotation', () => {
+  const find = (label) => getActions().find((action) => action.label === label)
+  const row = (operatingSystem, managedDeviceOwnerType) => ({ operatingSystem, managedDeviceOwnerType })
+
+  it('offers Remote Lock on Apple mobile devices and corporate Android only, never in bulk', () => {
+    const remoteLock = find('Remote Lock')
+    expect(remoteLock.data).toEqual({ GUID: 'id', Action: 'remoteLock' })
+    expect(remoteLock.hideBulk).toBe(true)
+    expect(remoteLock.hideCondition(row('iOS', 'personal'))).toBe(false)
+    expect(remoteLock.hideCondition(row('iPadOS', 'company'))).toBe(false)
+    expect(remoteLock.hideCondition(row('Android', 'company'))).toBe(false)
+    expect(remoteLock.hideCondition(row('Android', 'personal'))).toBe(true)
+    expect(remoteLock.hideCondition(row('Android', undefined))).toBe(true)
+    expect(remoteLock.hideCondition(row('macOS', 'company'))).toBe(true)
+    expect(remoteLock.hideCondition(row('Windows', 'company'))).toBe(true)
+  })
+
+  it('offers Rotate BitLocker Keys on Windows only', () => {
+    const rotate = find('Rotate BitLocker Keys')
+    expect(rotate.data).toEqual({ GUID: 'id', Action: 'rotateBitLockerKeys' })
+    expect(rotate.hideCondition(windowsRow)).toBe(false)
+    expect(rotate.hideCondition(macRow)).toBe(true)
+  })
+
+  it('offers Rotate FileVault Key on corporate Macs only', () => {
+    const rotate = find('Rotate FileVault Key')
+    expect(rotate.data).toEqual({ GUID: 'id', Action: 'rotateFileVaultKey' })
+    expect(rotate.hideCondition(row('macOS', 'company'))).toBe(false)
+    expect(rotate.hideCondition(row('macOS', 'personal'))).toBe(true)
+    expect(rotate.hideCondition(row('macOS', 'unknown'))).toBe(true)
+    expect(rotate.hideCondition(row('Windows', 'company'))).toBe(true)
+  })
+})

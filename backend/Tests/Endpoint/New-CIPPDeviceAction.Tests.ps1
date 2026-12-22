@@ -71,7 +71,7 @@ Describe 'New-CIPPDeviceAction - action names' {
     It 'queues <_>' -ForEach @(
         'syncDevice', 'rebootNow', 'locateDevice', 'setDeviceName', 'RotateLocalAdminPassword', 'WindowsDefenderScan',
         'windowsDefenderUpdateSignatures', 'cleanWindowsDevice', 'wipe', 'retire', 'createDeviceLogCollectionRequest',
-        'initiateOnDemandProactiveRemediation'
+        'initiateOnDemandProactiveRemediation', 'remoteLock', 'rotateBitLockerKeys', 'rotateFileVaultKey'
     ) {
         New-CIPPDeviceAction -Action $_ -DeviceFilter 'device-guid' -TenantFilter 'contoso.com' | Should -Be "Queued $_ on device-guid"
         Should -Invoke New-GraphPOSTRequest -Times 1 -Exactly -ParameterFilter {

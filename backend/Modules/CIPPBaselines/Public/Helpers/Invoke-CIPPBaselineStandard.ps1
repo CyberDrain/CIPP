@@ -350,7 +350,8 @@ function Invoke-CIPPBaselineStandard {
             # read.cacheType, a dynamic distro under Groups) would otherwise leave that
             # cache stale after remediation, and the stale cache re-detects the fixed
             # drift FOREVER - collect-on-miss never fires on collected-and-empty.
-            CacheType           = @(@($Definition.read.requiredCaches) + @($Definition.read.cacheType) | Where-Object { $_ } | Sort-Object -Unique)
+            # remediate.refreshCaches narrows this to the caches the write actually changes.
+            CacheType           = @(@($Definition.remediate.refreshCaches ?? (@($Definition.read.requiredCaches) + @($Definition.read.cacheType))) | Where-Object { $_ } | Sort-Object -Unique)
         }
 
         # Two baselines configure this identity at the same level with different settings, so
@@ -543,7 +544,8 @@ function Invoke-CIPPBaselineStandard {
 
         # A cache older than a pending remediation still holds the pre-write state and would report the
         # fixed drift again. Bounded to a day so a cache that never refreshes cannot hide drift forever.
-        $FreshnessType = $Definition.read.freshnessType ?? $Definition.read.cacheType
+        # With remediate.refreshCaches only those caches are refreshed after a write, so wait on the first of them.
+        $FreshnessType = @($Definition.remediate.refreshCaches)[0] ?? $Definition.read.freshnessType ?? $Definition.read.cacheType
         if ($Prior.PendingVerification -eq $true -and -not $Force -and -not $GradeOnly -and -not $JustRefreshed -and $FreshnessType -and
             "$($Prior.LastRemediated)" -match '^\d+$' -and [int64]$Prior.LastRemediated -gt ($Now - 86400)) {
             $CacheMeta = @($(try { Get-CIPPDbItem -TenantFilter $TenantFilter -Type $FreshnessType -CountsOnly } catch { $null }))[0]

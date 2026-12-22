@@ -150,6 +150,10 @@ function Invoke-CIPPBaseline<Name> {
   arrays are rejected.
 - A write the executor must gate itself (fingerprint checks, always-run semantics) pairs
   with `"checkBeforeRun": false` on the definition so remediation runs every time.
+- After a run, a remediation refreshes every cache in `read.cacheType` and `read.requiredCaches`,
+  then compares again. When the write changes only some of them (group membership changes
+  `Groups`, never `Users`), declare `"remediate": { "refreshCaches": ["Groups"] }`: only those are
+  refreshed, and a pending row waits for the first of them.
 
 ### Instance standards (named objects and templates)
 

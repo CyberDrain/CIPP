@@ -59,6 +59,8 @@ function Invoke-AddGroupTemplate {
             licenses        = $Request.Body.licenses
             aliases         = $Request.Body.aliases # One per line, variables allowed
             hideFromGAL     = $Request.Body.hideFromGAL
+            # Sign-in names (variables allowed) or enterprise app application IDs, resolved in each tenant
+            owners          = $Request.Body.owners
             GUID            = $GUID
         } | ConvertTo-Json -Depth 10
         $Table = Get-CippTable -tablename 'templates'

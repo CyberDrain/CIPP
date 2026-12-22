@@ -52,7 +52,11 @@ function Invoke-CIPPBaselineGroupTemplate {
         return
     }
 
+    # Owners are set on Entra groups only
+    $IsGraphGroup = $NormalizedGroupType -in @('Generic', 'AzureRole', 'Dynamic', 'M365')
+
     if (-not $Existing) {
+        if (-not $IsGraphGroup) { $Template | Add-Member -NotePropertyName 'owners' -NotePropertyValue @() -Force }
         if ($NormalizedGroupType -in @('Distribution', 'DynamicDistribution')) {
             $LicenseCheck = Test-CIPPStandardLicense -StandardName 'GroupTemplate' -TenantFilter $TenantFilter -Preset Exchange -SkipLog
             if ($LicenseCheck -eq $false) {
@@ -78,6 +82,14 @@ function Invoke-CIPPBaselineGroupTemplate {
         if (@($PatchBody.PSObject.Properties).Count -gt 0) {
             $null = New-GraphPostRequest -uri "https://graph.microsoft.com/beta/groups/$($Existing.id)" -tenantid $TenantFilter -type PATCH -body (ConvertTo-Json -InputObject $PatchBody -Depth 10)
             Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "Updated group '$($Template.displayName)'." -Sev 'Info'
+        }
+        $OwnerIds = @(if ($IsGraphGroup) { Resolve-CIPPGroupOwner -Owners $Template.owners -TenantFilter $TenantFilter })
+        # beta: v1.0 leaves service principals out of a group's owners
+        $CurrentOwnerIds = if ($OwnerIds.Count -gt 0) { @(New-GraphGetRequest -uri "https://graph.microsoft.com/beta/groups/$($Existing.id)/owners?`$select=id" -tenantid $TenantFilter).id }
+        foreach ($OwnerId in $OwnerIds) {
+            if ($OwnerId -in $CurrentOwnerIds) { continue }
+            $null = New-GraphPostRequest -uri "https://graph.microsoft.com/v1.0/groups/$($Existing.id)/owners/`$ref" -tenantid $TenantFilter -type POST -body (ConvertTo-Json -InputObject @{ '@odata.id' = "https://graph.microsoft.com/v1.0/directoryObjects/$OwnerId" })
+            Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "Added owner $OwnerId to group '$($Template.displayName)'." -Sev 'Info'
         }
         return
     }

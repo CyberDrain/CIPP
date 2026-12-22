@@ -47,6 +47,7 @@ const Page = () => {
           aliases: templateData.aliases,
           hideFromGAL: templateData.hideFromGAL,
           licenses: templateData.licenses || [],
+          owners: templateData.owners || [],
           tenantFilter: userSettingsDefaults.currentTenant,
         });
         formControl.trigger();

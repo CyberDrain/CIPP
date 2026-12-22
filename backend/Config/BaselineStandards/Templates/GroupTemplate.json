@@ -6,7 +6,7 @@
   "impact": "Medium Impact",
   "helpText": "Deploy groups from CIPP templates. An existing group with the same name is updated in place on every remediation run.",
   "executiveText": "Deploys standardized groups - security, Microsoft 365, dynamic and distribution - so access control and communication structures stay consistent across tenants.",
-  "docsDescription": "Deploy a group from a CIPP template. The standard grades whether the group exists by display name - dynamic distribution groups are checked in Exchange, everything else in Entra - and remediation creates the group or updates its description, membership rule and external-sender settings in place, matching the classic standard.",
+  "docsDescription": "Deploy a group from a CIPP template. The standard grades whether the group exists by display name - dynamic distribution groups are checked in Exchange, everything else in Entra - and remediation creates the group or updates its description, membership rule and external-sender settings in place, matching the classic standard. Owners in the template are added to Entra groups when missing; owners added by hand are kept.",
   "impactColour": "warning",
   "addedDate": "2026-08-16",
   "powershellEquivalent": "New-CIPPGroup, Set-DistributionGroup or Set-DynamicDistributionGroup",

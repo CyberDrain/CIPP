@@ -52,6 +52,7 @@ function Invoke-ListGroupTemplates {
                 licenses        = $data.licenses
                 aliases         = $data.aliases
                 hideFromGAL     = $data.hideFromGAL
+                owners          = $data.owners
                 GUID            = $_.RowKey
                 source          = $_.Source
                 isSynced        = (![string]::IsNullOrEmpty($_.SHA))

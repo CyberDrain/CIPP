@@ -143,18 +143,9 @@ function New-CIPPGroup {
             }
 
             # Add owners
-            if ($GroupObject.owners -and $GroupObject.owners.Count -gt 0) {
-                $OwnerBindings = $GroupObject.owners | ForEach-Object {
-                    if ($_.value) {
-                        "https://graph.microsoft.com/v1.0/users/$($_.value)"
-                    } elseif ($_ -is [string]) {
-                        "https://graph.microsoft.com/v1.0/users/$_"
-                    }
-                } | Where-Object { $_ }
-
-                if ($OwnerBindings) {
-                    $BodyParams | Add-Member -NotePropertyName 'owners@odata.bind' -NotePropertyValue @($OwnerBindings)
-                }
+            $OwnerIds = @(Resolve-CIPPGroupOwner -Owners $GroupObject.owners -TenantFilter $TenantFilter)
+            if ($OwnerIds.Count -gt 0) {
+                $BodyParams | Add-Member -NotePropertyName 'owners@odata.bind' -NotePropertyValue @(foreach ($OwnerId in $OwnerIds) { "https://graph.microsoft.com/v1.0/directoryObjects/$OwnerId" })
             }
 
             # Add members (only for non-dynamic groups)

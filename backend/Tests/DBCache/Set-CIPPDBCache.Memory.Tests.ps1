@@ -147,6 +147,15 @@ Describe 'DBCache collectors reworked for bounded memory' {
             ($Rows | Where-Object id -EQ 'g2').members.id | Should -Be @('u2')
         }
 
+        It 'selects deviceId on members so the documentation syncs can match device members to Intune devices' {
+            Mock -CommandName New-GraphGetRequest -MockWith { [pscustomobject]@{ id = 'g1'; displayName = 'One'; groupTypes = @(); mailEnabled = $false; securityEnabled = $true } }
+            Mock -CommandName New-GraphBulkRequest -MockWith { [pscustomobject]@{ id = 'g1'; body = [pscustomobject]@{ value = @() } } }
+
+            Set-CIPPDBCacheGroups -TenantFilter 'contoso.com'
+
+            Should -Invoke New-GraphBulkRequest -Times 1 -Exactly -ParameterFilter { $Requests[0].url -like '*$select=id,displayName,userPrincipalName,deviceId' }
+        }
+
         It 'emits the computed properties in the documented order' {
             Mock -CommandName New-GraphGetRequest -MockWith {
                 @([pscustomobject]@{ id = 'g1'; displayName = 'One'; mail = 'one@contoso.com'; groupTypes = @('Unified'); mailEnabled = $true; securityEnabled = $false; resourceProvisioningOptions = @('Team'); owners = @([pscustomobject]@{ id = 'o1'; userPrincipalName = 'owner1@contoso.com' }) })

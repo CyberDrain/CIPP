@@ -14,10 +14,7 @@
   "addedDate": "2026-08-16",
   "powershellEquivalent": "Set-CIPPRegistrationCampaign",
   "recommendedBy": [],
-  "requiredCapabilities": [
-    "AAD_PREMIUM",
-    "AAD_PREMIUM_P2"
-  ],
+  "requiredCapabilities": [],
   "disabledFeatures": {
     "report": false,
     "warn": false,

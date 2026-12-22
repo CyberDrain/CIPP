@@ -9454,10 +9454,7 @@
     "addedDate": "2026-08-16",
     "powershellEquivalent": "Graph: PATCH authenticationMethodConfigurations/Fido2",
     "recommendedBy": [],
-    "requiredCapabilities": [
-      "AAD_PREMIUM",
-      "AAD_PREMIUM_P2"
-    ],
+    "requiredCapabilities": [],
     "secureScoreImpact": 0,
     "disabledFeatures": {
       "report": false,
@@ -12580,10 +12577,7 @@
     "addedDate": "2026-08-16",
     "powershellEquivalent": "Set-CIPPRegistrationCampaign",
     "recommendedBy": [],
-    "requiredCapabilities": [
-      "AAD_PREMIUM",
-      "AAD_PREMIUM_P2"
-    ],
+    "requiredCapabilities": [],
     "secureScoreImpact": 0,
     "disabledFeatures": {
       "report": false,
@@ -13166,7 +13160,8 @@
       "CIPP"
     ],
     "requiredCapabilities": [
-      "AAD_PREMIUM_P2"
+      "AAD_PREMIUM_P2",
+      "Entra_Identity_Governance"
     ],
     "multiple": true,
     "appliesToTest": [

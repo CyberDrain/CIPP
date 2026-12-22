@@ -24,7 +24,8 @@
     "CIPP"
   ],
   "requiredCapabilities": [
-    "AAD_PREMIUM_P2"
+    "AAD_PREMIUM_P2",
+    "Entra_Identity_Governance"
   ],
   "disabledFeatures": {
     "report": false,

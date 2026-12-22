@@ -51,7 +51,20 @@ namespace CIPP
         {
             if (string.IsNullOrEmpty(json)) return null;
             using var doc = JsonDocument.Parse(json, Opts);
-            return ReadRoot(doc.RootElement, BuildFieldTree(fields));
+            return ReadRoot(doc.RootElement, CachedFieldTree(fields));
+        }
+
+        // Callers parse row after row with the same field list: build its tree once per thread, not once per row.
+        [ThreadStatic] private static string[]? _lastFields;
+        [ThreadStatic] private static FieldTree? _lastTree;
+
+        private static FieldTree? CachedFieldTree(string[]? fields)
+        {
+            if (fields == null || fields.Length == 0) return null;
+            if (_lastFields != null && fields.AsSpan().SequenceEqual(_lastFields)) return _lastTree;
+            _lastTree = BuildFieldTree(fields);
+            _lastFields = (string[])fields.Clone();
+            return _lastTree;
         }
 
         /// <summary>A projection level: each kept name maps to its sub-projection, or null to keep the value whole.</summary>

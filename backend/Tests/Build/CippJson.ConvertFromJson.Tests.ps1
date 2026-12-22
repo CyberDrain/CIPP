@@ -152,6 +152,14 @@ Describe 'CippJson.ConvertFromJson field projection' {
         [CIPP.CippJson]::ConvertFromJson($script:User, $null) | ConvertTo-Json -Compress -Depth 10 | Should -Be ($script:User | ConvertFrom-Json | ConvertTo-Json -Compress -Depth 10)
     }
 
+    It 'follows a field list that changes between calls, even one edited in place' {
+        $Fields = [string[]]@('id')
+        [CIPP.CippJson]::ConvertFromJson($script:User, $Fields) | ConvertTo-Json -Compress | Should -Be '{"id":"u1"}'
+        $Fields[0] = 'displayName'
+        [CIPP.CippJson]::ConvertFromJson($script:User, $Fields) | ConvertTo-Json -Compress | Should -Be '{"displayName":"Jane"}'
+        [CIPP.CippJson]::ConvertFromJson($script:User, [string[]]@('manager.id')) | ConvertTo-Json -Compress | Should -Be '{"manager":{"id":"m1"}}'
+    }
+
     It 'projects each record of an array root' {
         $Rows = [CIPP.CippJson]::ConvertFromJson("[$script:User,$script:User]", [string[]]@('manager.id'))
         $Rows.Count | Should -Be 2

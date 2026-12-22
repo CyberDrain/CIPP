@@ -34,7 +34,7 @@ function Get-CIPPBaselineCacheRows {
         [string]$Type,
         [string]$CollectorType,
         [hashtable]$CollectorArgs = @{},
-        # Top-level fields to keep on each row; the caller lists every field it reads
+        # Fields to keep on each row (dotted paths reach inside a value); the caller lists every field it reads
         [string[]]$Fields
     )
 

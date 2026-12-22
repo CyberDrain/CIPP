@@ -38,23 +38,60 @@ namespace CIPP
         /// <summary>
         /// Convert a JSON document, keeping only <paramref name="fields"/> on each RECORD.
         ///
-        /// Projection applies at the record level only: for an object root, the root's own fields;
-        /// for an array root, each element's own fields. A field that is kept keeps its ENTIRE
-        /// subtree — projection never reaches inside a retained value. Null/empty keeps everything.
+        /// Records are the root object, or each element of an array root. A plain field keeps its
+        /// ENTIRE value. A dotted path keeps only that part of it: `assignedLicenses.skuId` keeps
+        /// `assignedLicenses` with just `skuId` on each element, `manager.id` keeps `manager` with
+        /// just `id`. Arrays are projected per element. A plain field wins over a path into it.
+        /// Matching is case-insensitive. A segment starting with '@' is never split, so
+        /// `@odata.type` and `members.@odata.type` work. Null/empty keeps everything.
         ///
-        /// The saving therefore scales with how much of the record is dropped: large for
-        /// scalar-only field sets, small when a kept subtree is most of the payload.
+        /// The saving scales with how much of the record is dropped.
         /// </summary>
         public static object? ConvertFromJson(string json, string[]? fields)
         {
             if (string.IsNullOrEmpty(json)) return null;
-
-            HashSet<string>? keep = (fields != null && fields.Length > 0)
-                ? new HashSet<string>(fields, StringComparer.OrdinalIgnoreCase)
-                : null;
-
             using var doc = JsonDocument.Parse(json, Opts);
-            return ReadRoot(doc.RootElement, keep);
+            return ReadRoot(doc.RootElement, BuildFieldTree(fields));
+        }
+
+        /// <summary>A projection level: each kept name maps to its sub-projection, or null to keep the value whole.</summary>
+        private sealed class FieldTree : Dictionary<string, FieldTree?>
+        {
+            public FieldTree() : base(StringComparer.OrdinalIgnoreCase) { }
+        }
+
+        private static FieldTree? BuildFieldTree(string[]? fields)
+        {
+            if (fields == null || fields.Length == 0) return null;
+            var root = new FieldTree();
+            foreach (var field in fields)
+            {
+                if (string.IsNullOrEmpty(field)) continue;
+                // The exact name stays a whole-value field, as before paths existed (a literal '@odata.type').
+                root[field] = null;
+                var parts = field.Split('.');
+                if (parts.Length < 2 || parts[0].StartsWith('@')) continue;
+                var node = root;
+                for (int i = 0; i < parts.Length; i++)
+                {
+                    var at = parts[i].StartsWith('@');
+                    var last = at || i == parts.Length - 1;
+                    var name = at ? string.Join('.', parts, i, parts.Length - i) : parts[i];
+                    if (last) { node[name] = null; break; }
+                    if (node.TryGetValue(name, out var child))
+                    {
+                        if (child == null) break;  // already kept whole
+                        node = child;
+                    }
+                    else
+                    {
+                        var next = new FieldTree();
+                        node[name] = next;
+                        node = next;
+                    }
+                }
+            }
+            return root;
         }
 
         /// <summary>
@@ -71,7 +108,7 @@ namespace CIPP
         }
 
         // Records live at the root, or one level down if the root is an array.
-        private static object? ReadRoot(JsonElement root, HashSet<string>? keep)
+        private static object? ReadRoot(JsonElement root, FieldTree? keep)
         {
             if (root.ValueKind == JsonValueKind.Array)
             {
@@ -84,8 +121,8 @@ namespace CIPP
             return ReadRecord(root, keep);
         }
 
-        /// <summary>A record: the one level at which projection applies.</summary>
-        private static object? ReadRecord(JsonElement el, HashSet<string>? keep)
+        /// <summary>A record, or an object inside one that a dotted path reaches into.</summary>
+        private static object? ReadRecord(JsonElement el, FieldTree? keep)
         {
             if (el.ValueKind != JsonValueKind.Object) return ReadValue(el);
 
@@ -93,10 +130,22 @@ namespace CIPP
             foreach (var p in el.EnumerateObject())
             {
                 // Skipped fields are never materialized — this is the whole point of projection.
-                if (keep != null && !keep.Contains(p.Name)) continue;
-                PSMembers.AddNoteProperty(pso, p.Name, ReadValue(p.Value));  // kept => whole subtree
+                FieldTree? sub = null;
+                if (keep != null && !keep.TryGetValue(p.Name, out sub)) continue;
+                PSMembers.AddNoteProperty(pso, p.Name, sub == null ? ReadValue(p.Value) : ReadProjected(p.Value, sub));
             }
             return pso;
+        }
+
+        /// <summary>A value a dotted path continues into: objects are projected, arrays per element, scalars kept.</summary>
+        private static object? ReadProjected(JsonElement el, FieldTree keep)
+        {
+            if (el.ValueKind == JsonValueKind.Object) return ReadRecord(el, keep);
+            if (el.ValueKind != JsonValueKind.Array) return ReadValue(el);
+            var list = new object?[el.GetArrayLength()];
+            int i = 0;
+            foreach (var item in el.EnumerateArray()) list[i++] = ReadProjected(item, keep);
+            return list;
         }
 
         /// <summary>

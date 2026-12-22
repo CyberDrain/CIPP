@@ -17,10 +17,10 @@ function New-CIPPDbRequest {
         Optional. The data type to filter by (e.g., Users, Groups, Devices)
 
     .PARAMETER Fields
-        Optional. Keep only these top-level fields on each returned record; everything else is
-        skipped without being materialized. A retained field keeps its ENTIRE subtree — projection
-        never reaches inside a kept value, so `$p.conditions.users.includeRoles` only requires
-        'conditions'. Omit to return every field. Matching is case-insensitive.
+        Optional. Keep only these fields on each returned record; everything else is skipped
+        without being materialized. A plain field keeps its ENTIRE value; a dotted path keeps only
+        that part of it ('assignedLicenses.skuId', 'conditions.users.includeRoles'), projecting
+        arrays per element. Omit to return every field. Matching is case-insensitive.
 
         This is the only memory lever, but its value depends entirely on which fields you keep: it
         pays where records are large and the read-set is small, and buys almost nothing where the

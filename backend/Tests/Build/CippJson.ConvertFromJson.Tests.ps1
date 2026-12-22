@@ -126,3 +126,35 @@ Describe 'CippJson.ConvertFromJson records behave like records built with Proper
         ([CIPP.CippJson]::ConvertFromJson('{"a":1,"A":2}') | ConvertTo-Json -Compress) | Should -Be ($Record | ConvertTo-Json -Compress)
     }
 }
+
+Describe 'CippJson.ConvertFromJson field projection' {
+    BeforeAll {
+        $script:User = '{"id":"u1","displayName":"Jane","@odata.type":"#microsoft.graph.user","manager":{"id":"m1","displayName":"Boss","mail":"b@x"},"assignedLicenses":[{"skuId":"s1","disabledPlans":["p1"]},{"skuId":"s2","disabledPlans":[]}],"members":[{"id":"g1","@odata.type":"#microsoft.graph.group"}]}'
+    }
+
+    It 'keeps <Expected> for <Fields>' -ForEach @(
+        @{ Fields = @('id', 'displayName'); Expected = '{"id":"u1","displayName":"Jane"}' }
+        @{ Fields = @('manager.id'); Expected = '{"manager":{"id":"m1"}}' }
+        @{ Fields = @('manager.id', 'manager.mail'); Expected = '{"manager":{"id":"m1","mail":"b@x"}}' }
+        @{ Fields = @('assignedLicenses.skuId'); Expected = '{"assignedLicenses":[{"skuId":"s1"},{"skuId":"s2"}]}' }
+        @{ Fields = @('ASSIGNEDLICENSES.SKUID'); Expected = '{"assignedLicenses":[{"skuId":"s1"},{"skuId":"s2"}]}' }
+        @{ Fields = @('manager', 'manager.id'); Expected = '{"manager":{"id":"m1","displayName":"Boss","mail":"b@x"}}' }
+        @{ Fields = @('manager.id', 'manager'); Expected = '{"manager":{"id":"m1","displayName":"Boss","mail":"b@x"}}' }
+        @{ Fields = @('@odata.type'); Expected = '{"@odata.type":"#microsoft.graph.user"}' }
+        @{ Fields = @('members.@odata.type'); Expected = '{"members":[{"@odata.type":"#microsoft.graph.group"}]}' }
+        @{ Fields = @('id.value'); Expected = '{"id":"u1"}' }
+        @{ Fields = @('missing.value', 'manager.missing'); Expected = '{"manager":{}}' }
+    ) {
+        [CIPP.CippJson]::ConvertFromJson($script:User, [string[]]$Fields) | ConvertTo-Json -Compress -Depth 10 | Should -Be $Expected
+    }
+
+    It 'keeps everything without a field list' {
+        [CIPP.CippJson]::ConvertFromJson($script:User, $null) | ConvertTo-Json -Compress -Depth 10 | Should -Be ($script:User | ConvertFrom-Json | ConvertTo-Json -Compress -Depth 10)
+    }
+
+    It 'projects each record of an array root' {
+        $Rows = [CIPP.CippJson]::ConvertFromJson("[$script:User,$script:User]", [string[]]@('manager.id'))
+        $Rows.Count | Should -Be 2
+        $Rows[1] | ConvertTo-Json -Compress | Should -Be '{"manager":{"id":"m1"}}'
+    }
+}

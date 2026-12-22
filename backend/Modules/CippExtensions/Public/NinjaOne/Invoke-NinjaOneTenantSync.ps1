@@ -1986,33 +1986,33 @@ function Invoke-NinjaOneTenantSync {
             ### Tenant Posture Widgets (CIPP Reporting DB)
             $PostureTenant = $Customer.defaultDomainName
 
-            # Reads a reporting DB type and returns the deserialized data objects (count rows excluded).
+            # Reads a reporting DB type, keeping only the fields the widgets read.
             $GetDbData = {
-                param($Tenant, $Type)
+                param($Tenant, $Type, [string[]]$Fields)
                 try {
-                    Get-CIPPDbItem -TenantFilter $Tenant -Type $Type | Where-Object { $_.RowKey -notlike '*-Count' } | ForEach-Object { $_.Data | ConvertFrom-Json -ErrorAction SilentlyContinue }
+                    New-CIPPDbRequest -TenantFilter $Tenant -Type $Type -Fields $Fields
                 } catch {
                     Write-Information "NinjaOne: failed to read '$Type' from reporting DB for $Tenant : $($_.Exception.Message)"
                 }
             }
 
             # OAuth App Consent - user consent restricted (legacy open-consent policy not assigned).
-            $AuthPolicy = (& $GetDbData -Tenant $PostureTenant -Type 'AuthorizationPolicy') | Select-Object -First 1
+            $AuthPolicy = (& $GetDbData -Tenant $PostureTenant -Type 'AuthorizationPolicy' -Fields 'permissionGrantPolicyIdsAssignedToDefaultUserRole') | Select-Object -First 1
             $HasAuthPolicy = $null -ne $AuthPolicy
             $OAuthConsentRestricted = 'ManagePermissionGrantsForSelf.microsoft-user-default-legacy' -notin $AuthPolicy.permissionGrantPolicyIdsAssignedToDefaultUserRole
 
             # Unified Audit Log - ingestion enabled
-            $AuditConfig = (& $GetDbData -Tenant $PostureTenant -Type 'ExoAdminAuditLogConfig') | Select-Object -First 1
+            $AuditConfig = (& $GetDbData -Tenant $PostureTenant -Type 'ExoAdminAuditLogConfig' -Fields 'UnifiedAuditLogIngestionEnabled') | Select-Object -First 1
             $HasAuditConfig = $null -ne $AuditConfig
             $UnifiedAuditLogEnabled = $AuditConfig.UnifiedAuditLogIngestionEnabled -eq $true
 
             # Password Never Expires - any domain with password validity set to never (2147483647)
-            $DomainData = & $GetDbData -Tenant $PostureTenant -Type 'Domains'
+            $DomainData = & $GetDbData -Tenant $PostureTenant -Type 'Domains' -Fields 'passwordValidityPeriodInDays'
             $HasDomainData = ($DomainData | Measure-Object).Count -gt 0
             $PasswordNeverExpires = [bool]($DomainData | Where-Object { $_.passwordValidityPeriodInDays -eq 2147483647 })
 
             # Unused Licenses - sum of available units across SKUs with spare licenses
-            $LicenseData = & $GetDbData -Tenant $PostureTenant -Type 'LicenseOverview'
+            $LicenseData = & $GetDbData -Tenant $PostureTenant -Type 'LicenseOverview' -Fields 'availableUnits'
             $HasLicenseData = ($LicenseData | Measure-Object).Count -gt 0
             $UnusedLicenseCount = (($LicenseData | Where-Object { $_.availableUnits -gt 0 }).availableUnits | Measure-Object -Sum).Sum
             if ($null -eq $UnusedLicenseCount) { $UnusedLicenseCount = 0 }

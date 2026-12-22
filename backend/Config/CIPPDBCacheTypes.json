@@ -891,6 +891,17 @@
     "description": "Microsoft Purview sensitivity label policies from the Security & Compliance endpoint"
   },
   {
+    "type": "ExoAutoLabelPolicies",
+    "friendlyName": "Compliance Auto-labeling Policies",
+    "description": "Microsoft Purview auto-labeling policies from the Security & Compliance endpoint"
+  },
+  {
+    "type": "ExoAutoLabelRules",
+    "collectedBy": "ExoAutoLabelPolicies",
+    "friendlyName": "Compliance Auto-labeling Rules",
+    "description": "Microsoft Purview auto-labeling rules from the Security & Compliance endpoint"
+  },
+  {
     "type": "DlpComplianceRules",
     "collectedBy": "DlpCompliancePolicies",
     "friendlyName": "DLP Compliance Rules",

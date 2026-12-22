@@ -211,6 +211,7 @@ function Get-CIPPDBCacheSchedule {
                 'ComplianceRetentionRules'
                 'ExoDlpSensitiveInfoTypes'
                 'ExoLabels'
+                'ExoAutoLabelPolicies'
             )
         }
         Defender                         = @{

@@ -156,6 +156,8 @@ const CACHE_TYPE_COLLECTIONS = {
     "ExoDlpSensitiveInfoTypes",
     "ExoLabels",
     "ExoLabelPolicies",
+    "ExoAutoLabelPolicies",
+    "ExoAutoLabelRules",
   ],
   CopilotUsage: [
     "CopilotUsageUserDetail",

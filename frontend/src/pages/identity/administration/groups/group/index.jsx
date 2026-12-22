@@ -720,12 +720,14 @@ const Page = () => {
                 {
                   icon: <CippIcons.Edit />,
                   label: "Edit Group",
-                  link: "/identity/administration/groups/edit?groupId=[id]&groupType=[calculatedGroupType]",
+                  link: "/identity/administration/groups/edit?groupId=[id]&groupType=[groupType]",
                   pinned: true,
                   condition: (row) => row["@odata.type"] === "#microsoft.graph.group",
                 },
               ],
-              data: groupMemberOf?.filter((item) => item?.["@odata.type"] === "#microsoft.graph.group"),
+              data: groupMemberOf
+                ?.filter((item) => item?.["@odata.type"] === "#microsoft.graph.group")
+                .map((item) => ({ ...item, ...calculateGroupType(item) })),
               refreshFunction: refreshFunction,
               simpleColumns: ["displayName", "groupTypes", "securityEnabled", "mailEnabled"],
             },

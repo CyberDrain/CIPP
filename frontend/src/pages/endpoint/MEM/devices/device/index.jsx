@@ -21,6 +21,7 @@ import { CippDataTable } from '../../../../../components/CippTable/CippDataTable
 import { CippHead } from '../../../../../components/CippComponents/CippHead'
 import { Button } from '@mui/material'
 import { getCippFormatting } from '../../../../../utils/get-cipp-formatting'
+import { getGroupType } from '../../../../../utils/group-type'
 import { CippDevicePolicySettingStates } from '../../../../../components/CippComponents/CippDevicePolicySettingStates'
 
 const Page = () => {
@@ -625,13 +626,13 @@ const Page = () => {
                 {
                   icon: <CippIcons.Edit />,
                   label: 'Edit Group',
-                  link: '/identity/administration/groups/edit?groupId=[id]&groupType=[calculatedGroupType]',
+                  link: '/identity/administration/groups/edit?groupId=[id]&groupType=[groupType]',
                   pinned: true,
                 },
               ],
-              data: deviceMemberOf?.filter(
-                (item) => item?.['@odata.type'] === '#microsoft.graph.group'
-              ),
+              data: deviceMemberOf
+                ?.filter((item) => item?.['@odata.type'] === '#microsoft.graph.group')
+                .map((item) => ({ ...item, groupType: getGroupType(item) })),
               refreshFunction: refreshFunction,
               simpleColumns: ['displayName', 'groupTypes', 'securityEnabled', 'mailEnabled'],
             },

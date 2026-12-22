@@ -1,0 +1,45 @@
+{
+  "Portal": {
+    "Name": "Contoso Regulated",
+    "Comment": "Auto-label regulated data",
+    "ApplySensitivityLabel": {"DisplayName": "Confidential - Finance"},
+    "OverwriteLabel": false,
+    "ApplySensitivityLabelOverwriteWorkloads": "Exchange, SharePoint, OneDriveForBusiness",
+    "SharePointLocation": ["All"],
+    "OneDriveLocation": ["All"],
+    "Rules": [
+      {
+        "Name": "Contoso Regulated Rule 1 identifiers-SPO",
+        "Workload": "SharePoint",
+        "Disabled": false,
+        "AdvancedRule": {"Version": "1.0", "Condition": {"Operator": "And", "SubConditions": [{"ConditionName": "ContentContainsSensitiveInformation", "Value": [{"Groups": [{"Name": "Default", "Operator": "Or", "Sensitivetypes": [{"Name": "Credit Card Number", "Mincount": 1, "Maxcount": -1, "Confidencelevel": "High"}, {"Name": "U.S. Bank Account Number", "Mincount": 1, "Maxcount": -1, "Confidencelevel": "Medium"}, {"Name": "U.S. / U.K. Passport Number", "Mincount": 1, "Maxcount": -1, "Confidencelevel": "Medium"}, {"Name": "U.S. Driver's License Number", "Mincount": 1, "Maxcount": -1, "Confidencelevel": "Medium"}, {"Name": "U.S. Individual Taxpayer Identification Number (ITIN)", "Mincount": 1, "Maxcount": -1, "Confidencelevel": "Medium"}, {"Name": "U.S. Social Security Number (SSN)", "Mincount": 1, "Maxcount": -1, "Confidencelevel": "Medium"}]}], "Operator": "And"}]}]}}
+      },
+      {"Name": "Contoso Regulated Rule 2 health-SPO", "Workload": "SharePoint", "Disabled": false, "AdvancedRule": {"Version": "1.0", "Condition": {"Operator": "And", "SubConditions": [{"ConditionName": "ContentContainsSensitiveInformation", "Value": [{"Groups": [{"Name": "Default", "Operator": "Or", "Sensitivetypes": [{"Name": "International Classification of Diseases (ICD-9-CM)", "Mincount": 1, "Maxcount": -1, "Confidencelevel": "High"}, {"Name": "International Classification of Diseases (ICD-10-CM)", "Mincount": 1, "Maxcount": -1, "Confidencelevel": "High"}, {"Name": "Medicare Beneficiary Identifier (MBI) card", "Mincount": 1, "Maxcount": -1, "Confidencelevel": "High"}]}], "Operator": "And"}]}]}}},
+      {"Name": "Contoso Regulated Rule 3 classifier-SPO", "Workload": "SharePoint", "Disabled": false, "AdvancedRule": {"Version": "1.0", "Condition": {"Operator": "And", "SubConditions": [{"ConditionName": "ContentContainsSensitiveInformation", "Value": [{"Groups": [{"Name": "Default", "Operator": "Or", "Sensitivetypes": [{"Name": "Healthcare", "Id": "dcbada08-65bf-4561-b140-25d8fee4d143", "Classifiertype": "MLModel"}]}], "Operator": "And"}]}]}}},
+      {"Name": "Contoso Regulated Rule 4 SSN low-SPO", "Workload": "SharePoint", "Disabled": false, "AdvancedRule": {"Version": "1.0", "Condition": {"Operator": "And", "SubConditions": [{"ConditionName": "ContentContainsSensitiveInformation", "Value": [{"Groups": [{"Name": "Default", "Operator": "Or", "Sensitivetypes": [{"Name": "U.S. Social Security Number (SSN)", "Mincount": 1, "Maxcount": -1, "Confidencelevel": "Low"}]}], "Operator": "And"}]}]}}},
+      {
+        "Name": "Contoso Regulated Rule 1 identifiers-ODB",
+        "Workload": "OneDriveForBusiness",
+        "Disabled": false,
+        "AdvancedRule": {"Version": "1.0", "Condition": {"Operator": "And", "SubConditions": [{"ConditionName": "ContentContainsSensitiveInformation", "Value": [{"Groups": [{"Name": "Default", "Operator": "Or", "Sensitivetypes": [{"Name": "Credit Card Number", "Mincount": 1, "Maxcount": -1, "Confidencelevel": "High"}, {"Name": "U.S. Bank Account Number", "Mincount": 1, "Maxcount": -1, "Confidencelevel": "Medium"}, {"Name": "U.S. / U.K. Passport Number", "Mincount": 1, "Maxcount": -1, "Confidencelevel": "Medium"}, {"Name": "U.S. Driver's License Number", "Mincount": 1, "Maxcount": -1, "Confidencelevel": "Medium"}, {"Name": "U.S. Individual Taxpayer Identification Number (ITIN)", "Mincount": 1, "Maxcount": -1, "Confidencelevel": "Medium"}, {"Name": "U.S. Social Security Number (SSN)", "Mincount": 1, "Maxcount": -1, "Confidencelevel": "Medium"}]}], "Operator": "And"}]}]}}
+      },
+      {"Name": "Contoso Regulated Rule 2 health-ODB", "Workload": "OneDriveForBusiness", "Disabled": false, "AdvancedRule": {"Version": "1.0", "Condition": {"Operator": "And", "SubConditions": [{"ConditionName": "ContentContainsSensitiveInformation", "Value": [{"Groups": [{"Name": "Default", "Operator": "Or", "Sensitivetypes": [{"Name": "International Classification of Diseases (ICD-9-CM)", "Mincount": 1, "Maxcount": -1, "Confidencelevel": "High"}, {"Name": "International Classification of Diseases (ICD-10-CM)", "Mincount": 1, "Maxcount": -1, "Confidencelevel": "High"}, {"Name": "Medicare Beneficiary Identifier (MBI) card", "Mincount": 1, "Maxcount": -1, "Confidencelevel": "High"}]}], "Operator": "And"}]}]}}},
+      {"Name": "Contoso Regulated Rule 3 classifier-ODB", "Workload": "OneDriveForBusiness", "Disabled": false, "AdvancedRule": {"Version": "1.0", "Condition": {"Operator": "And", "SubConditions": [{"ConditionName": "ContentContainsSensitiveInformation", "Value": [{"Groups": [{"Name": "Default", "Operator": "Or", "Sensitivetypes": [{"Name": "Healthcare", "Id": "dcbada08-65bf-4561-b140-25d8fee4d143", "Classifiertype": "MLModel"}]}], "Operator": "And"}]}]}}},
+      {"Name": "Contoso Regulated Rule 4 SSN low-ODB", "Workload": "OneDriveForBusiness", "Disabled": false, "AdvancedRule": {"Version": "1.0", "Condition": {"Operator": "And", "SubConditions": [{"ConditionName": "ContentContainsSensitiveInformation", "Value": [{"Groups": [{"Name": "Default", "Operator": "Or", "Sensitivetypes": [{"Name": "U.S. Social Security Number (SSN)", "Mincount": 1, "Maxcount": -1, "Confidencelevel": "Low"}]}], "Operator": "And"}]}]}}}
+    ]
+  },
+  "Flat": {
+    "Name": "Contoso Flat",
+    "Comment": "Auto-label regulated data",
+    "ApplySensitivityLabel": {"DisplayName": "Confidential - Finance"},
+    "SharePointLocation": ["All"],
+    "OneDriveLocation": ["All"],
+    "Rules": [
+      {"Name": "Contoso Flat SPO 1", "Workload": "SharePoint", "Disabled": false, "AdvancedRule": {"Version": "1.0", "Condition": {"Operator": "And", "SubConditions": [{"ConditionName": "ContentContainsSensitiveInformation", "Value": [{"name": "U.S. Social Security Number (SSN)", "maxcount": "-1", "classifiertype": "Content", "mincount": "1", "confidencelevel": "Medium"}, {"name": "Credit Card Number", "maxcount": "-1", "classifiertype": "Content", "mincount": "1", "confidencelevel": "High"}]}, {"ConditionName": "ContentExtensionMatchesWords", "Value": ["tmp"], "GlobalListIds": null}]}}},
+      {"Name": "Contoso Flat SPO 2", "Workload": "SharePoint", "Disabled": false, "AdvancedRule": {"Version": "1.0", "Condition": {"Operator": "And", "SubConditions": [{"ConditionName": "ContentContainsSensitiveInformation", "Value": [{"name": "Medicare Beneficiary Identifier (MBI) card", "maxcount": "-1", "classifiertype": "Content", "mincount": "1", "confidencelevel": "High"}]}, {"ConditionName": "ContentExtensionMatchesWords", "Value": ["tmp"], "GlobalListIds": null}]}}},
+      {"Name": "Contoso Flat ODB 1", "Workload": "OneDriveForBusiness", "Disabled": false, "AdvancedRule": {"Version": "1.0", "Condition": {"Operator": "And", "SubConditions": [{"ConditionName": "ContentContainsSensitiveInformation", "Value": [{"name": "U.S. Social Security Number (SSN)", "maxcount": "-1", "classifiertype": "Content", "mincount": "1", "confidencelevel": "Medium"}, {"name": "Credit Card Number", "maxcount": "-1", "classifiertype": "Content", "mincount": "1", "confidencelevel": "High"}]}, {"ConditionName": "ContentExtensionMatchesWords", "Value": ["tmp"], "GlobalListIds": null}]}}},
+      {"Name": "Contoso Flat ODB 2", "Workload": "OneDriveForBusiness", "Disabled": false, "AdvancedRule": {"Version": "1.0", "Condition": {"Operator": "And", "SubConditions": [{"ConditionName": "ContentContainsSensitiveInformation", "Value": [{"name": "Medicare Beneficiary Identifier (MBI) card", "maxcount": "-1", "classifiertype": "Content", "mincount": "1", "confidencelevel": "High"}]}, {"ConditionName": "ContentExtensionMatchesWords", "Value": ["tmp"], "GlobalListIds": null}]}}}
+    ]
+  },
+  "Emails": {"Name": "Contoso Emails", "Comment": "Auto-label regulated data", "ApplySensitivityLabel": {"DisplayName": "Confidential - Finance"}, "OverwriteLabel": true, "ApplySensitivityLabelOverwriteWorkloads": "Exchange", "ExchangeLocation": ["All"], "Rules": [{"Name": "Contoso Emails Rule-EXO", "Workload": "Exchange", "Disabled": false, "AdvancedRule": {"Version": "1.0", "Condition": {"Operator": "And", "SubConditions": [{"ConditionName": "ContentContainsSensitiveInformation", "Value": [{"Groups": [{"Name": "Default", "Operator": "Or", "Sensitivetypes": [{"Name": "U.S. Social Security Number (SSN)", "Mincount": 1, "Maxcount": -1, "Confidencelevel": "Medium"}]}], "Operator": "And"}]}]}}}]}
+}

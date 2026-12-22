@@ -1,0 +1,12 @@
+[
+  {
+    "label": "Auto-labeling Policies",
+    "path": "/security/compliance/auto-label-policies",
+    "icon": "Policy"
+  },
+  {
+    "label": "Templates",
+    "path": "/security/compliance/auto-label-policy-templates",
+    "icon": "Description"
+  }
+]

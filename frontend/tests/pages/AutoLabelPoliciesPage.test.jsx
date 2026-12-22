@@ -105,12 +105,14 @@ describe('Auto-labeling policies page', () => {
 
   it('offers the actions that fit where the policy is', () => {
     expect(offered({ ...policy })).toEqual([
+      'Create template based on policy',
       'Turn on',
       'Start simulation',
       'Turn off',
       'Delete Policy',
     ])
     expect(offered({ ...policy, SimulationCompleted: false })).toEqual([
+      'Create template based on policy',
       'Start simulation',
       'Turn off',
       'Delete Policy',
@@ -121,17 +123,52 @@ describe('Auto-labeling policies page', () => {
         SimulationCompleted: false,
         SimulationStatus: 'Simulation could not start',
       })
-    ).toEqual(['Start simulation', 'Turn off', 'Delete Policy'])
+    ).toEqual([
+      'Create template based on policy',
+      'Start simulation',
+      'Turn off',
+      'Delete Policy',
+    ])
     expect(offered({ ...policy, Mode: 'Enable', Status: 'On' })).toEqual([
+      'Create template based on policy',
       'Return to simulation',
       'Turn off',
       'Delete Policy',
     ])
     expect(offered({ ...policy, Mode: 'Disable', Status: 'Off' })).toEqual([
+      'Create template based on policy',
       'Return to simulation',
       'Delete Policy',
     ])
     expect(offered({ ...policy, Mode: 'PendingDeletion' })).toEqual([])
+  })
+
+  it('saves a policy as a template by its GUID, from any state but being deleted', async () => {
+    const save = action('Create template based on policy')
+    expect(save.relatedQueryKeys).toContain(
+      'ListAutoSensitivityLabelPolicyTemplates*'
+    )
+    expect(save.condition({ ...policy, Mode: 'Enable' })).toBe(true)
+    expect(save.condition({ ...policy, Mode: 'PendingDeletion' })).toBe(false)
+    const call = await confirm(save, policy)
+    expect(
+      screen.getByText(
+        'Save the auto-labeling policy Finance auto-label as a template? The label, overwrite setting, All locations and every rule are kept. The mode and named sites or accounts are not.'
+      )
+    ).toBeTruthy()
+    expect(call.url).toBe('/api/AddAutoSensitivityLabelPolicyTemplate')
+    expect(call.data).toEqual({
+      tenantFilter: 'contoso.com',
+      Guid: policy.Guid,
+    })
+  })
+
+  it('shares its tab bar with the templates page', () => {
+    const tabs = Page.getLayout(<div />).props.children.props.tabOptions
+    expect(tabs.map((tab) => tab.path)).toEqual([
+      '/security/compliance/auto-label-policies',
+      '/security/compliance/auto-label-policy-templates',
+    ])
   })
 
   it('never offers Turn on to a policy that is on, off or has no finished simulation', () => {

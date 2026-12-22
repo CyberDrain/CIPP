@@ -537,12 +537,12 @@ describe('search suggestions', () => {
     expect(box).toHaveAttribute('aria-expanded', 'true')
     expect(options()).toEqual(['Departmentdepartment:'])
 
-    await user.keyboard('{Enter}')
+    await user.keyboard('{ArrowDown}{Enter}')
     expect(box).toHaveValue('department:')
     // each value with how many rows hold it
     expect(options()).toEqual(['IT1', 'Sales1', 'Sales Ops1'])
 
-    await user.keyboard('{ArrowDown}{ArrowDown}')
+    await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}')
     expect(screen.getByRole('option', { name: /Sales Ops/ })).toHaveAttribute(
       'aria-selected',
       'true'
@@ -561,7 +561,7 @@ describe('search suggestions', () => {
     const box = screen.getByRole('combobox', { name: 'Search' })
     await user.type(box, 'department:sa')
     expect(options()).toEqual(['Sales1', 'Sales Ops1'])
-    await user.keyboard('{Tab}')
+    await user.keyboard('{ArrowDown}{Tab}')
     expect(box).toHaveValue('department:Sales ')
     expect(box).toHaveFocus()
     await expectRows(['Bob Johnson', 'Carol Williams'])
@@ -580,6 +580,21 @@ describe('search suggestions', () => {
     await user.click(screen.getByRole('option', { name: /^IT/ }))
     expect(box).toHaveValue('-department:IT ')
     await expectRows(['Bob Johnson', 'Carol Williams'])
+  }, 30000)
+
+  it('highlights nothing until an arrow key, so Enter only closes the list', async () => {
+    const user = userEvent.setup()
+    renderTable()
+    await screen.findByText('1-3 of 3')
+
+    const box = screen.getByRole('combobox', { name: 'Search' })
+    await user.type(box, 'dep')
+    for (const option of screen.getAllByRole('option')) {
+      expect(option).toHaveAttribute('aria-selected', 'false')
+    }
+    await user.keyboard('{Enter}')
+    expect(box).toHaveValue('dep')
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
   }, 30000)
 
   it('wraps the highlight with the arrow keys', async () => {

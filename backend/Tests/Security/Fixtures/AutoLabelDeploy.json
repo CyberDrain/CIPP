@@ -1,0 +1,669 @@
+{
+  "Policies": [
+    {
+      "Name": "Regulated data policy",
+      "Guid": "00000000-0000-4000-8000-000000000001",
+      "Mode": "TestWithoutNotifications",
+      "ApplySensitivityLabel": "Confidential - Finance",
+      "LabelDisplayName": "Confidential - Finance",
+      "OverwriteLabel": false,
+      "ApplySensitivityLabelOverwriteWorkloads": "Exchange, SharePoint, OneDriveForBusiness",
+      "ExchangeLocation": [],
+      "SharePointLocation": [
+        "All"
+      ],
+      "OneDriveLocation": [
+        "All"
+      ],
+      "ExchangeLocationException": [],
+      "SharePointLocationException": [],
+      "OneDriveLocationException": [],
+      "ExchangeAdaptiveScopes": [],
+      "SharePointAdaptiveScopes": [],
+      "OneDriveAdaptiveScopes": [],
+      "ExchangeSender": [],
+      "ExchangeSenderMemberOf": [],
+      "PolicyRBACScopes": [],
+      "Comment": "Simulation first; turn on per tenant after review.",
+      "Priority": 0
+    },
+    {
+      "Name": "Email only policy",
+      "Guid": "00000000-0000-4000-8000-000000000002",
+      "Mode": "TestWithoutNotifications",
+      "ApplySensitivityLabel": "Confidential - Finance",
+      "LabelDisplayName": "Confidential - Finance",
+      "OverwriteLabel": true,
+      "ApplySensitivityLabelOverwriteWorkloads": "Exchange",
+      "ExchangeLocation": [
+        "All"
+      ],
+      "SharePointLocation": [],
+      "OneDriveLocation": [],
+      "ExchangeLocationException": [],
+      "SharePointLocationException": [],
+      "OneDriveLocationException": [],
+      "ExchangeAdaptiveScopes": [],
+      "SharePointAdaptiveScopes": [],
+      "OneDriveAdaptiveScopes": [],
+      "ExchangeSender": [],
+      "ExchangeSenderMemberOf": [],
+      "PolicyRBACScopes": [],
+      "Comment": "Simulation first; turn on per tenant after review.",
+      "Priority": 1
+    }
+  ],
+  "Rules": [
+    {
+      "Name": "Regulated 1 identifiers-SPO",
+      "Guid": "00000000-0000-4000-8000-000000000003",
+      "Policy": "00000000-0000-4000-8000-000000000001",
+      "ParentPolicyName": "Regulated data policy",
+      "LogicalWorkload": "SharePoint",
+      "Disabled": false,
+      "IsAdvancedRule": true,
+      "AdvancedRule": "{\"Version\":\"1.0\",\"Condition\":{\"Operator\":\"And\",\"SubConditions\":[{\"ConditionName\":\"ContentContainsSensitiveInformation\",\"Value\":[{\"Groups\":[{\"Name\":\"Default\",\"Operator\":\"Or\",\"Sensitivetypes\":[{\"Name\":\"Credit Card Number\",\"Id\":\"50842eb7-edc8-4019-85dd-5a5c1f2bb085\",\"Mincount\":1,\"Maxcount\":-1,\"Confidencelevel\":\"High\",\"Maxconfidence\":100,\"Minconfidence\":85},{\"Name\":\"U.S. Bank Account Number\",\"Id\":\"a2ce32a8-f935-4bb6-8e96-2a5157672e2c\",\"Mincount\":1,\"Maxcount\":-1,\"Confidencelevel\":\"Medium\",\"Maxconfidence\":100,\"Minconfidence\":75},{\"Name\":\"U.S. / U.K. Passport Number\",\"Id\":\"178ec42a-18b4-47cc-85c7-d62c92fd67f8\",\"Mincount\":1,\"Maxcount\":-1,\"Confidencelevel\":\"Medium\",\"Maxconfidence\":100,\"Minconfidence\":75},{\"Name\":\"U.S. Driver's License Number\",\"Id\":\"dfeb356f-61cd-459e-bf0f-7c6d28b458c6\",\"Mincount\":1,\"Maxcount\":-1,\"Confidencelevel\":\"Medium\",\"Maxconfidence\":100,\"Minconfidence\":75},{\"Name\":\"U.S. Individual Taxpayer Identification Number (ITIN)\",\"Id\":\"e55e2a32-f92d-4985-a35d-a0b269eb687b\",\"Mincount\":1,\"Maxcount\":-1,\"Confidencelevel\":\"Medium\",\"Maxconfidence\":100,\"Minconfidence\":75},{\"Name\":\"U.S. Social Security Number (SSN)\",\"Id\":\"a44669fe-0d48-453d-a9b1-2cc83f2cba77\",\"Mincount\":1,\"Maxcount\":-1,\"Confidencelevel\":\"Medium\",\"Maxconfidence\":100,\"Minconfidence\":75}]}],\"Operator\":\"And\"}]}]}}",
+      "ContentContainsSensitiveInformation": null
+    },
+    {
+      "Name": "Regulated 2 health-SPO",
+      "Guid": "00000000-0000-4000-8000-000000000004",
+      "Policy": "00000000-0000-4000-8000-000000000001",
+      "ParentPolicyName": "Regulated data policy",
+      "LogicalWorkload": "SharePoint",
+      "Disabled": false,
+      "IsAdvancedRule": true,
+      "AdvancedRule": "{\"Version\":\"1.0\",\"Condition\":{\"Operator\":\"And\",\"SubConditions\":[{\"ConditionName\":\"ContentContainsSensitiveInformation\",\"Value\":[{\"Groups\":[{\"Name\":\"Default\",\"Operator\":\"Or\",\"Sensitivetypes\":[{\"Name\":\"International Classification of Diseases (ICD-9-CM)\",\"Id\":\"fa3f9c74-ee07-4c52-b5f2-085d6b2c0ec4\",\"Mincount\":1,\"Maxcount\":-1,\"Confidencelevel\":\"High\",\"Maxconfidence\":100,\"Minconfidence\":85},{\"Name\":\"International Classification of Diseases (ICD-10-CM)\",\"Id\":\"3356946c-6bb7-449b-b253-6ffa419c0ce7\",\"Mincount\":1,\"Maxcount\":-1,\"Confidencelevel\":\"High\",\"Maxconfidence\":100,\"Minconfidence\":85},{\"Name\":\"Medicare Beneficiary Identifier (MBI) card\",\"Id\":\"f753a286-f5cc-47e6-a592-4be25fd02591\",\"Mincount\":1,\"Maxcount\":-1,\"Confidencelevel\":\"High\",\"Maxconfidence\":100,\"Minconfidence\":85}]}],\"Operator\":\"And\"}]}]}}",
+      "ContentContainsSensitiveInformation": null
+    },
+    {
+      "Name": "Regulated 3 classifier-SPO",
+      "Guid": "00000000-0000-4000-8000-000000000005",
+      "Policy": "00000000-0000-4000-8000-000000000001",
+      "ParentPolicyName": "Regulated data policy",
+      "LogicalWorkload": "SharePoint",
+      "Disabled": false,
+      "IsAdvancedRule": true,
+      "AdvancedRule": "{\"Version\":\"1.0\",\"Condition\":{\"Operator\":\"And\",\"SubConditions\":[{\"ConditionName\":\"ContentContainsSensitiveInformation\",\"Value\":[{\"Groups\":[{\"Name\":\"Default\",\"Operator\":\"Or\",\"Sensitivetypes\":[{\"Name\":\"Healthcare\",\"Id\":\"dcbada08-65bf-4561-b140-25d8fee4d143\",\"Classifiertype\":\"MLModel\"}]}],\"Operator\":\"And\"}]}]}}",
+      "ContentContainsSensitiveInformation": null
+    },
+    {
+      "Name": "Regulated 4 SSN low-SPO",
+      "Guid": "00000000-0000-4000-8000-000000000006",
+      "Policy": "00000000-0000-4000-8000-000000000001",
+      "ParentPolicyName": "Regulated data policy",
+      "LogicalWorkload": "SharePoint",
+      "Disabled": false,
+      "IsAdvancedRule": true,
+      "AdvancedRule": "{\"Version\":\"1.0\",\"Condition\":{\"Operator\":\"And\",\"SubConditions\":[{\"ConditionName\":\"ContentContainsSensitiveInformation\",\"Value\":[{\"Groups\":[{\"Name\":\"Default\",\"Operator\":\"Or\",\"Sensitivetypes\":[{\"Name\":\"U.S. Social Security Number (SSN)\",\"Id\":\"a44669fe-0d48-453d-a9b1-2cc83f2cba77\",\"Mincount\":1,\"Maxcount\":-1,\"Confidencelevel\":\"Low\",\"Maxconfidence\":100,\"Minconfidence\":55}]}],\"Operator\":\"And\"}]}]}}",
+      "ContentContainsSensitiveInformation": null
+    },
+    {
+      "Name": "Regulated 1 identifiers-ODB",
+      "Guid": "00000000-0000-4000-8000-000000000007",
+      "Policy": "00000000-0000-4000-8000-000000000001",
+      "ParentPolicyName": "Regulated data policy",
+      "LogicalWorkload": "OneDriveForBusiness",
+      "Disabled": false,
+      "IsAdvancedRule": true,
+      "AdvancedRule": "{\"Version\":\"1.0\",\"Condition\":{\"Operator\":\"And\",\"SubConditions\":[{\"ConditionName\":\"ContentContainsSensitiveInformation\",\"Value\":[{\"Groups\":[{\"Name\":\"Default\",\"Operator\":\"Or\",\"Sensitivetypes\":[{\"Name\":\"Credit Card Number\",\"Id\":\"50842eb7-edc8-4019-85dd-5a5c1f2bb085\",\"Mincount\":1,\"Maxcount\":-1,\"Confidencelevel\":\"High\",\"Maxconfidence\":100,\"Minconfidence\":85},{\"Name\":\"U.S. Bank Account Number\",\"Id\":\"a2ce32a8-f935-4bb6-8e96-2a5157672e2c\",\"Mincount\":1,\"Maxcount\":-1,\"Confidencelevel\":\"Medium\",\"Maxconfidence\":100,\"Minconfidence\":75},{\"Name\":\"U.S. / U.K. Passport Number\",\"Id\":\"178ec42a-18b4-47cc-85c7-d62c92fd67f8\",\"Mincount\":1,\"Maxcount\":-1,\"Confidencelevel\":\"Medium\",\"Maxconfidence\":100,\"Minconfidence\":75},{\"Name\":\"U.S. Driver's License Number\",\"Id\":\"dfeb356f-61cd-459e-bf0f-7c6d28b458c6\",\"Mincount\":1,\"Maxcount\":-1,\"Confidencelevel\":\"Medium\",\"Maxconfidence\":100,\"Minconfidence\":75},{\"Name\":\"U.S. Individual Taxpayer Identification Number (ITIN)\",\"Id\":\"e55e2a32-f92d-4985-a35d-a0b269eb687b\",\"Mincount\":1,\"Maxcount\":-1,\"Confidencelevel\":\"Medium\",\"Maxconfidence\":100,\"Minconfidence\":75},{\"Name\":\"U.S. Social Security Number (SSN)\",\"Id\":\"a44669fe-0d48-453d-a9b1-2cc83f2cba77\",\"Mincount\":1,\"Maxcount\":-1,\"Confidencelevel\":\"Medium\",\"Maxconfidence\":100,\"Minconfidence\":75}]}],\"Operator\":\"And\"}]}]}}",
+      "ContentContainsSensitiveInformation": null
+    },
+    {
+      "Name": "Regulated 2 health-ODB",
+      "Guid": "00000000-0000-4000-8000-000000000008",
+      "Policy": "00000000-0000-4000-8000-000000000001",
+      "ParentPolicyName": "Regulated data policy",
+      "LogicalWorkload": "OneDriveForBusiness",
+      "Disabled": false,
+      "IsAdvancedRule": true,
+      "AdvancedRule": "{\"Version\":\"1.0\",\"Condition\":{\"Operator\":\"And\",\"SubConditions\":[{\"ConditionName\":\"ContentContainsSensitiveInformation\",\"Value\":[{\"Groups\":[{\"Name\":\"Default\",\"Operator\":\"Or\",\"Sensitivetypes\":[{\"Name\":\"International Classification of Diseases (ICD-9-CM)\",\"Id\":\"fa3f9c74-ee07-4c52-b5f2-085d6b2c0ec4\",\"Mincount\":1,\"Maxcount\":-1,\"Confidencelevel\":\"High\",\"Maxconfidence\":100,\"Minconfidence\":85},{\"Name\":\"International Classification of Diseases (ICD-10-CM)\",\"Id\":\"3356946c-6bb7-449b-b253-6ffa419c0ce7\",\"Mincount\":1,\"Maxcount\":-1,\"Confidencelevel\":\"High\",\"Maxconfidence\":100,\"Minconfidence\":85},{\"Name\":\"Medicare Beneficiary Identifier (MBI) card\",\"Id\":\"f753a286-f5cc-47e6-a592-4be25fd02591\",\"Mincount\":1,\"Maxcount\":-1,\"Confidencelevel\":\"High\",\"Maxconfidence\":100,\"Minconfidence\":85}]}],\"Operator\":\"And\"}]}]}}",
+      "ContentContainsSensitiveInformation": null
+    },
+    {
+      "Name": "Regulated 3 classifier-ODB",
+      "Guid": "00000000-0000-4000-8000-000000000009",
+      "Policy": "00000000-0000-4000-8000-000000000001",
+      "ParentPolicyName": "Regulated data policy",
+      "LogicalWorkload": "OneDriveForBusiness",
+      "Disabled": false,
+      "IsAdvancedRule": true,
+      "AdvancedRule": "{\"Version\":\"1.0\",\"Condition\":{\"Operator\":\"And\",\"SubConditions\":[{\"ConditionName\":\"ContentContainsSensitiveInformation\",\"Value\":[{\"Groups\":[{\"Name\":\"Default\",\"Operator\":\"Or\",\"Sensitivetypes\":[{\"Name\":\"Healthcare\",\"Id\":\"dcbada08-65bf-4561-b140-25d8fee4d143\",\"Classifiertype\":\"MLModel\"}]}],\"Operator\":\"And\"}]}]}}",
+      "ContentContainsSensitiveInformation": null
+    },
+    {
+      "Name": "Regulated 4 SSN low-ODB",
+      "Guid": "00000000-0000-4000-8000-000000000010",
+      "Policy": "00000000-0000-4000-8000-000000000001",
+      "ParentPolicyName": "Regulated data policy",
+      "LogicalWorkload": "OneDriveForBusiness",
+      "Disabled": false,
+      "IsAdvancedRule": true,
+      "AdvancedRule": "{\"Version\":\"1.0\",\"Condition\":{\"Operator\":\"And\",\"SubConditions\":[{\"ConditionName\":\"ContentContainsSensitiveInformation\",\"Value\":[{\"Groups\":[{\"Name\":\"Default\",\"Operator\":\"Or\",\"Sensitivetypes\":[{\"Name\":\"U.S. Social Security Number (SSN)\",\"Id\":\"a44669fe-0d48-453d-a9b1-2cc83f2cba77\",\"Mincount\":1,\"Maxcount\":-1,\"Confidencelevel\":\"Low\",\"Maxconfidence\":100,\"Minconfidence\":55}]}],\"Operator\":\"And\"}]}]}}",
+      "ContentContainsSensitiveInformation": null
+    },
+    {
+      "Name": "Email rule-EXO",
+      "Guid": "00000000-0000-4000-8000-000000000011",
+      "Policy": "00000000-0000-4000-8000-000000000002",
+      "ParentPolicyName": "Email only policy",
+      "LogicalWorkload": "Exchange",
+      "Disabled": false,
+      "IsAdvancedRule": true,
+      "AdvancedRule": "{\"Version\":\"1.0\",\"Condition\":{\"Operator\":\"And\",\"SubConditions\":[{\"ConditionName\":\"ContentContainsSensitiveInformation\",\"Value\":[{\"Groups\":[{\"Name\":\"Default\",\"Operator\":\"Or\",\"Sensitivetypes\":[{\"Name\":\"U.S. Social Security Number (SSN)\",\"Id\":\"a44669fe-0d48-453d-a9b1-2cc83f2cba77\",\"Mincount\":1,\"Maxcount\":-1,\"Confidencelevel\":\"Medium\",\"Maxconfidence\":100,\"Minconfidence\":75}]}],\"Operator\":\"And\"}]}]}}",
+      "ContentContainsSensitiveInformation": null
+    }
+  ],
+  "FlatRule": {
+    "Name": "Flat condition rule",
+    "Guid": "00000000-0000-4000-8000-000000000012",
+    "Policy": "00000000-0000-4000-8000-000000000014",
+    "ParentPolicyName": "Flat policy",
+    "LogicalWorkload": "SharePoint",
+    "Disabled": false,
+    "IsAdvancedRule": false,
+    "AdvancedRule": "{\r\n  \"Version\": \"1.0\",\r\n  \"Condition\": {\r\n    \"Operator\": \"And\",\r\n    \"SubConditions\": [\r\n      {\r\n        \"ConditionName\": \"ContentContainsSensitiveInformation\",\r\n        \"Value\": [\r\n          {\r\n            \"id\": \"a44669fe-0d48-453d-a9b1-2cc83f2cba77\",\r\n            \"maxconfidence\": \"100\",\r\n            \"name\": \"U.S. Social Security Number (SSN)\",\r\n            \"maxcount\": \"-1\",\r\n            \"minconfidence\": \"75\",\r\n            \"classifiertype\": \"Content\",\r\n            \"mincount\": \"1\",\r\n            \"confidencelevel\": \"Medium\"\r\n          }\r\n        ]\r\n      },\r\n      {\r\n        \"ConditionName\": \"ContentExtensionMatchesWords\",\r\n        \"Value\": [\r\n          \"cippalnevermatch\"\r\n        ],\r\n        \"GlobalListIds\": null\r\n      }\r\n    ]\r\n  }\r\n}",
+    "ContentContainsSensitiveInformation": [
+      [
+        {
+          "@odata.type": "#Exchange.GenericHashTable",
+          "_key": "id",
+          "_value": "a44669fe-0d48-453d-a9b1-2cc83f2cba77"
+        },
+        {
+          "@odata.type": "#Exchange.GenericHashTable",
+          "_key": "maxconfidence",
+          "_value": "100"
+        },
+        {
+          "@odata.type": "#Exchange.GenericHashTable",
+          "_key": "name",
+          "_value": "U.S. Social Security Number (SSN)"
+        },
+        {
+          "@odata.type": "#Exchange.GenericHashTable",
+          "_key": "maxcount",
+          "_value": "-1"
+        },
+        {
+          "@odata.type": "#Exchange.GenericHashTable",
+          "_key": "minconfidence",
+          "_value": "75"
+        },
+        {
+          "@odata.type": "#Exchange.GenericHashTable",
+          "_key": "classifiertype",
+          "_value": "Content"
+        },
+        {
+          "@odata.type": "#Exchange.GenericHashTable",
+          "_key": "mincount",
+          "_value": "1"
+        },
+        {
+          "@odata.type": "#Exchange.GenericHashTable",
+          "_key": "confidencelevel",
+          "_value": "Medium"
+        }
+      ]
+    ]
+  },
+  "Labels": [
+    {
+      "Name": "Confidential - Finance",
+      "DisplayName": "Confidential - Finance",
+      "Guid": "e0000000-0000-4000-8000-000000000001",
+      "ParentId": null,
+      "Mode": "Enforce"
+    },
+    {
+      "Name": "defa4170-0d19-0005-0001-bc88714345d2",
+      "DisplayName": "Public",
+      "Guid": "e0000000-0000-4000-8000-000000000002",
+      "ParentId": null,
+      "Mode": "Enforce"
+    },
+    {
+      "Name": "Confidential",
+      "DisplayName": "Confidential",
+      "Guid": "e0000000-0000-4000-8000-000000000003",
+      "ParentId": null,
+      "Mode": "Enforce"
+    },
+    {
+      "Name": "e0000000-0000-4000-8000-000000000004",
+      "DisplayName": "Highly Restricted",
+      "Guid": "e0000000-0000-4000-8000-000000000004",
+      "ParentId": "e0000000-0000-4000-8000-000000000003",
+      "Mode": "Enforce"
+    },
+    {
+      "Name": "Old label",
+      "DisplayName": "Old label",
+      "Guid": "e0000000-0000-4000-8000-000000000005",
+      "ParentId": null,
+      "Mode": "PendingDeletion"
+    }
+  ],
+  "Templates": {
+    "Regulated": {
+      "Name": "Regulated data policy",
+      "Comment": "Simulation first; turn on per tenant after review.",
+      "ApplySensitivityLabel": {
+        "DisplayName": "Confidential - Finance"
+      },
+      "OverwriteLabel": false,
+      "ApplySensitivityLabelOverwriteWorkloads": "Exchange, SharePoint, OneDriveForBusiness",
+      "SharePointLocation": [
+        "All"
+      ],
+      "OneDriveLocation": [
+        "All"
+      ],
+      "Rules": [
+        {
+          "Name": "Regulated 1 identifiers-SPO",
+          "Workload": "SharePoint",
+          "AdvancedRule": {
+            "Version": "1.0",
+            "Condition": {
+              "Operator": "And",
+              "SubConditions": [
+                {
+                  "ConditionName": "ContentContainsSensitiveInformation",
+                  "Value": [
+                    {
+                      "Groups": [
+                        {
+                          "Name": "Default",
+                          "Operator": "Or",
+                          "Sensitivetypes": [
+                            {
+                              "Name": "Credit Card Number",
+                              "Mincount": 1,
+                              "Maxcount": -1,
+                              "Confidencelevel": "High"
+                            },
+                            {
+                              "Name": "U.S. Bank Account Number",
+                              "Mincount": 1,
+                              "Maxcount": -1,
+                              "Confidencelevel": "Medium"
+                            },
+                            {
+                              "Name": "U.S. / U.K. Passport Number",
+                              "Mincount": 1,
+                              "Maxcount": -1,
+                              "Confidencelevel": "Medium"
+                            },
+                            {
+                              "Name": "U.S. Driver's License Number",
+                              "Mincount": 1,
+                              "Maxcount": -1,
+                              "Confidencelevel": "Medium"
+                            },
+                            {
+                              "Name": "U.S. Individual Taxpayer Identification Number (ITIN)",
+                              "Mincount": 1,
+                              "Maxcount": -1,
+                              "Confidencelevel": "Medium"
+                            },
+                            {
+                              "Name": "U.S. Social Security Number (SSN)",
+                              "Mincount": 1,
+                              "Maxcount": -1,
+                              "Confidencelevel": "Medium"
+                            }
+                          ]
+                        }
+                      ],
+                      "Operator": "And"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "Name": "Regulated 2 health-SPO",
+          "Workload": "SharePoint",
+          "AdvancedRule": {
+            "Version": "1.0",
+            "Condition": {
+              "Operator": "And",
+              "SubConditions": [
+                {
+                  "ConditionName": "ContentContainsSensitiveInformation",
+                  "Value": [
+                    {
+                      "Groups": [
+                        {
+                          "Name": "Default",
+                          "Operator": "Or",
+                          "Sensitivetypes": [
+                            {
+                              "Name": "International Classification of Diseases (ICD-9-CM)",
+                              "Mincount": 1,
+                              "Maxcount": -1,
+                              "Confidencelevel": "High"
+                            },
+                            {
+                              "Name": "International Classification of Diseases (ICD-10-CM)",
+                              "Mincount": 1,
+                              "Maxcount": -1,
+                              "Confidencelevel": "High"
+                            },
+                            {
+                              "Name": "Medicare Beneficiary Identifier (MBI) card",
+                              "Mincount": 1,
+                              "Maxcount": -1,
+                              "Confidencelevel": "High"
+                            }
+                          ]
+                        }
+                      ],
+                      "Operator": "And"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "Name": "Regulated 3 classifier-SPO",
+          "Workload": "SharePoint",
+          "AdvancedRule": {
+            "Version": "1.0",
+            "Condition": {
+              "Operator": "And",
+              "SubConditions": [
+                {
+                  "ConditionName": "ContentContainsSensitiveInformation",
+                  "Value": [
+                    {
+                      "Groups": [
+                        {
+                          "Name": "Default",
+                          "Operator": "Or",
+                          "Sensitivetypes": [
+                            {
+                              "Name": "Healthcare",
+                              "Id": "dcbada08-65bf-4561-b140-25d8fee4d143",
+                              "Classifiertype": "MLModel"
+                            }
+                          ]
+                        }
+                      ],
+                      "Operator": "And"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "Name": "Regulated 4 SSN low-SPO",
+          "Workload": "SharePoint",
+          "AdvancedRule": {
+            "Version": "1.0",
+            "Condition": {
+              "Operator": "And",
+              "SubConditions": [
+                {
+                  "ConditionName": "ContentContainsSensitiveInformation",
+                  "Value": [
+                    {
+                      "Groups": [
+                        {
+                          "Name": "Default",
+                          "Operator": "Or",
+                          "Sensitivetypes": [
+                            {
+                              "Name": "U.S. Social Security Number (SSN)",
+                              "Mincount": 1,
+                              "Maxcount": -1,
+                              "Confidencelevel": "Low"
+                            }
+                          ]
+                        }
+                      ],
+                      "Operator": "And"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "Name": "Regulated 1 identifiers-ODB",
+          "Workload": "OneDriveForBusiness",
+          "AdvancedRule": {
+            "Version": "1.0",
+            "Condition": {
+              "Operator": "And",
+              "SubConditions": [
+                {
+                  "ConditionName": "ContentContainsSensitiveInformation",
+                  "Value": [
+                    {
+                      "Groups": [
+                        {
+                          "Name": "Default",
+                          "Operator": "Or",
+                          "Sensitivetypes": [
+                            {
+                              "Name": "Credit Card Number",
+                              "Mincount": 1,
+                              "Maxcount": -1,
+                              "Confidencelevel": "High"
+                            },
+                            {
+                              "Name": "U.S. Bank Account Number",
+                              "Mincount": 1,
+                              "Maxcount": -1,
+                              "Confidencelevel": "Medium"
+                            },
+                            {
+                              "Name": "U.S. / U.K. Passport Number",
+                              "Mincount": 1,
+                              "Maxcount": -1,
+                              "Confidencelevel": "Medium"
+                            },
+                            {
+                              "Name": "U.S. Driver's License Number",
+                              "Mincount": 1,
+                              "Maxcount": -1,
+                              "Confidencelevel": "Medium"
+                            },
+                            {
+                              "Name": "U.S. Individual Taxpayer Identification Number (ITIN)",
+                              "Mincount": 1,
+                              "Maxcount": -1,
+                              "Confidencelevel": "Medium"
+                            },
+                            {
+                              "Name": "U.S. Social Security Number (SSN)",
+                              "Mincount": 1,
+                              "Maxcount": -1,
+                              "Confidencelevel": "Medium"
+                            }
+                          ]
+                        }
+                      ],
+                      "Operator": "And"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "Name": "Regulated 2 health-ODB",
+          "Workload": "OneDriveForBusiness",
+          "AdvancedRule": {
+            "Version": "1.0",
+            "Condition": {
+              "Operator": "And",
+              "SubConditions": [
+                {
+                  "ConditionName": "ContentContainsSensitiveInformation",
+                  "Value": [
+                    {
+                      "Groups": [
+                        {
+                          "Name": "Default",
+                          "Operator": "Or",
+                          "Sensitivetypes": [
+                            {
+                              "Name": "International Classification of Diseases (ICD-9-CM)",
+                              "Mincount": 1,
+                              "Maxcount": -1,
+                              "Confidencelevel": "High"
+                            },
+                            {
+                              "Name": "International Classification of Diseases (ICD-10-CM)",
+                              "Mincount": 1,
+                              "Maxcount": -1,
+                              "Confidencelevel": "High"
+                            },
+                            {
+                              "Name": "Medicare Beneficiary Identifier (MBI) card",
+                              "Mincount": 1,
+                              "Maxcount": -1,
+                              "Confidencelevel": "High"
+                            }
+                          ]
+                        }
+                      ],
+                      "Operator": "And"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "Name": "Regulated 3 classifier-ODB",
+          "Workload": "OneDriveForBusiness",
+          "AdvancedRule": {
+            "Version": "1.0",
+            "Condition": {
+              "Operator": "And",
+              "SubConditions": [
+                {
+                  "ConditionName": "ContentContainsSensitiveInformation",
+                  "Value": [
+                    {
+                      "Groups": [
+                        {
+                          "Name": "Default",
+                          "Operator": "Or",
+                          "Sensitivetypes": [
+                            {
+                              "Name": "Healthcare",
+                              "Id": "dcbada08-65bf-4561-b140-25d8fee4d143",
+                              "Classifiertype": "MLModel"
+                            }
+                          ]
+                        }
+                      ],
+                      "Operator": "And"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "Name": "Regulated 4 SSN low-ODB",
+          "Workload": "OneDriveForBusiness",
+          "AdvancedRule": {
+            "Version": "1.0",
+            "Condition": {
+              "Operator": "And",
+              "SubConditions": [
+                {
+                  "ConditionName": "ContentContainsSensitiveInformation",
+                  "Value": [
+                    {
+                      "Groups": [
+                        {
+                          "Name": "Default",
+                          "Operator": "Or",
+                          "Sensitivetypes": [
+                            {
+                              "Name": "U.S. Social Security Number (SSN)",
+                              "Mincount": 1,
+                              "Maxcount": -1,
+                              "Confidencelevel": "Low"
+                            }
+                          ]
+                        }
+                      ],
+                      "Operator": "And"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "Email": {
+      "Name": "Email only policy",
+      "Comment": "Simulation first; turn on per tenant after review.",
+      "ApplySensitivityLabel": {
+        "DisplayName": "Confidential - Finance"
+      },
+      "OverwriteLabel": true,
+      "ApplySensitivityLabelOverwriteWorkloads": "Exchange",
+      "ExchangeLocation": [
+        "All"
+      ],
+      "Rules": [
+        {
+          "Name": "Email rule-EXO",
+          "Workload": "Exchange",
+          "AdvancedRule": {
+            "Version": "1.0",
+            "Condition": {
+              "Operator": "And",
+              "SubConditions": [
+                {
+                  "ConditionName": "ContentContainsSensitiveInformation",
+                  "Value": [
+                    {
+                      "Groups": [
+                        {
+                          "Name": "Default",
+                          "Operator": "Or",
+                          "Sensitivetypes": [
+                            {
+                              "Name": "U.S. Social Security Number (SSN)",
+                              "Mincount": 1,
+                              "Maxcount": -1,
+                              "Confidencelevel": "Medium"
+                            }
+                          ]
+                        }
+                      ],
+                      "Operator": "And"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

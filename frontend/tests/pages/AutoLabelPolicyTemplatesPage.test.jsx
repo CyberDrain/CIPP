@@ -119,6 +119,31 @@ describe('Auto-labeling policy templates page', () => {
     ).toBe(true)
   })
 
+  it('offers deploying a template to technicians who can write labels, beside adding one, and opens the deploy drawer', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<Page />, {
+      settings: settingsWith({ currentTenant: 'group:finance' }),
+    })
+    const deploy = screen.getByRole('button', {
+      name: 'Deploy Auto-labeling Policy',
+    })
+    expect(deploy.getAttribute('data-permissions')).toBe(
+      'Security.SensitivityLabel.ReadWrite'
+    )
+    expect(
+      screen.getByRole('button', { name: 'Add Template from JSON' })
+    ).toBeTruthy()
+    await user.click(deploy)
+    expect(
+      screen.getByRole('heading', { name: 'Deploy Auto-labeling Policy' })
+    ).toBeTruthy()
+    expect(
+      screen.getByText(
+        /created in simulation.*A deploy never turns a policy on/
+      )
+    ).toBeTruthy()
+  })
+
   it('deletes one template by its ID only, even with a tenant group selected', async () => {
     const remove = renderPage('group:finance').actions.find(
       (entry) => entry.label === 'Delete Template'

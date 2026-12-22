@@ -9,6 +9,8 @@ import { CippFormCondition } from "./CippFormCondition";
 import { CippFormTenantSelector } from "./CippFormTenantSelector";
 import { CippApiResults } from "./CippApiResults";
 import { ApiPostCall } from "../../api/ApiCall";
+import { CippQueueTracker } from "../CippTable/CippQueueTracker";
+import { usePermissions } from "../../hooks/use-permissions";
 
 const MODE_CONFIG = {
   DlpCompliancePolicy: {
@@ -117,6 +119,65 @@ const MODE_CONFIG = {
   }
 }`,
   },
+  AutoSensitivityLabelPolicy: {
+    title: "Deploy Auto-labeling Policy",
+    buttonLabel: "Deploy Auto-labeling Policy",
+    postUrl: "/api/AddAutoSensitivityLabelPolicy",
+    listTemplatesUrl: "/api/ListAutoSensitivityLabelPolicyTemplates",
+    templateQueryKey: "ListAutoSensitivityLabelPolicyTemplates-deploy-picker",
+    excludeTenantFilter: true,
+    relatedQueryKeys: [
+      "ListAutoSensitivityLabelPolicy-*",
+      "ListAutoSensitivityLabelPolicyTemplates*",
+    ],
+    templateLabelField: (option) => option.Name,
+    // The list rows are summaries; the template itself is in their JSON field.
+    templateToJson: (option) => option.JSON,
+    queuesDeploy: true,
+    noAllTenants: true,
+    helpText:
+      "A new policy is created in simulation, and its simulation starts. A deploy never turns a policy on: review the simulation once it has finished, then turn the policy on for each tenant on the Auto-labeling Policies page. On an existing policy, CIPP adds missing locations and rules. If a matching rule has a different condition, CIPP replaces the entire condition, including any edits made in Purview. The template can turn rules on or off, change the label and set which labels it replaces. If the policy is on, the change applies at once. The deploy runs in the background, one task per tenant: follow it with the queue tracker, and read each tenant's result in the logbook.",
+    placeholder: `{
+  "Name": "Auto-label regulated data as Restricted",
+  "Comment": "Simulation first; turn on per tenant after review.",
+  "ApplySensitivityLabel": { "DisplayName": "%RestrictedLabel%" },
+  "OverwriteLabel": false,
+  "ApplySensitivityLabelOverwriteWorkloads": "Exchange, SharePoint, OneDriveForBusiness",
+  "SharePointLocation": ["All"],
+  "OneDriveLocation": ["All"],
+  "Rules": [
+    {
+      "Name": "Regulated identifiers-SPO",
+      "Workload": "SharePoint",
+      "AdvancedRule": {
+        "Version": "1.0",
+        "Condition": {
+          "Operator": "And",
+          "SubConditions": [
+            {
+              "ConditionName": "ContentContainsSensitiveInformation",
+              "Value": [
+                {
+                  "Operator": "And",
+                  "Groups": [
+                    {
+                      "Name": "Default",
+                      "Operator": "Or",
+                      "Sensitivetypes": [
+                        { "Name": "Credit Card Number", "Mincount": 1, "Maxcount": -1, "Confidencelevel": "High" }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}`,
+  },
   SensitiveInfoType: {
     title: "Deploy Sensitive Information Type",
     buttonLabel: "Deploy SIT",
@@ -168,6 +229,9 @@ export const CippDeployCompliancePolicyDrawer = ({
   const config = MODE_CONFIG[mode];
 
   const [drawerVisible, setDrawerVisible] = useState(false);
+  const [queueId, setQueueId] = useState(null);
+  const { checkPermissions } = usePermissions();
+  const canReadQueue = checkPermissions(["CIPP.Core.Read"]);
 
   const formControl = useForm({
     mode: "onChange",
@@ -200,14 +264,21 @@ export const CippDeployCompliancePolicyDrawer = ({
   const templateHoldsLock =
     String(templateListVal?.value?.RestrictiveRetention).toLowerCase() === "true";
 
+  const templateToJson = config?.templateToJson;
+
   useEffect(() => {
     if (templateListVal?.value) {
-      formControl.setValue("PowerShellCommand", JSON.stringify(templateListVal.value));
+      formControl.setValue(
+        "PowerShellCommand",
+        templateToJson
+          ? templateToJson(templateListVal.value)
+          : JSON.stringify(templateListVal.value)
+      );
       if (config?.supportsLabelColor) {
         formControl.setValue("labelColor", extractLabelColor(templateListVal.value));
       }
     }
-  }, [templateListVal, formControl, config?.supportsLabelColor]);
+  }, [templateListVal, formControl, config?.supportsLabelColor, templateToJson]);
 
   useEffect(() => {
     if (config?.supportsPreservationLock) {
@@ -225,7 +296,13 @@ export const CippDeployCompliancePolicyDrawer = ({
   const deployPolicy = ApiPostCall({
     urlFromData: true,
     relatedQueryKeys: config?.relatedQueryKeys ?? [],
+    onResult: (result) => {
+      if (config?.queuesDeploy && result?.Metadata?.QueueId) setQueueId(result.Metadata.QueueId);
+    },
   });
+  const submittedQueueId = config?.queuesDeploy
+    ? deployPolicy.data?.data?.Metadata?.QueueId
+    : null;
 
   useEffect(() => {
     if (deployPolicy.isSuccess) {
@@ -286,6 +363,9 @@ export const CippDeployCompliancePolicyDrawer = ({
 
   return (
     <>
+      {queueId && canReadQueue && (
+        <CippQueueTracker queueId={queueId} title={config.title} />
+      )}
       <PermissionButton
         {...(PermissionButton !== Button ? { requiredPermissions } : {})}
         onClick={() => setDrawerVisible(true)}
@@ -301,6 +381,7 @@ export const CippDeployCompliancePolicyDrawer = ({
         footer={
           <Stack spacing={2}>
             <CippApiResults apiObject={deployPolicy} />
+            {submittedQueueId && <div>Queue ID {submittedQueueId}</div>}
             <Stack direction="row" spacing={2} sx={{
               justifyContent: "flex-start"
             }}>
@@ -324,13 +405,18 @@ export const CippDeployCompliancePolicyDrawer = ({
         }
       >
         <Grid container spacing={2} sx={{ mb: 2 }}>
+          {config.helpText && (
+            <Grid size={{ xs: 12 }}>
+              <Alert severity="info">{config.helpText}</Alert>
+            </Grid>
+          )}
           <Grid size={{ xs: 12 }}>
             <CippFormTenantSelector
               label="Select Tenants"
               formControl={formControl}
               name="selectedTenants"
               type="multiple"
-              allTenants={true}
+              allTenants={!config.noAllTenants}
               preselectedEnabled={true}
               validators={{ required: "At least one tenant must be selected" }}
             />

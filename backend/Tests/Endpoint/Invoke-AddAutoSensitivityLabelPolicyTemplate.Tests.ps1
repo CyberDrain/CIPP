@@ -44,7 +44,9 @@ BeforeAll {
             'Get-AutoSensitivityLabelRule' { $script:RulesByGuid["$($cmdParams.Policy)"] }
         }
     }
+    Add-Type -Path (Join-Path $RepoRoot 'Shared/CIPPSharp/bin/CIPPSharp.dll') -ErrorAction SilentlyContinue
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Get-CippErrorStatusCode.ps1')
+    . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Compare-CIPPAutoSensitivityLabelPolicy.ps1')
     . $script:EndpointFile
 
     function Get-Rule($Name) { foreach ($Rule in @($script:Rules.Portal)) { if ($Rule.Name -eq $Name) { return $Rule } } }
@@ -419,14 +421,14 @@ Describe 'Invoke-AddAutoSensitivityLabelPolicyTemplate' {
         BeforeAll {
             $script:Group = '{"Groups":[{"Name":"Default","Operator":"Or","Sensitivetypes":[{"Name":"Credit Card Number","Mincount":1,"Maxcount":-1,"Confidencelevel":"High"}]}],"Operator":"And"}'
             $script:Rule = '{"Name":"Cards-SPO","Workload":"SharePoint","AdvancedRule":{"Version":"1.0","Condition":{"Operator":"And","SubConditions":[{"ConditionName":"ContentContainsSensitiveInformation","Value":[' + $script:Group + ']}]}}}'
-            function Get-TemplateJson([string]$Extra = '', [string]$Rules = $script:Rule, [string]$Head = '"Name":"Contoso cards","ApplySensitivityLabel":{"DisplayName":"Restricted"},"SharePointLocation":["All"]') {
-                '{' + $Head + $(if ($Rules) { ',"Rules":[' + $Rules + ']' }) + $(if ($Extra) { ',' + $Extra }) + '}'
+            function Get-TemplateJson([string]$Extra = '', [string]$Rules = $script:Rule, [string]$Head = '"Name":"Contoso cards","ApplySensitivityLabel":{"DisplayName":"Restricted"},"SharePointLocation":["All"]', [switch]$NoRules) {
+                '{' + $Head + $(if ($Rules) { ',"Rules":[' + $Rules + ']' } elseif (-not $NoRules -and $Head -notmatch '"Rules"') { ',"Rules":[]' }) + $(if ($Extra) { ',' + $Extra }) + '}'
             }
             function Add-Json([string]$Json) { Invoke-Add @{ PowerShellCommand = $Json } }
         }
 
-        It 'counts no rules when the template has no Rules' {
-            $Response = Add-Json (Get-TemplateJson -Rules '' -Head '"Name":"P","ApplySensitivityLabel":{"DisplayName":"R"}')
+        It 'counts no rules when the template has an empty list of Rules' {
+            $Response = Add-Json (Get-TemplateJson -Rules '' -Head '"Name":"P","ApplySensitivityLabel":{"DisplayName":"R"},"Rules":[]')
             $Response.StatusCode | Should -Be 200
             $Response.Body.Results | Should -BeLike '*Rules: 0.*'
         }
@@ -486,10 +488,51 @@ Describe 'Invoke-AddAutoSensitivityLabelPolicyTemplate' {
         }
 
         It 'accepts both overwrite fields absent, or None, and a template with no rules' {
-            (Add-Json (Get-TemplateJson -Rules '' -Head '"Name":"P","ApplySensitivityLabel":{"DisplayName":"R"}')).StatusCode | Should -Be 200
+            (Add-Json (Get-TemplateJson -Rules '' -Head '"Name":"P","ApplySensitivityLabel":{"DisplayName":"R"},"Rules":[]')).StatusCode | Should -Be 200
             $script:Saved.Clear()
-            (Add-Json (Get-TemplateJson -Rules '' -Head '"Name":"P","ApplySensitivityLabel":{"DisplayName":"R"},"ApplySensitivityLabelOverwriteWorkloads":"None"')).StatusCode | Should -Be 200
+            (Add-Json (Get-TemplateJson -Rules '' -Head '"Name":"P","ApplySensitivityLabel":{"DisplayName":"R"},"ApplySensitivityLabelOverwriteWorkloads":"None","Rules":[]')).StatusCode | Should -Be 200
             (Get-SavedTemplate).PSObject.Properties['ApplySensitivityLabelOverwriteWorkloads'] | Should -BeNullOrEmpty
+        }
+
+        It 'refuses what the deploy would refuse, with the deploy''s own words, and stores nothing: <Case>' -ForEach @(
+            @{ Case = 'Rules is missing'; Head = '"Name":"P","ApplySensitivityLabel":{"DisplayName":"R"}'; Rules = $false; Words = 'the template needs Rules' }
+            @{ Case = 'Rules is null'; Head = '"Name":"P","ApplySensitivityLabel":{"DisplayName":"R"},"Rules":null'; Rules = $false; Words = 'the template needs Rules' }
+            @{ Case = 'the template holds a field the deploy does not know'; Head = '"Name":"P","ApplySensitivityLabel":{"DisplayName":"R"},"Priority":0'; Rules = $true; Words = "the template holds 'Priority'" }
+            @{ Case = 'a location field is mistyped'; Head = '"Name":"P","ApplySensitivityLabel":{"DisplayName":"R"},"SharePointLocations":["All"]'; Rules = $true; Words = "the template holds 'SharePointLocations'" }
+            @{ Case = 'a rule holds a field the deploy does not know'; Head = '"Name":"P","ApplySensitivityLabel":{"DisplayName":"R"}'; Rules = $true; Extra = '"Comment":"x"'; Words = "holds 'Comment'" }
+            @{ Case = 'Disabled is text'; Head = '"Name":"P","ApplySensitivityLabel":{"DisplayName":"R"}'; Rules = $true; Extra = '"Disabled":"true"'; Words = 'must be true or false' }
+            @{ Case = 'Disabled is null'; Head = '"Name":"P","ApplySensitivityLabel":{"DisplayName":"R"}'; Rules = $true; Extra = '"Disabled":null'; Words = 'must be true or false' }
+        ) {
+            $Rule = if ($Rules) { $script:Rule.Substring(0, $script:Rule.Length - 1) + $(if ($Extra) { ',' + $Extra }) + '}' }
+            $Response = Add-Json (Get-TemplateJson -Head $Head -Rules $Rule -NoRules:(-not $Rules))
+            $Response.StatusCode | Should -Be 400
+            $Response.Body.Results | Should -Match ([regex]::Escape($Words))
+            $script:Saved.Count | Should -Be 0
+            @($script:Logs.Sev) | Should -Be @('Warning')
+        }
+
+        It 'still saves every shape the deploy can take: <Case>' -ForEach @(
+            @{ Case = 'no locations at all, so it can only update'; Head = '"Name":"P","ApplySensitivityLabel":{"DisplayName":"R"}' }
+            @{ Case = 'a label held as a variable'; Head = '"Name":"P","ApplySensitivityLabel":{"DisplayName":"%RestrictedLabel%"},"SharePointLocation":["All"]' }
+            @{ Case = 'a sublabel with its parent held as a variable'; Head = '"Name":"P","ApplySensitivityLabel":{"DisplayName":"Finance","ParentDisplayName":"%ParentLabel%"},"SharePointLocation":["All"]' }
+            @{ Case = 'the overwrite pair written with a text boolean, which is stored as a boolean'; Head = '"Name":"P","ApplySensitivityLabel":{"DisplayName":"R"},"SharePointLocation":["All"],"OverwriteLabel":"false","ApplySensitivityLabelOverwriteWorkloads":"Exchange, SharePoint, OneDriveForBusiness"' }
+            @{ Case = 'OverwriteLabel false and nothing else'; Head = '"Name":"P","ApplySensitivityLabel":{"DisplayName":"R"},"SharePointLocation":["All"],"OverwriteLabel":false' }
+            @{ Case = 'a template GUID, which a list row carries'; Head = '"Name":"P","ApplySensitivityLabel":{"DisplayName":"R"},"SharePointLocation":["All"],"GUID":"7c1e9d55-6f0c-4f7a-9a59-0d7bfe2c7a11"' }
+        ) {
+            $Response = Add-Json (Get-TemplateJson -Head $Head)
+            $Response.StatusCode | Should -Be 200
+            $script:Saved.Count | Should -Be 1
+        }
+
+        It 'saves a capture of each fixture policy, through the same check the deploy runs: <Name>' -ForEach @(
+            @{ Name = 'Portal' }
+            @{ Name = 'Flat' }
+            @{ Name = 'Emails' }
+        ) {
+            $Response = Invoke-Capture $Name
+            $Response.StatusCode | Should -Be 200
+            $script:Saved.Count | Should -Be 1
+            { Compare-CIPPAutoSensitivityLabelPolicy -Template (Get-SavedTemplate) -Labels @() -Policies @() -Rules @() } | Should -Not -Throw
         }
 
         It 'answers 400 and stores nothing when <Case>' -ForEach @(

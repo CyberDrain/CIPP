@@ -532,6 +532,11 @@ export const nativeMenuItems = [
         permissions: ['Security.SensitivityLabel.*'],
       },
       {
+        title: 'Auto-labeling Policies',
+        path: '/security/compliance/auto-label-policies',
+        permissions: ['Security.SensitivityLabel.*'],
+      },
+      {
         title: 'Sensitive Information Types',
         path: '/security/compliance/sit',
         permissions: ['Security.SensitiveInfoType.*'],

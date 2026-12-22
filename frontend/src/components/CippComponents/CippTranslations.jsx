@@ -164,6 +164,8 @@ export const CippTranslations = {
   portal_security: 'Security',
   portal_compliance: 'Purview',
   portal_sharepoint: 'SharePoint',
+  SharePoint: 'SharePoint',
+  OneDrive: 'OneDrive',
   portal_platform: 'Power Platform',
   portal_bi: 'Power BI',
   '@odata.type': 'Type',

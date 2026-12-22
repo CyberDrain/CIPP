@@ -76,7 +76,7 @@
     "hash-wasm": "4.12.0",
     "javascript-time-ago": "^2.6.2",
     "jspdf": "^4.2.0",
-    "jspdf-autotable": "^5.0.8",
+    "jspdf-autotable": "^5.0.9",
     "leaflet": "^1.9.4",
     "leaflet.markercluster": "^1.5.3",
     "lodash": "^4.18.1",

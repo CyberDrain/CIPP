@@ -160,6 +160,39 @@ Describe 'CippJson.ConvertFromJson field projection' {
         [CIPP.CippJson]::ConvertFromJson($script:User, [string[]]@('manager.id')) | ConvertTo-Json -Compress | Should -Be '{"manager":{"id":"m1"}}'
     }
 
+    It 'reads the same values as dictionaries for <Fields>' -ForEach @(
+        @{ Fields = $null }
+        @{ Fields = @('id', 'displayName') }
+        @{ Fields = @('manager.id', 'assignedLicenses.skuId', 'members.@odata.type') }
+        @{ Fields = @('manager', 'manager.id') }
+    ) {
+        $List = if ($Fields) { [string[]]$Fields } else { $null }
+        [CIPP.CippJson]::ToJson([CIPP.CippJson]::ConvertFromJsonToDictionary($script:User, $List), 10) |
+            Should -Be ([CIPP.CippJson]::ToJson([CIPP.CippJson]::ConvertFromJson($script:User, $List), 10))
+    }
+
+    It 'keeps the last of two keys that differ only in case, with its casing, as dictionaries too' {
+        foreach ($Json in '{"id":"u1","ID":"u2"}', '{"m":{"id":"a"},"M":{"id":"b"}}') {
+            foreach ($Fields in $null, [string[]]@('id', 'm.id')) {
+                [CIPP.CippJson]::ToJson([CIPP.CippJson]::ConvertFromJsonToDictionary($Json, $Fields), 5) |
+                    Should -Be ([CIPP.CippJson]::ToJson([CIPP.CippJson]::ConvertFromJson($Json, $Fields), 5))
+            }
+        }
+    }
+
+    It 'gives dictionary records the member access PowerShell code uses' {
+        $Row = [CIPP.CippJson]::ConvertFromJsonToDictionary($script:User, [string[]]@('id', 'manager.id', 'assignedLicenses.skuId', 'members.id'))
+        $Row.ID | Should -Be 'u1'
+        $Row.missing | Should -BeNullOrEmpty
+        $Row.manager.id | Should -Be 'm1'
+        $Row.assignedLicenses.skuId | Should -Be @('s1', 's2')
+        $Row.members.id | Should -Be 'g1'
+        $Rows = [CIPP.CippJson]::ConvertFromJsonToDictionary("[$script:User,$script:User]", [string[]]@('id'))
+        $Rows.id | Should -Be @('u1', 'u1')
+        @($Rows.Where({ $_.id -eq 'u1' })).Count | Should -Be 2
+        [CIPP.CippJson]::ConvertFromJsonToDictionary('{"when":"2025-05-05T05:05:05Z"}', $null).when | Should -BeOfType [datetime]
+    }
+
     It 'projects each record of an array root' {
         $Rows = [CIPP.CippJson]::ConvertFromJson("[$script:User,$script:User]", [string[]]@('manager.id'))
         $Rows.Count | Should -Be 2

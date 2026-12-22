@@ -18,8 +18,8 @@ namespace CIPP
     /// COMPATIBILITY: reproduces ConvertFrom-Json's observable semantics, because every caller
     /// depends on them and any divergence fails *silently*:
     ///   - PSCustomObject records, so `$x[0]`, `$x.Count` and `$x.PSObject.Properties` all keep
-    ///     the scalar semantics callers rely on. Hashtable output is cheaper but changes those,
-    ///     and only when a pipeline yields exactly one record — do not switch.
+    ///     the scalar semantics callers rely on. Dictionary records are cheaper but change those, so they
+    ///     are a separate opt-in (ConvertFromJsonToDictionary), never the default.
     ///   - ISO-8601-looking strings become [DateTime] (tests compare these against [datetime]).
     ///   - Every integer becomes Int64 regardless of magnitude (never Int32).
     /// Matching these costs nothing measurable, so there is no reason to ship divergence.
@@ -51,7 +51,24 @@ namespace CIPP
         {
             if (string.IsNullOrEmpty(json)) return null;
             using var doc = JsonDocument.Parse(json, Opts);
-            return ReadRoot(doc.RootElement, CachedFieldTree(fields));
+            return ReadRoot(doc.RootElement, CachedFieldTree(fields), false);
+        }
+
+        /// <summary>
+        /// ConvertFromJson with each record and nested object as a case-insensitive Dictionary&lt;string, object&gt;
+        /// instead of a PSCustomObject: the same field projection, values and dates, at a fraction of the memory.
+        /// PowerShell reads `$row.field`, nested paths, `$rows.field`, foreach and Where on these as on records. It does
+        /// NOT read them through `-Property` (Select-, Sort-, Group-, Measure-, Compare-Object, Format-Table read nothing:
+        /// use a scriptblock or foreach), `$row.PSObject.Properties` (test a field with `$row.ContainsKey`), `$x[0]` on
+        /// a single record, `-is [pscustomobject]` or `"$row"`. Fields named Count, Keys or Values hide the dictionary's own
+        /// members, and a field added with Add-Member is not serialised (assign `$row['name']` instead).
+        /// For readers that only read named fields.
+        /// </summary>
+        public static object? ConvertFromJsonToDictionary(string json, string[]? fields)
+        {
+            if (string.IsNullOrEmpty(json)) return null;
+            using var doc = JsonDocument.Parse(json, Opts);
+            return ReadRoot(doc.RootElement, CachedFieldTree(fields), true);
         }
 
         // Callers parse row after row with the same field list: build its tree once per thread, not once per row.
@@ -117,27 +134,41 @@ namespace CIPP
             if (json is null) return ConvertFromJson(response.Content);
             if (json.Value.Length == 0) return null;
             using var doc = JsonDocument.Parse(json.Value, Opts);
-            return ReadRoot(doc.RootElement, null);
+            return ReadRoot(doc.RootElement, null, false);
         }
 
         // Records live at the root, or one level down if the root is an array.
-        private static object? ReadRoot(JsonElement root, FieldTree? keep)
+        private static object? ReadRoot(JsonElement root, FieldTree? keep, bool dict)
         {
             if (root.ValueKind == JsonValueKind.Array)
             {
                 var rows = new object?[root.GetArrayLength()];
                 int r = 0;
-                foreach (var item in root.EnumerateArray()) rows[r++] = ReadRecord(item, keep);
+                foreach (var item in root.EnumerateArray()) rows[r++] = ReadRecord(item, keep, dict);
                 return rows;
             }
 
-            return ReadRecord(root, keep);
+            return ReadRecord(root, keep, dict);
         }
 
         /// <summary>A record, or an object inside one that a dotted path reaches into.</summary>
-        private static object? ReadRecord(JsonElement el, FieldTree? keep)
+        private static object? ReadRecord(JsonElement el, FieldTree? keep, bool dict)
         {
-            if (el.ValueKind != JsonValueKind.Object) return ReadValue(el);
+            if (el.ValueKind != JsonValueKind.Object) return ReadValue(el, dict);
+
+            if (dict)
+            {
+                var d = new Dictionary<string, object?>(keep?.Count ?? 0, StringComparer.OrdinalIgnoreCase);
+                foreach (var p in el.EnumerateObject())
+                {
+                    FieldTree? sub = null;
+                    if (keep != null && !keep.TryGetValue(p.Name, out sub)) continue;
+                    var value = sub == null ? ReadValue(p.Value, true) : ReadProjected(p.Value, sub, true);
+                    // Keys differing only in case: the last wins with its own casing, as on the PSObject path.
+                    if (!d.TryAdd(p.Name, value)) { d.Remove(p.Name); d[p.Name] = value; }
+                }
+                return d;
+            }
 
             var pso = new PSObject();
             foreach (var p in el.EnumerateObject())
@@ -145,19 +176,19 @@ namespace CIPP
                 // Skipped fields are never materialized — this is the whole point of projection.
                 FieldTree? sub = null;
                 if (keep != null && !keep.TryGetValue(p.Name, out sub)) continue;
-                PSMembers.AddNoteProperty(pso, p.Name, sub == null ? ReadValue(p.Value) : ReadProjected(p.Value, sub));
+                PSMembers.AddNoteProperty(pso, p.Name, sub == null ? ReadValue(p.Value, false) : ReadProjected(p.Value, sub, false));
             }
             return pso;
         }
 
         /// <summary>A value a dotted path continues into: objects are projected, arrays per element, scalars kept.</summary>
-        private static object? ReadProjected(JsonElement el, FieldTree keep)
+        private static object? ReadProjected(JsonElement el, FieldTree keep, bool dict)
         {
-            if (el.ValueKind == JsonValueKind.Object) return ReadRecord(el, keep);
-            if (el.ValueKind != JsonValueKind.Array) return ReadValue(el);
+            if (el.ValueKind == JsonValueKind.Object) return ReadRecord(el, keep, dict);
+            if (el.ValueKind != JsonValueKind.Array) return ReadValue(el, dict);
             var list = new object?[el.GetArrayLength()];
             int i = 0;
-            foreach (var item in el.EnumerateArray()) list[i++] = ReadProjected(item, keep);
+            foreach (var item in el.EnumerateArray()) list[i++] = ReadProjected(item, keep, dict);
             return list;
         }
 
@@ -232,20 +263,21 @@ namespace CIPP
         }
 
         /// <summary>Everything below the record level: materialized in full.</summary>
-        private static object? ReadValue(JsonElement el)
+        private static object? ReadValue(JsonElement el, bool dict)
         {
             switch (el.ValueKind)
             {
                 case JsonValueKind.Object:
+                    if (dict) return ReadRecord(el, null, true);
                     var pso = new PSObject();
                     foreach (var p in el.EnumerateObject())
-                        PSMembers.AddNoteProperty(pso, p.Name, ReadValue(p.Value));
+                        PSMembers.AddNoteProperty(pso, p.Name, ReadValue(p.Value, false));
                     return pso;
 
                 case JsonValueKind.Array:
                     var list = new object?[el.GetArrayLength()];
                     int i = 0;
-                    foreach (var item in el.EnumerateArray()) list[i++] = ReadValue(item);
+                    foreach (var item in el.EnumerateArray()) list[i++] = ReadValue(item, dict);
                     return list;
 
                 case JsonValueKind.String:

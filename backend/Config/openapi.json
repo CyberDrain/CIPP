@@ -15333,6 +15333,97 @@
         "x-cipp-role": "Identity.Role.ReadWrite"
       }
     },
+    "/api/ExecAgentIdentity": {
+      "post": {
+        "summary": "ExecAgentIdentity",
+        "operationId": "ExecAgentIdentity",
+        "tags": [
+          "Tenant > AI"
+        ],
+        "description": "Enables, disables or attests an Entra agent identity, or adds sponsors to it. Attesting resets its attestation\nclock under the tenant's agent lifecycle policy. AddSponsors takes SponsorIds (user or group ids, or\n{ value } objects); with ReplaceSponsors it then removes every other sponsor, so the agent is never left\nwithout one.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "Action": {
+                    "type": "string"
+                  },
+                  "displayName": {
+                    "type": "string"
+                  },
+                  "Id": {
+                    "type": "string"
+                  },
+                  "ReplaceSponsors": {
+                    "type": "boolean"
+                  },
+                  "SponsorIds": {
+                    "type": "string"
+                  },
+                  "tenantFilter": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "tenantFilter"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Action",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/tenantFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Tenant.AI.ReadWrite"
+      }
+    },
     "/api/ExecAlertsList": {
       "get": {
         "summary": "ExecAlertsList",
@@ -50720,6 +50811,189 @@
         "x-cipp-role": "Tenant.AI.Read"
       }
     },
+    "/api/ListAgentIdentities": {
+      "get": {
+        "summary": "ListAgentIdentities",
+        "operationId": "ListAgentIdentities",
+        "tags": [
+          "Tenant > AI"
+        ],
+        "description": "Lists the tenant's Entra Agent ID agent identities with their blueprint, sponsors, owners and lifecycle\ncompliance (last attestation, compliance issues, governing policy). Last activity comes from the cached\nservice principal sign-in activity report (Entra ID P1); idle time is measured from when that report was\ncollected, so a stale cache never makes an agent look idle.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/tenantFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Derived from the fields the endpoint selects onto each record, and the columns the CIPP UI renders. The response may carry more; these are the ones known to exist.",
+                    "properties": {
+                      "accountEnabled": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "activity": {
+                        "x-cipp-field-source": "backend,frontend"
+                      },
+                      "agentIdentityBlueprintId": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "appId": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "attestation": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "blueprint": {
+                        "x-cipp-field-source": "backend,frontend"
+                      },
+                      "complianceIssues": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "complianceState": {
+                        "x-cipp-field-source": "backend,frontend"
+                      },
+                      "createdByAppId": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "createdDateTime": {
+                        "x-cipp-field-source": "backend,frontend"
+                      },
+                      "daysInactive": {
+                        "x-cipp-field-source": "backend,frontend"
+                      },
+                      "disabledByMicrosoftStatus": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "displayName": {
+                        "x-cipp-field-source": "backend,frontend"
+                      },
+                      "governingPolicy": {
+                        "x-cipp-field-source": "backend,frontend"
+                      },
+                      "id": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "lastAttestationDateTime": {
+                        "x-cipp-field-source": "backend,frontend"
+                      },
+                      "lastSignInDateTime": {
+                        "x-cipp-field-source": "backend,frontend"
+                      },
+                      "owners": {
+                        "x-cipp-field-source": "backend,frontend"
+                      },
+                      "sponsors": {
+                        "x-cipp-field-source": "backend,frontend"
+                      },
+                      "status": {
+                        "x-cipp-field-source": "backend,frontend"
+                      },
+                      "tags": {
+                        "x-cipp-field-source": "backend"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Tenant.AI.Read"
+      }
+    },
+    "/api/ListAgentLifecyclePolicies": {
+      "get": {
+        "summary": "ListAgentLifecyclePolicies",
+        "operationId": "ListAgentLifecyclePolicies",
+        "tags": [
+          "Tenant > AI"
+        ],
+        "description": "Lists the tenant's agent identity lifecycle policies (Entra ID Governance) with their rules, grace period,\nenforcement action and whether each is Microsoft's system default.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/tenantFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Derived from the fields the endpoint selects onto each record. The response may carry more; these are the ones known to exist.",
+                    "properties": {
+                      "displayName": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "enforcementAction": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "gracePeriodInDays": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "id": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "isEnabled": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "isSystemDefault": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "notifyAfterDays": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "rules": {
+                        "x-cipp-field-source": "backend"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Tenant.AI.Read"
+      }
+    },
     "/api/ListAlertResults": {
       "get": {
         "summary": "ListAlertResults",
@@ -59644,7 +59918,7 @@
         "tags": [
           "Identity > Administration > Users"
         ],
-        "description": "Lists soft-deleted directory objects in Entra ID, including users, groups, applications, service principals, and administrative units.",
+        "description": "Lists soft-deleted directory objects in Entra ID, including users, groups, applications, service principals, administrative units, and devices.",
         "parameters": [
           {
             "$ref": "#/components/parameters/tenantFilter"
@@ -71767,6 +72041,9 @@
                       "CoveredBySD": {
                         "x-cipp-field-source": "frontend"
                       },
+                      "DefaultMethod": {
+                        "x-cipp-field-source": "frontend"
+                      },
                       "IsAdmin": {
                         "x-cipp-field-source": "frontend"
                       },
@@ -71780,6 +72057,12 @@
                         "x-cipp-field-source": "frontend"
                       },
                       "PerUser": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "PhoneMFA": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "SmsVoiceProvider": {
                         "x-cipp-field-source": "frontend"
                       },
                       "Tenant": {

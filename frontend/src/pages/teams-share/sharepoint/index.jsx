@@ -470,6 +470,20 @@ const Page = () => {
       allowResubmit: true,
     },
     {
+      label: 'Block Copilot ingesting this site',
+      type: 'POST',
+      icon: <CippIcons.SearchOff />,
+      url: '/api/ExecSetSiteProperties',
+      data: {
+        SiteUrl: 'webUrl',
+        RestrictContentOrgWideSearch: true,
+      },
+      confirmText:
+        'Block Copilot from ingesting [displayName]? The site also stops showing in organisation-wide search for people who have not used it recently. This needs a Microsoft 365 Copilot or SharePoint Advanced Management licence in the tenant.',
+      condition: () => canWriteSite,
+      multiPost: false,
+    },
+    {
       label: 'Add Site Admin',
       type: 'POST',
       icon: <CippIcons.AdminPanelSettings />,

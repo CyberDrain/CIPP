@@ -1,0 +1,56 @@
+{
+  "name": "SPBlockCopilotSiteIndexing",
+  "label": "Block Copilot from indexing SharePoint sites",
+  "cat": "SharePoint Standards",
+  "tag": [],
+  "impact": "Medium Impact",
+  "helpText": "Turns on Restricted Content Discovery for every SharePoint site, or only for sites whose name matches a pattern. Copilot stops using the content of those sites and they stop showing in organisation-wide search for people who have not used them recently. People who already have access can still open the sites.",
+  "executiveText": "Keeps Microsoft 365 Copilot from surfacing content from SharePoint sites the organization has not reviewed for oversharing. Staff keep their existing access to the sites, but Copilot and organisation-wide search no longer draw on them, which lowers the risk of sensitive information being exposed through an AI answer.",
+  "docsDescription": "Sets RestrictContentOrgWideSearch on SharePoint sites, read from the SharePoint site listing cache. With the switch on, every active site is graded; with it off, only sites whose display name matches one of the comma separated patterns (* is a wildcard) are graded. Archived sites, OneDrive sites and the SharePoint admin site are skipped. Remediation only turns the restriction on and never removes it from a site that no longer matches. The tenant needs a Microsoft 365 Copilot or SharePoint Advanced Management licence; without one SharePoint refuses the change and the run reports an error.",
+  "impactColour": "warning",
+  "addedDate": "2026-12-22",
+  "powershellEquivalent": "Set-SPOSite -Identity <site-url> -RestrictContentOrgWideSearch $true",
+  "recommendedBy": [],
+  "requiredCapabilities": [
+    "SHAREPOINTWAC",
+    "SHAREPOINTSTANDARD",
+    "SHAREPOINTDESKLESS",
+    "SHAREPOINTENTERPRISE",
+    "SHAREPOINTENTERPRISE_EDU"
+  ],
+  "disabledFeatures": {
+    "report": false,
+    "warn": false,
+    "remediate": false
+  },
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "variables": {
+    "BlockAllSites": {
+      "type": "switch",
+      "label": "Block all SharePoint sites from being indexed by Copilot",
+      "default": true
+    },
+    "SiteNamePattern": {
+      "type": "textField",
+      "label": "Only block sites with a name matching",
+      "helperText": "Use * as a wildcard, for example HR-* or *Finance*. Separate several patterns with a comma.",
+      "omitWhenBlank": true,
+      "condition": {
+        "field": "BlockAllSites",
+        "compareType": "is",
+        "compareValue": false
+      }
+    }
+  },
+  "expected": {
+    "offenders": []
+  },
+  "read": {
+    "cacheType": "SharePointSiteUsage"
+  },
+  "prepare": "Get-CIPPBaselineSPBlockCopilotSiteIndexingState",
+  "remediate": {
+    "executor": "SPBlockCopilotSiteIndexing"
+  }
+}

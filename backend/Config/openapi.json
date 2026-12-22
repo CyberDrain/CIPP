@@ -24360,6 +24360,9 @@
                     "enum": [
                       "createDeviceLogCollectionRequest",
                       "initiateOnDemandProactiveRemediation",
+                      "remoteLock",
+                      "rotateBitLockerKeys",
+                      "rotateFileVaultKey",
                       "setDeviceName",
                       "users",
                       "wipe"
@@ -30460,6 +30463,74 @@
           },
           "500": {
             "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Identity.Group.ReadWrite"
+      }
+    },
+    "/api/ExecGroupMembershipProcessing": {
+      "post": {
+        "summary": "ExecGroupMembershipProcessing",
+        "operationId": "ExecGroupMembershipProcessing",
+        "tags": [
+          "Identity > Administration > Groups"
+        ],
+        "description": "Pauses or resumes the membership rule of a dynamic group. While paused, the members stay as they are.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "displayName": {
+                    "type": "string"
+                  },
+                  "ID": {
+                    "type": "string",
+                    "description": "Object id of the dynamic group."
+                  },
+                  "membershipRuleProcessingState": {
+                    "type": "string",
+                    "description": "On or Paused: whether the membership rule is evaluated."
+                  },
+                  "tenantFilter": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "ID",
+                  "membershipRuleProcessingState",
+                  "tenantFilter"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
           }
         },
         "security": [
@@ -45860,7 +45931,7 @@
         "tags": [
           "Teams-Sharepoint"
         ],
-        "description": "Sets admin-level properties on a single SharePoint site (sharing, lifecycle, version\npolicy, file archiving) through Set-CIPPSPOSite. Only whitelisted properties are accepted; enum values\narrive as friendly names (matching Invoke-ListSiteProperties output) and are converted\nto their numeric CSOM values here.",
+        "description": "Sets admin-level properties on a single SharePoint site (sharing, lifecycle, version\npolicy, file archiving, hiding the site from Copilot and organisation-wide search) through Set-CIPPSPOSite. Only whitelisted properties are accepted; enum values\narrive as friendly names (matching Invoke-ListSiteProperties output) and are converted\nto their numeric CSOM values here.",
         "requestBody": {
           "required": true,
           "content": {

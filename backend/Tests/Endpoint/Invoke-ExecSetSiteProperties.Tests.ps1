@@ -73,6 +73,14 @@ Describe 'Invoke-ExecSetSiteProperties' {
         Should -Invoke Set-CIPPSPOSite -Times 1 -Exactly -ParameterFilter { $Properties['AllowFileArchive'] -is [bool] -and $Properties['AllowFileArchive'] -eq $false }
     }
 
+    It 'hides a group-connected site from Copilot and organisation-wide search' {
+        $script:Site.GroupId = '/Guid(338e9db4-1ee3-45e6-be66-4a71ca70b247)/'
+        $R = Invoke-SetSite @{ RestrictContentOrgWideSearch = $true }
+        $R.StatusCode | Should -Be 200
+        $script:Sent | Should -Be @('RestrictContentOrgWideSearch')
+        Should -Invoke Set-CIPPSPOSite -Times 1 -Exactly -ParameterFilter { $Properties['RestrictContentOrgWideSearch'] -is [bool] -and $Properties['RestrictContentOrgWideSearch'] -eq $true }
+    }
+
     It 'reads AllowFileArchive <Value> as <Expected>' -ForEach @(
         @{ Value = 'false'; Expected = $false }
         @{ Value = 'False'; Expected = $false }

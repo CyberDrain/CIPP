@@ -325,6 +325,15 @@ export function ApiPostCall({ relatedQueryKeys, onResult }) {
   return mutation;
 }
 
+// Paginated query keys whose next first page skips the server's response cache. Cleared on use.
+const bypassResponseCache = new Set();
+
+// The table Refresh button: reload from page one and make the server fetch fresh data.
+export function resetQueryBypassingCache(queryClient, queryKey) {
+  bypassResponseCache.add(queryKey);
+  return queryClient.resetQueries({ queryKey: [queryKey], exact: true });
+}
+
 export function ApiGetCallWithPagination({
   url,
   queryKey,
@@ -369,9 +378,15 @@ export function ApiGetCallWithPagination({
     queryKey: [queryKey],
     enabled: waiting,
     queryFn: async ({ pageParam = null, signal }) => {
+      const bypassCache = pageParam === null && bypassResponseCache.delete(queryKey);
       const response = await axios.get(url, {
         signal: signal,
-        params: { ...data, ...pageParam, ...impersonationCacheParams() },
+        params: {
+          ...data,
+          ...pageParam,
+          ...(bypassCache ? { InvalidateCIPPCache: true } : {}),
+          ...impersonationCacheParams(),
+        },
         headers: await buildVersionedHeaders(),
         cippQueryKey: queryKey,
       });

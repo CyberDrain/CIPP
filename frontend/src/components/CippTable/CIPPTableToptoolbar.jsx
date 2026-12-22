@@ -49,7 +49,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/router'
 import { CippOffCanvas } from '../CippComponents/CippOffCanvas'
 import { CippCodeBlock } from '../CippComponents/CippCodeBlock'
-import { ApiGetCall } from '../../api/ApiCall'
+import { ApiGetCall, resetQueryBypassingCache } from '../../api/ApiCall'
 import GraphExplorerPresets from '../../data/GraphExplorerPresets.json'
 import CippGraphExplorerFilter from './CippGraphExplorerFilter'
 import { Stack } from '@mui/system'
@@ -288,10 +288,7 @@ export const CIPPTableToptoolbar = React.memo(
         // one again and the table's auto-pager streams the rest in page by page, exactly like
         // the initial load. The key must be the effective one: an active graph filter preset
         // keys the query on `${queryKey}-${presetName}` rather than the base key.
-        queryClient.resetQueries({
-          queryKey: [currentEffectiveQueryKey],
-          exact: true,
-        })
+        resetQueryBypassingCache(queryClient, currentEffectiveQueryKey)
       }
     }
 

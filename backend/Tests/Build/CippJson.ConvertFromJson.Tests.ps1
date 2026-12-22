@@ -199,3 +199,52 @@ Describe 'CippJson.ConvertFromJson field projection' {
         $Rows[1] | ConvertTo-Json -Compress | Should -Be '{"manager":{"id":"m1"}}'
     }
 }
+
+Describe 'CippJson.ConvertFromJson reads names and values in place' {
+    It 'matches <Name> on its unescaped text, case-insensitively, in both modes' -ForEach @(
+        @{ Name = 'an escaped name'; Json = '{"dis\u0070layName":"a","x":1}'; Fields = @('DISPLAYNAME'); Expected = '{"displayName":"a"}' }
+        @{ Name = 'a non-ASCII name'; Json = '{"Ünïcode":1,"b":2}'; Fields = @('üNÏCODE'); Expected = '{"Ünïcode":1}' }
+        @{ Name = 'an escaped non-ASCII name'; Json = '{"\u00dcn":1,"b":2}'; Fields = @('ün'); Expected = '{"Ün":1}' }
+        @{ Name = 'a name longer than 128 characters'; Json = "{""$('a' * 200)"":1,""$('b' * 200)"":2}"; Fields = @('A' * 200); Expected = "{""$('a' * 200)"":1}" }
+        @{ Name = 'a path through an escaped name'; Json = '{"m\u0061nager":{"\u0069d":"m1","x":2}}'; Fields = @('manager.id'); Expected = '{"manager":{"id":"m1"}}' }
+    ) {
+        foreach ($Read in 'ConvertFromJson', 'ConvertFromJsonToDictionary') {
+            [CIPP.CippJson]::ToJson([CIPP.CippJson]::$Read($Json, [string[]]$Fields), 5) | Should -BeExactly $Expected
+        }
+    }
+
+    It 'skips unkept values of any shape' {
+        $Json = '{"skip":{"a":[1,{"b":"}\"]"}],"c":null},"arr":[[1],[2,[3]]],"keep":"x","s":"\u0022","n":-1.5e3,"t":true}'
+        foreach ($Read in 'ConvertFromJson', 'ConvertFromJsonToDictionary') {
+            [CIPP.CippJson]::ToJson([CIPP.CippJson]::$Read($Json, [string[]]@('keep')), 5) | Should -BeExactly '{"keep":"x"}'
+        }
+    }
+
+    It 'throws on <Name>' -ForEach @(
+        @{ Name = 'invalid JSON inside a skipped value'; Json = '{"skip":[1,,2],"keep":1}' }
+        @{ Name = 'content after the root value'; Json = '{"keep":1} x' }
+        @{ Name = 'an unterminated object'; Json = '{"keep":1' }
+        @{ Name = 'whitespace only'; Json = '   ' }
+        @{ Name = 'a lone surrogate in the text'; Json = "{""keep"":""$([char]0xD800)""}" }
+    ) {
+        { [CIPP.CippJson]::ConvertFromJson($Json, [string[]]@('keep')) } | Should -Throw
+        { [CIPP.CippJson]::ConvertFromJsonToDictionary($Json, $null) } | Should -Throw
+    }
+
+    It 'reads numbers, escaped dates and nested arrays as before' {
+        $Json = '{"i":9223372036854775807,"big":9223372036854775808,"d":1.0,"e":1e2,"neg":-0,"date":"2025-05-05T05:05:05\u005A","nested":[[1,2],[]],"empty":[]}'
+        foreach ($Fields in $null, [string[]]@('i', 'big', 'd', 'e', 'neg', 'date', 'nested', 'empty')) {
+            $Row = [CIPP.CippJson]::ConvertFromJson($Json, $Fields)
+            @(foreach ($Name in 'i', 'big', 'd', 'e', 'neg', 'date') { Get-Shape $Row.$Name }) -join '; ' |
+                Should -BeExactly 'Int64 9223372036854775807; Double 9.22337203685478E+18; Double 1; Double 100; Int64 0; DateTime Utc 2025-05-05T05:05:05.0000000Z'
+            $Row.nested.GetType().Name | Should -Be 'Object[]'
+            $Row.nested[0].GetType().Name | Should -Be 'Object[]'
+            $Row.empty.GetType().Name | Should -Be 'Object[]'
+            [CIPP.CippJson]::ToJson($Row, 5) | Should -BeExactly '{"i":9223372036854775807,"big":9.223372036854776E+18,"d":1.0,"e":100.0,"neg":0,"date":"2025-05-05T05:05:05Z","nested":[[1,2],[]],"empty":[]}'
+        }
+    }
+
+    It 'reads ReadStringField through an escaped or differently cased name' {
+        [CIPP.CippJson]::ReadStringField('[{"dev\u0069ceName":"a"},{"DEVICENAME":"b","x":[1]}]', 'deviceName') | Should -Be @('a', 'b')
+    }
+}

@@ -83,11 +83,13 @@ Describe 'Get-CIPPDbItem allTenants honours the request scope when called from a
         Should -Invoke -ModuleName CIPPCore Get-CIPPAzDataTableEntity -Times 0 -Exactly -ParameterFilter { $Filter -notlike 'PartitionKey*' }
     }
 
-    It 'reads the table once for an unrestricted request' {
+    It 'reads every managed tenant''s partition for an unrestricted request, never the whole table' {
+        Mock -ModuleName CIPPCore Get-Tenants { @([pscustomobject]@{ customerId = 'id-a'; defaultDomainName = 'a.com' }, [pscustomobject]@{ customerId = 'id-b'; defaultDomainName = 'b.com' }) }
         Enter-ProbeScope $null
         $null = Invoke-ScopeProbe -Type 'MailboxRules'
-        Should -Invoke -ModuleName CIPPCore Get-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { $Filter -notlike 'PartitionKey*' }
-        Should -Invoke -ModuleName CIPPCore Get-Tenants -Times 0 -Exactly
+        Should -Invoke -ModuleName CIPPCore Get-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { $Filter -like "PartitionKey eq 'a.com' and RowKey ge 'MailboxRules-'*" }
+        Should -Invoke -ModuleName CIPPCore Get-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { $Filter -like "PartitionKey eq 'b.com' and RowKey ge 'MailboxRules-'*" }
+        Should -Invoke -ModuleName CIPPCore Get-CIPPAzDataTableEntity -Times 0 -Exactly -ParameterFilter { $Filter -notlike 'PartitionKey*' }
     }
 }
 

@@ -1,5 +1,5 @@
 # Pester tests for Get-CIPPDbItem's allTenants read and Get-CIPPMailboxRulesReport built on it.
-# Reads walk managed tenants' partitions; only an unrestricted plain (non -ByTenant) read scans the table.
+# Reads walk managed tenants' partitions; only an unrestricted counts read without a type scans the table.
 
 BeforeAll {
     $RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
@@ -39,12 +39,12 @@ Describe 'Get-CIPPDbItem allTenants' {
         }
     }
 
-    It 'reads the whole table once for an unrestricted caller' {
+    It 'reads only managed tenants'' partitions for an unrestricted caller, skipping a partition no tenant owns' {
         $script:CippAllowedTenantsStorage.Value = $null
+        Mock Get-Tenants { @($script:TenantB, $script:TenantA) }
         $Result = Get-CIPPDbItem -TenantFilter 'allTenants' -Type 'MailboxRules'
-        $script:Filters.Count | Should -Be 1
-        $script:Filters[0] | Should -Not -Match 'PartitionKey'
-        @($Result).Count | Should -Be 4
+        $script:Filters | Should -Be @("PartitionKey eq 'a.com' and RowKey ge 'MailboxRules-' and RowKey lt 'MailboxRules.'", "PartitionKey eq 'b.com' and RowKey ge 'MailboxRules-' and RowKey lt 'MailboxRules.'")
+        @($Result.PartitionKey | Sort-Object -Unique) | Should -Be @('a.com', 'b.com')
     }
 
     It 'reads only the allowed partitions for a scoped caller' {

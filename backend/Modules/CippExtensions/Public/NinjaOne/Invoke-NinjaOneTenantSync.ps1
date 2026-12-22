@@ -331,7 +331,8 @@ function Invoke-NinjaOneTenantSync {
             SecureScoreControlProfiles     = 'id', 'title', 'maxScore', 'rank'
             ManagedDevices ='id', 'deviceName', 'serialNumber', 'azureADDeviceId', 'usersLoggedOn', 'complianceState', 'operatingSystem', 'osVersion', 'enrolledDateTime', 'lastSyncDateTime',
             'userDisplayName', 'userPrincipalName', 'ownerType', 'deviceType', 'make', 'model', 'manufacturer', 'managementState', 'managementAgent', 'deviceRegistrationState', 'jailBroken',
-            'deviceEnrollmentType', 'azureADRegistered', 'joinType', 'securityPatchLevel', 'chassisType', 'autopilotEnrolled', 'hardwareInformation'
+            'deviceEnrollmentType', 'azureADRegistered', 'joinType', 'securityPatchLevel', 'chassisType', 'autopilotEnrolled',
+            'hardwareInformation.deviceGuardVirtualizationBasedSecurityHardwareRequirementState', 'hardwareInformation.deviceGuardVirtualizationBasedSecurityState', 'hardwareInformation.deviceGuardLocalSystemAuthorityCredentialGuardState'
             Mailboxes     = 'ExternalDirectoryObjectId', 'DeliverToMailboxAndForward', 'ForwardingAddress', 'ForwardingSmtpAddress', 'LitigationHoldEnabled', 'HiddenFromAddressListsEnabled'
             CASMailbox    = 'ExternalDirectoryObjectId', 'EwsEnabled', 'MAPIEnabled', 'OWAEnabled', 'ImapEnabled', 'PopEnabled', 'ActiveSyncEnabled'
             MailboxUsage  = 'userPrincipalName', 'storageUsedInBytes', 'prohibitSendQuotaInBytes', 'prohibitSendReceiveQuotaInBytes', 'itemCount', 'totalItemSize'
@@ -460,7 +461,7 @@ function Invoke-NinjaOneTenantSync {
         # Groups are read once and streamed: members are held only as member and device ids, from member enumeration
         # (nothing for no members, the value for one, an array otherwise)
         $UserGroupRowById = @{}
-        $Groups = @(New-CIPPDbRequest -TenantFilter $Customer.defaultDomainName -Type 'Groups' -Fields 'id', 'displayName', 'mailEnabled', 'mail', 'securityEnabled', 'groupTypes', 'members' -PageSize 1000 | ForEach-Object {
+        $Groups = @(New-CIPPDbRequest -TenantFilter $Customer.defaultDomainName -Type 'Groups' -Fields 'id', 'displayName', 'mailEnabled', 'mail', 'securityEnabled', 'groupTypes', 'members.id', 'members.deviceId' -PageSize 1000 | ForEach-Object {
                 if (-not $UserGroupRowById.ContainsKey([string]$_.id)) {
                     $UserGroupRowById[[string]$_.id] = [PSCustomObject]@{
                         'Display Name'   = $_.displayName

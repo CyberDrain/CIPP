@@ -165,7 +165,7 @@ Check the [#multi-factor-authentication-troubleshooting](../troubleshooting.md#m
 1. **Perform a CPV Permissions Refresh:**
    1. Navigate to CIPP -> Settings -> Application Settings
    2. Click on the Tenants tab.
-   3. Click the blue refresh button in the "Actions" column for the relevant tenant.
+   3. Open the three-dot actions menu on the tenant's row and select **Refresh CPV Permissions**.
 2. **Perform Permissions Check:**
    1. Navigate to CIPP -> Settings -> Application Settings
    2. Select "Perform Permissions Check"

@@ -80,6 +80,61 @@ Describe 'Start-CIPPBaselineOrchestrator' {
     }
 }
 
+Describe 'Start-CIPPBaselineOrchestrator repeated manual runs' {
+    BeforeAll {
+        # Same stand-in for Craft's bridge as Start-TimerRuns.Collision.Tests.ps1.
+        if (-not ('Craft.Services.OrchestratorBridge' -as [type])) {
+            Add-Type -TypeDefinition @'
+namespace Craft.Services {
+    public static class OrchestratorBridge {
+        public static System.Collections.Generic.List<object[]> Calls = new System.Collections.Generic.List<object[]>();
+        public static System.Collections.Generic.HashSet<string> ActiveNames = new System.Collections.Generic.HashSet<string>();
+        public static bool IsRunActive(string name) { return ActiveNames.Contains(name); }
+        public static void QueueOrchestrationFromFile(string name, string batchFilePath, int priority,
+            string postExecFunctionName, string postExecParametersJson, string reference, string parentRunName,
+            bool sequential, bool allowCollision, int maxConcurrency, bool stopOnFailure) {
+            Calls.Add(new object[] { name, parentRunName, allowCollision, priority, sequential, maxConcurrency, stopOnFailure });
+            System.IO.File.Delete(batchFilePath);
+        }
+    }
+}
+'@
+        }
+    }
+    BeforeEach {
+        $script:PreviousCippNg = $env:CIPPNG
+        $env:CIPPNG = 'true'
+        [Craft.Services.OrchestratorBridge]::ActiveNames.Clear()
+        $script:Names = [System.Collections.Generic.List[object]]::new()
+        Mock Start-CIPPOrchestrator { $script:Names.Add($InputObject) }
+        Mock Get-CIPPBaselineWorkItems { New-WorkItem 'contoso.com' 'DisableGuests'; New-WorkItem 'fabrikam.com' 'DisableGuests' }
+    }
+    AfterEach { $env:CIPPNG = $script:PreviousCippNg }
+
+    It 'refuses the same manual run while it is still going, and names a different scope differently' {
+        $null = Start-CIPPBaselineOrchestrator -Mode 'oneoff' -StandardName 'DisableGuests' -TriggeredBy 'tester' -Force
+        $RunName = $script:Names[0].OrchestratorName
+        $RunName | Should -Match '^BaselineRun_oneoff_[0-9A-F]{16}$'
+        $script:Names[0].AllowCollision | Should -BeFalse
+        [void][Craft.Services.OrchestratorBridge]::ActiveNames.Add($RunName)
+
+        { Start-CIPPBaselineOrchestrator -Mode 'oneoff' -StandardName 'DisableGuests' -TriggeredBy 'tester' -Force } | Should -Throw -ExceptionType ([System.ArgumentException])
+
+        Mock Get-CIPPBaselineWorkItems { New-WorkItem 'contoso.com' 'DisableGuests' }
+        $null = Start-CIPPBaselineOrchestrator -Mode 'oneoff' -TenantFilter 'contoso.com' -StandardName 'DisableGuests' -TriggeredBy 'tester' -Force
+        $script:Names[-1].OrchestratorName | Should -Not -Be $RunName
+    }
+
+    It 'keeps scheduled and verification runs on the shared run name' {
+        function Get-CIPPFeatureFlag { param($Id) [pscustomobject]@{ Enabled = $true } }
+        foreach ($Trigger in 'schedule', 'verification') {
+            $null = Start-CIPPBaselineOrchestrator -Mode 'compare' -TriggeredBy $Trigger -StandardName 'DisableGuests'
+        }
+        $script:Names.Count | Should -Be 2
+        @($script:Names.OrchestratorName | Select-Object -Unique) | Should -Be @('BaselineRun_compare')
+    }
+}
+
 Describe 'Start-CIPPBaselineOrchestrator expired tenant overrides' {
     BeforeAll {
         function Get-CippTable { param($tablename) @{ TableName = $tablename } }

@@ -138,6 +138,23 @@ function Start-CIPPBaselineOrchestrator {
         return ($PassThru ? [pscustomobject]@{ Queued = 0; QueueId = $null } : 0)
     }
 
+    # A manual run is named after the checks it covers, so clicking the same fix again while it runs is refused instead of queuing it twice.
+    $ManualRunName = $null
+    if ($TriggeredBy -notin @('schedule', 'verification') -and $env:CIPPNG -eq 'true') {
+        $ScopeKeys = [System.Collections.Generic.List[string]]::new()
+        foreach ($Item in $WorkItems) {
+            if ($Item.BaseName -ne $CAStandard) { $ScopeKeys.Add(('{0}|{1}' -f $Item.TenantFilter, $Item.Standard)) }
+        }
+        if ($ScopeKeys.Count -gt 0) {
+            $ScopeKeys.Sort([System.StringComparer]::OrdinalIgnoreCase)
+            $ScopeHash = [System.Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData([System.Text.Encoding]::UTF8.GetBytes(($ScopeKeys -join ';'))))
+            $ManualRunName = 'BaselineRun_{0}_{1}' -f $Mode, $ScopeHash.Substring(0, 16)
+            if ([Craft.Services.OrchestratorBridge]::IsRunActive($ManualRunName)) {
+                throw [System.ArgumentException]::new('This baseline run is already in progress. Follow it in the run tracker and try again once it finishes.')
+            }
+        }
+    }
+
     # One RunId for the whole orchestration: every log line, history row and queue entry
     # carries it, so a run is traceable end to end. The ambient context stamps the
     # BaselineRunId column onto every log row this invocation writes.
@@ -175,14 +192,14 @@ function Start-CIPPBaselineOrchestrator {
         $IsCA = [bool]$Group.Name
         $null = Start-CIPPOrchestrator -InputObject ([PSCustomObject]@{
                 Batch            = @($Group.Group)
-                OrchestratorName = $IsCA ? "BaselineCA_$($Group.Name)" : "BaselineRun_$Mode"
+                OrchestratorName = $IsCA ? "BaselineCA_$($Group.Name)" : ($ManualRunName ?? "BaselineRun_$Mode")
                 SkipLog          = $false
                 # Right under the audit log pipeline (P2) and ahead of the default 4: a drift
                 # check racing a fleet-wide report sweep must not sit behind it for hours, and
                 # remediation doubly so.
                 Priority         = 3
                 MaxConcurrency   = $IsCA ? 1 : 0
-                AllowCollision   = -not $IsCA
+                AllowCollision   = -not ($IsCA -or $ManualRunName)
                 # After every check has run, refresh ONLY the caches remediations wrote to -
                 # otherwise the next run re-reads stale data and re-detects fixed drift.
                 PostExecution    = @{

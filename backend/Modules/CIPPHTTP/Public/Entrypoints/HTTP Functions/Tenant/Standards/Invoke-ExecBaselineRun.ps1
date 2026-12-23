@@ -59,9 +59,9 @@ function Invoke-ExecBaselineRun {
         }
         $StatusCode = [HttpStatusCode]::OK
     } catch {
-        Write-LogMessage -headers $Request.Headers -API $APIName -message "Failed to start baseline run: $($_.Exception.Message)" -Sev 'Error'
-        $Results = [pscustomobject]@{ Results = "Failed to start baseline run: $($_.Exception.Message)" }
         $StatusCode = Get-CippErrorStatusCode -ErrorRecord $_
+        Write-LogMessage -headers $Request.Headers -API $APIName -message "Failed to start baseline run: $($_.Exception.Message)" -Sev ([int]$StatusCode -ge 500 ? 'Error' : 'Warning')
+        $Results = [pscustomobject]@{ Results = "Failed to start baseline run: $($_.Exception.Message)" }
     }
 
     return ([HttpResponseContext]@{

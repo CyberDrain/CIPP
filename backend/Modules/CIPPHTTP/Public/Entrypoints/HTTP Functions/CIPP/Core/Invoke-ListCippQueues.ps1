@@ -50,6 +50,35 @@ function Invoke-ListCippQueues {
         }
     }
 
+    # Craft finds a run only once it has started, a few seconds after its queue entry is written. An entry
+    # written moments ago is a run about to start, not one that aged out: report it queued so a tracker
+    # polling the set it just started does not see it finished.
+    if ($env:CIPPNG -eq 'true' -and $MissingQueueIds.Count -gt 0) {
+        $CippQueue = Get-CippTable -TableName 'CippQueue'
+        $Recent = [DateTimeOffset]::UtcNow.AddMinutes(-5)
+        foreach ($QueueId in @($MissingQueueIds)) {
+            $SafeQueueId = ConvertTo-CIPPODataFilterValue -Value $QueueId -Type String
+            $Entry = @(Get-CIPPAzDataTableEntity @CippQueue -Filter "PartitionKey eq 'CippQueue' and RowKey eq '$SafeQueueId'")[0]
+            if (-not $Entry -or [DateTimeOffset]$Entry.Timestamp -lt $Recent) { continue }
+            $Queues.Add([PSCustomObject]@{
+                    PartitionKey    = 'CippQueue'
+                    RowKey          = $QueueId
+                    QueueId         = $QueueId
+                    Name            = $Entry.Name
+                    Link            = [string]$Entry.Link
+                    Reference       = $Entry.Reference
+                    TotalTasks      = [int]$Entry.TotalTasks
+                    CompletedTasks  = 0
+                    RunningTasks    = 0
+                    FailedTasks     = 0
+                    PercentComplete = 0
+                    Tasks           = @()
+                    Status          = 'Queued'
+                })
+            [void]$MissingQueueIds.Remove($QueueId)
+        }
+    }
+
     $Queues = @(Select-CippAllowedQueueData -Queues $Queues -User ([string]$Request.Headers.'x-ms-client-principal-name'))
 
     # Task totals across every queue, so the progress bar reflects real work rather than an

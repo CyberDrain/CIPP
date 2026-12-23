@@ -39,9 +39,11 @@ function Convert-CIPPBaselineResolvedEntity {
     $IdentitySuffix = if ($Manual.taskName) { $Manual.taskName }
     elseif ($Definition.instanceIdentity) {
         $FromVariables = if ($Entity.Inheritance) {
-            $Effective = $null
+            # Conflict rows mark no tier effective; every colliding tier names the same template.
+            $Effective = @($Inheritance)[0]
             foreach ($Tier in $Inheritance) { if ($Tier.effective) { $Effective = $Tier; break } }
-            $Value = $Effective.value.$($Definition.instanceIdentity)
+            # License-skip and disabled rows store the raw work-item tiers, which carry variables, not value.
+            $Value = $Effective.value.$($Definition.instanceIdentity) ?? $Effective.variables.$($Definition.instanceIdentity)
             # .value ?? works on option objects AND hashtable-shaped rows alike; plain
             # strings have no .value and fall through.
             $Value.value ?? $Value

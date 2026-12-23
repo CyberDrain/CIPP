@@ -32,6 +32,10 @@ import { ApiGetCall, ApiPostCall } from '../../../../api/ApiCall'
 import { CippApiResults } from '../../../../components/CippComponents/CippApiResults'
 import { CippManagedBaselineSyncPreview } from '../../../../components/CippBaselines/CippManagedBaselineSyncPreview'
 import { CippManagedBaselineGuideTabs } from '../../../../components/CippBaselines/CippManagedBaselineGuide'
+import {
+  CippBaselineRunTracker,
+  trackBaselineRun,
+} from '../../../../components/CippBaselines/CippBaselineRunTracker'
 
 // The API serializes single-element arrays as a bare object; the selector needs a real array.
 const asOptionArray = (value) =>
@@ -112,6 +116,7 @@ const Page = () => {
       label: 'Run Baseline Now',
       type: 'POST',
       url: '/api/ExecBaselineRun',
+      onSuccess: trackBaselineRun,
       icon: <CippIcons.PlayArrow />,
       color: 'info',
       data: { mode: '!run', templateId: 'GUID' },
@@ -453,6 +458,7 @@ const Page = () => {
       offCanvasOnRowClick={true}
       cardButton={
         <>
+          <CippBaselineRunTracker />
           <Button
             component={Link}
             href="/tenant/baselines/template"

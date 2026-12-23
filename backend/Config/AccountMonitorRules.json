@@ -61,7 +61,7 @@
     "MailboxChange": 0
   },
   "labels": {
-    "SessionReuse": "Session used from two networks",
+    "SessionReuse": "Session used from a network new to the account",
     "RiskyAddress": "Sign-in from a proxy, hosting provider or blocked address",
     "SprayThenSuccess": "Sign-in after a password spray from the same address",
     "NewCountryAndNetwork": "Sign-in from a new country and network",

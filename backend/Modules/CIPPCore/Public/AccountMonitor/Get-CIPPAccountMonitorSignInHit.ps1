@@ -57,7 +57,8 @@ function Get-CIPPAccountMonitorSignInHit {
         $NewCountry = $Country -and -not $Known.Data.Countries.ContainsKey($Country)
         $Found = [System.Collections.Generic.List[object[]]]::new()
 
-        if ($SignIn.SessionId) {
+        # people move one session between home, office and mobile data all day: only a network new to the account counts
+        if ($SignIn.SessionId -and $(if ($MinDifference -le 1) { $NewIP } else { $NewAsn -or $NewCountry })) {
             foreach ($Prior in $History) {
                 if ($Prior.S -ne $SignIn.SessionId -or $Prior.IP -eq $IP) { continue }
                 $Level = if ($Country -and $Prior.C -and $Prior.C -ne $Country) { 'country' } elseif ($Asn -and $Prior.A -and $Prior.A -ne $Asn) { 'asn' } else { 'ip' }

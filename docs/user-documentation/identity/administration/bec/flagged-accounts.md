@@ -52,7 +52,7 @@ A score is a prompt to look, not a verdict. Use **Open BEC case** or **Start BEC
 
 | Finding                                                              | Uses the account's sign-in history |
 | -------------------------------------------------------------------- | ---------------------------------- |
-| Session used from two networks                                       | No                                 |
+| Session used from a network new to the account                       | Yes                                |
 | Sign-in from a proxy, hosting provider or blocked address            | Yes                                |
 | Sign-in after a password spray from the same address                 | Yes                                |
 | Sign-in from a new country and network                               | Yes                                |

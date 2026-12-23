@@ -67,7 +67,7 @@ Describe 'Invoke-ExecAccountMonitorSettings' {
         $Response.StatusCode | Should -Be 200
         $Response.Body.Results.Levels | Should -Be @('Low', 'Medium', 'High', 'Critical')
         $Response.Body.Results.Destinations | Should -Be @('Email', 'Webhook', 'PSA')
-        $Response.Body.Results.Rules.Count | Should -Be 15
+        $Response.Body.Results.Rules.Count | Should -Be 16
         @($Response.Body.Results.Rules.Id) | Should -Not -Contain 'MailboxChange'
         Should -Invoke Add-CIPPAzDataTableEntity -Times 0 -Exactly
     }

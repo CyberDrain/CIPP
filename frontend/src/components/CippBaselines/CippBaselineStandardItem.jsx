@@ -482,12 +482,18 @@ export const CippBaselineStandardItem = ({
           </Typography>
           <Grid container spacing={2}>
             <Grid size={{ xs: 12, md: 4 }}>
-              <CippFormComponent
-                type="switch"
-                name={`${fieldBase}.remediateEnabled`}
-                label="Automatically fix this when the setting drifts"
-                formControl={formControl}
-              />
+              {standard.remediate || standard.package ? (
+                <CippFormComponent
+                  type="switch"
+                  name={`${fieldBase}.remediateEnabled`}
+                  label="Automatically fix this when the setting drifts"
+                  formControl={formControl}
+                />
+              ) : (
+                <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                  CIPP can't change this setting for you, so it only reports when the tenant drifts.
+                </Typography>
+              )}
             </Grid>
             <Grid size={{ xs: 12, md: 4 }}>
               <CippFormComponent

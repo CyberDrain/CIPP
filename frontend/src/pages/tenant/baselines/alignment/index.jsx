@@ -904,6 +904,11 @@ const Page = () => {
     catalog.find((entry) => entry.name === `${standardName}`.split('#')[0])
   const supportsPathDeletion = (standardName) =>
     !!findDefinition(standardName)?.delete
+  // Standards CIPP can only report on, such as a record that has to be added in the portal. Shown while the catalog loads.
+  const canRemediate = (standardName) => {
+    const definition = findDefinition(standardName)
+    return !definition || Boolean(definition.remediate)
+  }
   const baselines = baselinesApi.data ?? []
   const baselineList = Array.isArray(baselines) ? baselines : [baselines]
   const baselineOptions = [
@@ -1148,7 +1153,7 @@ const Page = () => {
       condition: (row) =>
         !isManualTaskRow(row) &&
         !['Conflict', 'Accepted', 'Partially Accepted', 'Denied - Delete Pending'].includes(row.status),
-      hideCondition: (row) => isManualTaskRow(row),
+      hideCondition: (row) => isManualTaskRow(row) || !canRemediate(row.standardName),
     },
     {
       label: 'Accept Deviation',
@@ -1309,7 +1314,7 @@ const Page = () => {
       multiPost: false,
       relatedQueryKeys,
       // Manual tasks have nothing to deploy - operators complete them instead.
-      hideCondition: (row) => isManualTaskRow(row),
+      hideCondition: (row) => isManualTaskRow(row) || !canRemediate(row.standardName),
     },
     {
       label: 'Mark Task Complete (All Tenants)',

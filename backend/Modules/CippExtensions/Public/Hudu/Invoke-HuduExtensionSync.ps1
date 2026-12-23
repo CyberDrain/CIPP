@@ -653,7 +653,7 @@ function Invoke-HuduExtensionSync {
         if ($ExtensionCache.OneDriveUsage) {
             $OneDriveDetails = $ExtensionCache.OneDriveUsage
         } else {
-            $CompanyResult.Errors.add("Company: Unable to fetch One Drive Details $_")
+            $CompanyResult.Errors.add("Company: Unable to fetch OneDrive Details $_")
             $OneDriveDetails = $null
         }
 

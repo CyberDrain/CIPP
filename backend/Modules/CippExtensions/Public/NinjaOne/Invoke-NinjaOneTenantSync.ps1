@@ -1213,19 +1213,19 @@ function Invoke-NinjaOneTenantSync {
 
                 if ($UserOneDriveStats) {
                     $OneDriveCardData = [PSCustomObject]@{
-                        'One Drive URL'            = '<a href="' + ($UserOneDriveStats.siteUrl) + '">' + ($UserOneDriveStats.siteUrl) + '</a>'
+                        'OneDrive URL'             = '<a href="' + ($UserOneDriveStats.siteUrl) + '">' + ($UserOneDriveStats.siteUrl) + '</a>'
                         'Is Deleted'               = "$($UserOneDriveStats.isDeleted)"
                         'Last Activity Date'       = "$(& $ToDate $UserOneDriveStats.lastActivityDate)"
                         'File Count'               = "$(& $RoundCount $UserOneDriveStats.fileCount)"
                         'Active File Count'        = "$(& $RoundCount $UserOneDriveStats.activeFileCount)"
                         'Storage Used'             = "$([math]::Round($UserOneDriveUse, 1)) GB"
                         'Storage Allocated'        = "$([math]::Round($UserOneDriveTotal, 1)) GB"
-                        'One Drive Usage'          = $OneDriveParsed
+                        'OneDrive Usage'           = $OneDriveParsed
 
                     }
                 } else {
                     $OneDriveCardData = [PSCustomObject]@{
-                        'One Drive' = 'Disabled'
+                        'OneDrive' = 'Disabled'
                     }
                 }
 

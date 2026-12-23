@@ -172,8 +172,12 @@ function Send-CIPPAlert {
 
         } catch {
             $ErrorMessage = Get-CippException -Exception $_
+            # Email is sent as the account CIPP signs in with, so this is that account's mailbox, not a recipient's.
+            if ("$($ErrorMessage.NormalizedError)" -like '*mailbox is either inactive, soft-deleted, or is hosted on-premise*') {
+                $ErrorMessage.NormalizedError = "The account CIPP signs in with has no mailbox to send from. Assign it a licence that includes Exchange Online (you can convert it to a shared mailbox afterwards), then run 'Refresh Tokens for existing application registration' in the Setup Wizard and sign in with that account again."
+            }
             Write-Information "Could not send webhook alert to email: $($ErrorMessage.NormalizedError)"
-            Write-LogMessage -API 'Webhook Alerts' -message "Could not send webhook alerts to email. $($_.Exception.Message)" -tenant $TenantFilter -sev Error -LogData $ErrorMessage
+            Write-LogMessage -API 'Webhook Alerts' -message "Could not send webhook alerts to email. $($ErrorMessage.NormalizedError)" -tenant $TenantFilter -sev Error -LogData $ErrorMessage
             return "Could not send webhook alert to email: $($ErrorMessage.NormalizedError)"
         }
     }

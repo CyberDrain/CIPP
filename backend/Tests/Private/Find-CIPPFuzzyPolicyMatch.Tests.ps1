@@ -194,6 +194,90 @@ Describe 'Find-CIPPFuzzyPolicyMatch' {
         }
     }
 
+    Context 'Exact names on a policy of another kind' {
+        BeforeAll {
+            $script:WindowsAV = '804339ad-1553-4478-a742-138fb5807418'
+            $script:MacAV = '2d345ec2-c817-49e5-9156-3ed416dc972a'
+
+            # Same shape Graph returns: a policy built without a template has an empty templateId
+            function New-GraphCatalogPolicy {
+                param([string]$Id, [string]$Platforms, [string]$TemplateId = '', [datetime]$LastModified = '2026-01-01')
+                [PSCustomObject]@{
+                    id                   = $Id
+                    name                 = 'Test AV'
+                    platforms            = $Platforms
+                    templateReference    = [PSCustomObject]@{ templateId = $TemplateId }
+                    lastModifiedDateTime = $LastModified
+                }
+            }
+        }
+
+        It 'does not match a same-named policy built from another template (MaxDistance <_>)' -ForEach @(0, 5) {
+            $Policies = @(New-GraphCatalogPolicy -Id 'mac' -Platforms 'macOS' -TemplateId "$($script:MacAV)_1")
+            Find-CIPPFuzzyPolicyMatch -DisplayName 'Test AV' -ExistingPolicies $Policies -NameProperty 'name' -MaxDistance $_ -TemplateId "$($script:WindowsAV)_1" |
+                Should -BeNullOrEmpty
+        }
+
+        It 'picks the policy from the same template when a newer one from another template shares the name' {
+            $Policies = @(
+                New-GraphCatalogPolicy -Id 'mac' -Platforms 'macOS' -TemplateId "$($script:MacAV)_1" -LastModified '2026-06-01'
+                New-GraphCatalogPolicy -Id 'win' -Platforms 'windows10' -TemplateId "$($script:WindowsAV)_1"
+            )
+            $Result = Find-CIPPFuzzyPolicyMatch -DisplayName 'Test AV' -ExistingPolicies $Policies -NameProperty 'name' -TemplateId "$($script:WindowsAV)_1"
+            $Result.Policy.id | Should -Be 'win'
+        }
+
+        It 'still matches a policy built from version <Live> of the template when the template uses version <Wanted>' -ForEach @(
+            @{ Live = 1; Wanted = 2 }
+            @{ Live = 10; Wanted = 1 }
+        ) {
+            $Policies = @(New-GraphCatalogPolicy -Id 'win' -Platforms 'windows10' -TemplateId "$($script:WindowsAV)_$Live")
+            $Result = Find-CIPPFuzzyPolicyMatch -DisplayName 'Test AV' -ExistingPolicies $Policies -NameProperty 'name' -TemplateId "$($script:WindowsAV)_$Wanted" -Platforms 'windows10'
+            $Result.Policy.id | Should -Be 'win'
+            $Result.MatchType | Should -Be 'exact'
+        }
+
+        It 'does not match a policy without a template when a template is required' {
+            $Policies = @(New-GraphCatalogPolicy -Id 'plain' -Platforms 'windows10')
+            Find-CIPPFuzzyPolicyMatch -DisplayName 'Test AV' -ExistingPolicies $Policies -NameProperty 'name' -TemplateId "$($script:WindowsAV)_1" |
+                Should -BeNullOrEmpty
+        }
+
+        It 'matches a catalog policy without a template on the same platform' {
+            $Policies = @(New-GraphCatalogPolicy -Id 'win' -Platforms 'windows10')
+            $Result = Find-CIPPFuzzyPolicyMatch -DisplayName 'Test AV' -ExistingPolicies $Policies -NameProperty 'name' -TemplateId '' -Platforms 'windows10'
+            $Result.Policy.id | Should -Be 'win'
+        }
+
+        It 'does not match a catalog policy without a template on another platform (MaxDistance <_>)' -ForEach @(0, 5) {
+            $Policies = @(New-GraphCatalogPolicy -Id 'mac' -Platforms 'macOS')
+            Find-CIPPFuzzyPolicyMatch -DisplayName 'Test AV' -ExistingPolicies $Policies -NameProperty 'name' -MaxDistance $_ -TemplateId '' -Platforms 'windows10' |
+                Should -BeNullOrEmpty
+        }
+
+        It 'does not match a same-named policy of another @odata.type (MaxDistance <_>)' -ForEach @(0, 5) {
+            $Policies = @(New-FakePolicy -DisplayName 'My Policy' -ODataType '#microsoft.graph.iosCompliancePolicy')
+            Find-CIPPFuzzyPolicyMatch -DisplayName 'My Policy' -ExistingPolicies $Policies -MaxDistance $_ -ODataType '#microsoft.graph.windows10CompliancePolicy' |
+                Should -BeNullOrEmpty
+        }
+
+        It 'still matches when the template stores its @odata.type without the leading #' {
+            $Policies = @(New-FakePolicy -DisplayName 'My Policy' -ODataType '#microsoft.graph.windows10CompliancePolicy' -Id 'win')
+            $Result = Find-CIPPFuzzyPolicyMatch -DisplayName 'My Policy' -ExistingPolicies $Policies -ODataType 'microsoft.graph.windows10CompliancePolicy'
+            $Result.Policy.id | Should -Be 'win'
+        }
+
+        It 'still matches by name when the policy does not carry <Name>' -ForEach @(
+            @{ Name = '@odata.type'; Filter = @{ ODataType = '#microsoft.graph.windows10CompliancePolicy' } }
+            @{ Name = 'templateReference'; Filter = @{ TemplateId = '804339ad-1553-4478-a742-138fb5807418_1' } }
+            @{ Name = 'platforms'; Filter = @{ Platforms = 'windows10' } }
+        ) {
+            $Policies = @([PSCustomObject]@{ id = 'bare'; displayName = 'My Policy'; lastModifiedDateTime = '2026-01-01' })
+            $Result = Find-CIPPFuzzyPolicyMatch -DisplayName 'My Policy' -ExistingPolicies $Policies @Filter
+            $Result.Policy.id | Should -Be 'bare'
+        }
+    }
+
     Context 'Catalog name property support' {
         It 'uses the name property when NameProperty is set to name' {
             $policy = New-FakeCatalogPolicy -Name 'Catalog Policy'

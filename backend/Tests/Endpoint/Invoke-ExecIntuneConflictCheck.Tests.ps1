@@ -89,13 +89,13 @@ BeforeAll {
         }
     }
 
-    function Add-Policy([string]$Id, [string]$Name, $Settings, $Assignments = @(), [string]$Modified = '2026-01-01T00:00:00Z') {
+    function Add-Policy([string]$Id, [string]$Name, $Settings, $Assignments = @(), [string]$Modified = '2026-01-01T00:00:00Z', [string]$Platforms = 'windows10') {
         $script:Policies.Add((@{
                     'assignments@odata.context' = "https://graph.microsoft.com/beta/`$metadata#deviceManagement/configurationPolicies('$Id')/assignments"
                     id                          = $Id
                     name                        = $Name
                     lastModifiedDateTime        = $Modified
-                    platforms                   = 'windows10'
+                    platforms                   = $Platforms
                     settings                    = @($Settings)
                     assignments                 = @($Assignments)
                 } | ConvertTo-Json -Depth 20 | ConvertFrom-Json))
@@ -342,6 +342,13 @@ Describe 'Invoke-ExecIntuneConflictCheck' {
         $Response.Body.Metadata.OverwriteTargets[0].PolicyId | Should -Be 'new'
         $Response.Body.Results | Should -HaveCount 2
         @($Response.Body.Results | Where-Object WillBeOverwritten) | Should -HaveCount 0
+    }
+
+    It 'does not report a same-named policy for another platform as overwritten' {
+        Add-Template 't1' 'Test AV' (New-Choice '1')
+        Add-Policy 'mac' 'Test AV' (New-Choice '1') -Platforms 'macOS'
+
+        (Invoke-Check @('t1')).Body.Metadata.OverwriteTargets | Should -HaveCount 0
     }
 
     It 'fails when the policy read is <Name>' -ForEach @(

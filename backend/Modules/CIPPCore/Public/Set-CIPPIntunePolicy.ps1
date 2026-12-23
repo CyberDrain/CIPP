@@ -278,7 +278,7 @@ function Set-CIPPIntunePolicy {
 
                 $CheckExististing = New-GraphGETRequest -uri "https://graph.microsoft.com/beta/$PlatformType/$TemplateTypeURL" -tenantid $TenantFilter
                 $CatalogTemplateId = $Template.templateReference.templateId
-                $FuzzyResult = Find-CIPPFuzzyPolicyMatch -DisplayName $DisplayName -ExistingPolicies $CheckExististing -MaxDistance $LevenshteinDistance -NameProperty 'name' -TemplateId $CatalogTemplateId
+                $FuzzyResult = Find-CIPPFuzzyPolicyMatch -DisplayName $DisplayName -ExistingPolicies $CheckExististing -MaxDistance $LevenshteinDistance -NameProperty 'name' -TemplateId $CatalogTemplateId -Platforms $Template.platforms
                 if ($FuzzyResult) {
                     # CreationSource is a read-only echo on ordinary Catalog policies, but on an
                     # enrollment policy it is the token binding and must survive the edit (PUT).

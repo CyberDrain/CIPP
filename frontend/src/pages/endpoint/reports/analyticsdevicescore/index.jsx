@@ -24,7 +24,7 @@ const Page = () => {
     },
     {
       label: "View in Intune",
-      link: `https://intune.microsoft.com/${tenantFilter}/#view/Microsoft_Intune_Devices/DeviceSettingsMenuBlade/~/overview/mdmDeviceId/[id]`,
+      link: `https://intune.microsoft.com/${isMultiTenant(tenantFilter) ? "[Tenant]" : tenantFilter}/#view/Microsoft_Intune_Devices/DeviceSettingsMenuBlade/~/overview/mdmDeviceId/[id]`,
       pinned: true,
       color: "info",
       icon: <CippIcons.EyeIcon />,

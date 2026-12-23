@@ -24,7 +24,7 @@ const Page = () => {
     },
     {
       label: "View Device in Intune",
-      link: `https://intune.microsoft.com/${tenantFilter}/#view/Microsoft_Intune_Devices/DeviceSettingsMenuBlade/~/overview/mdmDeviceId/[deviceId]`,
+      link: `https://intune.microsoft.com/${isMultiTenant(tenantFilter) ? "[Tenant]" : tenantFilter}/#view/Microsoft_Intune_Devices/DeviceSettingsMenuBlade/~/overview/mdmDeviceId/[deviceId]`,
       pinned: true,
       color: "info",
       icon: <CippIcons.EyeIcon />,
@@ -34,7 +34,7 @@ const Page = () => {
     },
     {
       label: "View Deployment Details",
-      link: `https://intune.microsoft.com/${tenantFilter}/#view/Microsoft_Intune_DeviceSettings/DeploymentOverviewMenuBlade/~/autopilotDeployment/deploymentProfileId/[windowsAutopilotDeploymentProfileDisplayName]`,
+      link: `https://intune.microsoft.com/${isMultiTenant(tenantFilter) ? "[Tenant]" : tenantFilter}/#view/Microsoft_Intune_DeviceSettings/DeploymentOverviewMenuBlade/~/autopilotDeployment/deploymentProfileId/[windowsAutopilotDeploymentProfileDisplayName]`,
       pinned: true,
       color: "info",
       icon: <CippIcons.DocumentTextIcon />,

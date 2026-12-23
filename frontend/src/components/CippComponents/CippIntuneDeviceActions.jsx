@@ -2,7 +2,10 @@
 import { CippIcons } from '../../utils/icon-registry'
 import { useSettings } from '../../hooks/use-settings'
 import { CippIntuneSyncDrawer } from './CippIntuneSyncDrawer'
-import { tenantScope } from '../../utils/tenant-selection'
+import { isMultiTenant, tenantScope } from '../../utils/tenant-selection'
+
+// The portal URL needs one tenant, so a multi-tenant view takes it from the row
+const portalTenant = (tenantFilter) => (isMultiTenant(tenantFilter) ? '[Tenant]' : tenantFilter)
 
 // Shared between the MEM devices list page and the View Device detail page.
 // Link-type actions (View Device / View in Intune) render on the list page but are
@@ -19,7 +22,7 @@ export const getIntuneDeviceActions = ({ tenantFilter } = {}) => [
   },
   {
     label: 'View in Intune',
-    link: `https://intune.microsoft.com/${tenantFilter}/#view/Microsoft_Intune_Devices/DeviceSettingsMenuBlade/~/overview/mdmDeviceId/[id]`,
+    link: `https://intune.microsoft.com/${portalTenant(tenantFilter)}/#view/Microsoft_Intune_Devices/DeviceSettingsMenuBlade/~/overview/mdmDeviceId/[id]`,
     pinned: true,
     color: 'info',
     icon: <CippIcons.Launch />,
@@ -576,7 +579,7 @@ export const getBecIntuneDeviceActions = ({ tenantFilter } = {}) => [
   },
   {
     label: 'View in Intune',
-    link: `https://intune.microsoft.com/${tenantFilter}/#view/Microsoft_Intune_Devices/DeviceSettingsMenuBlade/~/overview/mdmDeviceId/[id]`,
+    link: `https://intune.microsoft.com/${portalTenant(tenantFilter)}/#view/Microsoft_Intune_Devices/DeviceSettingsMenuBlade/~/overview/mdmDeviceId/[id]`,
     pinned: true,
     color: 'info',
     icon: <CippIcons.Launch />,

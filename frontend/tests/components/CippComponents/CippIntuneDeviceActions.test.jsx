@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { getIntuneDeviceActions } from '../../../src/components/CippComponents/CippIntuneDeviceActions'
+import {
+  getBecIntuneDeviceActions,
+  getIntuneDeviceActions,
+} from '../../../src/components/CippComponents/CippIntuneDeviceActions'
 
 const windowsRow = { id: 'device-1', deviceName: 'WIN-1', operatingSystem: 'Windows' }
 const macRow = { id: 'device-2', deviceName: 'MAC-1', operatingSystem: 'macOS' }
@@ -126,5 +129,22 @@ describe('getIntuneDeviceActions lock and key rotation', () => {
     expect(rotate.hideCondition(row('macOS', 'personal'))).toBe(true)
     expect(rotate.hideCondition(row('macOS', 'unknown'))).toBe(true)
     expect(rotate.hideCondition(row('Windows', 'company'))).toBe(true)
+  })
+})
+
+describe('View in Intune link', () => {
+  const link = (tenantFilter) =>
+    getIntuneDeviceActions({ tenantFilter }).find((action) => action.label === 'View in Intune').link
+
+  it('takes the tenant from the row when the selection is not a single tenant', () => {
+    expect(link('AllTenants')).toContain('intune.microsoft.com/[Tenant]/')
+    expect(link('group:1234')).toContain('intune.microsoft.com/[Tenant]/')
+    expect(getBecIntuneDeviceActions({ tenantFilter: 'AllTenants' })[1].link).toContain(
+      'intune.microsoft.com/[Tenant]/'
+    )
+  })
+
+  it('uses the selected tenant otherwise', () => {
+    expect(link('contoso.onmicrosoft.com')).toContain('intune.microsoft.com/contoso.onmicrosoft.com/')
   })
 })

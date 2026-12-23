@@ -34,7 +34,7 @@ import { CippManagedBaselineSyncPreview } from '../../../../components/CippBasel
 import { CippManagedBaselineGuideTabs } from '../../../../components/CippBaselines/CippManagedBaselineGuide'
 import {
   CippBaselineRunTracker,
-  trackBaselineRun,
+  baselineRunTracking,
 } from '../../../../components/CippBaselines/CippBaselineRunTracker'
 
 // The API serializes single-element arrays as a bare object; the selector needs a real array.
@@ -116,7 +116,7 @@ const Page = () => {
       label: 'Run Baseline Now',
       type: 'POST',
       url: '/api/ExecBaselineRun',
-      onSuccess: trackBaselineRun,
+      ...baselineRunTracking,
       icon: <CippIcons.PlayArrow />,
       color: 'info',
       data: { mode: '!run', templateId: 'GUID' },

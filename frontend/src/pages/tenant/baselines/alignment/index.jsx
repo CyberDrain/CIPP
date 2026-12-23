@@ -45,7 +45,7 @@ import { CippTablePage } from '../../../../components/CippComponents/CippTablePa
 import { CippDataTable } from '../../../../components/CippTable/CippDataTable'
 import {
   CippBaselineRunTracker,
-  trackBaselineRun,
+  baselineRunTracking,
 } from '../../../../components/CippBaselines/CippBaselineRunTracker'
 import { CippHead } from '../../../../components/CippComponents/CippHead'
 import { CippInfoBar } from '../../../../components/CippCards/CippInfoBar'
@@ -1099,7 +1099,7 @@ const Page = () => {
       label: 'Compare Now',
       type: 'POST',
       url: '/api/ExecBaselineRun',
-      onSuccess: trackBaselineRun,
+      ...baselineRunTracking,
       icon: <CippIcons.Compare />,
       color: 'info',
       data: {
@@ -1120,7 +1120,7 @@ const Page = () => {
       label: 'Remediate Now',
       type: 'POST',
       url: '/api/ExecBaselineRun',
-      onSuccess: trackBaselineRun,
+      ...baselineRunTracking,
       icon: <CippIcons.PlayArrow />,
       color: 'success',
       // One request per tenant: the backend refuses a second CA deploy for a tenant while one runs.
@@ -1296,7 +1296,7 @@ const Page = () => {
       label: 'Deploy To All Tenants',
       type: 'POST',
       url: '/api/ExecBaselineRun',
-      onSuccess: trackBaselineRun,
+      ...baselineRunTracking,
       icon: <CippIcons.PlayArrow />,
       color: 'success',
       data: {
@@ -1332,7 +1332,7 @@ const Page = () => {
       label: 'Compare All Tenants',
       type: 'POST',
       url: '/api/ExecBaselineRun',
-      onSuccess: trackBaselineRun,
+      ...baselineRunTracking,
       icon: <CippIcons.Compare />,
       color: 'info',
       data: {
@@ -2327,7 +2327,7 @@ const Page = () => {
       label: 'Run Baseline Now',
       type: 'POST',
       url: '/api/ExecBaselineRun',
-      onSuccess: trackBaselineRun,
+      ...baselineRunTracking,
       icon: <CippIcons.PlayArrow />,
       color: 'info',
       data: { mode: '!run', templateId: 'GUID' },
@@ -3783,7 +3783,7 @@ const Page = () => {
               title="Run All Assigned Baselines"
               api={{
                 url: '/api/ExecBaselineRun',
-                onSuccess: trackBaselineRun,
+                ...baselineRunTracking,
                 type: 'POST',
                 data: { mode: '!run', tenantFilter: 'tenantFilter' },
                 confirmText:

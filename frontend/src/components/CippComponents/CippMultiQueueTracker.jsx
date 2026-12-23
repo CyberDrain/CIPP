@@ -80,6 +80,10 @@ export const CippMultiQueueTracker = ({
   relatedQueryKeys = [],
   label = 'Sync',
   details = null,
+  title = 'Sync Status',
+  // What one queue is, for the counts: a cache for a report sync.
+  unit = 'cache',
+  onComplete,
 }) => {
   const queryClient = useQueryClient()
   const [canvasVisible, setCanvasVisible] = useState(false)
@@ -125,8 +129,9 @@ export const CippMultiQueueTracker = ({
     relatedQueryKeys.filter(Boolean).forEach((key) => {
       queryClient.invalidateQueries({ queryKey: [key] })
     })
+    onComplete?.()
     setHasInvalidated(true)
-  }, [finished, hasInvalidated, ids.length, relatedQueryKeys, queryClient])
+  }, [finished, hasInvalidated, ids.length, relatedQueryKeys, queryClient, onComplete])
 
   // A new set of queues means a new run: allow the refresh to fire again.
   useEffect(() => {
@@ -138,7 +143,7 @@ export const CippMultiQueueTracker = ({
   const percent = summary?.PercentComplete ?? 0
   const tooltip = finished
     ? `${label} ${summary?.Status?.toLowerCase() ?? 'finished'} — ${summary?.CompletedTasks ?? 0}/${summary?.TotalTasks ?? 0} tasks`
-    : `${label} running — ${percent}% (${summary?.CompletedTasks ?? 0}/${summary?.TotalTasks ?? 0} tasks across ${summary?.FoundQueues ?? ids.length} caches)`
+    : `${label} running — ${percent}% (${summary?.CompletedTasks ?? 0}/${summary?.TotalTasks ?? 0} tasks across ${summary?.FoundQueues ?? ids.length} ${unit}s)`
 
   return (
     <>
@@ -167,7 +172,7 @@ export const CippMultiQueueTracker = ({
 
       <CippOffCanvas
         size="md"
-        title="Sync Status"
+        title={title}
         visible={canvasVisible}
         onClose={() => setCanvasVisible(false)}
       >
@@ -189,7 +194,7 @@ export const CippMultiQueueTracker = ({
             flexWrap: "wrap"
           }}>
             <Typography variant="body2">
-              <strong>Caches:</strong> {summary?.FoundQueues ?? 0} of {summary?.TotalQueues ?? 0}
+              <strong>{unit.charAt(0).toUpperCase() + unit.slice(1)}s:</strong> {summary?.FoundQueues ?? 0} of {summary?.TotalQueues ?? 0}
             </Typography>
             <Typography variant="body2">
               <strong>Tasks:</strong> {summary?.CompletedTasks ?? 0} / {summary?.TotalTasks ?? 0}
@@ -202,7 +207,7 @@ export const CippMultiQueueTracker = ({
             </Typography>
           </Stack>
 
-          <Typography variant="subtitle2">Per cache</Typography>
+          <Typography variant="subtitle2">Per {unit}</Typography>
           <Stack spacing={1}>
             {queues.map((queue) => (
               <Box

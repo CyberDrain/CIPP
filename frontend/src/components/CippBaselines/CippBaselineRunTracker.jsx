@@ -2,36 +2,51 @@ import { useEffect, useSyncExternalStore } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { ApiGetCall } from '../../api/ApiCall'
 import { CippQueueTracker } from '../CippTable/CippQueueTracker'
+import { CippMultiQueueTracker } from '../CippComponents/CippMultiQueueTracker'
 
-// The baseline run the tracker follows. Kept outside the component so it survives a tenant
-// switch remount and moving between the baseline tabs; released when the run ends.
-let trackedRun = null
-const trackedRunListeners = new Set()
-const setTrackedRun = (queueId) => {
-  trackedRun = queueId
-  trackedRunListeners.forEach((listener) => listener())
+// The baseline runs the tracker follows. Kept outside the component so they survive a tenant
+// switch remount and moving between the baseline tabs. A bulk action sends one request per tenant,
+// one after another, so a set only starts when an action is submitted: a run that finishes before
+// the later requests return must not end the set they belong to.
+let tracked = { ids: [], done: true }
+const trackedListeners = new Set()
+const setTracked = (next) => {
+  tracked = next
+  trackedListeners.forEach((listener) => listener())
 }
-const subscribeTrackedRun = (listener) => {
-  trackedRunListeners.add(listener)
-  return () => trackedRunListeners.delete(listener)
+const subscribeTracked = (listener) => {
+  trackedListeners.add(listener)
+  return () => trackedListeners.delete(listener)
 }
-
-/** onSuccess handler for an ExecBaselineRun action: follow the run it started. */
-export const trackBaselineRun = (result) => {
-  if (result?.Metadata?.QueueId) setTrackedRun(result.Metadata.QueueId)
+const followRun = (queueId) => {
+  if (!tracked.ids.includes(queueId))
+    setTracked({ ids: [...tracked.ids, queueId], done: false })
 }
 
 /**
- * Live progress of the baseline run this session last started. After a reload it picks up a
+ * Spread into every ExecBaselineRun action: follows the runs it starts. Runs started while
+ * earlier ones are still going join their set.
+ */
+export const baselineRunTracking = {
+  onStart: () => {
+    if (tracked.done) setTracked({ ids: [], done: false })
+  },
+  onSuccess: (result) => {
+    if (result?.Metadata?.QueueId) followRun(result.Metadata.QueueId)
+  },
+}
+
+/**
+ * Live progress of the baseline runs this session last started. After a reload it picks up a
  * baseline run of the caller's that is still going (only those are Cancellable), found by the
  * name Start-CIPPBaselineOrchestrator gives its queue entry.
  */
 export const CippBaselineRunTracker = () => {
   const queryClient = useQueryClient()
-  const trackedQueueId = useSyncExternalStore(
-    subscribeTrackedRun,
-    () => trackedRun,
-    () => null
+  const { ids } = useSyncExternalStore(
+    subscribeTracked,
+    () => tracked,
+    () => tracked
   )
   const baselineQueues = ApiGetCall({
     url: '/api/ListCippQueue',
@@ -44,25 +59,40 @@ export const CippBaselineRunTracker = () => {
       (queue) =>
         queue?.Cancellable && String(queue.Name).startsWith('Baseline ')
     )?.QueueId
-  // Held until the tracker itself sees the run end, so a list refresh cannot withdraw it early.
+  // Held until the tracker itself sees the runs end, so a list refresh cannot withdraw them early.
   useEffect(() => {
-    if (ownRunningQueueId && !trackedRun) setTrackedRun(ownRunningQueueId)
+    if (ownRunningQueueId && (tracked.done || tracked.ids.length === 0)) {
+      setTracked({ ids: [ownRunningQueueId], done: false })
+    }
   }, [ownRunningQueueId])
 
+  const onComplete = () => {
+    setTracked({ ...tracked, done: true })
+    queryClient.invalidateQueries({
+      predicate: (query) =>
+        ['ListBaseline', 'CippQueue-own'].some((key) =>
+          String(query.queryKey?.[0]).startsWith(key)
+        ),
+    })
+  }
+
+  if (ids.length > 1) {
+    return (
+      <CippMultiQueueTracker
+        queueIds={ids}
+        label="Baseline runs"
+        title="Baseline Runs"
+        unit="run"
+        onComplete={onComplete}
+      />
+    )
+  }
   return (
     <CippQueueTracker
-      queueId={trackedQueueId}
+      queueId={ids[0] ?? null}
       queryKey="BaselineRun"
       title="Baseline Run"
-      onQueueComplete={() => {
-        if (trackedRun === trackedQueueId) setTrackedRun(null)
-        queryClient.invalidateQueries({
-          predicate: (query) =>
-            ['ListBaseline', 'CippQueue-own'].some((key) =>
-              String(query.queryKey?.[0]).startsWith(key)
-            ),
-        })
-      }}
+      onQueueComplete={onComplete}
     />
   )
 }

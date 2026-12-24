@@ -49,9 +49,12 @@ function Get-CIPPBaselineGroupTemplateState {
         return @{ Current = $null; ConfigError = $true }
     }
 
+    # Dynamic membership needs Entra ID P1; without it Graph refuses the group, so the tenant is reported unlicensed.
+    $RequiredCapabilities = $(if ($Template.membershipRules) { @('AAD_PREMIUM', 'AAD_PREMIUM_P2') } else { $null })
+
     $Groups = @(Get-CIPPBaselineCacheRows -TenantFilter $TenantFilter -Type 'Groups' -Fields 'id', 'displayName')
     if ($Groups.Count -eq 0 -and -not (Test-CIPPBaselineCacheCollected -TenantFilter $TenantFilter -Type 'Groups')) {
-        return @{ Current = $null; NoDataReason = 'the groups cache could not be collected for this tenant' }
+        return @{ Current = $null; NoDataReason = 'the groups cache could not be collected for this tenant'; RequiredCapabilities = $RequiredCapabilities }
     }
     $Existing = $null
     foreach ($Group in $Groups) { if ("$($Group.displayName)" -eq $GroupName) { $Existing = $Group; break } }
@@ -68,7 +71,8 @@ function Get-CIPPBaselineGroupTemplateState {
     $Current | Add-Member -NotePropertyName 'existingGroup' -NotePropertyValue $Existing
 
     @{
-        Expected = [PSCustomObject]@{ deployed = $true }
-        Current  = $Current
+        Expected             = [PSCustomObject]@{ deployed = $true }
+        Current              = $Current
+        RequiredCapabilities = $RequiredCapabilities
     }
 }

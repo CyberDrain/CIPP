@@ -164,6 +164,15 @@ Describe 'Get-CIPPBaselineGroupTemplateState' {
         (Get-CIPPBaselineGroupTemplateState -Item $Item -TenantFilter $script:Tenant).Current.deployed | Should -BeTrue
     }
 
+    It 'requires Entra ID P1 only for a group with a membership rule' {
+        Mock New-CIPPDbRequest { @() }
+        $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ groupTemplate = 'tpl-g' } }
+        Mock Get-CIPPAzDataTableEntity { [PSCustomObject]@{ RowKey = 'tpl-g'; JSON = '{"displayName":"Shared Mailboxes","groupType":"dynamic","membershipRules":"(user.mail -ne null)"}' } }
+        (Get-CIPPBaselineGroupTemplateState -Item $Item -TenantFilter $script:Tenant).RequiredCapabilities | Should -Be @('AAD_PREMIUM', 'AAD_PREMIUM_P2')
+        Mock Get-CIPPAzDataTableEntity { [PSCustomObject]@{ RowKey = 'tpl-g'; JSON = '{"displayName":"Sec Group","groupType":"security"}' } }
+        (Get-CIPPBaselineGroupTemplateState -Item $Item -TenantFilter $script:Tenant).RequiredCapabilities | Should -BeNullOrEmpty
+    }
+
     It 'leaves a group an audience manages alone' {
         Mock Get-CIPPAzDataTableEntity { [PSCustomObject]@{ RowKey = 'tpl-g'; JSON = '{"displayName":"Sec Group","groupType":"security"}' } }
         Mock New-CIPPDbRequest {

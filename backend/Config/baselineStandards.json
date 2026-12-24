@@ -1029,6 +1029,85 @@
     ]
   },
   {
+    "name": "standards.AudienceTemplate",
+    "cat": "Templates",
+    "tag": [],
+    "helpText": "Keeps a group's members, owners, name and description in step with an audience. CIPP creates the group and remembers it by id, so renaming the audience renames the group in every tenant. A group is only created, or re-created, when no group has the audience's name; when one does, it is adopted only if adopting existing groups is on and exactly one group has that name.",
+    "docsDescription": "Evaluates the selected audience against the tenant's cached data and keeps one security group or mail-enabled security group equal to it: its user, device and group members, its owners, its name and, when the audience has one, its description. CIPP records the group's id per tenant, so the group is found again after it is renamed. Two switches, set on the audience and overridable here: adopt an existing group with the audience's name, and re-create the group when it has been deleted. A group is only created (or re-created) when no group has the audience's name; when exactly one does, it is adopted if adopting is on (a dynamic security group becomes assigned) and reported otherwise; when several do, nothing is created or adopted. A mail-enabled group only takes users with a mail address. The audience's own settings decide whether members who stop matching are removed, whether the group may be emptied and how many members one run may remove. Groups synced from on-premises and Microsoft 365 groups are never managed. Drift lists who would join and leave. Tenants without the licences an audience's rules need are skipped.",
+    "executiveText": "Keeps access and policy groups in step with rules defined once for every tenant, such as licensed staff or admins without strong MFA, instead of maintaining group members by hand.",
+    "label": "Audience",
+    "impact": "Medium Impact",
+    "impactColour": "warning",
+    "addedDate": "2026-12-22",
+    "powershellEquivalent": "New-MgGroup, New-MgGroupMember and Remove-MgGroupMemberByRef",
+    "recommendedBy": [],
+    "requiredCapabilities": [],
+    "multiple": true,
+    "secureScoreImpact": 0,
+    "disabledFeatures": {
+      "report": false,
+      "warn": false,
+      "remediate": false
+    },
+    "addedComponent": [
+      {
+        "name": "standards.AudienceTemplate.audienceTemplate",
+        "type": "autoComplete",
+        "creatable": false,
+        "label": "Select Audience",
+        "required": true,
+        "api": {
+          "url": "/api/ListAudienceTemplates",
+          "labelField": "name",
+          "valueField": "GUID",
+          "queryKey": "ListAudienceTemplates"
+        }
+      },
+      {
+        "name": "standards.AudienceTemplate.adoptExisting",
+        "type": "select",
+        "multiple": false,
+        "label": "Adopt an existing group with the audience's name (only when exactly one exists)",
+        "options": [
+          {
+            "label": "Use the audience's setting",
+            "value": "audience"
+          },
+          {
+            "label": "Yes",
+            "value": "yes"
+          },
+          {
+            "label": "No",
+            "value": "no"
+          }
+        ],
+        "default": "audience"
+      },
+      {
+        "name": "standards.AudienceTemplate.recreateIfMissing",
+        "type": "select",
+        "multiple": false,
+        "label": "Re-create the group if it has been deleted (only when no group has its name)",
+        "options": [
+          {
+            "label": "Use the audience's setting",
+            "value": "audience"
+          },
+          {
+            "label": "Yes",
+            "value": "yes"
+          },
+          {
+            "label": "No",
+            "value": "no"
+          }
+        ],
+        "default": "audience"
+      }
+    ]
+  },
+  {
     "name": "standards.AuditLog",
     "cat": "Global Standards",
     "tag": [
@@ -3432,6 +3511,34 @@
         "omitWhenBlank": true
       }
     ]
+  },
+  {
+    "name": "standards.BlockUnrestrictedMultiTenantApps",
+    "cat": "Entra (AAD) Standards",
+    "tag": [],
+    "helpText": "Blocks app registrations in the tenant from becoming multi-tenant apps that any organization can sign in to. Apps must list the tenants allowed to use them. Existing unrestricted apps keep working.",
+    "docsDescription": "Turns on the multi-tenant audience restriction (azureAdMultipleOrgs) in the tenant's default app management policy. App registrations can no longer be created as, or changed to, multi-tenant apps without a list of allowed tenants. Apps already configured that way are not changed.",
+    "executiveText": "Stops new apps registered in the organization from being usable by any other Microsoft 365 organization by default, which closes a route attackers use to reach data through mis-configured apps.",
+    "label": "Require new multi-tenant apps to list their allowed tenants",
+    "impact": "Low Impact",
+    "impactColour": "info",
+    "addedDate": "2026-12-24",
+    "powershellEquivalent": "Update-MgBetaPolicyDefaultAppManagementPolicy",
+    "recommendedBy": [
+      "Microsoft"
+    ],
+    "requiredCapabilities": [],
+    "secureScoreImpact": 0,
+    "expected": {
+      "applicationRestrictions": {
+        "audiences": {
+          "azureAdMultipleOrgs": {
+            "state": "enabled"
+          }
+        }
+      }
+    },
+    "addedComponent": []
   },
   {
     "name": "standards.Bookings",
@@ -11092,6 +11199,150 @@
     ]
   },
   {
+    "name": "standards.IntuneEnrollmentDeviceLimit",
+    "cat": "Intune Standards",
+    "tag": [],
+    "helpText": "Sets how many devices each user can enroll in Intune, through the default device limit restriction.",
+    "docsDescription": "Sets the limit on the default Intune device limit restriction (All users). Users who already have more enrolled devices keep them, but cannot enroll another until they are under the limit. Group-assigned device limit restrictions with a higher priority are not changed.",
+    "executiveText": "Limits how many devices one account can enroll, so a stolen password cannot be used to add a fleet of rogue devices to the organization.",
+    "label": "Set the Intune device enrollment limit",
+    "impact": "Medium Impact",
+    "impactColour": "warning",
+    "addedDate": "2026-12-24",
+    "powershellEquivalent": "Graph API",
+    "recommendedBy": [
+      "Microsoft"
+    ],
+    "requiredCapabilities": [
+      "INTUNE_EDU",
+      "INTUNE_A",
+      "MDM_Services",
+      "EMS",
+      "SCCM",
+      "MICROSOFTINTUNEPLAN1"
+    ],
+    "secureScoreImpact": 0,
+    "addedComponent": [
+      {
+        "name": "standards.IntuneEnrollmentDeviceLimit.limit",
+        "type": "number",
+        "label": "Maximum devices per user (1-15)",
+        "required": true,
+        "default": 3,
+        "validators": {
+          "min": {
+            "value": 1,
+            "message": "Intune accepts a device limit between 1 and 15"
+          },
+          "max": {
+            "value": 15,
+            "message": "Intune accepts a device limit between 1 and 15"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "standards.IntuneEnrollmentNotifications",
+    "cat": "Intune Standards",
+    "tag": [],
+    "helpText": "Emails users whenever a device is enrolled in Intune with their account, so they can report an enrollment they did not make. Creates and assigns an enrollment notification to all licensed users for each chosen platform.",
+    "docsDescription": "For each chosen platform, checks that an Intune enrollment notification exists and is assigned. A missing one is created as an email notification with the subject and message below and assigned to all licensed users; an existing unassigned one is assigned to all licensed users. Existing assigned notifications are left as they are. Enrollment notifications only cover user-driven enrollment: they are not sent for Microsoft Entra hybrid joined devices, userless Autopilot or Windows 365 Cloud PCs.",
+    "executiveText": "Tells employees straight away when a new device is enrolled with their account. An attacker who steals a password and enrolls their own device is spotted by the account owner instead of going unnoticed.",
+    "label": "Notify users when a new device is enrolled",
+    "impact": "Low Impact",
+    "impactColour": "info",
+    "addedDate": "2026-12-24",
+    "powershellEquivalent": "Graph API",
+    "recommendedBy": [
+      "Microsoft"
+    ],
+    "requiredCapabilities": [
+      "INTUNE_EDU",
+      "INTUNE_A",
+      "MDM_Services",
+      "EMS",
+      "SCCM",
+      "MICROSOFTINTUNEPLAN1"
+    ],
+    "secureScoreImpact": 0,
+    "addedComponent": [
+      {
+        "name": "standards.IntuneEnrollmentNotifications.platforms",
+        "type": "autoComplete",
+        "multiple": true,
+        "label": "Platforms",
+        "required": true,
+        "options": [
+          {
+            "label": "Windows",
+            "value": "windows"
+          },
+          {
+            "label": "iOS/iPadOS",
+            "value": "ios"
+          },
+          {
+            "label": "macOS",
+            "value": "mac"
+          },
+          {
+            "label": "Android Enterprise",
+            "value": "androidForWork"
+          },
+          {
+            "label": "Android device administrator",
+            "value": "android"
+          }
+        ],
+        "default": [
+          {
+            "label": "Windows",
+            "value": "windows"
+          },
+          {
+            "label": "iOS/iPadOS",
+            "value": "ios"
+          },
+          {
+            "label": "macOS",
+            "value": "mac"
+          },
+          {
+            "label": "Android Enterprise",
+            "value": "androidForWork"
+          }
+        ]
+      },
+      {
+        "name": "standards.IntuneEnrollmentNotifications.subject",
+        "type": "textField",
+        "label": "Email subject (up to 77 characters)",
+        "required": true,
+        "default": "A new device was enrolled with your account",
+        "validators": {
+          "maxLength": {
+            "value": 77,
+            "message": "Intune accepts a subject of up to 77 characters"
+          }
+        }
+      },
+      {
+        "name": "standards.IntuneEnrollmentNotifications.message",
+        "type": "textField",
+        "label": "Email message (up to 2000 characters)",
+        "required": true,
+        "default": "A new device was just enrolled in your organization's device management with your account. If this wasn't you, contact your IT support straight away.",
+        "validators": {
+          "maxLength": {
+            "value": 2000,
+            "message": "Intune accepts a message of up to 2000 characters"
+          }
+        }
+      }
+    ]
+  },
+  {
     "name": "standards.IntuneMinimumOSVersion",
     "cat": "Intune Standards",
     "tag": [],
@@ -14175,6 +14426,36 @@
     "addedComponent": []
   },
   {
+    "name": "standards.SPBlockClassicPages",
+    "cat": "SharePoint Standards",
+    "tag": [],
+    "helpText": "Stops users creating new classic SharePoint pages (wiki, web part and publishing pages) and editing existing ones. Existing classic pages stay readable.",
+    "docsDescription": "Sets the SharePoint tenant setting ClassicPagesRestrictMode. Classic page templates are removed from the New menu, draft classic pages cannot be saved or published, published classic pages cannot be edited, and classic publishing sites cannot be created. Existing classic pages remain viewable.",
+    "executiveText": "Classic SharePoint pages allow customisation that can carry harmful scripts. Blocking new and edited classic pages moves sites onto modern pages.",
+    "label": "Block creating and editing classic SharePoint pages",
+    "impact": "Medium Impact",
+    "impactColour": "warning",
+    "addedDate": "2026-12-24",
+    "powershellEquivalent": "Set-SPOTenant -ClassicPagesRestrictMode $true",
+    "recommendedBy": [
+      "Microsoft"
+    ],
+    "requiredCapabilities": [
+      "SHAREPOINTWAC",
+      "SHAREPOINTSTANDARD",
+      "SHAREPOINTDESKLESS",
+      "SHAREPOINTENTERPRISE",
+      "SHAREPOINTENTERPRISE_EDU",
+      "ONEDRIVE_BASIC",
+      "ONEDRIVE_ENTERPRISE"
+    ],
+    "secureScoreImpact": 0,
+    "expected": {
+      "ClassicPagesRestrictMode": true
+    },
+    "addedComponent": []
+  },
+  {
     "name": "standards.SPBlockCopilotSiteIndexing",
     "cat": "SharePoint Standards",
     "tag": [],
@@ -14694,6 +14975,36 @@
         "default": false
       }
     ]
+  },
+  {
+    "name": "standards.SPRestrictResourceAccountAccess",
+    "cat": "SharePoint Standards",
+    "tag": [],
+    "helpText": "Stops the resource accounts signed in on Teams Rooms devices from opening OneDrive and SharePoint files when they are not in an active meeting.",
+    "docsDescription": "Sets the SharePoint tenant setting RestrictResourceAccountAccess, which prevents Teams Rooms and Teams devices resource accounts from accessing OneDrive and SharePoint files and other Microsoft 365 content outside active use.",
+    "executiveText": "Shared meeting-room accounts can keep access to company files before and after meetings. Blocking that access stops anyone at a room device from browsing files they should not see.",
+    "label": "Block Teams Rooms resource accounts from Microsoft 365 files",
+    "impact": "Low Impact",
+    "impactColour": "info",
+    "addedDate": "2026-12-24",
+    "powershellEquivalent": "Set-SPOTenant -RestrictResourceAccountAccess $true",
+    "recommendedBy": [
+      "Microsoft"
+    ],
+    "requiredCapabilities": [
+      "SHAREPOINTWAC",
+      "SHAREPOINTSTANDARD",
+      "SHAREPOINTDESKLESS",
+      "SHAREPOINTENTERPRISE",
+      "SHAREPOINTENTERPRISE_EDU",
+      "ONEDRIVE_BASIC",
+      "ONEDRIVE_ENTERPRISE"
+    ],
+    "secureScoreImpact": 0,
+    "expected": {
+      "RestrictResourceAccountAccess": true
+    },
+    "addedComponent": []
   },
   {
     "name": "standards.SPSensitivityLabels",
@@ -17582,7 +17893,8 @@
       "AllowExternalNonTrustedMeetingChat": "%AllowExternalNonTrustedMeetingChat%",
       "AllowCloudRecording": "%AllowCloudRecording%",
       "AllowTranscription": "%AllowTranscription%",
-      "ExternalBotAccessMode": "%ExternalBotAccessMode%"
+      "ExternalBotAccessMode": "%ExternalBotAccessMode%",
+      "ParticipantNameChange": "%ParticipantNameChange%"
     },
     "addedComponent": [
       {
@@ -17788,6 +18100,29 @@
         ],
         "default": "",
         "recommended": false
+      },
+      {
+        "name": "standards.TeamsGlobalMeetingPolicy.ParticipantNameChange",
+        "type": "autoComplete",
+        "label": "Participants can change their display name",
+        "helperText": "Off stops attendees renaming themselves in meetings, so they cannot pose as someone else. Leave blank to keep the tenant's current value.",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Keep the tenant's current value",
+            "value": ""
+          },
+          {
+            "label": "Off",
+            "value": "Disabled"
+          },
+          {
+            "label": "On",
+            "value": "Enabled"
+          }
+        ],
+        "default": "",
+        "recommended": "Disabled"
       }
     ]
   },

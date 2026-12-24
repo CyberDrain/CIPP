@@ -1,0 +1,41 @@
+{
+  "name": "SPBlockClassicPages",
+  "label": "Block creating and editing classic SharePoint pages",
+  "cat": "SharePoint Standards",
+  "tag": [],
+  "impact": "Medium Impact",
+  "helpText": "Stops users creating new classic SharePoint pages (wiki, web part and publishing pages) and editing existing ones. Existing classic pages stay readable.",
+  "executiveText": "Classic SharePoint pages allow customisation that can carry harmful scripts. Blocking new and edited classic pages moves sites onto modern pages.",
+  "docsDescription": "Sets the SharePoint tenant setting ClassicPagesRestrictMode. Classic page templates are removed from the New menu, draft classic pages cannot be saved or published, published classic pages cannot be edited, and classic publishing sites cannot be created. Existing classic pages remain viewable.",
+  "impactColour": "warning",
+  "addedDate": "2026-12-24",
+  "powershellEquivalent": "Set-SPOTenant -ClassicPagesRestrictMode $true",
+  "recommendedBy": [
+    "Microsoft"
+  ],
+  "requiredCapabilities": [
+    "SHAREPOINTWAC",
+    "SHAREPOINTSTANDARD",
+    "SHAREPOINTDESKLESS",
+    "SHAREPOINTENTERPRISE",
+    "SHAREPOINTENTERPRISE_EDU",
+    "ONEDRIVE_BASIC",
+    "ONEDRIVE_ENTERPRISE"
+  ],
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "variables": {},
+  "expected": {
+    "ClassicPagesRestrictMode": true
+  },
+  "read": {
+    "cacheType": "SPOTenant"
+  },
+  "writeTarget": "spoTenant",
+  "remediate": {
+    "executor": "SPOTenant",
+    "properties": {
+      "ClassicPagesRestrictMode": true
+    }
+  }
+}

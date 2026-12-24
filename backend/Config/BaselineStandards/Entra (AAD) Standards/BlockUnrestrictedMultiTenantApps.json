@@ -1,0 +1,35 @@
+{
+  "name": "BlockUnrestrictedMultiTenantApps",
+  "label": "Require new multi-tenant apps to list their allowed tenants",
+  "cat": "Entra (AAD) Standards",
+  "tag": [],
+  "impact": "Low Impact",
+  "helpText": "Blocks app registrations in the tenant from becoming multi-tenant apps that any organization can sign in to. Apps must list the tenants allowed to use them. Existing unrestricted apps keep working.",
+  "executiveText": "Stops new apps registered in the organization from being usable by any other Microsoft 365 organization by default, which closes a route attackers use to reach data through mis-configured apps.",
+  "docsDescription": "Turns on the multi-tenant audience restriction (azureAdMultipleOrgs) in the tenant's default app management policy. App registrations can no longer be created as, or changed to, multi-tenant apps without a list of allowed tenants. Apps already configured that way are not changed.",
+  "impactColour": "info",
+  "addedDate": "2026-12-24",
+  "powershellEquivalent": "Update-MgBetaPolicyDefaultAppManagementPolicy",
+  "recommendedBy": [
+    "Microsoft"
+  ],
+  "requiredCapabilities": [],
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "variables": {},
+  "expected": {
+    "applicationRestrictions": {
+      "audiences": {
+        "azureAdMultipleOrgs": {
+          "state": "enabled"
+        }
+      }
+    }
+  },
+  "read": {
+    "cacheType": "DefaultAppManagementPolicy"
+  },
+  "remediate": {
+    "executor": "BlockUnrestrictedMultiTenantApps"
+  }
+}

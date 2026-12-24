@@ -192,6 +192,7 @@ function Get-CIPPDBCacheSchedule {
                 'AutopilotDeploymentProfiles'
                 'AutopilotDeviceModels'
                 'DeviceEnrollmentConfigurations'
+                'IntuneEnrollmentNotifications'
                 'IntuneDeviceManagementSettings'
                 'IntuneDataProcessorOnboarding'
                 'IntuneRemoteAssistanceSettings'

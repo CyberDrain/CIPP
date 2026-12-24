@@ -1,0 +1,55 @@
+{
+  "name": "IntuneEnrollmentDeviceLimit",
+  "label": "Set the Intune device enrollment limit",
+  "cat": "Intune Standards",
+  "tag": [],
+  "impact": "Medium Impact",
+  "helpText": "Sets how many devices each user can enroll in Intune, through the default device limit restriction.",
+  "executiveText": "Limits how many devices one account can enroll, so a stolen password cannot be used to add a fleet of rogue devices to the organization.",
+  "docsDescription": "Sets the limit on the default Intune device limit restriction (All users). Users who already have more enrolled devices keep them, but cannot enroll another until they are under the limit. Group-assigned device limit restrictions with a higher priority are not changed.",
+  "impactColour": "warning",
+  "addedDate": "2026-12-24",
+  "powershellEquivalent": "Graph API",
+  "recommendedBy": [
+    "Microsoft"
+  ],
+  "requiredCapabilities": [
+    "INTUNE_EDU",
+    "INTUNE_A",
+    "MDM_Services",
+    "EMS",
+    "SCCM",
+    "MICROSOFTINTUNEPLAN1"
+  ],
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "variables": {
+    "limit": {
+      "type": "number",
+      "label": "Maximum devices per user (1-15)",
+      "required": true,
+      "default": 3,
+      "validators": {
+        "min": {
+          "value": 1,
+          "message": "Intune accepts a device limit between 1 and 15"
+        },
+        "max": {
+          "value": 15,
+          "message": "Intune accepts a device limit between 1 and 15"
+        }
+      }
+    }
+  },
+  "read": {
+    "cacheType": "DeviceEnrollmentConfigurations"
+  },
+  "prepare": "Get-CIPPBaselineIntuneEnrollmentDeviceLimitState",
+  "remediate": {
+    "executor": "DeviceEnrollmentConfiguration",
+    "body": {
+      "@odata.type": "#microsoft.graph.deviceEnrollmentLimitConfiguration",
+      "limit": "%limit%"
+    }
+  }
+}

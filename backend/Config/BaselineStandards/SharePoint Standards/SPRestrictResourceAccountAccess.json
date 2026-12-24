@@ -1,0 +1,41 @@
+{
+  "name": "SPRestrictResourceAccountAccess",
+  "label": "Block Teams Rooms resource accounts from Microsoft 365 files",
+  "cat": "SharePoint Standards",
+  "tag": [],
+  "impact": "Low Impact",
+  "helpText": "Stops the resource accounts signed in on Teams Rooms devices from opening OneDrive and SharePoint files when they are not in an active meeting.",
+  "executiveText": "Shared meeting-room accounts can keep access to company files before and after meetings. Blocking that access stops anyone at a room device from browsing files they should not see.",
+  "docsDescription": "Sets the SharePoint tenant setting RestrictResourceAccountAccess, which prevents Teams Rooms and Teams devices resource accounts from accessing OneDrive and SharePoint files and other Microsoft 365 content outside active use.",
+  "impactColour": "info",
+  "addedDate": "2026-12-24",
+  "powershellEquivalent": "Set-SPOTenant -RestrictResourceAccountAccess $true",
+  "recommendedBy": [
+    "Microsoft"
+  ],
+  "requiredCapabilities": [
+    "SHAREPOINTWAC",
+    "SHAREPOINTSTANDARD",
+    "SHAREPOINTDESKLESS",
+    "SHAREPOINTENTERPRISE",
+    "SHAREPOINTENTERPRISE_EDU",
+    "ONEDRIVE_BASIC",
+    "ONEDRIVE_ENTERPRISE"
+  ],
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "variables": {},
+  "expected": {
+    "RestrictResourceAccountAccess": true
+  },
+  "read": {
+    "cacheType": "SPOTenant"
+  },
+  "writeTarget": "spoTenant",
+  "remediate": {
+    "executor": "SPOTenant",
+    "properties": {
+      "RestrictResourceAccountAccess": true
+    }
+  }
+}

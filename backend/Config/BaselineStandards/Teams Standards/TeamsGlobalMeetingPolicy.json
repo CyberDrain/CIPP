@@ -204,6 +204,19 @@
       ],
       "default": "",
       "recommended": false
+    },
+    "ParticipantNameChange": {
+      "type": "autoComplete",
+      "label": "Participants can change their display name",
+      "helperText": "Off stops attendees renaming themselves in meetings, so they cannot pose as someone else. Leave blank to keep the tenant's current value.",
+      "omitWhenBlank": true,
+      "options": [
+        { "label": "Keep the tenant's current value", "value": "" },
+        { "label": "Off", "value": "Disabled" },
+        { "label": "On", "value": "Enabled" }
+      ],
+      "default": "",
+      "recommended": "Disabled"
     }
   },
   "expected": {
@@ -218,7 +231,8 @@
     "AllowExternalNonTrustedMeetingChat": "%AllowExternalNonTrustedMeetingChat%",
     "AllowCloudRecording": "%AllowCloudRecording%",
     "AllowTranscription": "%AllowTranscription%",
-    "ExternalBotAccessMode": "%ExternalBotAccessMode%"
+    "ExternalBotAccessMode": "%ExternalBotAccessMode%",
+    "ParticipantNameChange": "%ParticipantNameChange%"
   },
   "read": {
     "cacheType": "CsTeamsMeetingPolicy"
@@ -240,7 +254,8 @@
           "AllowExternalNonTrustedMeetingChat": "%AllowExternalNonTrustedMeetingChat%",
           "AllowCloudRecording": "%AllowCloudRecording%",
           "AllowTranscription": "%AllowTranscription%",
-          "ExternalBotAccessMode": "%ExternalBotAccessMode%"
+          "ExternalBotAccessMode": "%ExternalBotAccessMode%",
+          "ParticipantNameChange": "%ParticipantNameChange%"
         }
       }
     ]

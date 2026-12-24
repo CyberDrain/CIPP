@@ -724,6 +724,11 @@
     "description": "Device enrollment configurations with assignments (legacy IntunePolicies cache type)"
   },
   {
+    "type": "IntuneEnrollmentNotifications",
+    "friendlyName": "Intune Enrollment Notifications",
+    "description": "Intune enrollment notifications with their assignments"
+  },
+  {
     "type": "IntuneDeviceManagementSettings",
     "friendlyName": "Intune Device Management Settings",
     "description": "Tenant-wide Intune device management settings (secureByDefault, compliance check-in threshold)"

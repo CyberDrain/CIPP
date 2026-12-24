@@ -911,6 +911,15 @@ const Page = () => {
   }
   const baselines = baselinesApi.data ?? []
   const baselineList = Array.isArray(baselines) ? baselines : [baselines]
+  // Tiers carry the baseline name, rollout cards its id.
+  const manualOnlyBaselines = new Set(
+    baselineList.filter((b) => b?.disableScheduledRuns).flatMap((b) => [b.GUID, b.templateName])
+  )
+  const manualOnlyChip = (
+    <Tooltip title="Scheduled runs are off for this baseline: drift is only checked and fixed when someone runs it">
+      <Chip variant="outlined" size="small" color="warning" label="Manual runs only" />
+    </Tooltip>
+  )
   const baselineOptions = [
     { label: 'All baselines', value: 'all' },
     ...baselineList.map((baseline) => ({
@@ -1637,6 +1646,7 @@ const Page = () => {
                         }
                       />
                     </Tooltip>
+                    {manualOnlyBaselines.has(tier.templateName) && manualOnlyChip}
                     {tier.alertOnRemediate && (
                       <Tooltip title="An alert fires whenever auto-remediation corrects this standard">
                         <Chip
@@ -2412,6 +2422,10 @@ const Page = () => {
               value: (row.assignedTenants ?? []).join(', '),
             },
             { label: 'Remediation', value: row.remediationPosture },
+            {
+              label: 'Scheduled Runs',
+              value: row.disableScheduledRuns ? 'Off - runs only when started manually' : 'On',
+            },
           ])}
           <Stack spacing={1.5} sx={{ p: 2 }}>
             <Typography
@@ -2788,6 +2802,7 @@ const Page = () => {
                       label="Final stage"
                     />
                   )}
+                  {manualOnlyBaselines.has(state.templateId) && manualOnlyChip}
                   {state.manualAdvance && (
                     <Tooltip title="The next stage requires manual approval">
                       <Chip
@@ -3944,6 +3959,7 @@ const Page = () => {
               'stageNames',
               'assignedTenants',
               'remediationPosture',
+              'disableScheduledRuns',
               'updatedAt',
             ]
           : [

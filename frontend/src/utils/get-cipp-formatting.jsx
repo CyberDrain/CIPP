@@ -880,6 +880,13 @@ export const getCippFormatting = (
     return <Chip variant="outlined" label={data} size="small" color={color} />
   }
 
+  if (cellName === 'disableScheduledRuns') {
+    // Baseline template: whether it runs on the schedule or only when someone runs it
+    const label = data ? 'Manual only' : 'Scheduled'
+    if (isText) return label
+    return <Chip variant="outlined" label={label} size="small" color={data ? 'warning' : 'success'} />
+  }
+
   if (cellName === 'complianceStatus') {
     if (isText) return data
     const complianceColors = {

@@ -255,7 +255,9 @@ const Page = () => {
               { label: 'Remediation', value: row.remediationPosture },
               {
                 label: 'Scheduled Runs',
-                value: row.disableScheduledRuns ? 'Disabled' : 'Enabled',
+                value: row.disableScheduledRuns
+                  ? 'Off - runs only when started manually'
+                  : 'On',
               },
               {
                 label: 'Last Updated',
@@ -734,6 +736,7 @@ const Page = () => {
         'stageNames',
         'assignedTenants',
         'remediationPosture',
+        'disableScheduledRuns',
         'updatedAt',
         'updatedBy',
       ]}

@@ -102,6 +102,8 @@ export const CippBaselineStandardItem = ({
   otherBaseline,
   instanceId,
   savedConfig,
+  // The baseline's scheduled runs are off, so a fix only happens when someone runs it.
+  manualRunsOnly = false,
 }) => {
   const [moveAnchor, setMoveAnchor] = useState(null)
   // Multi-instance standards use 'Name#<id>' keys so each instance keeps its own config.
@@ -251,15 +253,23 @@ export const CippBaselineStandardItem = ({
             <Tooltip
               title={
                 remediateEnabled
-                  ? 'Drift is corrected automatically on every run'
+                  ? manualRunsOnly
+                    ? 'Scheduled runs are off: drift is corrected only when someone runs this baseline'
+                    : 'Drift is corrected automatically on every run'
                   : 'Drift is only reported, never corrected automatically'
               }
             >
               <Chip
                 variant="outlined"
                 size="small"
-                color={remediateEnabled ? 'success' : 'default'}
-                label={remediateEnabled ? 'Auto-remediate' : 'Report only'}
+                color={remediateEnabled ? (manualRunsOnly ? 'warning' : 'success') : 'default'}
+                label={
+                  remediateEnabled
+                    ? manualRunsOnly
+                      ? 'Auto-remediate (manual runs)'
+                      : 'Auto-remediate'
+                    : 'Report only'
+                }
               />
             </Tooltip>
             <Tooltip

@@ -16,6 +16,7 @@ export const CippTranslations = {
   stageNames: 'Stages',
   stage: 'Stage',
   remediationPosture: 'Remediation',
+  disableScheduledRuns: 'Runs',
   deviationReason: 'Reason',
   deviationBy: 'Set By',
   deviationAt: 'Set At',

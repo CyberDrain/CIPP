@@ -64,7 +64,7 @@ describe('CippBaselineStandardItem copy menu', () => {
 })
 
 describe('CippBaselineStandardItem automatic fix', () => {
-  const Harness = ({ standard, saved }) => {
+  const Harness = ({ standard, saved, manualRunsOnly }) => {
     const formControl = useForm({ defaultValues: saved })
     return (
       <CippBaselineStandardItem
@@ -74,6 +74,7 @@ describe('CippBaselineStandardItem automatic fix', () => {
         expanded={true}
         onToggle={() => {}}
         onRemove={() => {}}
+        manualRunsOnly={manualRunsOnly}
       />
     )
   }
@@ -98,5 +99,16 @@ describe('CippBaselineStandardItem automatic fix', () => {
     renderWithProviders(<Harness standard={{}} saved={{ ExampleStandard: { remediateEnabled: true } }} />)
     expect(await screen.findByText('Report only')).toBeInTheDocument()
     expect(screen.queryByText('Auto-remediate')).not.toBeInTheDocument()
+  })
+
+  it('says an automatic fix waits for a manual run when scheduled runs are off', async () => {
+    renderWithProviders(
+      <Harness
+        standard={{ remediate: { executor: 'GraphRequest' } }}
+        saved={{ ExampleStandard: { remediateEnabled: true } }}
+        manualRunsOnly
+      />
+    )
+    expect(await screen.findByText('Auto-remediate (manual runs)')).toBeInTheDocument()
   })
 })

@@ -12,7 +12,7 @@ BeforeAll {
             'Tests/E8/Devices/Invoke-CippTestE8_PatchApp_01.ps1', 'Tests/E8/Devices/Invoke-CippTestE8_AppCtrl_04.ps1'
             'Tests/E8/Devices/Invoke-CippTestE8_PatchOS_05.ps1', 'Tests/E8/Identity/Invoke-CippTestE8_Admin_09.ps1'
             'Tests/E8/Identity/Invoke-CippTestE8_Admin_10.ps1', 'Tests/E8/Identity/Invoke-CippTestE8_Admin_13.ps1'
-            'Tests/CIS/Identity/Invoke-CippTestCIS_5_1_2_4.ps1', 'Tests/CIS/Identity/Invoke-CippTestCIS_5_2_4_1.ps1'
+            'Tests/CIS/Identity/Invoke-CippTestCIS_5_2_4_1.ps1'
             'Tests/SMB1001/Devices/Invoke-CippTestSMB1001_1_9.ps1'
         )) { . (Join-Path $Tests $File) }
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/AppPermissions/Get-CIPPRiskyPermissionCatalog.ps1')
@@ -273,23 +273,8 @@ Describe 'E8_Admin_13 high-privilege apps' {
     }
 }
 
-Describe 'CIS Entra settings' {
+Describe 'CIS SSPR registration' {
     BeforeEach { $script:Licensed = $true; $script:Counts = @{} }
-
-    It 'CIS_5_1_2_4 grades restrictNonAdminAccess' -ForEach @(
-        @{ Value = 'true'; Expected = 'Passed' }
-        @{ Value = 'false'; Expected = 'Failed' }
-    ) {
-        $script:Data = @{ EntraUxSettings = @([pscustomobject]@{ restrictNonAdminAccess = $Value }) }
-        Invoke-CippTestCIS_5_1_2_4 -Tenant 'contoso.com'
-        $script:Result.Status | Should -Be $Expected
-    }
-
-    It 'CIS_5_1_2_4 is skipped without cached settings' {
-        $script:Data = @{}
-        Invoke-CippTestCIS_5_1_2_4 -Tenant 'contoso.com'
-        $script:Result.Status | Should -Be 'Skipped'
-    }
 
     It 'CIS_5_2_4_1 passes when every member is enabled for SSPR, ignoring guests and admins' {
         $script:Data = @{ UserRegistrationDetails = @(

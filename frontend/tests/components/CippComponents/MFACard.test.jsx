@@ -57,12 +57,43 @@ describe('MFACard enforcement buckets', () => {
 
   it('keeps a readable, unenforced tenant under No enforcement', () => {
     renderWithProviders(
-      <MFACard isLoading={false} data={[user({}), user({ MFARegistration: true })]} />
+      <MFACard
+        isLoading={false}
+        data={[
+          user({ CoveredByCA: 'Not Enforced - no Entra ID P1 licence' }),
+          user({ MFARegistration: true }),
+        ]}
+      />
     )
 
     expect(linkValue('Not registered', 'No enforcement')).toBe(1)
     expect(linkValue('MFA registered', 'No enforcement')).toBe(1)
     expect(linkValue('Not registered', 'Unknown')).toBeUndefined()
+  })
+})
+
+// Without Entra ID P1 the registration report is refused, so registration is unknown, not missing.
+describe('tenant without Entra ID P1', () => {
+  const tenant = [
+    user({ MFARegistration: null, CoveredByCA: 'Not Enforced - no Entra ID P1 licence', CoveredBySD: true }),
+    user({ MFARegistration: null, CoveredByCA: 'Not Enforced - no Entra ID P1 licence' }),
+  ]
+
+  it('MFACard reports registration as not reported and keeps the enforcement split', () => {
+    const { getByText } = renderWithProviders(<MFACard isLoading={false} data={tenant} />)
+
+    expect(linkValue('Enabled users', 'Not reported')).toBe(2)
+    expect(linkValue('Enabled users', 'Not registered')).toBeUndefined()
+    expect(linkValue('Not reported', 'Security defaults')).toBe(1)
+    expect(linkValue('Not reported', 'No enforcement')).toBe(1)
+    getByText(/needs Microsoft Entra ID P1/)
+  })
+
+  it('AuthMethodCard does not count unknown users as single factor', () => {
+    renderWithProviders(<AuthMethodCard isLoading={false} data={tenant} />)
+
+    expect(linkValue('Users', 'Not reported')).toBe(2)
+    expect(linkValue('Users', 'Single factor')).toBe(0)
   })
 })
 
@@ -83,17 +114,18 @@ describe('per-user MFA is enforcement, not registration', () => {
   it('MFACard puts unregistered per-user users under Not registered', () => {
     renderWithProviders(<MFACard isLoading={false} data={tenant} />)
 
-    expect(linkValue('Enabled users', 'MFA registered')).toBe(2)
+    expect(linkValue('Enabled users', 'MFA registered')).toBe(1)
     expect(linkValue('Enabled users', 'Not registered')).toBe(2)
+    expect(linkValue('Enabled users', 'Not reported')).toBe(1)
     expect(linkValue('Not registered', 'Per-user MFA')).toBe(2)
-    expect(linkValue('MFA registered', 'Per-user MFA')).toBe(2)
+    expect(linkValue('Not reported', 'Per-user MFA')).toBe(1)
   })
 
   it('AuthMethodCard counts unregistered per-user users as single factor', () => {
     renderWithProviders(<AuthMethodCard isLoading={false} data={tenant} />)
 
     expect(linkValue('Users', 'Single factor')).toBe(2)
-    expect(linkValue('Users', 'Multi factor')).toBe(1)
+    expect(linkValue('Users', 'Not reported')).toBe(1)
     expect(linkValue('Users', 'Phishable')).toBe(1)
   })
 })

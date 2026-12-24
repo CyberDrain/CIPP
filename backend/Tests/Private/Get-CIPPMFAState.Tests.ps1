@@ -240,7 +240,7 @@ Describe 'Get-CIPPMFAState licensing' {
         $Rows = @(Get-CIPPMFAState -TenantFilter 'contoso.com')
 
         $Rows.Count | Should -Be $script:Users.Count
-        $Rows[0].CoveredByCA | Should -Be 'MFA registration not available - licensing required for Conditional Access reporting'
+        $Rows[0].CoveredByCA | Should -Be 'Not Enforced - no Entra ID P1 licence'
         $Rows[0].CoveredBySD | Should -BeTrue
         Should -Invoke New-GraphGetRequest -Times 0 -Exactly -ParameterFilter { $uri -like '*userRegistrationDetails*' }
         Should -Invoke Write-LogMessage -Times 0 -Exactly

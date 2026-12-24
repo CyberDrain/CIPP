@@ -3,7 +3,7 @@
 This report shows how every user in the tenant is protected by multifactor authentication, combining Entra's own registration report with per-user MFA state and Conditional Access coverage. It answers the question a single portal blade cannot: whether a given account would actually be challenged at sign-in, and by what.
 
 {% hint style="info" %}
-The registration and Conditional Access parts of this report need Microsoft Entra ID P1 or higher. Per-user MFA state is reported regardless, so an unlicensed tenant still produces a usable report with those columns empty.
+The registration and Conditional Access parts of this report need Microsoft Entra ID P1 or higher. Per-user MFA state is reported regardless, so an unlicensed tenant still produces a usable report: the registration columns are empty, Conditional Access shows as not enforced, and the dashboard shows those users as "Not reported".
 {% endhint %}
 
 ## MFA Protection Criteria

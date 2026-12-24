@@ -69,12 +69,12 @@ Describe 'Get-CippDocLink' {
     }
 
     It 'builds the URL from the parent page in SUMMARY.md, not the folder' {
-        # Resource Management is nested under the Email page, so 'resources' is not in its URL.
+        # Equipment is nested under the Rooms and equipment page, so 'resources/management' is not in its URL.
         (Resolve-TestLink -Path 'user-documentation/email/resources/management/equipment/edit.md').docsUrl |
-            Should -Be 'https://docs.cipp.app/user-documentation/email/management/equipment/edit'
+            Should -Be 'https://docs.cipp.app/user-documentation/email/rooms-and-equipment/equipment/edit'
         # team.md sits beside group.md but is nested under it.
         (Resolve-TestLink -Path 'user-documentation/identity/administration/groups/team.md').docsUrl |
-            Should -Be 'https://docs.cipp.app/user-documentation/identity/administration/groups/group/team'
+            Should -Be 'https://docs.cipp.app/user-documentation/identity/groups-and-roles/groups/group/team'
     }
 
     It 'starts a top-level page from its first folder' {
@@ -95,6 +95,38 @@ Describe 'Get-CippDocLink' {
     It 'derives the CIPP route for a user-documentation page' {
         (Resolve-TestLink -Path 'user-documentation/identity/administration/users/README.md').appPath |
             Should -Be '/identity/administration/users'
+    }
+
+    It 'takes the route from the file path, not the published URL' {
+        (Resolve-TestLink -Path 'user-documentation/email/resources/management/equipment/edit.md').appPath |
+            Should -Be '/email/resources/management/equipment/edit'
+        (Resolve-TestLink -Path 'user-documentation/README.md').appPath | Should -BeNullOrEmpty
+        (Resolve-TestLink -Path 'user-documentation/endpoint/mem/devices/README.md').appPath |
+            Should -BeExactly '/endpoint/MEM/devices'
+    }
+
+    It 'keeps the suffixed slug for the children of a page listed twice' {
+        $Root = Join-Path ([System.IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
+        New-Item -ItemType Directory -Path $Root | Out-Null
+        try {
+            Set-Content -Path (Join-Path $Root 'SUMMARY.md') -Value @(
+                '* [A](a/README.md)'
+                '  * [One](a/x/devices.md)'
+                '  * [Two](a/y/devices.md)'
+                '  * [Two](a/y/devices.md)'
+                '    * [Child](a/y/child.md)'
+            )
+            (Get-CippDocSlugMap -DocsRoot $Root)['a/y/child.md'] | Should -Be 'a/devices-1/child'
+        } finally {
+            Remove-Item -LiteralPath $Root -Recurse -Force
+        }
+    }
+
+    It 'suffixes a slug a sibling page already took' {
+        (Resolve-TestLink -Path 'user-documentation/endpoint/mem/devices/README.md').slug |
+            Should -Be 'user-documentation/endpoint/devices/devices'
+        (Resolve-TestLink -Path 'user-documentation/identity/administration/devices.md').slug |
+            Should -Be 'user-documentation/endpoint/devices/devices-1'
     }
 
     It 'gives no route to pages that do not document a screen' {
@@ -382,7 +414,7 @@ Describe 'Get-CippDoc' {
 
     It 'accepts a repo path, a published slug or a CIPP route' {
         foreach ($Identifier in 'user-documentation/identity/administration/users/README.md',
-            'user-documentation/identity/administration/users',
+            'user-documentation/identity/users/users',
             '/identity/administration/users') {
             $Doc = Get-CippDoc -Path $Identifier
             $Doc.error | Should -BeNullOrEmpty -Because "'$Identifier' should resolve"

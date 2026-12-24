@@ -13,11 +13,11 @@ function Get-CippDocLink {
             -> https://github.com/CyberDrain/CIPP/blob/dev/docs/setup/setting-up-cipp/install.md
 
           docs/user-documentation/identity/administration/groups/team.md   (nested under groups/group.md in SUMMARY.md)
-            -> https://docs.cipp.app/user-documentation/identity/administration/groups/group/team
+            -> https://docs.cipp.app/user-documentation/identity/groups-and-roles/groups/group/team
 
-        Pages under 'user-documentation/' mirror the frontend's own routing, which is the same
-        assumption _app.js already makes when it builds its "docs for this page" link. Only those
-        pages get an AppPath; nothing else in the tree corresponds to a route.
+        The file path under 'user-documentation/' mirrors the frontend's routing; the published URL
+        follows the SUMMARY.md nesting and does not. Only those pages get an AppPath; nothing else
+        in the tree corresponds to a route.
 
         Anchors are GitBook's heading slugs (lowercased, non-alphanumerics collapsed to hyphens),
         which is what makes a chunk-level result deep-link to the exact section it matched rather
@@ -58,7 +58,10 @@ function Get-CippDocLink {
     $Anchor = if ($Heading) { Get-CippDocAnchor -Heading $Heading } else { '' }
     $Fragment = if ($Anchor) { "#$Anchor" } else { '' }
 
-    $AppPath = if ($Slug -match '^user-documentation/(.+)$') { "/$($Matches[1])" } else { $null }
+    # The docs folder is endpoint/mem, the frontend route is /endpoint/MEM.
+    $AppPath = if ($Clean -match '(?i)^user-documentation/(?!README\.md$)(.+?)(?:/README)?\.md$') {
+        "/$($Matches[1])" -replace '^/endpoint/mem(?=/|$)', '/endpoint/MEM'
+    } else { $null }
 
     return [ordered]@{
         docsUrl   = "https://docs.cipp.app/$Slug$Fragment"
@@ -110,8 +113,10 @@ function Get-CippDocSlugMap {
         GitBook serves a page at its parent page's URL plus its own name: the folder name for a
         README, the file name otherwise. A top-level page under a '## Group' heading starts from
         the first folder of its path. So groups/team.md nested under groups/group.md is served at
-        groups/group/team, and email/resources/management/README.md nested under email/README.md
-        is served at email/management. Not an HTTP entrypoint.
+        groups/group/team, and email/resources/management/equipment/README.md nested under
+        email/rooms-and-equipment/README.md is served at email/rooms-and-equipment/equipment.
+        A slug an earlier page already took gets a numeric suffix: the second 'devices' under
+        endpoint/devices is served at devices-1. Not an HTTP entrypoint.
     .FUNCTIONALITY
         Internal
     #>
@@ -123,6 +128,7 @@ function Get-CippDocSlugMap {
     if (-not [System.IO.File]::Exists($Summary)) { return , $Map }
 
     $Parents = [System.Collections.Generic.List[object]]::new()
+    $Used = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
     foreach ($Line in [System.IO.File]::ReadAllLines($Summary)) {
         if ($Line.StartsWith('## ')) { $Parents.Clear(); continue }
         if ($Line -notmatch '^(\s*)\*\s+\[[^\]]*\]\(([^)\s]+\.md)(?:\s+"[^"]*")?\)') { continue }
@@ -140,7 +146,12 @@ function Get-CippDocSlugMap {
             $Name
         }
 
-        $null = $Map.TryAdd($Path, $Slug)
+        if (-not $Map.ContainsKey($Path)) {
+            $Base = $Slug
+            for ($Suffix = 1; -not $Used.Add($Slug); $Suffix++) { $Slug = "$Base-$Suffix" }
+            $Map.Add($Path, $Slug)
+        }
+        $Slug = $Map[$Path]
         $Parents.Add([pscustomobject]@{ Indent = $Indent; Slug = $Slug })
     }
     return , $Map

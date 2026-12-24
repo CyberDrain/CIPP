@@ -64,8 +64,8 @@ describe('CippBaselineStandardItem copy menu', () => {
 })
 
 describe('CippBaselineStandardItem automatic fix', () => {
-  const Harness = ({ standard }) => {
-    const formControl = useForm()
+  const Harness = ({ standard, saved }) => {
+    const formControl = useForm({ defaultValues: saved })
     return (
       <CippBaselineStandardItem
         standard={{ name: 'ExampleStandard', label: 'Example', variables: {}, ...standard }}
@@ -86,5 +86,17 @@ describe('CippBaselineStandardItem automatic fix', () => {
     renderWithProviders(<Harness standard={{}} />)
     expect(screen.queryByLabelText('Automatically fix this when the setting drifts')).not.toBeInTheDocument()
     expect(screen.getByText(/only reports when the tenant drifts/)).toBeInTheDocument()
+  })
+
+  it('labels a saved automatic fix as report only when the standard cannot change the setting', async () => {
+    const { unmount } = renderWithProviders(
+      <Harness standard={{ remediate: { executor: 'GraphRequest' } }} saved={{ ExampleStandard: { remediateEnabled: true } }} />
+    )
+    expect(await screen.findByText('Auto-remediate')).toBeInTheDocument()
+    unmount()
+
+    renderWithProviders(<Harness standard={{}} saved={{ ExampleStandard: { remediateEnabled: true } }} />)
+    expect(await screen.findByText('Report only')).toBeInTheDocument()
+    expect(screen.queryByText('Auto-remediate')).not.toBeInTheDocument()
   })
 })

@@ -385,7 +385,7 @@ const StagePanel = ({
   })
   const searchLower = searchQuery.trim().toLowerCase()
   const visibleStandards = stageStandards.map(({ instanceKey, standard }, index) => {
-    const remediate = Boolean(remediateValues?.[index])
+    const remediate = Boolean((standard.remediate || standard.package) && remediateValues?.[index])
     const matchesSearch =
       !searchLower ||
       [standard.label, standard.helpText, standard.cat, ...(standard.tag ?? []), ...(standard.appliesToTest ?? [])]

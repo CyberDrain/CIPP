@@ -166,7 +166,9 @@ export const CippBaselineStandardItem = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fieldBase, savedConfig])
 
-  const remediateEnabled = watched?.remediateEnabled ?? false
+  // A saved flag on a standard with nothing to run is ignored, as the engine ignores it.
+  const canRemediate = Boolean(standard.remediate || standard.package)
+  const remediateEnabled = canRemediate && (watched?.remediateEnabled ?? false)
   const alertEnabled = watched?.alertEnabled ?? true
   const alertOnRemediate = watched?.alertOnRemediate ?? false
   // A blank value previews as its default, as the engine runs it.
@@ -482,7 +484,7 @@ export const CippBaselineStandardItem = ({
           </Typography>
           <Grid container spacing={2}>
             <Grid size={{ xs: 12, md: 4 }}>
-              {standard.remediate || standard.package ? (
+              {canRemediate ? (
                 <CippFormComponent
                   type="switch"
                   name={`${fieldBase}.remediateEnabled`}

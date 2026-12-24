@@ -1205,7 +1205,9 @@ const Page = () => {
       relatedQueryKeys,
       condition: (row) =>
         ['Drift', 'Partially Accepted'].includes(row.status) && !isManualTaskRow(row),
-      hideCondition: (row) => isManualTaskRow(row),
+      hideCondition: (row) =>
+        isManualTaskRow(row) ||
+        (!canRemediate(row.standardName) && !supportsPathDeletion(row.standardName)),
     },
     {
       label: 'Undo Accept/Deny',

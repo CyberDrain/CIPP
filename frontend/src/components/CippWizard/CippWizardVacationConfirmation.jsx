@@ -61,6 +61,7 @@ export const CippWizardVacationConfirmation = (props) => {
         vacation: true,
         reference: values.reference || null,
         postExecution: values.postExecution || [],
+        PsaTicketId: values.PsaTicketId || null,
         // Only send the travel policy fields on the first request so the
         // temporary policy is scheduled once, not once per selected CA policy
         ...(index === 0 && createTravelPolicy
@@ -89,6 +90,7 @@ export const CippWizardVacationConfirmation = (props) => {
           endDate: values.endDate,
           reference: values.reference || null,
           postExecution: values.postExecution || [],
+          PsaTicketId: values.PsaTicketId || null,
         },
       })
     }
@@ -109,6 +111,7 @@ export const CippWizardVacationConfirmation = (props) => {
           endDate: values.endDate,
           reference: values.reference || null,
           postExecution: values.postExecution || [],
+          PsaTicketId: values.PsaTicketId || null,
         },
       })
     }
@@ -123,6 +126,7 @@ export const CippWizardVacationConfirmation = (props) => {
         endDate: values.endDate,
         reference: values.reference || null,
         postExecution: values.postExecution || [],
+        PsaTicketId: values.PsaTicketId || null,
       }
 
       if (values.forwardOption === 'internalAddress') {
@@ -149,6 +153,7 @@ export const CippWizardVacationConfirmation = (props) => {
         endDate: values.endDate,
         reference: values.reference || null,
         postExecution: values.postExecution || [],
+        PsaTicketId: values.PsaTicketId || null,
       }
       // Calendar options — only include when truthy
       if (values.oooCreateOOFEvent) {
@@ -180,6 +185,7 @@ export const CippWizardVacationConfirmation = (props) => {
           endDate: values.endDate,
           reference: values.reference || null,
           postExecution: values.postExecution || [],
+          PsaTicketId: values.PsaTicketId || null,
         },
       })
     }

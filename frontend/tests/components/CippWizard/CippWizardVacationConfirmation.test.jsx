@@ -78,3 +78,34 @@ describe('CippWizardVacationConfirmation group membership', () => {
     expect(groupPosts()).toHaveLength(0)
   })
 })
+
+describe('CippWizardVacationConfirmation HaloPSA ticket', () => {
+  beforeEach(() => mutate.mockClear())
+
+  it('sends the ticket id with every scheduled change', () => {
+    renderWithProviders(
+      <Harness
+        defaultValues={{
+          PsaTicketId: 4821,
+          enableCAExclusion: true,
+          PolicyId: [{ label: 'Block abroad', value: 'policy-1' }],
+          excludeLocationAuditAlerts: true,
+          enableMailboxPermissions: true,
+          enableForwarding: true,
+          enableOOO: true,
+          enableGroupMembership: true,
+          vacationGroups: GROUPS,
+        }}
+      />
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Submit' }))
+
+    expect(mutate).toHaveBeenCalledTimes(6)
+    for (const [request] of mutate.mock.calls) {
+      for (const body of [request.data].flat()) {
+        expect(body.PsaTicketId).toBe(4821)
+      }
+    }
+  })
+})

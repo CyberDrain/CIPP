@@ -101,6 +101,7 @@ function Invoke-ExecCAExclusion {
                 ScheduledTime = $StartDate
                 PostExecution = $Request.Body.postExecution
                 Reference     = $Request.Body.reference
+                PsaTicketId   = $Request.Body.PsaTicketId
             }
 
             Write-Information ($TaskBody | ConvertTo-Json -Depth 10)
@@ -171,6 +172,7 @@ function Invoke-ExecCAExclusion {
                     ScheduledTime = $StartDate
                     PostExecution = $Request.Body.postExecution
                     Reference     = $Request.Body.reference
+                    PsaTicketId   = $Request.Body.PsaTicketId
                 }
                 Add-CIPPScheduledTask -Task $TravelCreateTask -hidden $false
 
@@ -187,6 +189,7 @@ function Invoke-ExecCAExclusion {
                     ScheduledTime = $EndDate
                     PostExecution = $Request.Body.postExecution
                     Reference     = $Request.Body.reference
+                    PsaTicketId   = $Request.Body.PsaTicketId
                 }
                 Add-CIPPScheduledTask -Task $TravelRemoveTask -hidden $false
                 $TravelResult = "Successfully scheduled temporary travel policy '$TravelPolicyName' restricting sign-ins to $($TravelCountries -join ', '). The policy and named location will be removed at the end date."

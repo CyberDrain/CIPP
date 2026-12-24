@@ -71,6 +71,7 @@ function Invoke-ExecScheduleForwardingVacation {
                 ScheduledTime = [int64]$StartDate
                 PostExecution = $Request.Body.postExecution
                 Reference     = $Request.Body.reference
+                PsaTicketId   = $Request.Body.PsaTicketId
             }) -hidden $false
 
         Add-CIPPScheduledTask -Task ([PSCustomObject]@{
@@ -86,6 +87,7 @@ function Invoke-ExecScheduleForwardingVacation {
                 ScheduledTime = [int64]$EndDate
                 PostExecution = $Request.Body.postExecution
                 Reference     = $Request.Body.reference
+                PsaTicketId   = $Request.Body.PsaTicketId
             }) -hidden $false
 
         $Result = "Successfully scheduled forwarding vacation mode for $UserDisplay."

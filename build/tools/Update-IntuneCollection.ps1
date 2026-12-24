@@ -8,7 +8,6 @@
 
       backend\Config\intuneCollection.json     the whole catalog, read by
                                                Compare-CIPPIntuneObject.ps1 at runtime
-      backend\Config\intuneCategories.json     the category records, whole
       frontend\public\intune-definitions\      256 bucket bundles of setting definitions,
                                                which is what the UI fetches (see
                                                Split-IntuneCollection.ps1 for why)
@@ -194,14 +193,10 @@ $apiPath = Join-Path $PSScriptRoot '..\..\backend\Config\intuneCollection.json'
 $json | Set-Content -Path $apiPath -Encoding utf8NoBOM
 Write-Host "Written: $(Resolve-Path $apiPath)" -ForegroundColor Green
 
-# The category tree, kept whole in both places. A few hundred KB rather than the catalog's 18MB, so
+# The category tree, kept whole. A few hundred KB rather than the catalog's 18MB, so
 # unlike the settings themselves this is small enough to ship as one file and needs no splitting.
 if ($categories.Count -gt 0) {
     $categoryJson = $categories | ConvertTo-Json -Depth 5 -Compress
-
-    $categoryApiPath = Join-Path $PSScriptRoot '..\..\backend\Config\intuneCategories.json'
-    $categoryJson | Set-Content -Path $categoryApiPath -Encoding utf8NoBOM
-    Write-Host "Written: $(Resolve-Path $categoryApiPath)" -ForegroundColor Green
 
     $categoryFrontendPath = Join-Path $PSScriptRoot '..\..\frontend\public\intuneCategories.json'
     if (Test-Path (Split-Path $categoryFrontendPath)) {

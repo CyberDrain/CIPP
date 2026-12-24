@@ -60,6 +60,9 @@ export const routeRedirects = {
     '/identity/administration/jit-admin/role-templates/add',
   '/identity/administration/jit-role-templates/edit':
     '/identity/administration/jit-admin/role-templates/edit',
+  // Duplicate of the enrollment profiles index page, which is the Windows Autopilot tab.
+  '/endpoint/autopilot/enrollment-profiles/windows-autopilot':
+    '/endpoint/autopilot/enrollment-profiles',
 }
 
 export const getRedirectTarget = (pathname) => {

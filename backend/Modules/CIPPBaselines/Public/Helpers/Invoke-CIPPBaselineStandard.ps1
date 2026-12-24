@@ -861,7 +861,7 @@ function Invoke-CIPPBaselineStandard {
                 # A failed write is not tenant drift: the row must not show Drift with an
                 # empty diff. A pending deny is an operator order and survives the failure.
                 $Result.Status = if ("$PriorStatus".StartsWith('Denied')) { $PriorStatus } else { 'Error' }
-                Set-CIPPBaselineResult -Result $Result -Prior $Prior -RunId $RunId
+                Set-CIPPBaselineResult -Result $Result -Prior $Prior -RunId $RunId -Detail "Error: $($_.Exception.Message)"
                 return $Result
             }
             # A self-gating executor (checkBeforeRun:false, fingerprint-compared) returns

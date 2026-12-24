@@ -121,9 +121,9 @@ Describe 'Invoke-AddAlert' {
         Should -Invoke Add-CIPPAzDataTableEntity -Times 0 -Exactly
     }
 
-    It 'saves every preset' {
+    It 'saves every preset that is offered' {
         $Templates = Get-Content -Raw (Join-Path (Split-Path -Parent $RepoRoot) 'frontend/src/data/AuditLogTemplates.json') | ConvertFrom-Json
-        $Refused = foreach ($Template in $Templates) {
+        $Refused = foreach ($Template in @($Templates).Where({ $_.template.logbook.value -in 'Audit.AzureActiveDirectory', 'Audit.Exchange' })) {
             $Conditions = foreach ($Condition in $Template.template.conditions) {
                 if ($null -eq $Condition.Input -or ($Condition.Input -isnot [array] -and [string]::IsNullOrEmpty($Condition.Input.value))) { $Condition | Add-Member -NotePropertyName Input -NotePropertyValue @{ value = 'x' } -Force }
                 $Condition
@@ -149,7 +149,7 @@ Describe 'Invoke-AddAlert' {
     }
 
     It 'refuses a repeated activity alert with conditions besides Operation, which counting would ignore' {
-        $Response = Invoke-AddAlert -Request ([pscustomobject]@{ Body = [pscustomobject]@{ conditions = @((New-Condition 'Operation' 'eq' 'FileDeleted'), (New-Condition 'UserId' 'ne' 'svc@a.com')); logbook = @{ value = 'Audit.SharePoint' }; thresholdEnabled = $true; threshold = @{ Count = 50; Minutes = 20 } } })
+        $Response = Invoke-AddAlert -Request ([pscustomobject]@{ Body = [pscustomobject]@{ conditions = @((New-Condition 'Operation' 'eq' 'HardDelete'), (New-Condition 'UserId' 'ne' 'svc@a.com')); logbook = @{ value = 'Audit.Exchange' }; thresholdEnabled = $true; threshold = @{ Count = 50; Minutes = 20 } } })
         $Response.StatusCode | Should -Be 400
         $Response.Body.error | Should -BeLike '*only have the Operation condition*'
     }
@@ -186,13 +186,12 @@ Describe 'Invoke-AddAlert' {
         Should -Invoke Add-CIPPAzDataTableEntity -Times 0 -Exactly
     }
 
-    It 'refuses a busy operation on its own, but not with another condition or as repeated activity' {
-        $Body = { param($Conditions, $Threshold) [pscustomobject]@{ conditions = $Conditions; tenantFilter = @(@{ value = 'AllTenants' }); logbook = @{ value = 'Audit.SharePoint' }; thresholdEnabled = [bool]$Threshold; threshold = @{ Count = 50; Minutes = 20 } } }
-        $Alone = Invoke-AddAlert -Request ([pscustomobject]@{ Body = (& $Body @(New-Condition 'Operation' 'in' @('FileDownloaded', 'FileDeleted'))) })
+    It 'refuses a busy operation on its own but not with another condition' {
+        $Body = { param($Conditions, $Threshold) [pscustomobject]@{ conditions = $Conditions; tenantFilter = @(@{ value = 'AllTenants' }); logbook = @{ value = 'Audit.Exchange' }; thresholdEnabled = [bool]$Threshold; threshold = @{ Count = 50; Minutes = 20 } } }
+        $Alone = Invoke-AddAlert -Request ([pscustomobject]@{ Body = (& $Body @(New-Condition 'Operation' 'in' @('MailItemsAccessed', 'HardDelete'))) })
         $Alone.StatusCode | Should -Be 400
-        $Alone.Body.error | Should -BeLike 'FileDownloaded happens all the time*'
-        (Invoke-AddAlert -Request ([pscustomobject]@{ Body = (& $Body @((New-Condition 'Operation' 'eq' 'FileDownloaded'), (New-Condition 'UserId' 'in' @('%breakglass%')))) })).StatusCode | Should -Be 200
-        (Invoke-AddAlert -Request ([pscustomobject]@{ Body = (& $Body @(New-Condition 'Operation' 'eq' 'FileDownloaded') $true) })).StatusCode | Should -Be 200
+        $Alone.Body.error | Should -BeLike 'MailItemsAccessed happens all the time*'
+        (Invoke-AddAlert -Request ([pscustomobject]@{ Body = (& $Body @((New-Condition 'Operation' 'eq' 'MailItemsAccessed'), (New-Condition 'UserId' 'in' @('%breakglass%')))) })).StatusCode | Should -Be 200
     }
 
     It 'refuses a variable in the Operation condition' {
@@ -206,20 +205,20 @@ Describe 'Invoke-AddAlert' {
         Should -Invoke Add-CIPPAzDataTableEntity -Times 0 -Exactly
     }
 
-    It 'saves a SharePoint threshold rule with its count and window' {
-        $Response = Invoke-AddAlert -Request ([pscustomobject]@{ Body = [pscustomobject]@{ conditions = @(New-Condition 'Operation' 'in' @('FileDeleted', 'FileRecycled')); tenantFilter = @(@{ value = 'AllTenants' }); logbook = @{ value = 'Audit.SharePoint' }; thresholdEnabled = $true; threshold = @{ Count = '100'; Minutes = '20' } } })
+    It 'saves a threshold rule with its count and window' {
+        $Response = Invoke-AddAlert -Request ([pscustomobject]@{ Body = [pscustomobject]@{ conditions = @(New-Condition 'Operation' 'in' @('HardDelete', 'SoftDelete')); tenantFilter = @(@{ value = 'AllTenants' }); logbook = @{ value = 'Audit.Exchange' }; thresholdEnabled = $true; threshold = @{ Count = '100'; Minutes = '20' } } })
         $Response.StatusCode | Should -Be 200
-        Should -Invoke Add-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { $Entity.type -eq 'Audit.SharePoint' -and $Entity.Threshold -eq '{"Count":100,"Minutes":20}' }
+        Should -Invoke Add-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { $Entity.type -eq 'Audit.Exchange' -and $Entity.Threshold -eq '{"Count":100,"Minutes":20}' }
     }
 
     It 'refuses a threshold of <Case>' -ForEach @(
-        @{ Case = 'a count below 2'; Op = 'eq'; Value = 'FileDeleted'; Threshold = @{ Count = 1; Minutes = 20 } }
-        @{ Case = 'a window under 10 minutes'; Op = 'eq'; Value = 'FileDeleted'; Threshold = @{ Count = 50; Minutes = 5 } }
-        @{ Case = 'a count over 10,000'; Op = 'eq'; Value = 'FileDeleted'; Threshold = @{ Count = 10001; Minutes = 20 } }
-        @{ Case = 'a window over 60 minutes'; Op = 'eq'; Value = 'FileDeleted'; Threshold = @{ Count = 50; Minutes = 61 } }
-        @{ Case = 'a Like anchor'; Op = 'like'; Value = 'File*'; Threshold = @{ Count = 50; Minutes = 20 } }
+        @{ Case = 'a count below 2'; Op = 'eq'; Value = 'HardDelete'; Threshold = @{ Count = 1; Minutes = 20 } }
+        @{ Case = 'a window under 10 minutes'; Op = 'eq'; Value = 'HardDelete'; Threshold = @{ Count = 50; Minutes = 5 } }
+        @{ Case = 'a count over 10,000'; Op = 'eq'; Value = 'HardDelete'; Threshold = @{ Count = 10001; Minutes = 20 } }
+        @{ Case = 'a window over 60 minutes'; Op = 'eq'; Value = 'HardDelete'; Threshold = @{ Count = 50; Minutes = 61 } }
+        @{ Case = 'a Like anchor'; Op = 'like'; Value = 'Hard*'; Threshold = @{ Count = 50; Minutes = 20 } }
     ) {
-        $Response = Invoke-AddAlert -Request ([pscustomobject]@{ Body = [pscustomobject]@{ conditions = @(New-Condition 'Operation' $Op $Value); logbook = @{ value = 'Audit.SharePoint' }; thresholdEnabled = $true; threshold = $Threshold } })
+        $Response = Invoke-AddAlert -Request ([pscustomobject]@{ Body = [pscustomobject]@{ conditions = @(New-Condition 'Operation' $Op $Value); logbook = @{ value = 'Audit.Exchange' }; thresholdEnabled = $true; threshold = $Threshold } })
         $Response.StatusCode | Should -Be 400
         Should -Invoke Add-CIPPAzDataTableEntity -Times 0 -Exactly
     }
@@ -254,9 +253,9 @@ Describe 'Invoke-AddAlert' {
     }
 
     It 'refuses a repeated activity alert on an operation it should not count' {
-        $Response = Invoke-AddAlert -Request ([pscustomobject]@{ Body = [pscustomobject]@{ conditions = @(New-Condition 'Operation' 'in' @('FileDeleted', 'FileAccessed')); logbook = @{ value = 'Audit.SharePoint' }; thresholdEnabled = $true; threshold = @{ Count = 50; Minutes = 20 } } })
+        $Response = Invoke-AddAlert -Request ([pscustomobject]@{ Body = [pscustomobject]@{ conditions = @(New-Condition 'Operation' 'in' @('HardDelete', 'MailItemsAccessed')); logbook = @{ value = 'Audit.Exchange' }; thresholdEnabled = $true; threshold = @{ Count = 50; Minutes = 20 } } })
         $Response.StatusCode | Should -Be 400
-        $Response.Body.error | Should -BeLike "*can't count FileAccessed*"
+        $Response.Body.error | Should -BeLike "*can't count MailItemsAccessed*"
         Should -Invoke Add-CIPPAzDataTableEntity -Times 0 -Exactly
     }
 
@@ -268,16 +267,16 @@ Describe 'Invoke-AddAlert' {
 
     It 'refuses a repeated activity alert with more than one group' {
         $Conditions = @(
-            (New-Condition 'Operation' 'eq' 'FileDeleted')
-            (New-Condition 'Operation' 'eq' 'FileRecycled') | Add-Member -NotePropertyName Group -NotePropertyValue 1 -PassThru
+            (New-Condition 'Operation' 'eq' 'HardDelete')
+            (New-Condition 'Operation' 'eq' 'SoftDelete') | Add-Member -NotePropertyName Group -NotePropertyValue 1 -PassThru
         )
-        $Response = Invoke-AddAlert -Request ([pscustomobject]@{ Body = [pscustomobject]@{ conditions = $Conditions; logbook = @{ value = 'Audit.SharePoint' }; thresholdEnabled = $true; threshold = @{ Count = 50; Minutes = 20 } } })
+        $Response = Invoke-AddAlert -Request ([pscustomobject]@{ Body = [pscustomobject]@{ conditions = $Conditions; logbook = @{ value = 'Audit.Exchange' }; thresholdEnabled = $true; threshold = @{ Count = 50; Minutes = 20 } } })
         $Response.StatusCode | Should -Be 400
         $Response.Body.error | Should -BeLike '*more than one group*'
     }
 
     It 'stores no threshold when it is switched off' {
-        $null = Invoke-AddAlert -Request ([pscustomobject]@{ Body = [pscustomobject]@{ conditions = @(New-Condition 'Operation' 'eq' 'FileDeleted'); tenantFilter = @(@{ value = 'AllTenants' }); logbook = @{ value = 'Audit.SharePoint' }; thresholdEnabled = $false; threshold = @{ Count = 100; Minutes = 20 } } })
+        $null = Invoke-AddAlert -Request ([pscustomobject]@{ Body = [pscustomobject]@{ conditions = @(New-Condition 'Operation' 'eq' 'HardDelete'); tenantFilter = @(@{ value = 'AllTenants' }); logbook = @{ value = 'Audit.Exchange' }; thresholdEnabled = $false; threshold = @{ Count = 100; Minutes = 20 } } })
         Should -Invoke Add-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { $null -eq $Entity.Threshold }
     }
 }

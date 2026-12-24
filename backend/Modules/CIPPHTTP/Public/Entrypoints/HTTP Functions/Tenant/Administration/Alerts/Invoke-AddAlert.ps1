@@ -124,7 +124,7 @@ function Invoke-AddAlert {
         }
         # The log the alert reads: one of the Management Activity API content types.
         $LogType = [string]$Request.Body.logbook.value
-        if ($LogType -notin @('Audit.AzureActiveDirectory', 'Audit.Exchange', 'Audit.SharePoint', 'Audit.General')) {
+        if ($LogType -notin @('Audit.AzureActiveDirectory', 'Audit.Exchange')) {
             return ([HttpResponseContext]@{
                     StatusCode = [HttpStatusCode]::BadRequest
                     Body       = @{ error = "Unknown log source: $LogType" }

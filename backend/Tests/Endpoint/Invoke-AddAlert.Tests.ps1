@@ -62,6 +62,23 @@ Describe 'Invoke-AddAlert' {
         Should -Invoke Add-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { ($Entity.Conditions | ConvertFrom-Json).Input.value -eq $Payload }
     }
 
+    It 'stores an alert on <Log>' -ForEach @(@{ Log = 'Audit.AzureActiveDirectory' }, @{ Log = 'Audit.Exchange' }) {
+        $Request = New-AddAlertRequest -Conditions (New-Condition -Value 'x')
+        $Request.Body.logbook = [pscustomobject]@{ label = $Log; value = $Log }
+
+        (Invoke-AddAlert -Request $Request).StatusCode | Should -Be 200
+    }
+
+    It 'refuses an alert on <Log>, which is not offered yet' -ForEach @(@{ Log = 'Audit.SharePoint' }, @{ Log = 'Audit.General' }) {
+        $Request = New-AddAlertRequest -Conditions (New-Condition -Value 'x')
+        $Request.Body.logbook = [pscustomobject]@{ label = $Log; value = $Log }
+
+        $Response = Invoke-AddAlert -Request $Request
+
+        $Response.StatusCode | Should -Be 400
+        Should -Invoke Add-CIPPAzDataTableEntity -Times 0 -Exactly
+    }
+
     It 'refuses a condition value the builder would refuse' {
         $Response = Invoke-AddAlert -Request (New-AddAlertRequest -Conditions (New-Condition -Value 'a$(whoami)'))
 

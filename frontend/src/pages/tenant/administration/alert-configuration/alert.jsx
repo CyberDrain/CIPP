@@ -278,11 +278,6 @@ const AlertWizard = () => {
   const logbookOptions = [
     { value: 'Audit.AzureActiveDirectory', label: 'Azure AD' },
     { value: 'Audit.Exchange', label: 'Exchange' },
-    { value: 'Audit.SharePoint', label: 'SharePoint and OneDrive' },
-    {
-      value: 'Audit.General',
-      label: 'General (Teams, Forms, Defender, Purview and more)',
-    },
   ]
 
   // Existing alert load effect moved below state declarations for guard usage
@@ -1368,6 +1363,11 @@ const AlertWizard = () => {
                                 formControl={formControl}
                                 label="Select an alert preset, or customize your own"
                                 options={auditLogTemplates
+                                  .filter((template) =>
+                                    logbookOptions.some(
+                                      (option) => option.value === template.template?.logbook?.value
+                                    )
+                                  )
                                   .map((template) => ({
                                     value: template.value,
                                     label: template.name,

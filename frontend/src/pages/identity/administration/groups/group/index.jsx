@@ -165,7 +165,7 @@ const Page = () => {
       calculatedGroupType = "m365";
     } else if (!group.mailEnabled && group.securityEnabled) {
       groupType = "Security";
-      calculatedGroupType = "security";
+      calculatedGroupType = "generic"; // what ListGroups calls it; "security" means mail-enabled to the template backend
     } else if (group.mailEnabled && group.securityEnabled) {
       groupType = "Mail-Enabled Security";
       calculatedGroupType = "mailenabledsecurity";

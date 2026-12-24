@@ -3,6 +3,7 @@ BeforeAll {
     foreach ($Id in '21770', '21771', '61006', '61009', '61012') {
         . (Join-Path $RepoRoot "Modules/CIPPTests/Public/Tests/ZTNA/Identity/Invoke-CippTestZTNA$Id.ps1")
     }
+    . (Join-Path $RepoRoot 'Modules/CIPPTests/Public/Helpers/Get-CippTestPrivilegedApp.ps1')
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/AppPermissions/Get-CIPPRiskyPermissionCatalog.ps1')
     $env:CIPPRootPath = $RepoRoot
 

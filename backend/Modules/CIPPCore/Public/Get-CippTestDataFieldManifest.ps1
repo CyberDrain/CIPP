@@ -34,6 +34,8 @@ function Get-CippTestDataFieldManifest {
                                    privileged-access tests
           Test-E8AsrRule ......... IntuneConfigurationPolicies — the field contract for the E8 ASR
                                    tests, which read nothing themselves
+          Test-E8IntuneSetting ... IntuneConfigurationPolicies (platforms, assignments, settings) for the
+                                   E8 Settings Catalog tests (AppHard_02, Backup_03, Macro_06/07, PatchApp_01, AppCtrl_04)
           Get-CippTestSecureScoreControl .. SecureScore (createdDateTime, controlScores) and
                                    SecureScoreControlProfiles (fetched whole) for the ZTNA
                                    Defender for Endpoint Secure Score tests
@@ -161,7 +163,7 @@ function Get-CippTestDataFieldManifest {
             'ServicePrincipals'                  = @('id', 'appId', 'displayName', 'accountEnabled', 'keyCredentials', 'passwordCredentials', 'appOwnerOrganizationId', 'servicePrincipalType', 'replyUrls', 'owners', 'appRoleAssignmentRequired', 'preferredSingleSignOnMode', 'publisherName')
             'Settings'                           = @('id', 'templateId', 'displayName', 'values', 'isOfficeStoreEnabled', 'isAppAndServicesTrialEnabled', 'isInOrgFormsPhishingScanEnabled')
             'SPOTenant'                          = @('LegacyAuthProtocolsEnabled', 'EnableAzureADB2BIntegration', 'SharingCapability', 'ODBSharingCapability', 'PreventExternalUsersFromResharing', 'SharingDomainRestrictionMode', 'SharingAllowedDomainList', 'SharingBlockedDomainList', 'DefaultSharingLinkType', 'DefaultLinkPermission', 'ExternalUserExpirationRequired', 'ExternalUserExpireInDays', 'EmailAttestationRequired', 'EmailAttestationReAuthDays', 'DisallowInfectedFileDownload', 'EnableAIPIntegration', 'EnableSensitivityLabelForPDF', 'DisableDocumentLibraryDefaultLabeling', 'GuestSharingGroupAllowListInTenantByGroupId', 'WhoCanShareAllowListInTenantByGroupId')
-            'UserRegistrationDetails'            = @('id', 'userPrincipalName', 'userDisplayName', 'isMfaCapable', 'isMfaRegistered', 'methodsRegistered')
+            'UserRegistrationDetails'            = @('id', 'userPrincipalName', 'userDisplayName', 'isMfaCapable', 'isMfaRegistered', 'methodsRegistered', 'isSsprEnabled', 'userType', 'isAdmin')
             'Users'                              = @('id', 'userPrincipalName', 'displayName', 'accountEnabled', 'userType', 'onPremisesSyncEnabled', 'assignedLicenses', 'signInActivity', 'passwordPolicies', 'manager')
         }
     }

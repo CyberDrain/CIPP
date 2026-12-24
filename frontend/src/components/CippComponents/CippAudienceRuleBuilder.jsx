@@ -362,6 +362,7 @@ const RuleGroup = ({
       <Stack
         direction="row"
         spacing={2}
+        useFlexGap
         sx={{ alignItems: 'center', mb: 1, flexWrap: 'wrap' }}
       >
         <Box sx={{ minWidth: 220 }}>
@@ -418,7 +419,7 @@ const RuleGroup = ({
           )
         })}
       </Stack>
-      <Stack direction="row" spacing={1} sx={{ mt: 2, flexWrap: 'wrap' }}>
+      <Stack direction="row" spacing={1} useFlexGap sx={{ mt: 2, flexWrap: 'wrap' }}>
         <Button
           size="small"
           variant="outlined"

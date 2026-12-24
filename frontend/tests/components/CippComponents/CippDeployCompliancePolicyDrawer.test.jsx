@@ -11,7 +11,22 @@ import {
 } from '../../mocks/api-call'
 import { CippDeployCompliancePolicyDrawer } from '../../../src/components/CippComponents/CippDeployCompliancePolicyDrawer'
 
+const permissions = vi.hoisted(() => ({ granted: [] }))
+const tracker = vi.hoisted(() => ({ props: null }))
+
 vi.mock('../../../src/api/ApiCall', () => apiCallMock())
+vi.mock('../../../src/hooks/use-permissions', () => ({
+  usePermissions: () => ({
+    checkPermissions: (required) =>
+      required.some((entry) => permissions.granted.includes(entry)),
+  }),
+}))
+vi.mock('../../../src/components/CippTable/CippQueueTracker', () => ({
+  CippQueueTracker: (props) => {
+    tracker.props = props
+    return <div data-testid="queue-tracker" />
+  },
+}))
 vi.mock('../../../src/components/CippComponents/CippApiResults', () => ({
   CippApiResults: () => null,
 }))
@@ -43,6 +58,8 @@ async function openWithJson(user, buttonName) {
 
 describe('CippDeployCompliancePolicyDrawer', () => {
   beforeEach(() => {
+    permissions.granted = []
+    tracker.props = null
     const tenants = getResult({
       data: [
         {
@@ -376,6 +393,263 @@ describe('CippDeployCompliancePolicyDrawer', () => {
       'ListSensitivityLabelPolicy-*',
       'ListSensitivityLabelPolicyTemplates*',
     ])
+  }, 30000)
+
+  it('deploys a saved auto-labeling template to the picked tenants and says it starts in simulation', async () => {
+    const autoLabelPolicy = {
+      Name: 'Regulated data',
+      ApplySensitivityLabel: { DisplayName: '%RestrictedLabel%' },
+      SharePointLocation: ['All'],
+      Rules: [],
+    }
+    // The list rows are summaries: the template is their JSON text
+    const autoLabelRow = {
+      Name: 'Regulated data',
+      Label: '%RestrictedLabel%',
+      RuleCount: 0,
+      Locations: 'All of SharePoint',
+      GUID: 'tpl-3',
+      JSON: JSON.stringify(autoLabelPolicy),
+    }
+    const autoLabelTemplates = paginatedResult([], {
+      data: { pages: [[autoLabelRow]] },
+    })
+    const pickerCalls = []
+    api.paginated = (opts) => {
+      pickerCalls.push(opts)
+      return autoLabelTemplates
+    }
+    const deployResult = postResult()
+    const postCalls = []
+    api.post = (opts) => {
+      postCalls.push(opts)
+      return deployResult
+    }
+    const user = userEvent.setup()
+    renderWithProviders(
+      <CippDeployCompliancePolicyDrawer mode="AutoSensitivityLabelPolicy" />,
+      { settings: settingsWith({ currentTenant: 'group:finance' }) }
+    )
+    await user.click(
+      screen.getByRole('button', { name: 'Deploy Auto-labeling Policy' })
+    )
+    expect(
+      screen.getByRole('heading', { name: 'Deploy Auto-labeling Policy' })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(/A deploy never turns a policy on/)
+    ).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      /CIPP adds missing locations and rules/
+    )
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      /replaces the entire condition, including any edits made in Purview/
+    )
+    expect(screen.getByRole('alert')).toHaveTextContent(/turn rules on or off/)
+    expect(
+      screen.getByText(
+        /A new policy is created in simulation, and its simulation starts/
+      )
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(/If the policy is on, the change applies at once/)
+    ).toBeInTheDocument()
+    expect(screen.queryByLabelText(/mode/i)).not.toBeInTheDocument()
+
+    await user.click(
+      screen.getByRole('combobox', { name: 'Select a template (optional)' })
+    )
+    await user.click(
+      await screen.findByRole('option', { name: 'Regulated data' })
+    )
+    expect(pickerCalls).toContainEqual(
+      expect.objectContaining({
+        url: '/api/ListAutoSensitivityLabelPolicyTemplates',
+        data: {},
+      })
+    )
+    await user.click(screen.getByRole('combobox', { name: 'Select Tenants' }))
+    await user.click(await screen.findByRole('option', { name: /Test tenant/ }))
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Deploy' })).toBeEnabled()
+    )
+    await user.click(screen.getByRole('button', { name: 'Deploy' }))
+
+    await waitFor(() => expect(deployResult.mutate).toHaveBeenCalledTimes(1))
+    const { url, data } = deployResult.mutate.mock.calls[0][0]
+    expect(url).toBe('/api/AddAutoSensitivityLabelPolicy')
+    expect(data.PowerShellCommand).toBe(autoLabelRow.JSON)
+    expect(Object.keys(data).sort()).toEqual([
+      'PowerShellCommand',
+      'TemplateList',
+      'selectedTenants',
+    ])
+    expect(postCalls[0].relatedQueryKeys).toEqual([
+      'ListAutoSensitivityLabelPolicy-*',
+      'ListAutoSensitivityLabelPolicyTemplates*',
+    ])
+  }, 30000)
+
+  describe('a deploy that is queued', () => {
+    const queued = postResult({
+      isSuccess: true,
+      data: {
+        status: 202,
+        data: {
+          Results:
+            "Queued auto-labeling policy 'Regulated data' for 3 tenants.",
+          Metadata: { QueueId: 'queue-1' },
+        },
+      },
+    })
+
+    const openWithQueuedResponse = async (mode, mutate = vi.fn()) => {
+      api.post = vi.fn(() => queued)
+      renderWithProviders(<CippDeployCompliancePolicyDrawer mode={mode} />)
+      await act(() => api.post.mock.lastCall[0].onResult(queued.data.data))
+      return mutate
+    }
+
+    it('follows the accepted deploy in the queue tracker for a technician who can read the queue', async () => {
+      permissions.granted = ['CIPP.Core.Read']
+      await openWithQueuedResponse('AutoSensitivityLabelPolicy')
+      expect(screen.getByTestId('queue-tracker')).toBeInTheDocument()
+      expect(tracker.props).toEqual({
+        queueId: 'queue-1',
+        title: 'Deploy Auto-labeling Policy',
+      })
+    })
+
+    it('shows no tracker to a technician who cannot read the queue, but the queue id once the drawer is open', async () => {
+      permissions.granted = ['Security.SensitivityLabel.ReadWrite']
+      const user = userEvent.setup()
+      await openWithQueuedResponse('AutoSensitivityLabelPolicy')
+      expect(screen.queryByTestId('queue-tracker')).not.toBeInTheDocument()
+      await user.click(
+        screen.getByRole('button', { name: 'Deploy Auto-labeling Policy' })
+      )
+      expect(screen.getByText('Queue ID queue-1')).toBeInTheDocument()
+    })
+
+    it('does not track a result for a mode that deploys during the request', async () => {
+      permissions.granted = ['CIPP.Core.Read']
+      const user = userEvent.setup()
+      await openWithQueuedResponse('SensitivityLabelPolicy')
+      expect(screen.queryByTestId('queue-tracker')).not.toBeInTheDocument()
+      await user.click(
+        screen.getByRole('button', { name: 'Deploy Label Policy' })
+      )
+      expect(screen.queryByText(/Queue ID/)).not.toBeInTheDocument()
+    })
+
+    it('shows no tracker before a deploy has been accepted', () => {
+      permissions.granted = ['CIPP.Core.Read']
+      renderWithProviders(
+        <CippDeployCompliancePolicyDrawer mode="AutoSensitivityLabelPolicy" />
+      )
+      expect(screen.queryByTestId('queue-tracker')).not.toBeInTheDocument()
+    })
+  })
+
+  describe('the All Tenants selection', () => {
+    const rows = (withAll) => ({
+      data: [
+        ...(withAll
+          ? [
+              {
+                displayName: '*All Tenants',
+                defaultDomainName: 'AllTenants',
+                customerId: 'AllTenants',
+              },
+            ]
+          : []),
+        {
+          displayName: 'Test tenant',
+          defaultDomainName: 'testdomain.com',
+          customerId: 'test',
+        },
+      ],
+    })
+    const requested = []
+    const withAllTenants = getResult(rows(true))
+    const withoutAllTenants = getResult(rows(false))
+    const nothing = getResult()
+
+    beforeEach(() => {
+      requested.length = 0
+      api.get = ({ url }) => {
+        requested.push(url)
+        if (!url.startsWith('/api/ListTenants')) return nothing
+        return url.includes('AllTenantSelector')
+          ? withAllTenants
+          : withoutAllTenants
+      }
+    })
+
+    const pickTenant = async (user, mode, buttonName) => {
+      renderWithProviders(<CippDeployCompliancePolicyDrawer mode={mode} />, {
+        settings: settingsWith({ currentTenant: 'AllTenants' }),
+      })
+      await user.click(screen.getByRole('button', { name: buttonName }))
+      await user.click(screen.getByRole('combobox', { name: 'Select Tenants' }))
+    }
+
+    it('never offers or preselects All Tenants for auto-labeling deploys, so a request never holds both', async () => {
+      const user = userEvent.setup()
+      const deployResult = postResult()
+      api.post = () => deployResult
+      await pickTenant(
+        user,
+        'AutoSensitivityLabelPolicy',
+        'Deploy Auto-labeling Policy'
+      )
+      expect(
+        await screen.findByRole('option', { name: /Test tenant/ })
+      ).toBeInTheDocument()
+      expect(
+        screen.queryByRole('option', { name: /All Tenants/ })
+      ).not.toBeInTheDocument()
+      expect(screen.queryByText(/All Tenants/)).not.toBeInTheDocument()
+      expect(requested.some((url) => url.includes('AllTenantSelector'))).toBe(
+        false
+      )
+      await user.click(screen.getByRole('option', { name: /Test tenant/ }))
+      await user.click(
+        screen.getByRole('textbox', { name: 'Parameters (JSON)' })
+      )
+      await user.paste(
+        '{"Name":"P","ApplySensitivityLabel":{"DisplayName":"A"}}'
+      )
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Deploy' })).toBeEnabled()
+      )
+      await user.click(screen.getByRole('button', { name: 'Deploy' }))
+      await waitFor(() => expect(deployResult.mutate).toHaveBeenCalledTimes(1))
+      expect(
+        deployResult.mutate.mock.calls[0][0].data.selectedTenants.map(
+          ({ value }) => value
+        )
+      ).toEqual(['testdomain.com'])
+    })
+
+    it('still offers All Tenants in a mode that accepts it', async () => {
+      const user = userEvent.setup()
+      await pickTenant(user, 'DlpCompliancePolicy', 'Deploy DLP Policy')
+      expect(requested.some((url) => url.includes('AllTenantSelector'))).toBe(
+        true
+      )
+    })
+  })
+
+  it('shows no help text in the modes that have none', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(
+      <CippDeployCompliancePolicyDrawer mode="SensitivityLabelPolicy" />
+    )
+    await user.click(
+      screen.getByRole('button', { name: 'Deploy Label Policy' })
+    )
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   }, 30000)
 
   it('shows no lock controls and sends no lock field for a DLP policy', async () => {

@@ -58,6 +58,10 @@ Starting a simulation needs a permission that CIPP adds to each tenant with its 
 
 Microsoft sometimes accepts a start and then fails to run it. The Simulation Status then reads `Simulation could not start` within about 20 minutes: use **Start simulation** again.
 
+## Deploying a template to tenants
+
+A template saved from a policy (or written by hand) is deployed from the Templates tab with **Deploy Auto-labeling Policy**. A deploy creates a missing policy in simulation. On an existing policy it adds what the template names and is missing, and replaces the condition of a rule the template names when it differs. It does not turn a policy on. When a policy is in simulation after a change, the deploy starts a new simulation. The deploy runs in the background with a queue entry; each tenant's result, and each write, is in the logbook. See [Auto-labeling Policy Templates](auto-label-policy-templates.md#deploying-a-template).
+
 ## Before you turn a policy on
 
 Auto-labeling for SharePoint and OneDrive needs sensitivity labels to be turned on for SharePoint and OneDrive in the tenant. Check that before you turn on a policy that covers them.

@@ -276,6 +276,8 @@ Function Invoke-AddAutoSensitivityLabelPolicyTemplate {
         $Label = if ($Template.ApplySensitivityLabel.ParentDisplayName) { "$($Template.ApplySensitivityLabel.ParentDisplayName) / $($Template.ApplySensitivityLabel.DisplayName)" } else { $Template.ApplySensitivityLabel.DisplayName }
         $Summary = "Saved auto-labeling policy '$Name' as a template. Label: $Label. Rules: $RuleCount. Locations: $(if ($Kept) { $Kept -join ', ' } else { 'none kept' })."
 
+        $null = Compare-CIPPAutoSensitivityLabelPolicy -Template $Template -Labels @() -Policies @() -Rules @()
+
         $Table = Get-CippTable -tablename 'templates'
         foreach ($Row in Get-CIPPAzDataTableEntity @Table -ErrorAction Stop -Filter "PartitionKey eq 'AutoSensitivityLabelPolicyTemplate'" -Property PartitionKey, RowKey, JSON) {
             if ($Row.JSON -and ($Row.JSON | ConvertFrom-Json).Name -eq $Name) {

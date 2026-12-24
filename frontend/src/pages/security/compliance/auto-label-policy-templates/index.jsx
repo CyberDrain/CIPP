@@ -4,6 +4,7 @@ import tabOptions from '../auto-label-policies/tabOptions.json'
 import { CippIcons } from '../../../../utils/icon-registry'
 import { CippTablePage } from '../../../../components/CippComponents/CippTablePage.jsx'
 import { CippApiDialog } from '../../../../components/CippComponents/CippApiDialog.jsx'
+import { CippDeployCompliancePolicyDrawer } from '../../../../components/CippComponents/CippDeployCompliancePolicyDrawer.jsx'
 import { useDialog } from '../../../../hooks/use-dialog'
 import { PermissionButton } from '../../../../utils/permissions'
 
@@ -56,13 +57,20 @@ const Page = () => {
           'GUID',
         ]}
         cardButton={
-          <PermissionButton
-            requiredPermissions={['Security.SensitivityLabel.ReadWrite']}
-            onClick={addDialog.handleOpen}
-            startIcon={<CippIcons.Add />}
-          >
-            Add Template from JSON
-          </PermissionButton>
+          <>
+            <CippDeployCompliancePolicyDrawer
+              mode="AutoSensitivityLabelPolicy"
+              requiredPermissions={['Security.SensitivityLabel.ReadWrite']}
+              PermissionButton={PermissionButton}
+            />
+            <PermissionButton
+              requiredPermissions={['Security.SensitivityLabel.ReadWrite']}
+              onClick={addDialog.handleOpen}
+              startIcon={<CippIcons.Add />}
+            >
+              Add Template from JSON
+            </PermissionButton>
+          </>
         }
       />
       <CippApiDialog
@@ -85,7 +93,7 @@ const Page = () => {
             PowerShellCommand: formData.PowerShellCommand,
           }),
           confirmText:
-            'Paste the template as JSON. A template holds the label to apply, All locations and the rules, and no mode: a deploy creates the policy in simulation mode, and the simulation is started from the Purview portal.',
+            'Paste the template as JSON. A template holds the label to apply, All locations and the rules, and no mode: a deploy creates the policy in simulation mode and starts its simulation.',
           relatedQueryKeys: ['ListAutoSensitivityLabelPolicyTemplates*'],
         }}
       />

@@ -954,6 +954,72 @@
         "x-cipp-role": "Endpoint.Autopilot.ReadWrite"
       }
     },
+    "/api/AddAutoSensitivityLabelPolicy": {
+      "post": {
+        "summary": "AddAutoSensitivityLabelPolicy",
+        "operationId": "AddAutoSensitivityLabelPolicy",
+        "tags": [
+          "Security > Compliance-SensitivityLabel"
+        ],
+        "description": "Deploys an auto-labeling policy template to the selected tenants. The template and the tenants are checked during the request; the deploy itself is queued with one task per tenant, so the reply is 202 with Metadata.QueueId, the queue tracks progress and each tenant's result is written to the logbook. A missing policy is created in simulation with its rules, and is never turned on. An existing policy, in simulation, on or off, only gains what the template states (missing locations and rules, a changed rule condition, the label and the overwrite setting) and is never narrowed; its mode is never sent. A deploy never starts a simulation: the result tells the technician to start it in the Purview portal. The label name may hold a CIPP variable, filled in for each tenant. After writing rules, the policy's rules are read back once to report any that Microsoft accepted but cannot read.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "PowerShellCommand": {
+                    "type": "string",
+                    "description": "The auto-labeling policy template as JSON: Name, ApplySensitivityLabel, Rules, and optionally Comment, the three locations and the overwrite setting"
+                  },
+                  "selectedTenants": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/LabelValue"
+                    },
+                    "description": "The tenants to deploy to, each as an object whose value is the tenant's default domain"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted - work was queued and runs asynchronously"
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Security.SensitivityLabel.ReadWrite"
+      }
+    },
     "/api/AddAutoSensitivityLabelPolicyTemplate": {
       "post": {
         "summary": "AddAutoSensitivityLabelPolicyTemplate",

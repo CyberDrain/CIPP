@@ -52,6 +52,7 @@ const conditionTypeOptions = [
   { label: 'Time in previous stage', value: 'time' },
   { label: 'Tenant variable', value: 'variable' },
   { label: 'Is in tenant group', value: 'group' },
+  { label: 'Is not in tenant group', value: 'notInGroup' },
   { label: 'All previous stage items applied successfully', value: 'success' },
   { label: 'Manual approval by an operator', value: 'manual' },
 ]
@@ -716,7 +717,8 @@ const StagePanel = ({
                                 </Box>
                               </Stack>
                             )}
-                            {conditionType === 'group' && (
+                            {(conditionType === 'group' ||
+                              conditionType === 'notInGroup') && (
                               <Box sx={{ maxWidth: 380 }}>
                                 <CippFormComponent
                                   type="autoComplete"

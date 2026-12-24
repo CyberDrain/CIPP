@@ -96,6 +96,9 @@ function Get-CIPPBaselineIntuneTemplateState {
         default { throw "Intune template type '$TemplateType' is not supported for baseline drift detection." }
     }
 
+    # Update profiles run on the Windows Update for Business deployment service; without its licence Graph refuses them.
+    $RequiredCapabilities = $(if ($TemplateType -like 'windows*Update*') { @('WINDOWSUPDATEFORBUSINESS_DEPLOYMENTSERVICE') } else { $null })
+
     # --- expected side
     if ($Family.Identity) {
         $Payload = Merge-CIPPIntuneTemplateIdentity -Policy $Payload -TemplateType $TemplateType -DisplayName $Template.Displayname -Description "$($Template.Description)"
@@ -168,14 +171,15 @@ function Get-CIPPBaselineIntuneTemplateState {
                 # this policy recently going completely empty is more likely a failed
                 # or flaky collection than a mass deletion.
                 return @{
-                    Expected    = $Expected
-                    Current     = [PSCustomObject]@{ policyStatus = 'Policy is missing from this tenant' }
-                    CompareType = $null
-                    EmptyFamily = $true
+                    Expected             = $Expected
+                    Current              = [PSCustomObject]@{ policyStatus = 'Policy is missing from this tenant' }
+                    CompareType          = $null
+                    EmptyFamily          = $true
+                    RequiredCapabilities = $RequiredCapabilities
                 }
             }
         }
-        return @{ Expected = $Expected; Current = $null; CompareType = $Family.CompareType }
+        return @{ Expected = $Expected; Current = $null; CompareType = $Family.CompareType; RequiredCapabilities = $RequiredCapabilities }
     }
 
     $MatchSplat = @{
@@ -193,9 +197,10 @@ function Get-CIPPBaselineIntuneTemplateState {
         # The marker object has no settings, so family compare types (Catalog/AppProtection)
         # would crash flattening it - a plain object compare surfaces the drift correctly.
         return @{
-            Expected    = $Expected
-            Current     = [PSCustomObject]@{ policyStatus = 'Policy is missing from this tenant' }
-            CompareType = $null
+            Expected             = $Expected
+            Current              = [PSCustomObject]@{ policyStatus = 'Policy is missing from this tenant' }
+            CompareType          = $null
+            RequiredCapabilities = $RequiredCapabilities
         }
     }
 
@@ -226,5 +231,5 @@ function Get-CIPPBaselineIntuneTemplateState {
         $StrictCompare = @('isAssigned')
     }
 
-    return @{ Expected = $Expected; Current = $Current; CompareType = $Family.CompareType; StrictCompare = $StrictCompare }
+    return @{ Expected = $Expected; Current = $Current; CompareType = $Family.CompareType; StrictCompare = $StrictCompare; RequiredCapabilities = $RequiredCapabilities }
 }

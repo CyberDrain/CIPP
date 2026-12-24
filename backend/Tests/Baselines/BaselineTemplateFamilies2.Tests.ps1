@@ -602,3 +602,25 @@ Describe 'Get-CIPPBaselineSafeLinksTemplatePolicyState' {
         Should -Invoke New-ExoRequest -Times 1 -Exactly -ParameterFilter { $cmdlet -eq 'Enable-SafeLinksRule' }
     }
 }
+
+Describe 'Get-CIPPBaselineIntuneTemplateState licensing' {
+    BeforeAll {
+        function Repair-CIPPIntuneTemplateNesting { param($Template, $Table) $Template }
+        function Get-CIPPIntuneTemplateType { param($Type, $RawJson) $Type }
+        function Get-CIPPIntunePolicyName { param($TemplateType, $RawJSON, $DisplayName) $DisplayName }
+        . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/PrepareHooks/Get-CIPPBaselineIntuneTemplateState.ps1')
+    }
+
+    It 'requires the Windows Update for Business deployment service only for update profiles' -ForEach @(
+        @{ Type = 'windowsDriverUpdateProfiles'; Expected = @('WINDOWSUPDATEFORBUSINESS_DEPLOYMENTSERVICE') }
+        @{ Type = 'windowsQualityUpdateProfiles'; Expected = @('WINDOWSUPDATEFORBUSINESS_DEPLOYMENTSERVICE') }
+        @{ Type = 'Admin'; Expected = $null }
+    ) {
+        Mock New-CIPPDbRequest { @() }
+        Mock Get-CIPPDbItem { }
+        $Json = [PSCustomObject]@{ Type = $Type; Displayname = 'Update policy'; RAWJson = '{"displayName":"Update policy"}' } | ConvertTo-Json -Compress
+        Mock Get-CIPPAzDataTableEntity { [PSCustomObject]@{ RowKey = 'tpl-i'; JSON = $Json } }
+        $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ intuneTemplate = 'tpl-i' } }
+        (Get-CIPPBaselineIntuneTemplateState -Item $Item -TenantFilter $script:Tenant).RequiredCapabilities | Should -Be $Expected
+    }
+}

@@ -53,6 +53,14 @@ Describe 'Baseline definition catalog' {
         $Missing | Should -BeNullOrEmpty
     }
 
+    It 'accepts the government SharePoint plan wherever it accepts SharePoint Plan 2' {
+        $Missing = @($script:Definitions | Where-Object {
+                $Plans = @($_.Definition.requiredCapabilities | ForEach-Object { $_ })
+                $Plans -contains 'SHAREPOINTENTERPRISE' -and $Plans -notcontains 'SHAREPOINTENTERPRISE_GOV'
+            } | ForEach-Object { $_.Name })
+        $Missing | Should -BeNullOrEmpty
+    }
+
     It 'resolves every prepare hook to a function, under the name guard the engine enforces' {
         $Broken = @($script:Definitions | Where-Object { $_.Definition.prepare } | Where-Object {
                 $_.Definition.prepare -notmatch '^Get-CIPPBaseline[A-Za-z0-9]+$' -or

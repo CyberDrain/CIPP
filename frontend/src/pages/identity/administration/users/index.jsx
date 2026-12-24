@@ -106,6 +106,26 @@ const Page = () => {
       value: [{ id: 'userType', value: 'Guest' }],
       type: 'column',
     },
+    {
+      filterName: 'Member Accounts',
+      value: [{ id: 'userType', value: 'Member' }],
+      type: 'column',
+    },
+    {
+      filterName: 'Unlicensed',
+      value: [{ id: 'assignedLicenses', value: ['__no_license__'] }],
+      type: 'column',
+    },
+    {
+      filterName: 'Synced from AD',
+      value: [{ id: 'onPremisesSyncEnabled', value: 'Yes' }],
+      type: 'column',
+    },
+    {
+      filterName: 'Cloud Only',
+      value: [{ id: 'onPremisesSyncEnabled', value: 'Yes', filterFn: 'notEquals' }],
+      type: 'column',
+    },
   ]
 
   const offCanvas = {

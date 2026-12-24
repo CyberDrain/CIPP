@@ -7,6 +7,7 @@ BeforeAll {
     class HttpResponseContext { [int]$StatusCode; [object]$Body }
 
     function Get-Tenants { param($TenantFilter, [switch]$IncludeErrors) [pscustomobject]@{ customerId = 'cid-1'; defaultDomainName = 'contoso.com' } }
+    function Get-TenantGroups { param([switch]$SkipCache) }
     function Get-CippTable { param($tablename) @{ TableName = $tablename } }
     function Get-CIPPAzDataTableEntity { param($TableName, $Filter) }
     function Add-CIPPAzDataTableEntity { param($TableName, $Entity, [switch]$Force) }
@@ -43,6 +44,8 @@ Describe 'Moving a tenant back a baseline stage' {
             foreach ($Name in 'A', 'B', 'C') { [pscustomobject]@{ PartitionKey = 'contoso.com'; RowKey = $Name; StandardName = $Name } }
         }
         Mock Remove-CIPPAzDataTableEntity {}
+        # A move back must not depend on the tenant group lookup.
+        Mock Get-TenantGroups { throw 'table unavailable' }
         $Request = [pscustomobject]@{ Params = @{ CIPPEndpoint = 'ExecBaselineStage' }; Headers = @{ 'x-ms-client-principal' = $Principal }; Body = [pscustomobject]@{ tenantFilter = 'contoso.com'; templateId = 'b1'; action = 'previous' } }
 
         $Response = Invoke-ExecBaselineStage -Request $Request
@@ -64,12 +67,14 @@ Describe 'Moving a tenant forward into a group-gated stage' {
         }
         Mock Get-CIPPAzDataTableEntity { [pscustomobject]@{ RowKey = 'cid-1'; currentStage = 1 } }
         Mock Add-CIPPAzDataTableEntity {}
+        Mock Get-TenantGroups {}
         $Request = [pscustomobject]@{ Params = @{ CIPPEndpoint = 'ExecBaselineStage' }; Headers = @{ 'x-ms-client-principal' = $Principal }; Body = [pscustomobject]@{ tenantFilter = 'contoso.com'; templateId = 'b1' } }
 
         $Response = Invoke-ExecBaselineStage -Request $Request
 
         $Response.StatusCode | Should -Be 400
-        $Response.Body.Results | Should -BeLike '*requires a tenant group*'
+        $Response.Body.Results | Should -BeLike '*tenant group conditions*do not allow contoso.com*'
         Should -Invoke Add-CIPPAzDataTableEntity -Times 0 -Exactly
+        Should -Invoke Get-TenantGroups -Times 1 -Exactly -ParameterFilter { $SkipCache }
     }
 }

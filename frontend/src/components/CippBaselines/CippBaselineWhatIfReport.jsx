@@ -48,6 +48,8 @@ export const describeStageConditions = (stage) => {
             return `${condition.variable} ${operatorLabels[condition.operator] ?? condition.operator} '${condition.value}'`
           case 'group':
             return `the tenant is in the '${condition.groupName ?? condition.group}' group`
+          case 'notInGroup':
+            return `the tenant is not in the '${condition.groupName ?? condition.group}' group`
           case 'success':
             return 'all previous stage items applied successfully'
           case 'manual':

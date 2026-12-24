@@ -23,6 +23,8 @@ BeforeAll {
     function Write-LogMessage { [CmdletBinding()] param($Headers, $API, $tenant, $message, $Sev, $LogData) }
     function Set-CIPPAssignedPolicy { [CmdletBinding()] param($GroupName, $GroupIds, $PolicyId, $Type, $TenantFilter, $AssignmentMode, $Headers, $APIName) }
     function New-CIPPGroup { [CmdletBinding()] param($GroupObject, $TenantFilter, $APIName) }
+    function Get-CIPPAudienceTemplate { [CmdletBinding()] param($Id, $TenantFilter) @{} }
+    function New-CIPPAudienceGroup { [CmdletBinding()] param($TenantFilter, $Audience, $Replace) }
     function Get-CippTable { [CmdletBinding()] param($tablename) @{ Context = $tablename } }
     function Get-CIPPAzDataTableEntity { [CmdletBinding()] param($Context, $Filter) }
 
@@ -300,6 +302,17 @@ Describe 'Set-CIPPEnrollmentRestriction' {
             Should -Invoke Set-CIPPAssignedPolicy -Times 2 -Exactly -ParameterFilter {
                 @($GroupIds).Count -eq 2 -and $GroupIds -contains 'existing-id' -and $GroupIds -contains 'created-id'
             }
+        }
+
+        It 'creates a group named like an audience as the audience''s group' {
+            Mock Get-CIPPAudienceTemplate { @{ a1 = [PSCustomObject]@{ GUID = 'a1'; name = 'New Group' } } }
+            Mock New-CIPPAudienceGroup { @{ GroupId = 'audience-group'; Created = $true } }
+
+            $null = Set-CIPPEnrollmentRestriction -TenantFilter $script:Tenant -Settings $script:Settings -CreateGroups
+
+            Should -Invoke New-CIPPAudienceGroup -Times 1 -Exactly -ParameterFilter { $Audience.GUID -eq 'a1' }
+            Should -Invoke New-CIPPGroup -Times 0 -Exactly
+            Should -Invoke Set-CIPPAssignedPolicy -Times 2 -Exactly -ParameterFilter { $GroupIds -contains 'audience-group' -and $GroupIds -contains 'existing-id' }
         }
 
         It 'creates the group from the group template of the same name' {

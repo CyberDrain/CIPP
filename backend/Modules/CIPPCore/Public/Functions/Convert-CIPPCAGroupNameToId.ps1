@@ -2,6 +2,9 @@ function Convert-CIPPCAGroupNameToId {
     <#
     .SYNOPSIS
         Replaces group display names in a CA policy assignment with group object IDs, creating missing groups with -CreateGroups.
+    .DESCRIPTION
+        A missing group named like an audience is created as that audience's group (New-CIPPAudienceGroup), so the
+        audience manages it and a run deploying both at once makes one group.
     .FUNCTIONALITY
         Internal
     #>
@@ -18,6 +21,7 @@ function Convert-CIPPCAGroupNameToId {
     )
 
     $GroupIds = [System.Collections.Generic.List[string]]::new()
+    $Audiences = $null
     $GroupNames | ForEach-Object {
         if (Test-IsGuid -String $_) {
             Write-LogMessage -Headers $Headers -API $APIName -message "Already GUID, no need to replace: $_" -Sev 'Debug'
@@ -37,6 +41,13 @@ function Convert-CIPPCAGroupNameToId {
                     $GroupIds.Add($gid) # add the ID to the list
                 }
             } elseif ($CreateGroups) {
+                if ($null -eq $Audiences) { $Audiences = @((Get-CIPPAudienceTemplate -TenantFilter $TenantFilter).Values) }
+                $GroupName = $_
+                $Audience = $Audiences.Where({ "$($_.name)".Trim() -eq $GroupName }, 'First')[0]
+                if ($Audience) {
+                    $GroupIds.Add((New-CIPPAudienceGroup -TenantFilter $TenantFilter -Audience $Audience).GroupId)
+                    return
+                }
                 Write-Warning "Creating group $_ as it does not exist in the tenant"
                 # A template store with duplicate display names returns every match here. Passing that
                 # array to New-CIPPGroup makes the Graph create body's displayName an array, so the

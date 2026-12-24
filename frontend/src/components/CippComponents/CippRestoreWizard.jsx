@@ -77,6 +77,7 @@ const TABLE_LABELS = {
   trustedIps: "IP Allow/Block Lists",
   "templates:AppApprovalTemplate": "App Approval Templates",
   "templates:AssignmentFilterTemplate": "Assignment Filter Templates",
+  "templates:AudienceTemplate": "Audience Templates",
   "templates:CATemplate": "Conditional Access Templates",
   "templates:ConnectionfilterTemplate": "Connection Filter Templates",
   "templates:ContactTemplate": "Contact Templates",

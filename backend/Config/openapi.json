@@ -76,6 +76,9 @@
       "name": "Identity > Administration > AdministrativeUnits"
     },
     {
+      "name": "Identity > Administration > Audiences"
+    },
+    {
       "name": "Identity > Administration > Devices"
     },
     {
@@ -762,6 +765,123 @@
           }
         ],
         "x-cipp-role": "Endpoint.MEM.ReadWrite",
+        "x-cipp-any-tenant": true
+      }
+    },
+    "/api/AddAudienceTemplate": {
+      "post": {
+        "summary": "AddAudienceTemplate",
+        "operationId": "AddAudienceTemplate",
+        "tags": [
+          "Identity > Administration > Audiences"
+        ],
+        "description": "Creates or updates an audience template: rules for the users, devices and groups that belong in a group, which baselines deploy to a security group or a mail-enabled security group in each tenant. The group's name and description follow the audience's, so renaming the audience renames the group. adoptExisting takes over a group with the audience's name when exactly one exists (a dynamic security group becomes assigned); recreateIfMissing creates the group again if it is deleted. alwaysInclude adds named users whatever the rules say; ownerList and ownerRules set the group's owners. The rule is checked before it is saved, including the audiences it uses; an audience that leads back to itself is refused.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "adoptExisting": {
+                    "type": "boolean",
+                    "description": "Take over the group with the audience's name when exactly one exists, instead of reporting it"
+                  },
+                  "allowEmptyGroup": {
+                    "type": "boolean",
+                    "description": "Let a rule that matches nobody empty the group (on unless turned off)"
+                  },
+                  "alwaysInclude": {
+                    "type": "string",
+                    "description": "Users added whatever the rules say: UPNs, or display names one member user has; %variables% allowed"
+                  },
+                  "description": {
+                    "type": "string",
+                    "description": "Becomes the managed group's description; Entra allows 1,024 characters"
+                  },
+                  "groupType": {
+                    "type": "string",
+                    "description": "The kind of group the audience keeps: 'security' (default) or 'mailEnabledSecurity'"
+                  },
+                  "GUID": {
+                    "type": "string",
+                    "description": "The GUID of the audience to update; a new audience gets one"
+                  },
+                  "maxRemovalPercent": {
+                    "type": "string",
+                    "description": "The largest share of a group's members one run may remove; leave out for no limit"
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "The audience's name, shown wherever the audience can be picked; also its group's name in every tenant"
+                  },
+                  "ownerList": {
+                    "type": "string",
+                    "description": "The group's owners: UPNs, or display names one member user has; %variables% allowed"
+                  },
+                  "ownerRules": {
+                    "type": "string",
+                    "description": "Users who match this rule ({ match; conditions }) become owners of the group"
+                  },
+                  "recreateIfMissing": {
+                    "type": "boolean",
+                    "description": "Create the group again when it has been deleted (on unless turned off)"
+                  },
+                  "removeMembers": {
+                    "type": "boolean",
+                    "description": "Remove members who no longer match (on unless turned off: off only ever adds members)"
+                  },
+                  "roleAssignable": {
+                    "type": "boolean",
+                    "description": "Create role-assignable groups, which Entra roles can be assigned to. Security groups only; fixed once saved."
+                  },
+                  "rules": {
+                    "type": "object",
+                    "properties": {
+                      "devices": {
+                        "type": "string"
+                      },
+                      "groups": {
+                        "type": "string"
+                      },
+                      "users": {
+                        "type": "string"
+                      }
+                    },
+                    "description": "The rules for each member type the group holds: { users; devices; groups }, each { match = 'all' | 'any'; conditions = [...] }"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Identity.Group.ReadWrite",
         "x-cipp-any-tenant": true
       }
     },
@@ -17639,6 +17759,82 @@
           }
         ],
         "x-cipp-role": "Endpoint.MEM.ReadWrite"
+      }
+    },
+    "/api/ExecAudiencePreview": {
+      "post": {
+        "summary": "ExecAudiencePreview",
+        "operationId": "ExecAudiencePreview",
+        "tags": [
+          "Identity > Administration > Audiences"
+        ],
+        "description": "Evaluates an audience against one tenant's cached data without changing anything: a saved audience by audienceId, or an unsaved rule. For each member type the rules cover (users, devices, groups): how many match out of how many, how many meet each top-level condition, and up to 2,000 of them (members first) with the top-level conditions each does not meet. With rules and the audienceId of a saved audience, also each object's state under the saved rules, changes first, and how many join and leave; a section the rules no longer have reports the members it would remove. Always-included users count as members, and the owners section shows who would own the group. Tenant variables are filled in for the tenant.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "alwaysInclude": {
+                    "type": "string",
+                    "description": "With rules: users added whatever the rules say (UPNs or display names)"
+                  },
+                  "audienceId": {
+                    "type": "string",
+                    "description": "The GUID of a saved audience to preview"
+                  },
+                  "ownerList": {
+                    "type": "string",
+                    "description": "With rules: the group's owners by name, and a users rule for more owners"
+                  },
+                  "ownerRules": {
+                    "type": "string"
+                  },
+                  "rules": {
+                    "type": "string",
+                    "description": "Unsaved rules to preview instead of a saved audience: { users; devices; groups }, each { match; conditions }"
+                  },
+                  "tenantFilter": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "rules",
+                  "tenantFilter"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "Not described statically: this endpoint returns the upstream response as-is, so its fields are determined by the upstream API rather than by CIPP. Call the endpoint to see the actual shape, or add a response schema in backend/Config/openapi-overrides."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Identity.User.Read"
       }
     },
     "/api/ExecAuditLogSearch": {
@@ -53472,6 +53668,357 @@
         "x-cipp-any-tenant": true
       }
     },
+    "/api/ListAudienceProperties": {
+      "get": {
+        "summary": "ListAudienceProperties",
+        "operationId": "ListAudienceProperties",
+        "tags": [
+          "Identity > Administration > Audiences"
+        ],
+        "description": "Lists the user properties audience rules can test: each property's name, label, category, kind (text, true or false, date, list or group), the operators it allows, the licence its data needs, and how its value is picked: a fixed list of values, a picker, or suggestions from ListAudiencePropertyValues. The audience rule builder reads this list.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Derived from the fields the endpoint selects onto each record. The response may carry more; these are the ones known to exist.",
+                    "properties": {
+                      "category": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "kind": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "label": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "licence": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "name": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "objectTypes": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "operators": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "picker": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "suggest": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "value": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "values": {
+                        "x-cipp-field-source": "backend"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Identity.Group.Read",
+        "x-cipp-any-tenant": true
+      }
+    },
+    "/api/ListAudiencePropertyValues": {
+      "get": {
+        "summary": "Lists the values a tenant already uses for an audience property.",
+        "operationId": "ListAudiencePropertyValues",
+        "tags": [
+          "Identity > Administration > Audiences"
+        ],
+        "description": "Returns the most common values (up to 250, most used first, with how many objects have each) that the tenant's cached data holds for one audience property, such as departments or extension attribute values, so the audience rule builder can suggest them; search narrows them to values containing the text. Reads the cache only, and only for properties ListAudienceProperties marks as suggest.",
+        "parameters": [
+          {
+            "name": "property",
+            "in": "query",
+            "description": "The property name, as ListAudienceProperties returns it.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Only values containing this text (case ignored), for pickers that search as you type",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/tenantFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Derived from the fields the endpoint selects onto each record. The response may carry more; these are the ones known to exist.",
+                    "properties": {
+                      "count": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "value": {
+                        "x-cipp-field-source": "backend"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Identity.User.Read"
+      }
+    },
+    "/api/ListAudienceTargets": {
+      "get": {
+        "summary": "ListAudienceTargets",
+        "operationId": "ListAudienceTargets",
+        "tags": [
+          "Identity > Administration > Audiences"
+        ],
+        "description": "Lists the groups audiences manage: for each tenant and audience, the group's id, the audience's id and name, and the group's kind. Pass a tenant for its groups, or AllTenants for every tenant's. Used to mark audience-managed groups wherever groups are listed.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/tenantFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Derived from the fields written into the storage table it reads, and the fields the endpoint selects onto each record. Fields taken from the storage writers may be omitted by this endpoint, and the response may carry computed fields not listed here.",
+                    "properties": {
+                      "Audience": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "AudienceId": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "ETag": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "GroupId": {
+                        "x-cipp-field-source": "storage,backend"
+                      },
+                      "Kind": {
+                        "x-cipp-field-source": "storage,backend"
+                      },
+                      "PartitionKey": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "RowKey": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Tenant": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "Timestamp": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Identity.Group.Read"
+      }
+    },
+    "/api/ListAudienceTemplates": {
+      "get": {
+        "summary": "ListAudienceTemplates",
+        "operationId": "ListAudienceTemplates",
+        "tags": [
+          "Identity > Administration > Audiences"
+        ],
+        "description": "Lists the saved audience templates, each with its name, description and rule, plus the community repository it came from (source) and whether it is synced from one (isSynced). Pass id to return a single template. An audience is a rule-defined set of users that baselines deploy to groups; this lists the definitions, not any tenant's members.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "description": "The GUID of one audience template to return",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Derived from the fields written into the storage table it reads, and the columns the CIPP UI renders. Fields taken from the storage writers may be omitted by this endpoint, and the response may carry computed fields not listed here.",
+                    "properties": {
+                      "adoptExisting": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "CompleteSnapshotHash": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "ContentHash": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "description": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "ETag": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "groupType": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "GUID": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "isSynced": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "JSON": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "ManualImport": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "maxRemovalPercent": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "name": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "Package": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "PartitionKey": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Permissions": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "recreateIfMissing": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "RowKey": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "SHA": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Source": {
+                        "x-cipp-field-source": "storage,frontend"
+                      },
+                      "SourcePath": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "TemplateName": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "tenants": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "Timestamp": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "UpdatedBy": {
+                        "x-cipp-field-source": "storage"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Identity.Group.Read",
+        "x-cipp-any-tenant": true
+      }
+    },
     "/api/ListAuditLogCoverage": {
       "get": {
         "summary": "ListAuditLogCoverage",
@@ -56144,13 +56691,17 @@
                   "type": "array",
                   "items": {
                     "type": "object",
-                    "description": "Derived from the fields the endpoint selects onto each record. The response may carry more; these are the ones known to exist.",
+                    "description": "Derived from the fields written into the storage table it reads, and the fields the endpoint selects onto each record. Fields taken from the storage writers may be omitted by this endpoint, and the response may carry computed fields not listed here.",
                     "properties": {
                       "CompletedQueues": {
                         "x-cipp-field-source": "backend"
                       },
                       "CompletedTasks": {
                         "x-cipp-field-source": "backend"
+                      },
+                      "ETag": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
                       },
                       "FailedQueues": {
                         "x-cipp-field-source": "backend"
@@ -56167,6 +56718,9 @@
                       "MissingQueueIds": {
                         "x-cipp-field-source": "backend"
                       },
+                      "Name": {
+                        "x-cipp-field-source": "storage"
+                      },
                       "PercentComplete": {
                         "x-cipp-field-source": "backend"
                       },
@@ -56180,16 +56734,20 @@
                         "x-cipp-field-source": "backend"
                       },
                       "Status": {
-                        "x-cipp-field-source": "backend"
+                        "x-cipp-field-source": "storage,backend"
                       },
                       "Summary": {
                         "x-cipp-field-source": "backend"
+                      },
+                      "Timestamp": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
                       },
                       "TotalQueues": {
                         "x-cipp-field-source": "backend"
                       },
                       "TotalTasks": {
-                        "x-cipp-field-source": "backend"
+                        "x-cipp-field-source": "storage,backend"
                       }
                     }
                   }
@@ -87314,6 +87872,71 @@
           }
         ],
         "x-cipp-role": "Endpoint.MEM.ReadWrite",
+        "x-cipp-any-tenant": true
+      }
+    },
+    "/api/RemoveAudienceTemplate": {
+      "post": {
+        "summary": "RemoveAudienceTemplate",
+        "operationId": "RemoveAudienceTemplate",
+        "tags": [
+          "Identity > Administration > Audiences"
+        ],
+        "description": "Deletes an audience template. An audience that other audiences use is not deleted; remove it from them first.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ID": {
+                    "type": "string",
+                    "description": "The GUID of the audience template to delete"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "ID",
+            "in": "query",
+            "description": "The GUID of the audience template to delete",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Identity.Group.ReadWrite",
         "x-cipp-any-tenant": true
       }
     },

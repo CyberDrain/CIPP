@@ -1,0 +1,630 @@
+[
+  {
+    "id": "licensed-users",
+    "name": "Licensed users",
+    "description": "Enabled users with at least one licence.",
+    "rules": {
+      "users": {
+        "match": "all",
+        "conditions": [
+          {
+            "property": "accountEnabled",
+            "operator": "eq",
+            "value": true
+          },
+          {
+            "property": "license",
+            "operator": "notEmpty"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "members",
+    "name": "Members",
+    "description": "Enabled member users, without guests.",
+    "rules": {
+      "users": {
+        "match": "all",
+        "conditions": [
+          {
+            "property": "accountEnabled",
+            "operator": "eq",
+            "value": true
+          },
+          {
+            "property": "userType",
+            "operator": "eq",
+            "value": "Member"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "guests",
+    "name": "Guests",
+    "description": "Every guest user.",
+    "rules": {
+      "users": {
+        "match": "all",
+        "conditions": [
+          {
+            "property": "userType",
+            "operator": "eq",
+            "value": "Guest"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "disabled-licensed-users",
+    "name": "Disabled users with licences",
+    "description": "Disabled users who still hold a licence.",
+    "rules": {
+      "users": {
+        "match": "all",
+        "conditions": [
+          {
+            "property": "accountEnabled",
+            "operator": "eq",
+            "value": false
+          },
+          {
+            "property": "license",
+            "operator": "notEmpty"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "new-starters",
+    "name": "New starters",
+    "description": "Member users created in the last 30 days.",
+    "rules": {
+      "users": {
+        "match": "all",
+        "conditions": [
+          {
+            "property": "userType",
+            "operator": "eq",
+            "value": "Member"
+          },
+          {
+            "property": "createdDateTime",
+            "operator": "newerThan",
+            "value": "P30D"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "synced-users",
+    "name": "Users synced from on-premises",
+    "description": "Member users synced from on-premises Active Directory.",
+    "rules": {
+      "users": {
+        "match": "all",
+        "conditions": [
+          {
+            "property": "userType",
+            "operator": "eq",
+            "value": "Member"
+          },
+          {
+            "property": "onPremisesSyncEnabled",
+            "operator": "eq",
+            "value": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "cloud-only-members",
+    "name": "Cloud-only members",
+    "description": "Enabled member users not synced from on-premises.",
+    "rules": {
+      "users": {
+        "match": "all",
+        "conditions": [
+          {
+            "property": "accountEnabled",
+            "operator": "eq",
+            "value": true
+          },
+          {
+            "property": "userType",
+            "operator": "eq",
+            "value": "Member"
+          },
+          {
+            "property": "onPremisesSyncEnabled",
+            "operator": "eq",
+            "value": false
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "old-passwords",
+    "name": "Passwords unchanged for a year",
+    "description": "Enabled members whose password has not changed in 365 days.",
+    "rules": {
+      "users": {
+        "match": "all",
+        "conditions": [
+          {
+            "property": "accountEnabled",
+            "operator": "eq",
+            "value": true
+          },
+          {
+            "property": "userType",
+            "operator": "eq",
+            "value": "Member"
+          },
+          {
+            "property": "lastPasswordChangeDateTime",
+            "operator": "olderThan",
+            "value": "P365D"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "windows-devices",
+    "name": "Windows devices",
+    "description": "Every Windows device in Entra.",
+    "rules": {
+      "devices": {
+        "match": "all",
+        "conditions": [
+          {
+            "property": "devices.operatingSystem",
+            "operator": "eq",
+            "value": "Windows"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "entra-joined-devices",
+    "name": "Entra joined devices",
+    "description": "Devices joined to Microsoft Entra.",
+    "rules": {
+      "devices": {
+        "match": "all",
+        "conditions": [
+          {
+            "property": "devices.trustType",
+            "operator": "eq",
+            "value": "AzureAd"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "mfa-not-registered",
+    "name": "Not registered for MFA",
+    "description": "Enabled, licensed members who have not registered for MFA.",
+    "rules": {
+      "users": {
+        "match": "all",
+        "conditions": [
+          {
+            "property": "accountEnabled",
+            "operator": "eq",
+            "value": true
+          },
+          {
+            "property": "userType",
+            "operator": "eq",
+            "value": "Member"
+          },
+          {
+            "property": "license",
+            "operator": "notEmpty"
+          },
+          {
+            "property": "mfaRegistered",
+            "operator": "eq",
+            "value": false
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "weak-mfa-only",
+    "name": "Weak MFA only",
+    "description": "Enabled users whose only MFA methods are phone or email.",
+    "rules": {
+      "users": {
+        "match": "all",
+        "conditions": [
+          {
+            "property": "accountEnabled",
+            "operator": "eq",
+            "value": true
+          },
+          {
+            "property": "mfaMethods",
+            "operator": "containsAny",
+            "value": [
+              "mobilePhone",
+              "alternateMobilePhone",
+              "officePhone",
+              "email"
+            ]
+          },
+          {
+            "property": "mfaMethods",
+            "operator": "containsNone",
+            "value": [
+              "microsoftAuthenticatorPush",
+              "microsoftAuthenticatorPasswordless",
+              "softwareOneTimePasscode",
+              "hardwareOneTimePasscode",
+              "fido2SecurityKey",
+              "passKeyDeviceBound",
+              "passKeyDeviceBoundAuthenticator",
+              "passKeyDeviceBoundWindowsHello",
+              "windowsHelloForBusiness"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "admins-without-phishing-resistant-mfa",
+    "name": "Admins without phishing-resistant MFA",
+    "description": "Enabled users with an active admin role and no FIDO2 key, passkey or Windows Hello.",
+    "rules": {
+      "users": {
+        "match": "all",
+        "conditions": [
+          {
+            "property": "accountEnabled",
+            "operator": "eq",
+            "value": true
+          },
+          {
+            "property": "adminRole",
+            "operator": "notEmpty"
+          },
+          {
+            "property": "mfaMethods",
+            "operator": "containsNone",
+            "value": [
+              "fido2SecurityKey",
+              "passKeyDeviceBound",
+              "passKeyDeviceBoundAuthenticator",
+              "passKeyDeviceBoundWindowsHello",
+              "windowsHelloForBusiness"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "active-admins",
+    "name": "Active admins",
+    "description": "Users with an active admin role.",
+    "rules": {
+      "users": {
+        "match": "all",
+        "conditions": [
+          {
+            "property": "adminRole",
+            "operator": "notEmpty"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "eligible-admins",
+    "name": "Eligible admins (PIM)",
+    "description": "Users eligible for an admin role through PIM.",
+    "rules": {
+      "users": {
+        "match": "all",
+        "conditions": [
+          {
+            "property": "eligibleAdminRole",
+            "operator": "notEmpty"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "inactive-users",
+    "name": "Inactive users",
+    "description": "Enabled members with no successful sign-in for 90 days.",
+    "rules": {
+      "users": {
+        "match": "all",
+        "conditions": [
+          {
+            "property": "accountEnabled",
+            "operator": "eq",
+            "value": true
+          },
+          {
+            "property": "userType",
+            "operator": "eq",
+            "value": "Member"
+          },
+          {
+            "property": "lastSuccessfulSignIn",
+            "operator": "olderThan",
+            "value": "P90D"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "never-signed-in",
+    "name": "Never signed in",
+    "description": "Enabled users created over 30 days ago who have never signed in.",
+    "rules": {
+      "users": {
+        "match": "all",
+        "conditions": [
+          {
+            "property": "accountEnabled",
+            "operator": "eq",
+            "value": true
+          },
+          {
+            "property": "createdDateTime",
+            "operator": "olderThan",
+            "value": "P30D"
+          },
+          {
+            "property": "lastSignIn",
+            "operator": "notExists"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "stale-guests",
+    "name": "Stale guests",
+    "description": "Guests who have not accepted their invitation in 30 days, or have not signed in for 90 days.",
+    "rules": {
+      "users": {
+        "match": "all",
+        "conditions": [
+          {
+            "property": "userType",
+            "operator": "eq",
+            "value": "Guest"
+          },
+          {
+            "match": "any",
+            "conditions": [
+              {
+                "match": "all",
+                "conditions": [
+                  {
+                    "property": "externalUserState",
+                    "operator": "eq",
+                    "value": "PendingAcceptance"
+                  },
+                  {
+                    "property": "createdDateTime",
+                    "operator": "olderThan",
+                    "value": "P30D"
+                  }
+                ]
+              },
+              {
+                "property": "lastSignIn",
+                "operator": "olderThan",
+                "value": "P90D"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "risky-users",
+    "name": "Risky users",
+    "description": "Users at medium or high risk.",
+    "rules": {
+      "users": {
+        "match": "all",
+        "conditions": [
+          {
+            "property": "riskLevel",
+            "operator": "in",
+            "value": ["medium", "high"]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "users-with-noncompliant-devices",
+    "name": "Users with non-compliant devices",
+    "description": "Users with at least one Intune device that is not compliant.",
+    "rules": {
+      "users": {
+        "match": "all",
+        "conditions": [
+          {
+            "property": "deviceCompliance",
+            "operator": "containsAny",
+            "value": ["noncompliant"]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "shared-mailboxes-that-can-sign-in",
+    "name": "Shared mailboxes that can sign in",
+    "description": "Shared mailbox accounts whose sign-in is enabled.",
+    "rules": {
+      "users": {
+        "match": "all",
+        "conditions": [
+          {
+            "property": "mailboxType",
+            "operator": "eq",
+            "value": "SharedMailbox"
+          },
+          {
+            "property": "accountEnabled",
+            "operator": "eq",
+            "value": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "forwarding-mailboxes",
+    "name": "Mailboxes forwarding by SMTP",
+    "description": "Users whose mailbox forwards to an SMTP address.",
+    "rules": {
+      "users": {
+        "match": "all",
+        "conditions": [
+          {
+            "property": "mailboxForwardingSmtpAddress",
+            "operator": "exists"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "unlicensed-members",
+    "name": "Unlicensed members",
+    "description": "Enabled members without any license.",
+    "rules": {
+      "users": {
+        "match": "all",
+        "conditions": [
+          {
+            "property": "accountEnabled",
+            "operator": "eq",
+            "value": true
+          },
+          {
+            "property": "userType",
+            "operator": "eq",
+            "value": "Member"
+          },
+          {
+            "property": "license",
+            "operator": "isEmpty"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "stale-devices",
+    "name": "Stale devices",
+    "description": "Devices that have not signed in for 90 days.",
+    "rules": {
+      "devices": {
+        "match": "all",
+        "conditions": [
+          {
+            "property": "devices.lastSignIn",
+            "operator": "olderThan",
+            "value": "P90D"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "noncompliant-devices",
+    "name": "Non-compliant devices",
+    "description": "Devices Intune reports as not compliant.",
+    "rules": {
+      "devices": {
+        "match": "all",
+        "conditions": [
+          {
+            "property": "devices.complianceState",
+            "operator": "eq",
+            "value": "noncompliant"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "devices-not-syncing",
+    "name": "Devices not syncing with Intune",
+    "description": "Devices with no Intune sync for 14 days.",
+    "rules": {
+      "devices": {
+        "match": "all",
+        "conditions": [
+          {
+            "property": "devices.lastSyncDateTime",
+            "operator": "olderThan",
+            "value": "P14D"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "role-assignable-groups",
+    "name": "Role-assignable groups",
+    "description": "Every role-assignable security group.",
+    "rules": {
+      "groups": {
+        "match": "all",
+        "conditions": [
+          {
+            "property": "groups.isAssignableToRole",
+            "operator": "eq",
+            "value": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "synced-security-groups",
+    "name": "Security groups synced from on-premises",
+    "description": "Every security group synced from Active Directory.",
+    "rules": {
+      "groups": {
+        "match": "all",
+        "conditions": [
+          {
+            "property": "groups.onPremisesSyncEnabled",
+            "operator": "eq",
+            "value": true
+          }
+        ]
+      }
+    }
+  }
+]

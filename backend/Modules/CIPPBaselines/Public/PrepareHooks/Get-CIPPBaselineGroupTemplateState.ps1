@@ -55,6 +55,10 @@ function Get-CIPPBaselineGroupTemplateState {
     }
     $Existing = $null
     foreach ($Group in $Groups) { if ("$($Group.displayName)" -eq $GroupName) { $Existing = $Group; break } }
+    # A group an audience manages belongs to the audience; the template must not rewrite it.
+    if ($Existing -and @(Get-CIPPAudienceTarget -TenantFilter $TenantFilter).Where({ "$($_.GroupId)" -eq "$($Existing.id)" }).Count -gt 0) {
+        return @{ Current = $null; NoDataReason = "group '$GroupName' is managed by an audience, so the group template does not change it"; ConfigError = $true }
+    }
     # The executor patches from the whole group, so only the match is read in full
     if ($Existing) { foreach ($Full in (New-CIPPDbRequest -TenantFilter $TenantFilter -Type 'Groups' -Id $Existing.id)) { $Existing = $Full; break } }
 

@@ -8,5 +8,10 @@
     "label": "Templates",
     "path": "/identity/administration/group-templates",
     "icon": "Description"
+  },
+  {
+    "label": "Audiences",
+    "path": "/identity/administration/audiences",
+    "icon": "Group"
   }
 ]

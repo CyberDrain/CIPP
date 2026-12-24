@@ -45,6 +45,7 @@ export const templateTypeLabels = {
   StandardsTemplateV2: 'Standards',
   ReportBuilderTemplate: 'Report Builder',
   GroupTemplate: 'Group',
+  AudienceTemplate: 'Audience',
   AppApprovalTemplate: 'App Approval',
   TransportTemplate: 'Transport Rule',
   ExConnectorTemplate: 'Exchange Connector',

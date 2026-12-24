@@ -61,6 +61,10 @@ function Set-CIPPDBCacheUsers {
             'country'
             'postalCode'
             'streetAddress'
+            'employeeId'
+            'employeeType'
+            'employeeHireDate'
+            'employeeOrgData'
 
             # Settings
             'preferredLanguage'
@@ -78,6 +82,12 @@ function Set-CIPPDBCacheUsers {
             'onPremisesImmutableId'
             'onPremisesLastSyncDateTime'
             'onPremisesDistinguishedName'
+            'onPremisesSamAccountName'
+            'onPremisesDomainName'
+            'onPremisesExtensionAttributes'
+
+            # Guests
+            'externalUserState'
         )
 
         if ($SignInLogsCapable) {

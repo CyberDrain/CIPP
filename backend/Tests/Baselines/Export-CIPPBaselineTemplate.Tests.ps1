@@ -112,3 +112,28 @@ Describe 'Export-CIPPBaselineTemplate' {
         @($Export.Templates)[0].PSObject.Properties.Name | Should -Not -Contain 'CompleteSnapshotHash'
     }
 }
+
+Describe 'Export-CIPPBaselineTemplate with audiences' {
+    BeforeEach {
+        $Definition = Get-Content (Join-Path $RepoRoot 'Config/BaselineStandards/Templates/AudienceTemplate.json') -Raw | ConvertFrom-Json
+        Mock Get-CIPPBaselineDefinition { $Definition }
+        $Rows = @{
+            AudienceTemplate = @(
+                New-Row 'AudienceTemplate' 'aud-a' @{ name = 'Admins'; rules = @{ users = @{ match = 'all'; conditions = @(@{ property = 'groupMember'; operator = 'in'; value = @('audience:aud-b') }) } } }
+                New-Row 'AudienceTemplate' 'aud-b' @{ name = 'Managers'; rules = @{ users = @{ match = 'all'; conditions = @(@{ property = 'department'; operator = 'eq'; value = 'Sales' }) } } }
+            )
+        }
+        Mock Get-CIPPAzDataTableEntity { $Rows[($Filter -replace "^PartitionKey eq '([^']+)'.*$", '$1')] }
+        Mock Get-CIPPBaseline {
+            [pscustomobject]@{
+                templateName = 'Audiences'; description = ''
+                stages       = @([pscustomobject]@{ name = 'Stage 1'; standardsConfig = @([pscustomobject]@{ standard = 'AudienceTemplate'; instance = 'AudienceTemplate#aud00001'; variables = [pscustomobject]@{ audienceTemplate = [pscustomobject]@{ label = 'Admins'; value = 'aud-a' } } }) })
+            }
+        }
+    }
+
+    It 'bundles the audience each instance deploys and the audiences its rules use' {
+        $Export = Invoke-Export
+        @($Export.Baseline.referencedTemplates | ForEach-Object { "$($_.guid)|$($_.path)" }) | Should -Be @('aud-a|AudienceTemplate/Admins.json', 'aud-b|AudienceTemplate/Managers.json')
+    }
+}

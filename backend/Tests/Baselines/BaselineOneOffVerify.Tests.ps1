@@ -721,3 +721,34 @@ Describe 'Invoke-CIPPBaselineStandard remediation alerting and write failures' {
         $Result.Status | Should -Be 'Denied - Remediate Pending'
     }
 }
+
+Describe 'Invoke-CIPPBaselineStandard strict list compare from a prepare hook' {
+    BeforeEach {
+        function global:Get-CIPPBaselineTestListState { param($Item, $TenantFilter)
+            @{
+                Expected      = [PSCustomObject]@{ groupExists = $true; joining = @(); leaving = @() }
+                Current       = [PSCustomObject]@{ groupExists = $true; joining = @($script:Joining); leaving = @() }
+                StrictCompare = @('joining', 'leaving')
+            }
+        }
+        $script:ListDefinition = [PSCustomObject]@{
+            name = 'TestStd'; label = 'Test Standard'; requiredCapabilities = @(); variables = [PSCustomObject]@{}
+            read = [PSCustomObject]@{ cacheType = 'TestCache' }; prepare = 'Get-CIPPBaselineTestListState'; compare = 'subset'
+        }
+        Mock Get-CIPPBaselineDefinition { $script:ListDefinition }
+        Mock Get-CIPPAzDataTableEntity { }
+        Mock Set-CIPPBaselineResult { }
+        Mock Add-CIPPBaselineHistoryEvent { }
+        Mock Send-CIPPBaselineAlert { }
+        Mock Remove-CIPPAzDataTableEntity { }
+        Mock Write-LogMessage { }
+    }
+    AfterAll { Remove-Item function:global:Get-CIPPBaselineTestListState -ErrorAction SilentlyContinue }
+
+    It 'grades someone joining as drift and an empty list as compliant' {
+        $script:Joining = @('jane@contoso.com')
+        (Invoke-CIPPBaselineStandard -Item $script:EngineItem -Mode 'compare').Status | Should -Be 'Drift'
+        $script:Joining = @()
+        (Invoke-CIPPBaselineStandard -Item $script:EngineItem -Mode 'compare').Status | Should -Be 'Compliant'
+    }
+}

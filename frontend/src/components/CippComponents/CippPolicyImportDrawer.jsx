@@ -87,6 +87,12 @@ const modeConfig = {
     // The list queryKey is tenant-suffixed (ListPIMRoleSettingsTemplates-<tenant>), so match with a wildcard.
     relatedQueryKeys: ['ListPIMRoleSettingsTemplates*'],
   },
+  Audience: {
+    label: 'Audience',
+    types: ['AudienceTemplate'],
+    tenantSource: false,
+    relatedQueryKeys: ['ListAudienceTemplates'],
+  },
 }
 
 export const CippPolicyImportDrawer = ({

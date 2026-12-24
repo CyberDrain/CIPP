@@ -13,6 +13,8 @@ function Test-CIPPStandardLicense {
         Array of required capabilities for the standard. Can be combined with Preset for edge cases.
     .PARAMETER Preset
         One or more predefined capability sets to check for the standard
+    .PARAMETER ListCapabilities
+        Returns the capabilities the presets and RequiredCapabilities stand for, without checking the tenant
     .FUNCTIONALITY
         Internal
     .EXAMPLE
@@ -38,7 +40,10 @@ function Test-CIPPStandardLicense {
         [string[]]$Preset,
 
         [Parameter(Mandatory = $false)]
-        [switch]$SkipLog
+        [switch]$SkipLog,
+
+        [Parameter(Mandatory = $false)]
+        [switch]$ListCapabilities
     )
 
     $Presets = @{
@@ -76,6 +81,7 @@ function Test-CIPPStandardLicense {
                     }
                 )) { if ($Capability -and $Seen.Add($Capability)) { $Capability } })
     }
+    if ($ListCapabilities) { return $RequiredCapabilities }
 
     # A capabilities lookup that failed moments ago fails the same way; take the error path without throwing again.
     $KnownFailure = if ($script:CIPPTenantCapabilitiesCache) { $script:CIPPTenantCapabilitiesCache["$TenantFilter"] }

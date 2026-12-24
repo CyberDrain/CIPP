@@ -1,0 +1,95 @@
+{
+  "name": "AudienceTemplate",
+  "label": "Audience",
+  "cat": "Templates",
+  "tag": [],
+  "impact": "Medium Impact",
+  "helpText": "Keeps a group's members, owners, name and description in step with an audience. CIPP creates the group and remembers it by id, so renaming the audience renames the group in every tenant. A group is only created, or re-created, when no group has the audience's name; when one does, it is adopted only if adopting existing groups is on and exactly one group has that name.",
+  "executiveText": "Keeps access and policy groups in step with rules defined once for every tenant, such as licensed staff or admins without strong MFA, instead of maintaining group members by hand.",
+  "docsDescription": "Evaluates the selected audience against the tenant's cached data and keeps one security group or mail-enabled security group equal to it: its user, device and group members, its owners, its name and, when the audience has one, its description. CIPP records the group's id per tenant, so the group is found again after it is renamed. Two switches, set on the audience and overridable here: adopt an existing group with the audience's name, and re-create the group when it has been deleted. A group is only created (or re-created) when no group has the audience's name; when exactly one does, it is adopted if adopting is on (a dynamic security group becomes assigned) and reported otherwise; when several do, nothing is created or adopted. A mail-enabled group only takes users with a mail address. The audience's own settings decide whether members who stop matching are removed, whether the group may be emptied and how many members one run may remove. Groups synced from on-premises and Microsoft 365 groups are never managed. Drift lists who would join and leave. Tenants without the licences an audience's rules need are skipped.",
+  "impactColour": "warning",
+  "addedDate": "2026-12-22",
+  "powershellEquivalent": "New-MgGroup, New-MgGroupMember and Remove-MgGroupMemberByRef",
+  "recommendedBy": [],
+  "requiredCapabilities": [],
+  "disabledFeatures": {
+    "report": false,
+    "warn": false,
+    "remediate": false
+  },
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "multiple": true,
+  "instanceIdentity": "audienceTemplate",
+  "identity": {
+    "partition": "AudienceTemplate",
+    "nameField": "name"
+  },
+  "variables": {
+    "audienceTemplate": {
+      "type": "autoComplete",
+      "creatable": false,
+      "label": "Select Audience",
+      "required": true,
+      "api": {
+        "url": "/api/ListAudienceTemplates",
+        "labelField": "name",
+        "valueField": "GUID",
+        "queryKey": "ListAudienceTemplates"
+      }
+    },
+    "adoptExisting": {
+      "type": "select",
+      "multiple": false,
+      "label": "Adopt an existing group with the audience's name (only when exactly one exists)",
+      "options": [
+        {
+          "label": "Use the audience's setting",
+          "value": "audience"
+        },
+        {
+          "label": "Yes",
+          "value": "yes"
+        },
+        {
+          "label": "No",
+          "value": "no"
+        }
+      ],
+      "default": "audience"
+    },
+    "recreateIfMissing": {
+      "type": "select",
+      "multiple": false,
+      "label": "Re-create the group if it has been deleted (only when no group has its name)",
+      "options": [
+        {
+          "label": "Use the audience's setting",
+          "value": "audience"
+        },
+        {
+          "label": "Yes",
+          "value": "yes"
+        },
+        {
+          "label": "No",
+          "value": "no"
+        }
+      ],
+      "default": "audience"
+    }
+  },
+  "read": {
+    "cacheType": "Users",
+    "requiredCaches": [
+      "Groups"
+    ]
+  },
+  "prepare": "Get-CIPPBaselineAudienceTemplateState",
+  "remediate": {
+    "executor": "AudienceTemplate",
+    "refreshCaches": [
+      "Groups"
+    ]
+  }
+}

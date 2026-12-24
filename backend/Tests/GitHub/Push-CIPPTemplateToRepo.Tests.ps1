@@ -119,6 +119,29 @@ Describe 'Push-CIPPTemplateToRepo with linked templates' {
     }
 }
 
+Describe 'Push-CIPPTemplateToRepo with audiences' {
+    BeforeEach {
+        $script:Pushed = [System.Collections.Generic.List[object]]::new()
+        # Admins uses Managers (nested in a rule group) and Owners (in its owner rule); Managers points back at Admins.
+        $Admins = '{"name":"Admins","rules":{"users":{"match":"all","conditions":[{"match":"any","conditions":[{"property":"groupMember","operator":"in","value":[{"label":"Audience: Managers","value":"audience:aud-b"},"g-1"]}]}]}},"ownerRules":{"match":"all","conditions":[{"property":"groupMember","operator":"in","value":["audience:aud-c"]}]}}'
+        Mock -CommandName Get-CIPPAzDataTableEntity -MockWith { [pscustomobject]@{ RowKey = 'aud-a'; PartitionKey = 'AudienceTemplate'; JSON = $Admins } } -ParameterFilter { $Filter -like "RowKey eq 'aud-a'*" }
+        Mock -CommandName Get-CIPPAzDataTableEntity -MockWith { [pscustomobject]@{ RowKey = 'aud-b'; PartitionKey = 'AudienceTemplate'; JSON = '{"name":"Managers","rules":{"users":{"match":"all","conditions":[{"property":"groupMember","operator":"notIn","value":["audience:aud-a"]}]}}}' } } -ParameterFilter { $Filter -like "*'AudienceTemplate'*'aud-b'*" }
+        Mock -CommandName Get-CIPPAzDataTableEntity -MockWith { [pscustomobject]@{ RowKey = 'aud-c'; PartitionKey = 'AudienceTemplate'; JSON = '{"name":"Owners","rules":{"users":{"match":"all","conditions":[{"property":"department","operator":"eq","value":"IT"}]}}}' } } -ParameterFilter { $Filter -like "*'AudienceTemplate'*'aud-c'*" }
+        Mock -CommandName Push-GitHubContent -MockWith { $script:Pushed.Add([pscustomobject]@{ Path = $Path; Content = $Content }); @{ content = @{ sha = "sha-$Path" } } }
+        Mock -CommandName Add-CIPPAzDataTableEntity -MockWith {}
+    }
+
+    It 'pushes the audiences an audience uses first, once each, then the audience with a manifest of them' {
+        $Result = Push-CIPPTemplateToRepo -GUID 'aud-a' -FullName 'Org/repo' -Message 'push it' -Branch 'main'
+        @($script:Pushed.Path | Select-Object -First 2 | Sort-Object) | Should -Be @('AudienceTemplate/Managers.json', 'AudienceTemplate/Owners.json')
+        $script:Pushed.Count | Should -Be 3
+        $script:Pushed[2].Path | Should -Be 'AudienceTemplate/Admins.json'
+        $Manifest = ($script:Pushed[2].Content | ConvertFrom-Json).LinkedTemplates | ConvertFrom-Json
+        @($Manifest | ForEach-Object { "$($_.partition)|$($_.guid)" } | Sort-Object) | Should -Be @('AudienceTemplate|aud-b', 'AudienceTemplate|aud-c')
+        $Result.resultText | Should -Be "Template 'Admins' uploaded with 2 linked template(s)"
+    }
+}
+
 Describe 'Push-CIPPTemplateToRepo repo file contents' {
     It 'leaves the completeness mark of a captured DLP template out of the pushed file and keeps it on the row' {
         $script:Pushed = $null

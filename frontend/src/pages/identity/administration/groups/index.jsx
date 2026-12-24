@@ -10,6 +10,7 @@ import { useCippReportDB } from '../../../../components/CippComponents/CippRepor
 import { getRowTenant } from '../../../../utils/resolve-row-templates'
 import { CippAddGroupDrawer } from '../../../../components/CippComponents/CippAddGroupDrawer'
 import { isMultiTenant, tenantScope } from '../../../../utils/tenant-selection'
+import { useAudienceGroups } from '../../../../hooks/use-audience-groups'
 import {
   oneDriveShortcutDefaults,
   oneDriveShortcutFields,
@@ -51,6 +52,7 @@ const Page = () => {
     },
   ]
   const { currentTenant } = useSettings()
+  const audienceGroups = useAudienceGroups(currentTenant)
   const tenantQuery =
     isMultiTenant(currentTenant) ? '[Tenant]' : currentTenant
   const nestedTenantQuery =
@@ -623,6 +625,7 @@ const Page = () => {
           reportDB.useReportDB ? reportDB.resolvedQueryKey : `groups-${currentTenant}`
         }
         actions={actions}
+        dataTransform={audienceGroups.markGroups}
         filters={filterList}
         offCanvas={offCanvas}
         rowOpen={{
@@ -633,6 +636,7 @@ const Page = () => {
           ...reportDB.cacheColumns,
           ...(reportDB.isAllTenants && reportDB.useReportDB ? ['Tenant'] : []),
           'displayName',
+          'audience',
           'description',
           'mail',
           'mailEnabled',

@@ -99,6 +99,7 @@
       * [Group Templates](user-documentation/identity/administration/group-templates/README.md)
         * [Add Group Template](user-documentation/identity/administration/group-templates/add.md)
         * [Edit Group Template](user-documentation/identity/administration/group-templates/edit.md)
+      * [Audiences](user-documentation/identity/administration/audiences/README.md)
     * [Administrative Units](user-documentation/identity/administration/administrative-units/README.md)
       * [Add Administrative Unit](user-documentation/identity/administration/administrative-units/add.md)
       * [Edit Administrative Unit](user-documentation/identity/administration/administrative-units/edit.md)

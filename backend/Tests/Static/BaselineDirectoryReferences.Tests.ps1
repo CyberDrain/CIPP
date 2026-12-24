@@ -7,6 +7,7 @@ BeforeDiscovery {
     $RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
     $Allowed = @{
         'Get-CIPPBaselineAntiPhishPolicyState.ps1'             = 'sweeps every user'
+        'Get-CIPPBaselineAudienceTemplateState.ps1'            = 'reads its recorded group''s members by id; the audience name goes through the resolver'
         'Get-CIPPBaselineDisableInactiveUsersState.ps1'        = 'sweeps every user'
         'Get-CIPPBaselineDisableResourceMailboxState.ps1'      = 'sweeps every user'
         'Get-CIPPBaselineDisableSharedMailboxState.ps1'        = 'sweeps every user'

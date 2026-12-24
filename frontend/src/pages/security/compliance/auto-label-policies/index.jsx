@@ -1,5 +1,7 @@
 import { Typography } from '@mui/material'
 import { Layout as DashboardLayout } from '../../../../layouts/index'
+import { TabbedLayout } from '../../../../layouts/TabbedLayout'
+import tabOptions from './tabOptions.json'
 import { CippIcons } from '../../../../utils/icon-registry'
 import { CippCopyToClipBoard } from '../../../../components/CippComponents/CippCopyToClipboard'
 import { CippTablePage } from '../../../../components/CippComponents/CippTablePage.jsx'
@@ -11,6 +13,19 @@ const Page = () => {
   const tenantFilter = useSettings().currentTenant
 
   const actions = [
+    {
+      label: 'Create template based on policy',
+      type: 'POST',
+      icon: <CippIcons.Book />,
+      url: '/api/AddAutoSensitivityLabelPolicyTemplate',
+      data: {
+        Guid: 'Guid',
+      },
+      confirmText:
+        'Save the auto-labeling policy [Name] as a template? The label, overwrite setting, All locations and every rule are kept. The mode and named sites or accounts are not.',
+      relatedQueryKeys: ['ListAutoSensitivityLabelPolicyTemplates*'],
+      condition: (row) => row.Mode !== 'PendingDeletion',
+    },
     {
       label: 'Turn on',
       type: 'POST',
@@ -170,6 +185,8 @@ const Page = () => {
 }
 
 Page.getLayout = (page) => (
-  <DashboardLayout allTenantsSupport={false}>{page}</DashboardLayout>
+  <DashboardLayout allTenantsSupport={false}>
+    <TabbedLayout tabOptions={tabOptions}>{page}</TabbedLayout>
+  </DashboardLayout>
 )
 export default Page

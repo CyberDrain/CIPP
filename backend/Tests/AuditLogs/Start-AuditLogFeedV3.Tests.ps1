@@ -8,6 +8,7 @@ BeforeAll {
     function Get-CippTable { param($TableName) @{ TableName = $TableName } }
     function Get-CIPPAzDataTableEntity { param($TableName, $Context, $Filter, $Property) }
     function Add-CIPPAzDataTableEntity { param($TableName, $Context, $Entity, [switch]$Force, $OperationType) }
+    function Remove-CIPPAzDataTableEntity { param($TableName, $Context, $Entity, [switch]$Force) }
     function Expand-CIPPTenantGroups { param($TenantFilter) }
     function Get-Tenants { param([switch]$IncludeErrors) }
     function Start-CIPPOrchestrator { param($InputObject) }
@@ -142,7 +143,7 @@ Describe 'Start-AuditLogFeedV3' {
             [pscustomobject]@{ defaultDomainName = 'contoso.com'; customerId = 'tid-1'; ContentTypes = @('Audit.AzureActiveDirectory', 'Audit.Exchange', 'Audit.SharePoint'); Monitor = [pscustomobject]@{} }
             [pscustomobject]@{ defaultDomainName = 'fabrikam.com'; customerId = 'tid-2'; ContentTypes = @('Audit.Exchange'); Monitor = $null }
         )
-        $script:CursorRows = @([pscustomobject]@{ PartitionKey = 'contoso.com'; RowKey = 'Audit.Exchange'; LastPolledUtc = [datetime]::UtcNow.AddSeconds(-61) })
+        $script:CursorRows = @([pscustomobject]@{ PartitionKey = 'tid-1'; RowKey = 'Audit.Exchange'; LastPolledUtc = [datetime]::UtcNow.AddSeconds(-61) })
         Mock Get-CIPPAzDataTableEntity { if ($TableName -eq 'AuditLogFeedCursor') { $script:CursorRows } elseif ($TableName -eq 'AccountMonitorFeed') { [pscustomobject]@{ PartitionKey = 'tid-1'; RowKey = 'Learning'; Status = 'Learned' } } }
         Start-AuditLogFeedV3
         $script:Started | Should -HaveCount 1
@@ -155,8 +156,8 @@ Describe 'Start-AuditLogFeedV3' {
 
     It 'leaves out a content type in backoff and passes the other cursor along' {
         $script:CursorRows = @(
-            [pscustomobject]@{ PartitionKey = 'contoso.com'; RowKey = 'Audit.Exchange'; NextAttemptUtc = [datetime]::UtcNow.AddHours(1) }
-            [pscustomobject]@{ PartitionKey = 'contoso.com'; RowKey = 'Audit.AzureActiveDirectory'; ListFromUtc = [datetime]'2026-10-17T04:30:00Z'; LastEndUtc = [datetime]'2026-10-17T05:00:00Z'; ListedThroughUtc = [datetime]'2026-10-17T06:00:00Z'; Attempts = 2 }
+            [pscustomobject]@{ PartitionKey = 'tid-1'; RowKey = 'Audit.Exchange'; NextAttemptUtc = [datetime]::UtcNow.AddHours(1) }
+            [pscustomobject]@{ PartitionKey = 'tid-1'; RowKey = 'Audit.AzureActiveDirectory'; ListFromUtc = [datetime]'2026-10-17T04:30:00Z'; LastEndUtc = [datetime]'2026-10-17T05:00:00Z'; ListedThroughUtc = [datetime]'2026-10-17T06:00:00Z'; Attempts = 2 }
         )
         Start-AuditLogFeedV3
         $Tenant = $script:Started[0].Batch[0].Tenants[0]
@@ -166,10 +167,21 @@ Describe 'Start-AuditLogFeedV3' {
     }
 
     It 'fans out the blobs left from an earlier cycle when no tenant is due' {
-        $script:CursorRows = foreach ($Ct in 'Audit.Exchange', 'Audit.AzureActiveDirectory') { [pscustomobject]@{ PartitionKey = 'contoso.com'; RowKey = $Ct; NextAttemptUtc = [datetime]::UtcNow.AddHours(1) } }
+        $script:CursorRows = foreach ($Ct in 'Audit.Exchange', 'Audit.AzureActiveDirectory') { [pscustomobject]@{ PartitionKey = 'tid-1'; RowKey = $Ct; NextAttemptUtc = [datetime]::UtcNow.AddHours(1) } }
         Start-AuditLogFeedV3
         $script:Started | Should -HaveCount 0
         Should -Invoke Push-AuditLogFeedFanOutV3 -Times 1 -Exactly -ParameterFilter { $Item.Parameters.Run -eq 0 -and $Item.Parameters.CycleStartUtc }
+    }
+
+    It 'moves a tenant''s cursors from its old domain key to its customerId, keeping where it was read up to' {
+        $script:CursorRows = @([pscustomobject]@{ PartitionKey = 'contoso.com'; RowKey = 'Audit.Exchange'; ETag = 'e'; ListFromUtc = [datetime]'2026-10-17T04:30:00Z'; ListedThroughUtc = [datetime]'2026-10-17T06:00:00Z'; Attempts = 1 })
+        Mock Add-CIPPAzDataTableEntity {}
+        Mock Remove-CIPPAzDataTableEntity {}
+        Start-AuditLogFeedV3
+        Should -Invoke Add-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { $TableName -eq 'AuditLogFeedCursor' -and @($Entity).Count -eq 1 -and $Entity[0].PartitionKey -eq 'tid-1' -and $Entity[0].RowKey -eq 'Audit.Exchange' -and $Entity[0].ListedThroughUtc -eq [datetime]'2026-10-17T06:00:00Z' -and -not $Entity[0].ContainsKey('ETag') }
+        Should -Invoke Remove-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { $TableName -eq 'AuditLogFeedCursor' -and $Entity[0].PartitionKey -eq 'contoso.com' -and $Entity[0].RowKey -eq 'Audit.Exchange' }
+        $Tenant = $script:Started[0].Batch[0].Tenants.Where({ $_.TenantFilter -eq 'contoso.com' })[0]
+        $Tenant.Cursors['Audit.Exchange'].ListFromUtc | Should -Be ([datetime]'2026-10-17T04:30:00Z')
     }
 
     It 'leaves out a tenant whose token is known to have failed, and keeps listing the others' {

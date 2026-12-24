@@ -114,6 +114,28 @@ function Start-TableCleanup {
             }
         }
         @{
+            # A blob row lives until its feed's listing start passes it, hours at most; one this old belongs to no feed.
+            FunctionName   = 'TableCleanupTask'
+            Type           = 'CleanupRule'
+            TableName      = 'AuditLogFeedBlobs'
+            DataTableProps = @{
+                Filter   = "Timestamp lt datetime'$((Get-Date).AddDays(-8).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'))'"
+                First    = 10000
+                Property = @('PartitionKey', 'RowKey', 'ETag')
+            }
+        }
+        @{
+            # Per-log state of the Account Monitoring poller the audit log feed replaced.
+            FunctionName   = 'TableCleanupTask'
+            Type           = 'CleanupRule'
+            TableName      = 'AccountMonitorFeed'
+            DataTableProps = @{
+                Filter   = "RowKey eq 'Audit.AzureActiveDirectory' or RowKey eq 'Audit.Exchange'"
+                First    = 10000
+                Property = @('PartitionKey', 'RowKey', 'ETag')
+            }
+        }
+        @{
             # Record ids the audit log feed has already worked on; a blob repeats records for well under 6 hours (Push-AuditLogFeedBlobsV3 reads the same window).
             FunctionName   = 'TableCleanupTask'
             Type           = 'CleanupRule'

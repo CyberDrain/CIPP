@@ -29,10 +29,10 @@ Describe 'Start-AccountMonitorHealthCheck' {
         )
         # Where each log is read up to is in the audit log feed's cursors, by tenant default domain; a pause is a row of its own.
         $script:Feeds = @(
-            [pscustomobject]@{ PartitionKey = 'contoso.com'; RowKey = 'Audit.Exchange'; LastSuccessUtc = (& $script:Ago 5) }
-            [pscustomobject]@{ PartitionKey = 'contoso.com'; RowKey = 'Audit.AzureActiveDirectory'; LastSuccessUtc = (& $script:Ago 90) }
-            [pscustomobject]@{ PartitionKey = 'fabrikam.com'; RowKey = 'Audit.Exchange'; LastSuccessUtc = (& $script:Ago 3); LastErrorCode = 'AF429'; LastError = 'The service principal is disabled' }
-            [pscustomobject]@{ PartitionKey = 'fabrikam.com'; RowKey = 'Audit.AzureActiveDirectory'; LastErrorCode = 'Listing'; LastError = 'Access denied'; BehindAlertedAt = (& $script:Ago 200) }
+            [pscustomobject]@{ PartitionKey = 'g1'; RowKey = 'Audit.Exchange'; LastSuccessUtc = (& $script:Ago 5) }
+            [pscustomobject]@{ PartitionKey = 'g1'; RowKey = 'Audit.AzureActiveDirectory'; LastSuccessUtc = (& $script:Ago 90) }
+            [pscustomobject]@{ PartitionKey = 'g2'; RowKey = 'Audit.Exchange'; LastSuccessUtc = (& $script:Ago 3); LastErrorCode = 'AF429'; LastError = 'The service principal is disabled' }
+            [pscustomobject]@{ PartitionKey = 'g2'; RowKey = 'Audit.AzureActiveDirectory'; LastErrorCode = 'Listing'; LastError = 'Access denied'; BehindAlertedAt = (& $script:Ago 200) }
             [pscustomobject]@{ PartitionKey = 'tailspin.com'; RowKey = 'Audit.Exchange'; LastErrorCode = 'Listing'; LastError = 'Access denied' }
             [pscustomobject]@{ PartitionKey = 'paused.com'; RowKey = 'Audit.Exchange'; LastErrorCode = 'Listing'; LastError = 'Access denied' }
             [pscustomobject]@{ PartitionKey = 'entry-paused.com'; RowKey = 'Audit.Exchange'; LastErrorCode = 'Listing'; LastError = 'Access denied' }
@@ -69,7 +69,7 @@ Describe 'Start-AccountMonitorHealthCheck' {
         @($script:Sent | Sort-Object) | Should -Be @('email contoso.com', 'psa fabrikam.com', 'webhook contoso.com')
         # contoso is behind by more than an hour on Azure AD, and fabrikam's Exchange feed is failing; its Azure AD one was reported already
         $script:Marked.Count | Should -Be 2
-        @($script:Marked.PartitionKey | Sort-Object) | Should -Be @('contoso.com', 'fabrikam.com')
+        @($script:Marked.PartitionKey | Sort-Object) | Should -Be @('g1', 'g2')
         Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $sev -eq 'Warning' }
     }
 

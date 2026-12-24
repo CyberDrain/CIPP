@@ -92,7 +92,7 @@ function Push-AuditLogFeedBlobsV3 {
                 $Memo = $Memos[$TenantId]
                 if ($_.TenantDone) { $Memos.Remove($TenantId) }
                 if ($_.Error) {
-                    $Failed.Add(@{ PartitionKey = $Blob.TenantFilter; RowKey = $Blob.RowKey; LastError = [string]$_.Error })
+                    $Failed.Add(@{ PartitionKey = $Blob.TenantId; RowKey = $Blob.RowKey; LastError = [string]$_.Error })
                     return
                 }
                 $BlobIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
@@ -178,7 +178,7 @@ function Push-AuditLogFeedBlobsV3 {
                     $Result = Test-CIPPAuditLogRules -TenantFilter $Blob.TenantFilter -Rows $Records -CallerSweepsCachePartition -LogType $Blob.ContentType
                     $script:AuditRuleSearchLookups = $null
                     if ($Result.Error) {
-                        $Failed.Add(@{ PartitionKey = $Blob.TenantFilter; RowKey = $Blob.RowKey; LastError = [string]$Result.Error })
+                        $Failed.Add(@{ PartitionKey = $Blob.TenantId; RowKey = $Blob.RowKey; LastError = [string]$Result.Error })
                         return
                     }
                     $Totals.Matched += [int]$Result.MatchedLogs
@@ -198,7 +198,7 @@ function Push-AuditLogFeedBlobsV3 {
                 }
                 $Totals.SeenSkipped += [int]$_.SeenSkipped
                 if (-not $TenantRows.ContainsKey($TenantId)) { $TenantRows[$TenantId] = [System.Collections.Generic.List[object]]::new() }
-                $TenantRows[$TenantId].Add(@{ PartitionKey = $Blob.TenantFilter; RowKey = $Blob.RowKey })
+                $TenantRows[$TenantId].Add(@{ PartitionKey = $Blob.TenantId; RowKey = $Blob.RowKey })
                 # Per-blob timing for profiling; Debug, so production logging leaves it out.
                 Write-Debug ('AuditLogFeedV3 PROFILE {0} {1} records={2} kept={3} matched={4} skipped={5} waitMs={6:F0} parseMs={7:F0} rulesMs={8:F0} alertMs={9:F0} monRecs={10} indexMs={11:F0}' -f $Blob.TenantFilter, ($Blob.ContentType -replace 'Audit\.', ''), $_.RecordCount, $Records.Count, [int]$Result.MatchedLogs, $_.Skipped, ($WaitMs - $_.ParseMs), $_.ParseMs, ($WaitSw.Elapsed.TotalMilliseconds - $WaitMs - [double]$Result.AlertMs), [double]$Result.AlertMs, $ForMonitor.Count, $_.IndexMs)
                 $WaitSw.Restart()

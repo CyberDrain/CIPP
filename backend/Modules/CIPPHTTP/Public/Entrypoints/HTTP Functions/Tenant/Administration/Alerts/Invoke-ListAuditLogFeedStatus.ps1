@@ -60,8 +60,8 @@ function Invoke-ListAuditLogFeedStatus {
             if ($AllowedTenants -notcontains 'AllTenants' -and $Tenant.customerId -notin $AllowedTenants) { continue }
             if ($TenantFilter -and $TenantFilter -ne 'AllTenants' -and $TenantFilter -notin @($Tenant.defaultDomainName, $Tenant.customerId)) { continue }
             foreach ($ContentType in $Tenant.ContentTypes) {
-                $Cursor = $Cursors['{0}|{1}' -f $Tenant.defaultDomainName, $ContentType]
-                $Feed = $Pending['{0}|{1}' -f $Tenant.defaultDomainName, $ContentType]
+                $Cursor = $Cursors['{0}|{1}' -f $Tenant.customerId, $ContentType]
+                $Feed = $Pending['{0}|{1}' -f $Tenant.customerId, $ContentType]
                 $CheckedUpTo = if ($Cursor.LastEndUtc) { ([datetimeoffset]$Cursor.LastEndUtc).UtcDateTime }
                 $Delay = if ($CheckedUpTo) { [int]($Now - $CheckedUpTo).TotalMinutes }
                 $Code = [string]$Cursor.LastErrorCode

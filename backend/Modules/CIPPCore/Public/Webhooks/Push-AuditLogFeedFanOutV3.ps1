@@ -23,11 +23,11 @@ function Push-AuditLogFeedFanOutV3 {
     try {
         $Now = [datetime]::UtcNow
         $BlobTable = Get-CippTable -TableName 'AuditLogFeedBlobs'
-        $Rows = @(Get-CIPPAzDataTableEntity @BlobTable -Property @('PartitionKey', 'RowKey', 'TenantId', 'ContentType', 'ContentUri', 'Attempts', 'LastQueuedUtc', 'Done', 'LastError')).Where({ $_.Done -ne $true })
+        $Rows = @(Get-CIPPAzDataTableEntity @BlobTable -Property @('PartitionKey', 'RowKey', 'TenantFilter', 'ContentType', 'ContentUri', 'Attempts', 'LastQueuedUtc', 'Done', 'LastError')).Where({ $_.Done -ne $true })
         $Poisoned = @($Rows.Where({ [int]$_.Attempts -ge 5 }))
         if ($Poisoned.Count -gt 0) {
             foreach ($Tenant in ($Poisoned | Group-Object PartitionKey)) {
-                Write-LogMessage -API 'AuditLogFeedV3' -tenant $Tenant.Name -message "$($Tenant.Count) audit log content blob(s) could not be processed in 5 attempts and were skipped; alerts in them are not sent. The last error was: $($Tenant.Group[0].LastError)" -sev Error
+                Write-LogMessage -API 'AuditLogFeedV3' -tenant $Tenant.Group[0].TenantFilter -message "$($Tenant.Count) audit log content blob(s) could not be processed in 5 attempts and were skipped; alerts in them are not sent. The last error was: $($Tenant.Group[0].LastError)" -sev Error
             }
             Remove-CIPPAzDataTableEntity @BlobTable -Entity @(foreach ($Row in $Poisoned) { @{ PartitionKey = $Row.PartitionKey; RowKey = $Row.RowKey } }) -Force
         }
@@ -60,7 +60,7 @@ function Push-AuditLogFeedFanOutV3 {
                 CycleId      = $CycleId
                 Tenants      = @(foreach ($Tenant in ($Chunk | Group-Object PartitionKey)) {
                         [pscustomobject]@{
-                            TenantFilter = $Tenant.Name; TenantId = $Tenant.Group[0].TenantId
+                            TenantFilter = $Tenant.Group[0].TenantFilter; TenantId = $Tenant.Name
                             Blobs        = @(foreach ($Row in $Tenant.Group) { [pscustomobject]@{ RowKey = $Row.RowKey; ContentType = $Row.ContentType; contentUri = $Row.ContentUri } })
                         }
                     })

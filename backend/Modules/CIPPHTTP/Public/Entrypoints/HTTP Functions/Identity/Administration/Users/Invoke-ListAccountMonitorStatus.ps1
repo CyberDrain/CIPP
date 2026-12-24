@@ -39,7 +39,7 @@ function Invoke-ListAccountMonitorStatus {
             $Rows = $State[[string]$Covered.Tenant.customerId] ?? @{}
             $Paused = [bool]$Rows['Paused'] -or $Entry.Paused -eq $true
             $Feeds = @{}
-            $Cursors = $FeedState[[string]$Covered.Tenant.defaultDomainName] ?? @{}
+            $Cursors = $FeedState[[string]$Covered.Tenant.customerId] ?? @{}
             foreach ($Log in 'Audit.AzureActiveDirectory', 'Audit.Exchange') {
                 $Cursor = $Cursors[$Log]
                 if ($Cursor) {

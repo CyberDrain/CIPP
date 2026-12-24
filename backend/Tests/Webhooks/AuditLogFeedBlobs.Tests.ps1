@@ -23,7 +23,7 @@ BeforeAll {
     function ConvertTo-CIPPODataFilterValue { param([string]$Value, $Type) $Value -replace "'", "''" }
     function Get-Minute([datetime]$Time) { $Time = $Time.ToUniversalTime(); [datetime]::new($Time.Year, $Time.Month, $Time.Day, $Time.Hour, $Time.Minute, 0, [System.DateTimeKind]::Utc) }
     function New-Row([string]$Tenant, [datetime]$Created, [string]$Id, [int]$Attempts = 0, $Queued) {
-        [pscustomobject]@{ PartitionKey = $Tenant; RowKey = '{0:D19}${1}' -f $Created.ToUniversalTime().Ticks, $Id; TenantId = "id-$Tenant"; ContentType = 'Audit.Exchange'; ContentUri = "https://manage.office.com/blob/$Id"; Attempts = $Attempts; LastQueuedUtc = $Queued }
+        [pscustomobject]@{ PartitionKey = "id-$Tenant"; RowKey = '{0:D19}${1}' -f $Created.ToUniversalTime().Ticks, $Id; TenantFilter = $Tenant; ContentType = 'Audit.Exchange'; ContentUri = "https://manage.office.com/blob/$Id"; Attempts = $Attempts; LastQueuedUtc = $Queued }
     }
 }
 
@@ -106,6 +106,8 @@ Describe 'Push-AuditLogFeedListV3' {
         $Rows | Should -HaveCount 3
         $Rows[0].RowKey | Should -Be ('{0:D19}$c-Audit.Exchange' -f ([datetime]'2026-10-24T10:00:00Z').ToUniversalTime().Ticks)
         $Rows[0].ContentUri | Should -Be 'https://manage.office.com/b'
+        $Rows.Where({ $_.PartitionKey -eq 'id-b' })[0].TenantFilter | Should -Be 'b.com'
+        @($script:Writes.Where({ $_.Table -eq 'AuditLogFeedCursor' }).Entity.PartitionKey | Sort-Object -Unique) | Should -Be @('id-a', 'id-b')
     }
 
     It 'lists from ListedThroughUtc and moves it to the end of the window once the listing is complete' {
@@ -293,9 +295,9 @@ Describe 'Push-AuditLogFeedCursorV3' {
     It 'moves each feed to just before its oldest pending blob, or to where it was listed through' {
         $Listed = [datetime]'2026-10-24T11:00:00Z'
         $script:Cursors = @(
-            [pscustomobject]@{ PartitionKey = 'a.com'; RowKey = 'Audit.Exchange'; ListedThroughUtc = $Listed; LastEndUtc = [datetime]'2026-10-24T08:00:00Z' }
-            [pscustomobject]@{ PartitionKey = 'b.com'; RowKey = 'Audit.Exchange'; ListedThroughUtc = $Listed; LastEndUtc = [datetime]'2026-10-24T08:00:00Z' }
-            [pscustomobject]@{ PartitionKey = 'c.com'; RowKey = 'Audit.Exchange'; LastEndUtc = [datetime]'2026-10-24T08:00:00Z' }
+            [pscustomobject]@{ PartitionKey = 'id-a.com'; RowKey = 'Audit.Exchange'; ListedThroughUtc = $Listed; LastEndUtc = [datetime]'2026-10-24T08:00:00Z' }
+            [pscustomobject]@{ PartitionKey = 'id-b.com'; RowKey = 'Audit.Exchange'; ListedThroughUtc = $Listed; LastEndUtc = [datetime]'2026-10-24T08:00:00Z' }
+            [pscustomobject]@{ PartitionKey = 'id-c.com'; RowKey = 'Audit.Exchange'; LastEndUtc = [datetime]'2026-10-24T08:00:00Z' }
         )
         $script:Pending = @(
             New-Row -Tenant 'a.com' -Created ([datetime]'2026-10-24T09:30:00Z') -Id 'later'
@@ -304,9 +306,9 @@ Describe 'Push-AuditLogFeedCursorV3' {
         Push-AuditLogFeedCursorV3 -Item @{ Parameters = @{ CycleId = 'c1' } }
         $Updates = @($script:Writes[0])
         $Updates | Should -HaveCount 2
-        $Updates.Where({ $_.PartitionKey -eq 'a.com' })[0].LastEndUtc | Should -Be ([datetime]'2026-10-24T08:59:59Z').ToUniversalTime()
-        $Updates.Where({ $_.PartitionKey -eq 'a.com' })[0].LastEndUtc.Kind | Should -Be 'Utc'
-        $Updates.Where({ $_.PartitionKey -eq 'b.com' })[0].LastEndUtc | Should -Be $Listed.ToUniversalTime()
+        $Updates.Where({ $_.PartitionKey -eq 'id-a.com' })[0].LastEndUtc | Should -Be ([datetime]'2026-10-24T08:59:59Z').ToUniversalTime()
+        $Updates.Where({ $_.PartitionKey -eq 'id-a.com' })[0].LastEndUtc.Kind | Should -Be 'Utc'
+        $Updates.Where({ $_.PartitionKey -eq 'id-b.com' })[0].LastEndUtc | Should -Be $Listed.ToUniversalTime()
         Should -Invoke Push-AuditLogFeedFanOutV3 -Times 0 -Exactly
     }
 
@@ -322,7 +324,7 @@ Describe 'Push-AuditLogFeedCursorV3' {
 
     It 'drops finished blob rows from before every feed''s listing start and keeps the rest, without logging an error' {
         Mock Write-LogMessage {}
-        $script:Cursors = @([pscustomobject]@{ PartitionKey = 'a.com'; RowKey = 'Audit.Exchange'; ListedThroughUtc = [datetime]'2026-10-24T11:00:00Z'; ListFromUtc = [datetime]'2026-10-24T10:00:00Z' })
+        $script:Cursors = @([pscustomobject]@{ PartitionKey = 'id-a.com'; RowKey = 'Audit.Exchange'; ListedThroughUtc = [datetime]'2026-10-24T11:00:00Z'; ListFromUtc = [datetime]'2026-10-24T10:00:00Z' })
         $Old = New-Row -Tenant 'a.com' -Created ([datetime]'2026-10-24T09:00:00Z') -Id 'old'
         $Recent = New-Row -Tenant 'a.com' -Created ([datetime]'2026-10-24T10:30:00Z') -Id 'recent'
         $Pending = New-Row -Tenant 'a.com' -Created ([datetime]'2026-10-24T09:10:00Z') -Id 'pending'

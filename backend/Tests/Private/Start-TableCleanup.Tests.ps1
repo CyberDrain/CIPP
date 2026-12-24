@@ -37,3 +37,23 @@ Describe 'Start-TableCleanup Graph request cache tables' {
         }
     }
 }
+
+Describe 'Start-TableCleanup audit log feed rows' {
+    BeforeEach {
+        Mock New-AzDataTableContext {}
+        Mock Get-AzDataTable { @() }
+        Mock Start-CIPPOrchestrator {}
+    }
+
+    It 'drops blob rows older than 8 days and the per-log rows of the replaced Account Monitoring poller, keys only' {
+        Start-TableCleanup
+        Should -Invoke Start-CIPPOrchestrator -Times 1 -Exactly -ParameterFilter {
+            $Blobs = @($InputObject.Batch | Where-Object { $_.TableName -eq 'AuditLogFeedBlobs' })
+            $Poller = @($InputObject.Batch | Where-Object { $_.TableName -eq 'AccountMonitorFeed' })
+            $Cutoff = (Get-Date).AddDays(-8).ToUniversalTime().ToString('yyyy-MM-ddTHH')
+            $Blobs.Count -eq 1 -and $Blobs[0].DataTableProps.Filter -like "Timestamp lt datetime'$Cutoff*" -and
+            $Poller.Count -eq 1 -and $Poller[0].DataTableProps.Filter -eq "RowKey eq 'Audit.AzureActiveDirectory' or RowKey eq 'Audit.Exchange'" -and
+            @(($Blobs + $Poller).DataTableProps.Property | Sort-Object -Unique) -join ',' -eq 'ETag,PartitionKey,RowKey'
+        }
+    }
+}

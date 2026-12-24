@@ -53,7 +53,7 @@ function Invoke-ExecAccountMonitorCollection {
                 if ($Paused) { $null = Remove-CIPPAzDataTableEntity @Table -Entity $Paused -Force }
                 # A feed that failed is tried again now instead of waiting out its backoff.
                 $CursorTable = Get-CIPPTable -TableName 'AuditLogFeedCursor'
-                $Retry = @(foreach ($Row in Get-CIPPAzDataTableEntity @CursorTable -Filter "PartitionKey eq '$($TenantFilter -replace "'", "''")'") {
+                $Retry = @(foreach ($Row in Get-CIPPAzDataTableEntity @CursorTable -Filter "PartitionKey eq '$($EntryId -replace "'", "''")'") {
                         if ($Row.NextAttemptUtc -or $Row.Attempts) { @{ PartitionKey = $Row.PartitionKey; RowKey = $Row.RowKey; NextAttemptUtc = [datetime]::UtcNow; Attempts = 0 } }
                     })
                 if ($Retry.Count -gt 0) { $null = Add-CIPPAzDataTableEntity @CursorTable -Entity $Retry -OperationType UpsertMerge }

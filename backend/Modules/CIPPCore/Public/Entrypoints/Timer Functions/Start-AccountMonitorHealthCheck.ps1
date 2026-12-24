@@ -22,11 +22,9 @@ function Start-AccountMonitorHealthCheck {
         $PausedTable = Get-CIPPTable -TableName 'AccountMonitorFeed'
         $Paused = @{}
         foreach ($Row in Get-CIPPAzDataTableEntity @PausedTable -Filter "RowKey eq 'Paused'") { $Paused[[string]$Row.PartitionKey] = $true }
-        $ByDomain = @{}
-        foreach ($Covered in $Tenants.Values) { $ByDomain[[string]$Covered.Tenant.defaultDomainName] = $Covered }
         $Behind = [System.Collections.Generic.List[object]]::new()
         $Rows = foreach ($Row in @(Get-CIPPAzDataTableEntity @Table)) {
-            $Tenant = $ByDomain[[string]$Row.PartitionKey]
+            $Tenant = $Tenants[[string]$Row.PartitionKey]
             if (-not $Tenant -or -not $Logs.ContainsKey([string]$Row.RowKey) -or $Paused[[string]$Tenant.Tenant.customerId] -or $Row.BehindAlertedAt) { continue }
             $LastRead = if ($Row.LastSuccessUtc) { ([datetimeoffset]$Row.LastSuccessUtc).UtcDateTime }
             $Status = if ($Row.LastErrorCode) { 'Failed' } elseif ($LastRead -and $LastRead -le $Now.AddHours(-1)) { 'Behind' }

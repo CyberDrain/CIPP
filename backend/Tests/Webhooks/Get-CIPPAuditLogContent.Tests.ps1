@@ -174,9 +174,21 @@ Describe 'Get-CIPPAuditLogContent' {
     }
 
     It 'skips every blob when the only rule has no anchor, since the engine skips that rule' {
-        $Prefilter = New-Prefilter @(, @(New-Condition 'UserId' 'like' 'ServicePrincipal_*'))
+        $Prefilter = New-Prefilter @(, @(New-Condition 'UserKey' 'like' 'ServicePrincipal_*'))
         $Result = Invoke-Download (New-Blob 'tid-1' 'actors' @(@{ Operation = 'Add owner to application.'; UserId = 'ServicePrincipal_1' })) @{ 'tid-1' = $Prefilter }
         $Result.Skipped | Should -BeTrue
+    }
+
+    It 'keeps the records of a rule anchored on UserId, including one whose UserId an item of that name replaces as the engine reads it' {
+        $Prefilter = New-Prefilter @(, @(New-Condition 'UserId' 'like' 'helpdesk@*'))
+        $Blob = New-Blob 'tid-1' 'users' @(
+            @{ Operation = 'Update user.'; UserId = 'Helpdesk@fabrikam.com' }
+            @{ Operation = 'Update user.'; UserId = 'amy@contoso.com' }
+            @{ Operation = 'Update user.'; UserId = 'amy@contoso.com'; ExtendedProperties = @(@{ Name = 'UserId'; Value = 'helpdesk@fabrikam.com' }) }
+        )
+        $Result = Invoke-Download $Blob @{ 'tid-1' = $Prefilter }
+        $Result.Skipped | Should -BeFalse
+        $Result.Records.Id | Should -Be @('users-0', 'users-2')
     }
 
     It 'reads a tenant''s seen ids once, when its first blob is parsed, and never for a tenant whose blobs are skipped unread' {

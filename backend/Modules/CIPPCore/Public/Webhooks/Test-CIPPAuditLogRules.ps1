@@ -875,11 +875,13 @@ function Test-CIPPAuditLogRules {
                     if ($null -ne $Memo) { $Memo[$MemoKey] = $RuleClauses }
                     $RuleClauses
                 }
-                # ByOperation: Operation -> the clauses whose anchor allows it, in rule order, filled as records arrive.
+                # ByOperation: Operation -> the clauses whose anchor allows it, in rule order, filled as records arrive. UserClauses:
+                # the clauses anchored on UserId, which a record joins by its UserId.
                 $Compiled = [PSCustomObject]@{
                     RuleSet     = $script:AuditRuleSetCache
                     Lists       = $ListEntry
                     Clauses     = @($Clauses)
+                    UserClauses = @(foreach ($clause in $Clauses) { if ($clause.Anchor.Field -eq 'UserId' -and -not $clause.Excluded) { $clause } })
                     ByOperation = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase)
                 }
                 $script:AuditRuleClauseCache[$TenantFilter] = $Compiled
@@ -909,7 +911,7 @@ function Test-CIPPAuditLogRules {
                                         RuleKey    = $clause.RuleId
                                         Group      = $clause.Group
                                         Excluded   = [bool]$clause.Excluded
-                                        Anchored   = $clause.Anchor.Literals.Contains($Operation) -or $clause.Anchor.Patterns.Where({ $_.IsMatch($Operation) }, 'First').Count -gt 0
+                                        Anchored   = $(if ($clause.Anchor.Field -eq 'UserId') { $AnchorValue = [string]$item.UserId } else { $AnchorValue = $Operation }; $clause.Anchor.Literals.Contains($AnchorValue) -or $clause.Anchor.Patterns.Where({ $_.IsMatch($AnchorValue) }, 'First').Count -gt 0)
                                         Matched    = $Checks.Where({ -not $_.Passed }, 'First').Count -eq 0
                                         Conditions = $Checks
                                     }
@@ -919,10 +921,22 @@ function Test-CIPPAuditLogRules {
                 $Candidates = $null
                 if (-not $Compiled.ByOperation.TryGetValue($Operation, [ref]$Candidates)) {
                     $Candidates = @(foreach ($clause in $Compiled.Clauses) {
-                            if ($clause.Excluded) { continue }
+                            if ($clause.Excluded -or $clause.Anchor.Field -eq 'UserId') { continue }
                             if ($clause.Anchor.Literals.Contains($Operation) -or $clause.Anchor.Patterns.Where({ $_.IsMatch($Operation) }, 'First').Count -gt 0) { $clause }
                         })
                     $Compiled.ByOperation[$Operation] = $Candidates
+                }
+                if ($Compiled.UserClauses.Count -gt 0 -and $item.UserId) {
+                    $UserId = [string]$item.UserId
+                    $ForUser = @(foreach ($clause in $Compiled.UserClauses) {
+                            if ($clause.Anchor.Literals.Contains($UserId) -or $clause.Anchor.Patterns.Where({ $_.IsMatch($UserId) }, 'First').Count -gt 0) { $clause }
+                        })
+                    if ($ForUser.Count -gt 0) {
+                        # Both kinds, in rule order, so the first rule the record matches is still the one it alerts on.
+                        $Pick = [System.Collections.Generic.HashSet[object]]::new([System.Collections.Generic.ReferenceEqualityComparer]::Instance)
+                        foreach ($clause in @($Candidates) + $ForUser) { [void]$Pick.Add($clause) }
+                        $Candidates = @(foreach ($clause in $Compiled.Clauses) { if ($Pick.Contains($clause)) { $clause } })
+                    }
                 }
                 foreach ($clause in $Candidates) {
                     if ($LogType -and $clause.LogType -and $clause.LogType -ne $LogType) { continue }

@@ -31,7 +31,7 @@ Every 2 minutes, CIPP takes these steps for each tenant that has audit log alert
 
 1. **Find what is new.** CIPP asks Microsoft for the records each log has added since its last check. Microsoft hands them over in **batches**: files of records. Each check covers up to 2 hours of activity. If a tenant has fallen behind, for example after an outage, CIPP catches up 2 hours at a time over the next checks. It never goes back more than 7 days, which is as long as Microsoft keeps the records: anything older is skipped, and CIPP logs a warning saying so.
 2. **Download the batches.** CIPP downloads the new batches, many at a time. If a batch fails to download, CIPP tries again in the next checks. After 5 tries it gives up on that batch and writes an error to the CIPP logbook. **Diagnostics** shows how many batches failed in each cycle.
-3. **Leave out what no alert is looking for.** Most records are routine, and none of your alerts care about them. Before opening a batch, CIPP looks for the names of the actions your alerts watch (the **operations**, such as `UserLoggedIn` or `FileDeleted`). A batch that contains none of them is skipped. Inside a batch, CIPP only fully reads the records that one of your alerts could match. This is why every alert must name its operation, as the [rules](#rules-every-alert-must-follow) below explain.
+3. **Leave out what no alert is looking for.** Most records are routine, and none of your alerts care about them. Before opening a batch, CIPP looks for the names of the actions your alerts watch (the **operations**, such as `UserLoggedIn` or `FileDeleted`). A batch that contains none of them is skipped. Inside a batch, CIPP only fully reads the records that one of your alerts could match. This is why every alert must name its operation, or the account it watches, as the [rules](#rules-every-alert-must-follow) below explain.
 4. **Add useful details.** For each remaining record, CIPP adds extra fields: the names behind IDs, the country of the IP address, the time of day, and so on. See [Fields CIPP adds](#fields-cipp-adds).
 5. **Compare it with your alerts.** CIPP checks the record against each of your alerts for that tenant and log. The first alert whose conditions all match is the one that fires, and the record sends no other single-record alert, even one it also matches. The alert check on the saved log lists those under **Also matches**. Alerts with a [priority](#priority) are checked first, lowest number first. Without priorities, you cannot choose the order, so give overlapping alerts a priority.
 6. **Send the alert and save the record.** The alert's actions run: an email, a webhook, a PSA ticket, disabling the user, or BEC remediation. The record is saved under Saved Logs. Emails and PSA tickets link to the saved log and to the alert's settings; a webhook carries the same links as `SavedLogUrl` and `AlertConfigurationUrl`.
@@ -126,7 +126,7 @@ By default every condition must hold. Use **Add an OR group** to give an alert s
 
 Use **Add a condition for every group** for a condition that applies to all groups, such as an account to leave out. It is added to each group when the alert runs.
 
-Each group needs its own Operation condition (see the rules below).
+Each group needs its own Operation condition, or a UserId condition (see the rules below).
 
 ### Variables
 
@@ -154,8 +154,8 @@ CIPP checks these when you save an alert. Each one exists because breaking it wo
 
 | Rule | Why |
 | --- | --- |
-| Each group has exactly **one Operation condition**, using Equals, In or Like. | The operation is what lets CIPP skip batches and records no alert can match (step 3 above). A record has one operation, so a second Operation condition could only repeat or contradict the first. |
-| A **Like** on Operation needs at least three characters of plain text, such as `*InboxRule`. | Without text, every record would be a candidate. |
+| Each group has **one Operation condition**, using Equals, In or Like, or, to watch accounts whatever they do, a **UserId condition** instead. | The operation, or the account, is what lets CIPP skip batches and records no alert can match (step 3 above). A record has one operation, so a second Operation condition could only repeat or contradict the first. |
+| A **Like** on Operation needs at least three characters of plain text, such as `*InboxRule`. A **Like** on UserId must start with them, such as `helpdesk@*`. | Without text, every record would be a candidate. A UserId pattern that starts with a wildcard, such as `*@contoso.com`, covers every account of the tenant, so it would too. |
 | A **Like** on Operation cannot cover a busy operation (listed below). Name those with Equals or In. | A wildcard such as `*ser*` also covers every sign-in, so the alert would check, and likely match, nearly every record of the tenant. |
 | An alert on a **busy operation** needs at least one more condition, such as a user, a location or a time. | On its own it alerts on nearly every record of that operation. To be told when something busy happens many times, use a repeated activity alert. |
 | The Operation condition cannot use a **variable**. | The operation text is used before any tenant's variables are known. |
@@ -167,7 +167,7 @@ CIPP checks these when you save an alert. Each one exists because breaking it wo
 **Busy operations:** `UserLoggedIn`, `UserLoginFailed`, `MailItemsAccessed`, `MailboxLogin`, `Send`, `MessageSent`, `MessageRead`, `MessagesListed`, `ChatRetrieved`, `TeamsSessionStarted`, `CopilotInteraction`, `SearchQueryPerformed`, `FileAccessed`, `FileAccessedExtended`, `FileDownloaded`, `FileModified`, `FileModifiedExtended`, `FilePreviewed`, `FileUploaded`, `FileSyncDownloadedFull`, `FileSyncUploadedFull`, `PageViewed`, `PageViewedExtended`.
 
 {% hint style="info" %}
-These rules apply when an alert is saved. Alerts saved before them keep running as they are, and are checked against the rules the next time they are edited. The exception is a group with no valid Operation condition: that group never runs, and an alert without any runnable group is reported in the CIPP logbook once a day.
+These rules apply when an alert is saved. Alerts saved before them keep running as they are, and are checked against the rules the next time they are edited. The exception is a group with no valid Operation or UserId condition: that group never runs, and an alert without any runnable group is reported in the CIPP logbook once a day.
 {% endhint %}
 
 ## Repeated activity alerts
@@ -204,7 +204,7 @@ Open any saved log to see **Would your alerts fire on this log?** It runs the lo
 | Close | Alerts on this operation that fail some conditions. The failing conditions are marked. |
 | Repeated activity alerts | Alerts that count this operation instead of matching it. |
 | Excluded for this tenant | Alerts that exclude the tenant, with what they would have done. |
-| Not checked | Alerts that cannot run for this tenant: none of their groups has a valid Operation condition, or the alert uses a variable the tenant has no usable value for. |
+| Not checked | Alerts that cannot run for this tenant: none of their groups has a valid Operation or UserId condition, or the alert uses a variable the tenant has no usable value for. |
 | Other activity / other logs | Alerts on other operations of this log, and alerts on other logs, which cannot fire on this record. |
 
 Each alert has an **Edit alert** link, so you can adjust it and check again. A saved log also has an **Alert settings** button that opens the alert that raised it.

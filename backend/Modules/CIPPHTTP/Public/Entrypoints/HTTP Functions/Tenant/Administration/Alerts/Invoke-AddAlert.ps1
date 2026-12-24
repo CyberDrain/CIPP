@@ -103,10 +103,10 @@ function Invoke-AddAlert {
             if ($null -eq $Anchor) {
                 return ([HttpResponseContext]@{
                         StatusCode = [HttpStatusCode]::BadRequest
-                        Body       = @{ error = $(if ($Groups.Count -gt 1) { 'Each group of conditions needs an Operation condition using Equals, In, or Like with at least three characters of text.' } else { 'An audit log alert needs an Operation condition using Equals, In, or Like with at least three characters of text.' }) }
+                        Body       = @{ error = $(if ($Groups.Count -gt 1) { 'Each group of conditions needs an Operation or UserId condition using Equals, In, or Like with at least three characters of text.' } else { 'An audit log alert needs an Operation or UserId condition using Equals, In, or Like with at least three characters of text.' }) }
                     })
             }
-            $Busy = @($HighVolumeOperations.Where({ $Operation = $_; $Anchor.Patterns.Where({ $_.IsMatch($Operation) }, 'First').Count -gt 0 }))
+            $Busy = @(if ($Anchor.Field -eq 'Operation') { $HighVolumeOperations.Where({ $Operation = $_; $Anchor.Patterns.Where({ $_.IsMatch($Operation) }, 'First').Count -gt 0 }) })
             if ($Busy.Count -gt 0) {
                 return ([HttpResponseContext]@{
                         StatusCode = [HttpStatusCode]::BadRequest
@@ -114,7 +114,7 @@ function Invoke-AddAlert {
                     })
             }
             # On its own a busy operation alerts on nearly every record of it; counting one is what a repeated activity alert is for.
-            $Named = @($HighVolumeOperations.Where({ $Anchor.Literals.Contains($_) }))
+            $Named = @(if ($Anchor.Field -eq 'Operation') { $HighVolumeOperations.Where({ $Anchor.Literals.Contains($_) }) })
             if ($Named.Count -gt 0 -and -not [bool]$Request.Body.thresholdEnabled -and @($Group.Conditions).Where({ [string]$_.Property.label -ne 'Operation' }, 'First').Count -eq 0) {
                 return ([HttpResponseContext]@{
                         StatusCode = [HttpStatusCode]::BadRequest

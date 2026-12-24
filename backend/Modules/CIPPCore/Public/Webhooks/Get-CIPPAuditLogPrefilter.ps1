@@ -17,8 +17,10 @@ function Get-CIPPAuditLogPrefilter {
         Get-CIPPAuditLogRuleAnchor) matches nothing and is left out.
 
         Needles holds every kept rule's anchor needles, for the blob check in Get-CIPPAuditLogContent; with no rules it is
-        empty and every blob is skipped. Index holds each rule's anchor, so Select-CIPPAuditLogCandidate runs a record
-        only through the rules its Operation can satisfy; ByOperation memoises that choice per Operation. Each entry's
+        empty and every blob is skipped. Index holds each rule anchored on Operation, so Select-CIPPAuditLogCandidate runs a
+        record only through the rules its Operation can satisfy; ByOperation memoises that choice per Operation. UserIndex
+        holds the rules anchored on UserId instead, chosen by the record's UserId (ByUser); with none, records are chosen by
+        Operation alone. Each entry's
         Location is the rule's location conditions (CIPPGeoLocation, CIPPBadRepIP, CIPPHostedIP), or $null when it has
         none, so a record whose every possible rule needs a location its address does not have is dropped before it is
         built; Geo and Gates memoise the addresses and answers. Groups are the rule's needle groups: each positive
@@ -49,6 +51,7 @@ function Get-CIPPAuditLogPrefilter {
         $Needles = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
         $Rules = [System.Collections.Generic.List[scriptblock]]::new()
         $Index = [System.Collections.Generic.List[object]]::new()
+        $UserIndex = [System.Collections.Generic.List[object]]::new()
         $RecordNeedles = [System.Collections.Generic.List[string]]::new()
         $Thresholds = [System.Collections.Generic.List[object]]::new()
         # Text JSON writes as is and every serialiser leaves alone.
@@ -73,7 +76,7 @@ function Get-CIPPAuditLogPrefilter {
                 if ($Rule.Threshold) {
                     # A threshold rule counts the operations of its one group.
                     $Anchor = if ($Branches.Count -eq 1) { Get-CIPPAuditLogRuleAnchor -Conditions $Branches[0].Conditions }
-                    if ($null -ne $Anchor) {
+                    if ($null -ne $Anchor -and $Anchor.Field -eq 'Operation') {
                         $Setting = try { [string]$Rule.Threshold | ConvertFrom-Json -ErrorAction Stop } catch { $null }
                         # Counting needs the exact operations, so a like anchor cannot be a threshold rule.
                         # Only the operations Config/AuditLogRepeatedActivityOperations.json lists for the rule's log are counted, as
@@ -131,7 +134,7 @@ function Get-CIPPAuditLogPrefilter {
                     }
                     if ($Skipped -or $Count -eq 0) { continue }
                     $Compiled.Branches.Add([pscustomobject]@{
-                            # The anchor is an Operation condition, which is always tested, so Terms is never empty here.
+                            # The anchor is an Operation or UserId condition, which is always tested, so Terms is never empty here.
                             Block        = [scriptblock]::Create($Terms -join ' -and ')
                             Anchor       = $Anchor
                             # As the engine does, a location condition needs location data, which no reserved or unresolved address has.
@@ -160,7 +163,8 @@ function Get-CIPPAuditLogPrefilter {
                     }
                     if ($Group) { $Groups.Add($Group) }
                 }
-                $Index.Add([pscustomobject]@{ Rule = $Branch.Block; Literals = $Branch.Anchor.Literals; Patterns = $Branch.Anchor.Patterns; Location = $Branch.Location; Groups = $Groups.ToArray() })
+                $Entry = [pscustomobject]@{ Rule = $Branch.Block; Literals = $Branch.Anchor.Literals; Patterns = $Branch.Anchor.Patterns; Location = $Branch.Location; Groups = $Groups.ToArray() }
+                if ($Branch.Anchor.Field -eq 'UserId') { $UserIndex.Add($Entry) } else { $Index.Add($Entry) }
             }
         }
         $AlertRules = $Rules.ToArray()
@@ -181,6 +185,11 @@ function Get-CIPPAuditLogPrefilter {
             RecordNeedles = $RecordNeedles.ToArray()
             Thresholds  = $Thresholds.ToArray()
             Index       = $Index.ToArray()
+            UserIndex   = $UserIndex.ToArray()
+            # UserId -> the UserIndex entries a record with it can match; "<operation>`n<user>" -> the entries of both, filled by
+            # Select-CIPPAuditLogCandidate when the tenant has rules anchored on UserId.
+            ByUser      = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase)
+            ByBoth      = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase)
             # Operation -> the Index entries a record with that Operation can match, and whether every one of them needs a
             # location, filled by Select-CIPPAuditLogCandidate.
             ByOperation = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase)

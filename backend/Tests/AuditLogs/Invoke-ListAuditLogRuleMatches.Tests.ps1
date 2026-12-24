@@ -99,7 +99,7 @@ Describe 'Invoke-ListAuditLogRuleMatches' {
         @($Rows['Excluded here'].Groups) | Should -HaveCount 1
         $Rows['Reads SharePoint'].Outcome | Should -Be 'OtherLog'
         $Rows['Reads SharePoint'].Reason | Should -BeLike '*reads the SharePoint and OneDrive log, and this record is in the Exchange log*'
-        $Rows['No anchor'].Reason | Should -BeLike '*needs an Operation condition*'
+        $Rows['No anchor'].Reason | Should -BeLike '*needs an Operation or UserId condition*'
         $Response.Body.Results[0].Alert | Should -Be 'First match'
         $Response.Body.Metadata.Operation | Should -Be 'New-InboxRule'
     }

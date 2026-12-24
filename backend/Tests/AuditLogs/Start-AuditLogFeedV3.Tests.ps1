@@ -258,7 +258,7 @@ Describe 'Start-AuditLogFeedV3 unanchored rule check' {
         [void][Craft.Services.OrchestratorBridge]::ActiveNames.Add('AuditLogFeedListV3')
         $script:CheckRow = $null
         $Operation = '[{"Property":{"label":"Operation"},"Operator":{"value":"eq"},"Input":{"value":"New-InboxRule"}}]'
-        $UserOnly = '[{"Property":{"label":"UserId"},"Operator":{"value":"like"},"Input":{"value":"ServicePrincipal_*"}}]'
+        $UserOnly = '[{"Property":{"label":"UserKey"},"Operator":{"value":"like"},"Input":{"value":"ServicePrincipal_*"}}]'
         $script:RuleRows = @(
             [pscustomobject]@{ RowKey = 'anchored'; Tenants = '[{"value":"AllTenants"}]'; Conditions = $Operation; AlertComment = 'Inbox rules' }
             [pscustomobject]@{ RowKey = 'unanchored'; Tenants = '[{"value":"AllTenants"}]'; Conditions = $UserOnly; AlertComment = 'App actors' }

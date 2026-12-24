@@ -142,8 +142,8 @@ function Push-AuditLogFeedBlobsV3 {
                     }
                 }
                 $Totals.Records += $_.RecordCount
-                # One read of the blob serves both consumers: each record goes to the alert rules, to Account Monitoring, or both,
-                # by what its Operation is anchored by.
+                # One read of the blob serves both consumers: each record goes to the alert rules when the prefilter says an alert
+                # rule wants it (AlertFlags; by its Operation when there is no prefilter), and to Account Monitoring by its Operation.
                 $Prefilter = $Prefilters[$TenantId]
                 $Monitored = $MonitorSettings.ContainsKey($TenantId)
                 $Records = [System.Collections.Generic.List[object]]::new()
@@ -166,7 +166,9 @@ function Push-AuditLogFeedBlobsV3 {
                         }
                         $Prefilter.Route[$Operation] = $Route
                     }
-                    if ($Route.Alert -and ($null -eq $AlertFlags -or $AlertFlags[$At])) { $Records.Add($Record) }
+                    $ForAlert = $Route.Alert
+                    if ($null -ne $AlertFlags) { $ForAlert = $AlertFlags[$At] }
+                    if ($ForAlert) { $Records.Add($Record) }
                     if ($Route.Monitor) { $ForMonitor.Add($Record) }
                 }
                 $Result = $null

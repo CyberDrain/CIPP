@@ -118,8 +118,9 @@ Describe 'Push-AuditLogFeedBlobsV3 with Account Monitoring' {
             $Last = @{}; foreach ($B in $Blobs) { $Last[[string]$B.TenantId] = $B.RowKey }
             foreach ($Blob in $Blobs) {
                 if ($SeenLoader -and -not $Seen.ContainsKey([string]$Blob.TenantId)) { $Seen[[string]$Blob.TenantId] = & $SeenLoader ([string]$Blob.TenantId) }
-                $Records = @(Select-CIPPAuditLogCandidate -Prefilter $Prefilters[[string]$Blob.TenantId] -Records @($script:Blobs[$Blob.RowKey]))
-                [pscustomobject]@{ Kind = 'Blob'; TenantId = $Blob.TenantId; Blob = $Blob; Skipped = $false; RecordCount = @($script:Blobs[$Blob.RowKey]).Count; Records = $Records; ParseMs = 0; Error = $null; ErrorCode = $null; TenantDone = $Last[[string]$Blob.TenantId] -eq $Blob.RowKey; Counts = $null }
+                $Flags = $null
+                $Records = @(Select-CIPPAuditLogCandidate -Prefilter $Prefilters[[string]$Blob.TenantId] -Records @($script:Blobs[$Blob.RowKey]) -AlertFlags ([ref]$Flags))
+                [pscustomobject]@{ Kind = 'Blob'; TenantId = $Blob.TenantId; Blob = $Blob; Skipped = $false; RecordCount = @($script:Blobs[$Blob.RowKey]).Count; Records = $Records; AlertFlags = $Flags; ParseMs = 0; Error = $null; ErrorCode = $null; TenantDone = $Last[[string]$Blob.TenantId] -eq $Blob.RowKey; Counts = $null }
             }
         }
     }
@@ -143,6 +144,18 @@ Describe 'Push-AuditLogFeedBlobsV3 with Account Monitoring' {
         Push-AuditLogFeedBlobsV3 -Item ([pscustomobject]@{ Tenants = @([pscustomobject]@{ TenantFilter = 'contoso.com'; TenantId = 'id-a'; Blobs = @([pscustomobject]@{ RowKey = 'b1'; ContentType = 'Audit.Exchange'; contentUri = 'u1' }) }) })
         @($script:Alerted.Operation) | Should -Be @('Set-Mailbox')
         @($script:Checked.Operation | Sort-Object) | Should -Be @('Set-Mailbox', 'UserLoggedIn')
+    }
+
+    It 'sends the records a rule anchored on UserId keeps to the alert rules, whatever their operation, and nothing else' {
+        $script:AlertRules = @([pscustomobject]@{ RuleId = 'u1'; Tenants = @(); Excluded = $null; LogType = 'Audit.Exchange'; Conditions = '[{"Property":{"label":"UserId"},"Operator":{"value":"eq","label":"Equals to"},"Input":{"value":"helpdesk@fabrikam.com"}}]'; Actions = '[]'; AlertComment = 'Help desk account' })
+        $script:Blobs['b1'] = @(
+            [pscustomobject]@{ Id = 'h1'; CreationTime = '2026-12-10T09:00:00'; Workload = 'Exchange'; Operation = 'MoveToDeletedItems'; UserId = 'Helpdesk@fabrikam.com' }
+            [pscustomobject]@{ Id = 'a1'; CreationTime = '2026-12-10T09:00:00'; Workload = 'Exchange'; Operation = 'MoveToDeletedItems'; UserId = 'amy@contoso.com' }
+            (& $script:SignInRecord 's1')
+        )
+        Push-AuditLogFeedBlobsV3 -Item ([pscustomobject]@{ Tenants = @([pscustomobject]@{ TenantFilter = 'contoso.com'; TenantId = 'id-a'; Blobs = @([pscustomobject]@{ RowKey = 'b1'; ContentType = 'Audit.Exchange'; contentUri = 'u1' }) }) })
+        @($script:Alerted.Id) | Should -Be @('h1')
+        @($script:Checked.Operation) | Should -Be @('UserLoggedIn')
     }
 
     It 'does not judge a tenant that is not monitored, nor read the monitors for a log they do not read' {

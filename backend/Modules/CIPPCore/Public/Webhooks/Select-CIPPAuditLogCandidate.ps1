@@ -6,15 +6,17 @@ function Select-CIPPAuditLogCandidate {
         Records: a Graph search record is tested on its auditData, which is what Test-CIPPAuditLogRules matches; a feed
         record is the audit record itself. A rule that throws on a record keeps it. A $null prefilter keeps every record.
 
-        Index (a [CIPP.CippJson]::IndexRecords index of Operation and ClientIP, with the prefilter's RecordNeedles):
+        Index (a [CIPP.CippJson]::IndexRecords index of Operation, ClientIP and UserId, with the prefilter's RecordNeedles):
         only the records worth building are built, then tested as above. A record is worth building when some rule's
-        anchor allows its Operation and its text holds every needle group of that rule, and, if every such rule has
+        anchor allows its Operation (or, for a rule anchored on UserId, its UserId) and its text holds every needle group of
+        that rule, and, if every such rule has
         location conditions, its address resolves to a location one of them accepts (addresses are resolved once per
         prefilter, in one batch per call). The caller must not index a blob in which an item named
-        Operation or ClientIP could replace the record's own, since the engine flattens such items over them.
+        Operation or ClientIP (or UserId, when the prefilter has rules anchored on it) could replace the record's own, since
+        the engine flattens such items over them.
 
-        AlertFlags receives, for an indexed call, one flag per record returned: true when some alert rule wants the record, false
-        when only Account Monitoring does, so such a record does not go through the alert engine as well.
+        AlertFlags receives one flag per record returned: true when some alert rule wants the record, false when only Account
+        Monitoring does, so such a record does not go through the alert engine as well.
 
         SeenRecords (a set of the first 18 characters of record Ids): a kept record whose Id is in it is left out, since an earlier
         blob of the same stream already delivered it, and SkippedSeen receives how many were. The Index's fifth column is
@@ -34,14 +36,11 @@ function Select-CIPPAuditLogCandidate {
 
     $Skipped = 0
 
-    # Operation -> the Index entries it can satisfy, their rules, and whether every one of them needs a location; memoised.
-    $Choose = {
-        param($Operation)
-        $Entries = @(foreach ($Entry in $Prefilter.Index) {
-                if ($Entry.Literals.Contains($Operation) -or $Entry.Patterns.Where({ $_.IsMatch($Operation) }, 'First').Count -gt 0) { $Entry }
-            })
+    # Index entries -> their rules, and whether every one of them needs a location.
+    $MakeChoice = {
+        param([object[]]$Entries)
         $AlertEntries = @($Entries.Where({ -not $_.Monitor }))
-        $Choice = [pscustomobject]@{
+        [pscustomobject]@{
             Entries      = $Entries
             Rules        = @(foreach ($Entry in $Entries) { $Entry.Rule })
             AlertEntries = $AlertEntries
@@ -49,9 +48,28 @@ function Select-CIPPAuditLogCandidate {
             HasMonitor   = $Entries.Count -gt $AlertEntries.Count
             AlertGated   = $AlertEntries.Count -gt 0 -and $AlertEntries.Where({ $null -eq $_.Location }, 'First').Count -eq 0
         }
+    }
+    # Operation -> the Index entries it can satisfy; memoised.
+    $Choose = {
+        param($Operation)
+        $Choice = & $MakeChoice @(foreach ($Entry in $Prefilter.Index) {
+                if ($Entry.Literals.Contains($Operation) -or $Entry.Patterns.Where({ $_.IsMatch($Operation) }, 'First').Count -gt 0) { $Entry }
+            })
         $Prefilter.ByOperation[$Operation] = $Choice
         $Choice
     }
+    # UserId -> the UserIndex entries it can satisfy; memoised. Called for every user a blob holds, so plain loops, no script blocks.
+    $ChooseUser = {
+        param($User)
+        $Entries = @(foreach ($Entry in $Prefilter.UserIndex) {
+                $Hit = $Entry.Literals.Contains($User)
+                if (-not $Hit) { foreach ($Pattern in $Entry.Patterns) { if ($Pattern.IsMatch($User)) { $Hit = $true; break } } }
+                if ($Hit) { $Entry }
+            })
+        $Prefilter.ByUser[$User] = $Entries
+        $Entries
+    }
+    $HasUsers = $null -ne $Prefilter.UserIndex -and $Prefilter.UserIndex.Count -gt 0
 
     if ($null -ne $Index) {
         if ($Index.Count -eq 0) { return }
@@ -72,6 +90,7 @@ function Select-CIPPAuditLogCandidate {
         $IpRegex = [regex]'^(?<IP>(?:\d{1,3}(?:\.\d{1,3}){3}|\[[0-9a-fA-F:]+\]|[0-9a-fA-F:]+))(?::\d+)?$'
         $Ops = $Index.Values[0]
         $Ips = $Index.Values[1]
+        $Users = $Index.Values[2]
         $Masks = $Index.Masks
         $Keys = [string[]]::new($Index.Count)
         $Keep = [bool[]]::new($Index.Count)
@@ -88,14 +107,49 @@ function Select-CIPPAuditLogCandidate {
             if ($Choice.Entries.Count -gt 0) { $Wanted.Add($Operation) }
         }
         $Candidates = $Index.IndicesWhere(0, $Wanted)
+        if ($HasUsers) {
+            # And the records whose UserId a rule anchored on UserId reads, in record order.
+            $WantedUsers = [System.Collections.Generic.List[string]]::new()
+            foreach ($User in [System.Collections.Generic.HashSet[string]]::new([string[]]$Users, [System.StringComparer]::OrdinalIgnoreCase)) {
+                if (-not $User) { continue }
+                $UserEntries = $null
+                if (-not $Prefilter.ByUser.TryGetValue($User, [ref]$UserEntries)) {
+                    # $ChooseUser inline: a blob holds hundreds of users, and invoking a script block for each cost more than the rest of the pick.
+                    $UserEntries = @(foreach ($Entry in $Prefilter.UserIndex) {
+                            $Hit = $Entry.Literals.Contains($User)
+                            if (-not $Hit) { foreach ($Pattern in $Entry.Patterns) { if ($Pattern.IsMatch($User)) { $Hit = $true; break } } }
+                            if ($Hit) { $Entry }
+                        })
+                    $Prefilter.ByUser[$User] = $UserEntries
+                }
+                if ($UserEntries.Count -gt 0) { $WantedUsers.Add($User) }
+            }
+            if ($WantedUsers.Count -gt 0) {
+                $Union = [System.Collections.Generic.SortedSet[int]]::new([int[]]$Candidates)
+                $Union.UnionWith([int[]]$Index.IndicesWhere(2, $WantedUsers))
+                $Candidates = [int[]]::new($Union.Count)
+                $Union.CopyTo($Candidates)
+            }
+        }
         foreach ($i in $Candidates) {
             $Operation = [string]$Ops[$i]
             $Choice = $null
             if (-not $Prefilter.ByOperation.TryGetValue($Operation, [ref]$Choice)) { $Choice = & $Choose $Operation }
+            $ChoiceKey = $Operation
+            if ($HasUsers) {
+                $User = [string]$Users[$i]
+                $UserEntries = $null
+                if ($User -and $Prefilter.ByUser.TryGetValue($User, [ref]$UserEntries) -and $UserEntries.Count -gt 0) {
+                    $ChoiceKey = "$Operation`n$User"
+                    $Both = $null
+                    if (-not $Prefilter.ByBoth.TryGetValue($ChoiceKey, [ref]$Both)) { $Both = & $MakeChoice (@($Choice.Entries) + @($UserEntries)); $Prefilter.ByBoth[$ChoiceKey] = $Both }
+                    $Choice = $Both
+                }
+            }
             if ($Choice.Entries.Count -eq 0) { continue }
             if ($null -ne $Masks) {
-                # Only the rules whose needles the record's text holds: "<operation>`n<mask>" -> those entries.
-                $Key = "$Operation`n$($Masks[$i])"
+                # Only the rules whose needles the record's text holds: "<operation>[`n<user>]`n<mask>" -> those entries.
+                $Key = "$ChoiceKey`n$($Masks[$i])"
                 $Narrowed = $null
                 if (-not $Prefilter.Masked.TryGetValue($Key, [ref]$Narrowed)) {
                     $Mask = $Masks[$i]
@@ -116,7 +170,7 @@ function Select-CIPPAuditLogCandidate {
                 $Choice = $Narrowed
                 if ($Choice.Entries.Count -eq 0) { continue }
                 $Keys[$i] = $Key
-            } else { $Keys[$i] = $Operation }
+            } else { $Keys[$i] = $ChoiceKey }
             $Choices[$i] = $Choice
             # Only Account Monitoring reads this operation: it is kept for it, and the alert rules never see it.
             if ($Choice.AlertEntries.Count -eq 0) { $Keep[$i] = $true; continue }
@@ -166,29 +220,42 @@ function Select-CIPPAuditLogCandidate {
         $EmitFlags = [System.Collections.Generic.List[bool]]::new()
     }
 
+    if ($null -ne $AlertFlags -and $null -eq $EmitFlags) { $EmitFlags = [System.Collections.Generic.List[bool]]::new() }
     $At = -1
     foreach ($Record in $Records) {
         $At++
         if ($null -ne $SeenRecords -and $Record.Id -and $SeenRecords.Contains(([string]$Record.Id).Substring(0, [Math]::Min(18, ([string]$Record.Id).Length)))) { $Skipped++; continue }
         $View = $Record.auditData ?? $Record
-        if ($null -eq $Prefilter -or $null -eq $View) { $Record; if ($null -ne $FlagsIn) { $EmitFlags.Add($true) }; continue }
+        if ($null -eq $Prefilter -or $null -eq $View) { $Record; if ($null -ne $EmitFlags) { $EmitFlags.Add($true) }; continue }
         $Rules = $Prefilter.Rules
         $AlertRules = $Prefilter.AlertRules
         $HasMonitor = $Prefilter.HasMonitor
-        # A rule can only match a record whose Operation its anchor allows, unless the engine's flattening of an item
-        # named Operation replaces the record's own.
-        if ($Prefilter.Index -and -not ($View.ExtendedProperties.Name -contains 'Operation' -or $View.DeviceProperties.Name -contains 'Operation' -or $View.parameters.Name -contains 'Operation' -or $View.ModifiedProperties.Name -contains 'Operation')) {
+        # A rule can only match a record whose Operation (or UserId) its anchor allows, unless the engine's flattening of an
+        # item of that name replaces the record's own.
+        $Shadowed = $View.ExtendedProperties.Name -contains 'Operation' -or $View.DeviceProperties.Name -contains 'Operation' -or $View.parameters.Name -contains 'Operation' -or $View.ModifiedProperties.Name -contains 'Operation'
+        if ($HasUsers -and -not $Shadowed) { $Shadowed = $View.ExtendedProperties.Name -contains 'UserId' -or $View.DeviceProperties.Name -contains 'UserId' -or $View.parameters.Name -contains 'UserId' -or $View.ModifiedProperties.Name -contains 'UserId' }
+        if (($Prefilter.Index -or $HasUsers) -and -not $Shadowed) {
             $Operation = [string]$View.Operation
             $Choice = $null
             if (-not $Prefilter.ByOperation.TryGetValue($Operation, [ref]$Choice)) { $Choice = & $Choose $Operation }
+            if ($HasUsers -and $View.UserId) {
+                $User = [string]$View.UserId
+                $UserEntries = $null
+                if (-not $Prefilter.ByUser.TryGetValue($User, [ref]$UserEntries)) { $UserEntries = & $ChooseUser $User }
+                if ($UserEntries.Count -gt 0) {
+                    $Both = $null
+                    if (-not $Prefilter.ByBoth.TryGetValue("$Operation`n$User", [ref]$Both)) { $Both = & $MakeChoice (@($Choice.Entries) + @($UserEntries)); $Prefilter.ByBoth["$Operation`n$User"] = $Both }
+                    $Choice = $Both
+                }
+            }
             $Rules = $Choice.Rules
             $AlertRules = $Choice.AlertRules
             $HasMonitor = $Choice.HasMonitor
         }
-        if ($null -ne $FlagsIn) {
+        if ($null -ne $EmitFlags) {
             # Only a record the alert rules still want is tested against them; one kept for Account Monitoring alone is not.
             $WantedByAlert = $false
-            if ($FlagsIn[$At]) {
+            if ($null -eq $FlagsIn -or $FlagsIn[$At]) {
                 foreach ($Rule in $AlertRules) {
                     $Kept = try { @($View).Where($Rule, 'First').Count -gt 0 } catch { $true }
                     if ($Kept) { $WantedByAlert = $true; break }
@@ -203,5 +270,5 @@ function Select-CIPPAuditLogCandidate {
         }
     }
     if ($null -ne $SkippedSeen) { $SkippedSeen.Value = $Skipped }
-    if ($null -ne $FlagsIn -and $null -ne $AlertFlags) { $AlertFlags.Value = $EmitFlags.ToArray() }
+    if ($null -ne $AlertFlags) { $AlertFlags.Value = $EmitFlags.ToArray() }
 }

@@ -66,13 +66,16 @@ function Get-CIPPAuditLogContent {
         $Tokens = @{}
         $TokenErrors = @{}
         $RawNeedles = @{}
+        $Shadows = @{}
 
         foreach ($Query in $Queries) { $Open[[string]$Query.TenantId] = 1 + [int]$Open[[string]$Query.TenantId] }
         foreach ($Blob in $Blobs) { $Open[[string]$Blob.TenantId] = 1 + [int]$Open[[string]$Blob.TenantId] }
         foreach ($TenantId in @($Open.Keys)) {
-            # Searched for in every blob of the tenant: the first two items are the ones the engine flattens over a record's own Operation and
-            # ClientIP (the record is then built whole), the rest are the needles of the tenant's rules. No prefilter, no check.
-            $RawNeedles[$TenantId] = if ($null -ne $Prefilters[$TenantId]) { [string[]](@('"Name":"Operation"', '"Name":"ClientIP"') + @($Prefilters[$TenantId].Needles)) }
+            # Searched for in every blob of the tenant: the first items are the ones the engine flattens over a record's own Operation and
+            # ClientIP, and UserId when a rule is anchored on it (the record is then built whole), the rest are the needles of the tenant's
+            # rules. No prefilter, no check.
+            $Shadows[$TenantId] = if ($null -ne $Prefilters[$TenantId].UserIndex -and $Prefilters[$TenantId].UserIndex.Count -gt 0) { 3 } else { 2 }
+            $RawNeedles[$TenantId] = if ($null -ne $Prefilters[$TenantId]) { [string[]](@('"Name":"Operation"', '"Name":"ClientIP"', '"Name":"UserId"')[0..($Shadows[$TenantId] - 1)] + @($Prefilters[$TenantId].Needles)) }
             try {
                 $Tokens[$TenantId] = (Get-GraphToken -tenantid $TenantId -scope 'https://manage.office.com/.default').Authorization
             } catch {
@@ -210,7 +213,7 @@ function Get-CIPPAuditLogContent {
                     if ($null -ne $RawNeedles[$Result.TenantId]) {
                         # Searched on the body's bytes, never as a string: a body holding none of the needles has nothing a rule could match.
                         $Hits = [CIPP.RawSearch]::Find($Done.Result, $RawNeedles[$Result.TenantId])
-                        $Shadowed = $Hits[0] -or $Hits[1]
+                        $Shadowed = $Hits[0] -or $Hits[1] -or ($Shadows[$Result.TenantId] -gt 2 -and $Hits[2])
                         $Found = $Hits -contains $true
                     }
                     if ($Found -and $SeenLoader -and -not $Seen.ContainsKey($Result.TenantId)) { $Seen[$Result.TenantId] = & $SeenLoader $Result.TenantId }
@@ -232,7 +235,9 @@ function Get-CIPPAuditLogContent {
                         $Records = @([CIPP.CippJson]::ConvertFromResponse($Done.Result))
                         $Result.RecordCount = $Records.Count
                         $SeenSkipped = 0
-                        $Result.Records = @(Select-CIPPAuditLogCandidate -Prefilter $Prefilters[$Result.TenantId] -Records $Records -SeenRecords $Seen[$Result.TenantId] -SkippedSeen ([ref]$SeenSkipped))
+                        $AlertFlags = $null
+                        $Result.Records = @(Select-CIPPAuditLogCandidate -Prefilter $Prefilters[$Result.TenantId] -Records $Records -SeenRecords $Seen[$Result.TenantId] -SkippedSeen ([ref]$SeenSkipped) -AlertFlags ([ref]$AlertFlags))
+                        $Result.AlertFlags = $AlertFlags
                         $Result.SeenSkipped = $SeenSkipped
                         $Records = $null
                     } else {

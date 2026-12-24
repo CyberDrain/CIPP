@@ -302,10 +302,10 @@ Describe 'Get-CIPPAuditLogPrefilter against the engine: several rules over the s
     }
 
     It 'gives the blob check the needles of every rule it keeps' {
-        Set-Rules @($script:RuleA, $script:RuleB, @(New-Condition 'UserId' 'like' 'ServicePrincipal_*'))
+        Set-Rules @($script:RuleA, $script:RuleB, @(New-Condition 'UserKey' 'like' 'ServicePrincipal_*'))
         $script:AuditRuleSetCache = $null
         @((Get-CIPPAuditLogPrefilter -TenantFilter 'contoso.com').Needles | Sort-Object) | Should -Be @('"Operation":"New-InboxRule', '"Operation":"Set-InboxRule')
-        Set-Rules @(, @(New-Condition 'UserId' 'like' 'ServicePrincipal_*'))
+        Set-Rules @(, @(New-Condition 'UserKey' 'like' 'ServicePrincipal_*'))
         $script:AuditRuleSetCache = $null
         $Prefilter = Get-CIPPAuditLogPrefilter -TenantFilter 'contoso.com'
         $Prefilter | Should -Not -BeNullOrEmpty
@@ -314,7 +314,7 @@ Describe 'Get-CIPPAuditLogPrefilter against the engine: several rules over the s
 
     It 'runs a record only through the rules its Operation can satisfy (eq, in, like, any case)' {
         $Like = @((New-Condition 'Operation' 'like' 'Add member to*'), (New-Condition 'ResultStatus' 'eq' 'Failed'))
-        $NoOperation = @(New-Condition 'UserId' 'like' 'ServicePrincipal_*')
+        $NoOperation = @(New-Condition 'UserKey' 'like' 'ServicePrincipal_*')
         Set-Rules @($script:RuleA, $script:RuleB, $Like, $NoOperation)
         $script:AuditRuleSetCache = $null
         $Prefilter = Get-CIPPAuditLogPrefilter -TenantFilter 'contoso.com'
@@ -567,12 +567,12 @@ Describe 'Test-CIPPAuditLogRules -EvaluateOnly' {
         Set-Rules @(
             @((New-Condition 'Operation' 'eq' 'New-InboxRule'), (New-Condition 'ResultStatus' 'eq' 'Failed')),
             @(, (New-Condition 'Operation' 'like' 'New-Inbox*')),
-            @(, (New-Condition 'UserId' 'eq' 'u@contoso.com'))
+            @(, (New-Condition 'UserKey' 'eq' 'u@contoso.com'))
         )
         $Records = @(
             [ordered]@{ Id = 'both'; Operation = 'New-InboxRule'; ResultStatus = 'Failed'; UserId = 'u@contoso.com' }
             [ordered]@{ Id = 'second'; Operation = 'New-InboxRule'; ResultStatus = 'Success'; UserId = 'u@contoso.com' }
-            [ordered]@{ Id = 'unanchored'; Operation = 'Set-Mailbox'; UserId = 'u@contoso.com' }
+            [ordered]@{ Id = 'unanchored'; Operation = 'Set-Mailbox'; UserId = 'u@contoso.com'; UserKey = 'u@contoso.com' }
         )
         $Result = Test-CIPPAuditLogRules -TenantFilter 'contoso.com' -Rows @(ConvertTo-Records $Records) -EvaluateOnly 3>$null 6>$null
         @($Result.DataToProcess).Id | Should -Be @('both', 'second')
@@ -672,5 +672,62 @@ Describe 'Test-CIPPAuditLogRules actor and target fields' {
         $Comparison = Compare-Prefilter -Rules (, $Preset) -Records $script:ActorCorpus
         $Comparison.Matched | Should -Be @('self-app', 'self-sp')
         Assert-NoMissed $Comparison
+    }
+}
+
+Describe 'Get-CIPPAuditLogPrefilter rules anchored on UserId' {
+    It 'keeps the same records from an index, from built records and from every rule on every record' {
+        Set-Rules @(
+            @(, (New-Condition 'Operation' 'eq' 'New-InboxRule')),
+            @(, (New-Condition 'UserId' 'like' 'helpdesk@*')),
+            @((New-Condition 'UserId' 'in' @('bg1@contoso.com', 'bg2@contoso.com')), (New-Condition 'ResultStatus' 'eq' 'Failed'))
+        )
+        $script:AuditRuleSetCache = $null
+        $Records = @(
+            [ordered]@{ Id = 'op'; Operation = 'New-InboxRule'; UserId = 'amy@contoso.com'; ResultStatus = 'Success' }
+            [ordered]@{ Id = 'helpdesk'; Operation = 'Update user.'; UserId = 'Helpdesk@fabrikam.com'; ResultStatus = 'Success' }
+            [ordered]@{ Id = 'bg-failed'; Operation = 'UserLoginFailed'; UserId = 'bg1@contoso.com'; ResultStatus = 'Failed' }
+            [ordered]@{ Id = 'bg-ok'; Operation = 'UserLoggedIn'; UserId = 'bg2@contoso.com'; ResultStatus = 'Success' }
+            [ordered]@{ Id = 'other'; Operation = 'Update user.'; UserId = 'amy@contoso.com'; ResultStatus = 'Success' }
+            [ordered]@{ Id = 'both'; Operation = 'New-InboxRule'; UserId = 'helpdesk@fabrikam.com'; ResultStatus = 'Success' }
+        )
+        $Prefilter = Get-CIPPAuditLogPrefilter -TenantFilter 'contoso.com'
+        @($Prefilter.UserIndex) | Should -HaveCount 2
+        $Prefilter.Needles | Should -Contain '"UserId":"helpdesk@'
+        $Json = ConvertTo-Json -InputObject $Records -Depth 5 -Compress
+        $FromIndex = @(Select-CIPPAuditLogCandidate -Prefilter $Prefilter -Index ([CIPP.CippJson]::IndexRecords($Json, [string[]]@('Operation', 'ClientIP', 'UserId', 'CreationTime', 'Id'), [string[]]$Prefilter.RecordNeedles))).Id
+        $FromRecords = @(Select-CIPPAuditLogCandidate -Prefilter (Get-CIPPAuditLogPrefilter -TenantFilter 'contoso.com') -Records @(ConvertTo-Records $Records)).Id
+        $Every = @(Select-CIPPAuditLogCandidate -Prefilter ([pscustomobject]@{ Rules = $Prefilter.Rules }) -Records @(ConvertTo-Records $Records)).Id
+        $FromIndex | Should -Be @('op', 'helpdesk', 'bg-failed', 'both')
+        $FromRecords | Should -Be $FromIndex
+        $Every | Should -Be $FromIndex
+    }
+
+    It 'leaves the operation path alone for a tenant without rules anchored on UserId' {
+        Set-Rules @(, @(, (New-Condition 'Operation' 'eq' 'New-InboxRule')))
+        $script:AuditRuleSetCache = $null
+        $Prefilter = Get-CIPPAuditLogPrefilter -TenantFilter 'contoso.com'
+        @($Prefilter.UserIndex) | Should -HaveCount 0
+        $Json = ConvertTo-Json -InputObject @([ordered]@{ Id = 'a'; Operation = 'New-InboxRule'; UserId = 'amy@contoso.com' }) -Depth 5 -Compress
+        $null = Select-CIPPAuditLogCandidate -Prefilter $Prefilter -Index ([CIPP.CippJson]::IndexRecords($Json, [string[]]@('Operation', 'ClientIP', 'UserId', 'CreationTime', 'Id'), [string[]]$Prefilter.RecordNeedles))
+        $Prefilter.ByUser.Count | Should -Be 0
+        $Prefilter.ByBoth.Count | Should -Be 0
+    }
+
+    It 'alerts on the first rule a record matches when one is anchored on its UserId and a later one on its Operation' {
+        foreach ($Name in 'AuditRuleSetCache', 'AuditRuleSearchLookups', 'AuditRuleListCache', 'AuditRuleClauseCache') { Set-Variable -Scope Script -Name $Name -Value $null }
+        Set-Rules @(
+            @(, (New-Condition 'UserId' 'eq' 'helpdesk@fabrikam.com')),
+            @(, (New-Condition 'Operation' 'eq' 'New-InboxRule'))
+        )
+        $Records = @(
+            [ordered]@{ Id = 'both'; Operation = 'New-InboxRule'; UserId = 'helpdesk@fabrikam.com' }
+            [ordered]@{ Id = 'user'; Operation = 'Update user.'; UserId = 'HELPDESK@fabrikam.com' }
+            [ordered]@{ Id = 'operation'; Operation = 'New-InboxRule'; UserId = 'amy@contoso.com' }
+            [ordered]@{ Id = 'neither'; Operation = 'Update user.'; UserId = 'amy@contoso.com' }
+        )
+        $Result = Test-CIPPAuditLogRules -TenantFilter 'contoso.com' -Rows @(ConvertTo-Records $Records) -EvaluateOnly 3>$null 6>$null
+        @($Result.DataToProcess).Id | Should -Be @('both', 'user', 'operation')
+        @($Result.DataToProcess).CIPPClause | Should -Be @('UserId is eq helpdesk@fabrikam.com', 'UserId is eq helpdesk@fabrikam.com', 'Operation is eq New-InboxRule')
     }
 }

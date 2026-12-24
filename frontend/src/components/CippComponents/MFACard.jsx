@@ -61,7 +61,7 @@ export const MFACard = ({ data, isLoading }) => {
     const notReported = counts["Enabled users|Not reported"] || 0;
     const description =
       notReported === enabledUsers.length
-        ? "MFA registration is not reported for this tenant: it needs Microsoft Entra ID P1 or higher."
+        ? "MFA registration needs Microsoft Entra ID P1."
         : `${percent(counts["Enabled users|MFA registered"])}% of enabled users have registered MFA methods. ${percent(
             (counts["MFA registered|CA policy"] || 0) +
               (counts["MFA registered|Security defaults"] || 0) +

@@ -96,7 +96,7 @@ function Get-CIPPMFAState {
         }
     } else {
         # Conditional Access does not apply without Entra ID P1, and the registration report is refused
-        $CAError = 'Not Enforced - no Entra ID P1 licence'
+        $CAError = 'Not Enforced - needs Entra ID P1'
     }
 
     if ($null -ne $MFARegistration) {

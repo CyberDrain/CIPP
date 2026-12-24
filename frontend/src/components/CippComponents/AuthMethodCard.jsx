@@ -93,6 +93,10 @@ export const AuthMethodCard = ({ data, isLoading }) => {
       }
     });
 
+    if (notReported === enabledUsers.length) {
+      return { message: "Needs Microsoft Entra ID P1" };
+    }
+
     const mfaPercentage = (
       ((phishableCount + phishResistantCount) / enabledUsers.length) *
       100
@@ -114,10 +118,7 @@ export const AuthMethodCard = ({ data, isLoading }) => {
       links.push({ source: "Phish resistant", target: "Passkey", value: passkeyCount });
     if (whfbCount > 0) links.push({ source: "Phish resistant", target: "WHfB", value: whfbCount });
 
-    const description =
-      notReported === enabledUsers.length
-        ? "Sign-in methods are not reported for this tenant: it needs Microsoft Entra ID P1 or higher."
-        : `${mfaPercentage}% of enabled users have MFA configured. ${phishResistantPercentage}% use phish-resistant authentication methods.`;
+    const description = `${mfaPercentage}% of enabled users have MFA configured. ${phishResistantPercentage}% use phish-resistant authentication methods.`;
 
     return {
       nodes: [
@@ -236,7 +237,7 @@ export const AuthMethodCard = ({ data, isLoading }) => {
         <Box sx={{ height: { xs: 360, md: 300 } }}>
           {isLoading ? (
             <Skeleton variant="rectangular" width="100%" height={300} />
-          ) : processedData ? (
+          ) : processedData?.links ? (
             <CippSankey
               data={{ nodes: processedData.nodes, links: processedData.links }}
               onNodeClick={handleNodeClick}
@@ -255,7 +256,7 @@ export const AuthMethodCard = ({ data, isLoading }) => {
               <Typography variant="body2" sx={{
                 color: "text.secondary"
               }}>
-                No authentication method data available
+                {processedData?.message ?? "No authentication method data available"}
               </Typography>
             </Box>
           )}

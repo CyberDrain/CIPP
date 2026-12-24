@@ -60,7 +60,7 @@ describe('MFACard enforcement buckets', () => {
       <MFACard
         isLoading={false}
         data={[
-          user({ CoveredByCA: 'Not Enforced - no Entra ID P1 licence' }),
+          user({ CoveredByCA: 'Not Enforced - needs Entra ID P1' }),
           user({ MFARegistration: true }),
         ]}
       />
@@ -75,8 +75,8 @@ describe('MFACard enforcement buckets', () => {
 // Without Entra ID P1 the registration report is refused, so registration is unknown, not missing.
 describe('tenant without Entra ID P1', () => {
   const tenant = [
-    user({ MFARegistration: null, CoveredByCA: 'Not Enforced - no Entra ID P1 licence', CoveredBySD: true }),
-    user({ MFARegistration: null, CoveredByCA: 'Not Enforced - no Entra ID P1 licence' }),
+    user({ MFARegistration: null, CoveredByCA: 'Not Enforced - needs Entra ID P1', CoveredBySD: true }),
+    user({ MFARegistration: null, CoveredByCA: 'Not Enforced - needs Entra ID P1' }),
   ]
 
   it('MFACard reports registration as not reported and keeps the enforcement split', () => {
@@ -86,14 +86,15 @@ describe('tenant without Entra ID P1', () => {
     expect(linkValue('Enabled users', 'Not registered')).toBeUndefined()
     expect(linkValue('Not reported', 'Security defaults')).toBe(1)
     expect(linkValue('Not reported', 'No enforcement')).toBe(1)
-    getByText(/needs Microsoft Entra ID P1/)
+    getByText('MFA registration needs Microsoft Entra ID P1.')
   })
 
-  it('AuthMethodCard does not count unknown users as single factor', () => {
-    renderWithProviders(<AuthMethodCard isLoading={false} data={tenant} />)
+  it('AuthMethodCard shows a licence note instead of a chart', () => {
+    captured.data = null
+    const { getByText } = renderWithProviders(<AuthMethodCard isLoading={false} data={tenant} />)
 
-    expect(linkValue('Users', 'Not reported')).toBe(2)
-    expect(linkValue('Users', 'Single factor')).toBe(0)
+    expect(captured.data).toBeNull()
+    getByText('Needs Microsoft Entra ID P1')
   })
 })
 

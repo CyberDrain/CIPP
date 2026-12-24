@@ -1,5 +1,6 @@
 import { Layout as DashboardLayout } from '../../../../../layouts/index'
 import { CippIcons } from '../../../../../utils/icon-registry'
+import { getGroupType } from '../../../../../utils/group-type'
 import { useSettings } from '../../../../../hooks/use-settings'
 import { useRouter } from 'next/router'
 import { ApiGetCall, ApiPostCall } from '../../../../../api/ApiCall'
@@ -1031,13 +1032,15 @@ const Page = () => {
               {
                 icon: <CippIcons.Edit />,
                 label: 'Edit Group',
-                link: '/identity/administration/groups/edit?groupId=[id]&groupType=[calculatedGroupType]',
+                link: '/identity/administration/groups/edit?groupId=[id]&groupType=[groupType]',
                 pinned: true,
               },
             ],
-            data: userMemberOf?.filter(
-              (item) => item?.['@odata.type'] === '#microsoft.graph.group'
-            ),
+            data: userMemberOf
+              ?.filter(
+                (item) => item?.['@odata.type'] === '#microsoft.graph.group'
+              )
+              .map((item) => ({ ...item, groupType: getGroupType(item) })),
             refreshFunction: refreshFunction,
             simpleColumns: [
               'displayName',

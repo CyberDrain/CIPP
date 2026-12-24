@@ -15,7 +15,6 @@ const config = {
           'material-react-table',
           'mui-tiptap',
           'recharts',
-          '@react-pdf/renderer',
           'lodash',
         ],
     webpackMemoryOptimizations: true,

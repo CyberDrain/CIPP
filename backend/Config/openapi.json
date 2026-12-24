@@ -4717,6 +4717,10 @@
                     "type": "string",
                     "description": "Override to dynamic if membership rules are provided (for backward compatibility) but only if it's not already a dynamicDistribution group"
                   },
+                  "owners": {
+                    "type": "string",
+                    "description": "Sign-in names (variables allowed) or enterprise app application IDs, resolved in each tenant"
+                  },
                   "username": {
                     "type": "string",
                     "description": "Can contain variables like @%tenantfilter%"
@@ -64938,6 +64942,9 @@
                         "x-cipp-field-source": "storage"
                       },
                       "membershipRules": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "owners": {
                         "x-cipp-field-source": "backend"
                       },
                       "Package": {

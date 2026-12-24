@@ -14,7 +14,7 @@ The Users page lists the users in the selected tenant and is the starting point 
 
 Creates a single user in the selected tenant. **Create User** submits the form, and once a user has been created the button changes to **Create Another User** so the drawer can be reused.
 
-A user can only be created in one tenant at a time. With **All Tenants** selected, **Create User** is greyed out and a warning explains that a specific tenant must be chosen from the tenant selector first.
+With **All Tenants** or a tenant group selected, **Add User** opens **Add User to Multiple Tenants**, described below, instead.
 
 **Starting point**
 
@@ -111,6 +111,18 @@ Set the **Usage Location** and any licences under **Assign License** first, as t
 Every row appears in the **User Preview** table, where it can be checked and removed before submitting. **Create Users** submits the batch.
 
 As with a single user, the whole batch goes to one tenant. With **All Tenants** selected, **Create Users** is greyed out and a warning explains that a specific tenant must be chosen from the tenant selector first.
+
+</details>
+
+<details>
+
+<summary>Add User to Multiple Tenants</summary>
+
+Creates the same account in several tenants at once, for example a technician or admin account every customer needs. **Add User** opens it when **All Tenants** or a tenant group is selected in the tenant selector.
+
+Pick the tenants under **Tenants**; picking a tenant group adds its member tenants. Fill in the name, **Username** and **Usage Location**, and choose whether the username uses each tenant's default domain or its `.onmicrosoft.com` domain. **Create Users** creates the account in each tenant in turn and lists each tenant's result as it finishes, including a separate generated password for each tenant (a Password Pusher link when that integration is enabled). Copy the passwords before closing the drawer, because they are not shown again. A tenant where the username already exists reports an error, and the other tenants carry on.
+
+Licences, groups and admin roles are not assigned here. Set them in each tenant afterwards.
 
 </details>
 

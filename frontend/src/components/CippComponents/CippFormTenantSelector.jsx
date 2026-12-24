@@ -108,6 +108,7 @@ export const CippFormTenantSelector = ({
             type: "Tenant",
             addedFields: {
               defaultDomainName: tenant.defaultDomainName,
+              initialDomainName: tenant.initialDomainName,
               displayName: tenant.displayName,
               customerId: tenant.customerId,
               ...(includeDefaults && {

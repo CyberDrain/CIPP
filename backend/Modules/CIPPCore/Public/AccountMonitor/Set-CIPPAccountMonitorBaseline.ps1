@@ -1,7 +1,7 @@
 function Set-CIPPAccountMonitorBaseline {
     <#
     .SYNOPSIS
-        Adds successful sign-ins to each user's Account Monitoring baseline: IPs, networks and countries seen.
+        Adds successful sign-ins to each user's Account Monitoring baseline (IPs, networks and countries seen) and stores their recent sign-ins.
     .DESCRIPTION
         An account first seen here is learning until LearningUntil; Push-AccountMonitorLearn fills in the history.
     .FUNCTIONALITY
@@ -10,36 +10,44 @@ function Set-CIPPAccountMonitorBaseline {
     [CmdletBinding(SupportsShouldProcess = $true)]
     param(
         [Parameter(Mandatory = $true)][string]$CustomerId,
+        # successful sign-ins whose places are learned
         $SignIns,
         [hashtable]$Rows = @{},
+        # each account's Data as parsed from its row; an account missing here starts empty
+        [hashtable]$Baselines = @{},
+        # each account's recent sign-ins, stored on its row so one read serves both
+        [hashtable]$Recent = @{},
+        [hashtable]$Names = @{},
         [hashtable]$Geo = @{},
         [Parameter(Mandatory = $true)]$Config
     )
 
     $ByUser = @{}
-    $Names = @{}
     foreach ($SignIn in $SignIns) {
         if (-not $SignIn.Success) { continue }
         $UserId = [string]$SignIn.UserId
         if (-not $ByUser[$UserId]) { $ByUser[$UserId] = [System.Collections.Generic.List[object[]]]::new() }
         $ByUser[$UserId].Add(@([string]$SignIn.IP, $SignIn.Time))
-        $Names[$UserId] = [string]$SignIn.UserPrincipalName
+        if (-not $Names[$UserId]) { $Names[$UserId] = [string]$SignIn.UserPrincipalName }
     }
-    if ($ByUser.Count -eq 0) { return }
+    $Users = [System.Collections.Generic.HashSet[string]]::new([string[]]@($ByUser.PSBase.Keys), [System.StringComparer]::Ordinal)
+    $Users.UnionWith([string[]]@($Recent.PSBase.Keys))
+    if ($Users.Count -eq 0) { return }
 
     $Table = Get-CIPPTable -TableName 'AccountMonitorBaseline'
     $Now = [datetime]::UtcNow
     $Expired = ([datetimeoffset]$Now.AddDays(-[int]$Config.retainDays)).ToUnixTimeSeconds()
 
-    $Entities = foreach ($UserId in $ByUser.Keys) {
+    $Entities = foreach ($UserId in $Users) {
         $Row = $Rows[$UserId]
-        $Data = if ($Row.Data) { $Row.Data | ConvertFrom-Json -AsHashtable } else { @{ IPs = @{}; ASNs = @{}; Countries = @{} } }
+        $Data = $Baselines[$UserId].Data
+        if (-not $Data) { $Data = if ($Row.Data) { $Row.Data | ConvertFrom-Json -AsHashtable } else { @{ IPs = @{}; ASNs = @{}; Countries = @{} } } }
         $Entity = @{
-            PartitionKey  = $CustomerId
-            RowKey        = $UserId
+            PartitionKey      = $CustomerId
+            RowKey            = $UserId
             UserPrincipalName = if ($Names[$UserId]) { $Names[$UserId] } else { [string]$Row.UserPrincipalName }
-            Created       = if ($Row.Created) { [string]$Row.Created } else { $Now.ToString('o') }
-            LearningUntil = if ($Row.LearningUntil) { [string]$Row.LearningUntil } else { $Now.AddDays([int]$Config.learningDays).ToString('o') }
+            Created           = if ($Row.Created) { [string]$Row.Created } else { $Now.ToString('o') }
+            LearningUntil     = if ($Row.LearningUntil) { [string]$Row.LearningUntil } else { $Now.AddDays([int]$Config.learningDays).ToString('o') }
         }
 
         # each item: map, key, first seen, last seen, sign-ins
@@ -75,6 +83,12 @@ function Set-CIPPAccountMonitorBaseline {
         }
 
         $Entity.Data = [CIPP.CippJson]::ToJson($Data, 5) ?? [string](ConvertTo-Json -InputObject $Data -Depth 5 -Compress)
+        if ($Recent.ContainsKey($UserId)) {
+            $List = @($Recent[$UserId])
+            $Entity.Recent = [CIPP.CippJson]::ToJson($List, 3) ?? [string](ConvertTo-Json -InputObject $List -Depth 3 -Compress)
+        } elseif ($Row.Recent) {
+            $Entity.Recent = [string]$Row.Recent
+        }
         $Entity
     }
 

@@ -19,6 +19,10 @@ BeforeAll {
         if ($script:Row) { $Rows[$script:User] = $script:Row }
         Set-CIPPAccountMonitorBaseline -CustomerId 'g1' -SignIns $SignIns -Rows $Rows -Geo $script:Geo -Config $script:Rules.baseline
     }
+    $script:RunWith = {
+        param($SignIns, $Baselines, $Recent, $Names)
+        Set-CIPPAccountMonitorBaseline -CustomerId 'g1' -SignIns $SignIns -Rows @{} -Baselines $Baselines -Recent $Recent -Names $Names -Geo $script:Geo -Config $script:Rules.baseline
+    }
     $script:Day = [datetime]::UtcNow.Date
     $script:Unix = { param($DaysAgo) ([datetimeoffset]$script:Day.AddDays(-$DaysAgo)).ToUnixTimeSeconds() }
 }
@@ -43,6 +47,22 @@ Describe 'Set-CIPPAccountMonitorBaseline' {
         $script:Saved[0].UserPrincipalName | Should -Be 'adele@contoso.com'
         $Data.ASNs.'64500'.SignIns | Should -Be 1
         $Data.Countries.NL.FirstSeen | Should -Be $Data.Countries.NL.LastSeen
+    }
+
+    It 'stores the recent sign-ins on the row, also for an account with nothing to learn, and learns from the parsed baseline given' {
+        $Known = @{ Data = @{ IPs = @{ '198.51.100.1' = @{ FirstSeen = (& $script:Unix 3); LastSeen = (& $script:Unix 1); SignIns = 9 } }; ASNs = @{}; Countries = @{} } }
+        $Recent = @{ $script:User = [System.Collections.Generic.List[object]]@(@{ T = 1; IP = '198.51.100.9'; S = 'x' }); 'u2' = [System.Collections.Generic.List[object]]@(@{ T = 2; IP = '192.0.2.4' }) }
+        & $script:RunWith @(& $script:SignIn '203.0.113.5') @{ $script:User = $Known } $Recent @{ u2 = 'bob@contoso.com' }
+
+        Should -Invoke Add-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter {
+            $Adele = @($Entity).Where({ $_.RowKey -eq '11111111-1111-1111-1111-111111111111' })[0]
+            $Bob = @($Entity).Where({ $_.RowKey -eq 'u2' })[0]
+            (@(($Adele.Data | ConvertFrom-Json -AsHashtable).IPs.Keys | Sort-Object) -join ',') -eq '198.51.100.1,203.0.113.5' -and
+            @($Adele.Recent | ConvertFrom-Json)[0].IP -eq '198.51.100.9' -and
+            $Bob.UserPrincipalName -eq 'bob@contoso.com' -and
+            ($Bob.Data | ConvertFrom-Json -AsHashtable).IPs.Count -eq 0 -and
+            @($Bob.Recent | ConvertFrom-Json)[0].IP -eq '192.0.2.4'
+        }
     }
 
     It 'ignores failed sign-ins' {

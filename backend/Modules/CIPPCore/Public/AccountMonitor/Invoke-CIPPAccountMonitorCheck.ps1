@@ -51,9 +51,13 @@ function Invoke-CIPPAccountMonitorCheck {
     $SignIns = [System.Collections.Generic.List[object]]::new()
     $Addresses = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
     $UserIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+    # most addresses are plain IPv4: only IPv6 and odd forms need the helper
+    $PlainV4 = [regex]::new('^(\d{1,3}(?:\.\d{1,3}){3})(?::\d+)?$')
+    $ClientNames = @{}
     foreach ($Record in $Records) {
         if ($Record.Operation -notin 'UserLoggedIn', 'UserLoginFailed') { continue }
-        $IP = [string](ConvertTo-CIPPBecHostAddress -Address ([string]$Record.ClientIP))
+        $Match = $PlainV4.Match([string]$Record.ClientIP)
+        $IP = if ($Match.Success) { $Match.Groups[1].Value } else { [string](ConvertTo-CIPPBecHostAddress -Address ([string]$Record.ClientIP)) }
         if (-not $IP) { continue }
         $Success = $Record.Operation -eq 'UserLoggedIn'
         # a failed sign-in for a name that does not exist has no object id, and still counts towards a spray
@@ -79,7 +83,11 @@ function Invoke-CIPPAccountMonitorCheck {
                 Success           = $Success
                 SessionId         = $SessionId
                 DeviceCode        = $DeviceCode
-                Client            = if ($Success) { Get-CIPPAccountMonitorClient -OS $OS -Browser $Browser -UserAgent $UserAgent }
+                Client            = if ($Success) {
+                    $ClientKey = "$OS|$Browser|$UserAgent"
+                    if (-not $ClientNames.ContainsKey($ClientKey)) { $ClientNames[$ClientKey] = Get-CIPPAccountMonitorClient -OS $OS -Browser $Browser -UserAgent $UserAgent }
+                    $ClientNames[$ClientKey]
+                }
             })
         $null = $Addresses.Add($IP)
         if ($Success) { $null = $UserIds.Add(([string]$Record.UserKey).ToLowerInvariant()) }
@@ -104,10 +112,10 @@ function Invoke-CIPPAccountMonitorCheck {
                 foreach ($Entry in $Data.IPs.PSBase.Values) { $Total += [int]$Entry.SignIns }
                 $Baselines[$UserId] = @{ Data = $Data; Learning = ([datetimeoffset]$Row.LearningUntil).ToUnixTimeSeconds() -gt $Now -and $Total -lt [int]$Rules.baseline.minSignIns }
             }
+            # one read per account: the baseline row also holds the recent sign-ins
             $Recent[$UserId] = [System.Collections.Generic.List[object]]::new()
-            $Stored = Get-CIPPAzDataTableEntity @SignInTable -Filter "PartitionKey eq '$CustomerId' and RowKey eq '$UserId'"
-            if ($Stored.Data) {
-                foreach ($Entry in @($Stored.Data | ConvertFrom-Json -AsHashtable)) { if ($Entry.T -ge $KeepFrom) { $Recent[$UserId].Add($Entry) } }
+            if ($Row.Recent) {
+                foreach ($Entry in @($Row.Recent | ConvertFrom-Json -AsHashtable)) { if ($Entry.T -ge $KeepFrom) { $Recent[$UserId].Add($Entry) } }
             }
         }
 
@@ -174,12 +182,10 @@ function Invoke-CIPPAccountMonitorCheck {
 
     if ($SignIns.Count -gt 0 -and $PSCmdlet.ShouldProcess($TenantFilter, 'Update Account Monitoring sign-in history')) {
         $Max = [int]$Rules.recentSignIns.maxPerUser
+        foreach ($List in $Recent.PSBase.Values) { if ($List.Count -gt $Max) { $List.RemoveRange(0, $List.Count - $Max) } }
+        $Names = @{}
+        foreach ($SignIn in $SignIns) { if ($SignIn.Success) { $Names[[string]$SignIn.UserId] = [string]$SignIn.UserPrincipalName } }
         $Entities = @(
-            foreach ($UserId in $Recent.PSBase.Keys) {
-                $List = $Recent[$UserId]
-                if ($List.Count -gt $Max) { $List.RemoveRange(0, $List.Count - $Max) }
-                @{ PartitionKey = $CustomerId; RowKey = $UserId; Data = [string](ConvertTo-Json -InputObject @($List) -Compress -Depth 3) }
-            }
             $Kept = @{}
             $SprayFrom = $Now - [int]$Rules.spray.windowMinutes * 60
             foreach ($Address in $Spray.PSBase.Keys) {
@@ -196,6 +202,6 @@ function Invoke-CIPPAccountMonitorCheck {
             }
         )
         $null = Add-CIPPAzDataTableEntity @SignInTable -Entity $Entities -Force
-        Set-CIPPAccountMonitorBaseline -CustomerId $CustomerId -SignIns $SignIns -Rows $Rows -Geo $Geo -Config $Rules.baseline
+        Set-CIPPAccountMonitorBaseline -CustomerId $CustomerId -SignIns $SignIns -Rows $Rows -Baselines $Baselines -Recent $Recent -Names $Names -Geo $Geo -Config $Rules.baseline
     }
 }

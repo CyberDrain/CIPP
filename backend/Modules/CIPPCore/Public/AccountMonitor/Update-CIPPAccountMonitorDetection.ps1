@@ -38,6 +38,9 @@ function Update-CIPPAccountMonitorDetection {
     $Protected = $null
     $Disabled = @(if ($Settings.DisabledRules) { $Settings.DisabledRules | ConvertFrom-Json })
     $Destinations = @(if ($Settings.AlertDestinations) { $Settings.AlertDestinations | ConvertFrom-Json })
+    # written once at the end, the alerts after the detections they report are saved
+    $Saved = [System.Collections.Generic.List[object]]::new()
+    $ToAlert = [System.Collections.Generic.List[object]]::new()
 
     # a detection a new hit joins started at most one window before it, and holds hits from one window before that
     $ByUser = @{}
@@ -49,6 +52,11 @@ function Update-CIPPAccountMonitorDetection {
     }
 
     foreach ($Upn in $ByUser.PSBase.Keys) {
+        # a detection starts at a weighted hit, and one a new hit could join started within the hits read here: an account
+        # with only unweighted hits (mailbox changes, sign-in methods) has none to look up
+        $Weighted = $false
+        foreach ($Hit in $ByUser[$Upn]) { if ([int]$Hit.Weight -gt 0) { $Weighted = $true; break } }
+        if (-not $Weighted) { continue }
         $Key = $Upn -replace '[/\\#?\x00-\x1f]', '_'
         $Filter = "PartitionKey eq '$CustomerId' and RowKey ge '$($Key -replace "'", "''")|' and RowKey lt '$($Key -replace "'", "''")|~'"
         $Detections = [System.Collections.Generic.List[object]]::new()
@@ -179,13 +187,12 @@ function Update-CIPPAccountMonitorDetection {
             # without the setting, an alert waits until the account reaches the level that starts a case or remediation
             $Alert = -not $Entity.AlertedAt -and $LevelName -and ($Settings.AlertOnAnyFlag -eq $true -or ($CaseScore -and $Score -ge $CaseScore) -or ($RemediateScore -and $Score -ge $RemediateScore))
             if ($Alert) { $Entity.AlertedAt = $Now.ToString('o') }
-            $null = Add-CIPPAzDataTableEntity @DetectionTable -Entity $Entity -Force
-            if ($Alert -and $Destinations.Count -gt 0) { Send-CIPPAccountMonitorAlert -TenantFilter $TenantFilter -Detection $Entity -Destinations $Destinations -Labels $Rules.labels }
+            $Saved.Add($Entity)
+            if ($Alert -and $Destinations.Count -gt 0) { $ToAlert.Add($Entity) }
         }
     }
 
-    $Old = @(Get-CIPPAzDataTableEntity @HitTable -Filter ("PartitionKey eq '$CustomerId' and RowKey lt '{0:D10}'" -f ($Now.ToUnixTimeSeconds() - [int]$Rules.window.keepHitDays * 86400)) -Property PartitionKey, RowKey)
-    if ($Old.Count -gt 0 -and $PSCmdlet.ShouldProcess($TenantFilter, 'Remove old Account Monitoring hits')) {
-        $null = Remove-CIPPAzDataTableEntity @HitTable -Entity $Old -Force
-    }
+    if ($Saved.Count -gt 0) { $null = Add-CIPPAzDataTableEntity @DetectionTable -Entity @($Saved) -Force }
+    foreach ($Entity in $ToAlert) { Send-CIPPAccountMonitorAlert -TenantFilter $TenantFilter -Detection $Entity -Destinations $Destinations -Labels $Rules.labels }
+    # hits older than 30 days are removed by Start-TableCleanup, not by every run
 }

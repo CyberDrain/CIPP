@@ -17,7 +17,7 @@ function Invoke-ListAccountMonitorKnownLocations {
     try {
         $Table = Get-CIPPTable -TableName 'AccountMonitorBaseline'
         $CustomerId = (Get-CIPPTenantPartitionKey -TenantFilter $TenantFilter).Primary
-        $Body = @(foreach ($Row in Get-CIPPAzDataTableEntity @Table -Filter "PartitionKey eq '$($CustomerId -replace "'", "''")'") {
+        $Body = @(foreach ($Row in Get-CIPPAzDataTableEntity @Table -Filter "PartitionKey eq '$($CustomerId -replace "'", "''")'" -Property PartitionKey, RowKey, UserPrincipalName, Data) {
                 $Known = ([string]$Row.Data | ConvertFrom-Json -AsHashtable).IPs
                 foreach ($Address in $Known.PSBase.Keys) {
                     [pscustomobject]@{

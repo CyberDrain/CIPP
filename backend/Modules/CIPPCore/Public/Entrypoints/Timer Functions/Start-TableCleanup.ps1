@@ -125,6 +125,29 @@ function Start-TableCleanup {
             }
         }
         @{
+            # Account Monitoring hits: a detection only reads the last 48 hours, the flagged accounts page shows 30 days.
+            FunctionName   = 'TableCleanupTask'
+            Type           = 'CleanupRule'
+            TableName      = 'AccountMonitorHits'
+            DataTableProps = @{
+                Filter   = "Timestamp lt datetime'$((Get-Date).AddDays(-30).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'))'"
+                First    = 10000
+                Property = @('PartitionKey', 'RowKey', 'ETag')
+            }
+        }
+        @{
+            # Account Monitoring keeps recent sign-ins on the baseline row; per-account rows here are from before that and stop being
+            # written. FailedSignIns and Clients are the tenant rows still in use (Clients is only written when it changes).
+            FunctionName   = 'TableCleanupTask'
+            Type           = 'CleanupRule'
+            TableName      = 'AccountMonitorSignIns'
+            DataTableProps = @{
+                Filter   = "Timestamp lt datetime'$((Get-Date).AddDays(-3).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'))' and RowKey ne 'FailedSignIns' and RowKey ne 'Clients'"
+                First    = 10000
+                Property = @('PartitionKey', 'RowKey', 'ETag')
+            }
+        }
+        @{
             # Per-log state of the Account Monitoring poller the audit log feed replaced.
             FunctionName   = 'TableCleanupTask'
             Type           = 'CleanupRule'

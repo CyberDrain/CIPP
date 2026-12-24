@@ -16,7 +16,7 @@ BeforeAll {
     function Get-CIPPGeoIPLocationBatch { param($IPs) }
     function Get-CIPPBecRogueAppFeed { [pscustomobject]@{ Apps = @{} } }
     function Get-CIPPBecTravelWindows { param($TenantFilter, $UserId, $UserPrincipalName) }
-    function Set-CIPPAccountMonitorBaseline { param($TenantFilter, $CustomerId, $SignIns, $Rows, $Geo, $Config) }
+    function Set-CIPPAccountMonitorBaseline { param($TenantFilter, $CustomerId, $SignIns, $Rows, $Baselines, $Recent, $Names, $Geo, $Config) }
 
     $script:User = '11111111-1111-1111-1111-111111111111'
     $script:SignIn = {
@@ -113,11 +113,15 @@ Describe 'Invoke-CIPPAccountMonitorCheck' {
     }
 
     It 'remembers the sign-in so the same session from another network is found on a later poll' {
+        # the recent sign-ins are saved on the baseline row, so the next poll reads them with the baseline
+        Mock Set-CIPPAccountMonitorBaseline { $script:SavedRecent = $Recent }
         & $script:Run @(& $script:SignIn '203.0.113.5')
-        $Row = @($script:Written).Where({ $_.Table -eq 'AccountMonitorSignIns' -and $_.Row.RowKey -eq $script:User })[0].Row
         @($script:Written).Where({ $_.Table -eq 'AccountMonitorHits' }).Count | Should -Be 0
+        @($script:SavedRecent[$script:User]).Count | Should -Be 1
 
-        $script:Stored["AccountMonitorSignIns|PartitionKey eq 'g1' and RowKey eq '$($script:User)'"] = [pscustomobject]@{ Data = ($Row.Data -replace '"T":\d+', "`"T`":$([datetimeoffset]::UtcNow.ToUnixTimeSeconds())") }
+        $Entry = $script:SavedRecent[$script:User][0]
+        $Entry.T = [datetimeoffset]::UtcNow.ToUnixTimeSeconds()
+        $script:Baseline | Add-Member -NotePropertyName Recent -NotePropertyValue (ConvertTo-Json -InputObject @($Entry) -Compress) -Force
         $script:Written.Clear()
         & $script:Run @(& $script:SignIn '198.51.100.7' 'UserLoggedIn' 'A' 'e2')
         @($script:Written).Where({ $_.Table -eq 'AccountMonitorHits' }).Row.Rule | Should -Contain 'SessionReuse'

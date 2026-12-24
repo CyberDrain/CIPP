@@ -50,11 +50,13 @@ function Get-CIPPAccountMonitorSignInHit {
         $UserId = [string]$SignIn.UserId
         $Known = $Baselines[$UserId]
         if (-not $Known) { $Known = @{ Learning = $true; Data = @{ IPs = @{}; ASNs = @{}; Countries = @{} } }; $Baselines[$UserId] = $Known }
+        # places seen earlier in this batch: kept beside the stored baseline, which is saved as read plus what is learned
+        if (-not $Known.Batch) { $Known.Batch = @{ IPs = [System.Collections.Generic.HashSet[string]]::new(); ASNs = [System.Collections.Generic.HashSet[string]]::new(); Countries = [System.Collections.Generic.HashSet[string]]::new() } }
         if (-not $Recent[$UserId]) { $Recent[$UserId] = [System.Collections.Generic.List[object]]::new() }
         $History = $Recent[$UserId]
-        $NewIP = -not $Known.Data.IPs.ContainsKey($IP)
-        $NewAsn = $Asn -and -not $Known.Data.ASNs.ContainsKey($Asn)
-        $NewCountry = $Country -and -not $Known.Data.Countries.ContainsKey($Country)
+        $NewIP = -not $Known.Data.IPs.ContainsKey($IP) -and -not $Known.Batch.IPs.Contains($IP)
+        $NewAsn = $Asn -and -not $Known.Data.ASNs.ContainsKey($Asn) -and -not $Known.Batch.ASNs.Contains($Asn)
+        $NewCountry = $Country -and -not $Known.Data.Countries.ContainsKey($Country) -and -not $Known.Batch.Countries.Contains($Country)
         $Found = [System.Collections.Generic.List[object[]]]::new()
 
         # people move one session between home, office and mobile data all day: only a network new to the account counts
@@ -118,9 +120,14 @@ function Get-CIPPAccountMonitorSignInHit {
         }
 
         # later sign-ins in this batch from the same place are no longer new
-        $Known.Data.IPs[$IP] = @{}
-        if ($Asn) { $Known.Data.ASNs[$Asn] = @{} }
-        if ($Country) { $Known.Data.Countries[$Country] = @{} }
-        $History.Add(@{ T = $SignIn.Time; IP = $IP; A = $Asn; C = $Country; La = $Place.Lat; Lo = $Place.Lon; S = [string]$SignIn.SessionId })
+        $null = $Known.Batch.IPs.Add($IP)
+        if ($Asn) { $null = $Known.Batch.ASNs.Add($Asn) }
+        if ($Country) { $null = $Known.Batch.Countries.Add($Country) }
+        # one entry per session and address, kept in sign-in order: the last entry is always the latest sign-in
+        $Session = [string]$SignIn.SessionId
+        for ($I = $History.Count - 1; $I -ge 0; $I--) {
+            if ($History[$I].S -eq $Session -and $History[$I].IP -eq $IP) { $History.RemoveAt($I); break }
+        }
+        $History.Add(@{ T = $SignIn.Time; IP = $IP; A = $Asn; C = $Country; La = $Place.Lat; Lo = $Place.Lon; S = $Session })
     }
 }

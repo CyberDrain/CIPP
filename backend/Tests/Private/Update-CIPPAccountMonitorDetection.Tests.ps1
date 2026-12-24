@@ -53,7 +53,7 @@ Describe 'Update-CIPPAccountMonitorDetection' {
                 'AuditLogUserExclusions' { if ($Filter -like "*'contoso.com'*") { $script:Exclusions } }
             }
         }
-        Mock Add-CIPPAzDataTableEntity { $script:Saved.Add($Entity) }
+        Mock Add-CIPPAzDataTableEntity { foreach ($Row in @($Entity)) { $script:Saved.Add($Row) } }
         Mock Remove-CIPPAzDataTableEntity { }
         Mock New-GraphGetRequest { [pscustomobject]@{ id = 'looked-up' } }
         Mock New-CIPPBecRunRequest { [pscustomobject]@{ CaseId = 'case-1'; InputObject = [pscustomobject]@{ OrchestratorName = 'BECRun_case-1' } } }
@@ -271,10 +271,18 @@ Describe 'Update-CIPPAccountMonitorDetection' {
         $script:Saved[0].Score | Should -Be $script:Weights.SessionReuse
     }
 
-    It 'removes hits older than the retention period' {
+    It 'leaves old hits to the table cleanup instead of querying for them on every run' {
         $Old = & $script:Hit 'SessionReuse' (40 * 24 * 60)
         & $script:Run @(& $script:Hit 'SessionReuse' 10) @($Old)
 
-        Should -Invoke Remove-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { @($Entity).Count -eq 1 -and $Entity[0].RowKey -eq $Old.RowKey }
+        Should -Invoke Remove-CIPPAzDataTableEntity -Times 0 -Exactly
+        Should -Invoke Get-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { $Name -eq 'AccountMonitorHits' }
+    }
+
+    It 'does not look up detections for an account with only unweighted hits' {
+        & $script:Run @((& $script:Hit 'MailboxChange' 10), (& $script:Hit 'MfaRegistered' 5))
+
+        Should -Invoke Get-CIPPAzDataTableEntity -Times 0 -Exactly -ParameterFilter { $Name -eq 'AccountMonitorDetections' }
+        @($script:Saved).Count | Should -Be 0
     }
 }

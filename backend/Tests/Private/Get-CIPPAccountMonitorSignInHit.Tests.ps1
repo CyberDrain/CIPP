@@ -5,7 +5,7 @@ BeforeDiscovery {
 }
 
 BeforeAll {
-    $BackendRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
+    $script:BackendRoot = $BackendRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
     $script:OriginalRoot = $env:CIPPRootPath
     $env:CIPPRootPath = $BackendRoot
     $script:Rules = Get-Content -Raw (Join-Path $BackendRoot 'Config/AccountMonitorRules.json') | ConvertFrom-Json
@@ -81,6 +81,18 @@ Describe 'Get-CIPPAccountMonitorSignInHit' {
         $State.Recent[$script:User][0].S | Should -Be 'E'
         $State.Spray['203.0.113.6'].Users.Count | Should -Be 5
         $State.Hits[0].Details.FailedUsers | Should -Be 5
+    }
+
+    It 'keeps one recent entry per session and address, with the latest sign-in last' {
+        $Rules = Get-Content -Raw (Join-Path $script:BackendRoot 'Config/AccountMonitorRules.json') | ConvertFrom-Json
+        $Make = { param($Id, $Time, $IP, $Session) [pscustomobject]@{ Id = $Id; Time = $Time; IP = $IP; Success = $true; SessionId = $Session; UserId = 'u1'; UserPrincipalName = 'adele@contoso.com' } }
+        $Recent = @{}
+        $null = @(Get-CIPPAccountMonitorSignInHit -SignIns @((& $Make 'a' 100 '203.0.113.5' 'S1'), (& $Make 'b' 200 '203.0.113.9' 'S1'), (& $Make 'c' 300 '203.0.113.5' 'S1'), (& $Make 'd' 400 '203.0.113.5' 'S1')) -Recent $Recent -Rules $Rules)
+
+        $Recent['u1'].Count | Should -Be 2
+        $Recent['u1'][1].IP | Should -Be '203.0.113.5'
+        $Recent['u1'][1].T | Should -Be 400
+        $Recent['u1'][0].IP | Should -Be '203.0.113.9'
     }
 
     It 'measures Rotterdam to Dublin as about 750 km' {

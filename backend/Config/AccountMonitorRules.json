@@ -38,8 +38,7 @@
     "ignoreScopes": ["offline_access", "openid", "profile", "email", "User.Read"]
   },
   "window": {
-    "hours": 24,
-    "keepHitDays": 30
+    "hours": 24
   },
   "levels": {
     "Low": 3,

@@ -28,7 +28,8 @@ function Push-AccountMonitorLearn {
                 if (-not $IP) { return }
                 $UserId = ([string]$_[0]).ToLowerInvariant()
                 if ($_[6] -and $Clients.Count -lt [int]$Rules.clients.maxClients -and (-not $Clients[$_[6]] -or $_[2] -lt $Clients[$_[6]])) { $Clients[$_[6]] = $_[2] }
-                if (-not $ByUser[$UserId]) { $ByUser[$UserId] = @{}; $Names[$UserId] = [string]$_[5] }
+                if (-not $ByUser[$UserId]) { $ByUser[$UserId] = @{} }
+                if (-not $Names[$UserId] -and ([string]$_[5]).Contains('@')) { $Names[$UserId] = [string]$_[5] }
                 $Seen = $ByUser[$UserId][$IP]
                 if (-not $Seen) { $ByUser[$UserId][$IP] = @{ First = $_[2]; Last = $_[2]; SignIns = 1; ASN = [string]$_[3]; Country = [string]$_[4] }; return }
                 if ($_[2] -lt $Seen.First) { $Seen.First = $_[2] }

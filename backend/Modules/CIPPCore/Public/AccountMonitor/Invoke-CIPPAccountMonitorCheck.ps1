@@ -111,6 +111,15 @@ function Invoke-CIPPAccountMonitorCheck {
             }
         }
 
+        # some Entra sign-ins say "Not Available" in place of the name; detections are kept per name
+        $Names = @{}
+        foreach ($SignIn in $SignIns) { if ($SignIn.UserPrincipalName.Contains('@')) { $Names[$SignIn.UserId] = $SignIn.UserPrincipalName } }
+        foreach ($SignIn in $SignIns) {
+            if ($SignIn.UserPrincipalName.Contains('@')) { continue }
+            $StoredName = [string]$Rows[$SignIn.UserId].UserPrincipalName
+            $SignIn.UserPrincipalName = if ($Names[$SignIn.UserId]) { $Names[$SignIn.UserId] } elseif ($StoredName.Contains('@')) { $StoredName } else { $SignIn.UserId }
+        }
+
         $Spray = @{}
         $SprayRow = Get-CIPPAzDataTableEntity @SignInTable -Filter "PartitionKey eq '$CustomerId' and RowKey eq 'FailedSignIns'"
         if ($SprayRow.Data) {

@@ -92,6 +92,19 @@ Describe 'Push-AccountMonitorLearn' {
         $script:State.Status | Should -Be 'Learned'
     }
 
+    It 'takes the account''s name from a later sign-in when the first one says "Not Available"' {
+        $script:Premium = $false
+        Mock Search-CIPPBecAuditLog {
+            [pscustomobject]@{ Complete = $true; Records = @(
+                    [pscustomobject]@{ AuditData = [pscustomobject]@{ UserKey = $script:Adele; UserId = 'Not Available'; ClientIP = '203.0.113.5'; CreationTime = '2026-12-01T07:00:00' } }
+                    [pscustomobject]@{ AuditData = [pscustomobject]@{ UserKey = $script:Adele; UserId = 'adele@contoso.com'; ClientIP = '203.0.113.5'; CreationTime = '2026-12-01T08:00:00' } }
+                ) }
+        }
+        Push-AccountMonitorLearn -Item $script:Item
+
+        $script:Baselines[0].UserPrincipalName | Should -Be 'adele@contoso.com'
+    }
+
     It 'adds to what an account already has' {
         $script:Existing = @([pscustomobject]@{ RowKey = $script:Adele; Created = '2026-12-10T00:00:00.0000000Z'; Data = '{"IPs":{"192.0.2.9":{"FirstSeen":1,"LastSeen":2,"SignIns":3}},"ASNs":{},"Countries":{}}' })
         Push-AccountMonitorLearn -Item $script:Item

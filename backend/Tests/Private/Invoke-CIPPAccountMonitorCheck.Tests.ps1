@@ -74,6 +74,25 @@ Describe 'Invoke-CIPPAccountMonitorCheck' {
         ($Hit.Details | ConvertFrom-Json).IP | Should -Be '198.51.100.7'
     }
 
+    It 'names a sign-in that says "Not Available" from another sign-in, then the baseline, then the object id' {
+        $Unnamed = & $script:SignIn '198.51.100.7' 'UserLoggedIn' 'A' 'e2'
+        $Unnamed.UserId = 'Not Available'
+        $Named = & $script:SignIn '203.0.113.5'
+        $Named.UserId = 'adele.vance@contoso.com'
+        & $script:Run @($Named, $Unnamed)
+        @($script:Written).Where({ $_.Table -eq 'AccountMonitorHits' }).Row.UserPrincipalName | Sort-Object -Unique | Should -Be 'adele.vance@contoso.com'
+
+        $script:Written.Clear()
+        $script:Baseline | Add-Member -NotePropertyName UserPrincipalName -NotePropertyValue 'Adele@contoso.com'
+        & $script:Run @($Unnamed)
+        @($script:Written).Where({ $_.Table -eq 'AccountMonitorHits' }).Row.UserPrincipalName | Sort-Object -Unique | Should -Be 'adele@contoso.com'
+
+        $script:Written.Clear()
+        $script:Baseline.UserPrincipalName = 'Not Available'
+        & $script:Run @($Unnamed)
+        @($script:Written).Where({ $_.Table -eq 'AccountMonitorHits' }).Row.UserPrincipalName | Sort-Object -Unique | Should -Be $script:User
+    }
+
     It 'writes hits first, then the recent sign-ins, then the baseline' {
         & $script:Run @(& $script:SignIn '198.51.100.7')
 

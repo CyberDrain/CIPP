@@ -15,7 +15,7 @@ function Invoke-CIPPAccountMonitorCheck {
         $Settings
     )
 
-    $Rules = [System.IO.File]::ReadAllText((Join-Path $env:CIPPRootPath 'Config\AccountMonitorRules.json')) | ConvertFrom-Json
+    $Rules = Get-CIPPAccountMonitorRules
     if (-not $script:AccountMonitorHeuristics) { $script:AccountMonitorHeuristics = Get-CIPPBecHeuristics }
     $Now = [datetimeoffset]::UtcNow.ToUnixTimeSeconds()
     $Hits = [System.Collections.Generic.List[object]]::new()

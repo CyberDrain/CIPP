@@ -394,7 +394,7 @@
                               "$ref": "#/components/schemas/LabelValue"
                             }
                           ],
-                          "description": "Reject now what the condition builder would refuse when the rule fires"
+                          "description": "Limits that keep one alert from slowing the checks of every record it could match."
                         },
                         "Operator": {
                           "$ref": "#/components/schemas/LabelValue"
@@ -417,7 +417,15 @@
                     "type": "string"
                   },
                   "logbook": {
-                    "$ref": "#/components/schemas/LabelValue"
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/LabelValue"
+                      }
+                    ],
+                    "description": "The log the alert reads: one of the Management Activity API content types."
+                  },
+                  "Priority": {
+                    "type": "string"
                   },
                   "PsaTicketPriority": {
                     "allOf": [
@@ -449,6 +457,21 @@
                     "items": {
                       "type": "string"
                     }
+                  },
+                  "threshold": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "Minutes": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  },
+                  "thresholdEnabled": {
+                    "type": "boolean",
+                    "description": "Alert when one identity's matching records reach Count within Minutes, instead of on every record."
                   }
                 },
                 "required": [
@@ -17752,6 +17775,249 @@
         "x-cipp-role": "Endpoint.MEM.ReadWrite"
       }
     },
+    "/api/ExecAuditLogRetentionConfig": {
+      "post": {
+        "summary": "ExecAuditLogRetentionConfig",
+        "operationId": "ExecAuditLogRetentionConfig",
+        "tags": [
+          "CIPP > Settings"
+        ],
+        "description": "Reads (List) or sets how many days saved audit logs are kept: 30 to 365, 180 when not set.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "RetentionDays": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "List",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "Derived from the fields written into the storage table it reads. Fields taken from the storage writers may be omitted by this endpoint, and the response may carry computed fields not listed here.",
+                  "properties": {
+                    "Actor": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "ApplicationId": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "bodyFontId": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "colour": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "coverFooterText": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "coverImage": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "coverImageId": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "coverImageIds": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "coverStock": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "coverUploads": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "CreatedAt": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "CreatedBy": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "CredentialVersion": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "DkimComment": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "DomainExclusions": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "Enabled": {
+                      "type": "boolean",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "ETag": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "FlaggedAt": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "FlaggedBy": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "footerText": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "headingFontId": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "Label": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "logo": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "logoImageId": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "logoImageIds": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "logoUploads": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "MaxDuration": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "MinimumSelectorPass": {
+                      "type": "integer",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "MxComment": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "MxMatch": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "Name": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "PartitionKey": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "reportDefaults": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "Resolver": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "RetentionDays": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "roleColours": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "RowKey": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "secondaryColour": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "SecretKeyId": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "Selectors": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "showFooter": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "showPageNumbers": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "Source": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "SpfComment": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "SpfInclude": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "SpfMatch": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "SpfReplace": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "StandardsExcludeAllTenants": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "Timestamp": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "Timezone": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "TimezoneSource": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "Value": {
+                      "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "watermarkEnabled": {
+                      "x-cipp-field-source": "storage"
+                    },
+                    "watermarkText": {
+                      "x-cipp-field-source": "storage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "CIPP.AppSettings.ReadWrite",
+        "x-cipp-any-tenant": true
+      }
+    },
     "/api/ExecAuditLogSearch": {
       "post": {
         "summary": "ExecAuditLogSearch",
@@ -28504,7 +28770,7 @@
         "tags": [
           "CIPP > Core"
         ],
-        "description": "Resolves a single IP address to its geographic location using CIPP's bundled GeoIP database.",
+        "description": "Resolves a single IP address to its geographic location using CIPP's bundled GeoIP database. An address with a\nport, as audit logs record it ('203.0.113.10:13892' or '[2001:db8::1]:443'), is looked up without the port.",
         "requestBody": {
           "required": false,
           "content": {
@@ -28513,7 +28779,8 @@
                 "type": "object",
                 "properties": {
                   "IP": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "The IP address to locate; a port and IPv6 brackets are removed."
                   }
                 }
               }
@@ -28524,6 +28791,7 @@
           {
             "name": "IP",
             "in": "query",
+            "description": "The IP address to locate; a port and IPv6 brackets are removed.",
             "required": false,
             "schema": {
               "type": "string"
@@ -28541,6 +28809,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
           },
           "401": {
             "description": "Unauthorized - invalid or missing bearer token"
@@ -51500,6 +51771,9 @@
                       "excludedTenants": {
                         "x-cipp-field-source": "frontend"
                       },
+                      "LogType": {
+                        "x-cipp-field-source": "frontend"
+                      },
                       "RepeatsEvery": {
                         "x-cipp-field-source": "frontend"
                       },
@@ -53744,6 +54018,235 @@
         "x-cipp-tenant-group": true
       }
     },
+    "/api/ListAuditLogFeedCycles": {
+      "get": {
+        "summary": "Lists each audit log check (one every 30 minutes) with how long it took and what it read and alerted on.",
+        "operationId": "ListAuditLogFeedCycles",
+        "tags": [
+          "Tenant > Administration > Alerts"
+        ],
+        "description": "One row per check, newest first, over the last Hours (default 48, at most 168): when it started and finished,\nTookSeconds, the workers it used and the longest one (each must finish well inside the 10-minute run limit),\ntenants checked, log batches downloaded and failed, records read, records checked against a rule, alerts sent\nand of those the repeated activity (threshold) alerts. Instance-wide, so it needs access to all tenants.",
+        "parameters": [
+          {
+            "name": "Hours",
+            "in": "query",
+            "description": "How many hours back to list, 48 by default and at most 168 (cycles are kept for 7 days).",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Not described statically: this endpoint returns the upstream response as-is, so its fields are determined by the upstream API rather than by CIPP. Call the endpoint to see the actual shape, or add a response schema in backend/Config/openapi-overrides."
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Tenant.Alert.Read",
+        "x-cipp-any-tenant": true
+      }
+    },
+    "/api/ListAuditLogFeedStatus": {
+      "get": {
+        "summary": "Lists how far CIPP has collected each tenant's audit logs for alerting, with any problem and what to do about it.",
+        "operationId": "ListAuditLogFeedStatus",
+        "tags": [
+          "Tenant > Administration > Alerts"
+        ],
+        "description": "One row per tenant in audit log alert scope and log (Entra ID, Exchange, SharePoint and OneDrive, General), from\nits AuditLogFeedCursor row. Status is Up to date, Delayed (more than an hour behind), Error retrying, Unavailable\n(audit logging off, or no licence with an audit log; checked once a day) or Waiting to start. CheckedUpToDateTime\nis how far alerts are complete, CollectedUpToDateTime how far log batches are listed, DelayMinutes how far\nbehind now. Problem, ProblemDetail and WhatToDo explain the current error in plain language; ErrorCode and\nErrorDetail keep the raw error. BatchesWaiting and BatchesFailing count the listed log batches still to\ndownload, the failing ones being retried. Honours the tenant selector and CIPP tenant access control.",
+        "parameters": [
+          {
+            "name": "tenantFilter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Derived from the columns the CIPP UI renders. The response may carry more; these are the ones known to exist.",
+                    "properties": {
+                      "BatchesFailing": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "BatchesWaiting": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "CheckedUpToDateTime": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "DelayMinutes": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "Log": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "Problem": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "Status": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "Tenant": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "WhatToDo": {
+                        "x-cipp-field-source": "frontend"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Tenant.Alert.Read",
+        "x-cipp-any-tenant": true
+      }
+    },
+    "/api/ListAuditLogRuleMatches": {
+      "get": {
+        "summary": "Checks a saved audit log alert against the audit log alerts set up now, and says which of them would fire.",
+        "operationId": "ListAuditLogRuleMatches",
+        "tags": [
+          "Tenant > Administration > Alerts"
+        ],
+        "description": "Takes the audit record a saved alert (Saved Logs) was sent for, runs it through the alert engine as it is now\nwithout sending anything, and returns one row per audit log alert that applies to the tenant: WouldAlert (Sent,\nMatches but another alert is sent first, Counts toward it for a repeated activity alert, or No), Reason in plain\nlanguage, Outcome (Fires, AlsoMatches, CountsToward, Close, OtherActivity, OtherLog, Excluded or NotChecked), Matches\n(every condition of a group holds, whether or not the alert can send) and Groups: each\nOR group of the alert, whether it looks at this record's operation and matches, and each condition's property,\noperator, expected value, the record's actual value and whether it is met. A repeated activity alert is shown as\ncounting the record when the record's operation is one it counts. Metadata names the record's operation, user\nand time.",
+        "parameters": [
+          {
+            "name": "LogId",
+            "in": "query",
+            "description": "The LogId of the saved alert to check, as Saved Logs lists it.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/tenantFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Derived from the fields written into the storage table it reads, and the fields the endpoint selects onto each record. Fields taken from the storage writers may be omitted by this endpoint, and the response may carry computed fields not listed here.",
+                    "properties": {
+                      "Alert": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "Conditions": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "ETag": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Group": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "Groups": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "Log": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "LooksAtThisActivity": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "Matched": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "Matches": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "Outcome": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "Reason": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "RuleKey": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "Timestamp": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "WouldAlert": {
+                        "x-cipp-field-source": "backend"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "CIPP.Alert.Read"
+      }
+    },
     "/api/ListAuditLogs": {
       "get": {
         "summary": "ListAuditLogs",
@@ -53751,7 +54254,7 @@
         "tags": [
           "Tenant > Administration > Alerts"
         ],
-        "description": "Lists audit log entries from the CIPP audit log store, filterable by tenant, date range, and log ID.",
+        "description": "Lists audit log entries from the CIPP audit log store, filterable by tenant, date range, and log ID. Kind=Threshold\nlists only repeated activity alerts (one user or app doing something a set number of times within a window);\nAlertType says which kind each entry is, and TimesRepeated how many times for a repeated activity alert.\nWith manualPagination it returns one page at a time, with a Metadata.nextLink to pass back for the next page.",
         "parameters": [
           {
             "name": "EndDate",
@@ -53762,8 +54265,34 @@
             }
           },
           {
+            "name": "Kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "LogId",
             "in": "query",
+            "description": "A record's Id, or a threshold alert's 'threshold-<rule>-<identity>-<time>'.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "manualPagination",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "nextLink",
+            "in": "query",
+            "description": "The previous page's Metadata.nextLink: '<tenant>|<last RowKey>'.",
             "required": false,
             "schema": {
               "type": "string"
@@ -53804,50 +54333,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "description": "Derived from the fields written into the storage table it reads, and the fields the endpoint selects onto each record. Fields taken from the storage writers may be omitted by this endpoint, and the response may carry computed fields not listed here.",
-                    "properties": {
-                      "Data": {
-                        "type": "string",
-                        "x-cipp-field-source": "storage,backend"
-                      },
-                      "ETag": {
-                        "type": "string",
-                        "x-cipp-field-source": "storage"
-                      },
-                      "EventCreationTime": {
-                        "x-cipp-field-source": "storage"
-                      },
-                      "LogId": {
-                        "x-cipp-field-source": "backend"
-                      },
-                      "PartitionKey": {
-                        "x-cipp-field-source": "storage"
-                      },
-                      "RowKey": {
-                        "x-cipp-field-source": "storage"
-                      },
-                      "RuleId": {
-                        "type": "string",
-                        "x-cipp-field-source": "storage"
-                      },
-                      "Severity": {
-                        "x-cipp-field-source": "storage"
-                      },
-                      "Tenant": {
-                        "x-cipp-field-source": "storage,backend"
-                      },
-                      "Timestamp": {
-                        "type": "string",
-                        "x-cipp-field-source": "storage,backend"
-                      },
-                      "Title": {
-                        "x-cipp-field-source": "storage,backend"
-                      }
-                    }
-                  }
+                  "$ref": "#/components/schemas/StandardResults"
                 }
               }
             }

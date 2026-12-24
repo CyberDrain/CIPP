@@ -23,7 +23,7 @@ function Test-CIPPConditionFilter {
     $AllowedOperators = @(
         'eq', 'ne', 'like', 'notlike', 'match', 'notmatch',
         'gt', 'lt', 'ge', 'le', 'in', 'notin',
-        'contains', 'notcontains'
+        'contains', 'notcontains', 'between', 'notbetween'
     )
     $SafePropertyRegex = [regex]'^[a-zA-Z0-9_.]+$'
     $UnsafeValueRegex = [regex]'[;|`\$\{\}]'
@@ -42,6 +42,18 @@ function Test-CIPPConditionFilter {
         return $null
     }
 
+    # A time of day window, HH:mm-HH:mm; one that crosses midnight holds the times after its start or before its end.
+    if ($operatorValue -in 'between', 'notbetween') {
+        if ([string]$inputValue -notmatch '^((?:[01]\d|2[0-3]):[0-5]\d)-((?:[01]\d|2[0-3]):[0-5]\d)$') {
+            Write-Warning "Blocked invalid time window '$inputValue' for property '$propertyName'"
+            return $null
+        }
+        $Join = if ($Matches[1] -le $Matches[2]) { 'and' } else { 'or' }
+        $Window = "(`$_.$propertyName -ge '$($Matches[1])' -$Join `$_.$propertyName -lt '$($Matches[2])')"
+        return $(if ($operatorValue -eq 'between') { $Window } else { "(`$_.$propertyName -and -not $Window)" })
+    }
+
+    # Build sanitized condition string
     if ($inputValue -is [array]) {
         $expectedValues = [System.Collections.Generic.List[string]]::new()
         $sanitizedItems = foreach ($item in $inputValue) {
@@ -63,6 +75,14 @@ function Test-CIPPConditionFilter {
         }
         $expectedValues = @($valueStr)
         $value = "'$(ConvertTo-CIPPScriptBlockValue -Value $valueStr)'"
+    }
+
+    # A regex runs without backtracking, in time linear in the value, so a crafted value (a sign-in's user agent) cannot
+    # hold the worker; the cache keeps every rule's pattern built, and the time limit is only a backstop.
+    if ($operatorValue -in 'match', 'notmatch') {
+        if ([regex]::CacheSize -lt 256) { [regex]::CacheSize = 256 }
+        $Not = if ($operatorValue -eq 'notmatch') { '-not ' } else { '' }
+        return "`$(try { $Not[regex]::IsMatch([string]`$(`$_.$propertyName), $value, 'IgnoreCase, NonBacktracking', [timespan]::FromMilliseconds(50)) } catch { `$false })"
     }
 
     $leftSide = "`$(`$_.$propertyName)"

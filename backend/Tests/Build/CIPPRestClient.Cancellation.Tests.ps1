@@ -71,6 +71,24 @@ Describe 'CIPPRestClient cancellation' {
         $Result.Ms | Should -BeLessThan 5000
     }
 
+    It 'CIPPConcurrentQueue stops on the caller token: Next throws and nothing is left running' {
+        $Cts = [System.Threading.CancellationTokenSource]::new(300)
+        $Queue = [CIPP.CIPPConcurrentQueue]::new(2, 3, $Cts.Token)
+        foreach ($i in 1..4) { $null = $Queue.Add([CIPP.CIPPConcurrentRequest]@{ Uri = "$script:Base/hang"; TimeoutSec = 15 }) }
+        $Result = Invoke-Timed { $Queue.Next() }
+        $Result.Error | Should -BeOfType [System.OperationCanceledException]
+        $Result.Ms | Should -BeLessThan 5000
+    }
+
+    It 'CIPPConcurrentQueue without a token behaves as before' {
+        $Queue = [CIPP.CIPPConcurrentQueue]::new(2, 0)
+        $null = $Queue.Add([CIPP.CIPPConcurrentRequest]@{ Uri = "$script:Base/hang"; TimeoutSec = 1 })
+        $Done = $Queue.Next()
+        $Done.IsSuccess | Should -BeFalse
+        $Done.TimedOut | Should -BeTrue
+        $Queue.Next() | Should -BeNullOrEmpty
+    }
+
     It 'Invoke-CIPPRestMethod returns when Craft stops its pipeline' {
         # As Craft does: cancel the global token (PS 7.4), then stop the pipeline (PipelineStopToken on 7.6+).
         $Cts = [System.Threading.CancellationTokenSource]::new()

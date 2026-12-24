@@ -1,8 +1,9 @@
-import { useState, useEffect, useRef } from 'react'
+import { Fragment, useState, useEffect, useRef } from 'react'
 import { CippIcons } from '../../../../utils/icon-registry'
 import {
   Box,
   Button,
+  Chip,
   Container,
   Divider,
   Stack,
@@ -25,13 +26,17 @@ import alertList from '../../../../data/alerts.json'
 import auditLogTemplates from '../../../../data/AuditLogTemplates'
 import alertActions from '../../../../data/alertActions.json'
 import auditLogSchema from '../../../../data/AuditLogSchema.json'
+import repeatedActivityOperations from '../../../../data/AuditLogRepeatedActivityOperations.json'
 import { Layout as DashboardLayout } from '../../../../layouts/index' // Dashboard layout
 import { CippApiResults } from '../../../../components/CippComponents/CippApiResults'
 import { ApiGetCall, ApiPostCall } from '../../../../api/ApiCall'
 import { CippFormCondition } from '../../../../components/CippComponents/CippFormCondition'
 import { CippHead } from '../../../../components/CippComponents/CippHead'
 import { useSettings } from '../../../../hooks/use-settings'
-import { pushEnrolmentHint, usePushDevices } from '../../../../hooks/use-push-subscription'
+import {
+  pushEnrolmentHint,
+  usePushDevices,
+} from '../../../../hooks/use-push-subscription'
 
 // Recurrences are 30m, 4h, 1d and so on; a bare number is a day count, as the scheduler reads it.
 const recurrenceSeconds = (value) => {
@@ -39,6 +44,47 @@ const recurrenceSeconds = (value) => {
   return match
     ? Number(match[1]) * { m: 60, h: 3600, d: 86400 }[match[2] ?? 'd']
     : 0
+}
+
+const defaultThreshold = { Count: 100, Minutes: 20 }
+
+const conditionOperators = [
+  { value: 'eq', label: 'Equals to' },
+  { value: 'ne', label: 'Not Equals to' },
+  { value: 'like', label: 'Like' },
+  { value: 'notlike', label: 'Not like' },
+  { value: 'notmatch', label: 'Does not match' },
+  { value: 'gt', label: 'Greater than' },
+  { value: 'lt', label: 'Less than' },
+  { value: 'in', label: 'In' },
+  { value: 'notIn', label: 'Not In' },
+]
+// An alert must name the operations it is about, so the Operation row only offers the operators that do.
+const operationOperators = conditionOperators.filter((op) =>
+  ['eq', 'in', 'like'].includes(op.value)
+)
+const timeOperators = [
+  { value: 'between', label: 'Between (UTC)' },
+  { value: 'notbetween', label: 'Not between (UTC)' },
+]
+
+// The audit log is in UTC; show a HH:mm-HH:mm window in the viewer's time as of today.
+const localWindow = (value) => {
+  const match = /^(\d\d):(\d\d)-(\d\d):(\d\d)$/.exec(value ?? '')
+  if (!match)
+    return 'A time window in UTC, such as 07:00-19:00. One that crosses midnight, such as 22:00-06:00, works too.'
+  const now = new Date()
+  const local = (hours, minutes) =>
+    new Date(
+      Date.UTC(
+        now.getUTCFullYear(),
+        now.getUTCMonth(),
+        now.getUTCDate(),
+        hours,
+        minutes
+      )
+    ).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  return `${local(+match[1], +match[2])} to ${local(+match[3], +match[4])} in your time today`
 }
 
 const AlertWizard = () => {
@@ -225,11 +271,18 @@ const AlertWizard = () => {
     { label: 'Webhook', value: 'Webhook' },
     { label: 'Email', value: 'Email' },
     { label: 'PSA', value: 'PSA' },
-    ...(pushDevices.devices.length > 0 ? [{ label: 'Push (notify me)', value: 'Push' }] : []),
+    ...(pushDevices.devices.length > 0
+      ? [{ label: 'Push (notify me)', value: 'Push' }]
+      : []),
   ]
   const logbookOptions = [
     { value: 'Audit.AzureActiveDirectory', label: 'Azure AD' },
     { value: 'Audit.Exchange', label: 'Exchange' },
+    { value: 'Audit.SharePoint', label: 'SharePoint and OneDrive' },
+    {
+      value: 'Audit.General',
+      label: 'General (Teams, Forms, Defender, Purview and more)',
+    },
   ]
 
   // Existing alert load effect moved below state declarations for guard usage
@@ -373,6 +426,11 @@ const AlertWizard = () => {
     control: formControl.control,
     name: 'logbook',
   })
+  const thresholdWatcher = useWatch({
+    control: formControl.control,
+    name: 'thresholdEnabled',
+  })
+  const availableLogbookOptions = logbookOptions
   const propertyWatcher = useWatch({
     control: formControl.control,
     name: 'conditions',
@@ -380,10 +438,15 @@ const AlertWizard = () => {
 
   useEffect(() => {
     if (router.query.id || !router.query.preset) return
-    const template = auditLogTemplates.find((entry) => entry.value === router.query.preset)
+    const template = auditLogTemplates.find(
+      (entry) => entry.value === router.query.preset
+    )
     if (!template) return
     setAlertType('audit')
-    formControl.setValue('preset', { value: template.value, label: template.name })
+    formControl.setValue('preset', {
+      value: template.value,
+      label: template.name,
+    })
   }, [router.query.preset, router.query.id])
 
   // Clear input value only on actual operator transitions, skip while preset loading
@@ -597,6 +660,7 @@ const AlertWizard = () => {
             Property: cond.Property,
             Operator: normalizedOperator,
             Input,
+            Group: cond.Group ?? 0,
           }
         })
         const resetData = {
@@ -616,6 +680,9 @@ const AlertWizard = () => {
           PsaTicketPriority: toPsaPriorityValue(
             alert.RawAlert.PsaTicketPriority
           ),
+          thresholdEnabled: Boolean(alert.RawAlert.Threshold),
+          threshold: alert.RawAlert.Threshold ?? defaultThreshold,
+          Priority: alert.RawAlert.Priority ?? '',
           Severity: severityOption(alert.RawAlert.Severity),
           ...fromEscalation(alert.RawAlert.SeverityEscalation),
           conditions: [], // Include empty array to register field structure
@@ -674,6 +741,7 @@ const AlertWizard = () => {
               Property: cond.Property,
               Operator: cond.Operator,
               Input: finalInput,
+              Group: cond.Group ?? 0,
             }
           })
 
@@ -812,12 +880,25 @@ const AlertWizard = () => {
       } else {
         Input = condition.Input ?? (isList ? [] : '')
       }
-      return { Property: condition.Property, Operator: normalizedOp, Input }
+      return {
+        Property: condition.Property,
+        Operator: normalizedOp,
+        Input,
+        Group: condition.Group ?? 0,
+      }
     })
     formControl.setValue('conditions', formattedConditions)
     if (selectedTemplate.template.logbook) {
       formControl.setValue('logbook', selectedTemplate.template.logbook)
     }
+    formControl.setValue(
+      'thresholdEnabled',
+      Boolean(selectedTemplate.template.threshold)
+    )
+    formControl.setValue(
+      'threshold',
+      selectedTemplate.template.threshold ?? defaultThreshold
+    )
     setAddedEvent(formattedConditions.map((_, i) => ({ id: i })))
     prevOperatorValuesRef.current = formattedConditions.map((c) =>
       (c.Operator?.value || '').toLowerCase()
@@ -940,10 +1021,15 @@ const AlertWizard = () => {
     )
   }
 
-  const handleAddCondition = () => {
+  const handleAddCondition = (group = 0) => {
     const currentConditions = formControl.getValues('conditions') || []
     // Append a blank condition placeholder so indices align immediately
-    currentConditions.push({ Property: null, Operator: null, Input: null })
+    currentConditions.push({
+      Property: null,
+      Operator: null,
+      Input: null,
+      Group: group,
+    })
     formControl.setValue('conditions', currentConditions, {
       shouldValidate: false,
     })
@@ -960,6 +1046,211 @@ const AlertWizard = () => {
     })
     // Rebuild addedEvent to keep ids aligned with new indices
     setAddedEvent(updatedConditions.map((_, idx) => ({ id: idx })))
+  }
+
+  const handleRemoveGroup = (group) => {
+    const kept = (formControl.getValues('conditions') || []).filter(
+      (condition) => Number(condition?.Group ?? 0) !== group
+    )
+    formControl.setValue('conditions', kept, { shouldValidate: false })
+    setAddedEvent(kept.map((_, idx) => ({ id: idx })))
+  }
+
+  // An alert matches when every condition of any one group matches; a condition in group -1 applies to every group.
+  const rowGroup = (id) => Number(propertyWatcher?.[id]?.Group ?? 0)
+  const usedGroups = [
+    ...new Set(addedEvent.map((event) => rowGroup(event.id))),
+  ].filter((group) => group >= 0)
+  const groupNumbers = usedGroups.length
+    ? usedGroups.sort((a, b) => a - b)
+    : [0]
+  const sharedRows = addedEvent.filter((event) => rowGroup(event.id) < 0)
+  // A record has one Operation, so a group offers it only until one of its rows uses it.
+  const propertyOptions = (id) => {
+    const group = rowGroup(id)
+    const groupHasOperation = addedEvent.some(
+      (event) =>
+        event.id !== id &&
+        rowGroup(event.id) === group &&
+        propertyWatcher?.[event.id]?.Property?.label === 'Operation'
+    )
+    return getAuditLogSchema(logbookWatcher?.value).filter(
+      (option) =>
+        option.label !== 'Operation' || (group >= 0 && !groupHasOperation)
+    )
+  }
+
+  const conditionRow = (event) => (
+    <Grid
+      container
+      spacing={2}
+      key={event.id}
+      sx={{
+        justifyContent: 'space-around',
+        mb: 2,
+      }}
+    >
+      <Grid size={{ xs: 12, md: 4 }}>
+        <CippFormComponent
+          type="autoComplete"
+          multiple={false}
+          name={`conditions.${event.id}.Property`}
+          formControl={formControl}
+          label="Select property"
+          options={propertyOptions(event.id)}
+          creatable={true}
+          onCreateOption={(option) => {
+            const propertyName = option.label || option
+
+            // Return the option with String type for immediate use
+            const newOption = {
+              label: propertyName,
+              value: 'String', // Always set to String for custom properties
+            }
+
+            return newOption
+          }}
+        />
+      </Grid>
+      <Grid size={{ xs: 12, md: 4 }}>
+        <CippFormComponent
+          type="autoComplete"
+          multiple={false}
+          name={`conditions.${event.id}.Operator`}
+          formControl={formControl}
+          label="is"
+          options={
+            {
+              Operation: operationOperators,
+              CIPPTimeUtc: timeOperators,
+            }[propertyWatcher?.[event.id]?.Property?.label] ??
+            conditionOperators
+          }
+        />
+      </Grid>
+      <Grid size={{ xs: 12, md: 3 }}>
+        {/* Show textField for String properties when NOT using in/notIn operators */}
+        <CippFormCondition
+          field={`conditions.${event.id}.Property`}
+          formControl={formControl}
+          compareType="contains"
+          compareValue={'String'}
+          clearOnHide={false}
+        >
+          <CippFormCondition
+            field={`conditions.${event.id}.Operator`}
+            formControl={formControl}
+            compareType="isNotOneOf"
+            compareValue={[
+              { value: 'in', label: 'In' },
+              { value: 'notIn', label: 'Not In' },
+            ]}
+          >
+            <CippFormComponent
+              type={
+                propertyWatcher?.[event.id]?.Property?.label === 'Operation'
+                  ? 'textField'
+                  : 'textFieldWithVariables'
+              }
+              includeSystemVariables={true}
+              name={`conditions.${event.id}.Input.value`}
+              formControl={formControl}
+              label="Input"
+              helperText={
+                {
+                  CIPPTimeUtc: localWindow(
+                    propertyWatcher?.[event.id]?.Input?.value
+                  ),
+                  CIPPDateUtc: 'A date in UTC, as YYYY-MM-DD',
+                }[propertyWatcher?.[event.id]?.Property?.label] ??
+                'Type % to use a variable, such as %breakglass%, which takes the value set for each tenant.'
+              }
+            />
+          </CippFormCondition>
+        </CippFormCondition>
+
+        {/* Show autocomplete with creatable for in/notIn operators (any property type) */}
+        <CippFormCondition
+          field={`conditions.${event.id}.Operator`}
+          formControl={formControl}
+          compareType="isOneOf"
+          compareValue={[
+            { value: 'in', label: 'In' },
+            { value: 'notIn', label: 'Not In' },
+          ]}
+          clearOnHide={false}
+        >
+          <CippFormComponent
+            type="autoComplete"
+            multiple={true}
+            name={`conditions.${event.id}.Input`}
+            formControl={formControl}
+            label="Input"
+            creatable={true}
+            options={inputOptions(event.id)}
+            onCreateOption={(inputValue) => {
+              if (typeof inputValue === 'string') {
+                return {
+                  label: inputValue,
+                  value: inputValue,
+                }
+              }
+              return inputValue
+            }}
+          />
+        </CippFormCondition>
+
+        {/* Show autocomplete for List properties when NOT using in/notIn operators */}
+        <CippFormCondition
+          field={`conditions.${event.id}.Property`}
+          formControl={formControl}
+          compareType="contains"
+          compareValue="List:"
+          clearOnHide={false}
+        >
+          <CippFormCondition
+            field={`conditions.${event.id}.Operator`}
+            formControl={formControl}
+            compareType="isNotOneOf"
+            compareValue={[
+              { value: 'in', label: 'In' },
+              { value: 'notIn', label: 'Not In' },
+            ]}
+          >
+            <CippFormComponent
+              type="autoComplete"
+              multiple={propertyWatcher?.[event.id]?.Property?.multi ?? false}
+              name={`conditions.${event.id}.Input`}
+              formControl={formControl}
+              label="Input"
+              options={inputOptions(event.id)}
+            />
+          </CippFormCondition>
+        </CippFormCondition>
+      </Grid>
+      <Grid size={{ xs: 12, md: 1 }}>
+        <Tooltip title="Remove condition">
+          <IconButton
+            color="error"
+            onClick={() => handleRemoveCondition(event.id)}
+          >
+            <CippIcons.Delete />
+          </IconButton>
+        </Tooltip>
+      </Grid>
+    </Grid>
+  )
+
+  // A repeated activity alert only counts the operations listed for its log.
+  const inputOptions = (id) => {
+    const list = propertyWatcher?.[id]?.Property?.value
+    if (!list?.startsWith('List:')) return []
+    if (list === 'List:Operation' && thresholdWatcher) {
+      return (repeatedActivityOperations[logbookWatcher?.value] ?? []).map(
+        (operation) => ({ value: operation, label: operation })
+      )
+    }
+    return auditLogSchema[list]
   }
 
   const { isValid } = useFormState({ control: formControl.control })
@@ -1076,10 +1367,11 @@ const AlertWizard = () => {
                                 name="preset"
                                 formControl={formControl}
                                 label="Select an alert preset, or customize your own"
-                                options={auditLogTemplates.map((template) => ({
-                                  value: template.value,
-                                  label: template.name,
-                                }))}
+                                options={auditLogTemplates
+                                  .map((template) => ({
+                                    value: template.value,
+                                    label: template.name,
+                                  }))}
                               />
                             </Grid>
 
@@ -1097,198 +1389,191 @@ const AlertWizard = () => {
                                   },
                                 }}
                                 label="Select the log source"
-                                options={logbookOptions}
+                                options={availableLogbookOptions}
                               />
                             </Grid>
                           </Grid>
-                          <Grid size={12} sx={{ mb: 2 }}>
+                          {groupNumbers.map((group, index) => (
+                            <Fragment key={`group-${group}`}>
+                              {index > 0 && (
+                                <Divider sx={{ my: 2 }}>
+                                  <Chip size="small" label="OR" />
+                                </Divider>
+                              )}
+                              <Box
+                                sx={{
+                                  border: 1,
+                                  borderColor: 'divider',
+                                  borderRadius: 1,
+                                  p: 2,
+                                }}
+                              >
+                                <Stack
+                                  direction="row"
+                                  sx={{
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center',
+                                    mb: 2,
+                                  }}
+                                >
+                                  <Typography variant="subtitle2">
+                                    {groupNumbers.length > 1
+                                      ? `Group ${index + 1}: all of these must match`
+                                      : 'All of these must match'}
+                                  </Typography>
+                                  {groupNumbers.length > 1 && (
+                                    <Button
+                                      size="small"
+                                      color="error"
+                                      onClick={() => handleRemoveGroup(group)}
+                                    >
+                                      Remove group
+                                    </Button>
+                                  )}
+                                </Stack>
+                                {addedEvent
+                                  .filter(
+                                    (event) => rowGroup(event.id) === group
+                                  )
+                                  .map(conditionRow)}
+                                <Button
+                                  color="primary"
+                                  onClick={() => handleAddCondition(group)}
+                                  startIcon={
+                                    <SvgIcon>
+                                      <CippIcons.PlusIcon />
+                                    </SvgIcon>
+                                  }
+                                >
+                                  Add a condition
+                                </Button>
+                              </Box>
+                            </Fragment>
+                          ))}
+                          {sharedRows.length > 0 && (
+                            <Box
+                              sx={{
+                                border: 1,
+                                borderColor: 'divider',
+                                borderStyle: 'dashed',
+                                borderRadius: 1,
+                                p: 2,
+                                mt: 2,
+                              }}
+                            >
+                              <Typography variant="subtitle2" sx={{ mb: 2 }}>
+                                Every group must also match these, for example
+                                to leave a user out of the whole alert
+                              </Typography>
+                              {sharedRows.map(conditionRow)}
+                            </Box>
+                          )}
+                          <Stack direction="row" spacing={1} sx={{ mt: 2 }}>
                             <Button
                               color="primary"
-                              onClick={() => handleAddCondition()}
+                              onClick={() =>
+                                handleAddCondition(
+                                  Math.max(...groupNumbers) + 1
+                                )
+                              }
                               startIcon={
                                 <SvgIcon>
                                   <CippIcons.PlusIcon />
                                 </SvgIcon>
                               }
                             >
-                              Add a condition
+                              Add an OR group
                             </Button>
-                          </Grid>
-                          {addedEvent.map((event) => (
-                            <Grid
-                              container
-                              spacing={2}
-                              key={event.id}
-                              sx={{
-                                justifyContent: 'space-around',
-                                mb: 2,
-                              }}
-                            >
-                              <Grid size={{ xs: 12, md: 4 }}>
-                                <CippFormComponent
-                                  type="autoComplete"
-                                  multiple={false}
-                                  name={`conditions.${event.id}.Property`}
-                                  formControl={formControl}
-                                  label="Select property"
-                                  options={getAuditLogSchema(
-                                    logbookWatcher?.value
-                                  )}
-                                  creatable={true}
-                                  onCreateOption={(option) => {
-                                    const propertyName = option.label || option
-
-                                    // Return the option with String type for immediate use
-                                    const newOption = {
-                                      label: propertyName,
-                                      value: 'String', // Always set to String for custom properties
-                                    }
-
-                                    return newOption
-                                  }}
-                                />
-                              </Grid>
-                              <Grid size={{ xs: 12, md: 4 }}>
-                                <CippFormComponent
-                                  type="autoComplete"
-                                  multiple={false}
-                                  name={`conditions.${event.id}.Operator`}
-                                  formControl={formControl}
-                                  label="is"
-                                  options={[
-                                    { value: 'eq', label: 'Equals to' },
-                                    { value: 'ne', label: 'Not Equals to' },
-                                    { value: 'like', label: 'Like' },
-                                    { value: 'notlike', label: 'Not like' },
-                                    {
-                                      value: 'notmatch',
-                                      label: 'Does not match',
-                                    },
-                                    { value: 'gt', label: 'Greater than' },
-                                    { value: 'lt', label: 'Less than' },
-                                    { value: 'in', label: 'In' },
-                                    { value: 'notIn', label: 'Not In' },
-                                  ]}
-                                />
-                              </Grid>
-                              <Grid size={{ xs: 12, md: 3 }}>
-                                {/* Show textField for String properties when NOT using in/notIn operators */}
-                                <CippFormCondition
-                                  field={`conditions.${event.id}.Property`}
-                                  formControl={formControl}
-                                  compareType="contains"
-                                  compareValue={'String'}
-                                  clearOnHide={false}
-                                >
-                                  <CippFormCondition
-                                    field={`conditions.${event.id}.Operator`}
-                                    formControl={formControl}
-                                    compareType="isNotOneOf"
-                                    compareValue={[
-                                      { value: 'in', label: 'In' },
-                                      { value: 'notIn', label: 'Not In' },
-                                    ]}
-                                  >
-                                    <CippFormComponent
-                                      type="textFieldWithVariables"
-                                      name={`conditions.${event.id}.Input.value`}
-                                      formControl={formControl}
-                                      label="Input"
-                                      includeSystemVariables={true}
-                                    />
-                                  </CippFormCondition>
-                                </CippFormCondition>
-
-                                {/* Show autocomplete with creatable for in/notIn operators (any property type) */}
-                                <CippFormCondition
-                                  field={`conditions.${event.id}.Operator`}
-                                  formControl={formControl}
-                                  compareType="isOneOf"
-                                  compareValue={[
-                                    { value: 'in', label: 'In' },
-                                    { value: 'notIn', label: 'Not In' },
-                                  ]}
-                                  clearOnHide={false}
-                                >
+                            {groupNumbers.length > 1 && (
+                              <Button
+                                color="primary"
+                                onClick={() => handleAddCondition(-1)}
+                                startIcon={
+                                  <SvgIcon>
+                                    <CippIcons.PlusIcon />
+                                  </SvgIcon>
+                                }
+                              >
+                                Add a condition for every group
+                              </Button>
+                            )}
+                          </Stack>
+                          <Grid container spacing={2} sx={{ mt: 1 }}>
+                            {(
+                              <>
+                                <Grid size={12}>
                                   <CippFormComponent
-                                    type="autoComplete"
-                                    multiple={true}
-                                    name={`conditions.${event.id}.Input`}
+                                    type="switch"
+                                    name="thresholdEnabled"
+                                    label="Only alert when one identity does this repeatedly"
                                     formControl={formControl}
-                                    label="Input"
-                                    creatable={true}
-                                    options={
-                                      propertyWatcher?.[
-                                        event.id
-                                      ]?.Property?.value?.startsWith('List:')
-                                        ? auditLogSchema[
-                                            propertyWatcher?.[event.id]
-                                              ?.Property?.value
-                                          ]
-                                        : []
+                                    disabled={groupNumbers.length > 1}
+                                    helperText={
+                                      groupNumbers.length > 1
+                                        ? 'Not available with more than one group: a repeated activity alert counts one set of operations.'
+                                        : 'Counts the matching records per user or app and alerts once when the count is reached within the window, for example mass file deletion. Only operations where many in a short time means something can be counted, such as deletions, downloads, sharing and permission changes. The alert can have only the Operation condition, using Equals or In.'
                                     }
-                                    onCreateOption={(inputValue) => {
-                                      if (typeof inputValue === 'string') {
-                                        return {
-                                          label: inputValue,
-                                          value: inputValue,
-                                        }
-                                      }
-                                      return inputValue
-                                    }}
                                   />
-                                </CippFormCondition>
-
-                                {/* Show autocomplete for List properties when NOT using in/notIn operators */}
+                                </Grid>
                                 <CippFormCondition
-                                  field={`conditions.${event.id}.Property`}
+                                  field="thresholdEnabled"
+                                  compareType="is"
+                                  compareValue={true}
                                   formControl={formControl}
-                                  compareType="contains"
-                                  compareValue="List:"
-                                  clearOnHide={false}
                                 >
-                                  <CippFormCondition
-                                    field={`conditions.${event.id}.Operator`}
-                                    formControl={formControl}
-                                    compareType="isNotOneOf"
-                                    compareValue={[
-                                      { value: 'in', label: 'In' },
-                                      { value: 'notIn', label: 'Not In' },
-                                    ]}
-                                  >
+                                  <Grid size={{ xs: 12, md: 6 }}>
                                     <CippFormComponent
-                                      type="autoComplete"
-                                      multiple={
-                                        propertyWatcher?.[event.id]?.Property
-                                          ?.multi ?? false
-                                      }
-                                      name={`conditions.${event.id}.Input`}
+                                      type="number"
+                                      name="threshold.Count"
+                                      label="Number of matching records"
                                       formControl={formControl}
-                                      label="Input"
-                                      options={
-                                        auditLogSchema[
-                                          propertyWatcher?.[event.id]?.Property
-                                            ?.value
-                                        ]
-                                      }
+                                      validators={{
+                                        min: {
+                                          value: 2,
+                                          message: 'At least 2',
+                                        },
+                                        max: {
+                                          value: 10000,
+                                          message: 'At most 10000',
+                                        },
+                                      }}
                                     />
-                                  </CippFormCondition>
+                                  </Grid>
+                                  <Grid size={{ xs: 12, md: 6 }}>
+                                    <CippFormComponent
+                                      type="number"
+                                      name="threshold.Minutes"
+                                      label="Within minutes"
+                                      formControl={formControl}
+                                      validators={{
+                                        min: {
+                                          value: 10,
+                                          message: 'At least 10 minutes',
+                                        },
+                                        max: {
+                                          value: 60,
+                                          message: 'At most 60 minutes',
+                                        },
+                                      }}
+                                    />
+                                  </Grid>
                                 </CippFormCondition>
-                              </Grid>
-                              <Grid size={{ xs: 12, md: 1 }}>
-                                <Tooltip title="Remove condition">
-                                  <IconButton
-                                    color="error"
-                                    onClick={() =>
-                                      handleRemoveCondition(event.id)
-                                    }
-                                  >
-                                    <CippIcons.Delete />
-                                  </IconButton>
-                                </Tooltip>
-                              </Grid>
+                              </>
+                            )}
+                            <Grid size={{ xs: 12, md: 6 }}>
+                              <CippFormComponent
+                                type="number"
+                                name="Priority"
+                                label="Priority (optional)"
+                                formControl={formControl}
+                                helperText="A record alerts only on the first alert it matches. Alerts with a priority are checked first, lowest number first; the rest follow in no set order."
+                                validators={{
+                                  min: { value: 1, message: 'At least 1' },
+                                  max: { value: 1000, message: 'At most 1000' },
+                                }}
+                              />
                             </Grid>
-                          ))}
+                          </Grid>
                         </CippButtonCard>
                       </Grid>
 
@@ -1455,7 +1740,9 @@ const AlertWizard = () => {
                             <Grid size={{ xs: 12, md: 6 }}>
                               <CippFormComponent
                                 type="autoComplete"
-                                validators={{ required: 'This field is required' }}
+                                validators={{
+                                  required: 'This field is required',
+                                }}
                                 multiple={false}
                                 creatable={false}
                                 name="command"

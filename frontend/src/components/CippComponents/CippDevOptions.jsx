@@ -64,7 +64,7 @@ export const CippDevOptions = () => {
             display: "block",
             mt: 1
           }}>
-          Advanced Views reveal diagnostic pages (such as audit-log Search Coverage) that are hidden
+          Advanced Views reveal diagnostic pages (such as audit log Diagnostics) that are hidden
           from day-to-day operations. This preference is per-user, stored in this browser.
         </Typography>
       </CardContent>

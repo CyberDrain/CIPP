@@ -4,6 +4,7 @@ BeforeAll {
     $env:CIPPRootPath = $BackendRoot
     $script:Rules = Get-Content -Raw (Join-Path $BackendRoot 'Config/AccountMonitorRules.json') | ConvertFrom-Json
     . (Join-Path $BackendRoot 'Modules/CIPPCore/Public/AccountMonitor/Update-CIPPAccountMonitorDetection.ps1')
+    . (Join-Path $BackendRoot 'Modules/CIPPCore/Public/AccountMonitor/Get-CIPPAccountMonitorRules.ps1')
 
     function Get-CIPPTable { param($TableName) @{ Name = $TableName } }
     function Get-CIPPAzDataTableEntity { param($Name, $Filter, $Property) }

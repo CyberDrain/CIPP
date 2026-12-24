@@ -91,20 +91,35 @@ Describe 'Get-CIPPGeoIPLocationBatch' {
         (& $Worker { $script:Reads }) | Should -Be 0 -Because 'the second worker reads the shared memo'
     }
 
-    It 'never holds more than 5000 addresses, drops expired ones first and clears a memo still full' {
+    It 'returns the same fields and types from the memo as from the table row' {
+        Mock Get-CIPPAzDataTableEntity { [pscustomobject]@{ CountryOrRegion = 'NL'; City = 'Rotterdam'; Proxy = 'False'; Hosting = 'True'; ASName = 'AS1 Example'; Org = 'Example BV'; Country = 'The Netherlands'; Region = 'ZH'; RegionName = 'South Holland'; Zip = '3067'; Lat = 51.9486; Lon = 4.5588; Timezone = 'Europe/Amsterdam'; ISP = 'Example ISP'; AS = 'AS1 Example'; Mobile = 'False' } }
+        $First = (Get-CIPPGeoIPLocationBatch -IPs @('20.1.2.3'))['20.1.2.3']
+        $Second = (Get-CIPPGeoIPLocationBatch -IPs @('20.1.2.3'))['20.1.2.3']
+        Should -Invoke Get-CIPPAzDataTableEntity -Times 1 -Exactly
+        ($Second | ConvertTo-Json -Compress) | Should -Be ($First | ConvertTo-Json -Compress)
+        $Second.Lat | Should -BeOfType ([double])
+        $Second.Lat | Should -Be 51.9486
+        $Second.Zip | Should -Be '3067'
+    }
+
+    It 'reads the table again for an expired memo entry' {
         Mock Get-CIPPAzDataTableEntity { [pscustomobject]@{ CountryOrRegion = 'NL'; City = 'Amsterdam'; Proxy = 'False'; Hosting = 'True'; ASName = 'AS1 Example'; Org = 'Example BV'; Country = 'The Netherlands' } }
-        $IPs = foreach ($i in 1..5100) { '20.1.{0}.{1}' -f [math]::Floor($i / 250), ($i % 250 + 1) }
-        $Geo = Get-CIPPGeoIPLocationBatch -IPs $IPs
+        $null = Get-CIPPGeoIPLocationBatch -IPs @('20.1.2.3')
         $Memo = [System.AppDomain]::CurrentDomain.GetData('CIPP.GeoIpMemo')
-        $Geo.Count | Should -Be $IPs.Count -Because 'the cap bounds the memo, not the answer'
-        $Memo.Count | Should -Be 5000
+        $Memo['20.1.2.3'] = '{0:D19}' -f [datetime]::UtcNow.AddMinutes(-1).Ticks + $Memo['20.1.2.3'].Substring(19)
+        $null = Get-CIPPGeoIPLocationBatch -IPs @('20.1.2.3')
+        Should -Invoke Get-CIPPAzDataTableEntity -Times 2 -Exactly
+    }
 
-        foreach ($Key in @($Memo.Keys)[0..99]) { $Memo[$Key][0] = [datetime]::UtcNow.AddMinutes(-1) }
-        $null = Get-CIPPGeoIPLocationBatch -IPs @('30.0.0.1')
-        $Memo.Count | Should -Be 4901 -Because '100 expired entries were swept and the new address added'
-
-        foreach ($i in 1..99) { $Memo["40.0.0.$i"] = [object[]]@([datetime]::UtcNow.AddMinutes(30), [pscustomobject]@{ CountryOrRegion = 'NL' }) }
-        $null = Get-CIPPGeoIPLocationBatch -IPs @('30.0.0.2')
-        $Memo.Count | Should -Be 1 -Because 'a memo full of live entries is cleared'
+    It 'never holds more than 50000 addresses and drops an eighth of a full memo' {
+        Mock Get-CIPPAzDataTableEntity { [pscustomobject]@{ CountryOrRegion = 'NL'; City = 'Amsterdam'; Proxy = 'False'; Hosting = 'True'; ASName = 'AS1 Example'; Org = 'Example BV'; Country = 'The Netherlands' } }
+        $null = Get-CIPPGeoIPLocationBatch -IPs @('20.1.2.3')
+        $Memo = [System.AppDomain]::CurrentDomain.GetData('CIPP.GeoIpMemo')
+        $Value = $Memo['20.1.2.3']
+        foreach ($i in 1..49999) { $Memo['40.{0}.{1}.{2}' -f ([math]::Floor($i / 62500)), (([math]::Floor($i / 250)) % 250), ($i % 250)] = $Value }
+        $Memo.Count | Should -Be 50000
+        $Geo = Get-CIPPGeoIPLocationBatch -IPs @('30.0.0.1')
+        $Geo.Count | Should -Be 1
+        $Memo.Count | Should -Be (50000 - 6250 + 1) -Because 'an eighth is dropped and the new address added'
     }
 }

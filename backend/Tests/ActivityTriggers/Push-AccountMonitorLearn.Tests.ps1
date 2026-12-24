@@ -5,6 +5,7 @@ BeforeAll {
     $env:CIPPRootPath = $BackendRoot
     . (Join-Path $BackendRoot 'Modules/CIPPActivityTriggers/Public/Entrypoints/Activity Triggers/Account Monitoring/Push-AccountMonitorLearn.ps1')
     . (Join-Path $BackendRoot 'Modules/CIPPCore/Public/BEC/ConvertTo-CIPPBecHostAddress.ps1')
+    . (Join-Path $BackendRoot 'Modules/CIPPCore/Public/AccountMonitor/Get-CIPPAccountMonitorRules.ps1')
     . (Join-Path $BackendRoot 'Modules/CIPPCore/Public/AccountMonitor/Get-CIPPAccountMonitorClient.ps1')
 
     function Get-CIPPTable { param($TableName) @{ Name = $TableName } }

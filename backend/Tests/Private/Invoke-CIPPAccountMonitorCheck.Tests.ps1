@@ -3,7 +3,7 @@ BeforeAll {
     $script:OriginalRoot = $env:CIPPRootPath
     $env:CIPPRootPath = $BackendRoot
     $script:Rules = Get-Content -Raw (Join-Path $BackendRoot 'Config/AccountMonitorRules.json') | ConvertFrom-Json
-    foreach ($Name in 'Get-CIPPAccountMonitorEventHit', 'Get-CIPPAccountMonitorSignInHit', 'Get-CIPPAccountMonitorClient', 'Find-CIPPMaliciousHost', 'Invoke-CIPPAccountMonitorCheck') {
+    foreach ($Name in 'Get-CIPPAccountMonitorEventHit', 'Get-CIPPAccountMonitorSignInHit', 'Get-CIPPAccountMonitorClient', 'Find-CIPPMaliciousHost', 'Get-CIPPAccountMonitorRules', 'Invoke-CIPPAccountMonitorCheck') {
         . (Join-Path $BackendRoot "Modules/CIPPCore/Public/AccountMonitor/$Name.ps1")
     }
     foreach ($Name in 'Get-CIPPBecHeuristics', 'ConvertTo-CIPPBecHostAddress', 'Find-CIPPBecApprovedTravel') {

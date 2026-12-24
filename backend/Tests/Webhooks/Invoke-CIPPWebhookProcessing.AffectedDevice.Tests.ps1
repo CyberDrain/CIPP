@@ -4,17 +4,19 @@
 BeforeAll {
     $RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
     $FunctionPath = Join-Path $RepoRoot 'Modules/CIPPCore/Public/Webhooks/Invoke-CIPPWebhookProcessing.ps1'
+    Add-Type -Path (Join-Path $RepoRoot 'Shared/CIPPSharp/bin/CIPPSharp.dll')
 
     function Get-CIPPTable { param($TableName) }
     function Get-CIPPAzDataTableEntity { param($TableName, $Context, $Filter, $Property, $First) }
     function Add-CIPPAzDataTableEntity { param($TableName, $Context, $Entity, [switch]$Force, $OperationType) }
     function Get-Tenants { param([switch]$IncludeErrors, [switch]$IncludeAll) }
-    function New-CIPPAlertTemplate { param($format, $data, $ActionResults, $CIPPURL, $AlertComment, $CustomSubject, $Tenant, $AuditLogLink) }
+    function New-CIPPAlertTemplate { param($format, $data, $ActionResults, $CIPPURL, $AlertComment, $CustomSubject, $Tenant, $AuditLogLink, $AlertConfigLink) }
     function Send-CIPPAlert { param($Type, $Title, $HTMLContent, $JSONContent, $TenantFilter, $APIName, $SchemaSource, $InvokingCommand, $AffectedUser, $AffectedDevice, $PsaTicketPriority) }
     function Write-LogMessage { param($API, $tenant, $message, $sev, $LogData) }
     function ConvertTo-CIPPODataFilterValue { param([string]$Value, $Type) $Value -replace "'", "''" }
 
     . $FunctionPath
+    . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Webhooks/New-CippAuditLogClaimRow.ps1')
 
     function New-WebhookData {
         param([hashtable]$Extra = @{})
@@ -57,6 +59,17 @@ Describe 'Invoke-CippWebhookProcessing - affected device' {
         $script:Sent.Count | Should -Be 1
         $script:Sent[0].AffectedDevice.EntraDeviceId | Should -Be 'aaaaaaaa-1111-4111-8111-111111111111'
         $script:Sent[0].AffectedDevice.DisplayName | Should -Be 'LAPTOP-01'
+    }
+
+    It 'carries the device when the mapper attached it as a dictionary, as the daily directory cache gives it' {
+        $Data = New-WebhookData -Extra @{
+            ObjectId     = '3c7b0d2e-0000-4000-8000-000000000001'
+            CIPPObjectId = @{ id = '3c7b0d2e-0000-4000-8000-000000000001'; displayName = 'LAPTOP-02'; deviceId = 'cccccccc-3333-4333-8333-333333333333' }
+        }
+        Invoke-CippWebhookProcessing -TenantFilter 'contoso.com' -Data $Data -CIPPURL 'https://cipp.invalid'
+        $script:Sent.Count | Should -Be 1
+        $script:Sent[0].AffectedDevice.EntraDeviceId | Should -Be 'cccccccc-3333-4333-8333-333333333333'
+        $script:Sent[0].AffectedDevice.DisplayName | Should -Be 'LAPTOP-02'
     }
 
     It 'ignores mapped groups and users and falls back to the sign-in device' {

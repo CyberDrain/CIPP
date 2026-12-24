@@ -24,17 +24,35 @@ function Invoke-ListAccountMonitorStatus {
             $State[[string]$Row.PartitionKey][[string]$Row.RowKey] = $Row
         }
 
+        # Where each log is read up to comes from the audit log feed, which collects for Account Monitoring as well.
+        $FeedState = @{}
+        $CursorTable = Get-CIPPTable -TableName 'AuditLogFeedCursor'
+        foreach ($Row in Get-CIPPAzDataTableEntity @CursorTable) {
+            if (-not $FeedState[[string]$Row.PartitionKey]) { $FeedState[[string]$Row.PartitionKey] = @{} }
+            $FeedState[[string]$Row.PartitionKey][[string]$Row.RowKey] = $Row
+        }
+
         $Healthy = @{}
         $Tenants = foreach ($Covered in Get-CIPPAccountMonitorTenant) {
             $Entry = $Covered.Settings
             if ($TenantFilter -ne 'AllTenants' -and $TenantFilter -notin $Covered.Tenant.defaultDomainName, $Covered.Tenant.customerId) { continue }
             $Rows = $State[[string]$Covered.Tenant.customerId] ?? @{}
             $Paused = [bool]$Rows['Paused'] -or $Entry.Paused -eq $true
+            $Feeds = @{}
+            $Cursors = $FeedState[[string]$Covered.Tenant.defaultDomainName] ?? @{}
+            foreach ($Log in 'Audit.AzureActiveDirectory', 'Audit.Exchange') {
+                $Cursor = $Cursors[$Log]
+                if ($Cursor) {
+                    $Feeds[$Log] = [pscustomobject]@{
+                        Status = if ($Cursor.LastErrorCode) { 'Failed' } elseif ($Cursor.LastSuccessUtc) { 'Active' }
+                        LastPoll = $Cursor.LastSuccessUtc; LastEventAt = $Cursor.LastEventUtc; Error = $Cursor.LastError
+                    }
+                }
+            }
             $Logs = foreach ($Log in 'Audit.AzureActiveDirectory', 'Audit.Exchange') {
-                switch ($Rows[$Log].Status) {
-                    'Active' { if ($Rows[$Log].LastPoll -and ([datetimeoffset]$Rows[$Log].LastPoll).UtcDateTime -gt $Now.AddMinutes(-15)) { 'Healthy' } else { 'Behind' } }
+                switch ($Feeds[$Log].Status) {
+                    'Active' { if ($Feeds[$Log].LastPoll -and ([datetimeoffset]$Feeds[$Log].LastPoll).UtcDateTime -gt $Now.AddMinutes(-15)) { 'Healthy' } else { 'Behind' } }
                     'Failed' { 'Failed' }
-                    'Disabled' { 'Disabled due to errors' }
                     default { 'Starting' }
                 }
             }
@@ -65,10 +83,10 @@ function Invoke-ListAccountMonitorStatus {
                 LearningCompleted    = $Rows['Learning'].CompletedAt
                 LearnedAccounts      = $Rows['Learning'].Accounts
                 LearningError        = $Rows['Learning'].Error
-                LastCollected        = $Rows['Audit.AzureActiveDirectory'].LastPoll
-                LastActivity         = $Rows['Audit.AzureActiveDirectory'].LastEventAt
-                ActiveDirectoryError = $Rows['Audit.AzureActiveDirectory'].Error
-                ExchangeError        = $Rows['Audit.Exchange'].Error
+                LastCollected        = $Feeds['Audit.AzureActiveDirectory'].LastPoll
+                LastActivity         = $Feeds['Audit.AzureActiveDirectory'].LastEventAt
+                ActiveDirectoryError = $Feeds['Audit.AzureActiveDirectory'].Error
+                ExchangeError        = $Feeds['Audit.Exchange'].Error
                 Conflict             = if ($Covered.Source -eq 'Conflict') { "This tenant is in more than one tenant group with settings: $($Covered.Groups -join ', '). It is not monitored until you give it its own settings." }
                 Settings             = $Entry
             }

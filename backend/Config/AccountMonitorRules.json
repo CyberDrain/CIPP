@@ -1,4 +1,12 @@
 {
+  "operations": {
+    "literals": [
+      "UserLoggedIn", "UserLoginFailed",
+      "New-InboxRule", "Set-InboxRule", "Set-Mailbox", "Add-MailboxPermission", "Add-RecipientPermission", "Add-MailboxFolderPermission",
+      "Consent to application", "Add delegated permission grant", "Add service principal credentials", "Add member to role", "Admin registered security info"
+    ],
+    "like": ["Update application*Certificates and secrets management*", "User registered*security info"]
+  },
   "baseline": {
     "historyDays": 30,
     "learningDays": 14,

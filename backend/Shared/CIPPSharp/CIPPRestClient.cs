@@ -128,6 +128,217 @@ namespace CIPP
         public int         Attempts   { get; init; }
         /// <summary>True when the request hit its own TimeoutSec (not a server-side cancel).</summary>
         public bool        TimedOut   { get; init; }
+
+    }
+
+    /// <summary>
+    /// A request queue PowerShell fills while it drains it. Each added request starts as soon as a slot is free and
+    /// <see cref="Next"/> returns results in the order they finish, so the caller works on one result while the rest
+    /// are in flight, and can add follow-up requests (a next page, the downloads a listing names) as results arrive.
+    /// Requests are sent and retried exactly as <see cref="CIPPRestClient.SendConcurrent"/> sends them. A slot is
+    /// released when the caller takes its result, so at most maxConcurrency responses are in flight or waiting.
+    /// One caller: Add and Next are not safe to call from several threads. Dispose it when done: that cancels what is
+    /// still running or waiting for a slot and drops the results nobody took.
+    /// </summary>
+    public sealed class CIPPConcurrentQueue : IDisposable
+    {
+        private const int FirstWave = 4;     // requests started before the size of any body is known
+        private const int RecentSizes = 8;   // how many of the latest results the size guess looks at
+
+        private readonly SemaphoreSlim _slots;
+        private readonly BlockingCollection<CIPPConcurrentResult> _done = new();
+        private readonly CancellationTokenSource _cts;
+        private readonly CancellationToken _token;
+        private readonly int _maxRetries;
+        private readonly long _maxBufferedBytes;
+        private readonly object _gate = new();
+        private readonly long[] _recent = new long[RecentSizes];   // sizes of the latest results; the newest overwrites the oldest
+        private long _bufferedBytes;   // bodies of finished results the caller has not taken yet
+        private int _finished;
+        private int _inFlight;
+        private int _added;
+        private int _taken;
+        private bool _disposed;
+
+        /// <summary>Highest total of finished-but-untaken bodies seen, for tests and diagnostics.</summary>
+        public long PeakBufferedBytes { get; private set; }
+        /// <summary>Most downloads running at once, for tests and diagnostics.</summary>
+        public int PeakInFlight { get; private set; }
+
+        /// <summary>A cancelled token stops the requests in flight and makes <see cref="Next"/> throw OperationCanceledException.</summary>
+        /// <param name="maxBufferedBytes">When above 0, fewer downloads run at once while the bodies waiting to be taken plus the bodies expected from
+        /// those running would pass this many bytes, so big blobs lower the concurrency instead of the memory rising. A soft limit: the first four
+        /// requests start before any size is known, a single body bigger than the budget still downloads, and bodies the caller is still working on are not counted.</param>
+        public CIPPConcurrentQueue(int maxConcurrency = 8, int maxRetries = 3, CancellationToken? cancellationToken = null, long maxBufferedBytes = 0)
+        {
+            if (maxConcurrency < 1) maxConcurrency = 1;
+            _maxBufferedBytes = maxBufferedBytes < 0 ? 0 : maxBufferedBytes;
+            _slots = new SemaphoreSlim(maxConcurrency, maxConcurrency);
+            _maxRetries = maxRetries < 0 ? 0 : maxRetries;
+            _cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken ?? default);
+            _token = _cts.Token;
+        }
+
+        /// <summary>Requests added whose results have not been taken yet.</summary>
+        public int Pending => _added - _taken;
+
+        /// <summary>Starts the request and returns the index its result carries.</summary>
+        public int Add(CIPPConcurrentRequest request)
+        {
+            var index = _added++;
+            _ = Task.Run(async () =>
+            {
+                CIPPConcurrentResult result;
+                var started = false;
+                try
+                {
+                    await _slots.WaitAsync(_token).ConfigureAwait(false);
+                    await WaitForBudgetAsync().ConfigureAwait(false);
+                    started = true;
+                    result = await CIPPRestClient.SendOneWithRetryAsync(index, request, _maxRetries, _token).ConfigureAwait(false);
+                }
+                catch (Exception ex) { result = new CIPPConcurrentResult { Index = index, Error = ex.Message, Attempts = 1 }; }
+                var size = SizeOf(result);
+                lock (_gate)
+                {
+                    if (started) _inFlight--;
+                    _bufferedBytes += size;
+                    if (_bufferedBytes > PeakBufferedBytes) PeakBufferedBytes = _bufferedBytes;
+                    _recent[_finished % RecentSizes] = size;
+                    _finished++;
+                }
+                try { _done.Add(result); } catch (InvalidOperationException) { }   // the queue was disposed
+            });
+            return index;
+        }
+
+        /// <summary>The next finished result, waiting for one if none has finished; null once every result was taken.</summary>
+        public CIPPConcurrentResult? Next()
+        {
+            if (Pending == 0) return null;
+            var result = _done.Take(_token);
+            lock (_gate) { _bufferedBytes -= SizeOf(result); }
+            _taken++;
+            _slots.Release();
+            return result;
+        }
+
+        /// <summary>Cancels the requests still running or waiting and drops the results nobody took.</summary>
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+            _cts.Cancel();
+            _done.CompleteAdding();
+            while (_done.TryTake(out _)) { }
+            _cts.Dispose();
+        }
+
+        private static long SizeOf(CIPPConcurrentResult result)
+            => result.Result is null ? 0 : result.Result.ContentBytes?.Length ?? result.Result.Content.Length * 2L;
+
+        private async Task WaitForBudgetAsync()
+        {
+            while (true)
+            {
+                _token.ThrowIfCancellationRequested();
+                lock (_gate)
+                {
+                    if (_maxBufferedBytes == 0 || Admits())
+                    {
+                        _inFlight++;
+                        if (_inFlight > PeakInFlight) PeakInFlight = _inFlight;
+                        return;
+                    }
+                }
+                await Task.Delay(20, _token).ConfigureAwait(false);
+            }
+        }
+
+        // One more download may start while the bodies waiting plus one body for every download running, each as big as the biggest of the
+        // latest few results, stay within the budget. With nothing running or waiting one always starts: the caller drains what is waiting,
+        // so it cannot stall. Until a result is in, four start.
+        private bool Admits()
+        {
+            if (_inFlight == 0 && _bufferedBytes == 0) return true;
+            if (_finished == 0) return _inFlight < FirstWave;
+            long expected = 0;
+            foreach (var size in _recent) if (size > expected) expected = size;
+            return _bufferedBytes + (_inFlight + 1) * expected <= _maxBufferedBytes;
+        }
+    }
+
+    // =====================================================================
+    // RawSearch
+    // =====================================================================
+    /// <summary>
+    /// Case-insensitive search of a response body for text, on its bytes: the body is not turned into a string unless it, or a needle,
+    /// is not plain UTF-8/ASCII. Used to tell whether a blob can hold anything a rule could match before it is parsed.
+    /// </summary>
+    public static class RawSearch
+    {
+        /// <summary>For each needle, whether the response body holds it (ignoring case).</summary>
+        public static bool[] Find(HttpResult response, string[] needles)
+        {
+            if (response.ContentBytes is not null) return Find(response.ContentBytes, needles);
+            // Read as text (a charset other than UTF-8): there are no bytes to search.
+            var hits = new bool[needles.Length];
+            var text = response.Content;
+            for (var i = 0; i < needles.Length; i++) hits[i] = needles[i].Length == 0 || text.IndexOf(needles[i], StringComparison.OrdinalIgnoreCase) >= 0;
+            return hits;
+        }
+        public static bool[] Find(byte[] body, string[] needles)
+        {
+            var utf8 = HttpBody.Utf8(body);
+            var hits = new bool[needles.Length];
+            string? text = null;
+            for (var i = 0; i < needles.Length; i++)
+            {
+                var needle = needles[i];
+                if (needle.Length == 0) { hits[i] = true; continue; }
+                if (utf8 is { Length: > 0 } && IsAscii(needle)) { hits[i] = ContainsAsciiIgnoreCase(utf8.Value.Span, needle); continue; }
+                // A needle with non-ASCII text, or a UTF-16/32 body: the string comparison the check always used.
+                text ??= HttpBody.Decode(body);
+                hits[i] = text.IndexOf(needle, StringComparison.OrdinalIgnoreCase) >= 0;
+            }
+            return hits;
+        }
+
+        private static bool IsAscii(string s) { foreach (var c in s) if (c > 127) return false; return true; }
+
+        // The search is anchored on the rarest-looking letter of the needle (JSON is full of quotes and e/t/a), so the vectorised
+        // IndexOfAny skips most of the body and few candidates need the full comparison.
+        private static bool ContainsAsciiIgnoreCase(ReadOnlySpan<byte> hay, string needle)
+        {
+            var n = needle.Length;
+            if (n > hay.Length) return false;
+            var at = 0;
+            for (var k = 0; k < n; k++) { if (char.IsLetter(needle[k]) && "etaoinshrdl".IndexOf(char.ToLowerInvariant(needle[k])) < 0) { at = k; break; } if (char.IsLetter(needle[k]) && at == 0) at = k; }
+            byte lo = (byte)char.ToLowerInvariant(needle[at]), up = (byte)char.ToUpperInvariant(needle[at]);
+            var from = at; var last = hay.Length - (n - at);
+            while (from <= last)
+            {
+                var window = hay.Slice(from, last - from + 1);
+                var j = lo == up ? window.IndexOf(lo) : window.IndexOfAny(lo, up);
+                if (j < 0) return false;
+                var start = from + j - at;
+                if (start >= 0 && Matches(hay.Slice(start, n), needle)) return true;
+                from += j + 1;
+            }
+            return false;
+        }
+
+        private static bool Matches(ReadOnlySpan<byte> part, string needle)
+        {
+            for (var i = 0; i < needle.Length; i++)
+            {
+                int b = part[i], c = needle[i];
+                if (b >= 'A' && b <= 'Z') b += 32;
+                if (c >= 'A' && c <= 'Z') c += 32;
+                if (b != c) return false;
+            }
+            return true;
+        }
     }
 
     // =====================================================================
@@ -226,23 +437,24 @@ namespace CIPP
     // 3. Tune connection pool parameters independently per destination so
     //    high-volume endpoints (Graph) don't starve low-volume ones (Login).
     //
-    // PORT BUDGET (125 total per Function App instance)
+    // PORT BUDGET (125 ports per instance if every cap were full)
     // -------------------------------------------------------------
     //   Graph          30   microsoft.com graph endpoints
-    //   EXO            20   Exchange Online / Outlook endpoints
+    //   EXO            30   Exchange Online / Outlook endpoints
     //   Login          20   login.microsoftonline.com (token acquisition; cold multi-tenant fan-out)
     //   AdminPlane      5   admin.microsoft.com, reports, Defender, etc.
+    //   ManageApi       6   manage.office.com (Office 365 Management Activity API: audit log feed)
     //   Compliance      5   compliance redirect discovery (no-redirect)
     //   PartnerCenter   5   api.partnercenter.microsoft.com
     //   SPO             5   *.sharepoint.com CSOM/_api (concurrent per-site fan-out)
-    //   DNS             2   dns.google.com, cloudflare-dns.com (per host)
+    //   DNS             4   dns.google.com, cloudflare-dns.com (2 per host)
     //   NinjaOne       12   *.ninjarmm.com, *.ninjaone.com (tenant sync fan-out)
     //   Syncro          5   *.syncromsp.com (PSA tickets, customer mapping)
     //   Default         5   catch-all + absorbs legacy Invoke-RestMethod calls
     //   ─────────────
-    //   Total         116   leaves a 9-port buffer for the Functions host,
-    //                       Durable extension, AppInsights, Azure SDK clients,
-    //                       and any stragglers that bypass the pool.
+    //   Total         132   more than the 125 ports above if every lane filled at once, which HTTP/2 multiplexing makes unlikely:
+    //                       most lanes carry far more requests than they hold connections. Nothing is left over for the Functions host,
+    //                       Durable extension, AppInsights, Azure SDK clients and any stragglers that bypass the pool.
     //
     // CONCURRENCY ASSUMPTIONS
     // -----------------------
@@ -292,6 +504,7 @@ namespace CIPP
         private static HttpClient? _complianceClient;
         private static HttpClient? _partnerCenterClient;
         private static HttpClient? _adminPlaneClient;
+        private static HttpClient? _manageApiClient;
         private static HttpClient? _spoClient;
         private static HttpClient? _dnsClient;
         private static HttpClient? _ninjaOneClient;
@@ -457,6 +670,24 @@ namespace CIPP
         }) { Timeout = Timeout.InfiniteTimeSpan };
 
         /// <summary>
+        /// Office 365 Management Activity API client — dedicated lane for manage.office.com, so the audit log feed's
+        /// listings and blob downloads never queue behind (or in front of) the Admin Center, reports and Defender calls
+        /// of the shared admin-plane lane. The host serves HTTP/2 (128 streams per connection), so a few connections carry
+        /// far more than the feed fills.
+        /// Cap: 6 connections (override with env <c>ManageApiMaxConnectionsPerServer</c>).
+        /// </summary>
+        private static HttpClient BuildManageApiClient() => new HttpClient(new SocketsHttpHandler
+        {
+            AutomaticDecompression         = DecompressionMethods.All,
+            PooledConnectionLifetime       = TimeSpan.FromMinutes(30),
+            PooledConnectionIdleTimeout    = TimeSpan.FromMinutes(3),
+            EnableMultipleHttp2Connections = true,
+            AllowAutoRedirect              = true,
+            MaxAutomaticRedirections       = 10,
+            MaxConnectionsPerServer        = MaxConn("ManageApiMaxConnectionsPerServer", 6),
+        }) { Timeout = Timeout.InfiniteTimeSpan };
+
+        /// <summary>
         /// SharePoint / OneDrive client — dedicated lane for SPO admin CSOM (ProcessQuery) and
         /// SPO REST (_api) against *.sharepoint.com, which have no server-side $batch. Concurrent
         /// per-site writes (Set-CIPPSPOSiteBulk via SendConcurrent) fan out here. HTTP/2 multiplexes them
@@ -564,6 +795,7 @@ namespace CIPP
                 _complianceClient is not null &&
                 _partnerCenterClient is not null &&
                 _adminPlaneClient is not null &&
+                _manageApiClient  is not null &&
                 _spoClient        is not null &&
                 _dnsClient        is not null &&
                 _ninjaOneClient   is not null &&
@@ -583,6 +815,7 @@ namespace CIPP
                     _complianceClient = BuildComplianceClient();
                     _partnerCenterClient = BuildPartnerCenterClient();
                     _adminPlaneClient = BuildAdminPlaneClient();
+                    _manageApiClient  = BuildManageApiClient();
                     _spoClient        = BuildSpoClient();
                     _dnsClient        = BuildDnsClient();
                     _ninjaOneClient   = BuildNinjaOneClient();
@@ -668,6 +901,10 @@ namespace CIPP
                 var h when h.EndsWith(".partnercenter.microsoft.com",
                     StringComparison.OrdinalIgnoreCase)                    => (_partnerCenterClient!, "PartnerCenter", host),
 
+                // Rule 5b — Office 365 Management Activity API dedicated lane
+                var h when h.Equals("manage.office.com",
+                    StringComparison.OrdinalIgnoreCase)                    => (_manageApiClient!, "ManageApi", host),
+
                 // Rule 6 — Microsoft admin/reporting/security lanes
                 var h when IsAdminPlaneHost(h)                             => (_adminPlaneClient!, "AdminPlane", host),
 
@@ -696,7 +933,6 @@ namespace CIPP
         private static bool IsAdminPlaneHost(string host) => host switch
         {
             var h when h.Equals("admin.microsoft.com", StringComparison.OrdinalIgnoreCase) => true,
-            var h when h.Equals("manage.office.com", StringComparison.OrdinalIgnoreCase) => true,
             var h when h.Equals("reports.office.com", StringComparison.OrdinalIgnoreCase) => true,
             var h when h.Equals("api.securitycenter.microsoft.com", StringComparison.OrdinalIgnoreCase) => true,
             var h when h.Equals("licensing.m365.microsoft.com", StringComparison.OrdinalIgnoreCase) => true,
@@ -791,7 +1027,7 @@ namespace CIPP
             using var request = new HttpRequestMessage(new HttpMethod(method), new Uri(uri));
             // A request defaults to HTTP/1.1, so EnableMultipleHttp2Connections alone never multiplexes.
             // These are the lanes that enable it; a host without h2 falls back to 1.1 in the TLS handshake.
-            if (selection.Pool is "Graph" or "Exo" or "PartnerCenter" or "AdminPlane" or "SPO" or "NinjaOne" or "Syncro" or "Default")
+            if (selection.Pool is "Graph" or "Exo" or "PartnerCenter" or "AdminPlane" or "ManageApi" or "SPO" or "NinjaOne" or "Syncro" or "Default")
             {
                 request.Version       = HttpVersion.Version20;
                 request.VersionPolicy = HttpVersionPolicy.RequestVersionOrLower;
@@ -1063,8 +1299,8 @@ namespace CIPP
             return await Task.WhenAll(tasks).ConfigureAwait(false);
         }
 
-        private static async Task<CIPPConcurrentResult> SendOneWithRetryAsync(
-            int index, CIPPConcurrentRequest req, int maxRetries, CancellationToken cancellationToken)
+        internal static async Task<CIPPConcurrentResult> SendOneWithRetryAsync(
+            int index, CIPPConcurrentRequest req, int maxRetries, CancellationToken cancellationToken = default)
         {
             var attempt = 0;
             while (true)
@@ -1076,7 +1312,7 @@ namespace CIPP
                     // decide whether to retry; the caller inspects StatusCode/Content itself.
                     var res = await SendAsync(req.Uri, req.Method, req.Body, req.Headers,
                                               req.ContentType, skipErrorCheck: true,
-                                              timeoutSec: req.TimeoutSec,
+                                              timeoutSec: RetryTimeout(req.TimeoutSec, attempt),
                                               maximumRedirection: req.MaximumRedirection,
                                               cancellationToken: cancellationToken,
                                               bodyBytes: req.BodyBytes).ConfigureAwait(false);
@@ -1109,6 +1345,11 @@ namespace CIPP
                 }
             }
         }
+
+        // A retry after a timeout waits twice as long, up to 100 s (or the request's own timeout when that is longer): a stalled call is a
+        // fresh try next time, but a response that really needs longer than the first limit still gets to finish.
+        private static int RetryTimeout(int timeoutSec, int attempt)
+            => (int)Math.Min((long)timeoutSec << Math.Min(attempt - 1, 4), Math.Max(timeoutSec, 100));
 
         private static TimeSpan RetryDelay(HttpResult? res, int attempt)
         {

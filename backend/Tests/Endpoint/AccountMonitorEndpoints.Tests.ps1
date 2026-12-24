@@ -239,13 +239,16 @@ Describe 'Invoke-ListAccountMonitorStatus' {
         Mock Get-CIPPAccountMonitorTenant { $script:Covered }
         Mock Get-CIPPAzDataTableEntity {
             if ($TableName -eq 'Settings') { return $script:All, $script:Gold, $script:Own }
-            [pscustomobject]@{ PartitionKey = 'g1'; RowKey = 'Audit.AzureActiveDirectory'; Status = 'Active'; LastPoll = [datetime]::UtcNow.AddMinutes(-2).ToString('o'); LastEventAt = [datetime]::UtcNow.AddMinutes(-5).ToString('o') }
-            [pscustomobject]@{ PartitionKey = 'g1'; RowKey = 'Audit.Exchange'; Status = 'Active'; LastPoll = [datetime]::UtcNow.AddMinutes(-2).ToString('o') }
+            if ($TableName -eq 'AuditLogFeedCursor') {
+                # Where each log is read up to is in the audit log feed's cursors, by tenant default domain.
+                [pscustomobject]@{ PartitionKey = 'contoso.com'; RowKey = 'Audit.AzureActiveDirectory'; LastSuccessUtc = [datetime]::UtcNow.AddMinutes(-2).ToString('o'); LastEventUtc = [datetime]::UtcNow.AddMinutes(-5).ToString('o') }
+                [pscustomobject]@{ PartitionKey = 'contoso.com'; RowKey = 'Audit.Exchange'; LastSuccessUtc = [datetime]::UtcNow.AddMinutes(-2).ToString('o') }
+                [pscustomobject]@{ PartitionKey = 'fabrikam.com'; RowKey = 'Audit.AzureActiveDirectory'; LastSuccessUtc = [datetime]::UtcNow.AddMinutes(-2).ToString('o') }
+                [pscustomobject]@{ PartitionKey = 'fabrikam.com'; RowKey = 'Audit.Exchange'; LastErrorCode = 'NoAuditLog'; LastError = 'The service principal is disabled' }
+                return
+            }
             [pscustomobject]@{ PartitionKey = 'g1'; RowKey = 'Learning'; Status = 'Learned'; StartedAt = '2026-12-18T09:00:00.0000000Z'; CompletedAt = '2026-12-18T09:04:00.0000000Z'; Accounts = 42 }
-            [pscustomobject]@{ PartitionKey = 'g2'; RowKey = 'Audit.AzureActiveDirectory'; Status = 'Active'; LastPoll = [datetime]::UtcNow.AddMinutes(-2).ToString('o') }
-            [pscustomobject]@{ PartitionKey = 'g2'; RowKey = 'Audit.Exchange'; Status = 'Failed'; Error = 'The service principal is disabled' }
             [pscustomobject]@{ PartitionKey = 'g2'; RowKey = 'Learning'; Status = 'Learning' }
-            [pscustomobject]@{ PartitionKey = 'g3'; RowKey = 'Audit.Exchange'; Status = 'Disabled'; Error = 'Access denied' }
         }
     }
 
@@ -276,7 +279,7 @@ Describe 'Invoke-ListAccountMonitorStatus' {
         $Fabrikam.Learning | Should -Be 'Learning'
         $Fabrikam.ProtectedAccounts | Should -Be @('svc-*@fabrikam.com')
 
-        $Response.Body[4].Exchange | Should -Be 'Disabled due to errors'
+        $Response.Body[4].Exchange | Should -Be 'Starting'
         $Response.Body[4].ActiveDirectory | Should -Be 'Starting'
         $Response.Body[5].Conflict | Should -BeLike '*Gold, Silver*'
         $Response.Body[5].CaseLevel | Should -Be ''
@@ -294,11 +297,14 @@ Describe 'Invoke-ExecAccountMonitorCollection' {
         $script:Written = [System.Collections.Generic.List[object]]::new()
         $script:Rows = @(
             [pscustomobject]@{ PartitionKey = 'g1'; RowKey = 'Paused' }
-            [pscustomobject]@{ PartitionKey = 'g1'; RowKey = 'Audit.Exchange'; Status = 'Disabled'; Subscribed = $true; HighWater = '2026-12-10T09:00:00.0000000Z'; Recent = '["a"]'; Error = 'Access denied'; ErrorCount = 10; BehindAlertedAt = 'x' }
-            [pscustomobject]@{ PartitionKey = 'g1'; RowKey = 'Audit.AzureActiveDirectory'; Status = 'Active'; Subscribed = $true }
+            [pscustomobject]@{ PartitionKey = 'g1'; RowKey = 'Learning'; Status = 'Learned' }
         )
         $script:Entry = [pscustomobject]@{ PartitionKey = 'AccountMonitor'; RowKey = 'AllTenants'; Type = 'AllTenants'; Label = 'All Tenants'; CaseLevel = 'High' }
-        Mock Get-CIPPAzDataTableEntity { if ($TableName -eq 'Settings') { $script:Entry } else { $script:Rows } }
+        $script:Cursors = @(
+            [pscustomobject]@{ PartitionKey = 'contoso.com'; RowKey = 'Audit.Exchange'; Attempts = 4; NextAttemptUtc = [datetime]::UtcNow.AddHours(1); LastErrorCode = 'Listing' }
+            [pscustomobject]@{ PartitionKey = 'contoso.com'; RowKey = 'Audit.AzureActiveDirectory'; LastSuccessUtc = [datetime]::UtcNow }
+        )
+        Mock Get-CIPPAzDataTableEntity { if ($TableName -eq 'Settings') { $script:Entry } elseif ($TableName -eq 'AuditLogFeedCursor') { $script:Cursors } else { $script:Rows } }
         Mock Add-CIPPAzDataTableEntity { $script:Written.Add($Entity) }
         Mock Remove-CIPPAzDataTableEntity { }
         Mock Write-LogMessage { }
@@ -314,16 +320,16 @@ Describe 'Invoke-ExecAccountMonitorCollection' {
         Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $sev -eq 'Info' -and $tenant -eq 'contoso.com' }
     }
 
-    It 'resumes a tenant: removes the pause, clears the error, keeps where collection stopped' {
+    It 'resumes a tenant: removes the pause and has a failed feed tried again straight away' {
         $Response = Invoke-ExecAccountMonitorCollection -Request (New-Request -Body ([pscustomobject]@{ tenantFilter = 'contoso.com'; Action = 'Resume'; Type = 'Tenant'; EntryId = 'g1' })) -TriggerMetadata $null
 
         $Response.StatusCode | Should -Be 200
         Should -Invoke Remove-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { $Entity.RowKey -eq 'Paused' }
         $script:Written.Count | Should -Be 1
         $script:Written[0].RowKey | Should -Be 'Audit.Exchange'
-        $script:Written[0].Status | Should -Be 'Stopped'
-        $script:Written[0].HighWater | Should -Be '2026-12-10T09:00:00.0000000Z'
-        $script:Written[0].ContainsKey('Error') | Should -BeFalse
+        $script:Written[0].PartitionKey | Should -Be 'contoso.com'
+        $script:Written[0].Attempts | Should -Be 0
+        $script:Written[0].NextAttemptUtc | Should -BeLessOrEqual ([datetime]::UtcNow)
     }
 
     It 'pauses and resumes All Tenants or a group on its settings, keeping the settings' {

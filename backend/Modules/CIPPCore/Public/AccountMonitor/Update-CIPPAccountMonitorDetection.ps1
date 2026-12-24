@@ -16,7 +16,7 @@ function Update-CIPPAccountMonitorDetection {
         $Settings
     )
 
-    $Rules = [System.IO.File]::ReadAllText((Join-Path $env:CIPPRootPath 'Config\AccountMonitorRules.json')) | ConvertFrom-Json
+    $Rules = Get-CIPPAccountMonitorRules
     $Window = [int]$Rules.window.hours * 3600
     $Now = [datetimeoffset]::UtcNow
     $NewKeys = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)

@@ -122,7 +122,28 @@ function Start-LogRetentionCleanup {
             }
         }
 
-        Write-LogMessage -API 'LogRetentionCleanup' -message "Log cleanup completed. Total logs deleted: $TotalDeletedCount, coverage ledger rows deleted: $CoverageDeletedCount (retention: $RetentionDays days)" -Sev 'Info'
+        # Saved audit logs have their own setting: 30 to 365 days, 180 by default.
+        $AuditRetention = Get-CIPPAzDataTableEntity @ConfigTable -Filter "PartitionKey eq 'AuditLogRetention' and RowKey eq 'Settings'"
+        $AuditRetentionDays = [Math]::Min(365, [Math]::Max(30, [int]($AuditRetention.RetentionDays ?? 180)))
+        $AuditCutoff = "Timestamp lt datetime'$((Get-Date).ToUniversalTime().AddDays(-$AuditRetentionDays).ToString('yyyy-MM-ddTHH:mm:ssZ'))'"
+        $AuditDeleted = @{}
+        foreach ($AuditTableName in @('AuditLogs')) {
+            if (-not $PSCmdlet.ShouldProcess($AuditTableName, 'Cleaning up old saved audit logs')) { continue }
+            $AuditTable = Get-CippTable -tablename $AuditTableName
+            $AuditDeleted[$AuditTableName] = 0
+            $HasMoreRecords = $true
+            while ($HasMoreRecords) {
+                $OldRows = Get-AzDataTableEntity @AuditTable -Filter $AuditCutoff -Property @('PartitionKey', 'RowKey') -First $BatchSize
+                $BatchCount = ($OldRows | Measure-Object).Count
+                if ($BatchCount -gt 0) {
+                    Remove-CIPPAzDataTableEntity @AuditTable -Entity $OldRows -Force
+                    $AuditDeleted[$AuditTableName] += $BatchCount
+                }
+                $HasMoreRecords = $BatchCount -eq $BatchSize
+            }
+        }
+
+        Write-LogMessage -API 'LogRetentionCleanup' -message "Log cleanup completed. Total logs deleted: $TotalDeletedCount, coverage ledger rows deleted: $CoverageDeletedCount (retention: $RetentionDays days); saved audit logs deleted: $([int]$AuditDeleted['AuditLogs']) (retention: $AuditRetentionDays days)" -Sev 'Info'
 
     } catch {
         $ErrorMessage = Get-CippException -Exception $_

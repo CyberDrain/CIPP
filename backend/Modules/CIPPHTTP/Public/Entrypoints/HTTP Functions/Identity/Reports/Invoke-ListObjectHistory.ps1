@@ -216,7 +216,7 @@ function Invoke-ListObjectHistory {
                 } while ($Batch.Count -eq 5000 -and $Page -lt $MaxPages)
 
                 [array]$ExchangeTimeline = @(foreach ($Log in $ExchangeLogs) {
-                    $AuditData = try { $Log.AuditData | ConvertFrom-Json -ErrorAction Stop } catch { $null }
+                    $AuditData = try { [CIPP.CippJson]::ConvertFromJson([string]$Log.AuditData, [string[]]@('Id', 'CreationTime', 'Operation', 'ResultStatus', 'UserId', 'ObjectId', 'Parameters')) } catch { $null }
                     if (-not $AuditData) { continue }
 
                     [PSCustomObject]@{

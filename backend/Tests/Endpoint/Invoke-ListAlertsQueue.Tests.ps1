@@ -18,6 +18,8 @@ BeforeAll {
     function Test-CIPPAccess { param($Request, [switch]$TenantList) }
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/TenantGroups/Get-TenantGroups.ps1')
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/TenantGroups/Expand-CIPPTenantGroups.ps1')
+    . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Webhooks/Split-CIPPAuditLogConditions.ps1')
+    . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Webhooks/Get-CIPPAuditLogRuleAnchor.ps1')
     . (Get-ChildItem -Path (Join-Path $RepoRoot 'Modules') -Recurse -Filter 'Invoke-ListAlertsQueue.ps1' -File)[0].FullName
 
     function New-GroupSelector($Id) { [pscustomobject]@{ type = 'Group'; value = $Id; label = $Id } }

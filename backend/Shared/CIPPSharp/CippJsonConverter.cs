@@ -58,6 +58,21 @@ namespace CIPP
         }
 
         /// <summary>
+        /// ConvertFromJson for each text, in one call: a page of rows costs one PowerShell-to-.NET call instead of one per
+        /// row, which measured ~2.5x the parse itself. A null, empty or unparseable text gives null at its index.
+        /// </summary>
+        public static object?[] ConvertFromJsonEach(IList<string?> texts)
+        {
+            var result = new object?[texts.Count];
+            for (int i = 0; i < result.Length; i++)
+            {
+                try { result[i] = ConvertFromJson(texts[i] ?? ""); }
+                catch (Exception) { result[i] = null; }
+            }
+            return result;
+        }
+
+        /// <summary>
         /// A CIPPRestClient response body, parsed straight from its UTF-8 bytes: the same result as
         /// ConvertFromJson(response.Content) without decoding the body into a string first.
         /// </summary>
@@ -68,6 +83,128 @@ namespace CIPP
             if (json.Value.Length == 0) return null;
             using var doc = JsonDocument.Parse(json.Value, Opts);
             return ReadRoot(doc.RootElement, null);
+        }
+
+        /// <summary>
+        /// Indexes the records of a JSON array without building them: where each one is, and the values of a few of its
+        /// top-level string fields (Values[field][record], null when absent or not a plain string). The caller decides
+        /// from those which records it needs and builds only them with <see cref="ConvertFromIndex"/>. Null when the
+        /// root is not an array.
+        /// </summary>
+        public static JsonRecordIndex? IndexRecords(HttpResult response, string[] fields) => IndexRecords(response, fields, null);
+
+        /// <summary>
+        /// As IndexRecords, also noting which of up to 64 ASCII <paramref name="needles"/> occur, ignoring case, in each
+        /// record's raw text: bit n of Masks[record] is set when needles[n] does.
+        /// </summary>
+        public static JsonRecordIndex? IndexRecords(HttpResult response, string[] fields, string[]? needles)
+        {
+            var json = response.ContentBytes is { } bytes ? HttpBody.Utf8(bytes) : null;
+            return json is null ? IndexRecords(response.Content, fields, needles) : IndexRecords(json.Value, fields, needles);
+        }
+
+        public static JsonRecordIndex? IndexRecords(string json, string[] fields) => IndexRecords(json, fields, null);
+
+        public static JsonRecordIndex? IndexRecords(string json, string[] fields, string[]? needles)
+            => string.IsNullOrEmpty(json) ? null : IndexRecords(Encoding.UTF8.GetBytes(json), fields, needles);
+
+        private static JsonRecordIndex? IndexRecords(ReadOnlyMemory<byte> json, string[] fields, string[]? needles)
+        {
+            var reader = new Utf8JsonReader(json.Span, new JsonReaderOptions { MaxDepth = 1024 });
+            if (!reader.Read() || reader.TokenType != JsonTokenType.StartArray) return null;
+            var names = new byte[fields.Length][];
+            for (int f = 0; f < fields.Length; f++) names[f] = Encoding.UTF8.GetBytes(fields[f]);
+            var starts = new List<int>();
+            var lengths = new List<int>();
+            var values = new List<string?>[fields.Length];
+            for (int f = 0; f < fields.Length; f++) values[f] = new List<string?>();
+            while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
+            {
+                int start = (int)reader.TokenStartIndex;
+                var row = new string?[fields.Length];
+                if (reader.TokenType == JsonTokenType.StartObject)
+                {
+                    while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+                    {
+                        int match = -1;
+                        for (int f = 0; f < names.Length && match < 0; f++)
+                            if (NameEquals(ref reader, names[f])) match = f;
+                        reader.Read();
+                        if (match >= 0 && reader.TokenType == JsonTokenType.String) row[match] = reader.GetString();
+                        else reader.Skip();
+                    }
+                }
+                else reader.Skip();
+                starts.Add(start);
+                lengths.Add((int)reader.BytesConsumed - start);
+                for (int f = 0; f < fields.Length; f++) values[f].Add(row[f]);
+            }
+            var columns = new string?[fields.Length][];
+            for (int f = 0; f < fields.Length; f++) columns[f] = values[f].ToArray();
+            var startArray = starts.ToArray();
+            var lengthArray = lengths.ToArray();
+            ulong[]? masks = null;
+            if (needles is { Length: > 0 })
+            {
+                masks = new ulong[startArray.Length];
+                // One lower-cased copy of the text, then each needle found everywhere it occurs and charged to its record.
+                var lower = ArrayPool<byte>.Shared.Rent(json.Length);
+                try
+                {
+                    var text = lower.AsSpan(0, json.Length);
+                    json.Span.CopyTo(text);
+                    for (int i = 0; i < text.Length; i++) { byte c = text[i]; if (c >= 'A' && c <= 'Z') text[i] = (byte)(c | 0x20); }
+                    for (int n = 0; n < Math.Min(needles.Length, 64); n++)
+                    {
+                        if (string.IsNullOrEmpty(needles[n])) continue;
+                        var needle = Encoding.ASCII.GetBytes(needles[n].ToLowerInvariant());
+                        ulong bit = 1UL << n;
+                        int at = 0, record = 0;
+                        while (at < text.Length)
+                        {
+                            int found = text.Slice(at).IndexOf(needle);
+                            if (found < 0) break;
+                            found += at;
+                            while (record < startArray.Length && startArray[record] + lengthArray[record] <= found) record++;
+                            if (record >= startArray.Length) break;
+                            if (found >= startArray[record]) { masks[record] |= bit; at = startArray[record] + lengthArray[record]; }
+                            else at = found + 1;
+                        }
+                    }
+                }
+                finally { ArrayPool<byte>.Shared.Return(lower); }
+            }
+            return new JsonRecordIndex(json, startArray, lengthArray, columns, masks);
+        }
+
+        // Property names compared without case, as ConvertFrom-Json's PSObjects resolve them; ASCII names only.
+        private static bool NameEquals(ref Utf8JsonReader reader, byte[] name)
+        {
+            if (reader.ValueIsEscaped || reader.HasValueSequence)
+                return string.Equals(reader.GetString(), Encoding.UTF8.GetString(name), StringComparison.OrdinalIgnoreCase);
+            var span = reader.ValueSpan;
+            if (span.Length != name.Length) return false;
+            for (int i = 0; i < span.Length; i++)
+            {
+                int a = span[i], b = name[i];
+                if (a == b) continue;
+                int la = a | 0x20;
+                if (la != (b | 0x20) || la < 'a' || la > 'z') return false;
+            }
+            return true;
+        }
+
+        /// <summary>The records at <paramref name="indices"/> of an indexed array, built as ConvertFromJson builds them.</summary>
+        public static object?[] ConvertFromIndex(JsonRecordIndex index, int[] indices)
+        {
+            var rows = new object?[indices.Length];
+            for (int i = 0; i < indices.Length; i++)
+            {
+                int r = indices[i];
+                using var doc = JsonDocument.Parse(index.Json.Slice(index.Starts[r], index.Lengths[r]), Opts);
+                rows[i] = ReadRecord(doc.RootElement, null);
+            }
+            return rows;
         }
 
         // Records live at the root, or one level down if the root is an array.
@@ -228,6 +365,25 @@ namespace CIPP
             }
         }
 
+        /// <summary>
+        /// The JSON object <paramref name="json"/> cut down to the top-level members named in <paramref name="names"/>
+        /// (ordinal, document order), in one pass; null when it is not a JSON object. Throws on invalid JSON.
+        /// </summary>
+        public static string? SelectMembers(string json, ICollection<string> names)
+        {
+            using var doc = JsonDocument.Parse(json, Opts);
+            if (doc.RootElement.ValueKind != JsonValueKind.Object) return null;
+            var buffer = new ArrayBufferWriter<byte>();
+            using (var w = new Utf8JsonWriter(buffer))
+            {
+                w.WriteStartObject();
+                foreach (var member in doc.RootElement.EnumerateObject())
+                    if (names.Contains(member.Name)) member.WriteTo(w);
+                w.WriteEndObject();
+            }
+            return Encoding.UTF8.GetString(buffer.WrittenSpan);
+        }
+
         [ThreadStatic] private static StringBuilder? t_builder;
         private const int MaxPooledBuilderChars = 256 * 1024;
 
@@ -298,6 +454,81 @@ namespace CIPP
                 default:
                     return false;
             }
+        }
+    }
+
+    /// <summary>A JSON array's records located by <see cref="CippJson.IndexRecords(HttpResult, string[])"/>.</summary>
+    public sealed class JsonRecordIndex
+    {
+        internal JsonRecordIndex(ReadOnlyMemory<byte> json, int[] starts, int[] lengths, string?[][] values, ulong[]? masks)
+        {
+            Json = json; Starts = starts; Lengths = lengths; Values = values; Masks = masks;
+        }
+        internal ReadOnlyMemory<byte> Json { get; }
+        internal int[] Starts { get; }
+        internal int[] Lengths { get; }
+        /// <summary>Values[field][record]: the indexed fields, in the order asked for.</summary>
+        public string?[][] Values { get; }
+        /// <summary>Per record, the needles found in its text (bit n = needles[n]); null when none were asked for.</summary>
+        public ulong[]? Masks { get; }
+        public int Count => Starts.Length;
+
+        /// <summary>
+        /// Counts the records whose Values[filterField] is one of <paramref name="values"/> (ignoring case), per key: the
+        /// key fields joined with '|', each cut to its keyLengths entry when that is positive (a time cut to a prefix is
+        /// a time bucket). A record missing a key field counts under an empty part.
+        /// </summary>
+        public Dictionary<string, int> CountWhere(int filterField, ICollection<string> values, int[] keyFields, int[] keyLengths)
+        {
+            var set = new HashSet<string>(values, StringComparer.OrdinalIgnoreCase);
+            var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            var filter = Values[filterField];
+            for (int i = 0; i < filter.Length; i++)
+            {
+                if (filter[i] is null || !set.Contains(filter[i]!)) continue;
+                var key = KeyOf(i, keyFields, keyLengths);
+                counts[key] = counts.TryGetValue(key, out var n) ? n + 1 : 1;
+            }
+            return counts;
+        }
+
+        /// <summary>The positions of the records whose Values[field] is one of <paramref name="values"/> (ignoring case), in order.</summary>
+        public int[] IndicesWhere(int field, ICollection<string> values)
+        {
+            var set = new HashSet<string>(values, StringComparer.OrdinalIgnoreCase);
+            var found = new List<int>();
+            var column = Values[field];
+            for (int i = 0; i < column.Length; i++)
+            {
+                if (column[i] is not null && set.Contains(column[i]!)) found.Add(i);
+            }
+            return found.ToArray();
+        }
+
+        /// <summary>The first <paramref name="max"/> records CountWhere counts under <paramref name="key"/>.</summary>
+        public int[] IndicesWhere(int filterField, ICollection<string> values, int[] keyFields, int[] keyLengths, string key, int max)
+        {
+            var set = new HashSet<string>(values, StringComparer.OrdinalIgnoreCase);
+            var found = new List<int>();
+            var filter = Values[filterField];
+            for (int i = 0; i < filter.Length && found.Count < max; i++)
+            {
+                if (filter[i] is null || !set.Contains(filter[i]!)) continue;
+                if (string.Equals(KeyOf(i, keyFields, keyLengths), key, StringComparison.OrdinalIgnoreCase)) found.Add(i);
+            }
+            return found.ToArray();
+        }
+
+        private string KeyOf(int record, int[] keyFields, int[] keyLengths)
+        {
+            var parts = new string[keyFields.Length];
+            for (int k = 0; k < keyFields.Length; k++)
+            {
+                var v = Values[keyFields[k]][record] ?? "";
+                int cut = k < keyLengths.Length ? keyLengths[k] : -1;
+                parts[k] = cut > 0 && v.Length > cut ? v.Substring(0, cut) : v;
+            }
+            return string.Join("|", parts);
         }
     }
 }

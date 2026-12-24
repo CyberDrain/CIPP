@@ -11,7 +11,7 @@ BeforeAll {
     . (Join-Path $Orchestrators 'Start-TenantDynamicGroupOrchestrator.ps1')
     . (Join-Path $Orchestrators 'Start-DomainOrchestrator.ps1')
     . (Join-Path $Orchestrators 'Start-ApplicationOrchestrator.ps1')
-    . (Join-Path $Orchestrators 'Start-AuditLogSearchCreationV2.ps1')
+    . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/AuditLogs/Get-CIPPAuditLogTenantScope.ps1')
     . (Join-Path $Orchestrators 'Start-CIPPDBTestsRun.ps1')
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Entrypoints/Timer Functions/Start-TableCleanup.ps1')
     . (Join-Path $Http 'CIPP/Core/Invoke-ExecCPVRefresh.ps1')
@@ -57,8 +57,6 @@ namespace Craft.Services {
     function Get-CIPPSamPermissions { [pscustomobject]@{ Timestamp = [datetime]'2026-01-01' } }
     function Get-TenantGroups { param($Dynamic) [pscustomobject]@{ Name = 'Group'; Id = 'g1' } }
     function Expand-CIPPTenantGroups { param($TenantFilter) [pscustomobject]@{ value = 'AllTenants' } }
-    function Get-CippAuditLogPlannedWindows { param($ExistingRows, $Now) [pscustomobject]@{ RowKey = 'w1' } }
-    function Get-CippAuditLogReconciliationWindows { param($ExistingRows, $Now) }
     function Test-CIPPRerun { param($TenantFilter, $Type, $API, [switch]$Clear) $false }
     function Get-CIPPDbItem { param($TenantFilter, [switch]$CountsOnly) [pscustomobject]@{ PartitionKey = 'a.onmicrosoft.com'; DataCount = 5 } }
     function Test-CIPPAccess { param($Request, [switch]$TenantList) 'AllTenants' }
@@ -105,7 +103,6 @@ Describe 'Timer runs that must not overlap themselves' {
         @{ Label = 'Dynamic tenant groups, all groups'; Start = { Start-TenantDynamicGroupOrchestrator }; RunName = 'UpdateDynamicTenantGroups'; WithQueueId = $true }
         @{ Label = 'Domain analyser, all tenants'; Start = { Start-DomainOrchestrator -SkipExchangeFilter }; RunName = 'DomainAnalyser_Tenants'; WithQueueId = $true }
         @{ Label = 'App upload timer'; Start = { Start-ApplicationOrchestrator }; RunName = 'ApplicationOrchestrator'; WithQueueId = $false }
-        @{ Label = 'Audit log search creation'; Start = { Start-AuditLogSearchCreationV2 }; RunName = 'AuditLogSearchCreationV2'; WithQueueId = $false }
         @{ Label = 'Tests, all tenants'; Start = { Start-CIPPDBTestsRun -TenantFilter 'allTenants' }; RunName = 'TestsList'; WithQueueId = $false }
     ) {
         BeforeEach {

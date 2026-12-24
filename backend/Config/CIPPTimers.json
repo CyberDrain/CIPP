@@ -19,9 +19,19 @@
   },
   {
     "Id": "44a40668-ed71-403c-8c26-b32e320086ad",
-    "Command": "Start-AuditLogPlannerV2",
-    "Description": "Audit log V2 planner: create searches, download and process",
+    "Command": "Start-AuditLogIngestionV2",
+    "Description": "Audit log searches: download and process the searches users started, every 15 minutes",
     "Cron": "0 */15 * * * *",
+    "Priority": 2,
+    "RunOnProcessor": true,
+    "PreferredProcessor": "auditlog",
+    "IsSystem": true
+  },
+  {
+    "Id": "97f720ea-9afc-4771-80fc-36b51bce705c",
+    "Command": "Start-AuditLogFeedV3",
+    "Description": "Audit log feed: every 2 minutes, read new records from the Management Activity API and run the alert and Account Monitoring rules on them",
+    "Cron": "0 */2 * * * *",
     "Priority": 2,
     "RunOnProcessor": true,
     "PreferredProcessor": "auditlog",
@@ -348,14 +358,6 @@
     "Priority": 20,
     "RunOnProcessor": true,
     "IsSystem": true
-  },
-  {
-    "Id": "f29a15b0-9430-4c9b-9b4f-d4c13bdcefa7",
-    "Command": "Start-AccountMonitorPoller",
-    "Description": "Account Monitoring: read new sign-in, directory and Exchange activity for the included tenants",
-    "Cron": "0 * * * * *",
-    "Priority": 0,
-    "RunOnProcessor": true
   },
   {
     "Id": "32805a63-6109-408c-9401-fbc4568ea9a4",

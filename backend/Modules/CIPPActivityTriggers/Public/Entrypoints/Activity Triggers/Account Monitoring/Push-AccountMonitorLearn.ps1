@@ -16,7 +16,7 @@ function Push-AccountMonitorLearn {
     $Started = [datetime]::UtcNow
 
     try {
-        $Rules = [System.IO.File]::ReadAllText((Join-Path $env:CIPPRootPath 'Config\AccountMonitorRules.json')) | ConvertFrom-Json
+        $Rules = Get-CIPPAccountMonitorRules
         $From = $Started.AddDays(-[int]$Rules.baseline.historyDays)
         $ByUser = @{}
         $Names = @{}

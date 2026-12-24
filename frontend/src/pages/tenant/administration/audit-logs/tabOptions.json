@@ -5,6 +5,11 @@
     "icon": "Storage"
   },
   {
+    "label": "Log Collection",
+    "path": "/tenant/administration/audit-logs/collection",
+    "icon": "ReceiptLong"
+  },
+  {
     "label": "Log Searches",
     "path": "/tenant/administration/audit-logs/searches",
     "icon": "List"
@@ -15,8 +20,8 @@
     "icon": "ManageSearch"
   },
   {
-    "label": "Search Coverage",
-    "path": "/tenant/administration/audit-logs/coverage",
+    "label": "Diagnostics",
+    "path": "/tenant/administration/audit-logs/diagnostics",
     "icon": "Timeline",
     "advanced": true
   },

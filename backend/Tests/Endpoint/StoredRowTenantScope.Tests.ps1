@@ -63,6 +63,10 @@ BeforeAll {
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Authentication/Select-CippAllowedTenantData.ps1')
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Authentication/Test-CippTenantInScope.ps1')
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/TenantGroups/Expand-CIPPTenantGroups.ps1')
+    . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Tools/ConvertTo-CIPPScriptBlockValue.ps1')
+    . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Tools/Test-CIPPConditionFilter.ps1')
+    . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Webhooks/Split-CIPPAuditLogConditions.ps1')
+    . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Webhooks/Get-CIPPAuditLogRuleAnchor.ps1')
     $Http = Join-Path $RepoRoot 'Modules/CIPPHTTP/Public/Entrypoints/HTTP Functions'
     foreach ($Path in @(
             'Endpoint/Applications/Invoke-RemoveQueuedApp.ps1'
@@ -172,12 +176,12 @@ Describe 'stored row tenant scope' {
     Context 'AddAlert' {
         It 'refuses to overwrite another tenant''s audit log alert' {
             $script:Rows = [pscustomobject]@{ RowKey = $Id; Tenants = '[{"value":"fabrikam.com"}]' }
-            (Send Invoke-AddAlert @{ RowKey = $Id; tenantFilter = @(@{ value = 'contoso.com' }); conditions = @(); actions = @() }).StatusCode | Should -Be 403
+            (Send Invoke-AddAlert @{ RowKey = $Id; tenantFilter = @(@{ value = 'contoso.com' }); conditions = @(@{ Property = @{ label = 'Operation'; value = 'String' }; Operator = @{ label = 'Equals to'; value = 'eq' }; Input = @{ value = 'Add member to role.' } }); actions = @(); logbook = @{ value = 'Audit.AzureActiveDirectory' } }).StatusCode | Should -Be 403
             Should -Invoke Add-CIPPAzDataTableEntity -Times 0
         }
         It 'edits the caller''s own alert' {
             $script:Rows = [pscustomobject]@{ RowKey = $Id; Tenants = '[{"value":"contoso.com"}]' }
-            (Send Invoke-AddAlert @{ RowKey = $Id; tenantFilter = @(@{ value = 'contoso.com' }); conditions = @(); actions = @() }).StatusCode | Should -Be 200
+            (Send Invoke-AddAlert @{ RowKey = $Id; tenantFilter = @(@{ value = 'contoso.com' }); conditions = @(@{ Property = @{ label = 'Operation'; value = 'String' }; Operator = @{ label = 'Equals to'; value = 'eq' }; Input = @{ value = 'Add member to role.' } }); actions = @(); logbook = @{ value = 'Audit.AzureActiveDirectory' } }).StatusCode | Should -Be 200
             Should -Invoke Add-CIPPAzDataTableEntity -Times 1
         }
     }

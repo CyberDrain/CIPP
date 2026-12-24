@@ -4,7 +4,7 @@ BeforeAll {
 
     function Get-CIPPTable { param($TableName) @{ Name = $TableName } }
     function Get-CIPPAzDataTableEntity { param($Name, $Filter) }
-    function Add-CIPPAzDataTableEntity { param($Name, $Entity, [switch]$Force) }
+    function Add-CIPPAzDataTableEntity { param($Name, $Entity, [switch]$Force, $OperationType) }
     function Get-CIPPAccountMonitorTenant { }
     function New-CIPPAlertTemplate { param($Format, $InputObject, $Data, $CIPPURL) }
     function Send-CIPPAlert { param($Type, $Title, $HTMLContent, $JSONContent, $TenantFilter, $APIName, $SchemaSource, $InvokingCommand, [switch]$UseStandardizedSchema) }
@@ -27,22 +27,23 @@ Describe 'Start-AccountMonitorHealthCheck' {
             & $script:Covered 'g4' 'paused.com'
             & $script:Covered 'g5' 'entry-paused.com' $true '["Email"]' $true
         )
+        # Where each log is read up to is in the audit log feed's cursors, by tenant default domain; a pause is a row of its own.
         $script:Feeds = @(
-            [pscustomobject]@{ PartitionKey = 'g1'; RowKey = 'Audit.Exchange'; Status = 'Active'; LastPoll = (& $script:Ago 5) }
-            [pscustomobject]@{ PartitionKey = 'g1'; RowKey = 'Audit.AzureActiveDirectory'; Status = 'Active'; LastPoll = (& $script:Ago 90) }
-            [pscustomobject]@{ PartitionKey = 'g1'; RowKey = 'Learning'; Status = 'Failed' }
-            [pscustomobject]@{ PartitionKey = 'g2'; RowKey = 'Audit.Exchange'; Status = 'Failed'; Error = 'The service principal is disabled' }
-            [pscustomobject]@{ PartitionKey = 'g2'; RowKey = 'Audit.AzureActiveDirectory'; Status = 'Disabled'; Error = 'Access denied'; BehindAlertedAt = (& $script:Ago 200) }
-            [pscustomobject]@{ PartitionKey = 'g3'; RowKey = 'Audit.Exchange'; Status = 'Failed'; Error = 'Access denied' }
-            [pscustomobject]@{ PartitionKey = 'g4'; RowKey = 'Audit.Exchange'; Status = 'Failed'; Error = 'Access denied' }
-            [pscustomobject]@{ PartitionKey = 'g4'; RowKey = 'Paused' }
-            [pscustomobject]@{ PartitionKey = 'g5'; RowKey = 'Audit.Exchange'; Status = 'Failed'; Error = 'Access denied' }
+            [pscustomobject]@{ PartitionKey = 'contoso.com'; RowKey = 'Audit.Exchange'; LastSuccessUtc = (& $script:Ago 5) }
+            [pscustomobject]@{ PartitionKey = 'contoso.com'; RowKey = 'Audit.AzureActiveDirectory'; LastSuccessUtc = (& $script:Ago 90) }
+            [pscustomobject]@{ PartitionKey = 'fabrikam.com'; RowKey = 'Audit.Exchange'; LastSuccessUtc = (& $script:Ago 3); LastErrorCode = 'AF429'; LastError = 'The service principal is disabled' }
+            [pscustomobject]@{ PartitionKey = 'fabrikam.com'; RowKey = 'Audit.AzureActiveDirectory'; LastErrorCode = 'Listing'; LastError = 'Access denied'; BehindAlertedAt = (& $script:Ago 200) }
+            [pscustomobject]@{ PartitionKey = 'tailspin.com'; RowKey = 'Audit.Exchange'; LastErrorCode = 'Listing'; LastError = 'Access denied' }
+            [pscustomobject]@{ PartitionKey = 'paused.com'; RowKey = 'Audit.Exchange'; LastErrorCode = 'Listing'; LastError = 'Access denied' }
+            [pscustomobject]@{ PartitionKey = 'entry-paused.com'; RowKey = 'Audit.Exchange'; LastErrorCode = 'Listing'; LastError = 'Access denied' }
         )
+        $script:Pauses = @([pscustomobject]@{ PartitionKey = 'g4'; RowKey = 'Paused' })
         $script:Sent = [System.Collections.Generic.List[object]]::new()
         $script:Marked = $null
         Mock Get-CIPPAzDataTableEntity {
             switch ($Name) {
-                'AccountMonitorFeed' { $script:Feeds }
+                'AuditLogFeedCursor' { $script:Feeds }
+                'AccountMonitorFeed' { $script:Pauses }
                 'SchedulerConfig' { @{ sendtoIntegration = $true } }
                 'Config' { [pscustomobject]@{ Value = 'cipp.contoso.com' } }
             }
@@ -66,8 +67,9 @@ Describe 'Start-AccountMonitorHealthCheck' {
         Start-AccountMonitorHealthCheck
 
         @($script:Sent | Sort-Object) | Should -Be @('email contoso.com', 'psa fabrikam.com', 'webhook contoso.com')
+        # contoso is behind by more than an hour on Azure AD, and fabrikam's Exchange feed is failing; its Azure AD one was reported already
         $script:Marked.Count | Should -Be 2
-        @($script:Marked.RowKey | Sort-Object) | Should -Be @('Audit.AzureActiveDirectory', 'Audit.Exchange')
+        @($script:Marked.PartitionKey | Sort-Object) | Should -Be @('contoso.com', 'fabrikam.com')
         Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $sev -eq 'Warning' }
     }
 

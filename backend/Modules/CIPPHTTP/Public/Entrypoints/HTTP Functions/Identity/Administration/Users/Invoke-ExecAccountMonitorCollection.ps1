@@ -49,22 +49,14 @@ function Invoke-ExecAccountMonitorCollection {
             if ($Action -eq 'Pause') {
                 $null = Add-CIPPAzDataTableEntity @Table -Entity @{ PartitionKey = $EntryId; RowKey = 'Paused'; PausedAt = [datetime]::UtcNow.ToString('o') } -Force
             } else {
-                foreach ($Row in Get-CIPPAzDataTableEntity @Table -Filter "PartitionKey eq '$($EntryId -replace "'", "''")'") {
-                    if ($Row.RowKey -eq 'Paused') {
-                        $null = Remove-CIPPAzDataTableEntity @Table -Entity $Row -Force
-                    } elseif ($Row.Status -in 'Failed', 'Disabled') {
-                        $null = Add-CIPPAzDataTableEntity @Table -Entity @{
-                            PartitionKey = $EntryId
-                            RowKey       = $Row.RowKey
-                            Status       = 'Stopped'
-                            Subscribed   = $Row.Subscribed -eq $true
-                            HighWater    = [string]$Row.HighWater
-                            Recent       = if ($Row.Recent) { [string]$Row.Recent } else { '[]' }
-                            LastPoll     = [string]$Row.LastPoll
-                            LastEventAt  = [string]$Row.LastEventAt
-                        } -Force
-                    }
-                }
+                $Paused = Get-CIPPAzDataTableEntity @Table -Filter "PartitionKey eq '$($EntryId -replace "'", "''")' and RowKey eq 'Paused'"
+                if ($Paused) { $null = Remove-CIPPAzDataTableEntity @Table -Entity $Paused -Force }
+                # A feed that failed is tried again now instead of waiting out its backoff.
+                $CursorTable = Get-CIPPTable -TableName 'AuditLogFeedCursor'
+                $Retry = @(foreach ($Row in Get-CIPPAzDataTableEntity @CursorTable -Filter "PartitionKey eq '$($TenantFilter -replace "'", "''")'") {
+                        if ($Row.NextAttemptUtc -or $Row.Attempts) { @{ PartitionKey = $Row.PartitionKey; RowKey = $Row.RowKey; NextAttemptUtc = [datetime]::UtcNow; Attempts = 0 } }
+                    })
+                if ($Retry.Count -gt 0) { $null = Add-CIPPAzDataTableEntity @CursorTable -Entity $Retry -OperationType UpsertMerge }
             }
         }
         $Result = switch ($Action) {

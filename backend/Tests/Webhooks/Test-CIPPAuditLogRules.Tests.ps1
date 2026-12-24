@@ -21,6 +21,8 @@ BeforeAll {
     function Expand-CIPPTenantGroups { param($TenantFilter) }
     function Test-CIPPConditionFilter { param($Condition) }
     function Invoke-CippWebhookProcessing { param($Data, $CIPPURL, $TenantFilter, $AlertComment, $PendingAuditLogWrites) }
+    # The atomic insert the batch claim uses.
+    function Add-AzDataTableEntity { param($TableName, $Context, $Entity, [switch]$Force) }
     function Get-CIPPGeoIPLocationBatch { param($IPs) }
     function Write-LogMessage { param($API, $tenant, $message, $sev, $LogData) }
     function Get-CippException { param($Exception) [pscustomobject]@{ NormalizedError = "$Exception" } }
@@ -50,6 +52,9 @@ BeforeAll {
             'BEC/ConvertTo-CIPPBecHostAddress.ps1'
             'Tools/ConvertTo-CIPPScriptBlockValue.ps1'
             'Webhooks/Get-CIPPAuditLogRuleSet.ps1'
+            'Webhooks/New-CippAuditLogClaimRow.ps1'
+            'Webhooks/Get-CIPPAuditLogRuleAnchor.ps1'
+            'Webhooks/Split-CIPPAuditLogConditions.ps1', 'Webhooks/Resolve-CIPPAuditLogConditionVariable.ps1', 'Webhooks/Get-CIPPAuditLogRuleKey.ps1'
             'Get-CIPPTextReplacement.ps1'
             'TenantGroups/Merge-CIPPListVariableValue.ps1'
         )) {
@@ -117,7 +122,7 @@ Describe 'Test-CIPPAuditLogRules record shaping' {
         $script:RuleConditions = (@(
                 @{
                     Property = @{ label = 'Operation' }
-                    Operator = @{ label = 'eq' }
+                    Operator = @{ label = 'eq'; value = 'eq' }
                     Input    = @{ value = 'Set-Mailbox' }
                 }
             ) | ConvertTo-Json -Compress -Depth 5)
@@ -288,6 +293,12 @@ Describe 'Test-CIPPAuditLogRules record shaping' {
             $data.CIPPPsaTicketPriority | Should -Be '5'
         }
 
+        It 'stores the matched record as its AuditRecord JSON for the Saved Logs raw view' {
+            $data = @((Test-CIPPAuditLogRules -TenantFilter 'contoso.com' -Rows @(New-AuditRow -Id 'rec-1')).DataToProcess)[0]
+            $data.AuditRecord | Should -BeOfType [string]
+            ($data.AuditRecord | ConvertFrom-Json).id | Should -Be 'rec-1'
+        }
+
         It 'dispatches the matched record to webhook processing' {
             $null = Test-CIPPAuditLogRules -TenantFilter 'contoso.com' -Rows @(New-AuditRow)
             Should -Invoke Invoke-CippWebhookProcessing -Times 1
@@ -348,116 +359,71 @@ Describe 'Test-CIPPAuditLogRules record shaping' {
         }
     }
 
-    Context 'an app acting on another app' {
-        BeforeAll {
-            $script:MsActor = 'a1a1a1a1-a1a1-4a1a-8a1a-a1a1a1a1a1a1'
-            $script:VendorActor = 'b2b2b2b2-b2b2-4b2b-8b2b-b2b2b2b2b2b2'
-            $script:MsApp = 'c3c3c3c3-c3c3-4c3c-8c3c-c3c3c3c3c3c3'
-            $script:VendorApp = 'd4d4d4d4-d4d4-4d4d-8d4d-d4d4d4d4d4d4'
-            $script:Graph = 'e5e5e5e5-e5e5-4e5e-8e5e-e5e5e5e5e5e5'
-            $script:UserActor = 'f6f6f6f6-f6f6-4f6f-8f6f-f6f6f6f6f6f6'
+    Context 'per-alert claims' {
 
-            # Shapes from Fixtures/AuditLogPresetSamples.json: credentials and role members name the app in Target;
-            # grants and owner changes name it in ServicePrincipal.ObjectID, with the resource or new owner in Target.
-            function New-AppActionRow {
-                param([string]$Actor, [string]$Subject, [switch]$InModifiedProperties, [switch]$UserActor)
-                $Row = New-AuditRow
-                $Row.auditData | Add-Member -NotePropertyName 'Actor' -NotePropertyValue @(
-                    if ($UserActor) {
-                        [pscustomobject]@{ ID = 'admin@contoso.com'; Type = 5 }
-                        [pscustomobject]@{ ID = "User_$Actor"; Type = 2 }
-                        [pscustomobject]@{ ID = $Actor; Type = 2 }
-                    } else {
-                        [pscustomobject]@{ ID = 'Some App'; Type = 1 }
-                        [pscustomobject]@{ ID = "ServicePrincipal_$Actor"; Type = 2 }
-                        [pscustomobject]@{ ID = $Actor; Type = 2 }
-                    }
-                )
-                if ($InModifiedProperties) {
-                    $Row.auditData.ModifiedProperties = @([pscustomobject]@{ Name = 'ServicePrincipal.ObjectID'; NewValue = $Subject; OldValue = '' })
-                    $TargetId = $script:Graph
-                } else {
-                    $TargetId = $Subject
-                }
-                $Row.auditData | Add-Member -NotePropertyName 'Target' -NotePropertyValue @(
-                    [pscustomobject]@{ ID = "ServicePrincipal_$TargetId"; Type = 2 }
-                    [pscustomobject]@{ ID = $TargetId; Type = 2 }
-                    [pscustomobject]@{ ID = 'ServicePrincipal'; Type = 2 }
-                )
-                $Row
-            }
-        }
-
-        BeforeEach {
-            $Microsoft = 'f8cdef31-a31e-4b4a-93e4-5f571e91255a'
-            $Vendor = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'
-            $Sps = @{}
-            foreach ($Sp in @(
-                    @{ Id = $script:MsActor; Owner = $Microsoft }
-                    @{ Id = $script:VendorActor; Owner = $Vendor }
-                    @{ Id = $script:MsApp; Owner = $Microsoft }
-                    @{ Id = $script:VendorApp; Owner = $Vendor }
-                    @{ Id = $script:Graph; Owner = $Microsoft }
-                )) {
-                $Sps[$Sp.Id] = @{ id = $Sp.Id; displayName = $Sp.Id; servicePrincipalType = 'Application'; appOwnerOrganizationId = $Sp.Owner }
-            }
-            $script:LookupRows = @(
-                New-LookupRow 'users'
-                New-LookupRow 'groups'
-                New-LookupRow 'devices'
-                [pscustomobject]@{ PartitionKey = 'contoso.com'; RowKey = 'servicePrincipals'; Format = 'hashtable'; Data = ($Sps | ConvertTo-Json -Compress -Depth 5) }
-            )
-        }
-
-        It 'flags <Name>' -ForEach @(
-            @{ Name = 'a Microsoft app changing a Microsoft app named in Target'; Actor = 'MsActor'; Subject = 'MsApp'; InModifiedProperties = $false; Expected = 'true' }
-            @{ Name = 'a Microsoft app changing a Microsoft app named in ServicePrincipal.ObjectID'; Actor = 'MsActor'; Subject = 'MsApp'; InModifiedProperties = $true; Expected = 'true' }
-        ) {
-            $Row = New-AppActionRow -Actor (Get-Variable -Scope Script -Name $Actor -ValueOnly) -Subject (Get-Variable -Scope Script -Name $Subject -ValueOnly) -InModifiedProperties:$InModifiedProperties
-            $data = @((Test-CIPPAuditLogRules -TenantFilter 'contoso.com' -Rows @($Row)).DataToProcess)[0]
-            $data.CIPPMicrosoftAppToMicrosoftApp | Should -Be $Expected
-        }
-
-        It 'does not flag <Name>' -ForEach @(
-            @{ Name = 'a third-party app changing a Microsoft app'; Actor = 'VendorActor'; Subject = 'MsApp'; InModifiedProperties = $false }
-            @{ Name = 'a Microsoft app changing a third-party app'; Actor = 'MsActor'; Subject = 'VendorApp'; InModifiedProperties = $false }
-            @{ Name = 'a Microsoft app granting a third-party app access to a Microsoft resource'; Actor = 'MsActor'; Subject = 'VendorApp'; InModifiedProperties = $true }
-        ) {
-            $Row = New-AppActionRow -Actor (Get-Variable -Scope Script -Name $Actor -ValueOnly) -Subject (Get-Variable -Scope Script -Name $Subject -ValueOnly) -InModifiedProperties:$InModifiedProperties
-            $data = @((Test-CIPPAuditLogRules -TenantFilter 'contoso.com' -Rows @($Row)).DataToProcess)[0]
-            $data.CIPPMicrosoftAppToMicrosoftApp | Should -BeNullOrEmpty
-        }
-
-        It 'does not fall back to the Microsoft resource in Target when the changed app is unknown' {
-            $Row = New-AppActionRow -Actor $script:MsActor -Subject '99999999-9999-4999-8999-999999999999' -InModifiedProperties
-            $data = @((Test-CIPPAuditLogRules -TenantFilter 'contoso.com' -Rows @($Row)).DataToProcess)[0]
-            $data.CIPPMicrosoftAppToMicrosoftApp | Should -BeNullOrEmpty
-        }
-
-        It 'does not flag a user acting on a Microsoft app' {
-            $Row = New-AppActionRow -Actor $script:UserActor -Subject $script:MsApp -UserActor
-            $data = @((Test-CIPPAuditLogRules -TenantFilter 'contoso.com' -Rows @($Row)).DataToProcess)[0]
-            $data.CIPPMicrosoftAppToMicrosoftApp | Should -BeNullOrEmpty
-        }
-
-        It 'flags the same way when a batch is large enough to take the full parse' {
-            $Rows = @(1..60 | ForEach-Object { New-AppActionRow -Actor $script:MsActor -Subject $script:MsApp })
-            $data = @((Test-CIPPAuditLogRules -TenantFilter 'contoso.com' -Rows $Rows).DataToProcess)[0]
-            $data.CIPPMicrosoftAppToMicrosoftApp | Should -Be 'true'
+        It 'leaves each claim to the dispatch of its own alert' {
+            # One atomic insert per alert, taken just before its send: no claim is ever held for an alert not yet sent.
+            Mock -CommandName Add-AzDataTableEntity -MockWith { }
+            $null = Test-CIPPAuditLogRules -TenantFilter 'contoso.com' -Rows @((New-AuditRow -Id 'r1' -AuditId 'a1'), (New-AuditRow -Id 'r2' -AuditId 'a2'))
+            Should -Invoke Add-AzDataTableEntity -Times 0 -Exactly
+            Should -Invoke Invoke-CippWebhookProcessing -Times 2 -Exactly
         }
     }
 
-    Context 'the owner of a newly added app' {
-        It 'sets CIPPMicrosoftApp to <Expected> when <Name>' -ForEach @(
-            @{ Name = 'Microsoft owns the app'; Details = '{"AppId":"361b0294-195a-49f2-9218-65defd6a988f","AppOwnerOrganizationId":"f8cdef31-a31e-4b4a-93e4-5f571e91255a","ServicePrincipalProvisioningType":"Subscription"}'; Expected = 'true' }
-            @{ Name = 'a vendor owns the app'; Details = '{"AppId":"0a2345b5-361b-4ae3-ad7f-ede860aeef01","AppOwnerOrganizationId":"dddddddd-dddd-4ddd-8ddd-dddddddddddd"}'; Expected = $null }
-            @{ Name = 'the record names no owner'; Details = '{"AppId":"efac5c90-cba2-4398-a8e8-aae9e6d2a02f","ServicePrincipalProvisioningType":"Other"}'; Expected = $null }
-        ) {
-            $Row = New-AuditRow
-            $Row.auditData.ExtendedProperties = @([pscustomobject]@{ Name = 'additionalDetails'; Value = $Details })
+    Context 'partner user mapping' {
+
+        BeforeEach {
+            Mock -CommandName Get-CIPPPartnerUserLookup -MockWith { @{ '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d' = [pscustomobject]@{ userPrincipalName = 'tech@partner.example' } } }
+        }
+
+        It 'maps a partner Exchange identity to the partner user' {
+            $Row = (New-AuditRow).auditData
+            $Row | Add-Member -NotePropertyName 'Id' -NotePropertyValue 'rec-1'
+            $Row | Add-Member -NotePropertyName 'UserId' -NotePropertyValue 'contoso.onmicrosoft.com\tenant: 11111111-2222-4333-8444-555555555555, object: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d'
             $data = @((Test-CIPPAuditLogRules -TenantFilter 'contoso.com' -Rows @($Row)).DataToProcess)[0]
-            $data.Operation | Should -Be 'Set-Mailbox'
-            $data.CIPPMicrosoftApp | Should -Be $Expected
+            $data.CIPPUserId | Should -Be 'tech@partner.example'
+        }
+
+        It 'maps a partner UPN to the partner user' {
+            $Row = (New-AuditRow).auditData
+            $Row | Add-Member -NotePropertyName 'Id' -NotePropertyValue 'rec-1'
+            $Row | Add-Member -NotePropertyName 'UserId' -NotePropertyValue 'user_0a1b2c3d4e5f4a6b8c7d9e0f1a2b3c4d@contoso.onmicrosoft.com'
+            $data = @((Test-CIPPAuditLogRules -TenantFilter 'contoso.com' -Rows @($Row)).DataToProcess)[0]
+            $data.CIPPUserId | Should -Be 'tech@partner.example'
+        }
+
+        It 'leaves an unknown partner identity unmapped' {
+            $Row = (New-AuditRow).auditData
+            $Row | Add-Member -NotePropertyName 'Id' -NotePropertyValue 'rec-1'
+            $Row | Add-Member -NotePropertyName 'UserId' -NotePropertyValue 'user_ffffffffffffffffffffffffffffffff@contoso.onmicrosoft.com'
+            $data = @((Test-CIPPAuditLogRules -TenantFilter 'contoso.com' -Rows @($Row)).DataToProcess)[0]
+            $data.CIPPUserId | Should -BeNullOrEmpty
+        }
+    }
+
+    Context 'a feed record stored without the Graph auditData wrapper' {
+
+        BeforeEach {
+            $script:FeedRow = (New-AuditRow).auditData
+            $script:FeedRow | Add-Member -NotePropertyName 'Id' -NotePropertyValue 'rec-1'
+        }
+
+        It 'matches the same rule a Graph record matches' {
+            $result = Test-CIPPAuditLogRules -TenantFilter 'contoso.com' -Rows @($script:FeedRow)
+            $result.MatchedLogs | Should -Be 1
+        }
+
+        It 'flattens the record the same way' {
+            $data = @((Test-CIPPAuditLogRules -TenantFilter 'contoso.com' -Rows @($script:FeedRow)).DataToProcess)[0]
+            $data.ExtProp | Should -Be 'ExtValue'
+            $data.ParamProp | Should -Be 'ParamValue'
+            $data.ModProp | Should -Be 'NewVal'
+            $data.CIPPIPDetected | Should -Be '203.0.113.10'
+        }
+
+        It 'removes the cache row by the record Id' {
+            $null = Test-CIPPAuditLogRules -TenantFilter 'contoso.com' -Rows @($script:FeedRow)
+            Should -Invoke Remove-CIPPAzDataTableEntity -ParameterFilter { @($Entity).RowKey -contains 'rec-1' }
         }
     }
 
@@ -518,7 +484,7 @@ Describe 'Test-CIPPAuditLogRules record shaping' {
                         [pscustomobject]@{
                             PartitionKey = 'WebhookRules'; RowKey = 'contoso-only'; Type = 'Audit'
                             Tenants      = '[{"label":"Contoso","value":"contoso.com","type":"Tenant"}]'
-                            Conditions   = '[{"Property":{"label":"Operation"},"Operator":{"label":"eq"},"Input":{"value":"Set-Mailbox"}}]'
+                            Conditions   = '[{"Property":{"label":"Operation"},"Operator":{"label":"eq","value":"eq"},"Input":{"value":"Set-Mailbox"}}]'
                             Actions      = '["generatemail"]'
                         }
                     }
@@ -544,7 +510,7 @@ Describe 'Test-CIPPAuditLogRules record shaping' {
                             PartitionKey    = 'WebhookRules'; RowKey = 'fabrikam-only'; Type = 'Audit'
                             Tenants         = '[{"label":"Fabrikam","value":"fabrikam.com","type":"Tenant"}]'
                             excludedTenants = '[{"label":"Group","value":"group-1","type":"Group"}]'
-                            Conditions      = '[{"Property":{"label":"Operation"},"Operator":{"label":"eq"},"Input":{"value":"Set-Mailbox"}}]'
+                            Conditions      = '[{"Property":{"label":"Operation"},"Operator":{"label":"eq","value":"eq"},"Input":{"value":"Set-Mailbox"}}]'
                             Actions         = '["generatemail"]'
                         }
                     }
@@ -729,16 +695,17 @@ Describe 'Test-CIPPAuditLogRules record shaping' {
         # told it may take the cheap route. Both halves of that are pinned: the plain delete for
         # processed rows, and skipping the id-resolution pass entirely.
 
-        It 'stores one audit log row per key, keeping the newest event' {
-            # Completed rows are batched, and two records of one pass can share an Id - Entra
-            # sign-in records reuse them. The table module silently keeps one of the duplicates, so
-            # a batch carrying both could store the OLDER stamp; the newer event would then be
-            # replayable as 'newer' again and re-alert on every reconciliation pass.
+        It 'writes each alert row as soon as its alert has gone out, ending on the newest event' {
+            # One write per alert, so a crash leaves at most the alert being sent without its row. Two records of one pass
+            # can share an Id (Entra sign-in records reuse them); the older one never overwrites a newer stored row, since
+            # Invoke-CippWebhookProcessing's claim check skips it.
             $script:StoredAuditRows = [System.Collections.Generic.List[object]]::new()
+            $script:AuditRowWrites = 0
             Mock -CommandName Add-CIPPAzDataTableEntity -MockWith {
                 param($TableName, $Context, $Entity, [switch]$Force, $OperationType)
                 if ($TableName -eq 'AuditLogs') {
-                    foreach ($e in @($Entity)) { $script:StoredAuditRows.Add($e) }
+                    $script:AuditRowWrites++
+                    foreach ($e in @($Entity)) { if ($e.Title -ne 'Processing') { $script:StoredAuditRows.Add($e) } }
                 }
             }
             Mock -CommandName Invoke-CippWebhookProcessing -MockWith {
@@ -761,18 +728,16 @@ Describe 'Test-CIPPAuditLogRules record shaping' {
             )
 
             $Stored = @($script:StoredAuditRows | Where-Object { $_.RowKey -eq 'reused-id' })
-            $Stored.Count | Should -Be 1
-            $Stored[0].EventCreationTime | Should -Be '20260922100000'
+            $script:AuditRowWrites | Should -Be 2
+            $Stored[-1].EventCreationTime | Should -Be '20260922100000'
         }
 
-        It 'uses the plain delete, not the part-aware one' {
-            # Remove-CIPPAzDataTableEntity also removes the -partN rows of split entities and costs
-            # ~2.7x per row for it. The caller's sweep covers those instead. 150 rows so a full
-            # 100-row batch actually flushes.
+        It 'leaves every row to the caller''s sweep' {
+            # Rows are only deleted once their alerts are out; the caller's partition sweep after the last slice does that.
             $null = Test-CIPPAuditLogRules -TenantFilter 'contoso.com' `
                 -Rows @(1..150 | ForEach-Object { New-AuditRow -Id "rec-$_" }) `
                 -CachePartitionKey 'contoso.com|search-1' -CallerSweepsCachePartition
-            Should -Invoke Remove-AzDataTableEntity -Times 1 -Exactly
+            Should -Invoke Remove-AzDataTableEntity -Times 0 -Exactly
             Should -Invoke Remove-CIPPAzDataTableEntity -Times 0 -Exactly
         }
 
@@ -783,15 +748,6 @@ Describe 'Test-CIPPAuditLogRules record shaping' {
             $null = Test-CIPPAuditLogRules -TenantFilter 'contoso.com' -Rows @(New-AuditRow -Id 'rec-1') `
                 -CachePartitionKey 'contoso.com|search-1' -CallerSweepsCachePartition
             Should -Invoke Get-AzDataTableEntity -Times 0 -Exactly
-        }
-
-        It 'deletes each full batch as it fills' {
-            $null = Test-CIPPAuditLogRules -TenantFilter 'contoso.com' `
-                -Rows @(1..150 | ForEach-Object { New-AuditRow -Id "rec-$_" }) `
-                -CachePartitionKey 'contoso.com|search-1' -CallerSweepsCachePartition
-            @($script:PlainRemovedRows).Count | Should -Be 100
-            @($script:PlainRemovedRows).RowKey | Should -Contain 'rec-1'
-            @($script:PlainRemovedRows).PartitionKey | Should -Contain 'contoso.com|search-1'
         }
 
         It 'leaves the trailing partial batch to the sweep' {
@@ -945,7 +901,7 @@ Describe 'Test-CIPPAuditLogRules record shaping' {
     Context 'tenant variables in condition inputs' {
         BeforeEach {
             # Shaped as the alert form saves them: an In input is a list of label/value pairs.
-            $script:RuleConditions = '[{"Property":{"label":"UserId","value":"String"},"Operator":{"value":"in","label":"In"},"Input":[{"label":"%breakglass%","value":"%breakglass%"},{"label":"x@contoso.com","value":"x@contoso.com"}]},{"Property":{"label":"ClientIP","value":"String"},"Operator":{"value":"eq","label":"Equals to"},"Input":{"value":"%officeip%"}}]'
+            $script:RuleConditions = '[{"Property":{"label":"UserId","value":"String"},"Operator":{"value":"in","label":"In"},"Input":[{"label":"%breakglass%","value":"%breakglass%"},{"label":"x@contoso.com","value":"x@contoso.com"}]},{"Property":{"label":"ClientIP","value":"String"},"Operator":{"value":"eq","label":"Equals to"},"Input":{"value":"%officeip%"}},{"Property":{"label":"Operation","value":"String"},"Operator":{"value":"eq","label":"Equals to"},"Input":{"value":"Set-Mailbox"}}]'
             $script:VariableRows = @(
                 [pscustomobject]@{ PartitionKey = 'cid-contoso'; RowKey = 'breakglass'; Value = '["bg1@contoso.com","bg2@contoso.com"]'; VariableType = 'list' }
                 [pscustomobject]@{ PartitionKey = 'AllTenants'; RowKey = 'officeip'; Value = '203.0.113.10'; VariableType = 'string' }
@@ -975,18 +931,18 @@ Describe 'Test-CIPPAuditLogRules record shaping' {
 
         It 'keeps a condition whose variable is empty for this tenant instead of dropping it' {
             # Dropping it as blank would widen the rule to every user.
-            $script:RuleConditions = '[{"Property":{"label":"UserId","value":"String"},"Operator":{"value":"eq","label":"Equals to"},"Input":{"value":"%breakglassuser%"}}]'
+            $script:RuleConditions = '[{"Property":{"label":"UserId","value":"String"},"Operator":{"value":"eq","label":"Equals to"},"Input":{"value":"%breakglassuser%"}},{"Property":{"label":"Operation","value":"String"},"Operator":{"value":"eq","label":"Equals to"},"Input":{"value":"Set-Mailbox"}}]'
             $script:VariableRows = @([pscustomobject]@{ PartitionKey = 'cid-contoso'; RowKey = 'breakglassuser'; Value = ''; VariableType = 'string' })
             $null = Test-CIPPAuditLogRules -TenantFilter 'contoso.com' -Rows @(New-AuditRow)
-            $script:FilteredConditions.Count | Should -Be 1
+            $script:FilteredConditions.Count | Should -Be 2
             $script:FilteredConditions[0].Input.value | Should -Be ''
         }
 
-        It 'leaves a variable the tenant does not have as typed' {
+        It 'does not check a rule whose variable the tenant does not have, instead of comparing against the variable name' {
             $script:VariableRows = @()
-            $null = Test-CIPPAuditLogRules -TenantFilter 'contoso.com' -Rows @(New-AuditRow)
-            @($script:FilteredConditions[0].Input.value) | Should -Contain '%breakglass%'
-            $script:FilteredConditions[1].Input.value | Should -Be '%officeip%'
+            $result = Test-CIPPAuditLogRules -TenantFilter 'contoso.com' -Rows @(New-AuditRow)
+            $script:FilteredConditions.Count | Should -Be 0
+            $result.MatchedLogs | Should -Be 0
         }
     }
 
@@ -1016,7 +972,7 @@ Describe 'Test-CIPPAuditLogRules record shaping' {
                             Conditions      = (@(
                                     @{
                                         Property = @{ label = 'Operation' }
-                                        Operator = @{ label = 'eq' }
+                                        Operator = @{ label = 'eq'; value = 'eq' }
                                         Input    = @{ value = 'Set-Mailbox' }
                                     }
                                 ) | ConvertTo-Json -Compress -Depth 5)
@@ -1045,6 +1001,135 @@ Describe 'Test-CIPPAuditLogRules record shaping' {
             $result = Test-CIPPAuditLogRules -TenantFilter 'contoso.com' -Rows @(New-AuditRow)
             $result.MatchedLogs | Should -Be 0
             Should -Invoke Invoke-CippWebhookProcessing -Times 0
+        }
+    }
+
+    Context 'an app acting on another app' {
+        BeforeEach {
+            # The fields are derived only for a rule that names them.
+            $script:RuleConditions = (@(
+                    @{ Property = @{ label = 'Operation' }; Operator = @{ label = 'eq'; value = 'eq' }; Input = @{ value = 'Set-Mailbox' } }
+                    @{ Property = @{ label = 'CIPPMicrosoftApp' }; Operator = @{ label = 'notlike'; value = 'notlike' }; Input = @{ value = 'never' } }
+                    @{ Property = @{ label = 'CIPPMicrosoftAppToMicrosoftApp' }; Operator = @{ label = 'notlike'; value = 'notlike' }; Input = @{ value = 'never' } }
+                ) | ConvertTo-Json -Compress -Depth 5)
+        }
+        BeforeAll {
+            $script:MsActor = 'a1a1a1a1-a1a1-4a1a-8a1a-a1a1a1a1a1a1'
+            $script:VendorActor = 'b2b2b2b2-b2b2-4b2b-8b2b-b2b2b2b2b2b2'
+            $script:MsApp = 'c3c3c3c3-c3c3-4c3c-8c3c-c3c3c3c3c3c3'
+            $script:VendorApp = 'd4d4d4d4-d4d4-4d4d-8d4d-d4d4d4d4d4d4'
+            $script:Graph = 'e5e5e5e5-e5e5-4e5e-8e5e-e5e5e5e5e5e5'
+            $script:UserActor = 'f6f6f6f6-f6f6-4f6f-8f6f-f6f6f6f6f6f6'
+
+            # Shapes from Fixtures/AuditLogPresetSamples.json: credentials and role members name the app in Target;
+            # grants and owner changes name it in ServicePrincipal.ObjectID, with the resource or new owner in Target.
+            function New-AppActionRow {
+                param([string]$Actor, [string]$Subject, [switch]$InModifiedProperties, [switch]$UserActor)
+                $Row = New-AuditRow
+                $Row.auditData | Add-Member -NotePropertyName 'Actor' -NotePropertyValue @(
+                    if ($UserActor) {
+                        [pscustomobject]@{ ID = 'admin@contoso.com'; Type = 5 }
+                        [pscustomobject]@{ ID = "User_$Actor"; Type = 2 }
+                        [pscustomobject]@{ ID = $Actor; Type = 2 }
+                    } else {
+                        [pscustomobject]@{ ID = 'Some App'; Type = 1 }
+                        [pscustomobject]@{ ID = "ServicePrincipal_$Actor"; Type = 2 }
+                        [pscustomobject]@{ ID = $Actor; Type = 2 }
+                    }
+                )
+                if ($InModifiedProperties) {
+                    $Row.auditData.ModifiedProperties = @([pscustomobject]@{ Name = 'ServicePrincipal.ObjectID'; NewValue = $Subject; OldValue = '' })
+                    $TargetId = $script:Graph
+                } else {
+                    $TargetId = $Subject
+                }
+                $Row.auditData | Add-Member -NotePropertyName 'Target' -NotePropertyValue @(
+                    [pscustomobject]@{ ID = "ServicePrincipal_$TargetId"; Type = 2 }
+                    [pscustomobject]@{ ID = $TargetId; Type = 2 }
+                    [pscustomobject]@{ ID = 'ServicePrincipal'; Type = 2 }
+                )
+                $Row
+            }
+        }
+
+        BeforeEach {
+            $Microsoft = 'f8cdef31-a31e-4b4a-93e4-5f571e91255a'
+            $Vendor = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'
+            $Sps = @{}
+            foreach ($Sp in @(
+                    @{ Id = $script:MsActor; Owner = $Microsoft }
+                    @{ Id = $script:VendorActor; Owner = $Vendor }
+                    @{ Id = $script:MsApp; Owner = $Microsoft }
+                    @{ Id = $script:VendorApp; Owner = $Vendor }
+                    @{ Id = $script:Graph; Owner = $Microsoft }
+                )) {
+                $Sps[$Sp.Id] = @{ id = $Sp.Id; displayName = $Sp.Id; servicePrincipalType = 'Application'; appOwnerOrganizationId = $Sp.Owner }
+            }
+            $script:LookupRows = @(
+                New-LookupRow 'users'
+                New-LookupRow 'groups'
+                New-LookupRow 'devices'
+                [pscustomobject]@{ PartitionKey = 'contoso.com'; RowKey = 'servicePrincipals'; Format = 'hashtable'; Data = ($Sps | ConvertTo-Json -Compress -Depth 5) }
+            )
+        }
+
+        It 'flags <Name>' -ForEach @(
+            @{ Name = 'a Microsoft app changing a Microsoft app named in Target'; Actor = 'MsActor'; Subject = 'MsApp'; InModifiedProperties = $false; Expected = 'true' }
+            @{ Name = 'a Microsoft app changing a Microsoft app named in ServicePrincipal.ObjectID'; Actor = 'MsActor'; Subject = 'MsApp'; InModifiedProperties = $true; Expected = 'true' }
+        ) {
+            $Row = New-AppActionRow -Actor (Get-Variable -Scope Script -Name $Actor -ValueOnly) -Subject (Get-Variable -Scope Script -Name $Subject -ValueOnly) -InModifiedProperties:$InModifiedProperties
+            $data = @((Test-CIPPAuditLogRules -TenantFilter 'contoso.com' -Rows @($Row)).DataToProcess)[0]
+            $data.CIPPMicrosoftAppToMicrosoftApp | Should -Be $Expected
+        }
+
+        It 'does not flag <Name>' -ForEach @(
+            @{ Name = 'a third-party app changing a Microsoft app'; Actor = 'VendorActor'; Subject = 'MsApp'; InModifiedProperties = $false }
+            @{ Name = 'a Microsoft app changing a third-party app'; Actor = 'MsActor'; Subject = 'VendorApp'; InModifiedProperties = $false }
+            @{ Name = 'a Microsoft app granting a third-party app access to a Microsoft resource'; Actor = 'MsActor'; Subject = 'VendorApp'; InModifiedProperties = $true }
+        ) {
+            $Row = New-AppActionRow -Actor (Get-Variable -Scope Script -Name $Actor -ValueOnly) -Subject (Get-Variable -Scope Script -Name $Subject -ValueOnly) -InModifiedProperties:$InModifiedProperties
+            $data = @((Test-CIPPAuditLogRules -TenantFilter 'contoso.com' -Rows @($Row)).DataToProcess)[0]
+            $data.CIPPMicrosoftAppToMicrosoftApp | Should -BeNullOrEmpty
+        }
+
+        It 'does not fall back to the Microsoft resource in Target when the changed app is unknown' {
+            $Row = New-AppActionRow -Actor $script:MsActor -Subject '99999999-9999-4999-8999-999999999999' -InModifiedProperties
+            $data = @((Test-CIPPAuditLogRules -TenantFilter 'contoso.com' -Rows @($Row)).DataToProcess)[0]
+            $data.CIPPMicrosoftAppToMicrosoftApp | Should -BeNullOrEmpty
+        }
+
+        It 'does not flag a user acting on a Microsoft app' {
+            $Row = New-AppActionRow -Actor $script:UserActor -Subject $script:MsApp -UserActor
+            $data = @((Test-CIPPAuditLogRules -TenantFilter 'contoso.com' -Rows @($Row)).DataToProcess)[0]
+            $data.CIPPMicrosoftAppToMicrosoftApp | Should -BeNullOrEmpty
+        }
+
+        It 'flags the same way when a batch is large enough to take the full parse' {
+            $Rows = @(1..60 | ForEach-Object { New-AppActionRow -Actor $script:MsActor -Subject $script:MsApp })
+            $data = @((Test-CIPPAuditLogRules -TenantFilter 'contoso.com' -Rows $Rows).DataToProcess)[0]
+            $data.CIPPMicrosoftAppToMicrosoftApp | Should -Be 'true'
+        }
+    }
+
+    Context 'the owner of a newly added app' {
+        BeforeEach {
+            # The fields are derived only for a rule that names them.
+            $script:RuleConditions = (@(
+                    @{ Property = @{ label = 'Operation' }; Operator = @{ label = 'eq'; value = 'eq' }; Input = @{ value = 'Set-Mailbox' } }
+                    @{ Property = @{ label = 'CIPPMicrosoftApp' }; Operator = @{ label = 'notlike'; value = 'notlike' }; Input = @{ value = 'never' } }
+                    @{ Property = @{ label = 'CIPPMicrosoftAppToMicrosoftApp' }; Operator = @{ label = 'notlike'; value = 'notlike' }; Input = @{ value = 'never' } }
+                ) | ConvertTo-Json -Compress -Depth 5)
+        }
+        It 'sets CIPPMicrosoftApp to <Expected> when <Name>' -ForEach @(
+            @{ Name = 'Microsoft owns the app'; Details = '{"AppId":"361b0294-195a-49f2-9218-65defd6a988f","AppOwnerOrganizationId":"f8cdef31-a31e-4b4a-93e4-5f571e91255a","ServicePrincipalProvisioningType":"Subscription"}'; Expected = 'true' }
+            @{ Name = 'a vendor owns the app'; Details = '{"AppId":"0a2345b5-361b-4ae3-ad7f-ede860aeef01","AppOwnerOrganizationId":"dddddddd-dddd-4ddd-8ddd-dddddddddddd"}'; Expected = $null }
+            @{ Name = 'the record names no owner'; Details = '{"AppId":"efac5c90-cba2-4398-a8e8-aae9e6d2a02f","ServicePrincipalProvisioningType":"Other"}'; Expected = $null }
+        ) {
+            $Row = New-AuditRow
+            $Row.auditData.ExtendedProperties = @([pscustomobject]@{ Name = 'additionalDetails'; Value = $Details })
+            $data = @((Test-CIPPAuditLogRules -TenantFilter 'contoso.com' -Rows @($Row)).DataToProcess)[0]
+            $data.Operation | Should -Be 'Set-Mailbox'
+            $data.CIPPMicrosoftApp | Should -Be $Expected
         }
     }
 }

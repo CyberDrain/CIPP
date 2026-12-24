@@ -10,6 +10,8 @@ BeforeAll {
 
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Tools/ConvertTo-CIPPScriptBlockValue.ps1')
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Tools/Test-CIPPConditionFilter.ps1')
+    . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Webhooks/Split-CIPPAuditLogConditions.ps1')
+    . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Webhooks/Get-CIPPAuditLogRuleAnchor.ps1')
 
     function Get-CippTable { param($TableName) @{ TableName = $TableName } }
     function Get-CIPPAzDataTableEntity { param($TableName, $Filter, $Property) }
@@ -37,7 +39,8 @@ BeforeAll {
             Headers = @{ 'x-ms-client-principal-name' = 'admin@contoso.com' }
             Body    = [pscustomobject]@{
                 tenantFilter = @([pscustomobject]@{ label = 'Contoso'; value = 'contoso.com' })
-                conditions   = @($Conditions)
+                # An alert needs an Operation condition to be checked against.
+                conditions   = @($Conditions) + @(if (@($Conditions).Where({ $_.Property.label -eq 'Operation' }).Count -eq 0) { New-Condition -Property 'Operation' -Value 'Add member to role.' })
                 actions      = @([pscustomobject]@{ label = 'Webhook'; value = 'webhook' })
                 logbook      = [pscustomobject]@{ label = 'Audit.AzureActiveDirectory'; value = 'Audit.AzureActiveDirectory' }
             }
@@ -63,7 +66,7 @@ Describe 'Invoke-AddAlert' {
         $Response = Invoke-AddAlert -Request (New-AddAlertRequest -Conditions (New-Condition -Value 'a$(whoami)'))
 
         $Response.StatusCode | Should -Be 400
-        $Response.Body.error | Should -BeLike 'Invalid value for condition on property: DisplayName*'
+        $Response.Body.error | Should -BeLike 'A condition value cannot contain*'
         Should -Not -Invoke Add-CIPPAzDataTableEntity
     }
 

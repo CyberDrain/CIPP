@@ -1,7 +1,7 @@
 function Add-CippAuditLogCoverageManualEntry {
     <#
     .SYNOPSIS
-        Bridge a manually-created audit log search into the V2 AuditLogCoverage ledger so the
+        Bridge a manually-created audit log search into the AuditLogCoverage ledger so the
         pipeline downloads and processes it automatically (Option B).
     .DESCRIPTION
         Manual searches live in the AuditLogSearches table, which the (now V2-only) pipeline no
@@ -10,10 +10,7 @@ function Add-CippAuditLogCoverageManualEntry {
         Push-AuditLogDownloadV2 poll, download and process it like any other search - it inherits
         retries, the orphan sweep, SearchStatus tracking and the coverage UI.
 
-        The RowKey prefix keeps these out of the window planner: Get-CippAuditLogPlannedWindows only
-        considers 14-digit RowKeys and Get-CippAuditLogReconciliationWindows only 'RECON-*', so a
-        'MANUAL-*' row is never treated as a window, gap or reconciliation block. Type 'Manual' lets
-        the UI exclude them from the window heatmap/charts.
+        Type 'Manual' marks them as searches a user started.
 
         Idempotent (UpsertMerge): re-queuing the same search resets State to 'Created' to reprocess.
     .PARAMETER TenantFilter

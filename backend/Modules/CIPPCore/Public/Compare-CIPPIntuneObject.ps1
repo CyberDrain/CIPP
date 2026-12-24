@@ -626,7 +626,8 @@ function Compare-CIPPIntuneObject {
                     }
                 }
                 default {
-                    if ($settingInstance.simpleSettingValue?.value) {
+                    # 0 and false are real values; a blank string counts as unset.
+                    if ("$($settingInstance.simpleSettingValue.value)" -ne '') {
                         $label = if (${intuneObj}?.displayName) {
                             $intuneObj.displayName
                         } else {
@@ -726,7 +727,7 @@ function Compare-CIPPIntuneObject {
                     }
                 }
                 default {
-                    if ($settingInstance.simpleSettingValue?.value) {
+                    if ("$($settingInstance.simpleSettingValue.value)" -ne '') {
                         $label = if (${intuneObj}?.displayName) {
                             $intuneObj.displayName
                         } else {

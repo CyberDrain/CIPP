@@ -20249,6 +20249,9 @@
                   "postExecution": {
                     "type": "string"
                   },
+                  "PsaTicketId": {
+                    "type": "string"
+                  },
                   "reference": {
                     "type": "string"
                   },
@@ -42570,6 +42573,9 @@
                   "postExecution": {
                     "type": "string"
                   },
+                  "PsaTicketId": {
+                    "type": "string"
+                  },
                   "reference": {
                     "type": "string"
                   },
@@ -42657,6 +42663,9 @@
                   "postExecution": {
                     "type": "string"
                   },
+                  "PsaTicketId": {
+                    "type": "string"
+                  },
                   "reference": {
                     "type": "string"
                   },
@@ -42734,6 +42743,9 @@
                     "description": "The groups to add the users to, as { value = group id; label = display name }"
                   },
                   "postExecution": {
+                    "type": "string"
+                  },
+                  "PsaTicketId": {
                     "type": "string"
                   },
                   "reference": {
@@ -42828,6 +42840,9 @@
                   "postExecution": {
                     "type": "string"
                   },
+                  "PsaTicketId": {
+                    "type": "string"
+                  },
                   "reference": {
                     "type": "string"
                   },
@@ -42914,6 +42929,9 @@
                     "type": "string"
                   },
                   "postExecution": {
+                    "type": "string"
+                  },
+                  "PsaTicketId": {
                     "type": "string"
                   },
                   "reference": {
@@ -55051,6 +55069,9 @@
                         "x-cipp-field-source": "frontend"
                       },
                       "description": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "disableScheduledRuns": {
                         "x-cipp-field-source": "frontend"
                       },
                       "remediationPosture": {

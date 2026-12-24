@@ -3,7 +3,7 @@ function Set-CIPPAutoSensitivityLabelPolicy {
     .SYNOPSIS
         Sends the writes that Compare-CIPPAutoSensitivityLabelPolicy worked out for an auto-labeling policy, in order.
     .DESCRIPTION
-        Never reads from Microsoft. Sends each write once, logs each one that succeeds and stops at the first that fails, so a policy created with a rule that Microsoft refused is reported as exactly that. Only the cmdlets and parameters the compare produces are sent: a policy is created in simulation, an existing policy only gains locations, rules and settings, and its mode is never sent. A simulation can be started. Every write is checked before the first is sent. AdvancedRule is sent as JSON text and is never run through variable replacement.
+        Never reads from Microsoft. Sends each write once, logs each one that succeeds and stops at the first that fails, so a policy created with a rule that Microsoft refused is reported as exactly that. Only the cmdlets and parameters the compare produces are sent: a policy is created in simulation, an existing policy only gains locations, rules and settings, and its mode is only ever set back to simulation. A simulation can be started. Every write is checked before the first is sent. AdvancedRule is sent as JSON text and is never run through variable replacement.
         Returns Done (what was written, in words) and Failure (the plain reason the first failed write was refused, or $null).
     .FUNCTIONALITY
         Internal
@@ -27,7 +27,8 @@ function Set-CIPPAutoSensitivityLabelPolicy {
         if (-not $Allowed.ContainsKey([string]$Write.Cmdlet)) { "$($Write.Cmdlet) is not a write CIPP sends"; continue }
         foreach ($Key in $Write.Params.Keys) {
             $Value = $Write.Params[$Key]
-            if ($Key -notin $Allowed[$Write.Cmdlet]) { "$($Write.Cmdlet) may not carry $Key"; continue }
+            $BackToSimulation = $Key -eq 'Mode' -and $Write.Cmdlet -eq 'Set-AutoSensitivityLabelPolicy' -and "$Value" -eq 'TestWithoutNotifications'
+            if ($Key -notin $Allowed[$Write.Cmdlet] -and -not $BackToSimulation) { "$($Write.Cmdlet) may not carry $Key"; continue }
             if ($Value -isnot [bool] -and [string]::IsNullOrWhiteSpace("$Value")) { "$($Write.Cmdlet) has no value for $Key"; continue }
             if ($Key -like '*Location' -and "$Value" -ne 'All') { "$($Write.Cmdlet) may only set $Key to All"; continue }
             if ($Key -eq 'Mode' -and "$Value" -ne 'TestWithoutNotifications') { "$($Write.Cmdlet) may only create a policy in simulation"; continue }

@@ -4,9 +4,10 @@ function Compare-CIPPAutoSensitivityLabelPolicy {
         Compares an auto-labeling policy template with a tenant's labels, auto-labeling policies and rules and works out the ordered writes that bring the policy in line.
     .DESCRIPTION
         Makes no call to Microsoft: the caller passes the tenant's Get-Label, Get-AutoSensitivityLabelPolicy and Get-AutoSensitivityLabelRule rows (all rules of the tenant, because a rule name belongs to one rule in the whole tenant) and has already filled the template's %variables%.
-        A missing policy is created in simulation with its rules. An existing policy, in simulation, on or off, only gains what the template states: missing workloads, missing rules, one replacement of a rule's whole condition when it differs, and the label and overwrite settings. Nothing the template does not state is removed, a policy is never widened, and its mode is never sent. When a policy with rules is in simulation after the writes, the last write starts a new simulation.
+        A missing policy is created in simulation with its rules. An existing policy, in simulation, on or off, only gains what the template states: missing workloads, missing rules, one replacement of a rule's whole condition when it differs, and the label and overwrite settings. Nothing the template does not state is removed, a policy is never widened, and its mode is never sent unless PolicyMode asks for it. When a policy with rules is in simulation after the writes, the last write starts a new simulation.
+        PolicyMode (a baseline option) is Leave by default: the mode is not graded and never sent. With Simulation, a policy that is on or off gets one Set-AutoSensitivityLabelPolicy -Mode TestWithoutNotifications as the first write (every other write then lands on a policy in simulation) and is otherwise graded as a policy in simulation; it gets that write even when every other write is held (label missing, rule name taken, narrower scope), the state and message still name why, and a policy being deleted gets nothing. With On, a policy that is not on is not in line (state NotOn when nothing else is to be written) and nothing is written for the mode: this standard never turns a policy on.
         A rule condition is compared in a canonical form: keys without case, numbers as text, minconfidence and maxconfidence ignored where a confidencelevel is given, a missing classifiertype as Content, rulePackId and group names ignored, a lone Or group as the flat list, information types by name and classifiers by id, and the order of types, groups and sub-conditions ignored.
-        Throws an ArgumentException when the template cannot be deployed to any tenant. Returns Name, State (Missing, LabelMissing, PendingDeletion, RuleNameTaken, ScopeDiffers, Drift or InSync), Message, Differences, Extras, Warnings and Writes (the cmdlets and parameters to send in order, empty when nothing is to be written).
+        Throws an ArgumentException when the template cannot be deployed to any tenant. Returns Name, State (Missing, LabelMissing, PendingDeletion, RuleNameTaken, ScopeDiffers, NotOn, Drift or InSync), Message, Differences, Extras, Warnings and Writes (the cmdlets and parameters to send in order, empty when nothing is to be written).
     .FUNCTIONALITY
         Internal
     #>
@@ -15,7 +16,8 @@ function Compare-CIPPAutoSensitivityLabelPolicy {
         [Parameter(Mandatory)] $Template,
         [Parameter(Mandatory)] [AllowNull()] [AllowEmptyCollection()] $Labels,
         [Parameter(Mandatory)] [AllowNull()] [AllowEmptyCollection()] $Policies,
-        [Parameter(Mandatory)] [AllowNull()] [AllowEmptyCollection()] $Rules
+        [Parameter(Mandatory)] [AllowNull()] [AllowEmptyCollection()] $Rules,
+        [ValidateSet('Leave', 'Simulation', 'On')] [string] $PolicyMode = 'Leave'
     )
 
     $PsObjectType = [System.Management.Automation.PSCustomObject]
@@ -239,6 +241,8 @@ function Compare-CIPPAutoSensitivityLabelPolicy {
     $Differences = [System.Collections.Generic.List[string]]::new()
     $Writes = [System.Collections.Generic.List[object]]::new()
     $State = $null
+    $ResetMode = $PolicyMode -eq 'Simulation' -and $Policy -and "$($Policy.Mode)" -in @('Enable', 'Disable')
+    $ModeWrite = [pscustomobject]@{ Cmdlet = 'Set-AutoSensitivityLabelPolicy'; Params = [ordered]@{ Identity = $Name; Mode = 'TestWithoutNotifications' }; Summary = 'set it back to simulation'; Doing = 'setting the policy back to simulation' }
 
     $Taken = [System.Collections.Generic.List[string]]::new()
     foreach ($TemplateRule in $TemplateRules) {
@@ -259,7 +263,7 @@ function Compare-CIPPAutoSensitivityLabelPolicy {
         $Differences.Add('Policy')
     } elseif (-not $Match) {
         $State = 'LabelMissing'
-        $Notes.Add("Nothing was written: the label '$LabelPath' does not exist in this tenant, is a label group or is being deleted. Deploy the label first.$(if ($Reference.DisplayName -match '%[^%\s]+%') { ' The label name holds a variable that has no value for this tenant; set it under custom variables.' })")
+        $Notes.Add("Nothing was written: the label '$LabelPath' does not exist in this tenant, is a label group or is being deleted. Deploy the label first.$(if ($LabelPath -match '%[^%\s]+%') { ' The label name holds a variable that has no value for this tenant; set it under custom variables.' })")
         $Differences.Add('Label')
     } elseif ($Taken.Count -gt 0) {
         $State = 'RuleNameTaken'
@@ -277,6 +281,7 @@ function Compare-CIPPAutoSensitivityLabelPolicy {
         } else {
             $State = 'Missing'
             $PolicyParams = [ordered]@{ Name = $Name; ApplySensitivityLabel = "$($Match.Guid)"; Mode = 'TestWithoutNotifications' }
+            if ($PolicyMode -eq 'On') { $Differences.Add('Mode') }
             foreach ($Workload in $Held) { $PolicyParams[$LocationFields[$Workload]] = 'All' }
             if ($StatesOverwrite -and ($WantOverwrite -or $WantWorkloads.Count -gt 0)) {
                 $PolicyParams['OverwriteLabel'] = $WantOverwrite
@@ -347,6 +352,11 @@ function Compare-CIPPAutoSensitivityLabelPolicy {
             $Done = [System.Collections.Generic.List[string]]::new()
             $Identity = $Name
             $AddParameter = @{ Exchange = 'AddExchangeLocation'; SharePoint = 'AddSharePointLocation'; OneDriveForBusiness = 'AddOneDriveLocation' }
+            if ($ResetMode) {
+                $Writes.Add($ModeWrite)
+                $Done.Add('set it back to simulation')
+                $Differences.Add('Mode')
+            }
             foreach ($Workload in $ToAdd) {
                 $Writes.Add([pscustomobject]@{ Cmdlet = 'Set-AutoSensitivityLabelPolicy'; Params = [ordered]@{ Identity = $Identity; $AddParameter[$Workload] = 'All' }; Summary = "added the $($Workloads[$Workload]) location"; Doing = "adding the $($Workloads[$Workload]) location" })
                 $Done.Add("added the $($Workloads[$Workload]) location")
@@ -417,23 +427,34 @@ function Compare-CIPPAutoSensitivityLabelPolicy {
             if ($PolicySet.Count -gt 1) {
                 $Writes.Add([pscustomobject]@{ Cmdlet = 'Set-AutoSensitivityLabelPolicy'; Params = $PolicySet; Summary = 'changed the policy settings'; Doing = 'changing the policy settings' })
             }
-            if ($Writes.Count -eq 0) {
+            $NotOn = $PolicyMode -eq 'On' -and $Mode -ne 'Enable'
+            if ($Writes.Count -eq 0 -and $NotOn) {
+                $State = 'NotOn'
+                $Differences.Add('Mode')
+                $Notes.Add("Auto-labeling policy '$Name' already has everything the template sets, but it is $(if ($Mode -eq 'Disable') { 'off' } else { 'still in simulation' }) and this baseline expects it on. Nothing was written: $(if ($Mode -eq 'Disable') { 'on Auto-labeling Policies return it to simulation, review the results once the simulation has finished, then turn it on.' } else { 'turn it on from Auto-labeling Policies after reviewing the simulation.' })")
+            } elseif ($Writes.Count -eq 0) {
                 $State = 'InSync'
                 $Notes.Add("Auto-labeling policy '$Name' already has everything the template sets; nothing was written.")
             } else {
                 $State = 'Drift'
-                $Aftermath = switch ($Mode) {
+                $Aftermath = switch ($(if ($ResetMode) { 'TestWithoutNotifications' } else { $Mode })) {
                     'Enable' { ' This policy is on: the change applies at once, without a new simulation.' }
                     'Disable' { ' This policy is off: the change is saved and applies when the policy is turned on.' }
                     { $_ -in @('TestWithoutNotifications', 'TestWithNotifications') } { if ($TemplateRules.Count -gt 0 -or $OwnRules.Count -gt 0) { ' A new simulation was started: review the results once it has finished, then turn the policy on from Auto-labeling Policies.' } }
                 }
-                $Notes.Add("Updated auto-labeling policy '$Name': $($Done -join '; ').$Aftermath")
+                $Notes.Add("Updated auto-labeling policy '$Name': $($Done -join '; ').$Aftermath$(if ($NotOn) { if ($Mode -eq 'Disable') { ' It is off and this baseline expects it on: on Auto-labeling Policies return it to simulation, review the results once the simulation has finished, then turn it on.' } else { ' It is not on yet and this baseline expects it on: turn it on from Auto-labeling Policies after reviewing the simulation.' } })")
+                if ($NotOn) { $Differences.Add('Mode') }
             }
             if ($Extras.Count -gt 0) { $Notes.Add("'$Name' also has $($Extras -join ', '); left as it is.") }
         }
     }
 
-    if ($Writes.Count -gt 0 -and (-not $Policy -or $Policy.Mode -in @('TestWithoutNotifications', 'TestWithNotifications')) -and ($TemplateRules.Count -gt 0 -or $OwnRules.Count -gt 0)) {
+    if ($ResetMode -and $State -in @('LabelMissing', 'RuleNameTaken', 'ScopeDiffers')) {
+        $Writes.Add($ModeWrite)
+        $Differences.Add('Mode')
+        $Notes[0] = $Notes[0] -replace '^Nothing was written:', 'Only a return to simulation is possible because'
+    }
+    if ($Writes.Count -gt 0 -and (-not $Policy -or $ResetMode -or $Policy.Mode -in @('TestWithoutNotifications', 'TestWithNotifications')) -and ($TemplateRules.Count -gt 0 -or $OwnRules.Count -gt 0)) {
         $Writes.Add([pscustomobject]@{ Cmdlet = 'Set-AutoSensitivityLabelPolicy'; Params = [ordered]@{ Identity = $Name; StartSimulation = $true }; Summary = 'started its simulation'; Doing = 'starting its simulation' })
     }
 

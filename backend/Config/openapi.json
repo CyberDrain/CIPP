@@ -18095,6 +18095,81 @@
         "x-cipp-any-tenant": true
       }
     },
+    "/api/ExecAutoSensitivityLabelPolicyMode": {
+      "post": {
+        "summary": "ExecAutoSensitivityLabelPolicyMode",
+        "operationId": "ExecAutoSensitivityLabelPolicyMode",
+        "tags": [
+          "Security > Compliance-SensitivityLabel"
+        ],
+        "description": "Changes whether the auto-labeling policy identified by its GUID is on, in simulation or off, or starts a new simulation of it. Like the Purview portal, a policy is only turned on after a simulation has finished.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "Action": {
+                    "type": "string",
+                    "enum": [
+                      "Simulation",
+                      "StartSimulation",
+                      "TurnOff",
+                      "TurnOn"
+                    ],
+                    "description": "One of TurnOn, Simulation, StartSimulation or TurnOff."
+                  },
+                  "Guid": {
+                    "type": "string",
+                    "description": "Use the selected policy's GUID so a cached row cannot change a replacement with the same name."
+                  },
+                  "tenantFilter": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "tenantFilter"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Security.SensitivityLabel.ReadWrite"
+      }
+    },
     "/api/ExecAzBobbyTables": {
       "post": {
         "summary": "Execute a AzBobbyTables function",
@@ -54555,6 +54630,90 @@
         "x-cipp-role": "Endpoint.Autopilot.Read"
       }
     },
+    "/api/ListAutoSensitivityLabelPolicy": {
+      "get": {
+        "summary": "ListAutoSensitivityLabelPolicy",
+        "operationId": "ListAutoSensitivityLabelPolicy",
+        "tags": [
+          "Security > Compliance-SensitivityLabel"
+        ],
+        "description": "Lists the Purview auto-labeling policies of a tenant: the label each one applies, whether it is on, in simulation or off, the simulation result, the locations it covers, whether it replaces labels people chose, and its rules with their conditions in plain words. Tenants without an auto-labeling licence get a plain message.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/tenantFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Derived from the fields the endpoint selects onto each record, and the columns the CIPP UI renders. The response may carry more; these are the ones known to exist.",
+                    "properties": {
+                      "Conditions": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "Enabled": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "Exchange": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "Label": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "Name": {
+                        "x-cipp-field-source": "backend,frontend"
+                      },
+                      "OneDrive": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "RulesSummary": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "SharePoint": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "SimulationStatus": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "Status": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "Workload": {
+                        "x-cipp-field-source": "backend"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Security.SensitivityLabel.Read"
+      }
+    },
     "/api/ListAvailableTests": {
       "get": {
         "summary": "ListAvailableTests",
@@ -88024,6 +88183,85 @@
           }
         ],
         "x-cipp-role": "Endpoint.Autopilot.ReadWrite"
+      }
+    },
+    "/api/RemoveAutoSensitivityLabelPolicy": {
+      "post": {
+        "summary": "RemoveAutoSensitivityLabelPolicy",
+        "operationId": "RemoveAutoSensitivityLabelPolicy",
+        "tags": [
+          "Security > Compliance-SensitivityLabel"
+        ],
+        "description": "Deletes the auto-labeling policy identified by its GUID, together with its rules. Microsoft shows the policy as being deleted for a few minutes. Labels already applied to files stay.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "Guid": {
+                    "type": "string",
+                    "description": "Use the selected policy's GUID so a cached row cannot delete a replacement with the same name."
+                  },
+                  "tenantFilter": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "tenantFilter"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Guid",
+            "in": "query",
+            "description": "Use the selected policy's GUID so a cached row cannot delete a replacement with the same name.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/tenantFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Security.SensitivityLabel.ReadWrite"
       }
     },
     "/api/RemoveBaseline": {

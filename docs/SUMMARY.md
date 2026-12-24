@@ -280,6 +280,7 @@
     * [Sensitivity Label Templates](user-documentation/security/compliance/labels-templates.md)
   * [Sensitivity Label Policies](user-documentation/security/compliance/label-policies.md)
     * [Sensitivity Label Policy Templates](user-documentation/security/compliance/label-policy-templates.md)
+  * [Auto-labeling Policies](user-documentation/security/compliance/auto-label-policies.md)
   * [Sensitive Information Types](user-documentation/security/compliance/sit.md)
     * [Sensitive Info Type Templates](user-documentation/security/compliance/sit-templates.md)
 * [Endpoint](user-documentation/endpoint/README.md)

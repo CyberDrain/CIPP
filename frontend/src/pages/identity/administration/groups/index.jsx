@@ -9,6 +9,7 @@ import { useSettings } from '../../../../hooks/use-settings'
 import { useCippReportDB } from '../../../../components/CippComponents/CippReportDBControls'
 import { getRowTenant } from '../../../../utils/resolve-row-templates'
 import { CippAddGroupDrawer } from '../../../../components/CippComponents/CippAddGroupDrawer'
+import { CippCompareUserGroupsDrawer } from '../../../../components/CippComponents/CippCompareUserGroupsDrawer'
 import { isMultiTenant, tenantScope } from '../../../../utils/tenant-selection'
 import { useAudienceGroups } from '../../../../hooks/use-audience-groups'
 import {
@@ -612,6 +613,7 @@ const Page = () => {
           }}>
             <CippAddGroupDrawer />
             <CippDeployGroupTemplateDrawer requiredPermissions={['Identity.Group.ReadWrite']} />
+            <CippCompareUserGroupsDrawer />
           </Stack>
         }
         dataSourceControls={reportDB.controls}

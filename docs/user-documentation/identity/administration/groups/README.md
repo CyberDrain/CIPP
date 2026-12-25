@@ -10,6 +10,10 @@ The Groups page lists every group in the tenant and is where group membership, m
 
 **Add Group** opens a drawer that creates a group in the selected tenant, and **Deploy Group Template** applies a saved template to one or more tenants. The deploy drawer is described on the [README.md](../group-templates/README.md "mention") page.
 
+**Compare Users' Groups** shows the groups two or more users in the selected tenant are directly a member of, side by side. Pick the users and select **Compare**. With **Differences only** on, groups every user is in are hidden; with it off, they show in green. Choose a **Reference user** to mark in red the groups another user is missing compared with the reference, and in yellow the groups the reference user is missing that someone else is in. Dynamic groups and groups synced from on-premises Active Directory are labelled, since their membership can't be changed by hand, and so are groups an audience manages. The comparison is a regular table, so it can be searched, filtered and exported; with **Differences only** on, an export holds only the groups that differ. Groups a user only reaches through a nested group are not shown.
+
+To close the gaps, use **Add Missing Members** on a group's row, or select several rows and run it from **Bulk Actions**. After you confirm, each user who isn't in the group is added to it, the reference user included, and the comparison reloads. The action isn't offered for dynamic groups, groups synced from on-premises Active Directory or groups an audience manages, because their membership is set by rules or by the directory rather than by hand. Adding members needs the `Identity.Group.ReadWrite` permission.
+
 {% content-ref url="add.md" %}
 [add.md](add.md)
 {% endcontent-ref %}

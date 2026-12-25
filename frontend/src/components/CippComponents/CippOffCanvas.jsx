@@ -76,7 +76,7 @@ export const CippOffCanvas = (props) => {
     </Grid>
   );
 
-  const SIZE_WIDTHS = { sm: 400, md: 600, lg: 800, xl: 1000 };
+  const SIZE_WIDTHS = { sm: 400, md: 600, lg: 800, xl: 1000, xxl: "90vw" };
   const drawerWidth = mdDown ? "100%" : (SIZE_WIDTHS[size] ?? 400);
   // Prev/next navigation exists on this drawer (row detail view); on phones the 24px
   // header arrows move to a 44px bottom bar in thumb reach.

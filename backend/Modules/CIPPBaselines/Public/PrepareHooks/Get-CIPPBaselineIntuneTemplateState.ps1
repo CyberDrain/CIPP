@@ -173,8 +173,10 @@ function Get-CIPPBaselineIntuneTemplateState {
         NameProperty     = $Family.NameProperty
         MaxDistance      = $MaxDistance
     }
-    if ($TemplateType -eq 'Catalog' -and $Payload.templateReference.templateId) { $MatchSplat.TemplateId = "$($Payload.templateReference.templateId)" }
-    elseif ($Payload.'@odata.type') { $MatchSplat.ODataType = "$($Payload.'@odata.type')" }
+    if ($TemplateType -eq 'Catalog') {
+        $MatchSplat.TemplateId = "$($Payload.templateReference.templateId)"
+        $MatchSplat.Platforms = "$($Payload.platforms)"
+    } elseif ($Payload.'@odata.type') { $MatchSplat.ODataType = "$($Payload.'@odata.type')" }
     $Match = Find-CIPPFuzzyPolicyMatch @MatchSplat
     $Live = $Match.Policy
 

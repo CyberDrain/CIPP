@@ -5,7 +5,9 @@
     .DESCRIPTION
         First attempts an exact name match. If no exact match is found and MaxDistance is greater
         than zero, attempts a fuzzy match using Levenshtein distance. Optionally filters candidates
-        by @odata.type or Catalog templateId to prevent replacing a policy of a different sub-type.
+        by @odata.type, Catalog templateId or platforms to prevent replacing a policy of a different
+        sub-type. An exact name match is only skipped when the policy is known to differ: a policy
+        that does not carry the filtered property still matches by name.
         When multiple candidates fall within the threshold, the one with the lowest distance
         (tie-broken by most recent lastModifiedDateTime) is returned and a warning is logged.
     .PARAMETER DisplayName
@@ -20,11 +22,17 @@
         (the default, preserving pre-existing behaviour).
     .PARAMETER ODataType
         Optional. When provided, only candidates whose @odata.type matches this value are
-        considered for fuzzy matching. This prevents a similarly-named policy of a different
+        considered. This prevents a similarly-named policy of a different
         sub-type from being replaced inadvertently.
     .PARAMETER TemplateId
         Optional. For Catalog policies, the templateReference.templateId from the template JSON.
         When provided, only candidates whose templateReference.templateId matches are considered.
+        An exact name match ignores the version suffix (_1, _2), so a policy built from an older
+        version of the same Microsoft template is still found. Pass an empty value for a template
+        that has no templateId: policies built from a Microsoft template are then not considered.
+    .PARAMETER Platforms
+        Optional. For Catalog policies, the platforms value from the template JSON. Candidates for
+        another platform are not considered. Covers policies that have no templateId to compare.
     .EXAMPLE
         $result = Find-CIPPFuzzyPolicyMatch -DisplayName 'My Policy v4.0' -ExistingPolicies $existing -MaxDistance 3
         if ($result) { $ExistingID = $result.Policy }
@@ -53,7 +61,10 @@
         [string]$ODataType,
 
         [Parameter(Mandatory = $false)]
-        [string]$TemplateId
+        [string]$TemplateId,
+
+        [Parameter(Mandatory = $false)]
+        [string]$Platforms
     )
 
     # Guard: empty collection
@@ -61,8 +72,18 @@
         return $null
     }
 
+    if ($Platforms) {
+        $ExistingPolicies = $ExistingPolicies.Where({ -not $_.platforms -or $_.platforms -eq $Platforms })
+    }
+
     # --- 1. Exact match (always attempted first, regardless of MaxDistance) ---
-    $exactMatch = $ExistingPolicies | Where-Object { $_.$NameProperty -eq $DisplayName } |
+    $CompareTemplateId = $PSBoundParameters.ContainsKey('TemplateId')
+    $TemplateBaseId = $TemplateId -replace '_\d+$'
+    $exactMatch = $ExistingPolicies.Where({
+            $_.$NameProperty -eq $DisplayName -and
+            (-not $ODataType -or -not $_.'@odata.type' -or $_.'@odata.type'.TrimStart('#') -eq $ODataType.TrimStart('#')) -and
+            (-not $CompareTemplateId -or $null -eq $_.templateReference.templateId -or ($_.templateReference.templateId -replace '_\d+$') -eq $TemplateBaseId)
+        }) |
         Sort-Object -Property lastModifiedDateTime -Descending |
         Select-Object -First 1
 
@@ -89,6 +110,8 @@
 
     if ($TemplateId) {
         $candidates = $candidates | Where-Object { $_.templateReference.templateId -eq $TemplateId }
+    } elseif ($CompareTemplateId) {
+        $candidates = $candidates.Where({ -not $_.templateReference.templateId })
     }
 
     if (-not $candidates -or @($candidates).Count -eq 0) {

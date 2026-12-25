@@ -183,9 +183,8 @@ function Invoke-ExecCompareIntunePolicy {
                     # different type is not offered as the match.
                     if ($Template.TemplateType -eq 'Catalog') {
                         $FuzzyParams.NameProperty = 'name'
-                        if ($Template.Object.templateReference.templateId) {
-                            $FuzzyParams.TemplateId = $Template.Object.templateReference.templateId
-                        }
+                        $FuzzyParams.Platforms = $Template.Object.platforms
+                        $FuzzyParams.TemplateId = $Template.Object.templateReference.templateId
                     } elseif ($Template.Object.'@odata.type') {
                         $FuzzyParams.ODataType = $Template.Object.'@odata.type'
                     }

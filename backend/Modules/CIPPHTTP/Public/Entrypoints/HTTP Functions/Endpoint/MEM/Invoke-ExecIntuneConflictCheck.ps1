@@ -78,7 +78,7 @@ function Invoke-ExecIntuneConflictCheck {
         $TenantPolicies = @($Reads.Policies.body.value)
         $OverwriteTargets = [System.Collections.Generic.List[object]]::new()
         foreach ($Source in $Sources) {
-            $Target = Find-CIPPFuzzyPolicyMatch -DisplayName $Source.DeployName -ExistingPolicies $TenantPolicies -NameProperty 'name'
+            $Target = Find-CIPPFuzzyPolicyMatch -DisplayName $Source.DeployName -ExistingPolicies $TenantPolicies -NameProperty 'name' -TemplateId $Source.Policy.templateReference.templateId -Platforms $Source.Policy.platforms
             if (-not $Target) { continue }
             $Source.OverwritesId = [string]$Target.Policy.id
             $OverwriteTargets.Add([PSCustomObject]@{ Template = $Source.Name; Policy = $Target.OriginalName; PolicyId = $Target.Policy.id })

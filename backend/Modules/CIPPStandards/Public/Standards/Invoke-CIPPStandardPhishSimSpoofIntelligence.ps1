@@ -54,8 +54,10 @@ function Invoke-CIPPStandardPhishSimSpoofIntelligence {
         return
     }
 
+    $ConfiguredDomains = @(foreach ($Domain in @($Settings.AllowedDomains.value)) { if ($Domain) { $Domain } })
+
     # A domain is allowed when it has an Allow entry for both spoof types; add only the missing pairs
-    $AddEntries = @(foreach ($Domain in @($Settings.AllowedDomains.value | Where-Object { $_ })) {
+    $AddEntries = @(foreach ($Domain in $ConfiguredDomains) {
             foreach ($SpoofType in 'Internal', 'External') {
                 if (-not ($DomainState | Where-Object { $_.SendingInfrastructure -eq $Domain -and $_.SpoofType -eq $SpoofType })) {
                     [PSCustomObject]@{ Domain = $Domain; SpoofType = $SpoofType }
@@ -128,12 +130,20 @@ function Invoke-CIPPStandardPhishSimSpoofIntelligence {
     }
 
     if ($Settings.report -eq $true) {
+        $CurrentDomains = [System.Collections.Generic.List[string]]::new()
+        foreach ($Domain in $ConfiguredDomains) {
+            if ($AddDomain -notcontains $Domain) { $CurrentDomains.Add($Domain) }
+        }
+        # Extra Allow entries are only drift when the standard is set to remove them.
+        foreach ($Domain in $RemoveDomain.SendingInfrastructure) {
+            if (-not $CurrentDomains.Contains($Domain)) { $CurrentDomains.Add($Domain) }
+        }
         $CurrentValue = @{
-            AllowedDomains = @($DomainState.SendingInfrastructure | Select-Object -Unique)
+            AllowedDomains = @($CurrentDomains)
             IsCompliant    = [bool]$StateIsCorrect
         }
         $ExpectedValue = @{
-            AllowedDomains = @($Settings.AllowedDomains.value)
+            AllowedDomains = $ConfiguredDomains
             IsCompliant    = $true
         }
         Set-CIPPStandardsCompareField -FieldName 'standards.PhishSimSpoofIntelligence' -CurrentValue $CurrentValue -ExpectedValue $ExpectedValue -Tenant $Tenant

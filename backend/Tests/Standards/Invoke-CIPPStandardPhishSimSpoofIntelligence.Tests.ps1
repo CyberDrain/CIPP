@@ -35,7 +35,7 @@ Describe 'Invoke-CIPPStandardPhishSimSpoofIntelligence' {
         Mock New-ExoBulkRequest { $script:Bulk = @($cmdletArray.CmdletInput); @() }
         Mock Write-LogMessage { }
         Mock Write-StandardsAlert { }
-        Mock Set-CIPPStandardsCompareField { }
+        Mock Set-CIPPStandardsCompareField { $script:Current = $CurrentValue; $script:Expected = $ExpectedValue }
         $script:Settings = @{ AllowedDomains = @([PSCustomObject]@{ value = 'phish.example' }); remediate = $true; alert = $true; report = $true }
     }
 
@@ -82,5 +82,67 @@ Describe 'Invoke-CIPPStandardPhishSimSpoofIntelligence' {
         $Removed = @($script:Bulk | Where-Object CmdletName -EQ 'Remove-TenantAllowBlockListSpoofItems')
         $Removed.Count | Should -Be 1
         @($Removed[0].Parameters.Ids) | Should -Be @(3)
+    }
+
+    Context 'report' {
+        It 'reports no drift with no domains configured and none in the tenant' {
+            $script:Items = @()
+            $script:Settings.AllowedDomains = @()
+
+            Invoke-CIPPStandardPhishSimSpoofIntelligence -Tenant $script:Tenant -Settings $script:Settings
+
+            $script:Current.IsCompliant | Should -BeTrue
+            ConvertTo-Json -Compress -InputObject @($script:Expected.AllowedDomains) | Should -Be '[]'
+            ConvertTo-Json -Compress -InputObject @($script:Current.AllowedDomains) | Should -Be '[]'
+        }
+
+        It 'does not report an extra Allow entry as drift when extra domains are kept' {
+            $script:Items = @((New-SpoofItem 1 'google.com' -SpoofType Internal), (New-SpoofItem 2 'google.com' -SpoofType External))
+            $script:Settings.AllowedDomains = @()
+
+            Invoke-CIPPStandardPhishSimSpoofIntelligence -Tenant $script:Tenant -Settings $script:Settings
+
+            $script:Current.IsCompliant | Should -BeTrue
+            @($script:Current.AllowedDomains).Count | Should -Be 0
+            @($script:Expected.AllowedDomains).Count | Should -Be 0
+        }
+
+        It 'lists the configured domains present alongside a kept extra entry' {
+            $script:Items = @(
+                (New-SpoofItem 1 'phish.example' -SpoofType Internal), (New-SpoofItem 2 'phish.example' -SpoofType External),
+                (New-SpoofItem 3 'google.com')
+            )
+
+            Invoke-CIPPStandardPhishSimSpoofIntelligence -Tenant $script:Tenant -Settings $script:Settings
+
+            $script:Current.IsCompliant | Should -BeTrue
+            @($script:Current.AllowedDomains) | Should -Be @('phish.example')
+            @($script:Expected.AllowedDomains) | Should -Be @('phish.example')
+        }
+
+        It 'reports an extra Allow entry as drift when extra domains are removed' {
+            $script:Items = @(
+                (New-SpoofItem 1 'phish.example' -SpoofType Internal), (New-SpoofItem 2 'phish.example' -SpoofType External),
+                (New-SpoofItem 3 'google.com'), (New-SpoofItem 4 'google.com' -SpoofType External)
+            )
+            $script:Settings.RemoveExtraDomains = $true
+            $script:Settings.remediate = $false
+
+            Invoke-CIPPStandardPhishSimSpoofIntelligence -Tenant $script:Tenant -Settings $script:Settings
+
+            $script:Current.IsCompliant | Should -BeFalse
+            @($script:Current.AllowedDomains) | Should -Be @('phish.example', 'google.com')
+        }
+
+        It 'reports a configured domain that is missing as drift' {
+            $script:Items = @()
+            $script:Settings.remediate = $false
+
+            Invoke-CIPPStandardPhishSimSpoofIntelligence -Tenant $script:Tenant -Settings $script:Settings
+
+            $script:Current.IsCompliant | Should -BeFalse
+            @($script:Current.AllowedDomains).Count | Should -Be 0
+            @($script:Expected.AllowedDomains) | Should -Be @('phish.example')
+        }
     }
 }

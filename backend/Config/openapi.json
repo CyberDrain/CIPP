@@ -45780,7 +45780,7 @@
           {
             "name": "Determination",
             "in": "query",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -45815,6 +45815,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
           },
           "401": {
             "description": "Unauthorized - invalid or missing bearer token"
@@ -46247,6 +46250,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "Classification": {
+                    "type": "string"
+                  },
+                  "Determination": {
+                    "type": "string"
+                  },
                   "GUID": {
                     "type": "string"
                   },
@@ -46266,6 +46275,22 @@
           }
         },
         "parameters": [
+          {
+            "name": "Classification",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Determination",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "GUID",
             "in": "query",
@@ -46296,6 +46321,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
           },
           "401": {
             "description": "Unauthorized - invalid or missing bearer token"
@@ -46364,7 +46392,6 @@
                   }
                 },
                 "required": [
-                  "Determination",
                   "tenantFilter"
                 ]
               }
@@ -46381,6 +46408,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
           },
           "401": {
             "description": "Unauthorized - invalid or missing bearer token"

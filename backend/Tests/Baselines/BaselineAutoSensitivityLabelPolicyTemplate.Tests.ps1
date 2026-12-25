@@ -512,7 +512,6 @@ Describe 'Get-CIPPBaselineAutoSensitivityLabelPolicyTemplateState and its execut
         }
 
         It 'reports two templates for one policy in this tenant''s baselines and writes nothing' {
-            Set-Template 'tpl-twin' (Get-Content -Raw -Path /dev/null | ForEach-Object { $_ })
             Set-Template 'tpl-twin' (ConvertTo-Json -Depth 50 (Copy-Object ($script:Fixture | ConvertFrom-Json).Templates.Regulated))
             $script:WorkItems = @(
                 [pscustomobject]@{ BaseName = 'AutoSensitivityLabelPolicyTemplate'; Variables = [pscustomobject]@{ autoSensitivityLabelPolicyTemplate = 'tpl-regulated' } }

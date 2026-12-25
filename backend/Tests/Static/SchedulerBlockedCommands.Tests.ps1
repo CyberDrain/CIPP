@@ -47,12 +47,18 @@ Describe 'Scheduler blocked commands' {
         $Offered | Should -BeNullOrEmpty
     }
 
+    It 'lists every timer command, which CIPP runs itself' {
+        $Timers = Get-Content -Raw -Path (Join-Path (Split-Path -Parent $script:ModulesRoot) 'Config/CIPPTimers.json') | ConvertFrom-Json
+        @($Timers.Command | Where-Object { $_ -and $_ -notin $script:Blocked } | Sort-Object -Unique) | Should -BeNullOrEmpty
+    }
+
     It 'lists no command that CIPP schedules itself' {
         $Literal = [regex]("(?i)['""](" + (($script:Blocked.ForEach({ [regex]::Escape($_) })) -join '|') + ")['""]")
         $Scanned = 0
         $Offenders = @(
             foreach ($File in Get-ChildItem -Path $script:ModulesRoot -Filter '*.ps1' -File -Recurse) {
-                if ($File.Name -eq 'Get-CIPPSchedulerBlockedCommands.ps1') { continue }
+                # Add-CIPPScheduledTask queues the run-now orchestrator directly; it does not schedule it as a task.
+                if ($File.Name -in 'Get-CIPPSchedulerBlockedCommands.ps1', 'Add-CIPPScheduledTask.ps1') { continue }
                 $Text = [System.IO.File]::ReadAllText($File.FullName)
                 if ($Text -notmatch 'Add-CIPPScheduledTask') { continue }
                 $Scanned++

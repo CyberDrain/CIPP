@@ -59,6 +59,8 @@ function Push-ExecScheduledCommand {
 
     # Store action source + creating user identity (from stored headers) for outbound User-Agent attribution
     $Headers = $Item.Parameters.Headers
+    # A run started with Run Now acts for whoever started it, not the task's creator
+    if ($Item.TaskInfo.RunNowHeaders) { $Headers = $Item.TaskInfo.RunNowHeaders | ConvertFrom-Json }
     Set-CippUserAgentContext -Headers $Headers -Source 'scheduled-task' -TaskId $Item.TaskInfo.RowKey
 
     $task = $Item.TaskInfo
@@ -67,6 +69,7 @@ function Push-ExecScheduledCommand {
     $commandParameters = $Item.Parameters | ConvertTo-Json -Depth 10 | ConvertFrom-Json -AsHashtable
     # A task's own record never comes from its stored parameters.
     foreach ($Key in @($commandParameters.Keys)) { if ($Key -eq 'TaskInfo') { $commandParameters.Remove($Key) } }
+    if ($Item.TaskInfo.RunNowHeaders -and $commandParameters.ContainsKey('Headers')) { $commandParameters['Headers'] = $Headers }
 
     # Handle tenant resolution - support both direct tenant and group-expanded tenants
     $Tenant = $Item.Parameters.TenantFilter ?? $Item.TaskInfo.Tenant

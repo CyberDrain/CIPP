@@ -42,6 +42,12 @@ function Add-CIPPScheduledTask {
                 $Filter = "PartitionKey eq 'ScheduledTask' and RowKey eq '$(ConvertTo-CIPPODataFilterValue -Value $RowKey)'"
                 $ExistingTask = (Get-CIPPAzDataTableEntity @Table -Filter $Filter)
                 if ($PrivilegedUserRestricted) { $ExistingTask | Add-Member -NotePropertyName PrivilegedUserRestricted -NotePropertyValue $true -Force }
+                # This run acts for whoever started it, so its checks (such as the JIT role allow-list) read that caller.
+                # The orchestrator hands these headers to this run only and clears them, so later runs keep the creator's.
+                if ($Headers) {
+                    $RunNowHeaders = [string](ConvertTo-Json -Compress -InputObject ($Headers | Select-Object -Property 'x-forwarded-for', 'x-ms-client-principal', 'x-ms-client-principal-idp', 'x-ms-client-principal-name'))
+                    $ExistingTask | Add-Member -NotePropertyName RunNowHeaders -NotePropertyValue $RunNowHeaders -Force
+                }
                 $Now = [int64](([datetime]::UtcNow) - (Get-Date '1/1/1970')).TotalSeconds
                 $DueSlot = Get-CIPPScheduledTaskNextRun -Recurrence $ExistingTask.Recurrence -ScheduledTime $ExistingTask.ScheduledTime -Due
                 $ExistingTask.ScheduledTime = [string]($DueSlot -gt 0 ? $DueSlot : $Now)

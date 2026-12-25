@@ -21,7 +21,7 @@ BeforeAll {
     function Get-DeltaQueryUrl { param($TenantFilter, $PartitionKey) }
     function New-GraphDeltaQuery { param($DeltaUrl, $TenantFilter, $PartitionKey) }
     function Test-DeltaQueryConditions { param($Query, $Trigger, $TenantFilter, $LastTrigger) }
-    $null = New-Module -Name CIPPCore -ScriptBlock { function Clear-CIPPImmutableID { param($UserID, $TenantFilter) } } | Import-Module -Force -PassThru
+    $null = New-Module -Name CIPPCore -ScriptBlock { function Clear-CIPPImmutableID { param($UserID, $TenantFilter, $Headers) } } | Import-Module -Force -PassThru
 
     . $FunctionPath
 
@@ -70,6 +70,18 @@ Describe 'Push-ExecScheduledCommand for privileged users' {
         Mock Test-DeltaQueryConditions { @{ ConditionsMet = $true; MatchedData = @(@{ id = 'admin-id' }, @{ id = 'user-id' }) } }
         Mock Clear-CIPPImmutableID { 'Cleared' }
         Mock Assert-CippPrivilegedUserAccess { if ($UserId -contains 'admin-id' -or $UserId -contains 'admin@a.onmicrosoft.com') { throw "$UserId holds a privileged admin role." } }
+    }
+
+    It 'runs a Run Now run with the headers of whoever started it, not the creator''s' {
+        $Item = New-TaskItem -Restricted $false
+        $Item.Parameters.Headers = @{ 'x-ms-client-principal' = 'creator' }
+        $Item.Parameters.UserID = 'user@a.onmicrosoft.com'
+        $Item.TaskInfo | Add-Member -NotePropertyName RunNowHeaders -NotePropertyValue '{"x-ms-client-principal":"runner"}'
+
+        $null = Push-ExecScheduledCommand -Item $Item
+
+        Should -Invoke Set-CippUserAgentContext -Times 1 -Exactly -ParameterFilter { $Headers.'x-ms-client-principal' -eq 'runner' }
+        Should -Invoke Clear-CIPPImmutableID -Times 1 -Exactly -ParameterFilter { $Headers.'x-ms-client-principal' -eq 'runner' }
     }
 
     It 'fails a restricted task whose target is privileged without running the command' {

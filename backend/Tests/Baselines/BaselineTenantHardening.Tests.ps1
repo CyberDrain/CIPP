@@ -126,6 +126,16 @@ Describe 'Invoke-CIPPBaselineIntuneEnrollmentNotifications' {
         Should -Invoke New-GraphPostRequest -ParameterFilter { $body -match '"platformType":"mac"' } -Times 1 -Exactly
         { Invoke-CIPPBaselineIntuneEnrollmentNotifications -Remediate $script:Spec -TenantFilter $script:Tenant -Current ([PSCustomObject]@{ platformsToCreate = @('ios'); notificationIdsToAssign = @('bad') }) } | Should -Throw
     }
+
+    It 'removes the notification again when its message cannot be added, and does not assign it' {
+        Mock New-GraphPostRequest {
+            if ($uri -match '/localizedNotificationMessages$') { throw 'too long' }
+            if ($uri -match '/deviceEnrollmentConfigurations$') { return [PSCustomObject]@{ id = 'cfg-1'; notificationTemplates = @('Email_tpl-1') } }
+        }
+        { Invoke-CIPPBaselineIntuneEnrollmentNotifications -Remediate $script:Spec -TenantFilter $script:Tenant -Current ([PSCustomObject]@{ platformsToCreate = @('mac'); notificationIdsToAssign = @() }) } | Should -Throw '*too long*'
+        Should -Invoke New-GraphPostRequest -Times 1 -Exactly -ParameterFilter { $type -eq 'DELETE' -and $uri -match '/deviceEnrollmentConfigurations/cfg-1$' }
+        Should -Invoke New-GraphPostRequest -Times 0 -Exactly -ParameterFilter { $uri -match '/assign$' }
+    }
 }
 
 Describe 'Invoke-CIPPBaselineBlockUnrestrictedMultiTenantApps' {
@@ -139,10 +149,17 @@ Describe 'Invoke-CIPPBaselineBlockUnrestrictedMultiTenantApps' {
         Invoke-CIPPBaselineBlockUnrestrictedMultiTenantApps -Remediate $null -TenantFilter $script:Tenant -Current $null
         Should -Invoke New-GraphPostRequest -Times 1 -Exactly -ParameterFilter {
             $Sent = $body | ConvertFrom-Json
-            $type -eq 'PATCH' -and $Sent.applicationRestrictions.audiences.azureAdMultipleOrgs.state -eq 'enabled' -and
+            $type -eq 'PATCH' -and $Sent.isEnabled -eq $true -and $Sent.applicationRestrictions.audiences.azureAdMultipleOrgs.state -eq 'enabled' -and
             $Sent.applicationRestrictions.audiences.personalMicrosoftAccount.state -eq 'enabled' -and
             $Sent.applicationRestrictions.passwordCredentials[0].restrictionType -eq 'passwordAddition' -and
             $null -eq $Sent.applicationRestrictions.PSObject.Properties['redirectUris']
         }
+    }
+
+    It 'grades a disabled default policy as drift even when the audience restriction is on' {
+        $Expected = (Get-Content -Raw (Join-Path $script:RepoRoot 'Config/BaselineStandards/Entra (AAD) Standards/BlockUnrestrictedMultiTenantApps.json') | ConvertFrom-Json).expected
+        $Audience = @{ audiences = @{ azureAdMultipleOrgs = @{ state = 'enabled' } } }
+        Get-Verdict -Expected $Expected -Current (@{ isEnabled = $false; applicationRestrictions = $Audience } | ConvertTo-Cached) | Should -Not -BeNullOrEmpty
+        Get-Verdict -Expected $Expected -Current (@{ isEnabled = $true; applicationRestrictions = $Audience } | ConvertTo-Cached) | Should -BeNullOrEmpty
     }
 }

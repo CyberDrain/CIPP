@@ -39,13 +39,24 @@ function Invoke-CIPPBaselineIntuneEnrollmentNotifications {
                     # The all-zero id asks Intune to create the email template; the response names it as Email_<templateId>.
                     notificationTemplates = @('email_00000000-0000-0000-0000-000000000000')
                 })
-            $TemplateId = "$(@($Configuration.notificationTemplates).Where({ "$_" -like 'Email_*' }, 'First')[0])".Substring(6)
-            $null = New-GraphPostRequest -tenantid $TenantFilter -uri "$Base/notificationMessageTemplates/$TemplateId/localizedNotificationMessages" -type POST -body (ConvertTo-Json -Compress -InputObject @{
-                    locale          = 'en-US'
-                    isDefault       = $true
-                    subject         = "$($Remediate.subject)"
-                    messageTemplate = "$($Remediate.message)"
-                })
+            try {
+                $TemplateId = "$(@($Configuration.notificationTemplates).Where({ "$_" -like 'Email_*' }, 'First')[0])".Substring(6)
+                $null = New-GraphPostRequest -tenantid $TenantFilter -uri "$Base/notificationMessageTemplates/$TemplateId/localizedNotificationMessages" -type POST -body (ConvertTo-Json -Compress -InputObject @{
+                        locale          = 'en-US'
+                        isDefault       = $true
+                        subject         = "$($Remediate.subject)"
+                        messageTemplate = "$($Remediate.message)"
+                    })
+            } catch {
+                # Without its message the notification must not stay behind: the next run would only assign it.
+                $MessageError = $_
+                try {
+                    $null = New-GraphPostRequest -tenantid $TenantFilter -uri "$Base/deviceEnrollmentConfigurations/$($Configuration.id)" -type DELETE
+                } catch {
+                    Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "Could not remove the incomplete $Platform enrollment notification $($Configuration.id): $($_.Exception.Message)" -sev Warning
+                }
+                throw $MessageError
+            }
             $null = New-GraphPostRequest -tenantid $TenantFilter -uri "$Base/deviceEnrollmentConfigurations/$($Configuration.id)/assign" -type POST -body $AssignBody
             Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "Created and assigned the $Platform enrollment notification" -sev Info
         } catch {

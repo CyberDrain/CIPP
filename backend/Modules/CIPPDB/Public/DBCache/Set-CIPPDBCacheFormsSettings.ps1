@@ -25,6 +25,8 @@ function Set-CIPPDBCacheFormsSettings {
         Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message 'Caching Forms settings' -sev Debug
 
         $FormsSettings = New-GraphGetRequest -uri 'https://graph.microsoft.com/beta/admin/forms/settings' -tenantid $TenantFilter
+        # A fixed id keeps one row per tenant, so a re-check right after a write never reads the previous one
+        $FormsSettings.PSObject.Properties.Add([psnoteproperty]::new('id', 'FormsSettings'))
         Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'FormsSettings' -Data @($FormsSettings) -AddCount
         $FormsSettings = $null
 

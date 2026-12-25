@@ -70,6 +70,8 @@ function Set-CIPPDBCacheSettings {
         $FormsSettings = @()
         if ($FormsSettingsResponse -and $FormsSettingsResponse.status -eq 200) {
             $FormsSettings = $FormsSettingsResponse.body
+            # A fixed id keeps one row per tenant, so a re-check right after a write never reads the previous one
+            $FormsSettings.PSObject.Properties.Add([psnoteproperty]::new('id', 'FormsSettings'))
         } else {
             Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message "FormsSettings request failed in bulk response (status: $($FormsSettingsResponse.status))" -sev Warning
         }

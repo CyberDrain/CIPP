@@ -29,13 +29,11 @@ Describe 'Invoke-ExecDevicePasscodeAction' {
         Mock New-GraphPOSTRequest {}
     }
 
-    It 'posts <Action> to the device and reports <Expected>' -ForEach @(
-        @{ Action = 'resetPasscode'; Expected = 'Passcode reset queued*' }
-        @{ Action = 'removeDevicePasscode'; Expected = 'Successfully removed passcode requirement*' }
-    ) {
-        $Response = Invoke-ExecDevicePasscodeAction -Request (New-Request @{ Action = $Action })
+    It 'posts resetPasscode to the device' {
+        $Action = 'resetPasscode'
+        $Response = Invoke-ExecDevicePasscodeAction -Request (New-Request)
         $Response.StatusCode | Should -Be 200
-        $Response.Body.Results | Should -BeLike $Expected
+        $Response.Body.Results | Should -BeLike 'Passcode reset queued*'
         Should -Invoke New-GraphPOSTRequest -Times 1 -Exactly -ParameterFilter {
             $uri -ceq "https://graph.microsoft.com/beta/deviceManagement/managedDevices('$($script:DeviceId)')/$Action" -and
             $tenantid -ceq 'contoso.onmicrosoft.com' -and
@@ -46,6 +44,7 @@ Describe 'Invoke-ExecDevicePasscodeAction' {
 
     It 'returns 400 without calling Graph when <Case>' -ForEach @(
         @{ Case = 'Action is missing'; Body = @{ Action = $null } }
+        @{ Case = 'Action is removeDevicePasscode, which Graph does not have'; Body = @{ Action = 'removeDevicePasscode' } }
         @{ Case = 'Action is wipe'; Body = @{ Action = 'wipe' } }
         @{ Case = 'Action is retire'; Body = @{ Action = 'retire' } }
         @{ Case = 'Action is deprovision'; Body = @{ Action = 'deprovision' } }

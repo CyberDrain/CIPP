@@ -2518,6 +2518,9 @@
                         ],
                         "description": "Dynamic choice settings (value derived from a sub-property)"
                       },
+                      "PUAProtection": {
+                        "$ref": "#/components/schemas/LabelValue"
+                      },
                       "Remediation": {
                         "type": "object",
                         "properties": {
@@ -2789,6 +2792,9 @@
                           }
                         ],
                         "description": "Dynamic choice settings (value derived from a sub-property)"
+                      },
+                      "PUAProtection": {
+                        "$ref": "#/components/schemas/LabelValue"
                       },
                       "Remediation": {
                         "type": "object",
@@ -57397,6 +57403,15 @@
         "description": "Lists a tenant's Windows 365 Cloud PCs with their user, status, licence, provisioning policy, image, connection health, last action and disk encryption. A tenant without Windows 365 has none. tenantFilter=AllTenants reads the cached results of every tenant.",
         "parameters": [
           {
+            "name": "managedDeviceId",
+            "in": "query",
+            "description": "Only the Cloud PC behind this Intune device, for the device page",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "tenantFilter",
             "in": "query",
             "description": "Target tenant: the tenant's default domain, its tenant ID, or 'AllTenants'. Required unless tenantGroup is sent instead; never send both.",
@@ -57490,6 +57505,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
           },
           "401": {
             "description": "Unauthorized - invalid or missing bearer token"

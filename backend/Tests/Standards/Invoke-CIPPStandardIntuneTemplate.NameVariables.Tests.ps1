@@ -18,7 +18,7 @@ BeforeAll {
     function Get-CippTable { [CmdletBinding()] param($tablename) }
     function Get-CIPPAzDataTableEntity { [CmdletBinding()] param($Table, $Filter) }
     function Repair-CIPPIntuneTemplateNesting { [CmdletBinding()] param($Template, $Table) }
-    function Sync-CIPPReusablePolicySettings { [CmdletBinding()] param($TemplateInfo, $Tenant) }
+    function Sync-CIPPReusablePolicySettings { [CmdletBinding()] param($TemplateInfo, $Tenant, [switch]$ReadOnly) }
     function Get-CIPPTextReplacement { [CmdletBinding()] param($Text, $TenantFilter, [switch]$EscapeForJson) }
     function Get-CIPPIntunePolicy { [CmdletBinding()] param($TemplateType, $DisplayName, $PolicyId, $Headers, $APINAME, $tenantFilter) }
     function Get-CIPPIntunePolicyAssignments { [CmdletBinding()] param($PolicyId, $TemplateType, $TenantFilter, $ExistingPolicy) }
@@ -111,6 +111,18 @@ Describe 'Invoke-CIPPStandardIntuneTemplate name variables' {
         # This is the property that ends the duplicate loop: what was searched for is what gets
         # written, so a second run's exact-name lookup matches and edits in place.
         ($script:SetNames | Select-Object -Unique) | Should -Be ($script:LookupNames | Select-Object -Unique)
+    }
+
+    It 'leaves reusable settings alone unless it remediates (remediate=<Remediate>)' -ForEach @(
+        @{ Remediate = $false }
+        @{ Remediate = $true }
+    ) {
+        $Settings = New-TemplateSettings
+        $Settings.remediate = $Remediate
+
+        Invoke-CIPPStandardIntuneTemplate -Tenant $script:Tenant -Settings $Settings
+
+        Should -Invoke Sync-CIPPReusablePolicySettings -Times 1 -Exactly -ParameterFilter { [bool]$ReadOnly -eq (-not $Remediate) }
     }
 
     It 'compares against the resolved identity, so a rename does not read as permanent drift' {

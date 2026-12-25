@@ -3608,14 +3608,14 @@
     "tag": [
       "CIS M365 7.0.0 (1.3.9)"
     ],
-    "helpText": "Sets the state of Bookings on the tenant. Bookings is a scheduling tool that allows users to book appointments with others both internal and external.",
-    "docsDescription": "",
+    "helpText": "Turns Bookings on or off for the tenant and, while it is on, can limit who is allowed to create shared booking pages to the members of chosen groups.",
+    "docsDescription": "Turns Bookings on or off for the tenant. While Bookings is on, 'Who can create booking pages' decides who may create shared booking pages. 'Don't change' leaves page creation as it is. 'Everyone' turns page creation on in every Outlook on the web mailbox policy. 'Only members of allowed groups' turns it off in every Outlook on the web mailbox policy, so existing booking pages keep working but new ones can only be created by members of the allowed groups, including members of nested groups. Those members' mailboxes are assigned a policy named CIPP-BookingsPageCreators, which replaces any other Outlook on the web mailbox policy they had. CIPP creates that policy and keeps the settings managed by the other Outlook on the web standards equal to the default policy. A mailbox that is no longer in an allowed group goes back to the default policy. Enter the groups by display name; they must already exist in each tenant, and the Group Template standard can deploy them. If a named group is missing the standard reports an error and changes nothing. With no groups entered, nobody can create booking pages. Switching back to 'Don't change' does not undo a restriction; choose 'Everyone' for that.",
     "executiveText": "Controls whether employees can use Microsoft Bookings to create online appointment scheduling pages for internal and external clients. This feature can improve customer service and streamline appointment management, but may need to be controlled for security or business process reasons.",
     "label": "Set Bookings state",
     "impact": "Medium Impact",
     "impactColour": "warning",
     "addedDate": "2024-05-31",
-    "powershellEquivalent": "Set-OrganizationConfig -BookingsEnabled",
+    "powershellEquivalent": "Set-OrganizationConfig -BookingsEnabled; Set-OwaMailboxPolicy -BookingsMailboxCreationEnabled; Set-CASMailbox -OwaMailboxPolicy",
     "recommendedBy": [],
     "requiredCapabilities": [
       "EXCHANGE_S_STANDARD",
@@ -3629,9 +3629,6 @@
       "CIS_1_3_9"
     ],
     "secureScoreImpact": 0,
-    "expected": {
-      "BookingsEnabled": "%enabled%"
-    },
     "addedComponent": [
       {
         "name": "standards.Bookings.enabled",
@@ -3639,6 +3636,47 @@
         "label": "Bookings enabled",
         "default": false,
         "recommended": false
+      },
+      {
+        "name": "standards.Bookings.pageCreation",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Who can create booking pages",
+        "options": [
+          {
+            "label": "Don't change",
+            "value": "unchanged"
+          },
+          {
+            "label": "Everyone",
+            "value": "everyone"
+          },
+          {
+            "label": "Only members of allowed groups",
+            "value": "restricted"
+          }
+        ],
+        "default": "unchanged",
+        "condition": {
+          "field": "enabled",
+          "compareType": "is",
+          "compareValue": true
+        }
+      },
+      {
+        "name": "standards.Bookings.allowedGroups",
+        "type": "autoComplete",
+        "multiple": true,
+        "creatable": true,
+        "omitWhenBlank": true,
+        "label": "Allowed groups (display names)",
+        "helperText": "Leave blank to stop everyone from creating booking pages.",
+        "condition": {
+          "field": "pageCreation",
+          "compareType": "valueEq",
+          "compareValue": "restricted"
+        }
       }
     ]
   },

@@ -111,7 +111,13 @@ function Enable-CIPPMDEConnector {
     $ProvisionScope = 'https://api.securitycenter.windows.com/.default'
     $SuccessfulEndpoint = $null
 
+    $LastError = $null
     foreach ($endpoint in $PrioritizedEndpoints) {
+        # Each host that does not answer would otherwise hold the run for 100 seconds, past the task limit.
+        if (-not (Test-Connection -TargetName $endpoint -TcpPort 443 -TimeoutSeconds 5 -Quiet)) {
+            Write-Information "Endpoint $endpoint did not accept a connection"
+            continue
+        }
         $ProvisionUri = "https://$endpoint/api/cloud/portal/onboarding/intune/provision"
         try {
             Write-Information "Attempting MDE provisioning for $TenantFilter via $endpoint"
@@ -122,11 +128,13 @@ function Enable-CIPPMDEConnector {
         } catch {
             $ErrorMessage = Get-CippException -Exception $_
             Write-Information "Endpoint $endpoint failed for $TenantFilter`: $($ErrorMessage.NormalizedError)"
+            $LastError = $ErrorMessage.NormalizedError
         }
     }
 
     if (-not $SuccessfulEndpoint) {
-        $Msg = "Failed to provision MDE Intune connector for $TenantFilter - all regional endpoints were unsuccessful."
+        $Reason = $LastError ? "The last error was: $LastError" : 'None of them accepted a connection from this CIPP server.'
+        $Msg = "Failed to provision MDE Intune connector for $TenantFilter - all regional endpoints were unsuccessful. $Reason You can turn on the Intune connection in the Microsoft Defender portal instead (Settings > Endpoints > Advanced features)."
         Write-LogMessage -API 'MDEConnector' -tenant $TenantFilter -message $Msg -Sev Error
         throw $Msg
     }

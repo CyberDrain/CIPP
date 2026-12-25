@@ -29,6 +29,7 @@ Describe 'Enable-CIPPMDEConnector' {
             [pscustomobject]@{ countryLetterCode = 'US' }
         }
         Mock New-GraphPOSTRequest { }
+        Mock Test-Connection { $true }
         Mock Write-LogMessage { }
     }
 
@@ -58,5 +59,33 @@ Describe 'Enable-CIPPMDEConnector' {
 
         $script:Status.Success | Should -BeFalse
         $script:Status.ErrorMessage | Should -BeLike '*does not report it as up yet*'
+    }
+
+    It 'skips the hosts that do not accept a connection and uses the first that does' {
+        $script:Answers.Enqueue($script:NotFound)
+        $script:Answers.Enqueue(@{ status = 200; body = @{ partnerState = 'available' } })
+        Mock Test-Connection { $TargetName -like '*-prd-weu.*' }
+
+        (Enable-CIPPMDEConnector -TenantFilter 'contoso.onmicrosoft.com').Success | Should -BeTrue
+
+        Should -Invoke New-GraphPOSTRequest -Times 1 -Exactly
+        Should -Invoke New-GraphPOSTRequest -Times 1 -Exactly -ParameterFilter { $uri -like 'https://*-prd-weu.*/provision' }
+    }
+
+    It 'says that no host could be reached, and what to do instead' {
+        $script:Answers.Enqueue($script:NotFound)
+        Mock Test-Connection { $false }
+
+        { Enable-CIPPMDEConnector -TenantFilter 'contoso.onmicrosoft.com' } | Should -Throw '*None of them accepted a connection*Microsoft Defender portal*'
+
+        Should -Invoke New-GraphPOSTRequest -Times 0 -Exactly
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $Sev -eq 'Error' }
+    }
+
+    It 'gives the last error when the hosts that answer refuse' {
+        $script:Answers.Enqueue($script:NotFound)
+        Mock New-GraphPOSTRequest { throw 'An error occurred while processing your request.' }
+
+        { Enable-CIPPMDEConnector -TenantFilter 'contoso.onmicrosoft.com' } | Should -Throw '*The last error was: An error occurred while processing your request.*'
     }
 }

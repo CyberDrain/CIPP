@@ -25,35 +25,41 @@ function Invoke-ExecSetMdoAlert {
     }
     $Classification = $Request.Query.Classification ?? $Request.Body.Classification
     $Determination = $Request.Query.Determination ?? $Request.Body.Determination
-    $Result = ''
+    $Changes = [System.Collections.Generic.List[string]]::new()
     $AssignBody = @{}
+
+    if ($Classification -and -not $Determination) {
+        $Result = "Choose a determination to go with the classification. Alert $AlertId was not changed."
+        Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message $Result -Sev 'Warning'
+        return ([HttpResponseContext]@{
+                StatusCode = [HttpStatusCode]::BadRequest
+                Body       = @{ 'Results' = $Result }
+            })
+    }
 
     try {
         # Set received status
         if ($null -ne $Status) {
             $AssignBody.status = $Status
-            $Result += 'Set status for incident ' + $AlertId + ' to ' + $Status
+            $Changes.Add('Set status for incident ' + $AlertId + ' to ' + $Status)
         }
 
         # Set received classification and determination
-        if ($null -ne $Classification) {
-            if ($null -eq $Determination) {
-                # Maybe some poindexter tries to send a classification without a determination
-                throw
-            }
-
+        if ($Classification) {
             $AssignBody.classification = $Classification
             $AssignBody.determination = $Determination
-            $Result += 'Set classification & determination for incident ' + $AlertId + ' to ' + $Classification + ' ' + $Determination
+            $Changes.Add('Set classification & determination for incident ' + $AlertId + ' to ' + $Classification + ' ' + $Determination)
         }
 
         # Set received assignee
         if (-not [string]::IsNullOrEmpty($Assigned)) {
             $AssignBody.assignedTo = $Assigned
             if ($null -eq $Status) {
-                $Result += 'Set assigned for incident ' + $AlertId + ' to ' + $Assigned
+                $Changes.Add('Set assigned for incident ' + $AlertId + ' to ' + $Assigned)
             }
         }
+
+        $Result = $Changes -join '. '
 
         # Convert hashtable to JSON
         $AssignBodyJson = $AssignBody | ConvertTo-Json -Compress

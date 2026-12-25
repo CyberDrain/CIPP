@@ -443,6 +443,11 @@ export const nativeMenuItems = [
             permissions: ['Security.Alert.*'],
           },
           {
+            title: 'Custom Detections',
+            path: '/security/defender/detection-rules',
+            permissions: ['Security.Defender.*'],
+          },
+          {
             title: 'Vulnerabilities',
             path: '/security/defender/list-defender-tvm',
             permissions: ['Security.Alert.*'],

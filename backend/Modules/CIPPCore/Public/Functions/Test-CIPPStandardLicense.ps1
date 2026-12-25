@@ -36,7 +36,7 @@ function Test-CIPPStandardLicense {
         [string[]]$RequiredCapabilities,
 
         [Parameter(Mandatory = $false)]
-        [ValidateSet('Exchange', 'SharePoint', 'Intune', 'Entra', 'EntraP2', 'PIM', 'Teams', 'Compliance', 'AuditPremium', 'DefenderForOffice365', 'DefenderForEndpoint', 'DefenderVulnerabilityManagement')]
+        [ValidateSet('Exchange', 'SharePoint', 'Intune', 'Entra', 'EntraP2', 'PIM', 'Teams', 'Compliance', 'AuditPremium', 'DefenderForOffice365', 'DefenderForEndpoint', 'DefenderVulnerabilityManagement', 'DefenderXDR')]
         [string[]]$Preset,
 
         [Parameter(Mandatory = $false)]
@@ -67,6 +67,7 @@ function Test-CIPPStandardLicense {
             'THREAT_INTELLIGENCE', 'THREAT_INTELLIGENCE_GOV'
         )
         DefenderVulnerabilityManagement = @('WINDEFATP', 'MDE_SMB', 'TVM_PREMIUM_1')
+        DefenderXDR          = @('MTP', 'WINDEFATP', 'THREAT_INTELLIGENCE', 'ATA', 'ADALLOM_S_STANDALONE')
     }
 
     if ((!$Preset -or $Preset.Count -eq 0) -and (!$RequiredCapabilities -or $RequiredCapabilities.Count -eq 0)) {

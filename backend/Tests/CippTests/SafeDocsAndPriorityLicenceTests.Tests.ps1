@@ -15,6 +15,7 @@ BeforeAll {
     . (Join-Path $RepoRoot 'Modules/CIPPTests/Public/Tests/CIS/Identity/Invoke-CippTestCIS_2_1_5.ps1')
     . (Join-Path $RepoRoot 'Modules/CIPPTests/Public/Tests/CIS/Identity/Invoke-CippTestCIS_2_4_1.ps1')
     . (Join-Path $RepoRoot 'Modules/CIPPTests/Public/Tests/ORCA/Identity/Invoke-CippTestORCA225.ps1')
+    . (Join-Path $RepoRoot 'Modules/CIPPTests/Public/Tests/ORCA/Identity/Invoke-CippTestORCA234.ps1')
 
     function Set-TenantPlans {
         param([string[]]$Plans)
@@ -76,6 +77,17 @@ Describe 'Safe Documents and priority account licensing' {
         Invoke-CippTestORCA225 -Tenant 'contoso.com'
 
         $script:Markdown | Should -BeLike '*Capabilities unavailable*'
+    }
+
+    It 'ORCA234 is <Expected> with <Plan>' -ForEach @(
+        @{ Plan = 'ATP_ENTERPRISE'; Expected = 'Unlicensed' }
+        @{ Plan = 'SAFEDOCS'; Expected = 'Failed' }
+    ) {
+        Set-TenantPlans $Plan
+
+        Invoke-CippTestORCA234 -Tenant 'contoso.com'
+
+        $script:Status | Should -Be $Expected
     }
 
     It 'CIS_2_4_1 is <Expected> with <Plan>' -ForEach @(

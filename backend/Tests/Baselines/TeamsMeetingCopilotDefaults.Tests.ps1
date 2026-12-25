@@ -15,7 +15,7 @@ BeforeAll {
 
 Describe 'TeamsMeetingCopilotDefaults definition' {
     It 'is a separate standard from the CIS-tagged Global meeting policy' {
-        $script:Definition.tag | Should -BeNullOrEmpty
+        @($script:Definition.tag) -match '^CIS' | Should -BeNullOrEmpty
         $script:Definition.PSObject.Properties.Name | Should -Not -Contain 'appliesToTest'
         $script:Global.variables.PSObject.Properties.Name | Should -Not -Contain 'Copilot'
         $script:Global.variables.PSObject.Properties.Name | Should -Not -Contain 'AutoRecording'

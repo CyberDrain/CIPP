@@ -1,0 +1,78 @@
+{
+  "name": "OneDriveDefaultStorage",
+  "label": "Set the default OneDrive storage limit",
+  "cat": "SharePoint Standards",
+  "tag": [
+    "ASD Blueprint (sharepoint-online/settings)"
+  ],
+  "impact": "Low Impact",
+  "helpText": "Sets the default storage limit for OneDrive accounts in the SharePoint admin center (Settings > OneDrive > Storage limit). It applies to new OneDrive accounts and to existing ones that have no storage limit of their own. Defaults to 1024 GB. Limits above 1 TB only take effect for users whose plan allows more storage; the \"Raise OneDrive storage quota for entitled users\" baseline raises existing accounts of entitled users to 5 TB.",
+  "executiveText": "Keeps OneDrive storage per person at a consistent, planned size so storage use stays predictable across the organisation.",
+  "docsDescription": "Grades and sets personalSiteDefaultStorageLimitInMB on the SharePoint tenant settings (Graph admin/sharepoint/settings). The value applies to new OneDrive accounts and to existing accounts without an individual storage limit. Accounts given their own limit keep it.",
+  "impactColour": "info",
+  "addedDate": "2026-12-25",
+  "powershellEquivalent": "Set-SPOTenant -OneDriveStorageQuota 1048576",
+  "recommendedBy": [],
+  "requiredCapabilities": [
+    "SHAREPOINTWAC",
+    "SHAREPOINTSTANDARD",
+    "SHAREPOINTDESKLESS",
+    "SHAREPOINTENTERPRISE",
+    "SHAREPOINTENTERPRISE_EDU",
+    "SHAREPOINTENTERPRISE_GOV",
+    "ONEDRIVE_BASIC",
+    "ONEDRIVE_ENTERPRISE"
+  ],
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "variables": {
+    "storageLimitInMB": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Default OneDrive storage limit",
+      "options": [
+        {
+          "label": "1 TB (1024 GB)",
+          "value": 1048576
+        },
+        {
+          "label": "2 TB",
+          "value": 2097152
+        },
+        {
+          "label": "3 TB",
+          "value": 3145728
+        },
+        {
+          "label": "4 TB",
+          "value": 4194304
+        },
+        {
+          "label": "5 TB",
+          "value": 5242880
+        }
+      ],
+      "default": 1048576,
+      "recommended": 1048576
+    }
+  },
+  "expected": {
+    "personalSiteDefaultStorageLimitInMB": "%storageLimitInMB%"
+  },
+  "read": {
+    "cacheType": "SharePointAdminSettings"
+  },
+  "remediate": {
+    "executor": "GraphRequest",
+    "requests": [
+      {
+        "method": "PATCH",
+        "uri": "admin/sharepoint/settings",
+        "body": {
+          "personalSiteDefaultStorageLimitInMB": "%storageLimitInMB%"
+        }
+      }
+    ]
+  }
+}

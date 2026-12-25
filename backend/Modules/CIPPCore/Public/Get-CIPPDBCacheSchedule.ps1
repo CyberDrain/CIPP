@@ -42,6 +42,8 @@ function Get-CIPPDBCacheSchedule {
                 'DirectoryRecommendations'
                 'DirectoryRecommendationConfiguration'
                 'CrossTenantAccessPolicy'
+                'ExternalIdentitiesPolicy'
+                'EntitlementManagementSettings'
                 'CrossTenantPartners'
                 'DefaultAppManagementPolicy'
                 'ActivityBasedTimeoutPolicy'
@@ -118,6 +120,7 @@ function Get-CIPPDBCacheSchedule {
                 'ExoOMEConfiguration'
                 'ExoIRMConfiguration'
                 'ExoMailboxPlans'
+                'ExoCASMailboxPlans'
                 'ExoRetentionPolicyTags'
                 'ExoRetentionPolicies'
                 'ExoDynamicDistributionGroup'
@@ -213,6 +216,7 @@ function Get-CIPPDBCacheSchedule {
                 'ComplianceRetentionRules'
                 'ExoDlpSensitiveInfoTypes'
                 'ExoLabels'
+                'CompliancePolicyConfig'
                 'ExoAutoLabelPolicies'
             )
         }
@@ -246,6 +250,7 @@ function Get-CIPPDBCacheSchedule {
                 'OneDriveUsage'
             )
         }
+        ComplianceAuditLogRetentionPolicies = @{ License = 'AuditPremium' }
         SPOSites                         = @{ License = 'SharePoint'; Service = 'SharePoint' }
         SharePointSiteUsage              = @{ License = 'SharePoint'; Service = 'SharePoint' }
         Teams                            = @{
@@ -262,6 +267,10 @@ function Get-CIPPDBCacheSchedule {
                 'CsTeamsGuestCallingConfiguration'
                 'CsTeamsGuestMeetingConfiguration'
                 'CsTeamsGuestMessagingConfiguration'
+                'CsTeamsChannelsPolicy'
+                'CsTeamsMeetingConfiguration'
+                'CsTeamsEnhancedEncryptionPolicy'
+                'CsOnlineVoicemailPolicy'
                 'CsTeamsAppPermissionPolicy'
                 'Teams'
                 'TeamsActivity'

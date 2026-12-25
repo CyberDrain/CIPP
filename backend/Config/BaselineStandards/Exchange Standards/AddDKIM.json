@@ -3,7 +3,9 @@
   "label": "Enable DKIM for all domains",
   "cat": "Exchange Standards",
   "tag": [
-    "CIS M365 7.0.0 (2.1.9)"
+    "CIS M365 7.0.0 (2.1.9)",
+    "ASD Blueprint (networking/dns-settings)",
+    "ASD Blueprint (design/shared-services/microsoft-365/spf-dmarc-dkim)"
   ],
   "impact": "Low Impact",
   "helpText": "Enables DKIM signing for every accepted domain that supports it. Service domains (onmicrosoft, signature services) are excluded.",

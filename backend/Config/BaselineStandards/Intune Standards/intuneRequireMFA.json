@@ -5,7 +5,9 @@
   "tag": [
     "CMMC (IA.L2-3.5.3)",
     "FedRAMP A-D (KSI-IAM-APM)",
-    "NIST SP 800-171 (3.5.3)"
+    "NIST SP 800-171 (3.5.3)",
+    "ASD Blueprint (entra-id/devices/device-settings)",
+    "ASD Blueprint (design/platform/identity/devices)"
   ],
   "impact": "Medium Impact",
   "helpText": "Sets whether MFA is required to register or join devices with Microsoft Entra. Microsoft recommends enforcing this with a Conditional Access policy for the 'Register or join devices' user action and setting this to Not required. Setting Not required without such a policy leaves device registration without MFA.",

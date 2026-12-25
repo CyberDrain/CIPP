@@ -7,7 +7,8 @@
     "spo_idle_session_timeout",
     "NIST CSF 2.0 (PR.AA-03)",
     "CMMC (AC.L2-3.1.11)",
-    "NIST SP 800-171 (3.1.11)"
+    "NIST SP 800-171 (3.1.11)",
+    "ASD Blueprint (microsoft-365/settings/org-settings/security-and-privacy)"
   ],
   "impact": "Medium Impact",
   "helpText": "Enables and sets Idle session timeout for Microsoft 365 to 1 hour. This policy affects most M365 web apps",

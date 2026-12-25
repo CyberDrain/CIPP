@@ -2,7 +2,9 @@
   "name": "SendReceiveLimitTenant",
   "label": "Set send/receive size limits",
   "cat": "Exchange Standards",
-  "tag": [],
+  "tag": [
+    "ASD Blueprint (design/shared-services/exchange-online/user-mailbox-configuration)"
+  ],
   "impact": "Low Impact",
   "helpText": "Sets the maximum send and receive message sizes on every mailbox plan, which new mailboxes inherit.",
   "executiveText": "Standardizes maximum email sizes across the organization so mail flow behaves predictably and oversized attachments are handled the same way everywhere.",

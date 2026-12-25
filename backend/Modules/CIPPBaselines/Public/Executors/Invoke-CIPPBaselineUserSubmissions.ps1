@@ -50,6 +50,8 @@ function Invoke-CIPPBaselineUserSubmissions {
         $RuleParams = $null
     }
 
+    foreach ($Extra in $Current.extraPolicyParams.PSObject.Properties) { $PolicyParams[$Extra.Name] = $Extra.Value }
+
     if ($Current.policyExists -eq $true) {
         $PolicyParams['Identity'] = 'DefaultReportSubmissionPolicy'
         $null = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Set-ReportSubmissionPolicy' -cmdParams $PolicyParams -useSystemMailbox $true

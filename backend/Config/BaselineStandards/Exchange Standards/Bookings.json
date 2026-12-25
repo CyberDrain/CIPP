@@ -3,7 +3,9 @@
   "label": "Set Bookings state",
   "cat": "Exchange Standards",
   "tag": [
-    "CIS M365 7.0.0 (1.3.9)"
+    "CIS M365 7.0.0 (1.3.9)",
+    "ASD Blueprint (microsoft-365/settings/org-settings/services)",
+    "ASD Blueprint (design/shared-services/microsoft-365/services-and-addins)"
   ],
   "impact": "Medium Impact",
   "helpText": "Sets the state of Bookings on the tenant. Bookings is a scheduling tool that allows users to book appointments with others both internal and external.",

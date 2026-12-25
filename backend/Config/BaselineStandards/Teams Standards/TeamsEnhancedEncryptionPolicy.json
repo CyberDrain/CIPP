@@ -1,0 +1,93 @@
+{
+  "name": "TeamsEnhancedEncryptionPolicy",
+  "label": "End-to-end encryption for Teams calls and meetings",
+  "cat": "Teams Standards",
+  "tag": [
+    "ASD Blueprint (teams/setting-and-policies/global-settings/enhanced-encryption/enhanced-encryption)"
+  ],
+  "impact": "Low Impact",
+  "helpText": "Sets whether users can turn on end-to-end encryption for one-to-one Teams calls and for meetings, on the Global enhanced encryption policy. Fields left on Don't change keep the tenant's current value.",
+  "executiveText": "Lets staff protect sensitive one-to-one calls and meetings with end-to-end encryption, so only the people on the call can decode the audio and video. Encryption stays off unless a user turns it on, so everyday features such as recording and live captions keep working for normal calls.",
+  "docsDescription": "Sets the Global Teams enhanced encryption policy, which applies to every user without a custom enhanced encryption policy. **End-to-end call encryption** starts on **Not enabled, but users can enable**: users can switch on end-to-end encryption for one-to-one calls, which turns off recording, live captions and transcription for that call. **End-to-end meeting encryption** starts on Don't change. Meeting encryption needs a Teams Premium licence for the organiser.",
+  "impactColour": "info",
+  "addedDate": "2026-12-25",
+  "powershellEquivalent": "Set-CsTeamsEnhancedEncryptionPolicy -Identity Global -CallingEndtoEndEncryptionEnabledType DisabledUserOverride",
+  "recommendedBy": [],
+  "requiredCapabilities": [
+    "MCOSTANDARD",
+    "MCOEV",
+    "MCOIMP",
+    "TEAMS1",
+    "Teams_Room_Standard"
+  ],
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "variables": {
+    "CallingEndtoEndEncryptionEnabledType": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "End-to-end call encryption",
+      "helperText": "Whether users can turn on end-to-end encryption for one-to-one Teams calls.",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Don't change",
+          "value": ""
+        },
+        {
+          "label": "Not enabled, but users can enable",
+          "value": "DisabledUserOverride"
+        },
+        {
+          "label": "Not enabled",
+          "value": "Disabled"
+        }
+      ],
+      "default": "DisabledUserOverride",
+      "recommended": "DisabledUserOverride"
+    },
+    "MeetingEndToEndEncryption": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "End-to-end meeting encryption",
+      "helperText": "Whether organisers can turn on end-to-end encryption for meetings. Needs Teams Premium.",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Don't change",
+          "value": ""
+        },
+        {
+          "label": "Not enabled, but users can enable",
+          "value": "DisabledUserOverride"
+        },
+        {
+          "label": "Not enabled",
+          "value": "Disabled"
+        }
+      ],
+      "default": ""
+    }
+  },
+  "expected": {
+    "CallingEndtoEndEncryptionEnabledType": "%CallingEndtoEndEncryptionEnabledType%",
+    "MeetingEndToEndEncryption": "%MeetingEndToEndEncryption%"
+  },
+  "read": {
+    "cacheType": "CsTeamsEnhancedEncryptionPolicy"
+  },
+  "remediate": {
+    "executor": "TeamsRequest",
+    "cmdlets": [
+      {
+        "cmdlet": "Set-CsTeamsEnhancedEncryptionPolicy",
+        "params": {
+          "CallingEndtoEndEncryptionEnabledType": "%CallingEndtoEndEncryptionEnabledType%",
+          "MeetingEndToEndEncryption": "%MeetingEndToEndEncryption%"
+        }
+      }
+    ]
+  }
+}

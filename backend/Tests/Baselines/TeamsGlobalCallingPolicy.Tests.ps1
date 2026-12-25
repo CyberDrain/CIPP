@@ -1,7 +1,7 @@
 BeforeAll {
     $script:RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
     $script:Definition = Get-Content (Join-Path $script:RepoRoot 'Config/BaselineStandards/Teams Standards/TeamsGlobalCallingPolicy.json') -Raw | ConvertFrom-Json
-    $script:Names = @('ExplicitRecordingConsent', 'AllowCloudRecordingForCalls', 'AllowTranscriptionForCalling', 'Copilot', 'CallRecordingExpirationDays', 'AllowCallForwardingToPhone', 'SpamFilteringEnabledType', 'BusyOnBusyEnabledType', 'AllowVoicemail')
+    $script:Names = @('ExplicitRecordingConsent', 'AllowCloudRecordingForCalls', 'AllowTranscriptionForCalling', 'Copilot', 'CallRecordingExpirationDays', 'AllowCallForwardingToPhone', 'SpamFilteringEnabledType', 'BusyOnBusyEnabledType', 'AllowVoicemail', 'AllowWebPSTNCalling')
 
     function Write-LogMessage { param($API, $tenant, $message, $Sev, $LogData) }
     function Set-CippBaselineRunContext { param($RunId) }
@@ -55,7 +55,7 @@ BeforeAll {
 }
 
 Describe 'TeamsGlobalCallingPolicy definition' {
-    It 'manages exactly the nine calling policy settings' {
+    It 'manages exactly the ten calling policy settings' {
         $script:Definition.variables.PSObject.Properties.Name | Should -Be $script:Names
         $script:Definition.expected.PSObject.Properties.Name | Should -Be $script:Names
         $script:Definition.remediate.cmdlets[0].params.PSObject.Properties.Name | Should -Be $script:Names
@@ -82,6 +82,7 @@ Describe 'TeamsGlobalCallingPolicy definition' {
             SpamFilteringEnabledType     = @('', 'Enabled', 'Disabled')
             BusyOnBusyEnabledType        = @('', 'Enabled', 'Unanswered', 'UserOverride', 'Disabled')
             AllowVoicemail               = @('', 'AlwaysEnabled', 'AlwaysDisabled', 'UserOverride')
+            AllowWebPSTNCalling          = @('', $true, $false)
         }
         foreach ($Name in $Values.Keys) {
             $script:Definition.variables.$Name.default | Should -Be ''

@@ -11,7 +11,8 @@
     "CMMC (AC.L2-3.1.5)",
     "FedRAMP B-D (KSI-IAM-ELP)",
     "NIST SP 800-171 (3.1.2)",
-    "NIST SP 800-171 (3.1.5)"
+    "NIST SP 800-171 (3.1.5)",
+    "ASD Blueprint (entra-id/users/user-settings)"
   ],
   "impact": "Low Impact",
   "helpText": "Restricts creation of M365 tenants to the Global Administrator or Tenant Creator roles.",

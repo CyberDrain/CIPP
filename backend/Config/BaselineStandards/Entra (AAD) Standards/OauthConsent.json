@@ -9,7 +9,9 @@
     "CMMC (CM.L2-3.4.9)",
     "FedRAMP B-D (KSI-IAM-ELP)",
     "NIST SP 800-171 (3.1.2)",
-    "NIST SP 800-171 (3.4.9)"
+    "NIST SP 800-171 (3.4.9)",
+    "ASD Blueprint (entra-id/applications/enterprise-applications/consent-and-permissions/user-consent-settings)",
+    "ASD Blueprint (design/shared-services/microsoft-365/services-and-addins)"
   ],
   "impact": "Medium Impact",
   "helpText": "Routes user application consent through the CIPP consent policy so only allow-listed applications can be consented to without admin review.",

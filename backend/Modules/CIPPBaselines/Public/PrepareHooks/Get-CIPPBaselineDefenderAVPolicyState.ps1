@@ -49,6 +49,7 @@ function Get-CIPPBaselineDefenderAVPolicyState {
         "${DP}_cloudblocklevel"         = 'cloudBlockLevel'
         "${DP}_allowonaccessprotection" = 'allowOnAccessProtection'
         "${DP}_submitsamplesconsent"    = 'submitSamplesConsent'
+        "${DP}_puaprotection"           = 'puaProtection'
     }
     $IntegerDefIdMap = @{
         "${DP}_avgcpuloadfactor"        = 'avgCPULoadFactor'
@@ -131,10 +132,10 @@ function Get-CIPPBaselineDefenderAVPolicyState {
         signatureUpdateInterval  = [int]($Parsed.signatureUpdateInterval ?? 0)
         cloudExtendedTimeout     = [int]($Parsed.cloudExtendedTimeout ?? 0)
     }
-    # The four choice settings only write when the baseline configures them - the
+    # The choice settings only write when the baseline configures them - the
     # recreate omits blank ones entirely, so grading a default against a policy that
     # legitimately lacks the setting would be drift no write can ever clear.
-    foreach ($Pair in @(@('enableNetworkProtection', 'EnableNetworkProtection'), @('cloudBlockLevel', 'CloudBlockLevel'), @('allowOnAccessProtection', 'AllowOnAccessProtection'), @('submitSamplesConsent', 'SubmitSamplesConsent'))) {
+    foreach ($Pair in @(@('enableNetworkProtection', 'EnableNetworkProtection'), @('cloudBlockLevel', 'CloudBlockLevel'), @('allowOnAccessProtection', 'AllowOnAccessProtection'), @('submitSamplesConsent', 'SubmitSamplesConsent'), @('puaProtection', 'PUAProtection'))) {
         $Configured = & $Pick $V.($Pair[1]) ''
         if (-not [string]::IsNullOrEmpty($Configured)) {
             $Expected[$Pair[0]] = $Configured

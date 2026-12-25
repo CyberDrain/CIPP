@@ -5,7 +5,8 @@
   "tag": [
     "CMMC (IA.L2-3.5.3)",
     "FedRAMP A-D (KSI-IAM-APM)",
-    "NIST SP 800-171 (3.5.3)"
+    "NIST SP 800-171 (3.5.3)",
+    "ASD Blueprint (design/platform/identity/authentication)"
   ],
   "impact": "Medium Impact",
   "helpText": "Configures the default Windows Hello for Business enrollment settings, including PIN complexity and biometric unlock.",

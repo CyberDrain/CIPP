@@ -156,6 +156,30 @@ Describe 'Get-CIPPBaselineUserSubmissionsState' {
             $cmdlet -eq 'Set-ReportSubmissionPolicy' -and $cmdParams.EnableReportToMicrosoft -eq $false -and $cmdParams.ReportPhishAddresses -eq 'soc@contoso.com'
         }
     }
+
+    It 'grades and writes only the report options that are set, inverting quarantine reporting' {
+        Mock New-CIPPDbRequest {
+            if ($Type -eq 'ReportSubmissionPolicy') { @(@{ EnableReportToMicrosoft = $true; ReportChatMessageEnabled = $true; ReportChatMessageToCustomizedAddressEnabled = $true; PreSubmitMessageEnabled = $false; DisableQuarantineReportingOption = $false; EnableOrganizationBranding = $true; ReportJunkAddresses = @(); ReportNotJunkAddresses = @(); ReportPhishAddresses = @() } | ConvertTo-Cached) }
+        }
+        $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{
+                state = 'enable'; teamsReporting = [PSCustomObject]@{ label = 'Off'; value = $false }; confirmBeforeReporting = $true
+                quarantineReporting = [PSCustomObject]@{ label = 'Block'; value = $false }; organizationBranding = [PSCustomObject]@{ label = 'Do not change'; value = '' }
+            } }
+        $Prepared = Get-CIPPBaselineUserSubmissionsState -Item $Item -TenantFilter $script:Tenant
+        @(Get-Verdict -Expected $Prepared.Expected -Current $Prepared.Current).Count | Should -Be 4
+        @($Prepared.Current.extraPolicyParams.PSObject.Properties.Name | Sort-Object) | Should -Be @('DisableQuarantineReportingOption', 'PreSubmitMessageEnabled', 'ReportChatMessageEnabled', 'ReportChatMessageToCustomizedAddressEnabled')
+        $Prepared.Current.extraPolicyParams.DisableQuarantineReportingOption | Should -BeExactly $true
+
+        $On = [PSCustomObject]@{ Variables = [PSCustomObject]@{ state = 'enable'; teamsReporting = $true } }
+        $Prepared = Get-CIPPBaselineUserSubmissionsState -Item $On -TenantFilter $script:Tenant
+        @($Prepared.Current.extraPolicyParams.PSObject.Properties.Name) | Should -Be @('ReportChatMessageEnabled')
+        @(Get-Verdict -Expected $Prepared.Expected -Current $Prepared.Current).Count | Should -Be 0
+
+        Mock New-ExoRequest { }
+        $Current = [PSCustomObject]@{ policyExists = $true; ruleExists = $false; ruleEnabled = $false; resolvedEmail = ''; extraPolicyParams = [PSCustomObject]@{ PostSubmitMessageEnabled = $false } }
+        Invoke-CIPPBaselineUserSubmissions -Remediate ([PSCustomObject]@{ state = 'enable' }) -TenantFilter $script:Tenant -Current $Current
+        Should -Invoke New-ExoRequest -Times 1 -Exactly -ParameterFilter { $cmdlet -eq 'Set-ReportSubmissionPolicy' -and $cmdParams.PostSubmitMessageEnabled -eq $false -and $cmdParams.EnableReportToMicrosoft -eq $true }
+    }
 }
 
 Describe 'Get-CIPPBaselineRetentionPolicyTagState' {

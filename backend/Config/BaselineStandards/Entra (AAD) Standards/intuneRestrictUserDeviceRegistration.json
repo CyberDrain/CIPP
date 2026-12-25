@@ -8,7 +8,8 @@
     "CMMC (AC.L2-3.1.5)",
     "FedRAMP B-D (KSI-IAM-ELP)",
     "NIST SP 800-171 (3.1.2)",
-    "NIST SP 800-171 (3.1.5)"
+    "NIST SP 800-171 (3.1.5)",
+    "ASD Blueprint (entra-id/devices/device-settings)"
   ],
   "impact": "High Impact",
   "helpText": "Controls whether users can register devices with Entra. Tenants where Entra reports this setting as not admin-configurable (commonly because Intune is enabled) are reported but not written to.",

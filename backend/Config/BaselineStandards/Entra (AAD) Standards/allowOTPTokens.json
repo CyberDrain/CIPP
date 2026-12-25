@@ -5,7 +5,8 @@
   "tag": [
     "EIDSCA.AM02",
     "CMMC (IA.L2-3.5.3)",
-    "NIST SP 800-171 (3.5.3)"
+    "NIST SP 800-171 (3.5.3)",
+    "ASD Blueprint (entra-id/protection/authentication-methods/policies)"
   ],
   "impact": "Low Impact",
   "helpText": "Allows you to use MS authenticator OTP token generator",

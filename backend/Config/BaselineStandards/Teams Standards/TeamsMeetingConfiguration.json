@@ -1,0 +1,93 @@
+{
+  "name": "TeamsMeetingConfiguration",
+  "label": "Block anonymous users from joining Teams meetings",
+  "cat": "Teams Standards",
+  "tag": [
+    "ASD Blueprint (teams/setting-and-policies/global-settings/meetings-and-events/meetings)"
+  ],
+  "impact": "High Impact",
+  "helpText": "Blocks anonymous users from joining any Teams meeting in the organisation, and optionally stops anonymous users using apps in meetings. This is the tenant-wide setting, which applies whatever the meeting policies say. Fields left on Don't change keep the tenant's current value.",
+  "executiveText": "Makes sure only people who sign in with a work, school or guest account can join the organisation's Teams meetings. Anonymous attendees cannot be identified or held to the organisation's access controls, so blocking them for the whole tenant closes a route for uninvited listeners and impersonation in meetings.",
+  "docsDescription": "Sets the tenant-wide Teams meeting configuration. **Anonymous users can join a meeting** set to Blocked stops anyone who is not signed in from joining any meeting organised in the tenant, even when a user's meeting policy allows anonymous join; the **Define Global Meeting Policy for Teams** standard only controls the Global meeting policy, which custom policies can override. External people can still join with a Microsoft account, a work or school account from a trusted organisation, or as a guest. **Anonymous users can interact with apps in meetings** starts on Don't change.",
+  "impactColour": "danger",
+  "addedDate": "2026-12-25",
+  "powershellEquivalent": "Set-CsTeamsMeetingConfiguration -Identity Global -DisableAnonymousJoin $true",
+  "recommendedBy": [],
+  "requiredCapabilities": [
+    "MCOSTANDARD",
+    "MCOEV",
+    "MCOIMP",
+    "TEAMS1",
+    "Teams_Room_Standard"
+  ],
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "variables": {
+    "DisableAnonymousJoin": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Anonymous users can join a meeting",
+      "helperText": "Blocked stops anonymous users joining any meeting in the organisation, whatever the meeting policy allows.",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Don't change",
+          "value": ""
+        },
+        {
+          "label": "Blocked",
+          "value": true
+        },
+        {
+          "label": "Allowed",
+          "value": false
+        }
+      ],
+      "default": true,
+      "recommended": true
+    },
+    "DisableAppInteractionForAnonymousUsers": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Anonymous users can interact with apps in meetings",
+      "helperText": "Blocked stops anonymous users using apps added to meetings.",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Don't change",
+          "value": ""
+        },
+        {
+          "label": "Blocked",
+          "value": true
+        },
+        {
+          "label": "Allowed",
+          "value": false
+        }
+      ],
+      "default": ""
+    }
+  },
+  "expected": {
+    "DisableAnonymousJoin": "%DisableAnonymousJoin%",
+    "DisableAppInteractionForAnonymousUsers": "%DisableAppInteractionForAnonymousUsers%"
+  },
+  "read": {
+    "cacheType": "CsTeamsMeetingConfiguration"
+  },
+  "remediate": {
+    "executor": "TeamsRequest",
+    "cmdlets": [
+      {
+        "cmdlet": "Set-CsTeamsMeetingConfiguration",
+        "params": {
+          "DisableAnonymousJoin": "%DisableAnonymousJoin%",
+          "DisableAppInteractionForAnonymousUsers": "%DisableAppInteractionForAnonymousUsers%"
+        }
+      }
+    ]
+  }
+}

@@ -2,7 +2,11 @@
   "name": "GroupExpirationPolicy",
   "label": "Set Microsoft 365 group expiration policy",
   "cat": "Entra (AAD) Standards",
-  "tag": [],
+  "tag": [
+    "ASD Blueprint (entra-id/groups/expiration)",
+    "ASD Blueprint (design/platform/identity/groups)",
+    "ASD Blueprint (design/shared-services/microsoft-365/microsoft365-groups)"
+  ],
   "impact": "Low Impact",
   "helpText": "Sets the Microsoft 365 group expiration policy. Groups with activity renew automatically; owners of inactive groups are asked to renew them, and groups that are not renewed are deleted (restorable for 30 days). The contact address is notified for groups without owners.",
   "executiveText": "Automatically retires Microsoft 365 groups and Teams that are no longer used, so old workspaces and the data and access they hold do not pile up. Active groups renew on their own, and owners are asked before anything inactive is removed.",

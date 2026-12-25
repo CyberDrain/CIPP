@@ -5,7 +5,10 @@
   "tag": [
     "CMMC (IA.L2-3.5.3)",
     "FedRAMP A-D (KSI-IAM-APM)",
-    "NIST SP 800-171 (3.5.3)"
+    "NIST SP 800-171 (3.5.3)",
+    "ASD Blueprint (entra-id/protection/authentication-methods/policies)",
+    "ASD Blueprint (entra-id/external-identities/all-identity-providers)",
+    "ASD Blueprint (design/platform/identity/authentication)"
   ],
   "impact": "High Impact",
   "helpText": "Manages the enabled state, group targeting and per-method settings of every authentication method the baseline configures. Methods left unconfigured are never touched.",

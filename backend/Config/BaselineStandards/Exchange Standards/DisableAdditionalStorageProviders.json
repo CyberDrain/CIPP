@@ -7,7 +7,9 @@
     "exo_storageproviderrestricted",
     "CMMC (AC.L1-b.1.iii)",
     "CMMC (AC.L2-3.1.20)",
-    "NIST SP 800-171 (3.1.20)"
+    "NIST SP 800-171 (3.1.20)",
+    "ASD Blueprint (exchange-online/roles/outlook-web-app-policies)",
+    "ASD Blueprint (design/shared-services/exchange-online/outlook-web)"
   ],
   "impact": "Low Impact",
   "helpText": "Disables the ability for users to open files in Outlook on the Web, from other providers such as Box, Dropbox, Facebook, Google Drive, OneDrive Personal, etc.",

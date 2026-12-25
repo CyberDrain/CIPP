@@ -1,0 +1,170 @@
+{
+  "name": "TeamsChannelsPolicy",
+  "label": "Shared and private channel settings for Teams",
+  "cat": "Teams Standards",
+  "tag": [
+    "ASD Blueprint (teams/setting-and-policies/global-settings/teams-and-channels/teams)"
+  ],
+  "impact": "Medium Impact",
+  "helpText": "Sets who can share channels with people outside the organisation, join other organisations' shared channels, discover private teams, and create private or shared channels, on the Global channels policy. Fields left on Don't change keep the tenant's current value.",
+  "executiveText": "Controls whether staff can open Teams channels to people in other organisations or join channels other organisations share with them. Turning this off keeps conversations and files in shared channels inside the organisation unless someone deliberately invites a guest, while staff can still create private and shared channels for internal work.",
+  "docsDescription": "Sets the Global Teams channels policy, which applies to every user without a custom channels policy. **Invite external users to shared channels** and **Join external shared channels** decide whether shared channels can cross into other organisations through Microsoft Entra B2B direct connect; both start Off. **Discover private teams** starts Off, so private teams do not show up in search for people who are not members. Creating private and shared channels starts on Don't change. Turning off the two external settings stops new external sharing, and existing external members lose access to channels shared with them.",
+  "impactColour": "warning",
+  "addedDate": "2026-12-25",
+  "powershellEquivalent": "Set-CsTeamsChannelsPolicy -Identity Global -AllowChannelSharingToExternalUser $false -AllowUserToParticipateInExternalSharedChannel $false -EnablePrivateTeamDiscovery $false",
+  "recommendedBy": [],
+  "requiredCapabilities": [
+    "MCOSTANDARD",
+    "MCOEV",
+    "MCOIMP",
+    "TEAMS1",
+    "Teams_Room_Standard"
+  ],
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "variables": {
+    "AllowChannelSharingToExternalUser": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Invite external users to shared channels",
+      "helperText": "Whether channel owners can invite people from other organisations into shared channels.",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Don't change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": false,
+      "recommended": false
+    },
+    "AllowUserToParticipateInExternalSharedChannel": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Join external shared channels",
+      "helperText": "Whether users can be added to shared channels that other organisations own.",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Don't change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": false,
+      "recommended": false
+    },
+    "EnablePrivateTeamDiscovery": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Discover private teams",
+      "helperText": "Whether private teams appear in search results and suggestions for people who are not members.",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Don't change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": false,
+      "recommended": false
+    },
+    "AllowPrivateChannelCreation": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Create private channels",
+      "helperText": "Whether team owners and members can create private channels.",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Don't change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "AllowSharedChannelCreation": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Create shared channels",
+      "helperText": "Whether team owners can create shared channels.",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Don't change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    }
+  },
+  "expected": {
+    "AllowChannelSharingToExternalUser": "%AllowChannelSharingToExternalUser%",
+    "AllowUserToParticipateInExternalSharedChannel": "%AllowUserToParticipateInExternalSharedChannel%",
+    "EnablePrivateTeamDiscovery": "%EnablePrivateTeamDiscovery%",
+    "AllowPrivateChannelCreation": "%AllowPrivateChannelCreation%",
+    "AllowSharedChannelCreation": "%AllowSharedChannelCreation%"
+  },
+  "read": {
+    "cacheType": "CsTeamsChannelsPolicy"
+  },
+  "remediate": {
+    "executor": "TeamsRequest",
+    "cmdlets": [
+      {
+        "cmdlet": "Set-CsTeamsChannelsPolicy",
+        "params": {
+          "AllowChannelSharingToExternalUser": "%AllowChannelSharingToExternalUser%",
+          "AllowUserToParticipateInExternalSharedChannel": "%AllowUserToParticipateInExternalSharedChannel%",
+          "EnablePrivateTeamDiscovery": "%EnablePrivateTeamDiscovery%",
+          "AllowPrivateChannelCreation": "%AllowPrivateChannelCreation%",
+          "AllowSharedChannelCreation": "%AllowSharedChannelCreation%"
+        }
+      }
+    ]
+  }
+}

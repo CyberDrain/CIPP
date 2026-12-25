@@ -6,12 +6,13 @@
     "CIS M365 7.0.0 (5.1.5.2)",
     "aad_admin_consent_workflow",
     "CMMC (CM.L2-3.4.9)",
-    "NIST SP 800-171 (3.4.9)"
+    "NIST SP 800-171 (3.4.9)",
+    "ASD Blueprint (entra-id/applications/enterprise-applications/consent-and-permissions/admin-consent-settings)"
   ],
   "impact": "Low Impact",
-  "helpText": "Enables the admin consent workflow so users can request admin approval for applications instead of being blocked outright. The selected reviewer role receives the requests, and specific users and groups (matched by display name) can be added as reviewers alongside it.",
+  "helpText": "Enables the admin consent workflow so users can request admin approval for applications instead of being blocked outright, or turns it off with the switch. The selected reviewer role receives the requests, and specific users and groups (matched by display name) can be added as reviewers alongside it.",
   "executiveText": "Lets employees request administrator review when an application needs permissions they cannot grant themselves, routing risky consent decisions to IT instead of blocking work or encouraging shadow consent.",
-  "docsDescription": "Grades whether the admin consent request policy is enabled and whether the configured roles, users and groups are present among the reviewers. Reviewer users and groups are matched by display name, so a central MSP support account that exists as a guest in each tenant, or one shared 'consent reviewers' group created in every tenant, can receive per-request notifications regardless of how it was created. Group reviewers are the members of the group, including nested groups, matching the Groups option in the Entra admin center. Remediation enables the workflow with 30-day requests and reviewer notifications, and MERGES the configured reviewers into the existing list - reviewers added by hand are preserved. No role selected defaults to Global Administrator.",
+  "docsDescription": "Grades whether the admin consent request policy is enabled and whether the configured roles, users and groups are present among the reviewers. Reviewer users and groups are matched by display name, so a central MSP support account that exists as a guest in each tenant, or one shared 'consent reviewers' group created in every tenant, can receive per-request notifications regardless of how it was created. Group reviewers are the members of the group, including nested groups, matching the Groups option in the Entra admin center. Remediation enables the workflow with 30-day requests and reviewer notifications, and MERGES the configured reviewers into the existing list - reviewers added by hand are preserved. No role selected defaults to Global Administrator. With the workflow switch off, the standard grades and writes only that the workflow is off; Entra clears the reviewers and notification settings when the workflow is turned off, so turning it back on later needs the reviewers configured again.",
   "impactColour": "info",
   "addedDate": "2026-08-16",
   "powershellEquivalent": "Update-MgPolicyAdminConsentRequestPolicy",
@@ -30,6 +31,12 @@
   "secureScoreImpact": 5,
   "compare": "subset",
   "variables": {
+    "Enabled": {
+      "type": "switch",
+      "label": "Allow users to request admin consent (off turns the workflow off)",
+      "default": true,
+      "recommended": true
+    },
     "ReviewerRoles": {
       "type": "AdminRolesMultiSelect",
       "multiple": true,
@@ -58,6 +65,7 @@
   "prepare": "Get-CIPPBaselineEnableAppConsentRequestsState",
   "remediate": {
     "executor": "EnableAppConsentRequests",
+    "enabled": "%Enabled%",
     "reviewerRoles": "%ReviewerRoles%",
     "reviewerUsers": "%ReviewerUsers%",
     "reviewerGroups": "%ReviewerGroups%"

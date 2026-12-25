@@ -2,7 +2,9 @@
   "name": "IntuneMinimumOSVersion",
   "label": "Keep minimum OS versions in compliance and app protection policies up to date",
   "cat": "Intune Standards",
-  "tag": [],
+  "tag": [
+    "Essential 8 (1501)"
+  ],
   "impact": "High Impact",
   "helpText": "Checks the minimum OS version, and on Android the minimum security patch level, in every Intune compliance and app protection policy against the versions the vendor still supports, using endoflife.date. Policies that are behind are reported, and raised when remediation is on. Devices below the new minimum become non-compliant or lose access to company data, so start in Report mode. Based on the IntuneComplianceMaintainer project by James Robinson (SkipToTheEndpoint).",
   "executiveText": "Keeps devices on operating system versions the vendor still supports by raising the minimum version in Intune a set number of days after each release, as frameworks such as Cyber Essentials require, without anyone editing policies by hand.",

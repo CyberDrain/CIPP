@@ -5,7 +5,8 @@
   "tag": [
     "CMMC (SI.L1-b.1.xiii)",
     "CMMC (SI.L2-3.14.2)",
-    "NIST SP 800-171 (3.14.2)"
+    "NIST SP 800-171 (3.14.2)",
+    "ASD Blueprint (teams/setting-and-policies/global-settings/messaging/messaging)"
   ],
   "impact": "Low Impact",
   "helpText": "Configures Teams chat protection settings including weaponizable file protection and malicious URL protection.",

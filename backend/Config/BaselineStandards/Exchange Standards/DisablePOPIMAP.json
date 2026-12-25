@@ -1,0 +1,70 @@
+{
+  "name": "DisablePOPIMAP",
+  "label": "Turn off POP and IMAP for all mailboxes",
+  "cat": "Exchange Standards",
+  "tag": [
+    "ASD Blueprint (design/shared-services/exchange-online/user-mailbox-configuration)"
+  ],
+  "impact": "Medium Impact",
+  "helpText": "Turns off POP and IMAP on every existing mailbox and on every mailbox plan, so new mailboxes start with them off too. Mailboxes you exclude, such as service accounts or apps that still read mail over IMAP, are left alone. Outlook, Outlook on the web and mobile Outlook are not affected.",
+  "executiveText": "Turns off two old email protocols that most businesses no longer use and that attackers favour because they are harder to protect with modern sign-in controls. Staff using Outlook on their computers, the web or phones are not affected.",
+  "docsDescription": "Sets PopEnabled and ImapEnabled to false on every CAS mailbox plan (Set-CASMailboxPlan), which controls the settings new mailboxes are created with, and on every existing mailbox that still has either protocol on (Set-CASMailbox). Mailboxes whose primary email address is in the exclusion list are not checked or changed. Current values are read from the CAS mailbox and CAS mailbox plan caches, and only mailboxes that differ are changed.",
+  "impactColour": "warning",
+  "addedDate": "2026-12-25",
+  "powershellEquivalent": "Set-CASMailboxPlan -PopEnabled $false -ImapEnabled $false; Set-CASMailbox -PopEnabled $false -ImapEnabled $false",
+  "recommendedBy": [],
+  "requiredCapabilities": [
+    "EXCHANGE_S_STANDARD",
+    "EXCHANGE_S_ENTERPRISE",
+    "EXCHANGE_S_STANDARD_GOV",
+    "EXCHANGE_S_DESKLESS",
+    "EXCHANGE_S_ENTERPRISE_GOV",
+    "EXCHANGE_LITE"
+  ],
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "variables": {
+    "excludedMailboxes": {
+      "type": "autoComplete",
+      "multiple": true,
+      "creatable": true,
+      "omitWhenBlank": true,
+      "label": "Excluded mailboxes (email addresses that keep POP and IMAP, such as service accounts)"
+    }
+  },
+  "expected": {
+    "mailboxPlans": [],
+    "mailboxes": []
+  },
+  "read": {
+    "cacheType": "ExoCASMailboxPlans"
+  },
+  "prepare": "Get-CIPPBaselineDisablePOPIMAPState",
+  "remediate": {
+    "executor": "ExoBulkSweep",
+    "refreshCache": [
+      "ExoCASMailboxPlans",
+      "CASMailboxes"
+    ],
+    "writes": [
+      {
+        "from": "planTargets",
+        "cmdlet": "Set-CASMailboxPlan",
+        "params": {
+          "Identity": "%id%",
+          "PopEnabled": false,
+          "ImapEnabled": false
+        }
+      },
+      {
+        "from": "mailboxTargets",
+        "cmdlet": "Set-CASMailbox",
+        "params": {
+          "Identity": "%id%",
+          "PopEnabled": false,
+          "ImapEnabled": false
+        }
+      }
+    ]
+  }
+}

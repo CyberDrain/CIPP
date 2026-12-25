@@ -8,7 +8,9 @@
     "CIS M365 7.0.0 (8.2.3)",
     "CMMC (AC.L1-b.1.iii)",
     "CMMC (AC.L2-3.1.20)",
-    "NIST SP 800-171 (3.1.20)"
+    "NIST SP 800-171 (3.1.20)",
+    "ASD Blueprint (teams/users/external-access)",
+    "ASD Blueprint (design/shared-services/teams/organisation-access)"
   ],
   "impact": "Medium Impact",
   "helpText": "Controls external Teams communication: allow or block all external domains, allow or block a specific list, and whether unmanaged consumer Teams users can communicate with the organization.",

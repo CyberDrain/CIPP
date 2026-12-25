@@ -2,7 +2,9 @@
   "name": "ExternalMFATrusted",
   "label": "Sets the Cross-tenant Access Setting to Trust External MFA",
   "cat": "Entra (AAD) Standards",
-  "tag": [],
+  "tag": [
+    "ASD Blueprint (entra-id/external-identities/cross-tenant-access-settings)"
+  ],
   "impact": "Low Impact",
   "helpText": "Sets the default state for whether MFA performed in an external tenant is trusted for inbound B2B access.",
   "executiveText": "Controls whether guests who already completed multifactor authentication in their home organization must repeat it when accessing this tenant. Trusting external MFA smooths partner collaboration; not trusting it enforces this organization's own MFA on every guest.",

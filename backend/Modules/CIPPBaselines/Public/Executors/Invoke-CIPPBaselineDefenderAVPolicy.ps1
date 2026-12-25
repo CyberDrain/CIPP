@@ -49,6 +49,7 @@ function Invoke-CIPPBaselineDefenderAVPolicy {
     if ($Remediate.submitSamplesConsent) { $PolicySettings['SubmitSamplesConsent'] = @{ value = (& $Pick $Remediate.submitSamplesConsent '1') } }
     if ($Remediate.enableNetworkProtection) { $PolicySettings['EnableNetworkProtection'] = @{ value = (& $Pick $Remediate.enableNetworkProtection '0') } }
     if ($Remediate.cloudBlockLevel) { $PolicySettings['CloudBlockLevel'] = @{ value = (& $Pick $Remediate.cloudBlockLevel '0') } }
+    if ($Remediate.puaProtection) { $PolicySettings['PUAProtection'] = @{ value = (& $Pick $Remediate.puaProtection '1') } }
 
     $RemediationActions = @{}
     if ($Remediate.remediationLow) { $RemediationActions['Low'] = @{ value = (& $Pick $Remediate.remediationLow 'quarantine') } }

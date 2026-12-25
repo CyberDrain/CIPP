@@ -4,7 +4,8 @@
   "cat": "Entra (AAD) Standards",
   "tag": [
     "CMMC (IA.L2-3.5.3)",
-    "NIST SP 800-171 (3.5.3)"
+    "NIST SP 800-171 (3.5.3)",
+    "ASD Blueprint (entra-id/protection/authentication-methods/registration-campaign)"
   ],
   "impact": "Low Impact",
   "helpText": "Configures the registration campaign that nudges users to set up the Authenticator app at sign-in, including snooze behaviour and optional group targeting.",

@@ -5,7 +5,8 @@
   "tag": [
     "CIS M365 7.0.0 (5.1.4.6)",
     "CMMC (SC.L2-3.13.10)",
-    "NIST SP 800-171 (3.13.10)"
+    "NIST SP 800-171 (3.13.10)",
+    "ASD Blueprint (entra-id/devices/device-settings)"
   ],
   "impact": "Low Impact",
   "helpText": "Controls whether standard users can recover BitLocker keys for devices they own.",

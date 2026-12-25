@@ -69,12 +69,37 @@ function Get-CIPPBaselineUserSubmissionsState {
         }
     }
 
+    # Optional report-experience settings: graded and written only when set (On/Off, never Do not change).
+    $ExtraParams = [ordered]@{}
+    foreach ($Option in @(
+            @{ Var = 'teamsReporting'; Params = @('ReportChatMessageEnabled', 'ReportChatMessageToCustomizedAddressEnabled'); OnlyOff = 'ReportChatMessageToCustomizedAddressEnabled' }
+            @{ Var = 'confirmBeforeReporting'; Params = @('PreSubmitMessageEnabled') }
+            @{ Var = 'successMessageAfterReporting'; Params = @('PostSubmitMessageEnabled') }
+            @{ Var = 'organizationBranding'; Params = @('EnableOrganizationBranding') }
+            @{ Var = 'userResultEmails'; Params = @('EnableUserEmailNotification') }
+            @{ Var = 'quarantineReporting'; Params = @('DisableQuarantineReportingOption'); Invert = $true }
+        )) {
+        $Raw = $Item.Variables.($Option.Var)
+        $Value = "$($Raw.value ?? $Raw)"
+        if ($Value -notin @('true', 'false')) { continue }
+        $On = $Value -eq 'true'
+        foreach ($Param in $Option.Params) {
+            # Turning Teams reporting on leaves where the reports go alone; turning it off stops both destinations.
+            if ($On -and $Param -eq $Option.OnlyOff) { continue }
+            $Want = if ($Option.Invert) { -not $On } else { $On }
+            $ExtraParams[$Param] = $Want
+            $Expected | Add-Member -NotePropertyName $Param -NotePropertyValue $Want
+            $Current | Add-Member -NotePropertyName $Param -NotePropertyValue ([bool]$Policy.$Param)
+        }
+    }
+
     # Carried for the executor: which objects exist decides New- vs Set- vs Remove-.
     $Current | Add-Member -NotePropertyName 'policyExists' -NotePropertyValue ([bool]$Policy)
     $Current | Add-Member -NotePropertyName 'ruleExists' -NotePropertyValue ([bool]$Rule)
     $Current | Add-Member -NotePropertyName 'ruleEnabled' -NotePropertyValue ([bool]($Rule -and "$($Rule.State)" -eq 'Enabled'))
     $Current | Add-Member -NotePropertyName 'resolvedEmail' -NotePropertyValue $Email
     $Current | Add-Member -NotePropertyName 'reportDestination' -NotePropertyValue $Destination
+    $Current | Add-Member -NotePropertyName 'extraPolicyParams' -NotePropertyValue ([PSCustomObject]$ExtraParams)
 
     @{ Expected = $Expected; Current = $Current }
 }

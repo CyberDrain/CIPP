@@ -8,15 +8,18 @@
     "CISA (MS.SPO.1.4v1)",
     "CMMC (AC.L2-3.1.3)",
     "FedRAMP A-D (KSI-SVC-SIN)",
-    "NIST SP 800-171 (3.1.3)"
+    "NIST SP 800-171 (3.1.3)",
+    "ASD Blueprint (sharepoint-online/policies/sharing)",
+    "ASD Blueprint (design/shared-services/onedrive/sharing)",
+    "ASD Blueprint (design/shared-services/sharepoint-online/sharing)"
   ],
   "impact": "Low Impact",
-  "helpText": "Configure the SharePoint default sharing link type and permission. This setting controls both the type of sharing link created by default and the permission level assigned to those links.",
+  "helpText": "Configure the SharePoint default sharing link type and permission. This setting controls both the type of sharing link created by default and the permission level assigned to those links. The permission defaults to View.",
   "executiveText": "Configures SharePoint default sharing links to implement the principle of least privilege for document sharing. This security measure reduces the risk of accidental data modification while maintaining collaboration functionality, requiring users to explicitly select Edit permissions when necessary. The sharing type setting controls whether links are restricted to specific recipients or available to the entire organization. This reduces the risk of accidental data exposure through link sharing.",
-  "docsDescription": "Sets the default sharing link type (Direct or Internal) and permission (View) in SharePoint and OneDrive. Direct sharing means links only work for specific people, while Internal sharing means links work for anyone in the organization. Setting the view permission as the default ensures that users must deliberately select the edit permission when sharing a link, reducing the risk of unintentionally granting edit privileges.",
+  "docsDescription": "Sets the default sharing link type (Direct or Internal) and permission (View or Edit) in SharePoint and OneDrive. Direct sharing means links only work for specific people, while Internal sharing means links work for anyone in the organization. Setting the view permission as the default ensures that users must deliberately select the edit permission when sharing a link, reducing the risk of unintentionally granting edit privileges.",
   "impactColour": "info",
   "addedDate": "2025-06-13",
-  "powershellEquivalent": "Set-SPOTenant -DefaultSharingLinkType [Direct|Internal] -DefaultLinkPermission View",
+  "powershellEquivalent": "Set-SPOTenant -DefaultSharingLinkType [Direct|Internal] -DefaultLinkPermission [View|Edit]",
   "appliesToTest": [
     "CIS_7_2_11",
     "CIS_7_2_7"
@@ -52,11 +55,27 @@
         }
       ],
       "default": 2
+    },
+    "linkPermission": {
+      "type": "autoComplete",
+      "label": "Default Sharing Link Permission",
+      "options": [
+        {
+          "label": "View",
+          "value": 1
+        },
+        {
+          "label": "Edit",
+          "value": 2
+        }
+      ],
+      "default": 1,
+      "recommended": 1
     }
   },
   "expected": {
     "DefaultSharingLinkType": "%sharingLinkType%",
-    "DefaultLinkPermission": 1
+    "DefaultLinkPermission": "%linkPermission%"
   },
   "valueLabels": {
     "DefaultSharingLinkType": {
@@ -82,7 +101,7 @@
     "executor": "SPOTenant",
     "properties": {
       "DefaultSharingLinkType": "%sharingLinkType%",
-      "DefaultLinkPermission": 1
+      "DefaultLinkPermission": "%linkPermission%"
     }
   }
 }

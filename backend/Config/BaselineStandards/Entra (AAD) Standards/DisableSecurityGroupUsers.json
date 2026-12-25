@@ -12,7 +12,11 @@
     "CMMC (AC.L2-3.1.5)",
     "FedRAMP B-D (KSI-IAM-ELP)",
     "NIST SP 800-171 (3.1.2)",
-    "NIST SP 800-171 (3.1.5)"
+    "NIST SP 800-171 (3.1.5)",
+    "ASD Blueprint (entra-id/groups/general)",
+    "ASD Blueprint (entra-id/users/user-settings)",
+    "ASD Blueprint (design/platform/identity/tenant)",
+    "ASD Blueprint (design/platform/client/_index)"
   ],
   "impact": "Medium Impact",
   "helpText": "Completely disables the creation of security groups by users. This also breaks the ability to manage groups themselves, or create Teams",

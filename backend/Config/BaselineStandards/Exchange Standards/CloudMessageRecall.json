@@ -2,11 +2,13 @@
   "name": "CloudMessageRecall",
   "label": "Set Cloud Message Recall state",
   "cat": "Exchange Standards",
-  "tag": [],
+  "tag": [
+    "ASD Blueprint (exchange-online/settings/mail-flow)"
+  ],
   "impact": "Low Impact",
-  "helpText": "Sets the Cloud Message Recall state for the tenant. This allows users to recall messages from the cloud.",
+  "helpText": "Sets the Cloud Message Recall state for the tenant. This allows users to recall messages from the cloud. Optional settings for recalling read messages, recall alerts to recipients and the oldest message that can be recalled start on Do not change, which leaves the tenant's current value alone and out of the drift check.",
   "executiveText": "Enables employees to recall or retract emails they've sent, helping prevent embarrassing mistakes or accidental data sharing. This feature can reduce the impact of human errors in email communication and provides a safety net for sensitive information accidentally sent to wrong recipients.",
-  "docsDescription": "Sets the default state for Cloud Message Recall for the tenant. By default this is enabled. You can read more about the feature [here.](https://techcommunity.microsoft.com/t5/exchange-team-blog/cloud-based-message-recall-in-exchange-online/ba-p/3744714)",
+  "docsDescription": "Sets the default state for Cloud Message Recall for the tenant. By default this is enabled. You can read more about the feature [here.](https://techcommunity.microsoft.com/t5/exchange-team-blog/cloud-based-message-recall-in-exchange-online/ba-p/3744714) The optional settings map to RecallReadMessagesEnabled, MessageRecallAlertRecipientsEnabled, MessageRecallAlertRecipientsReadMessagesOnlyEnabled and MessageRecallMaxRecallableAge on Set-OrganizationConfig.",
   "impactColour": "info",
   "addedDate": "2024-05-31",
   "powershellEquivalent": "Set-OrganizationConfig -MessageRecallEnabled",
@@ -26,10 +28,118 @@
       "type": "switch",
       "label": "Cloud Message Recall enabled",
       "default": true
+    },
+    "recallReadMessages": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Allow users to recall messages the recipient has already read",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Do not change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "recallAlerts": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Tell recipients when a message they received is recalled",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Do not change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "recallAlertsReadOnly": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Only tell recipients about recalled messages they had already read",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Do not change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "maxRecallableAge": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Oldest message users can recall",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Do not change",
+          "value": ""
+        },
+        {
+          "label": "1 day",
+          "value": "1.00:00:00"
+        },
+        {
+          "label": "7 days",
+          "value": "7.00:00:00"
+        },
+        {
+          "label": "30 days",
+          "value": "30.00:00:00"
+        },
+        {
+          "label": "90 days",
+          "value": "90.00:00:00"
+        },
+        {
+          "label": "180 days",
+          "value": "180.00:00:00"
+        },
+        {
+          "label": "365 days",
+          "value": "365.00:00:00"
+        }
+      ],
+      "default": ""
     }
   },
   "expected": {
-    "MessageRecallEnabled": "%enabled%"
+    "MessageRecallEnabled": "%enabled%",
+    "RecallReadMessagesEnabled": "%recallReadMessages%",
+    "MessageRecallAlertRecipientsEnabled": "%recallAlerts%",
+    "MessageRecallAlertRecipientsReadMessagesOnlyEnabled": "%recallAlertsReadOnly%",
+    "MessageRecallMaxRecallableAge": "%maxRecallableAge%"
   },
   "read": {
     "cacheType": "ExoOrganizationConfig"
@@ -41,7 +151,11 @@
       {
         "cmdlet": "Set-OrganizationConfig",
         "params": {
-          "MessageRecallEnabled": "%enabled%"
+          "MessageRecallEnabled": "%enabled%",
+          "RecallReadMessagesEnabled": "%recallReadMessages%",
+          "MessageRecallAlertRecipientsEnabled": "%recallAlerts%",
+          "MessageRecallAlertRecipientsReadMessagesOnlyEnabled": "%recallAlertsReadOnly%",
+          "MessageRecallMaxRecallableAge": "%maxRecallableAge%"
         }
       }
     ]

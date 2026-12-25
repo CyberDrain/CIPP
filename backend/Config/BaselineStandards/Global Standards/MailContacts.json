@@ -2,11 +2,15 @@
   "name": "MailContacts",
   "label": "Set contact e-mails",
   "cat": "Global Standards",
-  "tag": [],
+  "tag": [
+    "ASD Blueprint (entra-id/identity-properties)",
+    "ASD Blueprint (microsoft-365/settings/org-settings/organization-profile)",
+    "ASD Blueprint (microsoft-365/settings/org-settings/security-and-privacy)"
+  ],
   "impact": "Low Impact",
-  "helpText": "Sets the organization's notification contacts: technical, security, marketing and general/privacy. Only configured contacts are enforced.",
+  "helpText": "Sets the organization's notification contacts: technical, security, marketing and general/privacy, and the privacy statement URL shown to guests. Only configured fields are enforced.",
   "executiveText": "Keeps Microsoft's service, security and privacy notifications flowing to the right mailboxes instead of a former employee's.",
-  "docsDescription": "Grades only the configured contacts: marketing as contains, security+technical as a set against the technical notification list, and the general contact against the privacy profile. Remediation writes only the configured members.",
+  "docsDescription": "Grades only the configured contacts: marketing as contains, security+technical as a set against the technical notification list, and the general contact and privacy statement URL against the privacy profile. Remediation writes only the configured members; the privacy contact and statement URL are always written together, keeping the current value of the one left blank, because Microsoft replaces both at once.",
   "impactColour": "info",
   "addedDate": "2026-08-16",
   "powershellEquivalent": "Graph: PATCH organization",
@@ -39,6 +43,11 @@
       "type": "textField",
       "label": "Technical contact email",
       "omitWhenBlank": true
+    },
+    "PrivacyStatementUrl": {
+      "type": "textField",
+      "label": "Privacy statement URL (https://...)",
+      "omitWhenBlank": true
     }
   },
   "read": {
@@ -50,6 +59,7 @@
     "generalContact": "%GeneralContact%",
     "securityContact": "%SecurityContact%",
     "marketingContact": "%MarketingContact%",
-    "techContact": "%TechContact%"
+    "techContact": "%TechContact%",
+    "privacyStatementUrl": "%PrivacyStatementUrl%"
   }
 }

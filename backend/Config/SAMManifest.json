@@ -32,6 +32,22 @@
           "type": "Role"
         },
         {
+          "id": "03cc4f92-788e-4ede-b93f-199424d144a5",
+          "type": "Role"
+        },
+        {
+          "id": "b5219784-1215-45b5-b3f1-88fe1081f9c0",
+          "type": "Scope"
+        },
+        {
+          "id": "9acd699f-1e81-4958-b001-93b1d2506e19",
+          "type": "Role"
+        },
+        {
+          "id": "ae7a573d-81d7-432b-ad44-4ed5c9d89038",
+          "type": "Scope"
+        },
+        {
           "id": "3b4349e1-8cf5-45a3-95b7-69d1751d3e6a",
           "type": "Role"
         },

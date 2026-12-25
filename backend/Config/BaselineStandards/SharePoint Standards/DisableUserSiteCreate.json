@@ -9,7 +9,9 @@
     "CMMC (AC.L2-3.1.5)",
     "FedRAMP B-D (KSI-IAM-ELP)",
     "NIST SP 800-171 (3.1.2)",
-    "NIST SP 800-171 (3.1.5)"
+    "NIST SP 800-171 (3.1.5)",
+    "ASD Blueprint (sharepoint-online/settings)",
+    "ASD Blueprint (design/shared-services/sharepoint-online/sites)"
   ],
   "impact": "High Impact",
   "helpText": "Disables users from creating new SharePoint sites",

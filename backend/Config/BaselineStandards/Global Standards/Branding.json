@@ -2,7 +2,10 @@
   "name": "Branding",
   "label": "Set branding for the tenant",
   "cat": "Global Standards",
-  "tag": [],
+  "tag": [
+    "ASD Blueprint (entra-id/users/user-settings)",
+    "ASD Blueprint (design/platform/identity/tenant)"
+  ],
   "impact": "Low Impact",
   "helpText": "Sets the sign-in page branding for the tenant: text, colours, which links show, custom link targets and the 'Stay signed in?' prompt.",
   "executiveText": "Customizes Microsoft 365 login pages and portals with company branding, including logos, colors, and messaging. This creates a consistent corporate identity experience for employees and reinforces brand recognition while maintaining professional appearance across all Microsoft services.",

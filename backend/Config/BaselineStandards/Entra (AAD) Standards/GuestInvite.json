@@ -13,7 +13,9 @@
     "CMMC (AC.L2-3.1.5)",
     "FedRAMP B-D (KSI-IAM-ELP)",
     "NIST SP 800-171 (3.1.2)",
-    "NIST SP 800-171 (3.1.5)"
+    "NIST SP 800-171 (3.1.5)",
+    "ASD Blueprint (entra-id/external-identities/external-collaboration-settings)",
+    "ASD Blueprint (microsoft-365/settings/org-settings/security-and-privacy)"
   ],
   "impact": "Medium Impact",
   "helpText": "This setting controls who can invite guests to your directory to collaborate on resources secured by your company, such as SharePoint sites or Azure resources.",

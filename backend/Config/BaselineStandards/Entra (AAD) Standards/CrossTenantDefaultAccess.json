@@ -1,0 +1,88 @@
+{
+  "name": "CrossTenantDefaultAccess",
+  "label": "Cross-tenant access default settings",
+  "cat": "Entra (AAD) Standards",
+  "tag": [
+    "ASD Blueprint (entra-id/external-identities/cross-tenant-access-settings)"
+  ],
+  "impact": "High Impact",
+  "helpText": "Sets the default cross-tenant access settings that apply to every organisation without its own partner settings: B2B collaboration and B2B direct connect in each direction, and tenant restrictions. Each setting can allow or block all users and applications; settings left blank are not checked. Blocking inbound B2B collaboration stops guests from any organisation that is not added as a partner, so add the partners you work with first (the Cross-Tenant Access Partner Organisation standard).",
+  "executiveText": "Decides by default whether people from other organisations can be invited in, whether staff can be invited into other organisations, and whether Teams shared channels work across organisations. Blocking by default limits collaboration to partners the organisation has approved.",
+  "docsDescription": "Grades the default cross-tenant access policy (Entra ID > External Identities > Cross-tenant access settings > Default settings). A setting reads as Allow all or Block all only when it covers all users and all applications with the same access; a default that targets specific users, groups or applications reads as custom and drifts. Remediation replaces each configured setting with allow or block for all users and all applications, and leaves the trust settings and unconfigured settings alone. Blocking inbound B2B collaboration blocks every guest invitation and sign-in from organisations without their own partner settings. Tenant restrictions only take effect where tenant restrictions v2 is enforced (Global Secure Access, a proxy or Windows device policy).",
+  "impactColour": "danger",
+  "addedDate": "2026-12-25",
+  "powershellEquivalent": "Update-MgPolicyCrossTenantAccessPolicyDefault",
+  "recommendedBy": [],
+  "requiredCapabilities": [],
+  "disabledFeatures": {
+    "report": false,
+    "warn": false,
+    "remediate": false
+  },
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "variables": {
+    "b2bCollaborationInbound": {
+      "type": "autoComplete",
+      "label": "B2B collaboration inbound: guests from other organisations",
+      "creatable": false,
+      "omitWhenBlank": true,
+      "options": [
+        { "label": "Allow all", "value": "allowed" },
+        { "label": "Block all", "value": "blocked" }
+      ]
+    },
+    "b2bCollaborationOutbound": {
+      "type": "autoComplete",
+      "label": "B2B collaboration outbound: our users as guests in other organisations",
+      "creatable": false,
+      "omitWhenBlank": true,
+      "options": [
+        { "label": "Allow all", "value": "allowed" },
+        { "label": "Block all", "value": "blocked" }
+      ]
+    },
+    "b2bDirectConnectInbound": {
+      "type": "autoComplete",
+      "label": "B2B direct connect (Teams shared channels): inbound",
+      "creatable": false,
+      "omitWhenBlank": true,
+      "options": [
+        { "label": "Allow all", "value": "allowed" },
+        { "label": "Block all", "value": "blocked" }
+      ]
+    },
+    "b2bDirectConnectOutbound": {
+      "type": "autoComplete",
+      "label": "B2B direct connect (Teams shared channels): outbound",
+      "creatable": false,
+      "omitWhenBlank": true,
+      "options": [
+        { "label": "Allow all", "value": "allowed" },
+        { "label": "Block all", "value": "blocked" }
+      ]
+    },
+    "tenantRestrictions": {
+      "type": "autoComplete",
+      "label": "Tenant restrictions: other organisations' accounts on our devices and network",
+      "creatable": false,
+      "omitWhenBlank": true,
+      "options": [
+        { "label": "Allow all", "value": "allowed" },
+        { "label": "Block all", "value": "blocked" }
+      ]
+    }
+  },
+  "read": {
+    "cacheType": "CrossTenantAccessPolicy"
+  },
+  "prepare": "Get-CIPPBaselineCrossTenantDefaultAccessState",
+  "remediate": {
+    "executor": "CrossTenantPartner",
+    "b2bCollaborationInbound": "%b2bCollaborationInbound%",
+    "b2bCollaborationOutbound": "%b2bCollaborationOutbound%",
+    "b2bDirectConnectInbound": "%b2bDirectConnectInbound%",
+    "b2bDirectConnectOutbound": "%b2bDirectConnectOutbound%",
+    "tenantRestrictions": "%tenantRestrictions%"
+  }
+}

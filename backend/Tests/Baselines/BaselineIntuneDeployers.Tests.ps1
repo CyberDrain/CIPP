@@ -123,6 +123,35 @@ Describe 'Get-CIPPBaselineDefenderAVPolicyState' {
         $Prepared.Current.cloudBlockLevel | Should -Be '2'
     }
 
+    It 'grades PUA protection only when configured, against the policy suffix' {
+        $Pua = @{ id = 'av-1'; name = 'Default AV Policy'; settings = @(New-ChoiceSetting "${DP}_puaprotection" "${DP}_puaprotection_2") }
+        Mock New-CIPPDbRequest { @($Pua | ConvertTo-Cached) }
+        $Blank = Get-CIPPBaselineDefenderAVPolicyState -Item ([PSCustomObject]@{ Variables = [PSCustomObject]@{ PUAProtection = '' } }) -TenantFilter $script:Tenant
+        $Blank.Expected.PSObject.Properties.Name | Should -Not -Contain 'puaProtection'
+        $Set = Get-CIPPBaselineDefenderAVPolicyState -Item ([PSCustomObject]@{ Variables = [PSCustomObject]@{ PUAProtection = [PSCustomObject]@{ value = '1' } } }) -TenantFilter $script:Tenant
+        $Set.Expected.puaProtection | Should -Be '1'
+        $Set.Current.puaProtection | Should -Be '2'
+    }
+
+    It 'passes PUA protection to the helper only when configured' {
+        Mock New-GraphPostRequest { }
+        Mock Set-CIPPDefenderAVPolicy { 'ok' }
+        Invoke-CIPPBaselineDefenderAVPolicy -Remediate ([PSCustomObject]@{ puaProtection = '1' }) -TenantFilter $script:Tenant -Current ([PSCustomObject]@{ policyId = '' })
+        Should -Invoke Set-CIPPDefenderAVPolicy -Times 1 -Exactly -ParameterFilter { $PolicySettings.PUAProtection.value -eq '1' }
+        Invoke-CIPPBaselineDefenderAVPolicy -Remediate ([PSCustomObject]@{ scanArchives = $true }) -TenantFilter $script:Tenant -Current ([PSCustomObject]@{ policyId = '' })
+        Should -Invoke Set-CIPPDefenderAVPolicy -Times 1 -Exactly -ParameterFilter { -not $PolicySettings.ContainsKey('PUAProtection') }
+    }
+
+    It 'the helper writes the PUA choice with the antivirus template references' {
+        . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Set-CIPPDefenderAVPolicy.ps1')
+        $Body = Set-CIPPDefenderAVPolicy -PolicySettings @{ PUAProtection = @{ value = '1' } } -TemplateOnly
+        $Instance = @($Body.settings)[0].settingInstance
+        $Instance.settingDefinitionId | Should -Be "${DP}_puaprotection"
+        $Instance.choiceSettingValue.value | Should -Be "${DP}_puaprotection_1"
+        $Instance.settingInstanceTemplateReference.settingInstanceTemplateId | Should -Be 'c0135c2a-f802-44f4-9b71-b0b976411b8c'
+        $Instance.choiceSettingValue.settingValueTemplateReference.settingValueTemplateId | Should -Be '2d790211-18cb-4e32-b8cc-97407e2c0b45'
+    }
+
     It 'deletes the drifted policy before the helper recreates it' {
         Mock New-GraphPostRequest { }
         Mock Set-CIPPDefenderAVPolicy { 'ok' }

@@ -47,6 +47,7 @@ const extractTagFramework = (tag) => {
   if (tag.startsWith('CISA ')) return 'CISA'
   if (tag.startsWith('EIDSCA.')) return 'EIDSCA'
   if (tag.startsWith('Essential 8')) return 'Essential 8'
+  if (tag.startsWith('ASD Blueprint')) return 'ASD Blueprint'
   if (tag.startsWith('NIST CSF')) {
     const versionMatch = tag.match(/NIST CSF (\d+\.\d+)/)
     return versionMatch ? `NIST CSF ${versionMatch[1]}` : 'NIST CSF'

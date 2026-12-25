@@ -1,0 +1,98 @@
+{
+  "name": "AuditLogRetentionPolicy",
+  "label": "Keep audit log records for a set period",
+  "cat": "Global Standards",
+  "tag": [
+    "ASD Blueprint (purview/audit/audit-policies)"
+  ],
+  "impact": "Low Impact",
+  "helpText": "Requires Microsoft Purview Audit (Premium), included in Microsoft 365 E5 and E5 Compliance. Creates or updates an audit log retention policy in the Microsoft Purview portal (Audit > Policies) that covers every record type, so audit records are kept for the chosen period instead of the default 180 days. Defaults to 7 years at priority 1. Records of a user are only kept longer than one year when that user has a 10-Year Audit Log Retention add-on licence. Each policy needs its own priority: if another policy already uses the one chosen here, the change fails until one of them is changed. Unified audit logging must already be on (see the \"Enable the Unified Audit Log\" baseline).",
+  "executiveText": "Keeps a record of user and administrator activity for as long as the organisation's investigation and compliance obligations require, instead of losing it after six months.",
+  "docsDescription": "Grades the retention duration and priority of the audit log retention policy with the chosen name (Get-UnifiedAuditLogRetentionPolicy). Remediation runs Set-UnifiedAuditLogRetentionPolicy, or New-UnifiedAuditLogRetentionPolicy with no record types, activities or users (which covers every record type) when the policy does not exist. An existing policy with the same name keeps whatever record types, activities and users it already has. Priorities must be unique across the tenant's audit log retention policies. Retention beyond one year applies only to records of users with the 10-Year Audit Log Retention add-on.",
+  "impactColour": "info",
+  "addedDate": "2026-12-25",
+  "powershellEquivalent": "New-UnifiedAuditLogRetentionPolicy -Name \"All activities audit log retention\" -RetentionDuration SevenYears -Priority 1",
+  "recommendedBy": [],
+  "requiredCapabilities": [
+    "M365_ADVANCED_AUDITING"
+  ],
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "variables": {
+    "PolicyName": {
+      "type": "textField",
+      "label": "Policy name (up to 64 characters)",
+      "required": true,
+      "default": "All activities audit log retention"
+    },
+    "RetentionDuration": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Keep audit records for",
+      "options": [
+        {
+          "label": "3 months",
+          "value": "ThreeMonths"
+        },
+        {
+          "label": "6 months",
+          "value": "SixMonths"
+        },
+        {
+          "label": "9 months",
+          "value": "NineMonths"
+        },
+        {
+          "label": "1 year",
+          "value": "TwelveMonths"
+        },
+        {
+          "label": "3 years",
+          "value": "ThreeYears"
+        },
+        {
+          "label": "5 years",
+          "value": "FiveYears"
+        },
+        {
+          "label": "7 years",
+          "value": "SevenYears"
+        },
+        {
+          "label": "10 years",
+          "value": "TenYears"
+        }
+      ],
+      "default": "SevenYears",
+      "recommended": "SevenYears"
+    },
+    "Priority": {
+      "type": "number",
+      "label": "Priority (1 is the highest, must be unique)",
+      "default": 1
+    }
+  },
+  "valueLabels": {
+    "RetentionDuration": {
+      "ThreeMonths": "3 months",
+      "SixMonths": "6 months",
+      "NineMonths": "9 months",
+      "TwelveMonths": "1 year",
+      "ThreeYears": "3 years",
+      "FiveYears": "5 years",
+      "SevenYears": "7 years",
+      "TenYears": "10 years"
+    }
+  },
+  "read": {
+    "cacheType": "ComplianceAuditLogRetentionPolicies"
+  },
+  "prepare": "Get-CIPPBaselineAuditLogRetentionPolicyState",
+  "remediate": {
+    "executor": "AuditLogRetentionPolicy",
+    "policyName": "%PolicyName%",
+    "retentionDuration": "%RetentionDuration%",
+    "priority": "%Priority%"
+  }
+}

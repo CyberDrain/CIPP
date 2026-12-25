@@ -1,0 +1,363 @@
+{
+  "name": "OWAMailboxPolicySettings",
+  "label": "Configure Outlook on the web features",
+  "cat": "Exchange Standards",
+  "tag": [
+    "ASD Blueprint (exchange-online/roles/outlook-web-app-policies)"
+  ],
+  "impact": "Low Impact",
+  "helpText": "Turns individual Outlook on the web and new Outlook features on or off on the default Outlook on the web mailbox policy, such as LinkedIn contact details, Microsoft 365 group creation, the Journal, Places and attachment access on public computers. Each setting starts on Do not change, which leaves the tenant's current value alone and out of the drift check, except attachment access on public computers, which starts Off. Changes can take up to 60 minutes to apply.",
+  "executiveText": "Switches off Outlook web features the business does not use. Fewer features means fewer ways for data to leave the organisation, such as attachments downloaded onto shared or public computers.",
+  "docsDescription": "Sets ActiveSyncIntegrationEnabled, LinkedInEnabled, GroupCreationEnabled, DirectFileAccessOnPublicComputersEnabled, DirectFileAccessOnPrivateComputersEnabled, JournalEnabled, PlacesEnabled, LocalEventsEnabled, InterestingCalendarsEnabled, WacOMEXEnabled, OutlookBetaToggleEnabled, UserVoiceEnabled and PrintWithoutDownloadEnabled on the tenant's default OWA mailbox policy (the policy marked as default, normally OwaMailboxPolicy-Default). Settings left on Do not change are neither checked nor written. Attachment access on public computers starts Off; every other setting starts on Do not change.",
+  "impactColour": "info",
+  "addedDate": "2026-12-25",
+  "powershellEquivalent": "Set-OwaMailboxPolicy -Identity OwaMailboxPolicy-Default -LinkedInEnabled $false -GroupCreationEnabled $false -DirectFileAccessOnPublicComputersEnabled $false",
+  "recommendedBy": [],
+  "requiredCapabilities": [
+    "EXCHANGE_S_STANDARD",
+    "EXCHANGE_S_ENTERPRISE",
+    "EXCHANGE_S_STANDARD_GOV",
+    "EXCHANGE_S_DESKLESS",
+    "EXCHANGE_S_ENTERPRISE_GOV",
+    "EXCHANGE_LITE"
+  ],
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "variables": {
+    "activeSyncIntegrationEnabled": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Exchange ActiveSync options in Outlook on the web (mobile device list and wipe)",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Do not change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "linkedInEnabled": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "LinkedIn profile details in contact cards",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Do not change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "groupCreationEnabled": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Users can create Microsoft 365 groups in Outlook",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Do not change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "directFileAccessOnPublicComputersEnabled": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Open or download attachments on public computers",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Do not change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": false,
+      "recommended": false
+    },
+    "directFileAccessOnPrivateComputersEnabled": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Open or download attachments on private computers",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Do not change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "journalEnabled": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Journal folder",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Do not change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "placesEnabled": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Microsoft Places (location and room booking features)",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Do not change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "localEventsEnabled": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Local events calendar",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Do not change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "interestingCalendarsEnabled": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Interesting calendars (sports, TV and holiday calendars)",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Do not change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "wacOMEXEnabled": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Office add-ins in Office for the web files opened from Outlook",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Do not change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "outlookBetaToggleEnabled": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Try the new Outlook toggle",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Do not change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "userVoiceEnabled": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Outlook on the web suggestions (UserVoice)",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Do not change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "printWithoutDownloadEnabled": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Print attachments without downloading them",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Do not change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    }
+  },
+  "expected": {
+    "ActiveSyncIntegrationEnabled": "%activeSyncIntegrationEnabled%",
+    "LinkedInEnabled": "%linkedInEnabled%",
+    "GroupCreationEnabled": "%groupCreationEnabled%",
+    "DirectFileAccessOnPublicComputersEnabled": "%directFileAccessOnPublicComputersEnabled%",
+    "DirectFileAccessOnPrivateComputersEnabled": "%directFileAccessOnPrivateComputersEnabled%",
+    "JournalEnabled": "%journalEnabled%",
+    "PlacesEnabled": "%placesEnabled%",
+    "LocalEventsEnabled": "%localEventsEnabled%",
+    "InterestingCalendarsEnabled": "%interestingCalendarsEnabled%",
+    "WacOMEXEnabled": "%wacOMEXEnabled%",
+    "OutlookBetaToggleEnabled": "%outlookBetaToggleEnabled%",
+    "UserVoiceEnabled": "%userVoiceEnabled%",
+    "PrintWithoutDownloadEnabled": "%printWithoutDownloadEnabled%"
+  },
+  "read": {
+    "cacheType": "OwaMailboxPolicy",
+    "filter": [
+      {
+        "property": "IsDefault",
+        "value": true
+      }
+    ]
+  },
+  "remediate": {
+    "executor": "ExoRequest",
+    "cmdlets": [
+      {
+        "cmdlet": "Set-OwaMailboxPolicy",
+        "params": {
+          "Identity": "%Identity%",
+          "ActiveSyncIntegrationEnabled": "%activeSyncIntegrationEnabled%",
+          "LinkedInEnabled": "%linkedInEnabled%",
+          "GroupCreationEnabled": "%groupCreationEnabled%",
+          "DirectFileAccessOnPublicComputersEnabled": "%directFileAccessOnPublicComputersEnabled%",
+          "DirectFileAccessOnPrivateComputersEnabled": "%directFileAccessOnPrivateComputersEnabled%",
+          "JournalEnabled": "%journalEnabled%",
+          "PlacesEnabled": "%placesEnabled%",
+          "LocalEventsEnabled": "%localEventsEnabled%",
+          "InterestingCalendarsEnabled": "%interestingCalendarsEnabled%",
+          "WacOMEXEnabled": "%wacOMEXEnabled%",
+          "OutlookBetaToggleEnabled": "%outlookBetaToggleEnabled%",
+          "UserVoiceEnabled": "%userVoiceEnabled%",
+          "PrintWithoutDownloadEnabled": "%printWithoutDownloadEnabled%"
+        }
+      }
+    ]
+  }
+}

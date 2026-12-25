@@ -2,7 +2,9 @@
   "name": "DefenderCompliancePolicy",
   "label": "Defender for Endpoint - Intune Compliance Connector",
   "cat": "Defender Standards",
-  "tag": [],
+  "tag": [
+    "ASD Blueprint (defender/system/settings/endpoints/general)"
+  ],
   "impact": "High Impact",
   "helpText": "Configures the Microsoft Defender for Endpoint connector with Intune, enabling compliance evaluation for mobile and desktop platforms and controlling partner-data blocking per platform.",
   "executiveText": "Establishes the link between Microsoft Defender for Endpoint and Intune so device risk data feeds compliance policies - a foundational Zero Trust control.",

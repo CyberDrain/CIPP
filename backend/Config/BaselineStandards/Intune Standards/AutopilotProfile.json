@@ -2,7 +2,10 @@
   "name": "AutopilotProfile",
   "label": "Enable Autopilot Profile",
   "cat": "Intune Standards",
-  "tag": [],
+  "tag": [
+    "ASD Blueprint (design/platform/client/device-enrolment)",
+    "ASD Blueprint (design/endpoints/windows/configuration/windows-deployment)"
+  ],
   "impact": "Low Impact",
   "helpText": "Assigns the appropriate Autopilot profile to streamline device deployment, including unique name templates, language options, and local admin privileges.",
   "executiveText": "Standardizes how new devices are provisioned, so every laptop arrives configured the same way with no manual setup.",

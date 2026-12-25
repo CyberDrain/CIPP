@@ -2,7 +2,9 @@
   "name": "TenantDefaultTimezone",
   "label": "Set Default Timezone for Tenant",
   "cat": "SharePoint Standards",
-  "tag": [],
+  "tag": [
+    "ASD Blueprint (sharepoint-online/settings)"
+  ],
   "impact": "Low Impact",
   "helpText": "Sets the default timezone for the tenant. This will be used for all new users and sites.",
   "executiveText": "Standardizes the timezone setting across all SharePoint sites and new user accounts, ensuring consistent scheduling and time-based operations throughout the organization. This improves collaboration efficiency and reduces confusion in global or multi-timezone organizations.",

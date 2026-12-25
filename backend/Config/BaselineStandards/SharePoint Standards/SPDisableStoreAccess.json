@@ -4,7 +4,8 @@
   "cat": "SharePoint Standards",
   "tag": [
     "CMMC (CM.L2-3.4.9)",
-    "NIST SP 800-171 (3.4.9)"
+    "NIST SP 800-171 (3.4.9)",
+    "ASD Blueprint (design/shared-services/sharepoint-online/application-mangement)"
   ],
   "impact": "Low Impact",
   "helpText": "Disables end users from installing applications from the Microsoft Store into SharePoint sites.",

@@ -1,0 +1,62 @@
+{
+  "name": "EntitlementManagementExternalUsers",
+  "label": "Entitlement management: external user lifecycle",
+  "cat": "Entra (AAD) Standards",
+  "tag": [
+    "ASD Blueprint (entra-id/identity-governance/entitlement-management-settings)"
+  ],
+  "impact": "Medium Impact",
+  "helpText": "Sets what happens to external users who were brought in through an access package once they lose their last access package assignment: nothing, block their sign-in, or block their sign-in and remove them after a number of days. Requires Microsoft Entra ID P2 or ID Governance.",
+  "executiveText": "Makes sure partners and contractors given access through access packages lose it, and are eventually removed, when their last access package ends, instead of lingering as guest accounts.",
+  "docsDescription": "Grades and sets the external user lifecycle settings in Identity Governance > Entitlement management > Settings (externalUserLifecycleAction and durationUntilExternalUserDeletedAfterBlocked). Only external users onboarded by an access package request are affected; guests invited any other way are not. The days before removal only apply to Block sign-in and remove the user, and are only graded with that action; Microsoft keeps the stored value unchanged for the other actions. Requires Microsoft Entra ID P2 or Microsoft Entra ID Governance.",
+  "impactColour": "warning",
+  "addedDate": "2026-12-25",
+  "powershellEquivalent": "Update-MgEntitlementManagementSetting",
+  "recommendedBy": [],
+  "requiredCapabilities": [
+    "AAD_PREMIUM_P2",
+    "Entra_Identity_Governance"
+  ],
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "variables": {
+    "lifecycleAction": {
+      "type": "autoComplete",
+      "label": "When an external user loses their last access package assignment",
+      "creatable": false,
+      "required": true,
+      "options": [
+        { "label": "Do nothing", "value": "none" },
+        { "label": "Block sign-in", "value": "blockSignIn" },
+        { "label": "Block sign-in and remove the user", "value": "blockSignInAndDelete" }
+      ]
+    },
+    "deleteAfterDays": {
+      "type": "number",
+      "label": "Days after sign-in is blocked before the user is removed",
+      "default": 30,
+      "condition": {
+        "field": "lifecycleAction",
+        "compareType": "valueEq",
+        "compareValue": "blockSignInAndDelete"
+      }
+    }
+  },
+  "read": {
+    "cacheType": "EntitlementManagementSettings"
+  },
+  "prepare": "Get-CIPPBaselineEntitlementManagementExternalUsersState",
+  "remediate": {
+    "executor": "GraphRequest",
+    "requests": [
+      {
+        "method": "PATCH",
+        "uri": "identityGovernance/entitlementManagement/settings",
+        "body": {
+          "externalUserLifecycleAction": "%lifecycleAction%",
+          "durationUntilExternalUserDeletedAfterBlocked": "P%deleteAfterDays%D"
+        }
+      }
+    ]
+  }
+}

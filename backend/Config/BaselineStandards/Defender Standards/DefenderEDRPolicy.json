@@ -5,7 +5,9 @@
   "tag": [
     "scid_20000",
     "CMMC (SI.L2-3.14.6)",
-    "NIST SP 800-171 (3.14.6)"
+    "NIST SP 800-171 (3.14.6)",
+    "ASD Blueprint (defender/system/settings/endpoints/device-management)",
+    "ASD Blueprint (defender/endpoints/configuration-management/endpoint-security-policies)"
   ],
   "impact": "High Impact",
   "helpText": "Deploys and enforces a Microsoft Defender for Endpoint EDR configuration policy via Intune. Controls auto-configuration from the MDE connector and sample sharing.",

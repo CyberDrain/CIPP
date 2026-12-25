@@ -1,0 +1,43 @@
+{
+  "name": "SensitivityLabelCoauthoring",
+  "label": "Turn on co-authoring for files with sensitivity labels",
+  "cat": "Global Standards",
+  "tag": [
+    "ASD Blueprint (purview/settings/information-protection-settings)"
+  ],
+  "impact": "Medium Impact",
+  "helpText": "Requires a plan that includes sensitivity labels (Azure Information Protection or Microsoft Purview Information Protection, for example Business Premium or Microsoft 365 E3/E5). Turns on co-authoring for files with sensitivity labels in the Microsoft Purview portal (Settings > Information protection), so several people can edit a labelled or encrypted Word, Excel or PowerPoint file at the same time, and AutoSave works on them. Office apps then store label information in a new format that older Office versions cannot read. Microsoft advises against turning this off again once it is on: labels applied while it was on can be lost or misread. Check that every Office client is on a supported version before enabling it.",
+  "executiveText": "Lets staff work together on protected documents in real time instead of emailing copies, while the documents keep their classification and encryption.",
+  "docsDescription": "Grades EnableLabelCoauth on the Purview policy configuration (Get-PolicyConfig) and sets it with Set-PolicyConfig -EnableLabelCoauth $true through the Security & Compliance endpoint. Turning it on changes how Office apps store sensitivity label metadata in files, and Office clients that do not support co-authoring for labelled files cannot read the new format. Microsoft does not recommend turning the setting off once it is on. See Microsoft Learn: Enable co-authoring for files encrypted with sensitivity labels.",
+  "impactColour": "warning",
+  "addedDate": "2026-12-25",
+  "powershellEquivalent": "Set-PolicyConfig -EnableLabelCoauth $true",
+  "recommendedBy": [],
+  "requiredCapabilities": [
+    "RMS_S_PREMIUM",
+    "RMS_S_PREMIUM2",
+    "MIP_S_CLP1",
+    "MIP_S_CLP2"
+  ],
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "variables": {},
+  "expected": {
+    "EnableLabelCoauth": true
+  },
+  "read": {
+    "cacheType": "CompliancePolicyConfig"
+  },
+  "remediate": {
+    "executor": "ExoRequest",
+    "cmdlets": [
+      {
+        "cmdlet": "Set-PolicyConfig",
+        "params": {
+          "EnableLabelCoauth": true
+        },
+        "compliance": true
+      }
+    ]
+  }
+}

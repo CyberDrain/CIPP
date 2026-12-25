@@ -113,6 +113,10 @@ function Set-CIPPDefenderAVPolicy {
         $DefId = "${DP}_submitsamplesconsent"
         $Settings.Add((New-AVChoiceSetting -DefinitionId $DefId -InstanceTemplateId 'bc47ce7d-a251-4cae-a8a2-6e8384904ab7' -ValueTemplateId '826ed4b6-e04f-4975-9d23-6f0904b0d87e' -Value "${DefId}_$($PolicySettings.SubmitSamplesConsent.value ?? '2')"))
     }
+    if ($PolicySettings.PUAProtection) {
+        $DefId = "${DP}_puaprotection"
+        $Settings.Add((New-AVChoiceSetting -DefinitionId $DefId -InstanceTemplateId 'c0135c2a-f802-44f4-9b71-b0b976411b8c' -ValueTemplateId '2d790211-18cb-4e32-b8cc-97407e2c0b45' -Value "${DefId}_$($PolicySettings.PUAProtection.value)"))
+    }
 
     # Integer settings
     foreach ($Entry in $IntegerMap.GetEnumerator()) {

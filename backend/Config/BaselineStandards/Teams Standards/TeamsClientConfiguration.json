@@ -1,0 +1,97 @@
+{
+  "name": "TeamsClientConfiguration",
+  "label": "Teams resource account content access and scoped people search",
+  "cat": "Teams Standards",
+  "tag": [
+    "ASD Blueprint (teams/setting-and-policies/global-settings/teams-and-channels/teams)"
+  ],
+  "impact": "Low Impact",
+  "helpText": "Sets whether meeting room resource accounts need a secondary form of authentication to reach meeting content, and whether Teams people search follows Exchange address book policies. Fields left on Don't change keep the tenant's current value.",
+  "executiveText": "Stops shared meeting room devices opening files attached to meetings without a second check, and lets Teams respect the address book boundaries the organisation has set up in Exchange, so people only find the colleagues they are meant to see.",
+  "docsDescription": "Sets two tenant-wide Teams client settings. **Require a secondary form of authentication to access meeting content** controls what content a resource account, such as a meeting room device, can open; it starts on **No access**. **Scope directory search using an Exchange address book policy** makes Teams search and chat follow the user's Exchange address book policy; it starts on Don't change and only has an effect where address book policies exist.",
+  "impactColour": "info",
+  "addedDate": "2026-12-25",
+  "powershellEquivalent": "Set-CsTeamsClientConfiguration -Identity Global -ResourceAccountContentAccess NoAccess",
+  "recommendedBy": [],
+  "requiredCapabilities": [
+    "MCOSTANDARD",
+    "MCOEV",
+    "MCOIMP",
+    "TEAMS1",
+    "Teams_Room_Standard"
+  ],
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "variables": {
+    "ResourceAccountContentAccess": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Require a secondary form of authentication to access meeting content",
+      "helperText": "What meeting content a resource account (such as a meeting room device) can open.",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Don't change",
+          "value": ""
+        },
+        {
+          "label": "No access",
+          "value": "NoAccess"
+        },
+        {
+          "label": "Partial access",
+          "value": "PartialAccess"
+        },
+        {
+          "label": "Full access",
+          "value": "FullAccess"
+        }
+      ],
+      "default": "NoAccess",
+      "recommended": "NoAccess"
+    },
+    "AllowScopedPeopleSearchandAccess": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Scope directory search using an Exchange address book policy",
+      "helperText": "Whether Teams search follows each user's Exchange address book policy. Only has an effect where address book policies exist.",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Don't change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    }
+  },
+  "expected": {
+    "ResourceAccountContentAccess": "%ResourceAccountContentAccess%",
+    "AllowScopedPeopleSearchandAccess": "%AllowScopedPeopleSearchandAccess%"
+  },
+  "read": {
+    "cacheType": "CsTeamsClientConfiguration"
+  },
+  "remediate": {
+    "executor": "TeamsRequest",
+    "cmdlets": [
+      {
+        "cmdlet": "Set-CsTeamsClientConfiguration",
+        "params": {
+          "ResourceAccountContentAccess": "%ResourceAccountContentAccess%",
+          "AllowScopedPeopleSearchandAccess": "%AllowScopedPeopleSearchandAccess%"
+        }
+      }
+    ]
+  }
+}

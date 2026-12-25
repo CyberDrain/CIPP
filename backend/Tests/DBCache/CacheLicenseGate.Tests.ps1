@@ -104,3 +104,17 @@ Describe 'Get-CIPPDBCacheSchedule Global Secure Access' {
         (Get-CIPPDBCacheSchedule).Defender.License | Should -Be 'DefenderVulnerabilityManagement'
     }
 }
+
+Describe 'Get-CIPPDBCacheSchedule license presets' {
+    It 'names only presets Test-CIPPStandardLicense accepts' {
+        # A preset missing from the ValidateSet fails parameter binding, so the collector never
+        # runs and every baseline on that cache grades against stale rows.
+        $Root = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
+        $LicenseAst = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $Root 'Modules/CIPPCore/Public/Functions/Test-CIPPStandardLicense.ps1'), [ref]$null, [ref]$null)
+        $PresetParam = $LicenseAst.FindAll({ param($Node) $Node -is [System.Management.Automation.Language.ParameterAst] -and $Node.Name.VariablePath.UserPath -eq 'Preset' }, $true)[0]
+        $Allowed = @($PresetParam.Attributes.Where({ $_.TypeName.Name -eq 'ValidateSet' })[0].PositionalArguments.Value)
+        $Used = [regex]::Matches((Get-Content (Join-Path $Root 'Modules/CIPPCore/Public/Get-CIPPDBCacheSchedule.ps1') -Raw), "License\s*=\s*'([^']+)'").ForEach({ $_.Groups[1].Value }) | Select-Object -Unique
+        @($Used).Count | Should -BeGreaterThan 0
+        @($Used.Where({ $Allowed -notcontains $_ })) | Should -BeNullOrEmpty
+    }
+}

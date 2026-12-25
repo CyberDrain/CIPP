@@ -17,7 +17,9 @@
     "meeting_autoadmitusers_v1",
     "meeting_designatedpresenter_v1",
     "meeting_externalrequestcontrol_v1",
-    "meeting_pstnusersbypasslobby_v1"
+    "meeting_pstnusersbypasslobby_v1",
+    "ASD Blueprint (teams/setting-and-policies/global-settings/meetings-and-events/meetings)",
+    "ASD Blueprint (design/shared-services/teams/policies-and-settings)"
   ],
   "impact": "Low Impact",
   "helpText": "Defines the CIS recommended global meeting policy for Teams. This includes AllowAnonymousUsersToJoinMeeting, AllowAnonymousUsersToStartMeeting, AutoAdmittedUsers, AllowPSTNUsersToBypassLobby, MeetingChatEnabledType, DesignatedPresenterRoleMode, AllowExternalParticipantGiveRequestControl, AllowParticipantGiveRequestControl, ExternalBotAccessMode, AllowTranscription",
@@ -216,6 +218,79 @@
       ],
       "default": "",
       "recommended": "Disabled"
+    },
+    "ContentSharingInExternalMeetings": {
+      "type": "autoComplete",
+      "label": "Participants can share content in external meetings hosted by",
+      "helperText": "Which external organisations' meetings your users can share content in. Needs Teams Premium. Leave blank to keep the tenant's current value.",
+      "omitWhenBlank": true,
+      "options": [
+        { "label": "Keep the tenant's current value", "value": "" },
+        { "label": "Trusted orgs and guests", "value": "EnabledForTrustedOrgs" },
+        { "label": "Any org", "value": "EnabledForAnyone" },
+        { "label": "Off", "value": "Disabled" }
+      ],
+      "default": ""
+    },
+    "AllowWatermarkForCameraVideo": {
+      "type": "autoComplete",
+      "label": "Watermark videos",
+      "helperText": "Lets organisers with Teams Premium put each viewer's email address over participants' video. Leave blank to keep the tenant's current value.",
+      "omitWhenBlank": true,
+      "options": [
+        { "label": "Keep the tenant's current value", "value": "" },
+        { "label": "On", "value": true },
+        { "label": "Off", "value": false }
+      ],
+      "default": ""
+    },
+    "AllowWatermarkForScreenSharing": {
+      "type": "autoComplete",
+      "label": "Watermark shared content",
+      "helperText": "Lets organisers with Teams Premium put each viewer's email address over content shared on screen. Leave blank to keep the tenant's current value.",
+      "omitWhenBlank": true,
+      "options": [
+        { "label": "Keep the tenant's current value", "value": "" },
+        { "label": "On", "value": true },
+        { "label": "Off", "value": false }
+      ],
+      "default": ""
+    },
+    "DetectSensitiveContentDuringScreenSharing": {
+      "type": "autoComplete",
+      "label": "Detect sensitive content during screen sharing",
+      "helperText": "Warns presenters when content they share on screen contains sensitive information. Needs Teams Premium. Leave blank to keep the tenant's current value.",
+      "omitWhenBlank": true,
+      "options": [
+        { "label": "Keep the tenant's current value", "value": "" },
+        { "label": "On", "value": true },
+        { "label": "Off", "value": false }
+      ],
+      "default": ""
+    },
+    "WatermarkForAnonymousUsers": {
+      "type": "autoComplete",
+      "label": "Watermark for anonymous users",
+      "helperText": "What anonymous users get in a meeting that uses watermarks: audio only, or video and content with their display name as the watermark. Leave blank to keep the tenant's current value.",
+      "omitWhenBlank": true,
+      "options": [
+        { "label": "Keep the tenant's current value", "value": "" },
+        { "label": "Audio only", "value": "JoinWithAudioOnly" },
+        { "label": "Watermark with display name", "value": "WatermarkWithDisplayName" }
+      ],
+      "default": ""
+    },
+    "UsersCanAdmitFromLobby": {
+      "type": "autoComplete",
+      "label": "Who can admit from the lobby",
+      "helperText": "Which meeting roles can let people in from the lobby. Leave blank to keep the tenant's current value.",
+      "omitWhenBlank": true,
+      "options": [
+        { "label": "Keep the tenant's current value", "value": "" },
+        { "label": "Organizers, co-organizers, and presenters", "value": "OrganizersAndPresentersOnly" },
+        { "label": "Only organizers and co-organizers", "value": "OrganizerAndCoOrganizersOnly" }
+      ],
+      "default": ""
     }
   },
   "expected": {
@@ -231,7 +306,14 @@
     "AllowCloudRecording": "%AllowCloudRecording%",
     "AllowTranscription": "%AllowTranscription%",
     "ExternalBotAccessMode": "%ExternalBotAccessMode%",
-    "ParticipantNameChange": "%ParticipantNameChange%"
+    "ParticipantNameChange": "%ParticipantNameChange%",
+    "ContentSharingInExternalMeetings": "%ContentSharingInExternalMeetings%",
+    "AllowWatermarkForCameraVideo": "%AllowWatermarkForCameraVideo%",
+    "AllowWatermarkForScreenSharing": "%AllowWatermarkForScreenSharing%",
+    "DetectSensitiveContentDuringScreenSharing": "%DetectSensitiveContentDuringScreenSharing%"
+,
+    "WatermarkForAnonymousUsers": "%WatermarkForAnonymousUsers%",
+    "UsersCanAdmitFromLobby": "%UsersCanAdmitFromLobby%"
   },
   "read": {
     "cacheType": "CsTeamsMeetingPolicy"
@@ -254,7 +336,13 @@
           "AllowCloudRecording": "%AllowCloudRecording%",
           "AllowTranscription": "%AllowTranscription%",
           "ExternalBotAccessMode": "%ExternalBotAccessMode%",
-          "ParticipantNameChange": "%ParticipantNameChange%"
+          "ParticipantNameChange": "%ParticipantNameChange%",
+          "ContentSharingInExternalMeetings": "%ContentSharingInExternalMeetings%",
+          "AllowWatermarkForCameraVideo": "%AllowWatermarkForCameraVideo%",
+          "AllowWatermarkForScreenSharing": "%AllowWatermarkForScreenSharing%",
+          "DetectSensitiveContentDuringScreenSharing": "%DetectSensitiveContentDuringScreenSharing%",
+          "WatermarkForAnonymousUsers": "%WatermarkForAnonymousUsers%",
+          "UsersCanAdmitFromLobby": "%UsersCanAdmitFromLobby%"
         }
       }
     ]

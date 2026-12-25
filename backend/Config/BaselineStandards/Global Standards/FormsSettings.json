@@ -1,0 +1,188 @@
+{
+  "name": "FormsSettings",
+  "label": "Microsoft Forms external sharing and content settings",
+  "cat": "Global Standards",
+  "tag": [
+    "ASD Blueprint (microsoft-365/settings/org-settings/services)"
+  ],
+  "impact": "Low Impact",
+  "helpText": "Sets the Microsoft Forms options under Org settings > Services > Microsoft Forms: whether forms, their templates and their result summaries can be shared outside the organisation, whether respondent names are recorded by default, and whether Bing images and YouTube videos can be added. Result summary sharing and Bing/YouTube default to Off; every other option defaults to \"Do not change\", which leaves the tenant's value alone and out of the drift check. Phishing protection for Forms is its own baseline.",
+  "executiveText": "Stops survey and form results from being shared outside the organisation through a public summary link, and keeps third-party web content out of forms, while staff can still send forms to external respondents where that is allowed.",
+  "docsDescription": "Grades and sets isExternalSendFormEnabled, isExternalShareCollaborationEnabled, isExternalShareTemplateEnabled, isExternalShareResultEnabled, isRecordIdentityByDefaultEnabled and isBingImageSearchEnabled on the Microsoft Forms tenant settings (Graph admin/forms/settings), each only when the baseline picks a value. \"Allow respondents to edit their responses\" is not available through the API.",
+  "impactColour": "info",
+  "addedDate": "2026-12-25",
+  "powershellEquivalent": "Graph: PATCH beta/admin/forms/settings",
+  "recommendedBy": [],
+  "requiredCapabilities": [],
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "variables": {
+    "isExternalSendFormEnabled": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Send a link to the form and collect responses from people outside the organisation",
+      "helperText": "Lets users share a form with people outside your organisation so they can respond.",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Do not change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "isExternalShareCollaborationEnabled": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Share forms with people outside the organisation to collaborate on them",
+      "helperText": "Lets users invite people outside your organisation to edit a form's questions and layout.",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Do not change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "isExternalShareTemplateEnabled": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Share forms as a template people outside the organisation can copy",
+      "helperText": "Lets users share a form as a template that people outside your organisation can duplicate.",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Do not change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "isExternalShareResultEnabled": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Share a form's result summary with people outside the organisation",
+      "helperText": "Lets users share a link to a form's response summary with people outside your organisation.",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Do not change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": false
+    },
+    "isRecordIdentityByDefaultEnabled": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Record respondents' names by default",
+      "helperText": "New forms record the name of each respondent in your organisation unless the form owner turns it off.",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Do not change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "isBingImageSearchEnabled": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Bing search and YouTube videos in forms",
+      "helperText": "Lets form authors add images from Bing search and YouTube videos to forms.",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Do not change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": false
+    }
+  },
+  "expected": {
+    "isExternalSendFormEnabled": "%isExternalSendFormEnabled%",
+    "isExternalShareCollaborationEnabled": "%isExternalShareCollaborationEnabled%",
+    "isExternalShareTemplateEnabled": "%isExternalShareTemplateEnabled%",
+    "isExternalShareResultEnabled": "%isExternalShareResultEnabled%",
+    "isRecordIdentityByDefaultEnabled": "%isRecordIdentityByDefaultEnabled%",
+    "isBingImageSearchEnabled": "%isBingImageSearchEnabled%"
+  },
+  "read": {
+    "cacheType": "FormsSettings"
+  },
+  "remediate": {
+    "executor": "GraphRequest",
+    "requests": [
+      {
+        "method": "PATCH",
+        "asApp": false,
+        "uri": "admin/forms/settings",
+        "body": {
+          "isExternalSendFormEnabled": "%isExternalSendFormEnabled%",
+          "isExternalShareCollaborationEnabled": "%isExternalShareCollaborationEnabled%",
+          "isExternalShareTemplateEnabled": "%isExternalShareTemplateEnabled%",
+          "isExternalShareResultEnabled": "%isExternalShareResultEnabled%",
+          "isRecordIdentityByDefaultEnabled": "%isRecordIdentityByDefaultEnabled%",
+          "isBingImageSearchEnabled": "%isBingImageSearchEnabled%"
+        }
+      }
+    ]
+  }
+}

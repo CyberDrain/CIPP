@@ -3,7 +3,9 @@
   "label": "Set deleted user retention time in OneDrive",
   "cat": "SharePoint Standards",
   "tag": [
-    "SMB1001 (3.1)"
+    "SMB1001 (3.1)",
+    "ASD Blueprint (sharepoint-online/settings)",
+    "ASD Blueprint (design/shared-services/onedrive/storage-and-synchronisation)"
   ],
   "impact": "Low Impact",
   "helpText": "Sets the retention period for deleted users OneDrive to the specified period of time. The default is 30 days.",

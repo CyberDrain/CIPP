@@ -36,7 +36,7 @@ function Test-CIPPStandardLicense {
         [string[]]$RequiredCapabilities,
 
         [Parameter(Mandatory = $false)]
-        [ValidateSet('Exchange', 'SharePoint', 'Intune', 'Entra', 'EntraP2', 'PIM', 'Teams', 'Compliance', 'DefenderForOffice365', 'DefenderForEndpoint', 'DefenderVulnerabilityManagement')]
+        [ValidateSet('Exchange', 'SharePoint', 'Intune', 'Entra', 'EntraP2', 'PIM', 'Teams', 'Compliance', 'AuditPremium', 'DefenderForOffice365', 'DefenderForEndpoint', 'DefenderVulnerabilityManagement')]
         [string[]]$Preset,
 
         [Parameter(Mandatory = $false)]
@@ -60,6 +60,7 @@ function Test-CIPPStandardLicense {
         PIM                  = @('AAD_PREMIUM_P2', 'Entra_Identity_Governance')
         Teams                = @('MCOSTANDARD', 'MCOEV', 'MCOIMP', 'TEAMS1', 'Teams_Room_Standard')
         Compliance           = @('RMS_S_PREMIUM', 'RMS_S_PREMIUM2', 'MIP_S_CLP1', 'MIP_S_CLP2')
+        AuditPremium         = @('M365_ADVANCED_AUDITING')
         DefenderForEndpoint  = @('MDE_SMB', 'WINDEFATP', 'MDE_LITE')
         DefenderForOffice365 = @(
             'ATP_ENTERPRISE', 'ATP_ENTERPRISE_GOV',

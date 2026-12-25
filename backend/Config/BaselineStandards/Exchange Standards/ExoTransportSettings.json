@@ -1,0 +1,147 @@
+{
+  "name": "ExoTransportSettings",
+  "label": "Set reply-all storm protection and block legacy TLS clients",
+  "cat": "Exchange Standards",
+  "tag": [
+    "ASD Blueprint (exchange-online/settings/mail-flow)"
+  ],
+  "impact": "Low Impact",
+  "helpText": "Turns on reply-all storm protection, which stops a large reply-all chain from flooding mailboxes, and optionally sets its thresholds. Also blocks email apps and devices that can only send mail over old TLS 1.0 or 1.1 connections. Settings left on Do not change or blank are not checked or changed.",
+  "executiveText": "Protects the mail system from reply-all storms, where hundreds of people replying to everyone can slow or stop email for the whole organisation, and refuses old, weakly encrypted connections from email apps and devices.",
+  "docsDescription": "Sets ReplyAllStormProtectionEnabled, ReplyAllStormDetectionMinimumRecipients, ReplyAllStormDetectionMinimumReplies, ReplyAllStormBlockDurationHours and AllowLegacyTLSClients with Set-TransportConfig. Exchange accepts 1000 to 5000 recipients, 2 to 20 reply-alls and a 1 to 24 hour block. Microsoft's defaults are 2500 recipients, 10 reply-alls and 6 hours.",
+  "impactColour": "info",
+  "addedDate": "2026-12-25",
+  "powershellEquivalent": "Set-TransportConfig -ReplyAllStormProtectionEnabled $true -AllowLegacyTLSClients $false",
+  "recommendedBy": [],
+  "requiredCapabilities": [
+    "EXCHANGE_S_STANDARD",
+    "EXCHANGE_S_ENTERPRISE",
+    "EXCHANGE_S_STANDARD_GOV",
+    "EXCHANGE_S_DESKLESS",
+    "EXCHANGE_S_ENTERPRISE_GOV",
+    "EXCHANGE_LITE"
+  ],
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "variables": {
+    "replyAllStormProtectionEnabled": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Reply-all storm protection",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Do not change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": true,
+      "recommended": true
+    },
+    "replyAllStormDetectionMinimumRecipients": {
+      "type": "number",
+      "label": "Reply-all storm: minimum number of recipients (1000-5000)",
+      "helperText": "Leave blank to not change it. Microsoft's default is 2500.",
+      "omitWhenBlank": true,
+      "validators": {
+        "min": {
+          "value": 1000,
+          "message": "Minimum value is 1000"
+        },
+        "max": {
+          "value": 5000,
+          "message": "Maximum value is 5000"
+        }
+      }
+    },
+    "replyAllStormDetectionMinimumReplies": {
+      "type": "number",
+      "label": "Reply-all storm: minimum number of reply-alls (2-20)",
+      "helperText": "Leave blank to not change it. Microsoft's default is 10.",
+      "omitWhenBlank": true,
+      "validators": {
+        "min": {
+          "value": 2,
+          "message": "Minimum value is 2"
+        },
+        "max": {
+          "value": 20,
+          "message": "Maximum value is 20"
+        }
+      }
+    },
+    "replyAllStormBlockDurationHours": {
+      "type": "number",
+      "label": "Reply-all storm: hours to block further reply-alls (1-24)",
+      "helperText": "Leave blank to not change it. Microsoft's default is 6.",
+      "omitWhenBlank": true,
+      "validators": {
+        "min": {
+          "value": 1,
+          "message": "Minimum value is 1"
+        },
+        "max": {
+          "value": 24,
+          "message": "Maximum value is 24"
+        }
+      }
+    },
+    "allowLegacyTLSClients": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Legacy TLS clients (TLS 1.0 and 1.1) on the SMTP AUTH endpoint",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Do not change",
+          "value": ""
+        },
+        {
+          "label": "Allow",
+          "value": true
+        },
+        {
+          "label": "Block",
+          "value": false
+        }
+      ],
+      "default": false,
+      "recommended": false
+    }
+  },
+  "expected": {
+    "ReplyAllStormProtectionEnabled": "%replyAllStormProtectionEnabled%",
+    "ReplyAllStormDetectionMinimumRecipients": "%replyAllStormDetectionMinimumRecipients%",
+    "ReplyAllStormDetectionMinimumReplies": "%replyAllStormDetectionMinimumReplies%",
+    "ReplyAllStormBlockDurationHours": "%replyAllStormBlockDurationHours%",
+    "AllowLegacyTLSClients": "%allowLegacyTLSClients%"
+  },
+  "read": {
+    "cacheType": "ExoTransportConfig"
+  },
+  "remediate": {
+    "executor": "ExoRequest",
+    "cmdlets": [
+      {
+        "cmdlet": "Set-TransportConfig",
+        "params": {
+          "ReplyAllStormProtectionEnabled": "%replyAllStormProtectionEnabled%",
+          "ReplyAllStormDetectionMinimumRecipients": "%replyAllStormDetectionMinimumRecipients%",
+          "ReplyAllStormDetectionMinimumReplies": "%replyAllStormDetectionMinimumReplies%",
+          "ReplyAllStormBlockDurationHours": "%replyAllStormBlockDurationHours%",
+          "AllowLegacyTLSClients": "%allowLegacyTLSClients%"
+        }
+      }
+    ]
+  }
+}

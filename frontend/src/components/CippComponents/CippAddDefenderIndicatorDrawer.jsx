@@ -18,87 +18,14 @@ import { CippApiResults } from './CippApiResults'
 import { CippQueueTracker } from '../CippTable/CippQueueTracker'
 import { ApiGetCall, ApiPostCall } from '../../api/ApiCall'
 import { usePermissions } from '../../hooks/use-permissions'
-
-const FILE_ACTIONS = ['Allowed', 'Audit', 'Warn', 'Block', 'BlockAndRemediate']
-const NETWORK_ACTIONS = ['Allowed', 'Audit', 'Warn', 'Block']
-
-export const DEFENDER_INDICATOR_TYPES = {
-  FileSha256: {
-    label: 'File (SHA-256 hash)',
-    actions: FILE_ACTIONS,
-    example: 'a 64 character SHA-256 hash',
-  },
-  FileSha1: {
-    label: 'File (SHA-1 hash)',
-    actions: FILE_ACTIONS,
-    example: 'a 40 character SHA-1 hash',
-  },
-  FileMd5: {
-    label: 'File (MD5 hash)',
-    actions: FILE_ACTIONS,
-    example: 'a 32 character MD5 hash',
-  },
-  CertificateThumbprint: {
-    label: 'Certificate (SHA-1 thumbprint)',
-    actions: ['Allowed', 'BlockAndRemediate'],
-    example: 'the 40 character SHA-1 thumbprint of the signing certificate',
-  },
-  IpAddress: {
-    label: 'IP address',
-    actions: NETWORK_ACTIONS,
-    example:
-      'a single public IPv4 address, or an IPv6 address written in full as eight groups of four digits',
-  },
-  Url: {
-    label: 'URL',
-    actions: NETWORK_ACTIONS,
-    example: 'a full URL starting with http:// or https://',
-  },
-  DomainName: {
-    label: 'Domain',
-    actions: NETWORK_ACTIONS,
-    example: 'a domain name such as example.com, without http:// or a path',
-  },
-}
-
-const ACTION_LABELS = {
-  Allowed: 'Allow',
-  Audit: 'Audit: allow it and raise an alert in Defender',
-  Warn: 'Warn: show a warning the user can bypass',
-  Block: 'Block',
-  BlockAndRemediate: 'Block and remediate: block it and quarantine the file',
-}
-
-const ALLOW_EFFECTS = {
-  file: 'Microsoft Defender Antivirus will trust this file and will not detect or block it on any device in the selected tenants, even if it is malicious.',
-  certificate:
-    'Microsoft Defender Antivirus will trust every file signed with this certificate and will not detect or block those files on any device in the selected tenants.',
-  network:
-    'Devices in the selected tenants will be able to reach this address even where Defender would otherwise block it or show a warning. An Allow indicator takes precedence over Block and Warn indicators for the same address.',
-}
-
-const allowEffect = (type) =>
-  type === 'CertificateThumbprint'
-    ? ALLOW_EFFECTS.certificate
-    : type?.startsWith('File')
-      ? ALLOW_EFFECTS.file
-      : ALLOW_EFFECTS.network
-
-const actionLabel = (type, action) =>
-  type === 'CertificateThumbprint' && action === 'BlockAndRemediate'
-    ? 'Block'
-    : ACTION_LABELS[action]
-
-const splitValues = (text) => [
-  ...new Set(
-    (text ?? '')
-      .split(/\r?\n/)
-      .map((line) => line.trim())
-      .filter(Boolean)
-  ),
-]
-
-const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`
+import {
+  DEFENDER_INDICATOR_TYPES,
+  SEVERITY_OPTIONS,
+  actionLabel,
+  allowEffect,
+  plural,
+  splitValues,
+} from '../../utils/defender-indicators'
 
 const defaultValues = {
   tenantFilter: [],
@@ -375,12 +302,7 @@ export const CippAddDefenderIndicatorDrawer = ({ queryKey }) => {
               formControl={formControl}
               multiple={false}
               creatable={false}
-              options={['Informational', 'Low', 'Medium', 'High'].map(
-                (value) => ({
-                  label: value,
-                  value,
-                })
-              )}
+              options={SEVERITY_OPTIONS}
             />
           </Grid>
 

@@ -438,6 +438,11 @@ export const nativeMenuItems = [
             permissions: ['Security.Defender.*'],
           },
           {
+            title: 'Indicator Templates',
+            path: '/security/defender/indicator-templates',
+            permissions: ['Security.Defender.*'],
+          },
+          {
             title: 'Defender Deployment',
             path: '/security/defender/deployment',
             permissions: ['Security.Alert.*'],

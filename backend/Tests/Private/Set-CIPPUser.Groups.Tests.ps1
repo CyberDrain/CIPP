@@ -21,7 +21,9 @@ BeforeAll {
     function New-GraphBulkRequest { param($Requests, $tenantid, $scope, $asapp) }
     function New-ExoRequest { param($tenantid, $cmdlet, $cmdParams, $Select, $Anchor, $UseSystemMailbox) }
     function Set-CIPPUserLicense { param($UserId, $TenantFilter, $AddLicenses, $RemoveLicenses, $Headers, $APIName) }
-    function Set-CIPPCopyGroupMembers { param($Headers, $CopyFromId, $UserID, $TenantFilter) }
+    function Set-CIPPCopyGroupMembers { param($Headers, $CopyFromId, $UserID, $TenantFilter, [switch]$SkipRoleAssignable) }
+    function Test-CippPrivilegedUserRestricted { $false }
+    function Get-CIPPRoleAssignableGroupId { param($GroupId, $TenantFilter) }
     function Add-CIPPAlias { param($User, $Aliases, $UserPrincipalName, $TenantFilter, $APIName, $Headers) }
     function Set-CIPPManager { param($Users, $Manager, $TenantFilter, $Headers) }
     function Set-CIPPSponsor { param($Users, $Sponsor, $TenantFilter, $Headers) }
@@ -442,6 +444,57 @@ Describe 'Set-CIPPUser - group membership' {
 
             Should -Invoke New-ExoRequest -Times 1 -Exactly -ParameterFilter { $cmdlet -eq 'Add-DistributionGroupMember' }
             $Result.Results | Should -Contain 'Success. Safiyah Seck has been added to All Office'
+        }
+    }
+
+    Context 'Groups that grant admin roles' {
+        It 'refuses a role-assignable group to a caller without the privileged user permission and adds the rest' {
+            Mock -CommandName Test-CippPrivilegedUserRestricted -MockWith { $true }
+            Mock -CommandName Get-CIPPRoleAssignableGroupId -MockWith { 'group-admins' }
+            $UserObj = New-TestUserObj -AddToGroups @(
+                New-GroupOption -Label 'Admins' -Value 'group-admins' -GroupType 'Security' -CalculatedGroupType 'generic'
+                New-GroupOption -Label 'Staff' -Value 'group-staff' -GroupType 'Security' -CalculatedGroupType 'generic'
+            )
+
+            $Result = Set-CIPPUser -UserObj $UserObj -APIName 'Edit User'
+
+            Should -Invoke New-GraphPostRequest -Times 0 -Exactly -ParameterFilter { $uri -like '*/groups/group-admins/*' }
+            Should -Invoke New-GraphPostRequest -Times 1 -Exactly -ParameterFilter { $uri -like '*/groups/group-staff/*' }
+            "$($Result.Results)" | Should -BeLike '*Admins*Identity.PrivilegedUser.ReadWrite*'
+        }
+
+        It 'refuses every group when the check itself fails' {
+            Mock -CommandName Test-CippPrivilegedUserRestricted -MockWith { $true }
+            Mock -CommandName Get-CIPPRoleAssignableGroupId -MockWith { throw 'Graph unavailable' }
+            $UserObj = New-TestUserObj -AddToGroups @(
+                New-GroupOption -Label 'Staff' -Value 'group-staff' -GroupType 'Security' -CalculatedGroupType 'generic'
+            )
+
+            $null = Set-CIPPUser -UserObj $UserObj -APIName 'Edit User'
+
+            Should -Invoke New-GraphPostRequest -Times 0 -Exactly -ParameterFilter { $type -eq 'POST' }
+        }
+
+        It 'skips role-assignable groups when copying for a restricted caller' {
+            Mock -CommandName Test-CippPrivilegedUserRestricted -MockWith { $true }
+            $UserObj = New-TestUserObj
+            $UserObj | Add-Member -NotePropertyName CopyFrom -NotePropertyValue ([pscustomobject]@{ value = 'source-guid' })
+
+            $null = Set-CIPPUser -UserObj $UserObj -APIName 'Edit User'
+
+            Should -Invoke Set-CIPPCopyGroupMembers -Times 1 -Exactly -ParameterFilter { $SkipRoleAssignable -eq $true }
+        }
+
+        It 'does not look groups up for a caller with the permission' {
+            Mock -CommandName Get-CIPPRoleAssignableGroupId -MockWith { 'group-admins' }
+            $UserObj = New-TestUserObj -AddToGroups @(
+                New-GroupOption -Label 'Admins' -Value 'group-admins' -GroupType 'Security' -CalculatedGroupType 'generic'
+            )
+
+            $null = Set-CIPPUser -UserObj $UserObj -APIName 'Edit User'
+
+            Should -Invoke Get-CIPPRoleAssignableGroupId -Times 0 -Exactly
+            Should -Invoke New-GraphPostRequest -Times 1 -Exactly -ParameterFilter { $uri -like '*/groups/group-admins/*' }
         }
     }
 }

@@ -191,7 +191,7 @@ function Set-CIPPUser {
     }
 
     if ($UserObj.CopyFrom.value) {
-        $CopyFrom = Set-CIPPCopyGroupMembers -Headers $Headers -CopyFromId $UserObj.CopyFrom.value -UserID $UserPrincipalName -TenantFilter $UserObj.tenantFilter
+        $CopyFrom = Set-CIPPCopyGroupMembers -Headers $Headers -CopyFromId $UserObj.CopyFrom.value -UserID $UserPrincipalName -TenantFilter $UserObj.tenantFilter -SkipRoleAssignable:(Test-CippPrivilegedUserRestricted)
         # Set-CIPPCopyGroupMembers hands back a single object carrying a Success list and an Error
         # list. Adding that object straight to a string list renders the whole copy as
         # "@{Success=System.Object[]; Error=System.Object[]}", which hides every per-group outcome -
@@ -236,6 +236,14 @@ function Set-CIPPUser {
     }
 
     if ($AddToGroups) {
+        # A group that grants admin roles may only be added to by a caller who can manage privileged users.
+        $RoleAssignable = @(if (Test-CippPrivilegedUserRestricted) {
+                try {
+                    Get-CIPPRoleAssignableGroupId -GroupId @($AddToGroups.value) -TenantFilter $UserObj.tenantFilter
+                } catch {
+                    @($AddToGroups.value)
+                }
+            })
         $AddToGroups | ForEach-Object {
 
             $GroupID = $_.value
@@ -244,6 +252,7 @@ function Set-CIPPUser {
             Write-Information "About to add $($UserObj.userPrincipalName) to $GroupName. Group ID is: $GroupID and type is: $GroupType"
 
             try {
+                if ($RoleAssignable -contains [string]$GroupID) { throw [System.UnauthorizedAccessException]::new('it grants admin roles to its members, which needs the Identity.PrivilegedUser.ReadWrite permission.') }
                 if (Test-CIPPGroupIsExchangeBacked -AddedFields $_.addedFields -ResolvedType $ResolvedGroupTypes[$GroupID]) {
                     Write-Information 'Adding to group via Add-DistributionGroupMember'
                     $Params = @{ Identity = $GroupID; Member = $UserObj.id; BypassSecurityGroupManagerCheck = $true }
@@ -261,7 +270,7 @@ function Set-CIPPUser {
             } catch {
                 $ErrorMessage = Get-CippException -Exception $_
                 $Message = "Failed to add member $($UserObj.DisplayName) to $GroupName. Error: $($ErrorMessage.NormalizedError)"
-                Write-LogMessage -headers $Headers -API $APIName -tenant $UserObj.tenantFilter -message $Message -Sev Error -LogData $ErrorMessage
+                Write-LogMessage -headers $Headers -API $APIName -tenant $UserObj.tenantFilter -message $Message -Sev ($_.Exception -is [System.UnauthorizedAccessException] ? 'Warning' : 'Error') -LogData $ErrorMessage
                 $Results.Add($Message)
             }
         }

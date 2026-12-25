@@ -19,6 +19,7 @@ BeforeAll {
     function Get-NormalizedError { param($message) $message }
     function Get-CippException { param($Exception) @{ NormalizedError = "$Exception" } }
     function Resolve-CIPPDirectoryId { param($Identity, $TenantFilter) }
+    function Test-CippPrivilegedUserRestricted { $false }
 
     $ResolverPath = Get-ChildItem -Path (Join-Path $RepoRoot 'Modules') -Recurse -Filter 'Resolve-CippExoBulkResult.ps1' -File -ErrorAction SilentlyContinue |
         Select-Object -First 1 -ExpandProperty FullName
@@ -239,6 +240,18 @@ Describe 'Add-CIPPGroupOwner' {
             { Add-CIPPGroupOwner -GroupId 'group-guid' -Owner @('missing@contoso.com') -TenantFilter 'contoso.com' } |
                 Should -Throw -ExpectedMessage '*user not found*'
 
+            Should -Invoke New-GraphBulkRequest -Times 0 -Exactly
+        }
+    }
+
+    Context 'Groups that grant admin roles' {
+        It 'refuses a role-assignable group to a caller without the privileged user permission' {
+            Mock -CommandName Test-CippPrivilegedUserRestricted -MockWith { $true }
+            Mock -CommandName New-GraphGetRequest -MockWith {
+                [pscustomobject]@{ id = 'group-guid'; displayName = 'Admins'; groupTypes = @(); mailEnabled = $false; securityEnabled = $true; isAssignableToRole = $true }
+            }
+
+            { Add-CIPPGroupOwner -GroupId 'group-guid' -Owner @('boss@contoso.com') -TenantFilter 'contoso.com' } | Should -Throw -ExceptionType ([System.UnauthorizedAccessException])
             Should -Invoke New-GraphBulkRequest -Times 0 -Exactly
         }
     }

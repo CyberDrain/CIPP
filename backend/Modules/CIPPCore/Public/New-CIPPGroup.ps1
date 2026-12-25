@@ -142,6 +142,10 @@ function New-CIPPGroup {
                 $BodyParams.mailEnabled = $true
             }
 
+            if ($NormalizedGroupType -eq 'AzureRole' -and ($GroupObject.owners -or $GroupObject.members) -and (Test-CippPrivilegedUserRestricted)) {
+                throw 'A role-assignable group can only be created with owners or members by a role with the Identity.PrivilegedUser.ReadWrite permission. Create it without them.'
+            }
+
             # Add owners
             $OwnerIds = @(Resolve-CIPPGroupOwner -Owners $GroupObject.owners -TenantFilter $TenantFilter)
             if ($OwnerIds.Count -gt 0) {

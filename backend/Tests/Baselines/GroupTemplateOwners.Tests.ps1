@@ -13,6 +13,7 @@ BeforeAll {
     function Get-CIPPAzDataTableEntity { param($Filter) }
     function Add-CIPPAzDataTableEntity { param($Entity, [switch]$Force) }
     function Get-CippException { param($Exception) @{ NormalizedError = "$($Exception.Exception.Message)" } }
+    function Test-CippPrivilegedUserRestricted { $false }
     . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Resolve-CIPPGroupOwner.ps1')
     . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/New-CIPPGroup.ps1')
     . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/Executors/Invoke-CIPPBaselineGroupTemplate.ps1')
@@ -87,5 +88,22 @@ Describe 'Group owners' {
         Invoke-CIPPBaselineGroupTemplate -TenantFilter $script:Tenant -Current ([PSCustomObject]@{ templateBody = (New-Template -GroupType 'distribution'); existingGroup = $null })
         Should -Invoke New-GraphBulkRequest -Times 0
         Should -Invoke New-ExoRequest -Times 1 -Exactly -ParameterFilter { $cmdlet -eq 'New-DistributionGroup' -and -not $cmdParams.ContainsKey('ManagedBy') }
+    }
+
+    It 'refuses a role-assignable group with owners for a caller without the privileged user permission' {
+        Mock Test-CippPrivilegedUserRestricted { $true }
+
+        $Result = New-CIPPGroup -GroupObject (New-Template -GroupType 'azurerole') -TenantFilter $script:Tenant -APIName 'AddGroup'
+
+        $Result.Success | Should -BeFalse
+        $Result.Message | Should -BeLike '*Identity.PrivilegedUser.ReadWrite*'
+        Should -Invoke New-GraphPostRequest -Times 0
+    }
+
+    It 'still creates a role-assignable group with owners for a caller with the permission' {
+        $Result = New-CIPPGroup -GroupObject (New-Template -GroupType 'azurerole') -TenantFilter $script:Tenant -APIName 'AddGroup'
+
+        $Result.Success | Should -BeTrue
+        Should -Invoke New-GraphPostRequest -Times 1 -Exactly -ParameterFilter { ($body | ConvertFrom-Json).isAssignableToRole -eq $true }
     }
 }

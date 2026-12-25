@@ -44,6 +44,15 @@ function Invoke-EditGroup {
 
     $AddMembers = $UserObj.AddMember
 
+    if (($AddMembers -or $UserObj.AddOwner) -and $OrgGroup.isAssignableToRole -eq $true -and (Test-CippPrivilegedUserRestricted)) {
+        $Message = "Could not add members or owners to $($OrgGroup.displayName): it grants admin roles to its members, which needs the Identity.PrivilegedUser.ReadWrite permission. No changes were made."
+        Write-LogMessage -headers $Headers -API $APIName -tenant $UserObj.tenantFilter -message $Message -Sev 'Warning'
+        return ([HttpResponseContext]@{
+                StatusCode = [HttpStatusCode]::Forbidden
+                Body       = @{ Results = $Message }
+            })
+    }
+
     $TenantId = $UserObj.tenantId ?? $UserObj.tenantFilter
 
     $MemberODataBindString = 'https://graph.microsoft.com/v1.0/directoryObjects/{0}'

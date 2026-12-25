@@ -2591,6 +2591,156 @@
         ]
       }
     },
+    "/api/AddDefenderDetectionRuleTemplate": {
+      "post": {
+        "summary": "Save a Defender custom detection template",
+        "operationId": "AddDefenderDetectionRuleTemplate",
+        "tags": [
+          "Security > Defender"
+        ],
+        "description": "Saves a Microsoft Defender XDR custom detection rule as a template, either from the fields given or from a rule of one tenant (tenantFilter and ruleId). The Defender Custom Detection Template baseline keeps that rule on the tenants it is assigned to. A template raises alerts only: saving from a tenant leaves out the rule's automatic actions and device scope and says so. Saving a template writes nothing to any tenant.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "alertDescription": {
+                    "type": "string",
+                    "description": "Text of the alerts the rule raises."
+                  },
+                  "alertTitle": {
+                    "type": "string",
+                    "description": "Title of the alerts the rule raises. May hold up to three {{column}} placeholders, shared with the alert description."
+                  },
+                  "customDetails": {
+                    "type": "object",
+                    "description": "Optional extra details on the alert: a name for each query column.",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  },
+                  "displayName": {
+                    "type": "string",
+                    "description": "Name of the rule in Defender. The template is listed under it."
+                  },
+                  "entityMappings": {
+                    "type": "object",
+                    "description": "Entity mappings by type, for example accounts with aadUserIdColumn. A query that picks its columns must name at least one of them.",
+                    "additionalProperties": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  },
+                  "frequency": {
+                    "type": "string",
+                    "description": "PT0S (near real time), PT1H, PT3H, PT12H or P1D.",
+                    "enum": [
+                      "PT0S",
+                      "PT1H",
+                      "PT3H",
+                      "PT12H",
+                      "P1D"
+                    ]
+                  },
+                  "queryText": {
+                    "type": "string",
+                    "description": "The advanced hunting query in KQL, sent exactly as written; CIPP variables are not filled in. It must return Timestamp and ReportId, and name them when it picks its columns."
+                  },
+                  "recommendedActions": {
+                    "type": "string",
+                    "description": "Optional advice shown on the alert."
+                  },
+                  "ruleId": {
+                    "type": "string",
+                    "description": "Save this rule of the tenant as a template: the id as listed by ListDefenderDetectionRules. Leave out to send the fields instead."
+                  },
+                  "severity": {
+                    "type": "string",
+                    "description": "informational, low, medium or high.",
+                    "enum": [
+                      "informational",
+                      "low",
+                      "medium",
+                      "high"
+                    ]
+                  },
+                  "tactics": {
+                    "type": "array",
+                    "description": "MITRE ATT&CK tactics, each with tactic and techniques (technique and subTechniques), in Microsoft's spelling.",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "tactic": {
+                          "type": "string"
+                        },
+                        "techniques": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "technique": {
+                                "type": "string"
+                              },
+                              "subTechniques": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "tenantFilter": {
+                    "type": "string",
+                    "description": "The tenant to save a rule from. Only with ruleId."
+                  }
+                },
+                "required": [
+                  "tenantFilter"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Security.Defender.ReadWrite"
+      }
+    },
     "/api/AddDefenderIndicator": {
       "post": {
         "summary": "Add Defender custom indicators to one or more tenants",
@@ -10934,6 +11084,153 @@
           }
         ],
         "x-cipp-role": "Tenant.Administration.ReadWrite"
+      }
+    },
+    "/api/EditDefenderDetectionRuleTemplate": {
+      "post": {
+        "summary": "Change a Defender custom detection template",
+        "operationId": "EditDefenderDetectionRuleTemplate",
+        "tags": [
+          "Security > Defender"
+        ],
+        "description": "Replaces the fields of a saved Defender custom detection template. Tenants that hold it are updated on the next baseline run that remediates: the rule is changed in place, not created again.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "alertDescription": {
+                    "type": "string",
+                    "description": "Text of the alerts the rule raises."
+                  },
+                  "alertTitle": {
+                    "type": "string",
+                    "description": "Title of the alerts the rule raises. May hold up to three {{column}} placeholders, shared with the alert description."
+                  },
+                  "customDetails": {
+                    "type": "object",
+                    "description": "Optional extra details on the alert: a name for each query column.",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  },
+                  "displayName": {
+                    "type": "string",
+                    "description": "Name of the rule in Defender. The template is listed under it."
+                  },
+                  "entityMappings": {
+                    "type": "object",
+                    "description": "Entity mappings by type, for example accounts with aadUserIdColumn. A query that picks its columns must name at least one of them.",
+                    "additionalProperties": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  },
+                  "frequency": {
+                    "type": "string",
+                    "description": "PT0S (near real time), PT1H, PT3H, PT12H or P1D.",
+                    "enum": [
+                      "PT0S",
+                      "PT1H",
+                      "PT3H",
+                      "PT12H",
+                      "P1D"
+                    ]
+                  },
+                  "GUID": {
+                    "type": "string",
+                    "description": "The template to change."
+                  },
+                  "queryText": {
+                    "type": "string",
+                    "description": "The advanced hunting query in KQL, sent exactly as written; CIPP variables are not filled in. It must return Timestamp and ReportId, and name them when it picks its columns."
+                  },
+                  "recommendedActions": {
+                    "type": "string",
+                    "description": "Optional advice shown on the alert."
+                  },
+                  "severity": {
+                    "type": "string",
+                    "description": "informational, low, medium or high.",
+                    "enum": [
+                      "informational",
+                      "low",
+                      "medium",
+                      "high"
+                    ]
+                  },
+                  "tactics": {
+                    "type": "array",
+                    "description": "MITRE ATT&CK tactics, each with tactic and techniques (technique and subTechniques), in Microsoft's spelling.",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "tactic": {
+                          "type": "string"
+                        },
+                        "techniques": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "technique": {
+                                "type": "string"
+                              },
+                              "subTechniques": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "GUID"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Security.Defender.ReadWrite",
+        "x-cipp-any-tenant": true
       }
     },
     "/api/EditDlpCompliancePolicy": {
@@ -60555,6 +60852,125 @@
         "x-cipp-tenant-group": true
       }
     },
+    "/api/ListDefenderDetectionRuleTemplates": {
+      "get": {
+        "summary": "List Defender custom detection templates",
+        "operationId": "ListDefenderDetectionRuleTemplates",
+        "tags": [
+          "Security > Defender"
+        ],
+        "description": "Lists the saved Defender custom detection templates: name, alert title and description, severity, how often the rule runs, query, MITRE ATT&CK tactics and entity mappings.",
+        "parameters": [
+          {
+            "name": "ID",
+            "in": "query",
+            "description": "Return only the template with this GUID.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Derived from the fields written into the storage table it reads, and the columns the CIPP UI renders. Fields taken from the storage writers may be omitted by this endpoint, and the response may carry computed fields not listed here.",
+                    "properties": {
+                      "alertTitle": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "CompleteSnapshotHash": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "ContentHash": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "displayName": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "ETag": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "GUID": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "JSON": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "ManualImport": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Package": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "PartitionKey": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Permissions": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "RowKey": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "runs": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "severity": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "SHA": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Source": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "SourcePath": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "tacticNames": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "TemplateName": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Timestamp": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "UpdatedBy": {
+                        "x-cipp-field-source": "storage"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Security.Defender.Read",
+        "x-cipp-any-tenant": true
+      }
+    },
     "/api/ListDefenderIndicators": {
       "get": {
         "summary": "ListDefenderIndicators",
@@ -89855,6 +90271,68 @@
           }
         ],
         "x-cipp-role": "Security.Defender.ReadWrite"
+      }
+    },
+    "/api/RemoveDefenderDetectionRuleTemplate": {
+      "post": {
+        "summary": "Delete a Defender custom detection template",
+        "operationId": "RemoveDefenderDetectionRuleTemplate",
+        "tags": [
+          "Security > Defender"
+        ],
+        "description": "Deletes a saved Defender custom detection template. Rules it already created stay in the tenants: remove them on the Custom Detections page.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ID": {
+                    "type": "string",
+                    "description": "The template to delete."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "ID",
+            "in": "query",
+            "description": "The template to delete.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Security.Defender.ReadWrite",
+        "x-cipp-any-tenant": true
       }
     },
     "/api/RemoveDefenderIndicator": {

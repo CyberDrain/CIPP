@@ -63,7 +63,7 @@
     "@tiptap/starter-kit": "^3.35.0",
     "@vvo/tzdb": "^6.212.0",
     "apexcharts": "7.1.0",
-    "axios": "1.20.0",
+    "axios": "1.23.0",
     "date-fns": "4.4.0",
     "diff": "^9.0.0",
     "dompurify": "^3.5.0",

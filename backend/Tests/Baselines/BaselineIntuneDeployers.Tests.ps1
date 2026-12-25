@@ -234,14 +234,14 @@ Describe 'Get-CIPPBaselineDefenderExclusionPolicyState' {
 
 Describe 'Get-CIPPBaselineDefenderCompliancePolicyState' {
     It 'connecting Windows FORCES the Windows partner-data block on - Microsoft enforces it' {
-        Mock New-GraphGetRequest { [PSCustomObject]@{ windowsEnabled = $true; windowsDeviceBlockedOnMissingPartnerData = $true; microsoftDefenderForEndpointAttachEnabled = $true } }
+        Mock New-CIPPDbRequest { [PSCustomObject]@{ id = 'c'; partnerState = 'enabled'; windowsEnabled = $true; windowsDeviceBlockedOnMissingPartnerData = $true; microsoftDefenderForEndpointAttachEnabled = $true } }
         $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ ConnectWindows = $true; windowsDeviceBlockedOnMissingPartnerData = $false } }
         $Prepared = Get-CIPPBaselineDefenderCompliancePolicyState -Item $Item -TenantFilter $script:Tenant
         $Prepared.Expected.windowsDeviceBlockedOnMissingPartnerData | Should -BeTrue
     }
 
     It 'connecting macOS FORCES the macOS partner-data block on - Microsoft enforces it (issue 785)' {
-        Mock New-GraphGetRequest { [PSCustomObject]@{ macEnabled = $true; macDeviceBlockedOnMissingPartnerData = $true } }
+        Mock New-CIPPDbRequest { [PSCustomObject]@{ id = 'c'; partnerState = 'enabled'; macEnabled = $true; macDeviceBlockedOnMissingPartnerData = $true } }
         $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ ConnectMac = $true; macDeviceBlockedOnMissingPartnerData = $false } }
         $Prepared = Get-CIPPBaselineDefenderCompliancePolicyState -Item $Item -TenantFilter $script:Tenant
         $Prepared.Expected.macDeviceBlockedOnMissingPartnerData | Should -BeTrue
@@ -249,14 +249,14 @@ Describe 'Get-CIPPBaselineDefenderCompliancePolicyState' {
     }
 
     It 'leaves the macOS partner-data block alone when macOS is not connected' {
-        Mock New-GraphGetRequest { [PSCustomObject]@{ macEnabled = $false; macDeviceBlockedOnMissingPartnerData = $false; microsoftDefenderForEndpointAttachEnabled = $true } }
+        Mock New-CIPPDbRequest { [PSCustomObject]@{ id = 'c'; partnerState = 'enabled'; macEnabled = $false; macDeviceBlockedOnMissingPartnerData = $false; microsoftDefenderForEndpointAttachEnabled = $true } }
         $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ ConnectMac = $false; macDeviceBlockedOnMissingPartnerData = $false } }
         $Prepared = Get-CIPPBaselineDefenderCompliancePolicyState -Item $Item -TenantFilter $script:Tenant
         $Prepared.Expected.macDeviceBlockedOnMissingPartnerData | Should -BeFalse
     }
 
     It 'a missing connector grades every surface false, not an error' {
-        Mock New-GraphGetRequest { throw 'not found' }
+        Mock New-CIPPDbRequest { [PSCustomObject]@{ partnerState = 'notSetUp' } }
         $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ ConnectWindows = $true } }
         $Prepared = Get-CIPPBaselineDefenderCompliancePolicyState -Item $Item -TenantFilter $script:Tenant
         $Prepared.Current.windowsEnabled | Should -BeFalse
@@ -265,13 +265,48 @@ Describe 'Get-CIPPBaselineDefenderCompliancePolicyState' {
     }
 
     It 'a missing connector is non-compliant even when every switch is off, so it still gets created' {
-        Mock New-GraphGetRequest { throw 'not found' }
+        Mock New-CIPPDbRequest { [PSCustomObject]@{ partnerState = 'notSetUp' } }
         $Prepared = Get-CIPPBaselineDefenderCompliancePolicyState -Item ([PSCustomObject]@{ Variables = [PSCustomObject]@{} }) -TenantFilter $script:Tenant
         (Get-Verdict -Expected $Prepared.Expected -Current $Prepared.Current).Count | Should -BeGreaterThan 0
     }
 
+    It 'grades the connection from the cache and never asks Graph' {
+        Mock New-CIPPDbRequest { [PSCustomObject]@{ id = 'c'; partnerState = 'enabled'; windowsEnabled = $true; windowsDeviceBlockedOnMissingPartnerData = $true } }
+        Mock New-GraphGetRequest { }
+        $Prepared = Get-CIPPBaselineDefenderCompliancePolicyState -Item ([PSCustomObject]@{ Variables = [PSCustomObject]@{ ConnectWindows = $true } }) -TenantFilter $script:Tenant
+        (Get-Verdict -Expected $Prepared.Expected -Current $Prepared.Current).Count | Should -Be 0
+        Should -Invoke New-GraphGetRequest -Times 0 -Exactly
+    }
+
+    It 'a connection that reports <State> is drift that names the state' -ForEach @(
+        @{ State = 'unresponsive' }
+        @{ State = 'error' }
+        @{ State = 'unavailable' }
+        @{ State = 'notSetUp' }
+    ) {
+        Mock New-CIPPDbRequest { [PSCustomObject]@{ id = 'c'; partnerState = $State } }
+        $Prepared = Get-CIPPBaselineDefenderCompliancePolicyState -Item ([PSCustomObject]@{ Variables = [PSCustomObject]@{} }) -TenantFilter $script:Tenant
+        @(Get-Verdict -Expected $Prepared.Expected -Current $Prepared.Current).Property | Should -Be 'partnerState'
+        $Prepared.Current.partnerState | Should -Be $State
+    }
+
+    It 'a set up connector with no platform switched on reads available and is compliant' {
+        Mock New-CIPPDbRequest { [PSCustomObject]@{ id = 'c'; partnerState = 'available' } }
+        $Prepared = Get-CIPPBaselineDefenderCompliancePolicyState -Item ([PSCustomObject]@{ Variables = [PSCustomObject]@{} }) -TenantFilter $script:Tenant
+        (Get-Verdict -Expected $Prepared.Expected -Current $Prepared.Current).Count | Should -Be 0
+    }
+
+    It 'gives no current value when the cache holds <Name>' -ForEach @(
+        @{ Name = 'no row'; Row = $null }
+        @{ Name = 'a failed read'; Row = [PSCustomObject]@{ partnerState = 'unavailable' } }
+    ) {
+        Mock New-CIPPDbRequest { $Row }
+        $Prepared = Get-CIPPBaselineDefenderCompliancePolicyState -Item ([PSCustomObject]@{ Variables = [PSCustomObject]@{} }) -TenantFilter $script:Tenant
+        $Prepared.Current | Should -BeNullOrEmpty
+    }
+
     It 'the MDE attach flag follows the AllowMEMEnforceCompliance switch instead of always grading true (issue 1219)' {
-        Mock New-GraphGetRequest { [PSCustomObject]@{ microsoftDefenderForEndpointAttachEnabled = $true } }
+        Mock New-CIPPDbRequest { [PSCustomObject]@{ id = 'c'; partnerState = 'available'; microsoftDefenderForEndpointAttachEnabled = $true } }
         $Off = Get-CIPPBaselineDefenderCompliancePolicyState -Item ([PSCustomObject]@{ Variables = [PSCustomObject]@{ AllowMEMEnforceCompliance = $false } }) -TenantFilter $script:Tenant
         $Off.Expected.microsoftDefenderForEndpointAttachEnabled | Should -BeFalse
         (Get-Verdict -Expected $Off.Expected -Current $Off.Current).Count | Should -BeGreaterThan 0
@@ -299,6 +334,25 @@ Describe 'Get-CIPPBaselineDefenderCompliancePolicyState' {
         Invoke-CIPPBaselineDefenderCompliancePolicy -Remediate ([PSCustomObject]@{ connectWindows = $true }) -TenantFilter $script:Tenant -Current ([PSCustomObject]@{ connectorExists = $false })
         Should -Invoke New-GraphPostRequest -Times 1 -Exactly -ParameterFilter { $type -eq 'PATCH' -and $uri -like '*/fc780465-2017-40d4-a0c5-307022471b92' }
         Should -Invoke New-GraphPostRequest -Times 0 -Exactly -ParameterFilter { $type -eq 'POST' }
+    }
+
+    It 'the executor leaves a <State> connection that already matches alone and says what to check' -ForEach @(
+        @{ State = 'unresponsive' }
+        @{ State = 'error' }
+    ) {
+        Mock Enable-CIPPMDEConnector { [PSCustomObject]@{ Success = $true } }
+        Mock New-GraphPostRequest { }
+        { Invoke-CIPPBaselineDefenderCompliancePolicy -Remediate ([PSCustomObject]@{}) -TenantFilter $script:Tenant -Current ([PSCustomObject]@{ partnerState = $State; settingsDiffer = $false }) } | Should -Throw "*'$State'*Defender portal*"
+        Should -Invoke Enable-CIPPMDEConnector -Times 0 -Exactly
+        Should -Invoke New-GraphPostRequest -Times 0 -Exactly
+    }
+
+    It 'the executor writes settings that differ to an unresponsive connector without provisioning it again' {
+        Mock Enable-CIPPMDEConnector { [PSCustomObject]@{ Success = $true } }
+        Mock New-GraphPostRequest { }
+        { Invoke-CIPPBaselineDefenderCompliancePolicy -Remediate ([PSCustomObject]@{ connectWindows = $true }) -TenantFilter $script:Tenant -Current ([PSCustomObject]@{ partnerState = 'unresponsive'; settingsDiffer = $true }) } | Should -Throw
+        Should -Invoke Enable-CIPPMDEConnector -Times 0 -Exactly
+        Should -Invoke New-GraphPostRequest -Times 1 -Exactly -ParameterFilter { $type -eq 'PATCH' }
     }
 
     It 'refuses to write when the MDE connector cannot be enabled' {

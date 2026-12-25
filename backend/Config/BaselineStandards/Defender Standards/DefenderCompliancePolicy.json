@@ -8,12 +8,19 @@
   "impact": "High Impact",
   "helpText": "Configures the Microsoft Defender for Endpoint connector with Intune, enabling compliance evaluation for mobile and desktop platforms and controlling partner-data blocking per platform.",
   "executiveText": "Establishes the link between Microsoft Defender for Endpoint and Intune so device risk data feeds compliance policies - a foundational Zero Trust control.",
-  "docsDescription": "Reads the MDE mobile threat defense connector live (one small singleton, no cache) and grades every platform toggle. Two rules hold: connecting Windows forces the Windows partner-data block on and connecting macOS forces the macOS partner-data block on (Microsoft enforces both). Remediation enables the connector first, then writes the FULL settings object.",
+  "docsDescription": "Grades the cached Microsoft Defender for Endpoint connector: every platform toggle and whether the connection is up ('available' or 'enabled'). Two rules hold: connecting Windows forces the Windows partner-data block on and connecting macOS forces the macOS partner-data block on (Microsoft enforces both). Remediation connects a tenant that is not connected, then writes the FULL settings object. An 'unresponsive' or 'error' connection is reported for you to check in the Defender portal, because writing settings cannot fix it.",
   "impactColour": "error",
   "addedDate": "2026-08-16",
   "powershellEquivalent": "Graph API - deviceManagement/mobileThreatDefenseConnectors",
   "recommendedBy": [],
-  "requiredCapabilities": [],
+  "requiredCapabilities": [
+    "INTUNE_EDU",
+    "INTUNE_A",
+    "MDM_Services",
+    "EMS",
+    "SCCM",
+    "MICROSOFTINTUNEPLAN1"
+  ],
   "disabledFeatures": {
     "report": false,
     "warn": false,
@@ -131,7 +138,9 @@
       "default": false
     }
   },
-  "read": {},
+  "read": {
+    "cacheType": "MDEOnboarding"
+  },
   "prepare": "Get-CIPPBaselineDefenderCompliancePolicyState",
   "remediate": {
     "executor": "DefenderCompliancePolicy",

@@ -22371,7 +22371,7 @@
       "ASD Blueprint (design/endpoints/applications/microsoft-teams-client)"
     ],
     "helpText": "Enables or disables the built-in Report button in Outlook, optionally routing reported messages to a custom mailbox as well as, or instead of, Microsoft. Optional settings for Teams reporting, the messages users see before and after reporting, your logo, result emails and reporting from quarantine start on Do not change, which leaves the tenant's current value alone and out of the drift check.",
-    "docsDescription": "Grades the report submission policy and rule against the chosen posture: enabled (reports to Microsoft), enabled with a custom address (all three report types route to it and the rule is enabled), or disabled. When a custom address is set, the 'Send reported items to' setting controls whether reports also go to Microsoft or to the reporting mailbox only (for third-party phishing report services). The configured address supports tenant %variable% replacement. Remediation creates or updates the default policy and rule, removing the rule when reporting is turned off. The optional settings map to ReportChatMessageEnabled (turning Teams reporting off also clears ReportChatMessageToCustomizedAddressEnabled), PreSubmitMessageEnabled, PostSubmitMessageEnabled, EnableOrganizationBranding, EnableUserEmailNotification and DisableQuarantineReportingOption on the report submission policy. Exchange requires result emails to stay on when reports go to the reporting mailbox only.",
+    "docsDescription": "Grades the report submission policy and rule against the chosen posture: enabled (reports to Microsoft), enabled with a custom address (all three report types route to it and the rule is enabled), or disabled. When a custom address is set, the 'Send reported items to' setting controls whether reports also go to Microsoft or to the reporting mailbox only (for third-party phishing report services). The configured address supports tenant %variable% replacement. Remediation creates or updates the default policy and rule, removing the rule when reporting is turned off. The optional settings map to ReportChatMessageEnabled (turning Teams reporting off also clears ReportChatMessageToCustomizedAddressEnabled; sending Teams reports to the same place as reported mail also sets ReportChatMessageToCustomizedAddressEnabled and ReportChatMessageAddresses), PreSubmitMessageEnabled, PostSubmitMessageEnabled, EnableOrganizationBranding, EnableUserEmailNotification and DisableQuarantineReportingOption on the report submission policy. Exchange requires result emails to stay on when reports go to the reporting mailbox only.",
     "executiveText": "Governs how employees report suspicious email: enabling the built-in report button routes phishing reports to Microsoft and optionally to the security team, turning users into a detection layer.",
     "label": "Set the state of the built-in Report button in Outlook",
     "impact": "Medium Impact",
@@ -22452,11 +22452,16 @@
             "value": true
           },
           {
+            "label": "On, sent to the same place as reported mail",
+            "value": "SameAsMail"
+          },
+          {
             "label": "Off",
             "value": false
           }
         ],
-        "default": ""
+        "default": "",
+        "helperText": "Same place as reported mail follows the report button settings above: Microsoft, the reporting mailbox, or both. It is skipped while the button is Disabled, and on tenants without Defender for Office 365 or in US government clouds."
       },
       {
         "name": "standards.UserSubmissions.confirmBeforeReporting",

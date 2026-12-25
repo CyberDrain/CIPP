@@ -20,15 +20,15 @@ const Page = () => {
       confirmText: "Are you sure you want to assign this incident to yourself?",
     },
     {
-      label: "Set status to active",
+      label: "Set status to new",
       type: "POST",
       icon: <CippIcons.PlayArrow />,
       url: "/api/ExecSetMdoAlert",
       data: {
         GUID: "id",
-        Status: "!active",
+        Status: "!new",
       },
-      confirmText: "Are you sure you want to set the status to active?",
+      confirmText: "Are you sure you want to set the status to new?",
     },
     {
       label: "Set status to in progress",

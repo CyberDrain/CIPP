@@ -187,6 +187,18 @@ describe('Set classification', () => {
   })
 })
 
+describe('Defender alert statuses', () => {
+  it('offers only the statuses a Defender alert has', async () => {
+    const actions = pageActions(DefenderAlertsPage)
+    expect(actions['Set status to active']).toBeUndefined()
+
+    const user = openDialog(actions['Set status to new'], { id: 'a1' })
+    const call = await submit(user)
+
+    expect(call.data.Status).toBe('new')
+  })
+})
+
 describe('Classification when resolving', () => {
   it.each(Object.entries(pages))(
     'is optional on the %s page',

@@ -16,7 +16,7 @@ BeforeAll {
     function Get-CIPPTable { param($tablename) @{ TableName = $tablename } }
     function Add-CIPPAzDataTableEntity { param($TableName, $Entity, [switch]$Force) }
     function Get-CippApiClient { param($AppId) }
-    foreach ($Helper in 'Get-CippErrorStatusCode.ps1', 'Get-CippBulkStatusCode.ps1', 'Get-CIPPTenantLookup.ps1', 'Add-CIPPDefenderIndicator.ps1', 'Push-ExecAddDefenderIndicator.ps1', 'Write-LogMessage.ps1') {
+    foreach ($Helper in 'Get-CippErrorStatusCode.ps1', 'Get-CippBulkStatusCode.ps1', 'Get-CIPPTenantLookup.ps1', 'Add-CIPPDefenderIndicator.ps1', 'Import-CIPPDefenderIndicator.ps1', 'Resolve-CIPPDefenderIndicatorInput.ps1', 'Push-ExecAddDefenderIndicator.ps1', 'Write-LogMessage.ps1') {
         . (Get-ChildItem -Path (Join-Path $RepoRoot 'Modules') -Recurse -Filter $Helper -File | Select-Object -First 1 -ExpandProperty FullName)
     }
     $EndpointPath = Join-Path $RepoRoot 'Modules/CIPPHTTP/Public/Entrypoints/HTTP Functions/Security/Defender/Invoke-AddDefenderIndicator.ps1'

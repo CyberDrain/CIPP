@@ -29,7 +29,7 @@ BeforeAll {
     function New-CippQueueEntry { param($Name, $Link, $Reference, $TotalTasks) }
     function Start-CIPPOrchestrator { [CmdletBinding()] param($InputObject, $InputObjectGuid, [switch]$CallerIsQueueTrigger) }
     function Update-CippQueueEntry { param($RowKey, $Status, $Name, $TotalTasks, [switch]$IncrementTotalTasks) }
-    foreach ($Helper in 'Get-CippErrorStatusCode.ps1', 'Get-CippBulkStatusCode.ps1', 'Get-CIPPTenantLookup.ps1', 'Add-CIPPDefenderIndicator.ps1') {
+    foreach ($Helper in 'Get-CippErrorStatusCode.ps1', 'Get-CippBulkStatusCode.ps1', 'Get-CIPPTenantLookup.ps1', 'Add-CIPPDefenderIndicator.ps1', 'Import-CIPPDefenderIndicator.ps1', 'Resolve-CIPPDefenderIndicatorInput.ps1') {
         . (Get-ChildItem -Path (Join-Path $RepoRoot 'Modules') -Recurse -Filter $Helper -File | Select-Object -First 1 -ExpandProperty FullName)
     }
 

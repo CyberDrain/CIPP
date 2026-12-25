@@ -294,10 +294,10 @@ Describe 'Intune collection group' {
         Mock Get-Command { [pscustomobject]@{ Name = $Name } }
         Mock Write-LogMessage {}
         $Stub = { param($TenantFilter, $QueueId) $global:IntuneGroupCalls.Add($MyInvocation.MyCommand.Name -replace '^Set-CIPPDBCache') }
-        foreach ($Type in 'ManagedDevices', 'IntunePolicies', 'IntuneApplications', 'IntuneAssignmentFilters',
-            'ManagedDeviceEncryptionStates', 'ManagedDeviceProtectionStates', 'IntuneAppProtectionPolicies', 'IntuneScripts', 'IntuneReusableSettings', 'MDEOnboarding',
-            'AutopilotDeploymentProfiles', 'AutopilotDeviceModels', 'DeviceEnrollmentConfigurations', 'IntuneEnrollmentNotifications', 'IntuneDeviceManagementSettings', 'IntuneDataProcessorOnboarding', 'IntuneRemoteAssistanceSettings',
-            'IntuneBrandingProfile', 'ManagedDeviceCleanupRules') {
+        # Every scheduled Intune collector except the three export readers, which run for real here.
+        $Exporters = 'DetectedApps', 'IntuneAppInstallStatus', 'IntuneNonCompliantSettings'
+        $Stubbed = @((Get-CIPPDBCacheSchedule).Intune.Types.Where({ $_ -notin $Exporters }))
+        foreach ($Type in $Stubbed) {
             Set-Item -Path "function:global:Set-CIPPDBCache$Type" -Value $Stub
         }
 
@@ -305,8 +305,8 @@ Describe 'Intune collection group' {
 
         $Result.Failed | Should -Be 0
         $Calls = @($global:IntuneGroupCalls)
-        $Calls.Count | Should -Be 25
+        $Calls.Count | Should -Be ($Stubbed.Count + 6)
         $Calls[0..3] | Should -Be @('export:AppInvRawData', 'export:AppInstallStatusAggregate', 'export:NoncompliantDevicesAndSettingsV3', 'ManagedDevices')
-        $Calls[-4..-1] | Should -Be @('ManagedDeviceCleanupRules', 'export:AppInvRawData', 'export:AppInstallStatusAggregate', 'export:NoncompliantDevicesAndSettingsV3')
+        $Calls[-4..-1] | Should -Be @($Stubbed[-1], 'export:AppInvRawData', 'export:AppInstallStatusAggregate', 'export:NoncompliantDevicesAndSettingsV3')
     }
 }

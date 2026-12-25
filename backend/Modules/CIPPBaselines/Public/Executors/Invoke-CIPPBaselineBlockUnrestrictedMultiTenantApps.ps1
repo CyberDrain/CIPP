@@ -30,7 +30,7 @@ function Invoke-CIPPBaselineBlockUnrestrictedMultiTenantApps {
     $Audiences['azureAdMultipleOrgs'] = @{ state = 'enabled' }
     $Restrictions['audiences'] = $Audiences
 
-    $Body = ConvertTo-Json -Compress -Depth 20 -InputObject @{ applicationRestrictions = $Restrictions }
+    $Body = ConvertTo-Json -Compress -Depth 20 -InputObject @{ isEnabled = $true; applicationRestrictions = $Restrictions }
     $null = New-GraphPostRequest -tenantid $TenantFilter -uri $Uri -type PATCH -body $Body -AsApp $true
-    Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message 'Turned on the multi-tenant app audience restriction in the default app management policy.' -Sev 'Info'
+    Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message 'Enabled the default app management policy with the multi-tenant app audience restriction turned on.' -Sev 'Info'
 }

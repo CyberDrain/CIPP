@@ -118,6 +118,21 @@ Describe 'Invoke-ExecRestoreBackup table access' {
             $script:Written.Count | Should -Be 0
         }
 
+        It 'does not restore the tables and partitions whose own settings pages need superadmin' {
+            $Rows = @(
+                (New-Row 'PartnerTenants'), (New-Row 'DiagnosticsPresets')
+                [pscustomobject]@{ table = 'AppPermissions'; PartitionKey = 'CIPP-SAM'; RowKey = 'CIPP-SAM' }
+                [pscustomobject]@{ table = 'Config'; PartitionKey = 'TimeSettings'; RowKey = 'TimeSettings' }
+                [pscustomobject]@{ table = 'templates'; PartitionKey = 'JITRoleTemplate'; RowKey = 'jit-1' }
+                (New-Row 'ScheduledTasks')
+                [pscustomobject]@{ table = 'AppPermissions'; PartitionKey = 'Templates'; RowKey = 'set-1' }
+            )
+            $Response = Invoke-ExecRestoreBackup -Request (New-TestRequest -Body $Rows -HeaderRoles 'admin') -TriggerMetadata $null
+            @($script:Written) | Should -Be @('AppPermissions')
+            $Response.Body.Results | Should -Match 'AppPermissions \(CIPP-SAM\)'
+            $Response.Body.Results | Should -Match 'PartnerTenants'
+        }
+
         It 'never opens or writes a table a CIPP backup does not contain' {
             $null = Invoke-ExecRestoreBackup -Request (New-TestRequest -Body @(New-Row 'SomethingNew') -HeaderRoles 'admin') -TriggerMetadata $null
             $script:Opened | Should -Not -Contain 'SomethingNew'
@@ -125,11 +140,11 @@ Describe 'Invoke-ExecRestoreBackup table access' {
         }
 
         It 'restores ordinary backup tables and reports the skipped ones' {
-            $Rows = @((New-Row 'templates'), (New-Row 'Config'), (New-Row 'ScheduledTasks'), (New-Row 'standards'), (New-Row 'ApiClients'))
+            $Rows = @((New-Row 'templates'), (New-Row 'Config'), (New-Row 'standards'), (New-Row 'ApiClients'))
             $Response = Invoke-ExecRestoreBackup -Request (New-TestRequest -Body $Rows -HeaderRoles 'admin') -TriggerMetadata $null
-            @($script:Written) | Should -Be @('templates', 'Config', 'ScheduledTasks', 'standards')
+            @($script:Written) | Should -Be @('templates', 'Config', 'standards')
             $Response.StatusCode | Should -Be 200
-            $Response.Body.Results | Should -Match 'Successfully restored 4 rows'
+            $Response.Body.Results | Should -Match 'Successfully restored 3 rows'
             $Response.Body.Results | Should -Match 'ApiClients'
         }
 
@@ -166,6 +181,15 @@ Describe 'Invoke-ExecRestoreBackup table access' {
             $Response = Invoke-ExecRestoreBackup -Request (New-TestRequest -Body @(New-Row 'DevSecrets') -HeaderRoles 'superadmin') -TriggerMetadata $null
             $script:Written | Should -Not -Contain 'DevSecrets'
             $Response.Body.Results | Should -Match 'DevSecrets'
+        }
+
+        It 'restores the superadmin-only partitions' {
+            $Rows = @(
+                [pscustomobject]@{ table = 'AppPermissions'; PartitionKey = 'CIPP-SAM'; RowKey = 'CIPP-SAM' }
+                [pscustomobject]@{ table = 'PartnerTenants'; PartitionKey = 'Partners'; RowKey = 'p1' }
+            )
+            $null = Invoke-ExecRestoreBackup -Request (New-TestRequest -Body $Rows -HeaderRoles 'superadmin') -TriggerMetadata $null
+            @($script:Written) | Should -Be @('AppPermissions', 'PartnerTenants')
         }
 
         It 'restores an allowedUsers row' {

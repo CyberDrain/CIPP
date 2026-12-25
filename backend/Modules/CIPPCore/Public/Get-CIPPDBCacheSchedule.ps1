@@ -189,6 +189,8 @@ function Get-CIPPDBCacheSchedule {
                 'IntuneReusableSettings'
                 'MDEOnboarding'
                 'AutopilotDeploymentProfiles'
+                'Windows365ProvisioningPolicies'
+                'Windows365UserSettings'
                 'AutopilotDeviceModels'
                 'DeviceEnrollmentConfigurations'
                 'IntuneEnrollmentNotifications'

@@ -98,6 +98,8 @@ function Get-GraphRequestList {
         [switch]$FillMissing,
         [switch]$RefreshCache,
         [hashtable]$CacheStatus,
+        # Extra request headers, such as Prefer: include-unknown-enum-members
+        [hashtable]$ExtraHeaders,
         [switch]$JsonPages
     )
 
@@ -185,6 +187,9 @@ function Get-GraphRequestList {
         }
         if ($AsApp) {
             $GraphRequest.asApp = $AsApp
+        }
+        if ($ExtraHeaders) {
+            $GraphRequest.extraHeaders = $ExtraHeaders
         }
 
         if ($Endpoint -match '%' -or $Parameters.Values -match '%') {
@@ -389,6 +394,7 @@ function Get-GraphRequestList {
                         AsApp                       = $AsApp
                         ReverseTenantLookupProperty = $ReverseTenantLookupProperty
                         ReverseTenantLookup         = $ReverseTenantLookup.IsPresent
+                        ExtraHeaders                = $ExtraHeaders
                     }
                 }
                 $InputObject = @{
@@ -526,6 +532,7 @@ function Get-GraphRequestList {
                                     NoAuthCheck                 = $NoAuthCheck.IsPresent
                                     ReverseTenantLookupProperty = $ReverseTenantLookupProperty
                                     ReverseTenantLookup         = $ReverseTenantLookup.IsPresent
+                                    ExtraHeaders                = $ExtraHeaders
                                 }
 
                                 $InputObject = @{

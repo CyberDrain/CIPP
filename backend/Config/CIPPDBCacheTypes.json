@@ -709,6 +709,16 @@
     "description": "Permission grant policies with their includes/excludes condition sets for OAuth app consent"
   },
   {
+    "type": "Windows365ProvisioningPolicies",
+    "friendlyName": "Windows 365 Provisioning Policies",
+    "description": "Windows 365 provisioning policies with their group assignments"
+  },
+  {
+    "type": "Windows365UserSettings",
+    "friendlyName": "Windows 365 User Settings",
+    "description": "Windows 365 user settings with their group assignments"
+  },
+  {
     "type": "AutopilotDeploymentProfiles",
     "friendlyName": "Autopilot Deployment Profiles",
     "description": "Windows Autopilot deployment profiles with assignments"

@@ -328,6 +328,26 @@ export const getCippFormatting = (
     return trustTypeMap[data.toLowerCase()] ?? data
   }
 
+  // Windows 365 Cloud PC disk encryption and connection check (cloudPC.diskEncryptionState, connectivityResult.status)
+  if (cellName === 'diskEncryptionState' && typeof data === 'string' && data) {
+    const diskEncryptionMap = {
+      encryptedusingplatformmanagedkey: 'Encrypted (Microsoft-managed key)',
+      encryptedusingcustomermanagedkey: 'Encrypted (customer-managed key)',
+      notencrypted: 'Not encrypted',
+      notavailable: 'Not available',
+    }
+    return diskEncryptionMap[data.toLowerCase()] ?? data
+  }
+  if (cellName === 'connectivityResult.status' && typeof data === 'string' && data) {
+    const connectivityMap = {
+      available: 'Healthy',
+      availablewithwarning: 'Healthy with warnings',
+      unavailable: 'Failing',
+      unknown: 'Not checked yet',
+    }
+    return connectivityMap[data.toLowerCase()] ?? data
+  }
+
   // Microsoft Entra device join type (Intune managedDevice.joinType)
   if (cellName === 'joinType' && typeof data === 'string' && data) {
     const joinTypeMap = {

@@ -290,6 +290,7 @@
       * [View Device](user-documentation/endpoint/mem/devices/device/README.md)
         * [Remediations](user-documentation/endpoint/mem/devices/device/remediations.md)
         * [Intune Assignments](user-documentation/endpoint/mem/devices/device/intune-assignments.md)
+    * [Windows 365](user-documentation/endpoint/mem/cloud-pcs.md)
     * [Entra Devices](user-documentation/identity/administration/devices.md)
       * [View Device](user-documentation/identity/administration/devices/device.md)
     * [Non-Compliant Devices](user-documentation/endpoint/mem/non-compliant-devices.md)

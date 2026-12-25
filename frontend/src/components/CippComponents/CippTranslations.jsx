@@ -1,4 +1,11 @@
 export const CippTranslations = {
+  // Windows 365 Cloud PCs
+  'connectivityResult.status': 'Connection',
+  'lastRemoteActionResult.actionName': 'Last Action',
+  'lastRemoteActionResult.actionState': 'Last Action State',
+  diskEncryptionState: 'Disk Encryption',
+  provisioningPolicyName: 'Provisioning Policy',
+  gracePeriodEndDateTime: 'Grace Period Ends',
   PspdpuLastModifiedTimeUtc: 'Last Reported',
   SmsVoiceProvider: 'SMS/Voice Provider',
   // Baselines

@@ -23,6 +23,10 @@ import { Button } from '@mui/material'
 import { getCippFormatting } from '../../../../../utils/get-cipp-formatting'
 import { getGroupType } from '../../../../../utils/group-type'
 import { CippDevicePolicySettingStates } from '../../../../../components/CippComponents/CippDevicePolicySettingStates'
+import { CippPropertyListCard } from '../../../../../components/CippCards/CippPropertyListCard'
+import { ActionsMenu } from '../../../../../components/actions-menu'
+import { getCloudPcActions } from '../../../../../components/CippComponents/CippCloudPcActions.jsx'
+import { isCloudPcDevice } from '../../../../../utils/is-cloud-pc-device'
 
 const Page = () => {
   const userSettingsDefaults = useSettings()
@@ -74,6 +78,20 @@ const Page = () => {
       deviceData = deviceRequest.data
     }
   }
+
+  const cloudPcRequest = ApiGetCall({
+    url: '/api/ListCloudPCs',
+    data: {
+      managedDeviceId: deviceId,
+      tenantFilter: router.query.tenantFilter ?? userSettingsDefaults.currentTenant,
+    },
+    queryKey: `CloudPC-${router.query.tenantFilter ?? userSettingsDefaults.currentTenant}-${deviceId}`,
+    waiting: waiting && isCloudPcDevice(deviceData),
+  })
+  const cloudPc = cloudPcRequest.data?.Results?.[0]
+  const cloudPcActions = getCloudPcActions({
+    tenantFilter: userSettingsDefaults.currentTenant,
+  }).filter((action) => !action.link)
 
   function refreshFunction() {
     if (!deviceId) return
@@ -915,6 +933,47 @@ const Page = () => {
             </Grid>
             <Grid size={{ xs: 12, lg: 8 }}>
               <Stack spacing={3}>
+                {cloudPc?.id && (
+                  <>
+                    <Typography variant="h6">Windows 365</Typography>
+                    <CippPropertyListCard
+                      title={cloudPc.displayName}
+                      isFetching={cloudPcRequest.isFetching}
+                      layout="double"
+                      data={cloudPc}
+                      actionButton={<ActionsMenu label="Cloud PC actions" actions={cloudPcActions} data={cloudPc} />}
+                      propertyItems={[
+                        { label: 'Status', value: cloudPc.status },
+                        { label: 'User', value: cloudPc.userPrincipalName },
+                        { label: 'Licence', value: cloudPc.servicePlanName },
+                        { label: 'Provisioning policy', value: cloudPc.provisioningPolicyName },
+                        { label: 'Image', value: cloudPc.imageDisplayName },
+                        {
+                          label: 'Connection',
+                          value: getCippFormatting(cloudPc.connectivityResult?.status, 'connectivityResult.status'),
+                        },
+                        {
+                          label: 'Last action',
+                          value: cloudPc.lastRemoteActionResult
+                            ? `${cloudPc.lastRemoteActionResult.actionName} (${cloudPc.lastRemoteActionResult.actionState})`
+                            : 'None',
+                        },
+                        {
+                          label: 'Disk encryption',
+                          value: getCippFormatting(cloudPc.diskEncryptionState, 'diskEncryptionState'),
+                        },
+                        ...(cloudPc.gracePeriodEndDateTime
+                          ? [
+                              {
+                                label: 'Grace period ends',
+                                value: getCippFormatting(cloudPc.gracePeriodEndDateTime, 'gracePeriodEndDateTime'),
+                              },
+                            ]
+                          : []),
+                      ]}
+                    />
+                  </>
+                )}
                 <Typography variant="h6">Policies</Typography>
                 <CippBannerListCard
                   isFetching={policyReport.isFetching}

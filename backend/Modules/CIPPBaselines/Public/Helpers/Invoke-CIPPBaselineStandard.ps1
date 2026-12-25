@@ -233,8 +233,16 @@ function Invoke-CIPPBaselineStandard {
             } else {
                 $Groups.Add(@($Required))
             }
+            # A plan ending in * matches every plan with that prefix: Windows 365 plans are named per size (CPC_E_2C_8GB_128GB...)
+            $Held = if ($Capabilities) { @($Capabilities.PSObject.Properties.Name) } else { @() }
             foreach ($Group in $Groups) {
-                if (@(@($Group).Where({ $Capabilities.$_ -eq $true })).Count -eq 0) { return $false }
+                $Matched = foreach ($Plan in @($Group)) {
+                    if ("$Plan".EndsWith('*')) {
+                        $Prefix = "$Plan".TrimEnd('*')
+                        if ($Held.Where({ $_.StartsWith($Prefix) }, 'First').Count -gt 0) { $Plan }
+                    } elseif ($Capabilities.$Plan -eq $true) { $Plan }
+                }
+                if (@($Matched).Count -eq 0) { return $false }
             }
             $true
         }

@@ -17,7 +17,7 @@ BeforeAll {
     function Get-CIPPAzDataTableEntity { param($Context, $Filter, $Property) }
     function Remove-CIPPAzDataTableEntity { param($Context, $Entity, [switch]$Force) }
     function Add-CIPPAzDataTableEntity { param($Context, $Entity, [switch]$Force) }
-    function Get-GraphRequestList { param($TenantFilter, $Endpoint, $Parameters, $NoPagination, $ReverseTenantLookupProperty, $ReverseTenantLookup, $AsApp, $Caller, $SkipCache, [switch]$JsonPages) }
+    function Get-GraphRequestList { param($TenantFilter, $Endpoint, $Parameters, $NoPagination, $ReverseTenantLookupProperty, $ReverseTenantLookup, $AsApp, $Caller, $SkipCache, [switch]$JsonPages, [hashtable]$ExtraHeaders) }
     function Get-CippException { param($Exception) @{ NormalizedError = "$Exception" } }
 
     . $FunctionPath
@@ -132,6 +132,17 @@ Describe 'Push-ListGraphRequestQueue empty and failed tenants' {
         Mock -CommandName Get-CIPPTable -MockWith { @{ Context = 'stub' } }
         Mock -CommandName Get-CIPPAzDataTableEntity -MockWith { @() }
         Mock -CommandName Add-CIPPAzDataTableEntity -MockWith { $script:Written = $Entity; $script:AllWritten.Add($Entity) }
+    }
+
+    It 'passes the queued request headers on to the Graph read' {
+        Mock -CommandName Get-GraphRequestList -MockWith { '[{"id":"1"}]' }
+        $Item = $script:Item.PSObject.Copy()
+        # Queue items arrive deserialised, so the headers are an object rather than a hashtable
+        $Item | Add-Member -NotePropertyName ExtraHeaders -NotePropertyValue ([pscustomobject]@{ Prefer = 'include-unknown-enum-members' })
+
+        $null = Push-ListGraphRequestQueue -Item $Item
+
+        Should -Invoke Get-GraphRequestList -ParameterFilter { $ExtraHeaders.Prefer -eq 'include-unknown-enum-members' }
     }
 
     It 'writes an empty result set when the query matches nothing in the tenant' {

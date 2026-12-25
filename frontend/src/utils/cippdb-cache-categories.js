@@ -140,6 +140,8 @@ const CACHE_TYPE_COLLECTIONS = {
     "IntuneNonCompliantSettings",
     "MDEOnboarding",
     "AutopilotDeploymentProfiles",
+    "Windows365ProvisioningPolicies",
+    "Windows365UserSettings",
     "DeviceEnrollmentConfigurations",
     "IntuneDeviceManagementSettings",
     "IntuneDataProcessorOnboarding",

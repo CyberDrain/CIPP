@@ -1005,5 +1005,12 @@
       }
     ],
     "description": "Reads the Autopilot deployments Intune records. Deployments still running are compared against the limit too, so a device stuck on the Enrollment Status Page is reported while it is stuck."
+  },
+  {
+    "name": "CloudPCHealth",
+    "label": "Alert on Windows 365 Cloud PCs in their grace period, failed to provision or failing their connection check",
+    "recommendedRunInterval": "4h",
+    "minimumRunInterval": "1h",
+    "description": "A Cloud PC in its grace period is deprovisioned, with everything on it deleted, when the grace period ends. Tenants without Windows 365 are skipped."
   }
 ]

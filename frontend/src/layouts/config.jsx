@@ -573,6 +573,12 @@ export const nativeMenuItems = [
             permissions: ['Endpoint.Device.*'],
           },
           {
+            title: 'Windows 365',
+            path: '/endpoint/MEM/cloud-pcs',
+            docsPath: 'endpoint/mem/cloud-pcs',
+            permissions: ['Endpoint.MEM.*'],
+          },
+          {
             title: 'Entra Devices',
             path: '/identity/administration/devices',
             permissions: ['Identity.Device.*'],

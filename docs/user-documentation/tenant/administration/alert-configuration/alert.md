@@ -202,6 +202,10 @@ The **Alert on OneDrive accounts with over-long paths** alert reads from a cache
 The **Alert on pending license requests from users** alert reports requests that users send with the **Ask for a license** button in Microsoft 365 apps, which Microsoft otherwise shows only under **Billing > License requests** in the admin center. Each request alerts once and resolves when it is approved or denied. A tenant that has a license request policy with its own instructions (**Billing > License requests > License request policies**) shows users those instructions instead and keeps no pending requests, so the alert finds nothing there.
 {% endhint %}
 
+{% hint style="info" %}
+The **Alert on Windows 365 Cloud PCs in their grace period, failed to provision or failing their connection check** alert raises one alert per Cloud PC and problem. A Cloud PC enters its grace period when its licence or provisioning policy assignment is removed, and is deprovisioned with everything on it deleted when the grace period ends, so the alert gives the date. Tenants without Windows 365 are skipped. It needs the **CloudPC.ReadWrite.All** permission, so refresh the tenant's permissions (CPV) after updating CIPP.
+{% endhint %}
+
 {% @cipp-external-webpage-block/cyberdrain url="https://resources.cipp.app/?tab=alerts" fullWidth="true" %}
 
 {% include "../../../../../.gitbook/includes/feature-request.md" %}

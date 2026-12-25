@@ -7306,7 +7306,6 @@
                       "x-cipp-field-source": "storage"
                     },
                     "ETag": {
-                      "type": "string",
                       "x-cipp-field-source": "storage"
                     },
                     "excludedTenantGroups": {
@@ -7365,6 +7364,9 @@
                     },
                     "RowKey": {
                       "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "RunNowHeaders": {
                       "x-cipp-field-source": "storage"
                     },
                     "ScheduledTime": {
@@ -17028,7 +17030,6 @@
                       "x-cipp-field-source": "storage"
                     },
                     "ETag": {
-                      "type": "string",
                       "x-cipp-field-source": "storage"
                     },
                     "excludedTenantGroups": {
@@ -17087,6 +17088,9 @@
                     },
                     "RowKey": {
                       "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "RunNowHeaders": {
                       "x-cipp-field-source": "storage"
                     },
                     "ScheduledTime": {
@@ -21576,6 +21580,83 @@
         ],
         "x-cipp-role": "CIPP.Core.ReadWrite",
         "x-cipp-any-tenant": true
+      }
+    },
+    "/api/ExecCloudPCAction": {
+      "post": {
+        "summary": "Runs a Windows 365 action on a Cloud PC.",
+        "operationId": "ExecCloudPCAction",
+        "tags": [
+          "Endpoint > MEM"
+        ],
+        "description": "Restarts, renames, troubleshoots, restores, reprovisions or takes a restore point of a Windows 365 Cloud PC, or ends its grace period so it is deprovisioned now.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "Action": {
+                    "type": "string"
+                  },
+                  "displayName": {
+                    "type": "string"
+                  },
+                  "ID": {
+                    "type": "string",
+                    "description": "The Cloud PC id from the Windows 365 list, not the Intune device id"
+                  },
+                  "Name": {
+                    "type": "string",
+                    "description": "The Cloud PC's name, used in results and logs"
+                  },
+                  "snapshot": {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/LabelValue"
+                      }
+                    ],
+                    "description": "Restore point picked in the dialog, from the Cloud PC's retrieveSnapshots list"
+                  },
+                  "tenantFilter": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "tenantFilter"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Endpoint.MEM.ReadWrite"
       }
     },
     "/api/ExecClrImmId": {
@@ -29918,7 +29999,6 @@
                       "x-cipp-field-source": "storage"
                     },
                     "ETag": {
-                      "type": "string",
                       "x-cipp-field-source": "storage"
                     },
                     "excludedTenantGroups": {
@@ -29977,6 +30057,9 @@
                     },
                     "RowKey": {
                       "type": "string",
+                      "x-cipp-field-source": "storage"
+                    },
+                    "RunNowHeaders": {
                       "x-cipp-field-source": "storage"
                     },
                     "ScheduledTime": {
@@ -30930,9 +31013,6 @@
           },
           "403": {
             "description": "Forbidden - caller lacks the required RBAC role"
-          },
-          "500": {
-            "description": "Internal server error"
           }
         },
         "security": [
@@ -57307,6 +57387,126 @@
         "x-cipp-any-tenant": true
       }
     },
+    "/api/ListCloudPCs": {
+      "get": {
+        "summary": "Lists Windows 365 Cloud PCs.",
+        "operationId": "ListCloudPCs",
+        "tags": [
+          "Endpoint > MEM"
+        ],
+        "description": "Lists a tenant's Windows 365 Cloud PCs with their user, status, licence, provisioning policy, image, connection health, last action and disk encryption. A tenant without Windows 365 has none. tenantFilter=AllTenants reads the cached results of every tenant.",
+        "parameters": [
+          {
+            "name": "tenantFilter",
+            "in": "query",
+            "description": "Target tenant: the tenant's default domain, its tenant ID, or 'AllTenants'. Required unless tenantGroup is sent instead; never send both.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/tenantGroup"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Derived from the Microsoft Graph entity it queries, and the columns the CIPP UI renders. The fields taken from Graph are the ones this endpoint selects, so they are what the response actually carries.",
+                    "properties": {
+                      "connectivityResult": {
+                        "type": "object",
+                        "x-cipp-field-source": "graph"
+                      },
+                      "connectivityResult.status": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "diskEncryptionState": {
+                        "type": "object",
+                        "x-cipp-field-source": "graph,frontend"
+                      },
+                      "displayName": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph,frontend"
+                      },
+                      "gracePeriodEndDateTime": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph,frontend"
+                      },
+                      "id": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph"
+                      },
+                      "imageDisplayName": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph,frontend"
+                      },
+                      "lastModifiedDateTime": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph,frontend"
+                      },
+                      "lastRemoteActionResult": {
+                        "type": "object",
+                        "x-cipp-field-source": "graph"
+                      },
+                      "lastRemoteActionResult.actionName": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "lastRemoteActionResult.actionState": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "managedDeviceId": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph"
+                      },
+                      "managedDeviceName": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph,frontend"
+                      },
+                      "provisioningPolicyName": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph,frontend"
+                      },
+                      "servicePlanName": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph,frontend"
+                      },
+                      "status": {
+                        "type": "object",
+                        "x-cipp-field-source": "graph,frontend"
+                      },
+                      "userPrincipalName": {
+                        "type": "string",
+                        "x-cipp-field-source": "graph,frontend"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Endpoint.MEM.Read",
+        "x-cipp-tenant-group": true
+      }
+    },
     "/api/ListCommunityRepos": {
       "get": {
         "summary": "List community repositories in Table Storage",
@@ -63725,7 +63925,6 @@
                         "x-cipp-field-source": "storage"
                       },
                       "ETag": {
-                        "type": "string",
                         "x-cipp-field-source": "storage"
                       },
                       "excludedTenantGroups": {
@@ -63787,6 +63986,9 @@
                       },
                       "RowKey": {
                         "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "RunNowHeaders": {
                         "x-cipp-field-source": "storage"
                       },
                       "ScheduledTime": {
@@ -77241,7 +77443,6 @@
                         "x-cipp-field-source": "storage"
                       },
                       "ETag": {
-                        "type": "string",
                         "x-cipp-field-source": "storage"
                       },
                       "excludedTenantGroups": {
@@ -77303,6 +77504,9 @@
                       },
                       "RowKey": {
                         "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "RunNowHeaders": {
                         "x-cipp-field-source": "storage"
                       },
                       "ScheduledTime": {

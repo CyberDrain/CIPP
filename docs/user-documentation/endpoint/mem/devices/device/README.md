@@ -33,6 +33,10 @@ The actions available on the [.](../ "mention") page are available here from the
 A refresh control on this card reloads the device's details and the sections below it.
 {% endhint %}
 
+## Windows 365
+
+Shown for a Windows 365 Cloud PC. The card shows the Cloud PC's status, user, licence, provisioning policy, image, connection health, last action and disk encryption, and its **Cloud PC actions** menu offers the same actions as the [Windows 365](../../cloud-pcs.md) page.
+
 ## Policies
 
 Brings the policies applied to the device together in one section, using the same reports as the device page in the Microsoft Intune admin center. Each group below is a single entry with a summary count and an overall status, and expanding it shows a table with one row per policy. If one group fails to load, that entry shows the error and the other groups still load.

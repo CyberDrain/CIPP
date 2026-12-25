@@ -54,6 +54,15 @@ function Test-CIPPDynamicGroupFilter {
         return $null
     }
 
+    # The rule builder used to let Equals/Not Equals pick several values: read those rules as In/Not In
+    if ($OperatorLower -in @('eq', 'ne') -and $Value -is [array]) {
+        if ($Value.Count -gt 1) {
+            $OperatorLower = if ($OperatorLower -eq 'eq') { 'in' } else { 'notin' }
+        } else {
+            $Value = $Value[0]
+        }
+    }
+
     # Helper: sanitize a single string value for safe embedding in a quoted string
     function Protect-StringValue {
         param([string]$InputValue)
@@ -92,6 +101,11 @@ function Test-CIPPDynamicGroupFilter {
 
     switch ($Property) {
         'delegatedAccessStatus' {
+            if ($OperatorLower -in @('in', 'notin')) {
+                $SafeValues = @(foreach ($v in @($Value.value)) { Protect-StringValue -InputValue ([string]$v) })
+                if ($SafeValues -contains $null) { return $null }
+                return "`$_.delegatedPrivilegeStatus -$OperatorLower @($(($SafeValues | ForEach-Object { "'$_'" }) -join ', '))"
+            }
             $safeValue = Protect-StringValue -InputValue ([string]$Value.value)
             if ($null -eq $safeValue) { return $null }
             return "`$_.delegatedPrivilegeStatus -$OperatorLower '$safeValue'"

@@ -48,6 +48,7 @@ const Page = () => {
           formattedDynamicRules = rules.map((rule) => {
             // Handle value - it's always an array of objects from the backend
             let valueForForm;
+            let operator = rule.operator;
 
             // Special handling for custom variables (nested structure with variableName and value)
             if (
@@ -71,9 +72,13 @@ const Page = () => {
                 value: item.value || item,
                 guid: item.guid,
               }));
-              // For single selection operators, take just the first item
-              if (rule.operator === "eq" || rule.operator === "ne") {
-                valueForForm = valueForForm[0];
+              // Equals/Not Equals take one value; one saved with several is evaluated as In/Not In, so show it that way
+              if (operator === "eq" || operator === "ne") {
+                if (valueForForm.length > 1) {
+                  operator = operator === "eq" ? "in" : "notIn";
+                } else {
+                  valueForForm = valueForForm[0];
+                }
               }
             } else if (typeof rule.value === "object" && rule.value?.value) {
               // If it's a single object with a value property
@@ -128,28 +133,28 @@ const Page = () => {
               },
               operator: {
                 label:
-                  rule.operator === "eq"
+                  operator === "eq"
                     ? "Equals"
-                    : rule.operator === "ne"
+                    : operator === "ne"
                     ? "Not Equals"
-                    : rule.operator === "in"
+                    : operator === "in"
                     ? "In"
-                    : rule.operator === "notIn"
+                    : operator === "notIn"
                     ? "Not In"
-                    : rule.operator === "like"
+                    : operator === "like"
                     ? "Contains"
-                    : rule.operator === "notlike"
+                    : operator === "notlike"
                     ? "Does Not Contain"
-                    : rule.operator === "gt"
+                    : operator === "gt"
                     ? "Greater Than"
-                    : rule.operator === "ge"
+                    : operator === "ge"
                     ? "Greater Than or Equal"
-                    : rule.operator === "lt"
+                    : operator === "lt"
                     ? "Less Than"
-                    : rule.operator === "le"
+                    : operator === "le"
                     ? "Less Than or Equal"
-                    : rule.operator,
-                value: rule.operator,
+                    : operator,
+                value: operator,
               },
               value: valueForForm,
             };

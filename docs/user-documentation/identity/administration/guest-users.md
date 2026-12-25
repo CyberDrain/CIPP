@@ -15,6 +15,15 @@ A guest is classified as follows, with the first match winning:
 
 A disabled guest is reported as Disabled whether or not it ever accepted the invitation.
 
+## Page Actions
+
+| Action             | Description                                                                             |
+| ------------------ | --------------------------------------------------------------------------------------- |
+| Invite Guest       | Opens a flyout to invite one guest, with an optional redirect URL and custom message.   |
+| Bulk Invite Guests | Opens a flyout to invite several guests at once, from a CSV file or rows added by hand. |
+
+Both buttons need user write access, and are only shown when a single tenant is selected.
+
 ## Guest Status Summary
 
 A row of cards above the table shows how many guests fall into each status, alongside a total. Clicking a status card filters the table to that status and outlines the card, clicking it again clears the filter, and clicking **Total Guests** clears it as well.

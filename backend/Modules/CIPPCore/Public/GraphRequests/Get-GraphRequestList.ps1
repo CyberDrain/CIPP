@@ -634,8 +634,9 @@ function Get-GraphRequestList {
                     }
 
                 } catch {
-                    $Message = ('Exception at {0}:{1} - {2}' -f $_.InvocationInfo.ScriptName, $_.InvocationInfo.ScriptLineNumber, $_.Exception.Message)
-                    throw $Message
+                    # The location is for the log only: the message is shown to the technician
+                    Write-Information ('Graph request failed at {0}:{1}' -f $_.InvocationInfo.ScriptName, $_.InvocationInfo.ScriptLineNumber)
+                    throw $_.Exception.Message
                 }
             }
         }

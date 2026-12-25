@@ -62,6 +62,23 @@ function Set-CIPPUserJITAdmin {
         throw "Blocked JIT Admin $Action for $($User.UserPrincipalName): '$($InvalidIds -join "', '")' is not a valid id"
     }
 
+    # The caller's JIT Role Template applies here too, so scheduling this command cannot get round the check in ExecJITAdmin.
+    if ($Headers -and $Action -in @('AddRoles', 'AddGroups', 'AddRolesAndGroups')) {
+        $AllowedRoles = Get-CIPPJITAdminAllowedRoles -Headers $Headers
+        if ($AllowedRoles.Restricted) {
+            $Forbidden = @(
+                @($Roles).Where({ $_ -and $AllowedRoles.AllowedRoleIds -notcontains $_ })
+                # Members of a role-assignable group hold its roles; a group that cannot be checked is refused.
+                if ($Groups) { try { Get-CIPPRoleAssignableGroupId -GroupId $Groups -TenantFilter $TenantFilter } catch { $Groups } }
+            )
+            if ($Forbidden.Count -gt 0) {
+                $Message = "Blocked JIT Admin $Action for $($User.UserPrincipalName): the caller's role may not assign $($Forbidden -join ', ')"
+                Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message $Message -Sev 'Warning'
+                throw [System.UnauthorizedAccessException]::new($Message)
+            }
+        }
+    }
+
     if ($Action -in @('AddRoles', 'AddGroups', 'AddRolesAndGroups') -and (Get-CIPPJITAdminApprovalRequirement -Roles $Roles -TenantFilter $TenantFilter)) {
         $ApprovalTable = Get-CIPPTable -TableName 'JITAdminRequests'
         $ParsedId = [guid]::Empty

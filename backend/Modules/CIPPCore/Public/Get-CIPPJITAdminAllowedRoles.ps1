@@ -39,16 +39,22 @@ function Get-CIPPJITAdminAllowedRoles {
 
     $Unrestricted = [PSCustomObject]@{ Restricted = $false; AllowedRoleIds = @() }
 
-    # Resolve the calling user's roles, including Entra group-based roles (mirrors Invoke-ExecRestoreBackup)
-    try {
-        $CallingUser = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($Headers.'x-ms-client-principal')) | ConvertFrom-Json
-    } catch {
-        # Without a resolvable principal we cannot determine a custom role, so nothing is restricted.
-        return $Unrestricted
-    }
+    # API clients carry their app id instead of a user principal (same test as Test-CIPPAccess); their roles are on the client row.
+    if ($Headers.'x-ms-client-principal-idp' -eq 'aad' -and $Headers.'x-ms-client-principal-name' -match '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$') {
+        $Client = Get-CippApiClient -AppId $Headers.'x-ms-client-principal-name'
+        $CallingUser = [PSCustomObject]@{ userRoles = @($Client.Role ?? 'cipp-api') }
+    } else {
+        # Resolve the calling user's roles, including Entra group-based roles (mirrors Invoke-ExecRestoreBackup)
+        try {
+            $CallingUser = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($Headers.'x-ms-client-principal')) | ConvertFrom-Json
+        } catch {
+            # Without a resolvable principal we cannot determine a custom role, so nothing is restricted.
+            return $Unrestricted
+        }
 
-    if (($CallingUser.userRoles | Measure-Object).Count -eq 2 -and $CallingUser.userRoles -contains 'authenticated' -and $CallingUser.userRoles -contains 'anonymous') {
-        $CallingUser = Test-CIPPAccessUserRole -User $CallingUser
+        if (($CallingUser.userRoles | Measure-Object).Count -eq 2 -and $CallingUser.userRoles -contains 'authenticated' -and $CallingUser.userRoles -contains 'anonymous') {
+            $CallingUser = Test-CIPPAccessUserRole -User $CallingUser
+        }
     }
 
     # admin/superadmin are unaffected by custom roles (CIPP convention) -> never restricted.

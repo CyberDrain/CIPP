@@ -58,14 +58,6 @@ function Invoke-ExecPIMRoleAssignment {
         return (& $Fail 'Permanent (no-expiration) assignments cannot be created through CIPP. Supply a duration or an end date.')
     }
 
-    # Actions that grant or prolong a role follow the caller's JIT Role Template, like JIT admin does.
-    if ($Action -in @('GrantActive', 'Extend', 'Renew')) {
-        $AllowedRoles = Get-CIPPJITAdminAllowedRoles -Headers $Headers
-        if ($AllowedRoles.Restricted -and $AllowedRoles.AllowedRoleIds -notcontains $RoleDefinitionId) {
-            return (& $Fail "You are not permitted to $Action the role $RoleDefinitionId." ([HttpStatusCode]::Forbidden))
-        }
-    }
-
     $EndDateTime = $null
     if (-not [string]::IsNullOrWhiteSpace("$EndDateTimeRaw")) {
         try {
@@ -108,8 +100,8 @@ function Invoke-ExecPIMRoleAssignment {
     } catch {
         $ErrorMessage = Get-CippException -Exception $_
         $Message = "PIM $Action failed for $PrincipalId on $RoleDefinitionId`: $($ErrorMessage.NormalizedError)"
-        Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message $Message -Sev 'Error' -LogData $ErrorMessage
         $StatusCode = Get-CippErrorStatusCode -ErrorRecord $_
+        Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message $Message -Sev ([int]$StatusCode -ge 500 ? 'Error' : 'Warning') -LogData $ErrorMessage
         $Results = @(@{ resultText = $Message; state = 'error' })
     }
 

@@ -22,6 +22,7 @@ BeforeAll {
     function Get-CIPPTable { param($TableName) @{} }
     function Get-CIPPAzDataTableEntity { param($Filter) }
     function Write-LogMessage { param($headers, $API, $tenant, $message, $Sev, $LogData) }
+    function Get-CIPPJITAdminAllowedRoles { param($Headers) [pscustomobject]@{ Restricted = $false; AllowedRoleIds = @() } }
 
     $script:GA = '62e90394-69f5-4237-9190-012177145e10'
     $script:Target = 'user-1'
@@ -158,6 +159,24 @@ Describe 'Invoke-CIPPPIMAssignmentAction' {
             foreach ($Post in $script:Posts) {
                 (ConvertTo-Json -InputObject $Post.Body -Depth 10 -Compress) | Should -Not -Match 'noExpiration'
             }
+        }
+    }
+
+    Context 'JIT role allow-list' {
+        BeforeEach {
+            Mock Get-CIPPJITAdminAllowedRoles { [pscustomobject]@{ Restricted = $true; AllowedRoleIds = @('729827e3-9c14-49f7-bb1b-9608f156bbb8') } }
+            Mock Get-CIPPPIMRoleAssignments { @((New-Row -Principal 'user-1' -Type 'Eligible'), (New-Row -Principal 'user-2')) | Where-Object { -not $PrincipalId -or $_.PrincipalId -eq $PrincipalId } }
+        }
+
+        It 'refuses <_> of a role outside the caller''s allow-list' -ForEach @('GrantActive', 'Extend', 'Renew') {
+            { Invoke-CIPPPIMAssignmentAction -TenantFilter 'contoso.onmicrosoft.com' -Action $_ -PrincipalId 'user-1' -RoleDefinitionId $script:GA -AssignmentType Eligible -Duration 'PT4H' -Justification 'test' -Headers @{ 'x-ms-client-principal' = 'x' } } | Should -Throw -ExceptionType ([System.UnauthorizedAccessException])
+            $script:Posts.Count | Should -Be 0
+        }
+
+        It 'does not check work queued without a caller' {
+            $null = Invoke-CIPPPIMAssignmentAction -TenantFilter 'contoso.onmicrosoft.com' -Action GrantActive -PrincipalId 'user-1' -RoleDefinitionId $script:GA -AssignmentType Eligible -Duration 'PT4H' -Justification 'test'
+            Should -Invoke Get-CIPPJITAdminAllowedRoles -Times 0 -Exactly
+            $script:Posts.Count | Should -Be 1
         }
     }
 

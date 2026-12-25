@@ -94,6 +94,14 @@ function Invoke-CIPPPIMAssignmentAction {
     if ([string]::IsNullOrWhiteSpace($DirectoryScopeId)) { $DirectoryScopeId = '/' }
     if ([string]::IsNullOrWhiteSpace($Justification)) { $Justification = 'Changed via CIPP' }
 
+    # Actions that grant or prolong a role follow the caller's JIT Role Template, like JIT admin does.
+    if ($Headers -and $Action -in @('GrantActive', 'Extend', 'Renew')) {
+        $AllowedRoles = Get-CIPPJITAdminAllowedRoles -Headers $Headers
+        if ($AllowedRoles.Restricted -and $AllowedRoles.AllowedRoleIds -notcontains $RoleDefinitionId) {
+            throw [System.UnauthorizedAccessException]::new("You are not permitted to $Action the role $RoleDefinitionId.")
+        }
+    }
+
     $PIMCapable = [bool](Test-CIPPStandardLicense -StandardName 'PIMRoleAssignment' -TenantFilter $TenantFilter -Preset PIM -SkipLog)
     if (-not $PIMCapable) {
         throw [System.ArgumentException]::new("Tenant $TenantFilter is not licensed for Privileged Identity Management (Entra ID P2 or ID Governance), so PIM assignment changes are not available. Assignments can still be removed from the PIM page.")

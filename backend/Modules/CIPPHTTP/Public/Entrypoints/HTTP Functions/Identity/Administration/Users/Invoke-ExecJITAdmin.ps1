@@ -154,6 +154,7 @@ function Invoke-ExecJITAdmin {
                 RequesterHeaders  = [string](ConvertTo-Json -Compress -InputObject @{
                         'x-ms-client-principal'      = $Headers.'x-ms-client-principal'
                         'x-ms-client-principal-name' = $Headers.'x-ms-client-principal-name'
+                        'x-ms-client-principal-idp'  = $Headers.'x-ms-client-principal-idp'
                     })
                 RequestBody       = [string](ConvertTo-Json -InputObject $Request.Body -Depth 10 -Compress)
                 ApproverRoles     = [string](ConvertTo-Json -InputObject @($ApprovalRequirement.ApproverRoles) -Compress)

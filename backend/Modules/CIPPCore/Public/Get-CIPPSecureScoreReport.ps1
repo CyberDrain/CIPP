@@ -101,7 +101,8 @@ function Get-CIPPSecureScoreReport {
                     foreach ($Control in @($Summary.controls)) {
                         $Name = [string]$Control.controlName
                         if (-not $Name) { continue }
-                        if (-not $Catalog.ContainsKey($Name)) {
+                        # A tenant cached without the control's profile has no title: let another tenant's entry win.
+                        if (-not $Catalog.ContainsKey($Name) -or (-not $Catalog[$Name].title -and $Control.title)) {
                             $Entry = [ordered]@{}
                             foreach ($Field in $CatalogFields) { $Entry[$Field] = $Control.$Field }
                             $Catalog[$Name] = $Entry

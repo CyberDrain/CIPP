@@ -23,19 +23,37 @@ function Set-CIPPDBCacheSecureScore {
         $SecureScore = @(Get-CIPPSecureScore -TenantFilter $TenantFilter -Top 14)
         Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'SecureScore' -Data $SecureScore -AddCount
 
-        # Cache secure score control profiles
-        $Profiles = New-GraphGetRequest -uri 'https://graph.microsoft.com/beta/security/secureScoreControlProfiles' -tenantid $TenantFilter
+        $Profiles = @(New-GraphGetRequest -uri 'https://graph.microsoft.com/beta/security/secureScoreControlProfiles' -tenantid $TenantFilter)
+        $ProfileLookup = @{}
+        foreach ($ControlProfile in $Profiles) { if ($ControlProfile.id) { $ProfileLookup[[string]$ControlProfile.id] = $ControlProfile } }
+
+        $Points = @($SecureScore | Where-Object { $_.createdDateTime } | Sort-Object -Property { [datetime]$_.createdDateTime })
+        $Latest = if ($Points.Count -gt 0) { $Points[-1] }
+
+        # Microsoft sometimes leaves profiles out of the list: keep the cached profile of a scored control it skipped.
+        $Missing = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+        foreach ($Control in @($Latest.controlScores)) {
+            if ($Control.controlName -and -not $ProfileLookup.ContainsKey([string]$Control.controlName)) { [void]$Missing.Add([string]$Control.controlName) }
+        }
+        if ($Missing.Count -gt 0) {
+            $FetchedCount = $Profiles.Count
+            $Reused = foreach ($Cached in @(New-CIPPDbRequest -TenantFilter $TenantFilter -Type 'SecureScoreControlProfiles' -Id @($Missing))) {
+                if ($Cached.id -and $Missing.Remove([string]$Cached.id)) {
+                    $ProfileLookup[[string]$Cached.id] = $Cached
+                    $Cached
+                }
+            }
+            $Profiles = @($Profiles; $Reused)
+            if ($Missing.Count -gt 0) {
+                Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message "Secure Score: Microsoft returned $FetchedCount control profiles and none was cached for $($Missing.Count) scored controls, so they show without a title or max score until a later refresh: $(@($Missing) -join ', ')" -sev Warning
+            }
+        }
         Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'SecureScoreControlProfiles' -Data $Profiles -AddCount
 
         # One compact row per tenant for the estate-wide views. The full SecureScore records are ~15 KB
         # each x 14 days; reading those for every tenant is what made the AllTenants page slow. The
         # profiles' description/remediation HTML stays in SecureScoreControlProfiles and loads on demand.
-        $Points = @($SecureScore | Where-Object { $_.createdDateTime } | Sort-Object -Property { [datetime]$_.createdDateTime })
-        if ($Points.Count -gt 0) {
-            $Latest = $Points[-1]
-            $ProfileLookup = @{}
-            foreach ($ControlProfile in @($Profiles)) { if ($ControlProfile.id) { $ProfileLookup[[string]$ControlProfile.id] = $ControlProfile } }
-
+        if ($Latest) {
             $Controls = foreach ($Control in @($Latest.controlScores)) {
                 $ControlProfile = $ProfileLookup[[string]$Control.controlName]
                 # Same rule as the remediation standard: the latest state update is the effective state.

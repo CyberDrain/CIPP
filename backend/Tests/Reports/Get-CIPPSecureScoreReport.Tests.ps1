@@ -197,4 +197,17 @@ Describe 'Get-CIPPSecureScoreReport summary rows' {
         $Control.scoreInPercentage | Should -Be 50
         $Control.PSObject.Properties.Name | Should -Not -Contain 'title'
     }
+
+    It 'takes the catalog entry from a tenant that has the profile when the first one has no title' {
+        Mock -CommandName Get-CIPPDbItem -ParameterFilter { $Type -eq 'SecureScoreSummary' } -MockWith {
+            @(
+                script:New-SummaryRow -Partition 'alpha.onmicrosoft.com' -Current 80 -Title ''
+                script:New-SummaryRow -Partition 'beta.onmicrosoft.com' -Current 40
+            )
+        }
+
+        $Report = Get-CIPPSecureScoreReport -TenantFilter 'AllTenants' -IncludeControls
+
+        $Report.Catalog['MFARegistrationV2'].title | Should -Be 'Require MFA'
+    }
 }

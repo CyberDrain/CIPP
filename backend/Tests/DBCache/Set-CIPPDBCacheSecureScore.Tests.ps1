@@ -8,6 +8,7 @@ BeforeAll {
 
     function New-GraphGetRequest { param($uri, $tenantid, $noPagination) }
     function Add-CIPPDbItem { param($TenantFilter, $Type, $Data, [switch]$AddCount) }
+    function New-CIPPDbRequest { param($TenantFilter, $Type, $Id) }
     function Write-LogMessage { param($API, $tenant, $message, $sev, $LogData) }
     function Get-CippException { param($Exception) }
 
@@ -39,6 +40,7 @@ Describe 'Set-CIPPDBCacheSecureScore summary row' {
     BeforeEach {
         Mock Write-LogMessage {}
         Mock Add-CIPPDbItem {}
+        Mock New-CIPPDbRequest {}
         Mock New-GraphGetRequest { $script:Scores } -ParameterFilter { $uri -like '*secureScores?*' }
         Mock New-GraphGetRequest { $script:Profiles } -ParameterFilter { $uri -like '*secureScoreControlProfiles' }
         Set-CIPPDBCacheSecureScore -TenantFilter 'contoso.onmicrosoft.com'
@@ -86,5 +88,50 @@ Describe 'Set-CIPPDBCacheSecureScore summary row' {
         $Orphan | Should -Not -BeNullOrEmpty
         $Orphan.state | Should -Be 'Default'
         $Orphan.controlCategory | Should -Be 'Data'
+    }
+}
+
+Describe 'Set-CIPPDBCacheSecureScore with a profile missing from Microsoft' {
+    BeforeEach {
+        Mock Write-LogMessage {}
+        Mock Add-CIPPDbItem {}
+        Mock New-GraphGetRequest { $script:Scores } -ParameterFilter { $uri -like '*secureScores?*' }
+        Mock New-GraphGetRequest { $script:Profiles } -ParameterFilter { $uri -like '*secureScoreControlProfiles' }
+        Mock New-CIPPDbRequest {
+            [PSCustomObject]@{ id = 'NoProfileControl'; title = 'Cached title'; tier = 'Defense in depth'; maxScore = 3 }
+            [PSCustomObject]@{ id = 'RetiredControl'; title = 'Retired'; maxScore = 1 }
+        }
+    }
+
+    It 'fills the control from the cached profile and keeps that profile in the cache' {
+        Set-CIPPDBCacheSecureScore -TenantFilter 'contoso.onmicrosoft.com'
+
+        Should -Invoke Add-CIPPDbItem -Times 1 -ParameterFilter {
+            if ($Type -eq 'SecureScoreSummary') { $script:Summary = @($Data)[0] }
+            if ($Type -eq 'SecureScoreControlProfiles') { $script:Written = @($Data) }
+            $Type -eq 'SecureScoreSummary'
+        }
+        $Orphan = $script:Summary.controls | Where-Object controlName -EQ 'NoProfileControl'
+        $Orphan.title | Should -Be 'Cached title'
+        $Orphan.maxScore | Should -Be 3
+        @($script:Written.id) | Should -Be @('MFARegistrationV2', 'NoProfileControl')
+        Should -Invoke New-CIPPDbRequest -Times 1 -Exactly -ParameterFilter { $Type -eq 'SecureScoreControlProfiles' -and "$Id" -eq 'NoProfileControl' }
+        Should -Invoke Write-LogMessage -Times 0 -ParameterFilter { $sev -eq 'Warning' }
+    }
+
+    It 'warns once with the controls neither Microsoft nor the cache has a profile for' {
+        Mock New-CIPPDbRequest {}
+
+        Set-CIPPDBCacheSecureScore -TenantFilter 'contoso.onmicrosoft.com'
+
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $sev -eq 'Warning' -and $message -like '*returned 1 control profiles*1 scored controls*NoProfileControl' }
+    }
+
+    It 'does not read the cache when every scored control has a profile' {
+        Mock New-GraphGetRequest { @($script:Profiles; [PSCustomObject]@{ id = 'NoProfileControl'; title = 'Fresh' }) } -ParameterFilter { $uri -like '*secureScoreControlProfiles' }
+
+        Set-CIPPDBCacheSecureScore -TenantFilter 'contoso.onmicrosoft.com'
+
+        Should -Invoke New-CIPPDbRequest -Times 0 -Exactly
     }
 }

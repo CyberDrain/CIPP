@@ -1202,6 +1202,7 @@
         "id": "SignIn",
         "title": "Sign-in evaluated by Conditional Access",
         "text": "The attacker connects from an address in Russia. Only a location control can tell this apart from an ordinary sign-in.",
+        "locationIsControl": true,
         "whatIf": {
           "clientAppType": "browser",
           "devicePlatform": "windows",

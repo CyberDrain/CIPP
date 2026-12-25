@@ -3,7 +3,7 @@
 This report shows how every user in the tenant is protected by multifactor authentication, combining Entra's own registration report with per-user MFA state and Conditional Access coverage. It answers the question a single portal blade cannot: whether a given account would actually be challenged at sign-in, and by what.
 
 {% hint style="info" %}
-The registration and Conditional Access parts of this report need Microsoft Entra ID P1 or higher. Per-user MFA state is reported regardless, so a tenant without P1 still gets a report, with registration left blank and Conditional Access shown as not enforced.
+The registration and Conditional Access parts of this report need Microsoft Entra ID P1 or higher. Per-user MFA state is reported regardless, so a tenant without P1 still gets a report, with Conditional Access shown as not enforced. Its registration columns stay blank until you select **Sync**: on these tenants a manual sync also checks each user's MFA methods one at a time, at most once every 7 days per tenant. The nightly refresh does not.
 {% endhint %}
 
 ## MFA Protection Criteria

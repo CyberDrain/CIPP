@@ -261,6 +261,11 @@
     "description": "Multi-factor authentication state"
   },
   {
+    "type": "MFASignInMethods",
+    "friendlyName": "MFA Sign-in Methods",
+    "description": "Registered MFA method types and default sign-in method per user on tenants without Entra ID P1, looked up one user at a time by a manual MFA report sync (at most once every 7 days)"
+  },
+  {
     "type": "ExoAntiPhishPolicies",
     "friendlyName": "Exchange Anti-Phish Policies",
     "description": "Exchange Online anti-phishing policies"

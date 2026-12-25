@@ -3,7 +3,7 @@ import { CippIcons } from "../../utils/icon-registry";
 import { CippSankey } from "./CippSankey";
 import { useRouter } from "next/router";
 
-export const MFACard = ({ data, isLoading }) => {
+export const MFACard = ({ data, isLoading, secureScore }) => {
   const router = useRouter();
   // Process data inside component
   const processData = () => {
@@ -61,7 +61,9 @@ export const MFACard = ({ data, isLoading }) => {
     const notReported = counts["Enabled users|Not reported"] || 0;
     const description =
       notReported === enabledUsers.length
-        ? "MFA registration needs Microsoft Entra ID P1."
+        ? secureScore?.usersTotal
+          ? `${secureScore.usersRegistered ?? 0} of ${secureScore.usersTotal} users registered for MFA (Secure Score).`
+          : "MFA registration needs Microsoft Entra ID P1."
         : `${percent(counts["Enabled users|MFA registered"])}% of enabled users have registered MFA methods. ${percent(
             (counts["MFA registered|CA policy"] || 0) +
               (counts["MFA registered|Security defaults"] || 0) +

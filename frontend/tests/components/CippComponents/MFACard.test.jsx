@@ -96,6 +96,37 @@ describe('tenant without Entra ID P1', () => {
     expect(captured.data).toBeNull()
     getByText('Needs Microsoft Entra ID P1')
   })
+
+  const secureScore = { usersRegistered: 2, usersTotal: 37, adminsRegistered: 1, adminsTotal: 1 }
+
+  it('MFACard shows the Secure Score registration count', () => {
+    const { getByText } = renderWithProviders(
+      <MFACard isLoading={false} data={tenant} secureScore={secureScore} />
+    )
+
+    expect(linkValue('Enabled users', 'Not reported')).toBe(2)
+    getByText('2 of 37 users registered for MFA (Secure Score).')
+  })
+
+  it('AuthMethodCard shows the Secure Score user and admin counts', () => {
+    captured.data = null
+    const { getByText } = renderWithProviders(
+      <AuthMethodCard isLoading={false} data={tenant} secureScore={secureScore} />
+    )
+
+    expect(captured.data).toBeNull()
+    getByText(
+      '2 of 37 users and 1 of 1 admins registered (Secure Score). Method details need Entra ID P1.'
+    )
+  })
+
+  it('ignores Secure Score counts when the registration report is available', () => {
+    const { getByText } = renderWithProviders(
+      <MFACard isLoading={false} data={[user({ MFARegistration: true })]} secureScore={secureScore} />
+    )
+
+    getByText(/100.0% of enabled users have registered MFA methods/)
+  })
 })
 
 // Per-user MFA "enforced" only means the user is made to register at next sign-in. Counting it as

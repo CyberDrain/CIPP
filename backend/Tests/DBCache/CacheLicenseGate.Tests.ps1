@@ -7,6 +7,7 @@ BeforeAll {
     function Get-CippException { param($Exception) }
     function Set-CIPPDBCacheExoTransportRules { param($TenantFilter, $QueueId) }
     function Set-CIPPDBCacheUsers { param($TenantFilter, $QueueId) }
+    function Set-CIPPDBCacheMFAState { param($TenantFilter, $QueueId, [switch]$OnDemand) }
 
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Get-CIPPDBCacheSchedule.ps1')
     . (Join-Path $RepoRoot 'Modules/CIPPActivityTriggers/Public/Entrypoints/Activity Triggers/Push-CIPPDBCacheData.ps1')
@@ -28,6 +29,8 @@ Describe 'Push-CIPPDBCacheData' {
         $Names | Should -Not -Contain 'ExchangeData'
         $Names | Should -Not -Contain 'Mailboxes'
         $Names[0..2] | Should -Be @('CopilotUsage', 'Graph', 'MFAState')
+        # The nightly run never starts work reserved for a user or API sync
+        @($Tasks.OnDemand | Where-Object { $_ }).Count | Should -Be 0
         ($Tasks | Where-Object Name -EQ 'SPOSites').QueueName | Should -Be 'DB Cache SPOSites - contoso.com'
         Should -Invoke Test-CIPPStandardLicense -Times 1 -Exactly -ParameterFilter { $Preset -eq 'SharePoint' }
     }
@@ -74,6 +77,18 @@ Describe 'Push-ExecCIPPDBCache single type' {
 
         Should -Invoke Set-CIPPDBCacheUsers -Times 1
         Should -Invoke Test-CIPPStandardLicense -Times 0
+    }
+
+    It 'passes OnDemand to a collector that takes it only when the sync asked for it' {
+        Mock Set-CIPPDBCacheMFAState {}
+
+        $null = Push-ExecCIPPDBCache -Item @{ Name = 'MFAState'; TenantFilter = 'contoso.com'; QueueId = 'q'; OnDemand = $true }
+        $null = Push-ExecCIPPDBCache -Item @{ Name = 'MFAState'; TenantFilter = 'contoso.com'; QueueId = 'q' }
+        $null = Push-ExecCIPPDBCache -Item @{ Name = 'Users'; TenantFilter = 'contoso.com'; OnDemand = $true }
+
+        Should -Invoke Set-CIPPDBCacheMFAState -Times 1 -Exactly -ParameterFilter { $OnDemand }
+        Should -Invoke Set-CIPPDBCacheMFAState -Times 1 -Exactly -ParameterFilter { -not $OnDemand }
+        Should -Invoke Set-CIPPDBCacheUsers -Times 1 -Exactly
     }
 }
 

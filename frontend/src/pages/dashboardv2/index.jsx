@@ -411,6 +411,7 @@ const Page = () => {
                 <Box sx={{ height: { xs: 'auto', lg: 450 } }} data-tutorial="dashboard-auth-methods">
                   <AuthMethodCard
                     data={testsApi.data?.MFAState}
+                    secureScore={testsApi.data?.SecureScoreMFA}
                     isLoading={testsApi.isFetching}
                     sx={{ height: '100%' }}
                   />
@@ -431,6 +432,7 @@ const Page = () => {
                 <Box sx={{ height: { xs: 'auto', lg: 450 } }} data-tutorial="dashboard-mfa">
                   <MFACard
                     data={testsApi.data?.MFAState}
+                    secureScore={testsApi.data?.SecureScoreMFA}
                     isLoading={testsApi.isFetching}
                     sx={{ height: '100%' }}
                   />

@@ -254,6 +254,11 @@ function Invoke-ListTests {
             if ($SecureScoreData) {
                 $TestResultsData | Add-Member -NotePropertyName 'SecureScore' -NotePropertyValue @($SecureScoreData) -Force
             }
+            # Registered user and admin counts from Secure Score, shown on tenants without Entra ID P1
+            $SecureScoreMFA = (New-CIPPDbRequest -TenantFilter $TenantFilter -Type 'SecureScoreSummary' -Fields 'mfaRegistration').mfaRegistration
+            if ($SecureScoreMFA) {
+                $TestResultsData | Add-Member -NotePropertyName 'SecureScoreMFA' -NotePropertyValue $SecureScoreMFA -Force
+            }
             $MFAStateData = New-CIPPDbRequest -TenantFilter $TenantFilter -Type 'MFAState' -Fields 'AccountEnabled', 'PerUser', 'MFARegistration', 'MFAMethods', 'CoveredByCA', 'CoveredBySD'
             if ($MFAStateData) {
                 $TestResultsData | Add-Member -NotePropertyName 'MFAState' -NotePropertyValue @($MFAStateData) -Force

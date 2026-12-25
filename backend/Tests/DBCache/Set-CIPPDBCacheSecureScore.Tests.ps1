@@ -20,7 +20,7 @@ BeforeAll {
             )
         }
         [PSCustomObject]@{ createdDateTime = '2026-10-29T00:00:00Z'; currentScore = 70; maxScore = 100; controlScores = @(
-                [PSCustomObject]@{ controlName = 'MFARegistrationV2'; controlCategory = 'Identity'; score = 10; scoreInPercentage = 100 }
+                [PSCustomObject]@{ controlName = 'MFARegistrationV2'; controlCategory = 'Identity'; score = 10; scoreInPercentage = 100; count = '2'; total = '37'; lastSynced = '2026-10-28T04:00:00Z' }
                 [PSCustomObject]@{ controlName = 'NoProfileControl'; controlCategory = 'Data'; score = 0; scoreInPercentage = 0 }
             )
         }
@@ -47,6 +47,14 @@ Describe 'Set-CIPPDBCacheSecureScore summary row' {
             if ($Type -eq 'SecureScoreSummary') { $script:Summary = @($Data)[0] }
             $Type -eq 'SecureScoreSummary'
         }
+    }
+
+    It 'records the registered user counts and leaves a missing admin control empty' {
+        $script:Summary.mfaRegistration.usersRegistered | Should -Be 2
+        $script:Summary.mfaRegistration.usersTotal | Should -Be 37
+        $script:Summary.mfaRegistration.lastSynced | Should -Be '2026-10-28T04:00:00Z'
+        $script:Summary.mfaRegistration.adminsRegistered | Should -BeNullOrEmpty
+        $script:Summary.mfaRegistration.adminsTotal | Should -BeNullOrEmpty
     }
 
     It 'uses a stable id and the latest score' {

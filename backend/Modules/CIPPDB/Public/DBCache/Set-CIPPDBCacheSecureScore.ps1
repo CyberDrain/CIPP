@@ -58,6 +58,23 @@ function Set-CIPPDBCacheSecureScore {
                 }
             }
 
+            # Registered user and admin counts, which the dashboard shows on tenants without Entra ID P1
+            $MFAControls = @{}
+            foreach ($Control in @($Latest.controlScores)) {
+                if ($Control.controlName -in 'MFARegistrationV2', 'AdminMFAV2') { $MFAControls[[string]$Control.controlName] = $Control }
+            }
+            # A missing control stays null: $null.count would read as 0
+            $UserMFA = $MFAControls['MFARegistrationV2']
+            $AdminMFA = $MFAControls['AdminMFAV2']
+            $MFARegistration = if ($UserMFA -or $AdminMFA) {
+                [PSCustomObject]@{
+                    usersRegistered  = if ($UserMFA) { $UserMFA.count -as [int] }
+                    usersTotal       = if ($UserMFA) { $UserMFA.total -as [int] }
+                    adminsRegistered = if ($AdminMFA) { $AdminMFA.count -as [int] }
+                    adminsTotal      = if ($AdminMFA) { $AdminMFA.total -as [int] }
+                    lastSynced       = if ($UserMFA) { $UserMFA.lastSynced } else { $AdminMFA.lastSynced }
+                }
+            }
             $Summary = [PSCustomObject]@{
                 id              = 'latest'
                 currentScore    = $Latest.currentScore
@@ -65,6 +82,7 @@ function Set-CIPPDBCacheSecureScore {
                 createdDateTime = $Latest.createdDateTime
                 history         = @($Points | ForEach-Object { [PSCustomObject]@{ date = $_.createdDateTime; currentScore = $_.currentScore; maxScore = $_.maxScore } })
                 controls        = @($Controls)
+                mfaRegistration = $MFARegistration
             }
             Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'SecureScoreSummary' -Data @($Summary) -AddCount
         }

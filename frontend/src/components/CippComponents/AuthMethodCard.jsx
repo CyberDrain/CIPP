@@ -3,7 +3,7 @@ import { CippIcons } from "../../utils/icon-registry";
 import { CippSankey } from "./CippSankey";
 import { useRouter } from "next/router";
 
-export const AuthMethodCard = ({ data, isLoading }) => {
+export const AuthMethodCard = ({ data, isLoading, secureScore }) => {
   const router = useRouter();
 
   const processData = () => {
@@ -94,7 +94,13 @@ export const AuthMethodCard = ({ data, isLoading }) => {
     });
 
     if (notReported === enabledUsers.length) {
-      return { message: "Needs Microsoft Entra ID P1" };
+      if (!secureScore?.usersTotal) return { message: "Needs Microsoft Entra ID P1" };
+      const admins = secureScore.adminsTotal
+        ? ` and ${secureScore.adminsRegistered ?? 0} of ${secureScore.adminsTotal} admins`
+        : "";
+      return {
+        message: `${secureScore.usersRegistered ?? 0} of ${secureScore.usersTotal} users${admins} registered (Secure Score). Method details need Entra ID P1.`,
+      };
     }
 
     const mfaPercentage = (

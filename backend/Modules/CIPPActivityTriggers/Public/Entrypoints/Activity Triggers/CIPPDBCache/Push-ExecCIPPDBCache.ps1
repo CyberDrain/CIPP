@@ -74,6 +74,11 @@ function Push-ExecCIPPDBCache {
             $CacheFunctionParams.Types = $Types
         }
 
+        # Set by ExecCIPPDBCache, never by the nightly run: lets a collector do work only a user or API request should start
+        if ($Item.OnDemand -eq $true -and $Function.Parameters.ContainsKey('OnDemand')) {
+            $CacheFunctionParams.OnDemand = $true
+        }
+
         # An on-demand sync has a queue the user is watching; the export sweep has none and reads old jobs
         if ($QueueId -and $Function.Parameters.ContainsKey('WaitForExport')) {
             $CacheFunctionParams.WaitForExport = $true

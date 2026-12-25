@@ -24,8 +24,9 @@ function Set-CIPPBaselineGroupUnifiedSetting {
     $Acquired = $false
     try {
         try {
-            if ([System.Threading.WaitHandle]::WaitAny(@($Mutex, $PSCmdlet.PipelineStopToken.WaitHandle)) -ne 0) {
-                throw [System.OperationCanceledException]::new('Stopped while waiting for another Group.Unified update on this tenant.')
+            # Linux cannot wait on a named mutex and a second handle at once.
+            while (-not $Mutex.WaitOne(500)) {
+                if ($PSCmdlet.PipelineStopToken.IsCancellationRequested) { throw [System.OperationCanceledException]::new('Stopped while waiting for another Group.Unified update on this tenant.') }
             }
             $Acquired = $true
         } catch [System.Threading.AbandonedMutexException] {

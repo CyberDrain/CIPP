@@ -412,6 +412,7 @@
       * [Deploy Connection Filter](user-documentation/email/spamfilter/list-connectionfilter/add.md)
       * [Connection Filter Templates](user-documentation/email/spamfilter/list-connectionfilter-templates.md)
     * [Tenant Allow/Block Lists](user-documentation/email/administration/tenant-allow-block-lists.md)
+      * [Spoofed Senders](user-documentation/email/administration/tenant-allow-block-list-spoofed-senders.md)
       * [Tenant Allow/Block List Templates](user-documentation/email/administration/tenant-allow-block-list-templates.md)
     * [Safe Links Policies](user-documentation/security/safelinks/safelinks/README.md)
       * [Add Safe Links Policy](user-documentation/security/safelinks/safelinks/add.md)

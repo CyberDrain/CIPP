@@ -282,6 +282,17 @@ Describe 'Get-CIPPBaselinePhishSimSpoofIntelligenceState' {
         $Prepared.Current.extraItemIds | Should -Be @('id2')
     }
 
+    It 'grades rows that carry the spoofed sender on the sending infrastructure alone' {
+        Mock New-CIPPDbRequest { @(
+                (@{ Identity = 'id1'; SpoofedUser = 'operator-added.example'; SendingInfrastructure = 'sim.knowbe4.com' } | ConvertTo-Cached),
+                (@{ Identity = 'id2'; SpoofedUser = 'sim.knowbe4.com'; SendingInfrastructure = 'operator-added.example' } | ConvertTo-Cached)
+            ) }
+        $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ AllowedDomains = @('sim.knowbe4.com'); RemoveExtraDomains = $true } }
+        $Prepared = Get-CIPPBaselinePhishSimSpoofIntelligenceState -Item $Item -TenantFilter $script:Tenant
+        @($Prepared.Current.missingDomains).Count | Should -Be 0
+        $Prepared.Current.extraItemIds | Should -Be @('id2')
+    }
+
     It 'writes each missing domain as BOTH Internal and External spoof types' {
         Mock New-ExoBulkRequest { @() }
         $Current = [PSCustomObject]@{ missingDomains = @('sim.knowbe4.com'); extraItemIds = @() }

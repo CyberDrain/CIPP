@@ -13,6 +13,7 @@ BeforeAll {
     function New-CIPPCAPolicy { param($RawJSON, $TenantFilter, $State, $Overwrite, $ReplacePattern, $APIName) }
     function Set-CIPPDBCacheConditionalAccessPolicies { param($TenantFilter) }
 
+    . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Functions/Get-CIPPCAPolicyByName.ps1')
     . (Join-Path $Baselines 'Helpers/Get-CIPPBaselineCommand.ps1')
     . (Join-Path $Baselines 'Helpers/Get-CIPPBaselineMaliciousHostLocations.ps1')
     . (Join-Path $Baselines 'PrepareHooks/Get-CIPPBaselineBlockMaliciousHostsState.ps1')

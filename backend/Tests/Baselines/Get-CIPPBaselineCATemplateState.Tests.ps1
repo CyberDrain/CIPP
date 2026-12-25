@@ -8,6 +8,7 @@ BeforeAll {
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Get-CIPPTextReplacement.ps1')
     function Get-CIPPTenantGroupVariables { param($CustomerId) @{} }
     . (Join-Path $RepoRoot 'Modules/CIPPBaselines/Public/PrepareHooks/Get-CIPPBaselineCATemplateState.ps1')
+    . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Functions/Get-CIPPCAPolicyByName.ps1')
     . (Join-Path $RepoRoot 'Modules/CIPPBaselines/Public/Helpers/Get-CIPPBaselineCacheRows.ps1')
     function Get-CIPPBaselineCommand { param($Name) }
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Functions/Format-CIPPNamedLocationRange.ps1')
@@ -369,6 +370,39 @@ Describe 'Get-CIPPBaselineCATemplateState' {
             $Result = Get-LocationDrift 'loc-office', 'loc-countries'
             @($Result.State.Expected.conditions.locations.excludeLocations) | Should -Be @('Office IPs', 'Allowed Countries')
         }
+    }
+}
+
+Describe 'Get-CIPPBaselineCATemplateState policies sharing the template name' {
+    BeforeAll {
+        $script:SavedPolicy = $script:LivePolicy
+        function New-NamedPolicy($Id, $State, $TemplateId, $Name = 'Variable test policy') {
+            [pscustomobject]@{ id = $Id; displayName = $Name; templateId = $TemplateId; state = $State; conditions = [pscustomobject]@{ users = [pscustomobject]@{ includeUsers = @('All') } } }
+        }
+    }
+    AfterAll { $script:LivePolicy = $script:SavedPolicy }
+
+    It 'reports an error naming the count instead of grading one of them' {
+        $script:LivePolicy = @((New-NamedPolicy 'a' 'enabled'), (New-NamedPolicy 'b' 'disabled'), (New-NamedPolicy 'c' 'disabled'))
+        $State = Get-State '"Break Glass"' '"Site A"'
+        $State.Current | Should -BeNullOrEmpty
+        $State.NoDataReason | Should -Be "3 Conditional Access policies are named 'Variable test policy'. Rename or delete the duplicates."
+    }
+
+    It 'leaves out a Microsoft-managed policy of the same name and grades the other' {
+        $Name = 'Microsoft-managed: Block legacy authentication'
+        $script:LivePolicy = @((New-NamedPolicy 'managed' 'enabled' '4200930c-0da2-4e33-ca01-000000000007' $Name), (New-NamedPolicy 'ours' 'disabled' $null $Name))
+        $script:TemplateJSON = '{"displayName":"Microsoft-managed: Block legacy authentication","state":"disabled","conditions":{"users":{"includeUsers":["All"]}}}'
+        $State = Get-CIPPBaselineCATemplateState -Item @{ Variables = @{ caTemplate = 'tpl-1'; state = 'donotchange' } } -TenantFilter 'customer.example.com'
+        $State.NoDataReason | Should -BeNullOrEmpty
+        $State.Current.state | Should -Be 'disabled'
+    }
+
+    It 'grades a single match as before' {
+        $script:LivePolicy = @((New-NamedPolicy 'a' 'enabled'), (New-NamedPolicy 'x' 'disabled' $null 'Another policy'))
+        $State = Get-State '"Break Glass"' '"Site A"'
+        $State.NoDataReason | Should -BeNullOrEmpty
+        $State.Current.state | Should -Be 'enabled'
     }
 }
 

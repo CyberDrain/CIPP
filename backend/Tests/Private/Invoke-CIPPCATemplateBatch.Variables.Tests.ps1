@@ -3,6 +3,7 @@
 BeforeAll {
     $RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Functions/Get-CIPPCAUnresolvedVariable.ps1')
+    . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Functions/Get-CIPPCAPolicyByName.ps1')
 
     function Set-CIPPDBCacheConditionalAccessPolicies { param($TenantFilter) }
     function Test-CIPPStandardLicense { param($StandardName, $TenantFilter, $Preset, [switch]$SkipLog) $true }
@@ -54,5 +55,22 @@ Describe 'Invoke-CIPPCATemplateBatch undefined variables' {
     It 'reports the variable and the tenant' {
         $script:CompareFields['standards.ConditionalAccessTemplate.bad'] | Should -BeLike 'Failed to deploy: *uses %branchips%, which is not defined for customer.example.com*'
         @($script:Logs -like '*uses %branchips%, which is not defined for customer.example.com*').Count | Should -Be 1
+    }
+}
+
+Describe 'Invoke-CIPPCATemplateBatch policies sharing the template name' {
+    It 'reports the duplicates and deploys nothing' {
+        $script:CompareFields = @{}
+        $script:Logs = [System.Collections.Generic.List[string]]::new()
+        $script:Reconciled = [System.Collections.Generic.List[string]]::new()
+        $script:Deployed = [System.Collections.Generic.List[string]]::new()
+        $script:Templates = @{ dup = '{"displayName":"Good policy","conditions":{"users":{"includeUsers":["All"]}}}' }
+        Mock New-CIPPDbRequest { @([pscustomobject]@{ id = 'a'; displayName = 'Good policy' }, [pscustomobject]@{ id = 'b'; displayName = 'Good policy' }) } -ParameterFilter { $Type -eq 'ConditionalAccessPolicies' }
+        Mock New-CIPPDbRequest { @() } -ParameterFilter { $Type -ne 'ConditionalAccessPolicies' }
+
+        Invoke-CIPPCATemplateBatch -Tenant 'customer.example.com' -Templates @((New-BatchTemplate -Id 'dup' -Name 'Good policy'))
+
+        $script:CompareFields['standards.ConditionalAccessTemplate.dup'] | Should -Be "2 Conditional Access policies are named 'Good policy'. Rename or delete the duplicates."
+        @($script:Deployed).Count | Should -Be 0
     }
 }

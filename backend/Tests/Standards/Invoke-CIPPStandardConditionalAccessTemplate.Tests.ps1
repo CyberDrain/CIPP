@@ -27,6 +27,7 @@ BeforeAll {
     function Get-NormalizedError { [CmdletBinding()] param($Message) $Message }
     function Get-CIPPTextReplacement { [CmdletBinding()] param($TenantFilter, $Text, [switch]$EscapeForJson) $Text }
 
+    . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Functions/Get-CIPPCAPolicyByName.ps1')
     . $StandardPath
 
     # Script scope: Pester 5 evaluates the Describe body at discovery, so plain variables declared
@@ -139,5 +140,27 @@ Describe 'Invoke-CIPPStandardConditionalAccessTemplate template resolution' {
 
         $script:deployCalls | Should -Be 0
         ($script:logs | Where-Object { $_.Message -match 'Failed to create or update conditional access rule' }) | Should -BeNullOrEmpty
+    }
+
+    It 'reports an error instead of comparing when two policies share the template name' {
+        Mock -CommandName Get-CippAzDataTableEntity -MockWith { @([pscustomobject]@{ RowKey = 'template-guid'; GUID = 'template-guid'; JSON = $script:TemplateJson }) }
+        Mock -CommandName New-CIPPDbRequest -MockWith {
+            param($TenantFilter, $Type)
+            if ($Type -eq 'ConditionalAccessPolicies') {
+                [pscustomobject]@{ id = 'a'; displayName = 'CA004: Require login from inside Netherlands' }
+                [pscustomobject]@{ id = 'b'; displayName = 'CA004: Require login from inside Netherlands' }
+            }
+        }
+        Mock -CommandName New-CIPPCATemplate -MockWith { throw 'should not compare' }
+
+        $Settings = [pscustomobject]@{
+            report       = $true
+            TemplateList = [pscustomobject]@{ label = 'CA004: Require login from inside Netherlands'; value = 'template-guid' }
+        }
+        Invoke-CIPPStandardConditionalAccessTemplate -Tenant $script:Tenant -Settings $Settings
+
+        $script:compareFields[0].Current.Differences | Should -Be "2 Conditional Access policies are named 'CA004: Require login from inside Netherlands'. Rename or delete the duplicates."
+        @($script:logs | Where-Object { $_.Sev -eq 'Error' -and $_.Message -like '2 Conditional Access policies are named*' }).Count | Should -Be 1
+        Should -Invoke New-CIPPCATemplate -Times 0
     }
 }

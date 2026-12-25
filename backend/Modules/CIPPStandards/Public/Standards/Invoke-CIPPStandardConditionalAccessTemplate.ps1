@@ -153,12 +153,13 @@ function Invoke-CIPPStandardConditionalAccessTemplate {
             }
         }
 
-        $CheckExististing = $AllCAPolicies | Where-Object -Property displayName -EQ $Settings.TemplateList.label
-        # Duplicate display names would pass an array to New-CIPPCATemplate (breaking its single-object
-        # conversion and dumping the whole template). Compare against the first match instead.
-        if ($CheckExististing -is [array] -and $CheckExististing.Count -gt 1) {
-            Write-LogMessage -API 'Standards' -tenant $Tenant -message "Found $($CheckExististing.Count) Conditional Access policies named '$($Settings.TemplateList.label)' in $Tenant. Comparing against the first; duplicate policies should be cleaned up." -Sev 'Warning'
-            $CheckExististing = $CheckExististing[0]
+        try {
+            $CheckExististing = Get-CIPPCAPolicyByName -Policies $AllCAPolicies -DisplayName $Settings.TemplateList.label
+        } catch [System.ArgumentException] {
+            # A remediate run already logged this when New-CIPPCAPolicy refused the deploy.
+            if (-not $DeployError) { Write-LogMessage -API 'Standards' -tenant $Tenant -message $_.Exception.Message -Sev 'Error' }
+            Set-CIPPStandardsCompareField -FieldName $FieldName -CurrentValue @{ Differences = $_.Exception.Message } -ExpectedValue @{ Differences = @() } -Tenant $Tenant
+            return
         }
         if (!$CheckExististing) {
             if ($DeployError) {

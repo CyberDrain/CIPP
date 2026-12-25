@@ -67,7 +67,11 @@ function Get-CIPPBaselineGlobalSecureAccessCompliantNetworkState {
     }
 
     $Policies = @(Get-CIPPBaselineCacheRows -TenantFilter $TenantFilter -Type 'ConditionalAccessPolicies')
-    $Policy = @($Policies.Where({ $_.displayName -eq $PolicyName })) | Select-Object -First 1
+    try {
+        $Policy = Get-CIPPCAPolicyByName -Policies $Policies -DisplayName $PolicyName
+    } catch [System.ArgumentException] {
+        return @{ Current = $null; NoDataReason = $_.Exception.Message }
+    }
     $Expected.policyPresent = $true
     $Current.policyPresent = $null -ne $Policy
     $Expected.policyState = if ($Enforce) { 'enabled' } else { 'enabledForReportingButNotEnforced' }

@@ -42,8 +42,11 @@ function Get-CIPPBaselineBlockMaliciousHostsState {
         $Current.excludedLocation = if ($Exclude[0].UpToDate) { 'Up to date' } elseif ($Exclude[0].Id) { 'Holds different IPs' } else { 'Not created' }
     }
 
-    $Policy = $null
-    foreach ($Candidate in $Policies) { if ($Candidate.displayName -eq 'CIPP: Block known malicious hosts') { $Policy = $Candidate; break } }
+    try {
+        $Policy = Get-CIPPCAPolicyByName -Policies $Policies -DisplayName 'CIPP: Block known malicious hosts'
+    } catch [System.ArgumentException] {
+        return @{ Current = $null; NoDataReason = $_.Exception.Message }
+    }
     $Current.policy = if (-not $Policy) {
         'Not deployed'
     } else {

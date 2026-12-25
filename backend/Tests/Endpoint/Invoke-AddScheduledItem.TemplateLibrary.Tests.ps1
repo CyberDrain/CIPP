@@ -28,6 +28,7 @@ BeforeAll {
     function Get-CippApiClient { param($AppId) }
     function Test-IpInRange { param($IPAddress, $Range) $false }
     function Get-CIPPRolePermissions { param($RoleName) }
+    function Test-CippTemplateWriteAccess { $script:TemplateWriteAccess -ne $false }
     New-Module -Name CIPPCore -ScriptBlock {
         function New-CIPPTemplateRun { param($TemplateSettings, $TenantFilter) }
         function Get-CIPPTextReplacement { param($TenantFilter, $Text) }
@@ -126,6 +127,7 @@ AfterAll {
 
 Describe 'Invoke-AddScheduledItem template library task' {
     BeforeEach {
+        $script:TemplateWriteAccess = $true
         # The second row is what a failed Add leaves behind: no key and no name.
         $script:StoredRepos = @(
             [pscustomobject]@{ PartitionKey = 'CommunityRepos'; RowKey = '42'; FullName = 'Contoso/Our-Templates' }
@@ -201,6 +203,21 @@ Describe 'Invoke-AddScheduledItem template library task' {
 
             $Response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::OK)
             Should -Invoke Add-CIPPScheduledTask -Times 1 -Exactly -ParameterFilter { $Task.Command.value -eq 'New-CIPPTemplateRun' -and $Task.TenantFilter -eq 'a.example' -and $DisallowDuplicateName -eq 'true' }
+        }
+
+        It 'refuses a repository library to a role that may not change shared templates' {
+            $script:TemplateWriteAccess = $false
+            $Response = Send-AddScheduledItem -Role 'editor' -Body (New-RepositoryLibrary)
+
+            $Response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::Forbidden)
+            Should -Invoke Add-CIPPScheduledTask -Times 0 -Exactly
+        }
+
+        It 'still saves a tenant library for that role' {
+            $script:TemplateWriteAccess = $false
+            $Response = Send-AddScheduledItem -Role 'scheduler-a', 'library-a' -Body (New-TenantLibrary)
+
+            $Response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::OK)
         }
 
         It 'saves the page''s repository library for <Caller>' -ForEach @(

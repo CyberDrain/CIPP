@@ -19,6 +19,7 @@ BeforeAll {
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/ConvertTo-CIPPODataFilterValue.ps1')
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/GitHub/Get-CIPPTemplateContentHash.ps1')
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Tools/Import-CommunityTemplate.ps1')
+    . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Authentication/Test-CippTemplateWriteAccess.ps1')
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/ConvertFrom-CIPPDlpTemplateEntity.ps1')
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Baselines/Get-CIPPBaselineOutOfScopeAssignment.ps1')
     function Get-TenantGroups { @() }
@@ -575,5 +576,63 @@ Describe 'Import-CommunityTemplate manual import marker' {
                 Should -BeLike "'All Compliant Network locations' is a named location*"
             Should -Invoke Add-CIPPAzDataTableEntity -Times 0 -Exactly
         }
+    }
+}
+
+Describe 'Import-CommunityTemplate write access' {
+    BeforeAll {
+        function Test-CIPPIntuneTemplate { [pscustomobject]@{ IsValid = $true } }
+        function Remove-ODataProperties { param($Object) }
+    }
+    BeforeEach {
+        Mock Add-CIPPAzDataTableEntity {}
+    }
+
+    It 'refuses to overwrite an existing template for a caller who may not change shared templates' {
+        Mock Test-CippTemplateWriteAccess { $false }
+        Mock Get-CIPPAzDataTableEntity {
+            [PSCustomObject]@{ RowKey = '7f3a91c2-4d1e-4b8a-9c3f-2e5d6a8b1f04'; PartitionKey = 'IntuneTemplate'; SHA = 'abc123'; JSON = '{}' }
+        }
+
+        { Import-CommunityTemplate -Template (Get-RepoTemplate) -SHA 'def456' -Source 'owner/repo' } | Should -Throw -ExceptionType ([System.UnauthorizedAccessException])
+        Should -Invoke Test-CippTemplateWriteAccess -Times 1 -Exactly -ParameterFilter { $Permission -eq 'Endpoint.MEM.ReadWrite' }
+        Should -Invoke Add-CIPPAzDataTableEntity -Times 0 -Exactly
+    }
+
+    It 'still creates a new template for that caller' {
+        Mock Test-CippTemplateWriteAccess { $false }
+        Mock Get-CIPPAzDataTableEntity { $null }
+
+        $null = Import-CommunityTemplate -Template (Get-RepoTemplate) -SHA 'def456' -Source 'owner/repo'
+        Should -Invoke Add-CIPPAzDataTableEntity -Times 1 -Exactly
+    }
+
+    It 'refuses to overwrite a raw Intune template matched by name' {
+        Mock Test-CippTemplateWriteAccess { $false }
+        Mock Get-CIPPAzDataTableEntity {
+            [PSCustomObject]@{ RowKey = 'row-1'; PartitionKey = 'IntuneTemplate'; GUID = 'row-1'; SHA = 'abc123'; Source = 'owner/repo'; JSON = (@{ Displayname = 'Raw Policy' } | ConvertTo-Json -Compress) }
+        }
+        $Raw = [pscustomobject]@{ '@odata.type' = '#microsoft.graph.windows10GeneralConfiguration'; displayName = 'Raw Policy' }
+
+        { Import-CommunityTemplate -Template $Raw -SHA 'def456' -Source 'owner/repo' } | Should -Throw -ExceptionType ([System.UnauthorizedAccessException])
+        Should -Invoke Add-CIPPAzDataTableEntity -Times 0 -Exactly
+    }
+
+    It 'refuses to replace an existing permission set from an app approval template for such a caller' {
+        Mock Test-CippTemplateWriteAccess { $false }
+        Mock Get-CIPPAzDataTableEntity { if ($Filter -like "*PartitionKey eq 'Templates'*") { [PSCustomObject]@{ PartitionKey = 'Templates'; RowKey = 'set-1' } } }
+        $Template = [PSCustomObject]@{ RowKey = '5d1e2f3a-4b5c-4d6e-8f70-81a2b3c4d5e6'; PartitionKey = 'AppApprovalTemplate'; JSON = '{"PermissionSetId":"set-1","PermissionSetName":"Shared set","Permissions":{}}' }
+
+        { Import-CommunityTemplate -Template $Template -SHA 'def456' -Source 'owner/repo' } | Should -Throw -ExceptionType ([System.UnauthorizedAccessException])
+        Should -Invoke Add-CIPPAzDataTableEntity -Times 0 -Exactly
+        Should -Invoke Test-CippTemplateWriteAccess -Times 1 -Exactly -ParameterFilter { $Permission -eq 'Tenant.ApplicationTemplates.ReadWrite' }
+    }
+
+    It 'never imports a JIT role template' {
+        Mock Get-CIPPAzDataTableEntity { $null }
+        $Template = [PSCustomObject]@{ RowKey = '3c1d2e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f'; PartitionKey = 'JITRoleTemplate'; JSON = '{"roles":["62e90394-69f5-4237-9190-012177145e10"]}' }
+
+        { Import-CommunityTemplate -Template $Template -SHA 'def456' -Source 'owner/repo' } | Should -Throw -ExceptionType ([System.UnauthorizedAccessException])
+        Should -Invoke Add-CIPPAzDataTableEntity -Times 0 -Exactly
     }
 }

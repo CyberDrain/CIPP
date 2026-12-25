@@ -20,6 +20,9 @@ function Import-CommunityTemplate {
 
     $Table = Get-CippTable -TableName 'templates'
     $StatusMessage = $null
+    # Overwriting a shared template needs the same rights as editing it (Invoke-ExecEditTemplate); new templates are fine.
+    $TypePermission = @{ CATemplate = 'Tenant.ConditionalAccess.ReadWrite'; IntuneTemplate = 'Endpoint.MEM.ReadWrite' }
+    $OverwriteDenied = "Your role can't overwrite the existing template '{0}', because changing a shared template needs a role that is not limited to specific tenants{1}."
 
     try {
         if ($Template.RowKey) {
@@ -27,6 +30,9 @@ function Import-CommunityTemplate {
             # LinkedTemplates is the repo file's manifest of the templates it links, not a table column
             # ManualImport is local state, never taken from the repo file
             $Template = $Template | Select-Object * -ExcludeProperty Timestamp, LinkedTemplates, ManualImport, CompleteSnapshotHash
+            if ($Template.PartitionKey -eq 'JITRoleTemplate') {
+                throw [System.UnauthorizedAccessException]::new('JIT role templates limit which admin roles a CIPP role can assign, so they can only be created on the JIT Role Templates page.')
+            }
 
             # Support both objects and json string in repo (support pretty printed json in repo)
             if (Test-Json $Template.JSON -ErrorAction SilentlyContinue) {
@@ -57,6 +63,12 @@ function Import-CommunityTemplate {
                     $StatusMessage = "Template '$($Template.RowKey)' from source '$Source' is already up to date. Skipping import."
                     Write-Information $StatusMessage
                     return $StatusMessage
+                }
+
+                # Standards templates check their tenant assignments below instead.
+                $Permission = $TypePermission[[string]$Template.PartitionKey]
+                if ($Template.PartitionKey -ne 'StandardsTemplateV2' -and -not (Test-CippTemplateWriteAccess -Permission $Permission)) {
+                    throw [System.UnauthorizedAccessException]::new(($OverwriteDenied -f $Template.RowKey, ($Permission ? " and $Permission" : '')))
                 }
 
                 # Package membership is assigned in CIPP and never carried in the repo file, so the
@@ -102,6 +114,10 @@ function Import-CommunityTemplate {
             if ($Template.PartitionKey -eq 'AppApprovalTemplate') {
                 # Extract the Permission Set name,id,permissions from the JSON and add to the AppPermissions table
                 $AppPermissionsTable = Get-CIPPTable -TableName 'AppPermissions'
+                $SafeSetId = ConvertTo-CIPPODataFilterValue -Value $NewJSON.PermissionSetId
+                if ((Get-CIPPAzDataTableEntity @AppPermissionsTable -Filter "PartitionKey eq 'Templates' and RowKey eq '$SafeSetId'" -Property PartitionKey, RowKey) -and -not (Test-CippTemplateWriteAccess -Permission 'Tenant.ApplicationTemplates.ReadWrite')) {
+                    throw [System.UnauthorizedAccessException]::new(($OverwriteDenied -f $NewJSON.PermissionSetName, ' and Tenant.ApplicationTemplates.ReadWrite'))
+                }
                 $Permissions = $NewJSON.Permissions
                 $Entity = @{
                     'PartitionKey' = 'Templates'
@@ -172,6 +188,9 @@ function Import-CommunityTemplate {
                         $StatusMessage = "Group template '$($Template.displayName)' from source '$Source' is already up to date. Skipping import."
                         Write-Information $StatusMessage
                         break
+                    }
+                    if ($Duplicate -and -not (Test-CippTemplateWriteAccess)) {
+                        throw [System.UnauthorizedAccessException]::new(($OverwriteDenied -f $Template.displayName, ''))
                     }
 
                     # On update, reuse the existing GUID so the JSON-embedded GUID stays in
@@ -271,6 +290,9 @@ function Import-CommunityTemplate {
                         $StatusMessage = "Conditional Access template '$($Template.displayName)' from source '$Source' is already up to date. Skipping import."
                         Write-Information $StatusMessage
                         break
+                    }
+                    if ($Duplicate -and -not (Test-CippTemplateWriteAccess -Permission $TypePermission.CATemplate)) {
+                        throw [System.UnauthorizedAccessException]::new(($OverwriteDenied -f $Template.displayName, " and $($TypePermission.CATemplate)"))
                     }
 
                     if ($Duplicate) {
@@ -383,6 +405,9 @@ function Import-CommunityTemplate {
                         $StatusMessage = "Intune template '$DisplayName' from source '$Source' is already up to date. Skipping import."
                         Write-Information $StatusMessage
                         return $StatusMessage
+                    }
+                    if ($Duplicate -and -not (Test-CippTemplateWriteAccess -Permission $TypePermission.IntuneTemplate)) {
+                        throw [System.UnauthorizedAccessException]::new(($OverwriteDenied -f $DisplayName, " and $($TypePermission.IntuneTemplate)"))
                     }
 
                     if ($Duplicate) {

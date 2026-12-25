@@ -58,6 +58,17 @@ Describe 'Invoke-CIPPOffboardingJob DeleteUser guard' {
         $Cmdlets | Should -Be @('Remove-CIPPUser', 'Set-CIPPSharePointPerms')
     }
 
+    It 'tells the delete step whether the user is synced from on-premises AD' {
+        Mock -CommandName New-GraphGetRequest -MockWith {
+            [pscustomobject]@{ id = 'user-id-1'; displayName = 'Pat Lee'; onPremisesSyncEnabled = $true; onPremisesImmutableId = 'abc=' }
+        }
+
+        $null = Invoke-CIPPOffboardingJob -TenantFilter 'contoso.com' -Username 'pat@contoso.com' -Options ([pscustomobject]@{ DeleteUser = $true })
+
+        $Delete = @($script:CapturedInput.Batch | Where-Object { $_.Cmdlet -eq 'Remove-CIPPUser' })[0]
+        $Delete.Parameters.OnPremisesSyncEnabled | Should -BeTrue
+    }
+
     It 'runs other selected tasks when DeleteUser is false' {
         $Options = [pscustomobject]@{
             DeleteUser      = $false

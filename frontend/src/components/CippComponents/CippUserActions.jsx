@@ -1204,8 +1204,15 @@ export const useCippUserActions = () => {
       type: 'POST',
       icon: <CippIcons.Delete />,
       url: '/api/RemoveUser',
-      data: { ID: 'id', userPrincipalName: 'userPrincipalName' },
-      confirmText: 'Are you sure you want to delete [userPrincipalName]?',
+      data: {
+        ID: 'id',
+        userPrincipalName: 'userPrincipalName',
+        onPremisesSyncEnabled: 'onPremisesSyncEnabled',
+      },
+      confirmText: (row) =>
+        (Array.isArray(row) ? row : [row]).some((r) => r?.onPremisesSyncEnabled === true)
+          ? 'Are you sure you want to delete [userPrincipalName]? Accounts synced from on-premises Active Directory come back at the next sync: delete them in AD or remove them from the sync scope instead.'
+          : 'Are you sure you want to delete [userPrincipalName]?',
       multiPost: false,
       condition: () => canWriteUser,
     },

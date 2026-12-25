@@ -675,9 +675,51 @@ Describe 'Invoke-CIPPBaselineStandard remediation alerting and write failures' {
         Should -Invoke Send-CIPPBaselineAlert -Times 1 -Exactly
     }
 
+    It 'alerts when a scheduled run finds and fixes drift on a setting that was Compliant last run' {
+        $CheckFirst = $script:WriteAlwaysDefinition.PSObject.Copy()
+        $CheckFirst.checkBeforeRun = $true
+        Mock Get-CIPPBaselineDefinition { $CheckFirst }
+        Mock Get-CIPPAzDataTableEntity { @(& $script:PriorRow 'Compliant') }
+        Mock New-CIPPDbRequest { [PSCustomObject]@{ enabled = $false } }
+        $Result = Invoke-CIPPBaselineStandard -Item $script:WriteAlwaysItem -Mode 'run'
+        $Result.Outcome | Should -Be 'Remediated'
+        $Result.AlertEvent | Should -Be 'Remediated'
+        Should -Invoke Send-CIPPBaselineAlert -Times 1 -Exactly
+    }
+
+    It 'a write-always standard alerts when its compare found real drift, even from Compliant' {
+        Mock Get-CIPPAzDataTableEntity { @(& $script:PriorRow 'Compliant') }
+        Mock New-CIPPDbRequest { [PSCustomObject]@{ enabled = $false } }
+        $Result = Invoke-CIPPBaselineStandard -Item $script:WriteAlwaysItem -Mode 'run'
+        $Result.AlertEvent | Should -Be 'Remediated'
+        Should -Invoke Send-CIPPBaselineAlert -Times 1 -Exactly
+    }
+
+    It 'drift right after an unverified write does not re-alert every run' {
+        Mock Get-CIPPAzDataTableEntity {
+            $Row = & $script:PriorRow 'Compliant'
+            $Row | Add-Member -NotePropertyName PendingVerification -NotePropertyValue $true
+            @($Row)
+        }
+        Mock New-CIPPDbRequest { [PSCustomObject]@{ enabled = $false } }
+        $Result = Invoke-CIPPBaselineStandard -Item $script:WriteAlwaysItem -Mode 'run'
+        $Result.Outcome | Should -Be 'Remediated'
+        $Result.AlertEvent | Should -BeNullOrEmpty
+        Should -Invoke Send-CIPPBaselineAlert -Times 0 -Exactly
+    }
+
     It 'an operator-triggered fix does not raise the "fixed automatically" alert' {
         Mock Get-CIPPAzDataTableEntity { @(& $script:PriorRow 'Drift') }
         $Result = Invoke-CIPPBaselineStandard -Item $script:WriteAlwaysItem -Mode 'oneoff' -TriggeredBy 'operator@contoso.com' -Force
+        $Result.Outcome | Should -Be 'Remediated'
+        $Result.AlertEvent | Should -BeNullOrEmpty
+        Should -Invoke Send-CIPPBaselineAlert -Times 0 -Exactly
+    }
+
+    It 'an operator-triggered run that finds and fixes drift on a Compliant setting does not alert' {
+        Mock Get-CIPPAzDataTableEntity { @(& $script:PriorRow 'Compliant') }
+        Mock New-CIPPDbRequest { [PSCustomObject]@{ enabled = $false } }
+        $Result = Invoke-CIPPBaselineStandard -Item $script:WriteAlwaysItem -Mode 'run' -TriggeredBy 'operator@contoso.com' -Force
         $Result.Outcome | Should -Be 'Remediated'
         $Result.AlertEvent | Should -BeNullOrEmpty
         Should -Invoke Send-CIPPBaselineAlert -Times 0 -Exactly

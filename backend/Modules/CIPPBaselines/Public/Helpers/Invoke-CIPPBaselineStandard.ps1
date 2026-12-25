@@ -882,10 +882,12 @@ function Invoke-CIPPBaselineStandard {
                 $Result.Remediated = $true
                 $Result.Outcome = 'Remediated'
                 $Result.Status = 'Compliant'
-                # Edge-triggered like the Drift alert: checkBeforeRun:false standards write every
-                # run, so alerting on a steady-state rewrite would fire forever with nothing changed.
+                # Alert when this run's compare found the drift, or on the way out of a non-compliant
+                # status. checkBeforeRun:false standards rewrite every run, so a compliant compare stays
+                # quiet; drift right after an unverified write is that write not sticking, already alerted.
                 # An operator-triggered fix is not news to the operator, and the alert says "automatically".
-                if ($Item.AlertOnRemediate -and $PriorStatus -ne 'Compliant' -and $TriggeredBy -eq 'schedule') { $Result.AlertEvent = 'Remediated' }
+                $FoundDrift = $null -ne $Current -and -not $Compliant -and $Prior.PendingVerification -ne $true
+                if ($Item.AlertOnRemediate -and ($PriorStatus -ne 'Compliant' -or $FoundDrift) -and $TriggeredBy -eq 'schedule') { $Result.AlertEvent = 'Remediated' }
             }
         } elseif ($Compliant) {
             $Result.Compliant = $true

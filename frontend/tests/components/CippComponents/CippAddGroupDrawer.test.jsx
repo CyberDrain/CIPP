@@ -22,6 +22,8 @@ vi.mock('../../../src/components/CippComponents/CippFormUserSelector', () => ({
 vi.mock('../../../src/components/CippComponents/CippFormLicenseSelector', () => ({
   CippFormLicenseSelector: () => <div data-testid="CippFormLicenseSelector" />,
   default: () => <div data-testid="CippFormLicenseSelector" />,
+  getLicenseOptionLabel: (sku) => sku.skuId,
+  licenseRequestData: {},
 }))
 vi.mock('../../../src/components/CippComponents/CippApiResults', () => ({
   CippApiResults: () => null,

@@ -16,6 +16,8 @@ vi.mock('../../../src/api/ApiCall', async () => (await import('../../mocks/api-c
 vi.mock('../../../src/components/CippTable/CippDataTable', () => ({ CippDataTable: () => null }))
 vi.mock('../../../src/components/CippComponents/CippFormLicenseSelector', () => ({
   CippFormLicenseSelector: () => null,
+  getLicenseOptionLabel: (sku) => sku.skuId,
+  licenseRequestData: {},
 }))
 
 // Capture the drawer's form so the test can read what a submit would send.

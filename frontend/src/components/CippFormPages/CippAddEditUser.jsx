@@ -8,7 +8,11 @@ import { CippFormCondition } from '../CippComponents/CippFormCondition'
 import { CippFormDomainSelector } from '../CippComponents/CippFormDomainSelector'
 import { CippFormUserSelector } from '../CippComponents/CippFormUserSelector'
 import countryList from '../../data/countryList.json'
-import { CippFormLicenseSelector } from '../CippComponents/CippFormLicenseSelector'
+import {
+  CippFormLicenseSelector,
+  getLicenseOptionLabel,
+  licenseRequestData,
+} from '../CippComponents/CippFormLicenseSelector'
 import { Grid } from '@mui/system'
 import { ApiGetCall } from '../../api/ApiCall'
 import { useSettings } from '../../hooks/use-settings'
@@ -98,9 +102,60 @@ const CippAddEditUser = (props) => {
     control: formControl.control,
     name: 'licenses',
   })
-  const licencesToBuy = (Array.isArray(selectedLicences) ? selectedLicences : [])
-    .filter((licence) => licence?.label?.includes('(0 available)'))
+  // Seat counts as they are now: a licence from a template or the user's current licences
+  // carries an old count, or none, in its label.
+  const currentLicences = ApiGetCall({
+    url: '/api/ListLicenses',
+    data: { tenantFilter: tenantDomain, ...licenseRequestData },
+    queryKey: `ListLicenses-${tenantDomain}-counts`,
+  })
+  const licencesBySku = useMemo(
+    () =>
+      new Map(
+        (Array.isArray(currentLicences.data) ? currentLicences.data : []).map(
+          (sku) => [sku.skuId, sku]
+        )
+      ),
+    [currentLicences.data]
+  )
+  // On edit, a licence the user already holds takes no new seat.
+  const heldLicences = new Set(
+    formType === 'edit'
+      ? (formControl.formState.defaultValues?.licenses ?? []).map(
+          (licence) => licence?.value
+        )
+      : []
+  )
+  const licencesToBuy = (
+    Array.isArray(selectedLicences) ? selectedLicences : []
+  )
+    .filter((licence) => {
+      if (heldLicences.has(licence?.value)) return false
+      const sku = licencesBySku.get(licence?.value)
+      return sku !== undefined && Number(sku.availableUnits) <= 0
+    })
     .map((licence) => licence.value)
+
+  useEffect(() => {
+    if (!Array.isArray(selectedLicences) || licencesBySku.size === 0) return
+    let changed = false
+    const resolved = selectedLicences.map((licence) => {
+      const sku = licencesBySku.get(licence?.value)
+      const label = sku ? getLicenseOptionLabel(sku) : licence?.label
+      if (label === licence?.label) return licence
+      changed = true
+      return { ...licence, label }
+    })
+    if (changed) formControl.setValue('licenses', resolved)
+  }, [selectedLicences, licencesBySku, formControl])
+
+  // The purchase fields go when no selected licence needs buying, so nothing is bought by mistake.
+  useEffect(() => {
+    if (licencesToBuy.length > 0) return
+    for (const field of ['sherweb', 'sherwebLicense', 'cspLicense']) {
+      if (formControl.getValues(field)) formControl.setValue(field, null)
+    }
+  }, [licencesToBuy.length, formControl])
 
   // Get all groups the is the user is a member of
   const userGroups = ApiGetCall({
@@ -858,15 +913,9 @@ const CippAddEditUser = (props) => {
         />
       </Grid>
       {(integrationSettings?.data?.Sherweb?.Enabled === true ||
-        isExternalCsp) && (
-        <>
-          <CippFormCondition
-            formControl={formControl}
-            field="licenses"
-            compareType="labelContains"
-            compareValue="(0 available)"
-            labelCompare={true}
-          >
+        isExternalCsp) &&
+        licencesToBuy.length > 0 && (
+          <>
             <Grid size={{ xs: 12, sm: 6 }}>
               <CippFormComponent
                 type="switch"
@@ -885,9 +934,8 @@ const CippAddEditUser = (props) => {
                 <Alert severity="info">
                   This will Purchase a new {cspLicenceLabel} License for the
                   user, according to the terms and conditions with{' '}
-                  {cspTermsParty}. When the
-                  license becomes available, CIPP will assign the license to
-                  this user.
+                  {cspTermsParty}. When the license becomes available, CIPP will
+                  assign the license to this user.
                 </Alert>
               </Grid>
               <Grid size={{ xs: 12 }}>
@@ -933,9 +981,8 @@ const CippAddEditUser = (props) => {
                 />
               </Grid>
             </CippFormCondition>
-          </CippFormCondition>
-        </>
-      )}
+          </>
+        )}
       <Grid size={{ xs: 12, sm: 6 }}>
         <CippFormComponent
           type="switch"

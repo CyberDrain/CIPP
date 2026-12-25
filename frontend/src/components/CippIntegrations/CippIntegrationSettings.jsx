@@ -18,7 +18,8 @@ const CippIntegrationSettings = ({ children }) => {
   const integrations = ApiGetCall({
     url: "/api/ListExtensionsConfig",
     queryKey: "Integrations",
-    refetchOnMount: false,
+    // The browser keeps a saved copy for a day; read fresh settings so saving never overwrites newer ones.
+    refetchOnMount: "always",
     refetchOnReconnect: false,
   });
 
@@ -70,15 +71,18 @@ const CippIntegrationSettings = ({ children }) => {
 
   useEffect(() => {
     if (integrations.isSuccess) {
-      formControl.reset({
-        ...integrations.data,
-      });
+      formControl.reset(
+        {
+          ...integrations.data,
+        },
+        { keepDirtyValues: true }
+      );
       formControl.trigger();
       // Re-baseline: the next run of the effect below records the freshly loaded parent values
       // instead of treating them as a change and wiping the saved dependents.
       previousParentValues.current = null;
     }
-  }, [integrations.isSuccess]);
+  }, [integrations.isSuccess, integrations.dataUpdatedAt]);
 
   // Options for a dependent field come from whatever its parent is set to, so send the parent's
   // current form value with the request rather than letting the backend fall back to the saved

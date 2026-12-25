@@ -14,6 +14,8 @@ The **Password** column contains credentials exposed in a breach, in the clear. 
 
 Opens a confirmation dialog naming the tenant the search will run against. Selecting **Run Breach Search** queues the job and returns straight away, it does not wait for results.
 
+Run Breach Check needs a single tenant selected.
+
 The search collects every domain registered in the tenant and checks each one for breached accounts. Results are written back per domain as they are found.
 
 </details>

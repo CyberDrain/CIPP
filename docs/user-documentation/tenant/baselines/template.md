@@ -159,6 +159,8 @@ The setting has no effect when **Default Spam Filter Policy** manages the tenant
 
 **Sign out inactive users from SharePoint and OneDrive** sets the SharePoint admin center's idle session sign-out. **Enable Activity based Timeout** sets the Microsoft 365-wide idle session timeout, which covers Outlook on the web, Office for the web, SharePoint and the admin portals. When the Microsoft 365-wide timeout is on, Microsoft uses it instead of the SharePoint setting.
 
+**Defender Custom Detection Template** keeps the rule of a [custom detection template](../../security/defender/detection-rule-templates.md) in place in Microsoft Defender XDR: it creates the rule when it is missing and puts it back when it was edited or switched off. It reports another rule with the same name or alert title as a conflict, and never changes a rule it did not create.
+
 **Turn on co-authoring for files with sensitivity labels** changes how Office stores label information in files. Microsoft advises against turning it off again, so check that every Office client is on a supported version first.
 
 **Keep audit log records for a set period** creates or updates one audit log retention policy covering every record type. Each audit log retention policy in a tenant needs its own priority, so the change fails if another policy already uses the one you choose. Records are only kept longer than one year for users with the 10-Year Audit Log Retention add-on.

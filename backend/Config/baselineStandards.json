@@ -6516,6 +6516,50 @@
     ]
   },
   {
+    "name": "standards.DefenderDetectionRuleTemplate",
+    "cat": "Templates",
+    "tag": [],
+    "helpText": "Keep a Defender XDR custom detection rule from a CIPP custom detection template in place: a missing rule is created, and an edited or switched off one is put back. The rules only raise alerts. A rule with another ID is never changed. A new rule runs at once over the past 30 days, and a rule on data the tenant does not collect never fires.",
+    "docsDescription": "One instance per selected custom detection template. CIPP keeps the rule whose ID belongs to the template, compared with CIPP's stored copy of the tenant's custom detections: the query (case matters), how often it runs, severity, name, alert title and description, recommended actions, tactics and techniques, entity mappings and, when the template has some, custom details. A missing rule is created switched on; a different or switched off one is updated in place, never deleted and created again; response actions and a device scope added by hand are removed. Another rule with the same name or alert title is reported as a conflict and nothing is written. A rule that Microsoft switched off and that still matches the template is reported and left off. Removing the standard or deleting the template leaves the rule in the tenant: remove it on the Custom Detections page.",
+    "executiveText": "Runs the same threat detections on every company, so an attack pattern that is watched for once is watched for everywhere, and a detection that was switched off or changed is restored.",
+    "label": "Defender Custom Detection Template",
+    "impact": "Medium Impact",
+    "impactColour": "warning",
+    "addedDate": "2026-12-25",
+    "powershellEquivalent": "Microsoft Graph /security/rules/detectionRules",
+    "recommendedBy": [],
+    "requiredCapabilities": [
+      "MTP",
+      "WINDEFATP",
+      "THREAT_INTELLIGENCE",
+      "ATA",
+      "ADALLOM_S_STANDALONE"
+    ],
+    "multiple": true,
+    "secureScoreImpact": 0,
+    "disabledFeatures": {
+      "report": false,
+      "warn": false,
+      "remediate": false
+    },
+    "addedComponent": [
+      {
+        "name": "standards.DefenderDetectionRuleTemplate.defenderDetectionRuleTemplate",
+        "type": "autoComplete",
+        "creatable": false,
+        "label": "Select Custom Detection Template",
+        "required": true,
+        "api": {
+          "url": "/api/ListDefenderDetectionRuleTemplates",
+          "labelField": "displayName",
+          "valueField": "GUID",
+          "queryKey": "ListDefenderDetectionRuleTemplates-picker",
+          "showRefresh": true
+        }
+      }
+    ]
+  },
+  {
     "name": "standards.DefenderEDRPolicy",
     "cat": "Defender Standards",
     "tag": [

@@ -161,6 +161,97 @@ Describe 'Get-CIPPBaselineDefenderAVPolicyState' {
     }
 }
 
+Describe 'Defender antivirus recommended settings' {
+    BeforeAll {
+        . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Set-CIPPDefenderAVPolicy.ps1')
+        . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/Helpers/Expand-CIPPBaselineToken.ps1')
+        . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/Helpers/Invoke-CIPPBaselineStandard.ps1')
+        function ConvertTo-CIPPODataFilterValue { param($Value) $Value }
+        function Add-CIPPBaselineHistoryEvent { }
+        function Set-CIPPBaselineResult { }
+        function Send-CIPPBaselineAlert { }
+        $P = 'device_vendor_msft_policy_config_defender'
+        $C = 'device_vendor_msft_defender_configuration'
+        $script:Picked = @(
+            @{ Variable = 'PUAProtection'; Pick = '1'; Id = "${P}_puaprotection"; Instance = 'c0135c2a-f802-44f4-9b71-b0b976411b8c'; Template = '2d790211-18cb-4e32-b8cc-97407e2c0b45'; Sent = "${P}_puaprotection_1"; Property = 'puaProtection'; Graded = '1' }
+            @{ Variable = 'ScheduledScanType'; Pick = '1'; Id = "${P}_scanparameter"; Instance = '27ca2652-46f3-4cc7-83f2-bf85ff722d84'; Template = '70c8f42e-ee6a-4ef1-a070-cb0e9d472581'; Sent = "${P}_scanparameter_1"; Property = 'scheduledScanType'; Graded = '1' }
+            @{ Variable = 'ScheduledScanDay'; Pick = '0'; Id = "${P}_schedulescanday"; Instance = '087d3362-7e78-4983-96bc-1f4ea183f0e4'; Template = '7f4d9dda-6d48-4353-90ca-9fa7164c7215'; Sent = "${P}_schedulescanday_0"; Property = 'scheduledScanDay'; Graded = '0' }
+            @{ Variable = 'ScheduledScanTime'; Pick = '0'; Id = "${P}_schedulescantime"; Instance = '66d36baa-74ee-498d-958a-af477008c850'; Template = 'a204c511-6130-473a-b05f-93bda521aba9'; Sent = 0; Property = 'scheduledScanTime'; Graded = '12:00 AM' }
+            @{ Variable = 'DailyQuickScanTime'; Pick = '780'; Id = "${P}_schedulequickscantime"; Instance = '784a4af1-33fa-45f2-b945-138b7ff3bcb6'; Template = '5d5c55c8-1a4e-4272-830d-8dc64cd3ac03'; Sent = 780; Property = 'dailyQuickScanTime'; Graded = '1:00 PM' }
+            @{ Variable = 'FileHashComputation'; Pick = '1'; Id = "${C}_enablefilehashcomputation"; Instance = '390f785e-e1d1-4df9-94c6-fb35a90686a0'; Template = '73a3f6bc-955a-43ec-888a-9fa1ab889b50'; Sent = "${C}_enablefilehashcomputation_1"; Property = 'fileHashComputation'; Graded = '1' }
+            @{ Variable = 'HideExclusionsFromLocalAdmins'; Pick = '0'; Id = "${C}_hideexclusionsfromlocaladmins"; Instance = '08a46f8d-af16-425b-9344-4e990e7a443f'; Template = '95426658-c837-4aa1-bbc6-5426fd58c7ee'; Sent = "${C}_hideexclusionsfromlocaladmins_0"; Property = 'hideExclusionsFromLocalAdmins'; Graded = '0' }
+        )
+        function Invoke-AvRun {
+            param($Variables, $Policy, [switch]$Remediate)
+            $script:Policy = $Policy
+            $Item = @{ TenantFilter = $script:Tenant; Standard = 'DefenderAVPolicy'; BaseName = 'DefenderAVPolicy'; Variables = $Variables; Tiers = @(); RemediateEnabled = [bool]$Remediate }
+            Invoke-CIPPBaselineStandard -Item $Item -Mode 'run'
+        }
+    }
+
+    BeforeEach {
+        $script:Sent = $null
+        Mock New-CIPPDbRequest { @($script:Policy) }
+        Mock New-GraphPostRequest { $script:Sent = $body | ConvertFrom-Json -Depth 20; @{ id = 'new-id' } }
+        $script:Other = [PSCustomObject]@{ id = 'x'; name = 'Another policy' }
+    }
+
+    It 'writes every picked setting with its template ids, midnight included, and grades it back' {
+        $Variables = @{}
+        foreach ($Row in $script:Picked) { $Variables[$Row.Variable] = @{ label = 'picked'; value = $Row.Pick } }
+        $null = Invoke-AvRun -Variables $Variables -Policy $script:Other -Remediate
+        foreach ($Row in $script:Picked) {
+            $Instance = $script:Sent.settings.settingInstance.Where({ $_.settingDefinitionId -eq $Row.Id })[0]
+            $Instance.settingInstanceTemplateReference.settingInstanceTemplateId | Should -Be $Row.Instance
+            $Value = $Instance.choiceSettingValue ?? $Instance.simpleSettingValue
+            $Value.settingValueTemplateReference.settingValueTemplateId | Should -Be $Row.Template
+            $Value.value | Should -Be $Row.Sent
+        }
+
+        $Result = Invoke-AvRun -Variables $Variables -Policy $script:Sent
+        $Result.Status | Should -Be 'Compliant'
+        foreach ($Row in $script:Picked) { $Result.CurrentValue.($Row.Property) | Should -BeExactly $Row.Graded }
+
+        $script:Sent.settings.Where({ $_.settingInstance.settingDefinitionId -like '*_puaprotection' })[0].settingInstance.choiceSettingValue.value = 'x_2'
+        (Invoke-AvRun -Variables $Variables -Policy $script:Sent).Status | Should -Be 'Drift'
+    }
+
+    It 'treats midnight held as <Kind> as a value, to grade and to write' -ForEach @(
+        @{ Kind = 'text'; Midnight = '0' }
+        @{ Kind = 'a number'; Midnight = 0 }
+    ) {
+        $Policy = @{ id = 'p-1'; name = 'Default AV Policy'; settings = @() } | ConvertTo-Cached
+        $Result = Invoke-AvRun -Variables @{ ScheduledScanTime = $Midnight } -Policy $Policy
+        $Result.ExpectedValue.scheduledScanTime | Should -Be '12:00 AM'
+        $Result.CurrentValue.scheduledScanTime | Should -Be ''
+        $null = Invoke-AvRun -Variables @{ ScheduledScanTime = $Midnight } -Policy $script:Other -Remediate
+        $script:Sent.settings.settingInstance.Where({ $_.settingDefinitionId -like '*_schedulescantime' }).simpleSettingValue.value | Should -Be 0
+    }
+
+    It 'neither sends nor grades a setting left <Blank>' -ForEach @(
+        @{ Blank = 'out of the saved baseline'; Variables = @{} }
+        @{ Blank = 'as empty text'; Variables = @{ PUAProtection = ''; ScheduledScanType = ''; ScheduledScanDay = ''; ScheduledScanTime = ''; DailyQuickScanTime = ''; FileHashComputation = ''; HideExclusionsFromLocalAdmins = '' } }
+        @{ Blank = 'as null'; Variables = @{ PUAProtection = $null; ScheduledScanType = $null; ScheduledScanDay = $null; ScheduledScanTime = $null; DailyQuickScanTime = $null; FileHashComputation = $null; HideExclusionsFromLocalAdmins = $null } }
+    ) {
+        $Result = Invoke-AvRun -Variables $Variables.Clone() -Policy $script:Other -Remediate
+        $script:Sent.settings.Count | Should -BeGreaterThan 0
+        foreach ($Row in $script:Picked) {
+            $script:Sent.settings.settingInstance.settingDefinitionId | Should -Not -Contain $Row.Id
+            $Result.ExpectedValue.PSObject.Properties.Name | Should -Not -Contain $Row.Property
+        }
+    }
+
+    It 'grades each time in the <_> drop-down as its own label' -ForEach @('ScheduledScanTime', 'DailyQuickScanTime') {
+        $Options = (Get-CIPPBaselineDefinition -Name 'DefenderAVPolicy').variables.$_.options
+        $Options.value | Should -Be @(0..23 | ForEach-Object { "$($_ * 60)" })
+        $script:Policy = $script:Other
+        foreach ($Option in $Options) {
+            $Prepared = Get-CIPPBaselineDefenderAVPolicyState -Item ([PSCustomObject]@{ Variables = [PSCustomObject]@{ $_ = $Option.value } }) -TenantFilter $script:Tenant
+            $Prepared.Expected.$_ | Should -BeExactly $Option.label
+        }
+    }
+}
+
 Describe 'Get-CIPPBaselineDefenderASRPolicyState' {
     BeforeAll {
         $ASR = 'device_vendor_msft_policy_config_defender_attacksurfacereductionrules'

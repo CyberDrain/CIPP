@@ -50,11 +50,17 @@ function Get-CIPPBaselineDefenderAVPolicyState {
         "${DP}_allowonaccessprotection" = 'allowOnAccessProtection'
         "${DP}_submitsamplesconsent"    = 'submitSamplesConsent'
         "${DP}_puaprotection"           = 'puaProtection'
+        "${DP}_scanparameter"           = 'scheduledScanType'
+        "${DP}_schedulescanday"         = 'scheduledScanDay'
+        "${DA}_enablefilehashcomputation"     = 'fileHashComputation'
+        "${DA}_hideexclusionsfromlocaladmins" = 'hideExclusionsFromLocalAdmins'
     }
     $IntegerDefIdMap = @{
         "${DP}_avgcpuloadfactor"        = 'avgCPULoadFactor'
         "${DP}_cloudextendedtimeout"    = 'cloudExtendedTimeout'
         "${DP}_signatureupdateinterval" = 'signatureUpdateInterval'
+        "${DP}_schedulescantime"        = 'scheduledScanTime'
+        "${DP}_schedulequickscantime"   = 'dailyQuickScanTime'
     }
     $RemediationDefId = "${DP}_threatseveritydefaultaction"
 
@@ -135,11 +141,19 @@ function Get-CIPPBaselineDefenderAVPolicyState {
     # The choice settings only write when the baseline configures them - the
     # recreate omits blank ones entirely, so grading a default against a policy that
     # legitimately lacks the setting would be drift no write can ever clear.
-    foreach ($Pair in @(@('enableNetworkProtection', 'EnableNetworkProtection'), @('cloudBlockLevel', 'CloudBlockLevel'), @('allowOnAccessProtection', 'AllowOnAccessProtection'), @('submitSamplesConsent', 'SubmitSamplesConsent'), @('puaProtection', 'PUAProtection'))) {
-        $Configured = & $Pick $V.($Pair[1]) ''
+    foreach ($Pair in @(@('enableNetworkProtection', 'EnableNetworkProtection'), @('cloudBlockLevel', 'CloudBlockLevel'), @('allowOnAccessProtection', 'AllowOnAccessProtection'), @('submitSamplesConsent', 'SubmitSamplesConsent'), @('puaProtection', 'PUAProtection'), @('scheduledScanType', 'ScheduledScanType'), @('scheduledScanDay', 'ScheduledScanDay'), @('fileHashComputation', 'FileHashComputation'), @('hideExclusionsFromLocalAdmins', 'HideExclusionsFromLocalAdmins'))) {
+        $Configured = [string]($V.($Pair[1]).value ?? $V.($Pair[1]))
         if (-not [string]::IsNullOrEmpty($Configured)) {
             $Expected[$Pair[0]] = $Configured
             $Current[$Pair[0]] = [string]($Parsed.($Pair[0]) ?? '')
+        }
+    }
+    # Times are stored as minutes after midnight and graded as the clock time the drop-down shows.
+    foreach ($Pair in @(@('scheduledScanTime', 'ScheduledScanTime'), @('dailyQuickScanTime', 'DailyQuickScanTime'))) {
+        $Configured = [string]($V.($Pair[1]).value ?? $V.($Pair[1]))
+        if (-not [string]::IsNullOrEmpty($Configured)) {
+            $Expected[$Pair[0]] = [datetime]::MinValue.AddMinutes($Configured).ToString('h:mm tt', [cultureinfo]::InvariantCulture)
+            $Current[$Pair[0]] = $(if ($Parsed.ContainsKey($Pair[0])) { [datetime]::MinValue.AddMinutes($Parsed[$Pair[0]]).ToString('h:mm tt', [cultureinfo]::InvariantCulture) } else { '' })
         }
     }
     # The classic compared the four remediation actions only when configured.

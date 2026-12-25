@@ -138,6 +138,17 @@ Each of these standards has a single result per tenant, however many policies it
 
 For attack surface reduction, a rule set to off counts as not enabled. Every enabled rule must be in the chosen mode, and the [Alignment](alignment.md) page names the rules that are in another mode. To run different rules in different modes, use the Intune Template standard instead.
 
+**Defender Antivirus Policy** can also set unwanted app protection, the scheduled scan's type, day and time, a daily quick scan, file hash computation and whether local administrators can see exclusions. Each of these starts blank. A blank one is not checked or written, so a value added to the policy by hand for it is removed when automatic fixing rewrites the policy: choose the value here to keep it. Clearing a choice changes nothing on the policy until then, so pick **Off** or **Never** to turn something off. Times are the device's local time.
+
+| Setting | Microsoft's guidance for Defender for Business |
+| --- | --- |
+| Potentially unwanted app (PUA) protection | Block. Windows 11 22H2 and later devices onboarded to Defender only audit by default. |
+| Scheduled Scan Type | Quick scan |
+| Scheduled Scan Day and Time | A weekly scan, on a day and time you choose |
+| Daily Quick Scan Time | 2:00 AM is the listed default |
+
+The recommendations come from Microsoft's [next-generation protection](https://learn.microsoft.com/en-us/defender-business/mdb-next-generation-protection) page. Pick a time when devices are usually on: with this standard's default settings a missed scheduled scan is not run later. File hash computation makes [file indicators](../../security/defender/indicators.md) reliable, and can slow a device that copies large files, such as from a network share over VPN.
+
 **Default Anti-Phishing Policy**, **Default Malware Filter Policy**, **Default Safe Attachment Policy**, **Default SafeLinks Policy**, and **Default Spam Filter Policy** apply their policy to every accepted domain in the tenant. A user or group added to the policy's rule narrows it to those recipients only, so it is reported as a deviation, and automatic fixing removes it.
 
 With automatic fixing on, **Default Spam Filter Policy** and **Default Anti-Phishing Policy** switch their policy's rule back on when it has been disabled, so the policy applies again.

@@ -126,6 +126,32 @@ function Set-CIPPDefenderAVPolicy {
         }
     }
 
+    # Picked options: property -> [definitionId, instanceTemplateId, valueTemplateId]
+    $OptionMap = [ordered]@{
+        ScheduledScanType             = @("${DP}_scanparameter", '27ca2652-46f3-4cc7-83f2-bf85ff722d84', '70c8f42e-ee6a-4ef1-a070-cb0e9d472581')
+        ScheduledScanDay              = @("${DP}_schedulescanday", '087d3362-7e78-4983-96bc-1f4ea183f0e4', '7f4d9dda-6d48-4353-90ca-9fa7164c7215')
+        FileHashComputation           = @("${DA}_enablefilehashcomputation", '390f785e-e1d1-4df9-94c6-fb35a90686a0', '73a3f6bc-955a-43ec-888a-9fa1ab889b50')
+        HideExclusionsFromLocalAdmins = @("${DA}_hideexclusionsfromlocaladmins", '08a46f8d-af16-425b-9344-4e990e7a443f', '95426658-c837-4aa1-bbc6-5426fd58c7ee')
+    }
+    foreach ($Entry in $OptionMap.GetEnumerator()) {
+        if ($PolicySettings.($Entry.Key)) {
+            $DefId, $InstId, $ValId = $Entry.Value
+            $Settings.Add((New-AVChoiceSetting -DefinitionId $DefId -InstanceTemplateId $InstId -ValueTemplateId $ValId -Value "${DefId}_$($PolicySettings.($Entry.Key).value)"))
+        }
+    }
+
+    # Minutes after midnight. 0 is midnight, so only a blank value is left out.
+    $TimeMap = [ordered]@{
+        ScheduledScanTime  = @("${DP}_schedulescantime", '66d36baa-74ee-498d-958a-af477008c850', 'a204c511-6130-473a-b05f-93bda521aba9')
+        DailyQuickScanTime = @("${DP}_schedulequickscantime", '784a4af1-33fa-45f2-b945-138b7ff3bcb6', '5d5c55c8-1a4e-4272-830d-8dc64cd3ac03')
+    }
+    foreach ($Entry in $TimeMap.GetEnumerator()) {
+        if ("$($PolicySettings.($Entry.Key))" -ne '') {
+            $DefId, $InstId, $ValId = $Entry.Value
+            $Settings.Add((New-AVIntegerSetting -DefinitionId $DefId -InstanceTemplateId $InstId -ValueTemplateId $ValId -Value $PolicySettings.($Entry.Key)))
+        }
+    }
+
     # Remediation (unique nested group structure)
     if ($PolicySettings.Remediation) {
         $RemPrefix = "${DP}_threatseveritydefaultaction"

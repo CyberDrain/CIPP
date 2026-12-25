@@ -107,7 +107,7 @@ Indicators only take effect on devices that meet Microsoft's requirements. In th
 On the devices:
 
 * IP address, URL and domain indicators need network protection in block mode.
-* File indicators need cloud-delivered protection and file hash computation turned on.
+* File indicators need cloud-delivered protection and file hash computation turned on. The **Defender Antivirus Policy** standard in Baselines can set both.
 
 Microsoft documents the full requirements for [file indicators](https://learn.microsoft.com/en-us/defender-endpoint/indicator-file), [certificate indicators](https://learn.microsoft.com/en-us/defender-endpoint/indicator-certificates) and [IP address, URL and domain indicators](https://learn.microsoft.com/en-us/defender-endpoint/indicator-ip-domain).
 

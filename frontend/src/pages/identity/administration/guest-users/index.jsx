@@ -6,6 +6,9 @@ import { ApiGetCallWithPagination } from '../../../../api/ApiCall'
 import { useSettings } from '../../../../hooks/use-settings'
 import { useCippReportDB } from '../../../../components/CippComponents/CippReportDBControls'
 import { usePermissions } from '../../../../hooks/use-permissions'
+import { PermissionButton } from '../../../../utils/permissions'
+import { CippInviteGuestDrawer } from '../../../../components/CippComponents/CippInviteGuestDrawer.jsx'
+import { CippBulkInviteGuestDrawer } from '../../../../components/CippComponents/CippBulkInviteGuestDrawer.jsx'
 import {
   Card,
   CardActionArea,
@@ -261,6 +264,24 @@ const Page = () => {
       <CippTablePage
         tableFilter={tableFilter}
         title={pageTitle}
+        cardButton={
+          // The invite drawers post to the selected tenant, so they need a single one.
+          currentTenant &&
+          !isMultiTenant(currentTenant) && (
+            <Box sx={{ display: 'flex', gap: 1 }}>
+              <CippInviteGuestDrawer
+                requiredPermissions={['Identity.User.ReadWrite']}
+                PermissionButton={PermissionButton}
+                relatedQueryKeys={['ListGuestUsers*']}
+              />
+              <CippBulkInviteGuestDrawer
+                requiredPermissions={['Identity.User.ReadWrite']}
+                PermissionButton={PermissionButton}
+                relatedQueryKeys={['ListGuestUsers*']}
+              />
+            </Box>
+          )
+        }
         apiUrl={reportDB.resolvedApiUrl}
         apiData={reportDB.resolvedApiData}
         apiDataKey={reportDB.apiDataKey}

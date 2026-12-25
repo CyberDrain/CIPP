@@ -248,7 +248,9 @@ describe('Add spoofed sender drawer', () => {
 
   it('says the phishing simulation standard can delete the pair', async () => {
     await openDrawer()
-    expect(screen.getByText(/it deletes a pair added here unless/)).toBeTruthy()
+    expect(
+      screen.getByText(/it deletes an allow pair added here unless/)
+    ).toBeTruthy()
   })
 
   it.each([

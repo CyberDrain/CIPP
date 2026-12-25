@@ -179,8 +179,9 @@ export const CippAddSpoofedSenderDrawer = ({
           <Grid size={{ xs: 12 }}>
             <Alert severity="info">
               Pairs never expire. If the Spoof Intelligence phishing simulation
-              standard or baseline is set to remove extra entries, it deletes a
-              pair added here unless its sending infrastructure is on its list.
+              standard or baseline is set to remove extra entries, it deletes an
+              allow pair added here unless its sending infrastructure is on its
+              list.
             </Alert>
           </Grid>
         </Grid>

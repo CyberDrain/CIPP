@@ -13,7 +13,7 @@ An allow pair delivers mail that Microsoft judged to be forged. Add it only for 
 {% endhint %}
 
 {% hint style="info" %}
-If the **Allow Phishing Simulations in Spoof Intelligence** standard or baseline is set to remove extra entries, it deletes a pair added here unless its sending infrastructure is on the standard's list.
+If the **Allow Phishing Simulations in Spoof Intelligence** standard or baseline is set to remove extra entries, it deletes an allow pair added here unless its sending infrastructure is on the standard's list.
 {% endhint %}
 
 ## Action Buttons

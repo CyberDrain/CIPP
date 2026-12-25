@@ -159,6 +159,25 @@ Describe 'Baseline definition catalog' {
         @($Fixed) | Should -BeNullOrEmpty
     }
 
+    It 'recommends only values a fixed picker offers' {
+        # Apply recommended saves the recommended value as is when no option matches it, and the
+        # write then sends a value the API rejects on every run.
+        $Broken = foreach ($Entry in $script:Definitions) {
+            foreach ($Property in @(($Entry.Definition.variables ?? [PSCustomObject]@{}).PSObject.Properties)) {
+                $Variable = $Property.Value
+                if ($Variable.type -ne 'autoComplete' -or $Variable.creatable -eq $true -or -not $Variable.options -or -not $Variable.PSObject.Properties['recommended']) { continue }
+                foreach ($Recommended in @($Variable.recommended)) {
+                    # Typed match: PowerShell's -contains treats $false and '' as equal.
+                    $Offered = foreach ($Value in @($Variable.options.value)) {
+                        if ($null -ne $Value -and $null -ne $Recommended -and $Value.GetType() -eq $Recommended.GetType() -and $Value -eq $Recommended) { $true; break }
+                    }
+                    if (-not $Offered) { "$($Entry.Definition.name).$($Property.Name) recommends '$Recommended'" }
+                }
+            }
+        }
+        @($Broken) | Should -BeNullOrEmpty
+    }
+
     It 'requires a value for every variable that has no default' {
         # An unrequired variable with no default renders as the literal "%var%" token: the
         # engine only gates variables marked required, so an unmarked one reaches the compare

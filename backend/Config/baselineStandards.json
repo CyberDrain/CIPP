@@ -18153,8 +18153,7 @@
             "value": "AllowAllBots"
           }
         ],
-        "default": "",
-        "recommended": false
+        "default": ""
       },
       {
         "name": "standards.TeamsGlobalMeetingPolicy.ParticipantNameChange",

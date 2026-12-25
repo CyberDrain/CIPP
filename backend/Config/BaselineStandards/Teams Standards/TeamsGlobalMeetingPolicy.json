@@ -202,8 +202,7 @@
         { "label": "Require approval when detected (Microsoft default)", "value": "RequireApprovalWhenDetected" },
         { "label": "Allow all bots", "value": "AllowAllBots" }
       ],
-      "default": "",
-      "recommended": false
+      "default": ""
     },
     "ParticipantNameChange": {
       "type": "autoComplete",

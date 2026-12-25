@@ -105,7 +105,7 @@ function Invoke-ListCommunityRepoTemplates {
         'UserDefaultTemplate', 'AssignmentFilterTemplate', 'IntuneReusableSettingTemplate',
         'SharePointTemplate', 'DlpCompliancePolicyTemplate', 'RetentionCompliancePolicyTemplate',
         'SensitivityLabelTemplate', 'SensitiveInfoTypeTemplate', 'BaselineTemplate',
-        'PIMRoleSettingsTemplate', 'AudienceTemplate'
+        'PIMRoleSettingsTemplate', 'AudienceTemplate', 'DefenderDetectionRuleTemplate'
     )
 
     $Warnings = [System.Collections.Generic.List[string]]::new()

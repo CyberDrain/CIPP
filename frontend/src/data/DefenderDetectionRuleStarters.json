@@ -1,0 +1,107 @@
+{
+  "attribution": "Adapted from Microsoft's Azure-Sentinel repository, MIT licence",
+  "license": "MIT License\n\nCopyright (c) Microsoft Corporation. All rights reserved.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE",
+  "rules": [
+    {
+      "id": "privileged-role",
+      "label": "Privileged Entra role assigned",
+      "source": "https://github.com/Azure/Azure-Sentinel/blob/930df48470584d6400b46e63734f06ed34ae4021/Hunting%20Queries/Microsoft%20365%20Defender/Cloud%20Apps/aad-role-adds.yaml",
+      "needs": "Needs Defender for Cloud Apps with the Microsoft 365 connector (CloudAppEvents).",
+      "template": {
+        "displayName": "Privileged Entra role assigned",
+        "alertTitle": "Privileged Entra role assigned",
+        "alertDescription": "An account was given a privileged Microsoft Entra role outside Privileged Identity Management.",
+        "severity": "medium",
+        "frequency": "PT1H",
+        "queryText": "CloudAppEvents\n| where ActionType == \"Add member to role.\"\n| where RawEventData.Actor !has \"MS-PIM\"\n| mv-apply P = RawEventData.ModifiedProperties on (\n    where tostring(P.Name) == \"Role.DisplayName\"\n    | project RoleName = trim('\"', tostring(P.NewValue)))\n| where RoleName in~ (\"Global Administrator\",\"Company Administrator\",\"Privileged Role Administrator\",\"Privileged Authentication Administrator\",\"Exchange Administrator\",\"SharePoint Administrator\",\"Security Administrator\",\"User Administrator\",\"Authentication Administrator\",\"Conditional Access Administrator\",\"Application Administrator\",\"Cloud Application Administrator\")\n| extend ActorId = AccountObjectId\n| project Timestamp, ReportId, AccountObjectId = tostring(RawEventData.Target[1].ID), AccountUpn = tostring(RawEventData.ObjectId), RoleName, Actor = AccountDisplayName, ActorId, IPAddress",
+        "recommendedActions": "Confirm the change was expected. If it was not, remove the role, reset the password of the account and sign it out everywhere.",
+        "tactics": [
+          {
+            "tactic": "PrivilegeEscalation",
+            "techniques": [
+              {
+                "technique": "T1098",
+                "subTechniques": ["T1098.003"]
+              }
+            ]
+          }
+        ],
+        "entityMappings": {
+          "accounts": [
+            {
+              "aadUserIdColumn": "AccountObjectId",
+              "upnColumn": "AccountUpn"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "risky-device",
+      "label": "Device registered after a risky sign-in",
+      "source": "https://github.com/Azure/Azure-Sentinel/blob/930df48470584d6400b46e63734f06ed34ae4021/Hunting%20Queries/Microsoft%20365%20Defender/Persistence/riskySignInToDeviceRegistration.yaml",
+      "needs": "Needs Defender for Cloud Apps with the Microsoft 365 connector and Entra ID P2 (CloudAppEvents, EntraIdSignInEvents).",
+      "template": {
+        "displayName": "Device registered after a risky sign-in",
+        "alertTitle": "Device registered after a risky sign-in",
+        "alertDescription": "A device was registered within six hours of a medium or high risk sign-in by the same user.",
+        "severity": "high",
+        "frequency": "PT3H",
+        "queryText": "let risky = EntraIdSignInEvents\n| where ErrorCode == 0 and RiskLevelDuringSignIn in (50, 100) and isnotempty(SessionId)\n| summarize SignInTime = min(Timestamp) by AccountObjectId, SessionId, IPAddress, RiskLevelDuringSignIn;\nCloudAppEvents\n| where ActionType =~ \"Add registered owner to device.\" and AccountDisplayName =~ \"Device Registration Service\"\n| extend AccountUpn = tostring(RawEventData.ObjectId), TargetId = tostring(RawEventData.Target[1].ID), RegisteredDevice = tostring(RawEventData.ModifiedProperties[1].NewValue)\n| project Timestamp, ReportId, AccountUpn, TargetId, RegisteredDevice\n| join kind=inner risky on $left.TargetId == $right.AccountObjectId\n| where (Timestamp - SignInTime) between (0min .. 6h)\n| summarize arg_max(Timestamp, *) by ReportId\n| project Timestamp, ReportId, AccountObjectId = TargetId, AccountUpn, RegisteredDevice, SignInTime, IPAddress, RiskLevelDuringSignIn",
+        "recommendedActions": "Ask the user whether they set up the device. If they did not, disable it, reset the password of the account and sign it out everywhere.",
+        "tactics": [
+          {
+            "tactic": "Persistence",
+            "techniques": [
+              {
+                "technique": "T1098",
+                "subTechniques": ["T1098.005"]
+              }
+            ]
+          }
+        ],
+        "entityMappings": {
+          "accounts": [
+            {
+              "aadUserIdColumn": "AccountObjectId",
+              "upnColumn": "AccountUpn"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "mail-redirect",
+      "label": "Mail flow rule redirects or blind-copies",
+      "source": "https://github.com/Azure/Azure-Sentinel/blob/930df48470584d6400b46e63734f06ed34ae4021/Solutions/Microsoft%20365/Analytic%20Rules/Mail_redirect_via_ExO_transport_rule.yaml",
+      "needs": "Needs Defender for Cloud Apps with the Microsoft 365 connector (CloudAppEvents).",
+      "template": {
+        "displayName": "Mail flow rule redirects or blind-copies",
+        "alertTitle": "Mail flow rule redirects or blind-copies",
+        "alertDescription": "A mail flow rule that redirects or blind-copies mail was created or changed.",
+        "severity": "medium",
+        "frequency": "PT1H",
+        "queryText": "CloudAppEvents\n| where ActionType in~ (\"New-TransportRule\", \"Set-TransportRule\")\n| mv-apply P = RawEventData.Parameters on (\n    summarize Params = make_bag(bag_pack(tostring(P.Name), P.Value)))\n| extend RedirectTo = coalesce(tostring(Params.BlindCopyTo), tostring(Params.RedirectMessageTo))\n| where isnotempty(RedirectTo)\n| project Timestamp, ReportId, AccountObjectId, Actor = AccountDisplayName, ActionType, RuleName = coalesce(tostring(Params.Name), tostring(Params.Identity)), RedirectTo, IPAddress",
+        "recommendedActions": "Check the rule and the destination address. If it was not expected, disable the rule and review who changed it.",
+        "tactics": [
+          {
+            "tactic": "Collection",
+            "techniques": [
+              {
+                "technique": "T1114",
+                "subTechniques": ["T1114.003"]
+              }
+            ]
+          }
+        ],
+        "entityMappings": {
+          "accounts": [
+            {
+              "aadUserIdColumn": "AccountObjectId"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

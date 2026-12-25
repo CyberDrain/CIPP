@@ -259,6 +259,7 @@
     * [Defender Indicators](user-documentation/security/defender/indicators.md)
     * [Defender Deployment](user-documentation/security/defender/deployment.md)
     * [Custom Detections](user-documentation/security/defender/detection-rules.md)
+    * [Custom Detection Templates](user-documentation/security/defender/detection-rule-templates.md)
     * [Vulnerabilities](user-documentation/security/defender/list-defender-tvm.md)
     * [CVE Management](user-documentation/security/defender/defender-cve-exceptions.md)
     * [MDE Onboarding](user-documentation/security/reports/mde-onboarding.md)

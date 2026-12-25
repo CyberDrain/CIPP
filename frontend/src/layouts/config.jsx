@@ -448,6 +448,11 @@ export const nativeMenuItems = [
             permissions: ['Security.Defender.*'],
           },
           {
+            title: 'Custom Detection Templates',
+            path: '/security/defender/detection-rule-templates',
+            permissions: ['Security.Defender.*'],
+          },
+          {
             title: 'Vulnerabilities',
             path: '/security/defender/list-defender-tvm',
             permissions: ['Security.Alert.*'],

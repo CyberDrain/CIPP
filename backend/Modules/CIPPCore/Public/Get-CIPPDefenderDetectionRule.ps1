@@ -4,8 +4,8 @@ function Get-CIPPDefenderDetectionRule {
         Reads every Microsoft Defender XDR custom detection rule in a tenant
     .DESCRIPTION
         Follows every page of /security/rules/detectionRules with the application token and emits one slim hashtable per
-        rule: its definition and status, never query results or alerts. Throws when any page fails, so a caller never
-        acts on a partial list.
+        rule: its definition and status, never query results or alerts. Microsoft's empty lists are left out.
+        Throws when any page fails, so a caller never acts on a partial list.
     .PARAMETER TenantFilter
         The tenant to read rules from
     .FUNCTIONALITY
@@ -30,8 +30,10 @@ function Get-CIPPDefenderDetectionRule {
     foreach ($Rule in $Rules) {
         if (-not $Rule.id) { throw 'Microsoft returned a custom detection rule without an id' }
         $Alert = $Rule.detectionAction.alertTemplate
-        $Actions = $Rule.detectionAction.automatedActions
-        @{
+        $Actions = @(foreach ($Action in $Rule.detectionAction.automatedActions.PSObject.Properties) {
+                if ($Action.Name -notlike '@*' -and $Action.Value) { $Action.Name }
+            })
+        $Row = @{
             id                   = "$($Rule.id)"
             displayName          = $Rule.displayName
             whatItDoes           = $Rule.description ? $Rule.description : $Alert.description
@@ -52,12 +54,27 @@ function Get-CIPPDefenderDetectionRule {
                 { $_ -in 'PT24H', 'P1D' } { 'Every 24 hours' }
                 default { $_ }
             }
-            automaticActions     = [bool]($Actions -and $Actions.PSObject.Properties.Where({ $_.Name -notlike '@*' -and $_.Value }, 'First'))
+            automaticActions     = $Actions.Count -gt 0
+            alertTitle           = $Alert.title
+            alertDescription     = $Alert.description
             queryText            = $Rule.queryCondition.queryText
             createdBy            = $Rule.createdBy
             createdDateTime      = $Rule.createdDateTime
             lastModifiedBy       = $Rule.lastModifiedBy
             lastModifiedDateTime = $Rule.lastModifiedDateTime
         }
+        if ($Alert.recommendedActions) { $Row.recommendedActions = $Alert.recommendedActions }
+        if ($Alert.tactics) { $Row.tactics = $Alert.tactics }
+        if ($Alert.customDetails) { $Row.customDetails = $Alert.customDetails }
+        # Microsoft answers a list for every entity type, nearly all empty.
+        $Mappings = [ordered]@{}
+        foreach ($Type in $Alert.entityMappings.PSObject.Properties) {
+            if ($Type.Value -is [array] -and $Type.Value.Count) { $Mappings[$Type.Name] = $Type.Value }
+        }
+        if ($Mappings.PSBase.Count) { $Row.entityMappings = $Mappings }
+        if ($Actions.Count) { $Row.automatedActionNames = $Actions }
+        $DeviceGroups = @(foreach ($Group in $Rule.detectionAction.organizationalScope.deviceGroups) { if ($Group) { "$Group" } })
+        if ($DeviceGroups.Count) { $Row.deviceGroups = $DeviceGroups }
+        $Row
     }
 }

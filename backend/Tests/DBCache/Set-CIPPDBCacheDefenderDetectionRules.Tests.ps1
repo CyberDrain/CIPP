@@ -94,7 +94,7 @@ Describe 'Get-CIPPDefenderDetectionRule' {
     It 'keeps the definition and status and drops the rest' {
         Set-Page $script:ListUri @((New-Rule 'a'))
         $Rule = @(Get-CIPPDefenderDetectionRule -TenantFilter 'contoso.com')[0]
-        @($Rule.Keys | Sort-Object) | Should -Be @('automaticActions', 'createdBy', 'createdDateTime', 'displayName', 'frequency', 'id', 'lastModifiedBy', 'lastModifiedDateTime', 'queryText', 'runs', 'severity', 'state', 'status', 'whatItDoes')
+        @($Rule.Keys | Sort-Object) | Should -Be @('alertDescription', 'alertTitle', 'automaticActions', 'createdBy', 'createdDateTime', 'displayName', 'frequency', 'id', 'lastModifiedBy', 'lastModifiedDateTime', 'queryText', 'runs', 'severity', 'state', 'status', 'whatItDoes')
         $Rule.displayName | Should -Be 'Rule a'
         $Rule.whatItDoes | Should -Be 'Finds mail forwarded outside'
         $Rule.severity | Should -Be 'high'
@@ -138,6 +138,39 @@ Describe 'Get-CIPPDefenderDetectionRule' {
     ) {
         Set-Page $script:ListUri @((New-Rule 'a' @{ detectionAction = @{ alertTemplate = @{ severity = 'low' }; automatedActions = $Actions } }))
         @(Get-CIPPDefenderDetectionRule -TenantFilter 'contoso.com')[0].automaticActions | Should -BeExactly $Expected
+    }
+
+    It 'keeps what the baseline compares, and leaves out every empty list and identifier' {
+        $Action = @{
+            organizationalScope = @{ deviceGroups = @('Servers') }
+            alertTemplate       = @{
+                title              = 'Alert title'
+                description        = 'Alert text'
+                severity           = 'high'
+                recommendedActions = 'Look'
+                customDetails      = @{ Sender = 'SenderFromAddress' }
+                tactics            = @(@{ tactic = 'Persistence'; techniques = @(@{ technique = 'T1098'; subTechniques = @() }) }, @{ tactic = 'Execution'; techniques = @() })
+                entityMappings     = @{ hosts = @(); accounts = @(@{ aadUserIdColumn = 'AccountObjectId'; sidColumn = ''; upnColumn = 'AccountUpn' }); ips = @(); mailClusters = @() }
+            }
+            automatedActions    = @{ isolateDevices = @(@{ deviceIdColumn = 'DeviceId' }); blockFiles = @(); somethingNewActions = @(@{ x = 'y' }) }
+        }
+        Set-Page $script:ListUri @((New-Rule 'a' @{ detectionAction = $Action }))
+        $Rule = @(Get-CIPPDefenderDetectionRule -TenantFilter 'contoso.com')[0]
+        $Rule.recommendedActions | Should -BeExactly 'Look'
+        $Rule.deviceGroups | Should -Be @('Servers')
+        @($Rule.automatedActionNames | Sort-Object) | Should -Be @('isolateDevices', 'somethingNewActions')
+        $Rule.automaticActions | Should -BeTrue
+        ConvertTo-Json $Rule.customDetails -Compress | Should -BeExactly '{"Sender":"SenderFromAddress"}'
+        $Rule.tactics.tactic | Should -Be @('Persistence', 'Execution')
+        @($Rule.entityMappings.Keys) | Should -Be @('accounts')
+        $Rule.entityMappings.accounts[0].upnColumn | Should -BeExactly 'AccountUpn'
+    }
+
+    It 'leaves the new fields out of a rule that has nothing in them' {
+        Set-Page $script:ListUri @((New-Rule 'a'))
+        $Rule = @(Get-CIPPDefenderDetectionRule -TenantFilter 'contoso.com')[0]
+        foreach ($Name in 'recommendedActions', 'tactics', 'entityMappings', 'customDetails', 'automatedActionNames', 'deviceGroups') { $Rule.Keys | Should -Not -Contain $Name }
+        $Rule.Keys | Should -Contain 'alertTitle'
     }
 
     It 'turns the missing permission into one sentence: <Case>' -ForEach @(

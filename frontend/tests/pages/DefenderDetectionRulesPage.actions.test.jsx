@@ -80,7 +80,7 @@ beforeEach(() => {
 })
 
 describe('Custom detections actions', () => {
-  it.each(['Switch on', 'Switch off', 'Remove'])(
+  it.each(['Save as template', 'Switch on', 'Switch off', 'Remove'])(
     'hides %s from a read-only technician',
     (label) => {
       const action = actionNamed(label, 'contoso.com', [
@@ -143,6 +143,35 @@ describe('Custom detections actions', () => {
       expect(action.relatedQueryKeys).toContain('ListDefenderDetectionRules*')
     }
   )
+
+  it('saves a rule as a template, naming the tenant it is read from', async () => {
+    const action = actionNamed('Save as template', 'contoso.com')
+    const call = await submit(action, rule, 'contoso.com')
+    expect(
+      screen.getByText(
+        /Save Mail forwarded outside from contoso\.com as a template\?.*left out.*in contoso\.com stays/
+      )
+    ).toBeTruthy()
+    expect(call).toEqual({
+      url: '/api/AddDefenderDetectionRuleTemplate',
+      bulkRequest: true,
+      data: [{ tenantFilter: 'contoso.com', ruleId: 'cipp-1' }],
+    })
+    expect(action.relatedQueryKeys).toContain(
+      'ListDefenderDetectionRuleTemplates*'
+    )
+  })
+
+  it('saves only selected rules that name their tenant', () => {
+    const action = actionNamed('Save as template', 'AllTenants')
+    expect(
+      action.customDataformatter([
+        rule,
+        { ...rule, Tenant: 'AllTenants' },
+        { ...rule, id: undefined },
+      ])
+    ).toEqual([{ tenantFilter: 'contoso.com', ruleId: 'cipp-1' }])
+  })
 
   it('says switching on runs the rule and its actions at once', () => {
     const { confirmText } = actionNamed('Switch on', 'contoso.com')

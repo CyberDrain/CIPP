@@ -257,6 +257,7 @@
     * [Defender Status](user-documentation/security/defender/list-defender.md)
     * [Defender Devices](user-documentation/security/defender/devices.md)
     * [Defender Indicators](user-documentation/security/defender/indicators.md)
+    * [Defender Indicator Templates](user-documentation/security/defender/indicator-templates.md)
     * [Defender Deployment](user-documentation/security/defender/deployment.md)
     * [Vulnerabilities](user-documentation/security/defender/list-defender-tvm.md)
     * [CVE Management](user-documentation/security/defender/defender-cve-exceptions.md)

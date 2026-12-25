@@ -1,6 +1,6 @@
 # Defender Indicators
 
-The custom indicators in Microsoft Defender for Endpoint for the selected tenant: file hashes, certificates, IP addresses, URLs and domains that Defender allows, audits, warns about or blocks on the tenant's devices. Use it to review what each client allows or blocks, to block a known bad file or site in several tenants in one step, and to remove indicators you no longer need, without opening each client's Defender portal.
+The custom indicators in Microsoft Defender for Endpoint for the selected tenant: file hashes, certificates, IP addresses, URLs and domains that Defender allows, audits, warns about or blocks on the tenant's devices. Use it to review what each client allows or blocks, to block a known bad file or site in several tenants in one step, and to remove indicators you no longer need, without opening each client's Defender portal. To keep the same list on many tenants and see where a tenant differs, use [Defender Indicator Templates](indicator-templates.md).
 
 With a single tenant selected the list is read live from Defender. All Tenants and tenant groups show the data stored by CIPP, which is refreshed every night. After adding or removing indicators, select **Sync** to see the change in All Tenants.
 

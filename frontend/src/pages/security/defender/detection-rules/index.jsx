@@ -54,6 +54,21 @@ const Page = () => {
 
   const actions = [
     {
+      label: 'Save as template',
+      type: 'POST',
+      url: '/api/AddDefenderDetectionRuleTemplate',
+      icon: <CippIcons.Add />,
+      confirmText:
+        'Save [displayName] from [Tenant] as a template? Automatic actions and device scope are left out, and the rule in [Tenant] stays as it is.',
+      customDataformatter: (row) =>
+        (Array.isArray(row) ? row.filter(hasTarget) : [row]).map((item) => ({
+          tenantFilter: item.Tenant,
+          ruleId: String(item.id),
+        })),
+      relatedQueryKeys: ['ListDefenderDetectionRuleTemplates*'],
+      condition: (row) => canWrite && hasTarget(row),
+    },
+    {
       label: 'Switch on',
       type: 'POST',
       url: '/api/ExecDefenderDetectionRule',

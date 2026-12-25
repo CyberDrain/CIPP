@@ -1,0 +1,27 @@
+{
+  "noSuchTable": {
+    "status": 400,
+    "code": "BadRequest",
+    "message": "The query has a semantic error: 'where' operator: Failed to resolve table or column expression named 'NoSuchTable'. Fix semantic errors in your query."
+  },
+  "sameId": {
+    "status": 409,
+    "code": "Conflict",
+    "message": "A detection rule with this name, title, or rule ID already exists."
+  },
+  "noPermission": {
+    "status": 403,
+    "code": "Forbidden",
+    "message": "Missing application roles. API required roles: CustomDetection.ReadWrite.All,CustomDetection.Read.All, application roles: SecurityAlert.ReadWrite.All,Place.Read.All"
+  },
+  "syntax": {
+    "status": 400,
+    "code": "BadRequest",
+    "message": "The query contains syntax errors: Missing expression at line 2, column 64 near '|'. Fix syntax errors in your query."
+  },
+  "unknownColumn": {
+    "status": 400,
+    "code": "BadRequest",
+    "message": "The query has a semantic error: 'where' operator: Failed to resolve column or scalar expression named 'NoSuchColumn'. Fix semantic errors in your query."
+  }
+}

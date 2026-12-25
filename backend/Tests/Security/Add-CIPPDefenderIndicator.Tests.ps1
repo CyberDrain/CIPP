@@ -6,6 +6,7 @@ BeforeAll {
     function Write-LogMessage { param($headers, $API, $tenant, $tenantId, $message, $sev, $LogData) }
     function Get-CippException { param($Exception) [pscustomobject]@{ NormalizedError = $Exception.Exception.Message } }
     . (Get-ChildItem -Path (Join-Path $RepoRoot 'Modules') -Recurse -Filter 'Add-CIPPDefenderIndicator.ps1' -File | Select-Object -First 1 -ExpandProperty FullName)
+    . (Get-ChildItem -Path (Join-Path $RepoRoot 'Modules') -Recurse -Filter 'Import-CIPPDefenderIndicator.ps1' -File | Select-Object -First 1 -ExpandProperty FullName)
 
     $script:Sha256 = 'a3f5' * 16
     $script:Other = 'd' * 64

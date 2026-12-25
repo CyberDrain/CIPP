@@ -32,6 +32,20 @@ BeforeAll {
     }
 }
 
+Describe 'Invoke-ListMailboxes live branch' {
+    It 'marks a mailbox that carries CapabilityVIP as a priority account' {
+        Mock -CommandName New-ExoRequest -ParameterFilter { $cmdlet -eq 'Get-OrganizationConfig' } -MockWith { [pscustomobject]@{ AutoExpandingArchiveEnabled = $false } }
+        Mock -CommandName New-ExoRequest -ParameterFilter { $cmdlet -eq 'Get-Mailbox' } -MockWith {
+            [pscustomobject]@{ UserPrincipalName = 'ceo@contoso.com'; PersistedCapabilities = @('BPOS_S_Standard', 'CapabilityVIP'); EmailAddresses = @('SMTP:ceo@contoso.com') }
+            [pscustomobject]@{ UserPrincipalName = 'clerk@contoso.com'; PersistedCapabilities = @('BPOS_S_Standard'); EmailAddresses = @('SMTP:clerk@contoso.com') }
+        }
+
+        $response = Invoke-ListMailboxes -Request (New-MailboxRequest) -TriggerMetadata $null
+
+        $response.Body.PriorityAccount | Should -Be @($true, $false)
+    }
+}
+
 Describe 'Invoke-ListMailboxes report database branch' {
     BeforeEach {
         Mock -CommandName New-ExoRequest -MockWith { throw 'live EXO should not be called' }

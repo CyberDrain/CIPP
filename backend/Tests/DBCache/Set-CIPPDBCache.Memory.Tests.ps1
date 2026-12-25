@@ -613,6 +613,16 @@ Describe 'DBCache collectors reworked for bounded memory' {
             @($Batches[2].MailboxData).Count | Should -Be 80
         }
 
+        It 'records which mailboxes are marked as priority accounts' {
+            $script:TestMailboxes[0] | Add-Member -NotePropertyName PersistedCapabilities -NotePropertyValue @('BPOS_S_Standard', 'CapabilityVIP')
+
+            Set-CIPPDBCacheMailboxes -TenantFilter 'contoso.com' -Types @('None')
+
+            $Rows = $script:DbWrites[0].Rows
+            $Rows[0].PriorityAccount | Should -BeTrue
+            $Rows[1].PriorityAccount | Should -BeFalse
+        }
+
         It 'starts only the permissions stage; calendar and rules follow from its store step' {
             $script:Runs = [System.Collections.Generic.List[object]]::new()
             Mock -CommandName Start-CIPPOrchestrator -MockWith { $script:Runs.Add($InputObject) }

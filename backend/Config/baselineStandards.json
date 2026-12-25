@@ -15260,6 +15260,90 @@
     ]
   },
   {
+    "name": "standards.PriorityAccountGroup",
+    "cat": "Defender Standards",
+    "tag": [],
+    "helpText": "Marks the direct members of a named group as priority accounts. It only adds the mark: accounts outside the group keep theirs. Microsoft allows 250 priority accounts.",
+    "docsDescription": "Marks every direct member of the named group that has a mailbox as a Microsoft 365 priority account. Members of nested groups and members without a mailbox are listed but not marked, dynamic groups are not supported, and priority accounts outside the group are listed and left as they are. Members over Microsoft's limit of 250 are listed and not marked. Stronger mail filtering for priority accounts needs Defender for Office 365 Plan 2.",
+    "executiveText": "Keeps owners, finance staff and other high value people marked as priority accounts, so threats against them stand out in security reports.",
+    "label": "Mark a group's members as priority accounts",
+    "impact": "Low Impact",
+    "impactColour": "info",
+    "addedDate": "2026-12-24",
+    "powershellEquivalent": "Set-User -Identity <user> -VIP $true",
+    "recommendedBy": [],
+    "requiredCapabilities": [
+      [
+        "ATP_ENTERPRISE",
+        "ATP_ENTERPRISE_GOV",
+        "THREAT_INTELLIGENCE",
+        "THREAT_INTELLIGENCE_GOV"
+      ],
+      [
+        "EXCHANGE_S_STANDARD",
+        "EXCHANGE_S_ENTERPRISE",
+        "EXCHANGE_S_STANDARD_GOV",
+        "EXCHANGE_S_DESKLESS",
+        "EXCHANGE_S_ENTERPRISE_GOV",
+        "EXCHANGE_LITE"
+      ]
+    ],
+    "secureScoreImpact": 0,
+    "expected": {
+      "membersToMark": [],
+      "overLimit": []
+    },
+    "addedComponent": [
+      {
+        "name": "standards.PriorityAccountGroup.GroupName",
+        "type": "textField",
+        "label": "Group name",
+        "helperText": "Display name of a group with assigned members. Its direct members are marked.",
+        "required": true
+      }
+    ]
+  },
+  {
+    "name": "standards.PriorityAccountProtection",
+    "cat": "Defender Standards",
+    "tag": [
+      "CIS M365 7.0.0 (2.4.1)"
+    ],
+    "helpText": "Keeps priority account protection on, so accounts marked as priority get stronger mail filtering. Needs Defender for Office 365 Plan 2.",
+    "docsDescription": "Turns priority account protection on in Defender for Office 365. Microsoft has it on by default with Plan 2, so this reports and restores it when someone has switched it off. CIS 2.4.1 also requires two alert policies for priority accounts, which this standard does not create.",
+    "executiveText": "Gives the people attackers target most, such as owners and finance staff, stronger email protection.",
+    "label": "Turn on priority account protection",
+    "impact": "Low Impact",
+    "impactColour": "info",
+    "addedDate": "2026-12-24",
+    "powershellEquivalent": "Set-EmailTenantSettings -EnablePriorityAccountProtection $true",
+    "recommendedBy": [
+      "CIS"
+    ],
+    "requiredCapabilities": [
+      [
+        "THREAT_INTELLIGENCE",
+        "THREAT_INTELLIGENCE_GOV"
+      ],
+      [
+        "EXCHANGE_S_STANDARD",
+        "EXCHANGE_S_ENTERPRISE",
+        "EXCHANGE_S_STANDARD_GOV",
+        "EXCHANGE_S_DESKLESS",
+        "EXCHANGE_S_ENTERPRISE_GOV",
+        "EXCHANGE_LITE"
+      ]
+    ],
+    "appliesToTest": [
+      "CIS_2_4_1"
+    ],
+    "secureScoreImpact": 0,
+    "expected": {
+      "EnablePriorityAccountProtection": true
+    },
+    "addedComponent": []
+  },
+  {
     "name": "standards.ProfilePhotos",
     "cat": "Exchange Standards",
     "tag": [

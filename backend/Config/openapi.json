@@ -20117,7 +20117,7 @@
                 "properties": {
                   "tenantFilter": {
                     "type": "string",
-                    "description": "Interact with query parameters or the body of the request."
+                    "description": "A single tenant; a breach search cannot run for All Tenants"
                   }
                 },
                 "required": [
@@ -20137,6 +20137,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
           },
           "401": {
             "description": "Unauthorized - invalid or missing bearer token"
@@ -73115,6 +73118,9 @@
                       "isLicensed": {
                         "x-cipp-field-source": "frontend"
                       },
+                      "MethodsCheckedAt": {
+                        "x-cipp-field-source": "frontend"
+                      },
                       "MFAMethods": {
                         "x-cipp-field-source": "frontend"
                       },
@@ -92416,6 +92422,10 @@
                   "ID": {
                     "type": "string"
                   },
+                  "onPremisesSyncEnabled": {
+                    "type": "string",
+                    "description": "The user's onPremisesSyncEnabled from the users list; adds an on-premises AD note to the result"
+                  },
                   "tenantFilter": {
                     "type": "string",
                     "description": "Interact with query parameters or the body of the request."
@@ -92435,6 +92445,15 @@
           {
             "name": "ID",
             "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "onPremisesSyncEnabled",
+            "in": "query",
+            "description": "The user's onPremisesSyncEnabled from the users list; adds an on-premises AD note to the result",
             "required": false,
             "schema": {
               "type": "string"

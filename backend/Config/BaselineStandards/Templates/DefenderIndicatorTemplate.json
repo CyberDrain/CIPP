@@ -1,0 +1,51 @@
+{
+  "name": "DefenderIndicatorTemplate",
+  "label": "Defender Indicator Template",
+  "cat": "Templates",
+  "tag": [],
+  "impact": "Medium Impact",
+  "helpText": "Keep the files, certificates, IP addresses, URLs and domains of a Defender indicator template allowed or blocked. Only indicators this template created are ever removed; entries added by hand are never changed. IP addresses, URLs and domains need network protection on the devices, and files need file hash computation.",
+  "executiveText": "Applies the same list of blocked and trusted files and web addresses to every company, so a threat blocked once is blocked everywhere, and a trust decision that was withdrawn is withdrawn everywhere.",
+  "docsDescription": "Keep a Defender indicator template in place. A value counts as present when the tenant has an indicator for it with the template's action for all devices, whoever created it. An indicator for the same value with another action, or limited to device groups, is reported as a conflict, is never changed, and stops CIPP adding that value. Indicators the template created and no longer holds are removed; indicators added by hand, by another template, or changed in Defender since are left alone. Removing the baseline or deleting the template leaves its indicators in the tenant: to take them back, save the template with no values and let the baseline remediate once.",
+  "impactColour": "warning",
+  "addedDate": "2026-12-25",
+  "powershellEquivalent": "Defender for Endpoint indicators API (import and BatchDelete)",
+  "recommendedBy": [],
+  "requiredCapabilities": ["MDE_SMB", "WINDEFATP", "MDE_LITE"],
+  "disabledFeatures": {
+    "report": false,
+    "warn": false,
+    "remediate": false
+  },
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "multiple": true,
+  "instanceIdentity": "defenderIndicatorTemplate",
+  "identity": {
+    "partition": "DefenderIndicatorTemplate",
+    "nameField": "templateName"
+  },
+  "variables": {
+    "defenderIndicatorTemplate": {
+      "type": "autoComplete",
+      "creatable": false,
+      "label": "Select Defender Indicator Template",
+      "required": true,
+      "api": {
+        "url": "/api/ListDefenderIndicatorTemplates",
+        "labelField": "pickerLabel",
+        "valueField": "GUID",
+        "queryKey": "ListDefenderIndicatorTemplates-picker",
+        "showRefresh": true
+      }
+    }
+  },
+  "read": {
+    "cacheType": "DefenderIndicators",
+    "requiredCaches": ["DefenderIndicators"]
+  },
+  "prepare": "Get-CIPPBaselineDefenderIndicatorTemplateState",
+  "remediate": {
+    "executor": "DefenderIndicatorTemplate"
+  }
+}

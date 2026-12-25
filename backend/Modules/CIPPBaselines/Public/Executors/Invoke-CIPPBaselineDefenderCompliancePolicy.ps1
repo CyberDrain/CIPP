@@ -4,9 +4,8 @@ function Invoke-CIPPBaselineDefenderCompliancePolicy {
         DefenderCompliancePolicy executor: writes the MDE connector settings.
     .DESCRIPTION
         The classic's write: enable the MDE connector first (nothing else can succeed without
-        it), then PATCH the existing connector or POST a new one carrying the FULL settings
-        object - the connector endpoint replaces state, not merges it. App-only, as the
-        classic wrote it.
+        it), then PATCH it with the FULL settings object - the connector endpoint replaces
+        state, not merges it. App-only, as the classic wrote it.
     .FUNCTIONALITY
         Internal
     #>
@@ -48,11 +47,7 @@ function Invoke-CIPPBaselineDefenderCompliancePolicy {
     }
     $Body = $SettingsObj | ConvertTo-Json -Compress
 
-    if ($Current.connectorExists) {
-        $null = New-GraphPostRequest -uri 'https://graph.microsoft.com/beta/deviceManagement/mobileThreatDefenseConnectors/fc780465-2017-40d4-a0c5-307022471b92' -tenantid $TenantFilter -type PATCH -body $Body -AsApp $true
-        Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message 'Updated the Defender compliance connector settings.' -Sev 'Info'
-    } else {
-        $null = New-GraphPostRequest -uri 'https://graph.microsoft.com/beta/deviceManagement/mobileThreatDefenseConnectors/' -tenantid $TenantFilter -type POST -body $Body -AsApp $true
-        Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message 'Created the Defender compliance connector settings.' -Sev 'Info'
-    }
+    # Enable only succeeds once the connector exists, so this is always an update
+    $null = New-GraphPostRequest -uri 'https://graph.microsoft.com/beta/deviceManagement/mobileThreatDefenseConnectors/fc780465-2017-40d4-a0c5-307022471b92' -tenantid $TenantFilter -type PATCH -body $Body -AsApp $true
+    Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message 'Updated the Defender compliance connector settings.' -Sev 'Info'
 }

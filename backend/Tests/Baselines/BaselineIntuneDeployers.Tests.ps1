@@ -293,6 +293,14 @@ Describe 'Get-CIPPBaselineDefenderCompliancePolicyState' {
         }
     }
 
+    It 'the executor updates the connector that provisioning has just created' {
+        Mock Enable-CIPPMDEConnector { [PSCustomObject]@{ Success = $true } }
+        Mock New-GraphPostRequest { }
+        Invoke-CIPPBaselineDefenderCompliancePolicy -Remediate ([PSCustomObject]@{ connectWindows = $true }) -TenantFilter $script:Tenant -Current ([PSCustomObject]@{ connectorExists = $false })
+        Should -Invoke New-GraphPostRequest -Times 1 -Exactly -ParameterFilter { $type -eq 'PATCH' -and $uri -like '*/fc780465-2017-40d4-a0c5-307022471b92' }
+        Should -Invoke New-GraphPostRequest -Times 0 -Exactly -ParameterFilter { $type -eq 'POST' }
+    }
+
     It 'refuses to write when the MDE connector cannot be enabled' {
         Mock Enable-CIPPMDEConnector { [PSCustomObject]@{ Success = $false; ErrorMessage = 'no license' } }
         Mock New-GraphPostRequest { }

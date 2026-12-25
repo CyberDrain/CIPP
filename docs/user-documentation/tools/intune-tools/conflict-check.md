@@ -62,7 +62,7 @@ Assignments are not evaluated. Two policies only clash on devices or users that 
 
 ### Policies with the same name
 
-CIPP deploys a template by name: when the tenant already has a policy with the name the template deploys under, deploying replaces that policy's settings instead of creating a second policy. A notice above the table names the policies that would be replaced, even when none of their settings overlap with the template. Their rows are marked **Will Be Overwritten** and describe what the deployment changes, not a conflict that remains afterwards. When several policies share the name, the most recently changed one is replaced.
+CIPP deploys a template by name: when the tenant already has a policy of the same type and platform with the name the template deploys under, deploying replaces that policy's settings instead of creating a second policy. A notice above the table names the policies that would be replaced, even when none of their settings overlap with the template. Their rows are marked **Will Be Overwritten** and describe what the deployment changes, not a conflict that remains afterwards. When several of those policies share the name, the most recently changed one is replaced. A policy with the same name but another type or platform is left alone, and deploying creates a new policy next to it.
 
 ## Table Actions
 

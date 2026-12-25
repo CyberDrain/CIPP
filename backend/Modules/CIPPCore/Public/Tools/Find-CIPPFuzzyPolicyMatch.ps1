@@ -28,7 +28,8 @@
         Optional. For Catalog policies, the templateReference.templateId from the template JSON.
         When provided, only candidates whose templateReference.templateId matches are considered.
         An exact name match ignores the version suffix (_1, _2), so a policy built from an older
-        version of the same Microsoft template is still found.
+        version of the same Microsoft template is still found. Pass an empty value for a template
+        that has no templateId: policies built from a Microsoft template are then not considered.
     .PARAMETER Platforms
         Optional. For Catalog policies, the platforms value from the template JSON. Candidates for
         another platform are not considered. Covers policies that have no templateId to compare.
@@ -76,11 +77,12 @@
     }
 
     # --- 1. Exact match (always attempted first, regardless of MaxDistance) ---
+    $CompareTemplateId = $PSBoundParameters.ContainsKey('TemplateId')
     $TemplateBaseId = $TemplateId -replace '_\d+$'
     $exactMatch = $ExistingPolicies.Where({
             $_.$NameProperty -eq $DisplayName -and
             (-not $ODataType -or -not $_.'@odata.type' -or $_.'@odata.type'.TrimStart('#') -eq $ODataType.TrimStart('#')) -and
-            (-not $TemplateId -or $null -eq $_.templateReference.templateId -or ($_.templateReference.templateId -replace '_\d+$') -eq $TemplateBaseId)
+            (-not $CompareTemplateId -or $null -eq $_.templateReference.templateId -or ($_.templateReference.templateId -replace '_\d+$') -eq $TemplateBaseId)
         }) |
         Sort-Object -Property lastModifiedDateTime -Descending |
         Select-Object -First 1
@@ -108,6 +110,8 @@
 
     if ($TemplateId) {
         $candidates = $candidates | Where-Object { $_.templateReference.templateId -eq $TemplateId }
+    } elseif ($CompareTemplateId) {
+        $candidates = $candidates.Where({ -not $_.templateReference.templateId })
     }
 
     if (-not $candidates -or @($candidates).Count -eq 0) {

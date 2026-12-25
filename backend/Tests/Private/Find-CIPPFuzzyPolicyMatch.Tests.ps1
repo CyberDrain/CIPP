@@ -243,6 +243,12 @@ Describe 'Find-CIPPFuzzyPolicyMatch' {
                 Should -BeNullOrEmpty
         }
 
+        It 'does not match a policy built from a template when the template has none (MaxDistance <_>)' -ForEach @(0, 5) {
+            $Policies = @(New-GraphCatalogPolicy -Id 'templated' -Platforms 'windows10' -TemplateId "$($script:WindowsAV)_1")
+            Find-CIPPFuzzyPolicyMatch -DisplayName 'Test AV' -ExistingPolicies $Policies -NameProperty 'name' -MaxDistance $_ -TemplateId '' -Platforms 'windows10' |
+                Should -BeNullOrEmpty
+        }
+
         It 'matches a catalog policy without a template on the same platform' {
             $Policies = @(New-GraphCatalogPolicy -Id 'win' -Platforms 'windows10')
             $Result = Find-CIPPFuzzyPolicyMatch -DisplayName 'Test AV' -ExistingPolicies $Policies -NameProperty 'name' -TemplateId '' -Platforms 'windows10'

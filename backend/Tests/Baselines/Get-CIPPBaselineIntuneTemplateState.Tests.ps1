@@ -33,6 +33,8 @@ Describe 'Get-CIPPBaselineIntuneTemplateState (same-named catalog policies)' {
     It '<Name>' -ForEach @(
         @{ Name = 'reports the policy missing when only a macOS policy from another template has the name'; Platforms = 'macOS'; LiveTemplate = 'mac-av_1'; Template = 'win-av_1'; Missing = $true }
         @{ Name = 'reports the policy missing when neither has a template and the live one is for macOS'; Platforms = 'macOS'; LiveTemplate = ''; Template = ''; Missing = $true }
+        @{ Name = 'reports the policy missing when the live one was built from another template'; Platforms = 'windows10'; LiveTemplate = 'win-asr_1'; Template = 'win-av_1'; Missing = $true }
+        @{ Name = 'reports the policy missing when only the live one was built from a template'; Platforms = 'windows10'; LiveTemplate = 'win-av_1'; Template = ''; Missing = $true }
         @{ Name = 'compares a policy without a template on the same platform'; Platforms = 'windows10'; LiveTemplate = ''; Template = ''; Missing = $false }
         @{ Name = 'compares a policy built from an older version of the template'; Platforms = 'windows10'; LiveTemplate = 'win-av_1'; Template = 'win-av_2'; Missing = $false }
     ) {

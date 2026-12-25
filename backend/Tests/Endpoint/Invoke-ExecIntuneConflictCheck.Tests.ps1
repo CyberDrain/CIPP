@@ -89,13 +89,14 @@ BeforeAll {
         }
     }
 
-    function Add-Policy([string]$Id, [string]$Name, $Settings, $Assignments = @(), [string]$Modified = '2026-01-01T00:00:00Z', [string]$Platforms = 'windows10') {
+    function Add-Policy([string]$Id, [string]$Name, $Settings, $Assignments = @(), [string]$Modified = '2026-01-01T00:00:00Z', [string]$Platforms = 'windows10', [string]$TemplateId = '') {
         $script:Policies.Add((@{
                     'assignments@odata.context' = "https://graph.microsoft.com/beta/`$metadata#deviceManagement/configurationPolicies('$Id')/assignments"
                     id                          = $Id
                     name                        = $Name
                     lastModifiedDateTime        = $Modified
                     platforms                   = $Platforms
+                    templateReference           = @{ templateId = $TemplateId }
                     settings                    = @($Settings)
                     assignments                 = @($Assignments)
                 } | ConvertTo-Json -Depth 20 | ConvertFrom-Json))
@@ -349,6 +350,14 @@ Describe 'Invoke-ExecIntuneConflictCheck' {
         Add-Policy 'mac' 'Test AV' (New-Choice '1') -Platforms 'macOS'
 
         (Invoke-Check @('t1')).Body.Metadata.OverwriteTargets | Should -HaveCount 0
+    }
+
+    It 'does not report a newer same-named policy built from a template when the template has none' {
+        Add-Template 't1' 'Test AV' (New-Choice '1')
+        Add-Policy 'plain' 'Test AV' (New-Choice '1')
+        Add-Policy 'templated' 'Test AV' (New-Choice '1') @() '2026-06-01T00:00:00Z' -TemplateId 'win-av_1'
+
+        (Invoke-Check @('t1')).Body.Metadata.OverwriteTargets.PolicyId | Should -Be 'plain'
     }
 
     It 'fails when the policy read is <Name>' -ForEach @(

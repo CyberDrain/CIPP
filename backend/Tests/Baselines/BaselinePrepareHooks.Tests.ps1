@@ -589,18 +589,19 @@ Describe 'Get-CIPPBaselineAutopilotStatusPageState' {
         # What Intune hands back after a PATCH with device use NOT blocked: the reset/use
         # flags are silently dropped to false whatever was sent.
         $script:Esp = @{
-            id                                   = 'x_DefaultWindows10EnrollmentCompletionPageConfiguration'
-            deviceEnrollmentConfigurationType    = 'windows10EnrollmentCompletionPageConfiguration'
-            priority                             = 0
-            installProgressTimeoutInMinutes      = 60
-            customErrorMessage                   = ''
-            showInstallationProgress             = $true
-            allowLogCollectionOnInstallFailure   = $true
-            trackInstallProgressForAutopilotOnly = $true
-            blockDeviceSetupRetryByUser          = $true
-            installQualityUpdates                = $false
-            allowDeviceResetOnInstallFailure     = $false
-            allowDeviceUseOnInstallFailure       = $false
+            id                                      = 'x_DefaultWindows10EnrollmentCompletionPageConfiguration'
+            deviceEnrollmentConfigurationType       = 'windows10EnrollmentCompletionPageConfiguration'
+            priority                                = 0
+            installProgressTimeoutInMinutes         = 60
+            customErrorMessage                      = ''
+            showInstallationProgress                = $true
+            allowLogCollectionOnInstallFailure      = $true
+            trackInstallProgressForAutopilotOnly    = $true
+            disableUserStatusTrackingAfterFirstUser = $true
+            blockDeviceSetupRetryByUser             = $true
+            installQualityUpdates                   = $false
+            allowDeviceResetOnInstallFailure        = $false
+            allowDeviceUseOnInstallFailure          = $false
         } | ConvertTo-Cached
         function New-EspItem { param([bool]$BlockDevice) [PSCustomObject]@{ Variables = [PSCustomObject]@{ TimeOutInMinutes = 60; ErrorMessage = ''; ShowProgress = $true; EnableLog = $true; OBEEOnly = $true; BlockDevice = $BlockDevice; InstallWindowsUpdates = $false; AllowReset = $true; AllowFail = $true } } }
     }
@@ -617,5 +618,30 @@ Describe 'Get-CIPPBaselineAutopilotStatusPageState' {
         Mock New-CIPPDbRequest { @($Blocked) }
         $State = Get-CIPPBaselineAutopilotStatusPageState -Item (New-EspItem -BlockDevice $true) -TenantFilter $script:Tenant
         (Get-Verdict -Expected $State.Expected -Current $State.Current).Count | Should -Be 2
+    }
+
+    It 'grades the Intune OOBE-only toggle (disableUserStatusTrackingAfterFirstUser) against the OOBE switch' {
+        # The reported state: trackInstallProgressForAutopilotOnly true, Intune still showing No.
+        $IntuneNo = $script:Esp | ConvertTo-Cached
+        $IntuneNo.disableUserStatusTrackingAfterFirstUser = $false
+        Mock New-CIPPDbRequest { @($IntuneNo) }
+        $State = Get-CIPPBaselineAutopilotStatusPageState -Item (New-EspItem -BlockDevice $false) -TenantFilter $script:Tenant
+        $State.Expected.disableUserStatusTrackingAfterFirstUser | Should -BeTrue
+        $Diff = Get-Verdict -Expected $State.Expected -Current $State.Current
+        $Diff.Count | Should -Be 1
+        $Diff[0].Property | Should -Be 'disableUserStatusTrackingAfterFirstUser'
+    }
+
+    It 'expects the OOBE-only toggle off when the OOBE switch is off' {
+        $Item = New-EspItem -BlockDevice $false
+        $Item.Variables.OBEEOnly = $false
+        $State = Get-CIPPBaselineAutopilotStatusPageState -Item $Item -TenantFilter $script:Tenant
+        $State.Expected.disableUserStatusTrackingAfterFirstUser | Should -BeFalse
+        $State.Expected.trackInstallProgressForAutopilotOnly | Should -BeFalse
+    }
+
+    It 'the remediate body writes the OOBE-only toggle from the same switch' {
+        $Definition = Get-Content -Raw (Join-Path $PSScriptRoot '../../Config/BaselineStandards/Intune Standards/AutopilotStatusPage.json') | ConvertFrom-Json
+        $Definition.remediate.body.disableUserStatusTrackingAfterFirstUser | Should -Be '%OBEEOnly%'
     }
 }

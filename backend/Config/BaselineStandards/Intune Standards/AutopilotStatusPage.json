@@ -82,6 +82,7 @@
       "showInstallationProgress": "%ShowProgress%",
       "allowLogCollectionOnInstallFailure": "%EnableLog%",
       "trackInstallProgressForAutopilotOnly": "%OBEEOnly%",
+      "disableUserStatusTrackingAfterFirstUser": "%OBEEOnly%",
       "installQualityUpdates": "%InstallWindowsUpdates%",
       "allowDeviceResetOnInstallFailure": "%AllowReset%",
       "allowDeviceUseOnInstallFailure": "%AllowFail%"

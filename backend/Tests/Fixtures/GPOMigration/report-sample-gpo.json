@@ -1,0 +1,125 @@
+{
+  "displayName": "CIPP GPO Migration Test",
+  "groupPolicySettingMappings": [
+    {
+      "id": "DlKrZSPdxlqbUedk1CXtSToL1CrgaOoGI573GKuZe0k=",
+      "settingName": "Turn off Microsoft consumer experiences",
+      "settingValue": "Enabled",
+      "settingValueType": "Boolean",
+      "settingCategory": "Windows Components/Cloud Content",
+      "settingScope": "device",
+      "mdmSettingUri": "./Device/Vendor/MSFT/Policy/Config/Experience/AllowWindowsConsumerFeatures",
+      "mdmSupportedState": "supported",
+      "intuneSettingDefinitionId": "device_vendor_msft_policy_config_experience_allowwindowsconsumerfeatures",
+      "parentId": null,
+      "childIdList": []
+    },
+    {
+      "id": "YhbsiLqd/CBlC7epNDGgno8OGTASE/r6H/YUd2i0wMk=",
+      "settingName": "Prevent enabling lock screen camera",
+      "settingValue": "Enabled",
+      "settingValueType": "Boolean",
+      "settingCategory": "Control Panel/Personalization",
+      "settingScope": "device",
+      "mdmSettingUri": "./Device/Vendor/MSFT/Policy/Config/DeviceLock/PreventEnablingLockScreenCamera",
+      "mdmSupportedState": "supported",
+      "intuneSettingDefinitionId": "device_vendor_msft_policy_config_devicelock_preventenablinglockscreencamera",
+      "parentId": null,
+      "childIdList": []
+    },
+    {
+      "id": "DglFqvLwrh8q3W1VheUMhYIrl9tiVmynTNYrM7c3h2I=",
+      "settingName": "Turn off Autoplay",
+      "settingValue": "Enabled",
+      "settingValueType": "Boolean",
+      "settingCategory": "Windows Components/AutoPlay Policies",
+      "settingScope": "device",
+      "mdmSettingUri": "./Device/Vendor/MSFT/Policy/Config/Autoplay/TurnOffAutoPlay",
+      "mdmSupportedState": "supported",
+      "intuneSettingDefinitionId": "device_vendor_msft_policy_config_autoplay_turnoffautoplay",
+      "parentId": null,
+      "childIdList": [
+        "G5pu8HqDNAob1zykVcp4NmNJzw3qJLpTMl+mxFI+PLY="
+      ]
+    },
+    {
+      "id": "G5pu8HqDNAob1zykVcp4NmNJzw3qJLpTMl+mxFI+PLY=",
+      "settingName": "Turn off Autoplay/Turn off Autoplay on:",
+      "settingValue": "255",
+      "settingValueType": "DropDownListEnum",
+      "settingCategory": "Windows Components/AutoPlay Policies",
+      "settingScope": "device",
+      "mdmSettingUri": "./Device/Vendor/MSFT/Policy/Config/Autoplay/TurnOffAutoPlay_Autorun_Box",
+      "mdmSupportedState": "supported",
+      "intuneSettingDefinitionId": "device_vendor_msft_policy_config_autoplay_turnoffautoplay_autorun_box",
+      "parentId": "DglFqvLwrh8q3W1VheUMhYIrl9tiVmynTNYrM7c3h2I=",
+      "childIdList": []
+    },
+    {
+      "id": "6QpH3WkazUG/5Hr8fqYchQ1iBnL5UkxDqbOLvU9iaG8=",
+      "settingName": "Prohibit access to Control Panel and PC settings",
+      "settingValue": "Enabled",
+      "settingValueType": "Boolean",
+      "settingCategory": "Control Panel",
+      "settingScope": "user",
+      "mdmSettingUri": "./User/Vendor/MSFT/Policy/Config/ADMX_ControlPanel/NoControlPanel",
+      "mdmSupportedState": "supported",
+      "intuneSettingDefinitionId": "user_vendor_msft_policy_config_admx_controlpanel_nocontrolpanel",
+      "parentId": null,
+      "childIdList": []
+    },
+    {
+      "id": "eORI874ZDwsF/vZuwFQQVmV1pFuG1XDtt0JF+vRDHg4=",
+      "settingName": "MinimumPasswordLength",
+      "settingValue": "14",
+      "settingValueType": "UInt32",
+      "settingCategory": "",
+      "settingScope": "device",
+      "mdmSettingUri": "./Device/Vendor/MSFT/Policy/Config/DeviceLock/MinDevicePasswordLength",
+      "mdmSupportedState": "supported",
+      "intuneSettingDefinitionId": "device_vendor_msft_policy_config_devicelock_mindevicepasswordlength",
+      "parentId": null,
+      "childIdList": []
+    },
+    {
+      "id": "rWGbZX63DJotMowwxSnRa/ZjJnlDfYuS3bPg4BTQ9QE=",
+      "settingName": "Interactive logon: Machine inactivity limit",
+      "settingValue": "900",
+      "settingValueType": "UInt32",
+      "settingCategory": "",
+      "settingScope": "device",
+      "mdmSettingUri": "./Device/Vendor/MSFT/Policy/Config/LocalPoliciesSecurityOptions/InteractiveLogon_MachineInactivityLimit",
+      "mdmSupportedState": "supported",
+      "intuneSettingDefinitionId": "device_vendor_msft_policy_config_localpoliciessecurityoptions_interactivelogon_machineinactivitylimit",
+      "parentId": null,
+      "childIdList": []
+    },
+    {
+      "id": "XdRP6XDXVtqb99nwvEANMZn+RMWe4mo/Pg35cSlFdK4=",
+      "settingName": "Accounts: Limit local account use of blank passwords to console logon only",
+      "settingValue": "true",
+      "settingValueType": "Boolean",
+      "settingCategory": "",
+      "settingScope": "device",
+      "mdmSettingUri": "./Device/Vendor/MSFT/Policy/Config/LocalPoliciesSecurityOptions/Accounts_LimitLocalAccountUseOfBlankPasswordsToConsoleLogonOnly",
+      "mdmSupportedState": "supported",
+      "intuneSettingDefinitionId": "device_vendor_msft_policy_config_localpoliciessecurityoptions_accounts_limitlocalaccountuseofblankpasswordstoconsolelogononly",
+      "parentId": null,
+      "childIdList": []
+    },
+    {
+      "id": "JBxy00XvSJ+v0A8fTYPzstL2TvV62Ns/yFHgP5kHcV0=",
+      "settingName": "DriveMapSettings/Drive(1)",
+      "settingValue": "[{\"@clsid\":\"{935D1B74-9CB8-4e3c-9914-7DD559B7A417}\"},{\"@name\":\"S:\"},{\"@status\":\"S:\"},{\"@image\":\"2\"},{\"@changed\":\"2026-01-10 09:00:00\"},{\"@uid\":\"{1B2C3D4E-5F60-4A7B-8C9D-0E1F2A3B4C5D}\"}]",
+      "settingValueType": "Unknown",
+      "settingCategory": "Preferences",
+      "settingScope": "user",
+      "mdmSettingUri": null,
+      "mdmSupportedState": "unsupported",
+      "intuneSettingDefinitionId": null,
+      "parentId": null,
+      "childIdList": []
+    }
+  ],
+  "unsupportedGroupPolicyExtensions": []
+}

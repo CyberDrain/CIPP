@@ -26,6 +26,18 @@ To refresh a template after the policy changed in the tenant, turn on **Replace 
 
 </details>
 
+<details>
+
+<summary>Import from Group Policy</summary>
+
+Turns an on-premises Group Policy object into a Settings Catalog policy. Export the GPO as an XML report, either in Group Policy Management (right-click the GPO, **Save Report**, choose XML) or with `Get-GPOReport -Name 'GPO name' -ReportType Xml -Path gpo.xml`, then select a tenant, upload the file and choose **Check report**.
+
+CIPP checks the report against Intune in that tenant and lists the settings that move to Intune and the settings that stay behind, each with the reason. Settings stay behind when Intune has no equivalent (for example drive maps and other Group Policy preferences), when Microsoft has retired them, or when they only apply under a setting the GPO turns off. Nothing is saved or deployed at this point.
+
+From the result, **Save as template** adds the policy to this list so it can be deployed to any tenant or added to a baseline, and **Import to** creates the policy in the selected tenant without assignments, so it reaches no devices until you assign it. A policy with the same name in that tenant is updated.
+
+</details>
+
 {% @storylane/embed subdomain="app" url="https://app.storylane.io/share/939rpjvy23oy" linkValue="939rpjvy23oy" %}
 
 ## Filters

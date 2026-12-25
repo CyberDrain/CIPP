@@ -25039,11 +25039,7 @@
                 "type": "object",
                 "properties": {
                   "Action": {
-                    "type": "string",
-                    "enum": [
-                      "removeDevicePasscode",
-                      "resetPasscode"
-                    ]
+                    "type": "string"
                   },
                   "GUID": {
                     "type": "string"
@@ -30628,6 +30624,69 @@
         ],
         "x-cipp-role": "CIPP.Extension.ReadWrite",
         "x-cipp-any-tenant": true
+      }
+    },
+    "/api/ExecGPOImport": {
+      "post": {
+        "summary": "Convert a Group Policy export into an Intune settings catalog policy",
+        "operationId": "ExecGPOImport",
+        "tags": [
+          "Endpoint > MEM"
+        ],
+        "description": "Runs Group Policy analytics in the tenant for an exported GPO report (Get-GPOReport -ReportType Xml), converts\nthe settings Intune supports into a settings catalog policy the way the Intune portal's Migrate step does, and\nreturns it with the settings that could not be migrated. The temporary analytics report is deleted afterwards;\nnothing is saved or deployed.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "content": {
+                    "type": "string",
+                    "description": "The GPO report XML file, base64 encoded"
+                  },
+                  "fileName": {
+                    "type": "string"
+                  },
+                  "tenantFilter": {
+                    "$ref": "#/components/schemas/LabelValue"
+                  }
+                },
+                "required": [
+                  "content",
+                  "tenantFilter"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Endpoint.MEM.ReadWrite"
       }
     },
     "/api/ExecGraphExplorerPreset": {

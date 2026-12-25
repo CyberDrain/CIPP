@@ -1,0 +1,923 @@
+[
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_policy_config_admx_controlpaneldisplay_cpl_personalization_nolockscreen",
+    "name": "CPL_Personalization_NoLockScreen",
+    "displayName": "Do not display the lock screen",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.19041.1202"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_policy_config_admx_controlpaneldisplay_cpl_personalization_nolockscreen_0",
+        "optionValue": {
+          "value": 0
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_admx_controlpaneldisplay_cpl_personalization_nolockscreen_1",
+        "optionValue": {
+          "value": 1
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_policy_config_admx_controlpaneldisplay_cpl_personalization_nolockscreen_0",
+    "defaultValue": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_policy_config_admx_logon_dontenumerateconnectedusers",
+    "name": "DontEnumerateConnectedUsers",
+    "displayName": "Do not enumerate connected users on domain-joined computers",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.19041.1202"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_policy_config_admx_logon_dontenumerateconnectedusers_0",
+        "optionValue": {
+          "value": 0
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_admx_logon_dontenumerateconnectedusers_1",
+        "optionValue": {
+          "value": 1
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_policy_config_admx_logon_dontenumerateconnectedusers_0",
+    "defaultValue": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_policy_config_admx_microsoftdefenderantivirus_disableantispywaredefender",
+    "name": "DisableAntiSpywareDefender",
+    "displayName": "Turn off Microsoft Defender Antivirus",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.19041.1202"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_policy_config_admx_microsoftdefenderantivirus_disableantispywaredefender_0",
+        "optionValue": {
+          "value": 0
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_admx_microsoftdefenderantivirus_disableantispywaredefender_1",
+        "optionValue": {
+          "value": 1
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_policy_config_admx_microsoftdefenderantivirus_disableantispywaredefender_0",
+    "defaultValue": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_policy_config_admx_microsoftdefenderantivirus_disablerealtimemonitoring",
+    "name": "DisableRealtimeMonitoring",
+    "displayName": "Turn off real-time protection",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.19041.1202"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_policy_config_admx_microsoftdefenderantivirus_disablerealtimemonitoring_0",
+        "optionValue": {
+          "value": 0
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_admx_microsoftdefenderantivirus_disablerealtimemonitoring_1",
+        "optionValue": {
+          "value": 1
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_policy_config_admx_microsoftdefenderantivirus_disablerealtimemonitoring_0",
+    "defaultValue": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_policy_config_admx_settingsync_disablesettingsync",
+    "name": "DisableSettingSync",
+    "displayName": "Do not sync",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.19041.1202"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_policy_config_admx_settingsync_disablesettingsync_0",
+        "optionValue": {
+          "value": 0
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_admx_settingsync_disablesettingsync_1",
+        "optionValue": {
+          "value": 1
+        },
+        "dependentOn": [],
+        "dependedOnBy": [
+          {
+            "dependedOnBy": "device_vendor_msft_policy_config_admx_settingsync_disablesettingsync_checkbox_useroverride",
+            "required": true
+          }
+        ]
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_policy_config_admx_settingsync_disablesettingsync_0",
+    "defaultValue": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_policy_config_admx_settingsync_disablesettingsync_checkbox_useroverride",
+    "name": "CheckBox_UserOverride",
+    "displayName": "Allow users to turn syncing on.",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.19041.1202"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_policy_config_admx_settingsync_disablesettingsync_checkbox_useroverride_0",
+        "optionValue": {
+          "value": 0
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_policy_config_admx_settingsync_disablesettingsync_1",
+            "parentSettingId": "device_vendor_msft_policy_config_admx_settingsync_disablesettingsync"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_admx_settingsync_disablesettingsync_checkbox_useroverride_1",
+        "optionValue": {
+          "value": 1
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_policy_config_admx_settingsync_disablesettingsync_1",
+            "parentSettingId": "device_vendor_msft_policy_config_admx_settingsync_disablesettingsync"
+          }
+        ],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_policy_config_admx_settingsync_disablesettingsync_checkbox_useroverride_0",
+    "defaultValue": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_policy_config_appruntime_allowmicrosoftaccountstobeoptional",
+    "name": "AppxRuntimeMicrosoftAccountsOptional",
+    "displayName": "Allow Microsoft accounts to be optional",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.17134"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_policy_config_appruntime_allowmicrosoftaccountstobeoptional_0",
+        "optionValue": {
+          "value": 0
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_appruntime_allowmicrosoftaccountstobeoptional_1",
+        "optionValue": {
+          "value": 1
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_policy_config_appruntime_allowmicrosoftaccountstobeoptional_0",
+    "defaultValue": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_policy_config_autoplay_turnoffautoplay",
+    "name": "Autorun",
+    "displayName": "Turn off Autoplay",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.15063"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_policy_config_autoplay_turnoffautoplay_0",
+        "optionValue": {
+          "value": 0
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_autoplay_turnoffautoplay_1",
+        "optionValue": {
+          "value": 1
+        },
+        "dependentOn": [],
+        "dependedOnBy": [
+          {
+            "dependedOnBy": "device_vendor_msft_policy_config_autoplay_turnoffautoplay_autorun_box",
+            "required": true
+          }
+        ]
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_policy_config_autoplay_turnoffautoplay_0",
+    "defaultValue": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_policy_config_autoplay_turnoffautoplay_autorun_box",
+    "name": "Autorun_Box",
+    "displayName": "Turn off Autoplay on:",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.15063"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_policy_config_autoplay_turnoffautoplay_autorun_box_181",
+        "optionValue": {
+          "value": "181"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_policy_config_autoplay_turnoffautoplay_1",
+            "parentSettingId": "device_vendor_msft_policy_config_autoplay_turnoffautoplay"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_autoplay_turnoffautoplay_autorun_box_255",
+        "optionValue": {
+          "value": "255"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_policy_config_autoplay_turnoffautoplay_1",
+            "parentSettingId": "device_vendor_msft_policy_config_autoplay_turnoffautoplay"
+          }
+        ],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_policy_config_autoplay_turnoffautoplay_autorun_box_181",
+    "defaultValue": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_policy_config_credentialproviders_blockpicturepassword",
+    "name": "BlockDomainPicturePassword",
+    "displayName": "Turn off picture password sign-in",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.15063"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_policy_config_credentialproviders_blockpicturepassword_0",
+        "optionValue": {
+          "value": 0
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_credentialproviders_blockpicturepassword_1",
+        "optionValue": {
+          "value": 1
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_policy_config_credentialproviders_blockpicturepassword_0",
+    "defaultValue": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_policy_config_devicelock_devicepasswordenabled",
+    "name": "DevicePasswordEnabled",
+    "displayName": "Device Password Enabled",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.10240"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_policy_config_devicelock_devicepasswordenabled_0",
+        "optionValue": {
+          "value": 0
+        },
+        "dependentOn": [],
+        "dependedOnBy": [
+          {
+            "dependedOnBy": "device_vendor_msft_policy_config_devicelock_allowidlereturnwithoutpassword",
+            "required": false
+          },
+          {
+            "dependedOnBy": "device_vendor_msft_policy_config_devicelock_allowsimpledevicepassword",
+            "required": false
+          },
+          {
+            "dependedOnBy": "device_vendor_msft_policy_config_devicelock_alphanumericdevicepasswordrequired",
+            "required": false
+          },
+          {
+            "dependedOnBy": "device_vendor_msft_policy_config_devicelock_devicepasswordexpiration",
+            "required": false
+          },
+          {
+            "dependedOnBy": "device_vendor_msft_policy_config_devicelock_devicepasswordhistory",
+            "required": false
+          },
+          {
+            "dependedOnBy": "device_vendor_msft_policy_config_devicelock_maxdevicepasswordfailedattempts",
+            "required": false
+          },
+          {
+            "dependedOnBy": "device_vendor_msft_policy_config_devicelock_maxinactivitytimedevicelock",
+            "required": false
+          },
+          {
+            "dependedOnBy": "device_vendor_msft_policy_config_devicelock_mindevicepasswordcomplexcharacters",
+            "required": false
+          },
+          {
+            "dependedOnBy": "device_vendor_msft_policy_config_devicelock_mindevicepasswordlength",
+            "required": false
+          }
+        ]
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_devicelock_devicepasswordenabled_1",
+        "optionValue": {
+          "value": 1
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_policy_config_devicelock_devicepasswordenabled_1",
+    "defaultValue": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationSimpleSettingDefinition",
+    "id": "device_vendor_msft_policy_config_devicelock_mindevicepasswordlength",
+    "name": "MinDevicePasswordLength",
+    "displayName": "Min Device Password Length",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.10240"
+    },
+    "dependentOn": [
+      {
+        "dependentOn": "device_vendor_msft_policy_config_devicelock_devicepasswordenabled_0",
+        "parentSettingId": "device_vendor_msft_policy_config_devicelock_devicepasswordenabled"
+      }
+    ],
+    "options": [],
+    "valueDefinition": {
+      "@odata.type": "#microsoft.graph.deviceManagementConfigurationIntegerSettingValueDefinition"
+    },
+    "defaultOptionId": null,
+    "defaultValue": {
+      "@odata.type": "#microsoft.graph.deviceManagementConfigurationIntegerSettingValue",
+      "settingValueTemplateReference": null,
+      "value": 4
+    }
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_policy_config_devicelock_preventenablinglockscreencamera",
+    "name": "CPL_Personalization_NoLockScreenCamera",
+    "displayName": "Prevent enabling lock screen camera",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.17134"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_policy_config_devicelock_preventenablinglockscreencamera_0",
+        "optionValue": {
+          "value": 0
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_devicelock_preventenablinglockscreencamera_1",
+        "optionValue": {
+          "value": 1
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_policy_config_devicelock_preventenablinglockscreencamera_0",
+    "defaultValue": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_policy_config_experience_allowcortana",
+    "name": "AllowCortana",
+    "displayName": "Allow Cortana",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.10240"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_policy_config_experience_allowcortana_0",
+        "optionValue": {
+          "value": 0
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_experience_allowcortana_1",
+        "optionValue": {
+          "value": 1
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_policy_config_experience_allowcortana_1",
+    "defaultValue": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_policy_config_experience_allowwindowsconsumerfeatures",
+    "name": "AllowWindowsConsumerFeatures",
+    "displayName": "Allow Windows Consumer Features",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.14393"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_policy_config_experience_allowwindowsconsumerfeatures_0",
+        "optionValue": {
+          "value": 0
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "user_vendor_msft_policy_config_experience_allowwindowsspotlight_1",
+            "parentSettingId": "user_vendor_msft_policy_config_experience_allowwindowsspotlight"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_experience_allowwindowsconsumerfeatures_1",
+        "optionValue": {
+          "value": 1
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "user_vendor_msft_policy_config_experience_allowwindowsspotlight_1",
+            "parentSettingId": "user_vendor_msft_policy_config_experience_allowwindowsspotlight"
+          }
+        ],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_policy_config_experience_allowwindowsconsumerfeatures_1",
+    "defaultValue": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_policy_config_experience_donotshowfeedbacknotifications",
+    "name": "DoNotShowFeedbackNotifications",
+    "displayName": "Do Not Show Feedback Notifications",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.14393"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_policy_config_experience_donotshowfeedbacknotifications_0",
+        "optionValue": {
+          "value": 0
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_experience_donotshowfeedbacknotifications_1",
+        "optionValue": {
+          "value": 1
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_policy_config_experience_donotshowfeedbacknotifications_0",
+    "defaultValue": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_policy_config_localpoliciessecurityoptions_accounts_limitlocalaccountuseofblankpasswordstoconsolelogononly",
+    "name": "Accounts_LimitLocalAccountUseOfBlankPasswordsToConsoleLogonOnly",
+    "displayName": "Accounts Limit Local Account Use Of Blank Passwords To Console Logon Only",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.16299"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_policy_config_localpoliciessecurityoptions_accounts_limitlocalaccountuseofblankpasswordstoconsolelogononly_0",
+        "optionValue": {
+          "value": 0
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_localpoliciessecurityoptions_accounts_limitlocalaccountuseofblankpasswordstoconsolelogononly_1",
+        "optionValue": {
+          "value": 1
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_policy_config_localpoliciessecurityoptions_accounts_limitlocalaccountuseofblankpasswordstoconsolelogononly_1",
+    "defaultValue": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_policy_config_localpoliciessecurityoptions_interactivelogon_machineinactivitylimit",
+    "name": "InteractiveLogon_MachineInactivityLimit",
+    "displayName": "[Deprecated] Interactive Logon Machine Inactivity Limit (Deprecated)",
+    "applicability": {
+      "minimumSupportedVersion": "88.8.88888"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_policy_config_localpoliciessecurityoptions_interactivelogon_machineinactivitylimit_0",
+        "optionValue": {
+          "value": 0
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_localpoliciessecurityoptions_interactivelogon_machineinactivitylimit_1",
+        "optionValue": {
+          "value": 1
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_policy_config_localpoliciessecurityoptions_interactivelogon_machineinactivitylimit_0",
+    "defaultValue": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationSimpleSettingDefinition",
+    "id": "device_vendor_msft_policy_config_localpoliciessecurityoptions_interactivelogon_machineinactivitylimit_v2",
+    "name": "InteractiveLogon_MachineInactivityLimit",
+    "displayName": "Interactive Logon Machine Inactivity Limit",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.16299"
+    },
+    "dependentOn": [],
+    "options": [],
+    "valueDefinition": {
+      "@odata.type": "#microsoft.graph.deviceManagementConfigurationIntegerSettingValueDefinition"
+    },
+    "defaultOptionId": null,
+    "defaultValue": {
+      "@odata.type": "#microsoft.graph.deviceManagementConfigurationIntegerSettingValue",
+      "settingValueTemplateReference": null,
+      "value": 0
+    }
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_policy_config_privacy_disableadvertisingid",
+    "name": "DisableAdvertisingId",
+    "displayName": "Disable Advertising ID",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.14393"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_policy_config_privacy_disableadvertisingid_0",
+        "optionValue": {
+          "value": 0
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_privacy_disableadvertisingid_1",
+        "optionValue": {
+          "value": 1
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_privacy_disableadvertisingid_65535",
+        "optionValue": {
+          "value": 65535
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_policy_config_privacy_disableadvertisingid_65535",
+    "defaultValue": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_policy_config_system_allowlocation",
+    "name": "AllowLocation",
+    "displayName": "Allow Location",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.10240"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_policy_config_system_allowlocation_0",
+        "optionValue": {
+          "value": 0
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_system_allowlocation_1",
+        "optionValue": {
+          "value": 1
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_system_allowlocation_2",
+        "optionValue": {
+          "value": 2
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_policy_config_system_allowlocation_1",
+    "defaultValue": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_policy_config_system_disableonedrivefilesync",
+    "name": "DisableOneDriveFileSync",
+    "displayName": "Disable One Drive File Sync",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.15063"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_policy_config_system_disableonedrivefilesync_0",
+        "optionValue": {
+          "value": 0
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_system_disableonedrivefilesync_1",
+        "optionValue": {
+          "value": 1
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_policy_config_system_disableonedrivefilesync_0",
+    "defaultValue": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_policy_config_windowslogon_disablelockscreenappnotifications",
+    "name": "DisableLockScreenAppNotifications",
+    "displayName": "Turn off app notifications on the lock screen",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.15063"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_policy_config_windowslogon_disablelockscreenappnotifications_0",
+        "optionValue": {
+          "value": 0
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_windowslogon_disablelockscreenappnotifications_1",
+        "optionValue": {
+          "value": 1
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_policy_config_windowslogon_disablelockscreenappnotifications_0",
+    "defaultValue": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "user_vendor_msft_policy_config_admx_controlpanel_nocontrolpanel",
+    "name": "NoControlPanel",
+    "displayName": "Prohibit access to Control Panel and PC settings (User)",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.19041.1202"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "user_vendor_msft_policy_config_admx_controlpanel_nocontrolpanel_0",
+        "optionValue": {
+          "value": 0
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "user_vendor_msft_policy_config_admx_controlpanel_nocontrolpanel_1",
+        "optionValue": {
+          "value": 1
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "user_vendor_msft_policy_config_admx_controlpanel_nocontrolpanel_0",
+    "defaultValue": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "user_vendor_msft_policy_config_experience_allowthirdpartysuggestionsinwindowsspotlight",
+    "name": "AllowThirdPartySuggestionsInWindowsSpotlight",
+    "displayName": "Allow Third Party Suggestions In Windows Spotlight (User)",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.14393"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "user_vendor_msft_policy_config_experience_allowthirdpartysuggestionsinwindowsspotlight_0",
+        "optionValue": {
+          "value": 0
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "user_vendor_msft_policy_config_experience_allowwindowsspotlight_1",
+            "parentSettingId": "user_vendor_msft_policy_config_experience_allowwindowsspotlight"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "user_vendor_msft_policy_config_experience_allowthirdpartysuggestionsinwindowsspotlight_1",
+        "optionValue": {
+          "value": 1
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "user_vendor_msft_policy_config_experience_allowwindowsspotlight_1",
+            "parentSettingId": "user_vendor_msft_policy_config_experience_allowwindowsspotlight"
+          }
+        ],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "user_vendor_msft_policy_config_experience_allowthirdpartysuggestionsinwindowsspotlight_1",
+    "defaultValue": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "user_vendor_msft_policy_config_experience_allowwindowsspotlight",
+    "name": "AllowWindowsSpotlight",
+    "displayName": "Allow Windows Spotlight (User)",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.14393"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "user_vendor_msft_policy_config_experience_allowwindowsspotlight_0",
+        "optionValue": {
+          "value": 0
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "user_vendor_msft_policy_config_experience_allowwindowsspotlight_1",
+        "optionValue": {
+          "value": 1
+        },
+        "dependentOn": [],
+        "dependedOnBy": [
+          {
+            "dependedOnBy": "user_vendor_msft_policy_config_experience_allowthirdpartysuggestionsinwindowsspotlight",
+            "required": false
+          },
+          {
+            "dependedOnBy": "user_vendor_msft_policy_config_experience_allowwindowsspotlightonactioncenter",
+            "required": false
+          },
+          {
+            "dependedOnBy": "user_vendor_msft_policy_config_experience_allowwindowsspotlightwindowswelcomeexperience",
+            "required": false
+          },
+          {
+            "dependedOnBy": "user_vendor_msft_policy_config_experience_allowtailoredexperienceswithdiagnosticdata",
+            "required": false
+          },
+          {
+            "dependedOnBy": "user_vendor_msft_policy_config_experience_configurewindowsspotlightonlockscreen",
+            "required": false
+          },
+          {
+            "dependedOnBy": "device_vendor_msft_policy_config_experience_allowwindowsconsumerfeatures",
+            "required": false
+          },
+          {
+            "dependedOnBy": "device_vendor_msft_policy_config_experience_allowwindowstips",
+            "required": false
+          }
+        ]
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "user_vendor_msft_policy_config_experience_allowwindowsspotlight_1",
+    "defaultValue": null
+  }
+]

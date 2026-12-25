@@ -6,6 +6,7 @@ import { CippTablePage } from '../../../../components/CippComponents/CippTablePa
 import CippJsonView from '../../../../components/CippFormPages/CippJSONView'
 import { ApiGetCall } from '../../../../api/ApiCall'
 import { CippPolicyImportDrawer } from '../../../../components/CippComponents/CippPolicyImportDrawer.jsx'
+import { CippGPOImportDrawer } from '../../../../components/CippComponents/CippGPOImportDrawer.jsx'
 import { PermissionButton } from '../../../../utils/permissions'
 import {
   Box,
@@ -336,6 +337,10 @@ const Page = () => {
               requiredPermissions={cardButtonPermissions}
               PermissionButton={PermissionButton}
               mode="Intune"
+            />
+            <CippGPOImportDrawer
+              requiredPermissions={cardButtonPermissions}
+              PermissionButton={PermissionButton}
             />
           </Stack>
         }

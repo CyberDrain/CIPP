@@ -192,7 +192,13 @@ export const CippGPOImportDrawer = ({
                 title="Settings that move to Intune"
                 noCard={true}
                 data={result.migrated ?? []}
-                simpleColumns={['setting', 'category', 'scope', 'value']}
+                simpleColumns={[
+                  'setting',
+                  'category',
+                  'scope',
+                  'value',
+                  'note',
+                ]}
               />
               {result.notMigrated?.length > 0 && (
                 <>

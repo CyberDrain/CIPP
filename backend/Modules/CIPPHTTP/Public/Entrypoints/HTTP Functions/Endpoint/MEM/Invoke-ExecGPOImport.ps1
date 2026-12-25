@@ -28,8 +28,47 @@ function Invoke-ExecGPOImport {
     if (-not $Content) {
         return ([HttpResponseContext]@{ StatusCode = [HttpStatusCode]::BadRequest; Body = @{ Results = 'Upload a Group Policy report exported as XML.' } })
     }
-    try { $null = [Convert]::FromBase64String($Content) } catch {
+    try { $Bytes = [Convert]::FromBase64String($Content) } catch {
         return ([HttpResponseContext]@{ StatusCode = [HttpStatusCode]::BadRequest; Body = @{ Results = 'The uploaded file could not be read. Upload the XML report again.' } })
+    }
+
+    # Security policy from the GPO itself: Group Policy analytics returns user rights by account name only, and leaves
+    # most security options and password policy unmapped.
+    $GpoSettings = @{ UserRights = @{}; Account = @{}; SecurityOptions = @{} }
+    try {
+        $Reader = [System.Xml.XmlReader]::Create([System.IO.MemoryStream]::new($Bytes), [System.Xml.XmlReaderSettings]@{ DtdProcessing = 'Prohibit'; XmlResolver = $null })
+        $Doc = [System.Xml.XmlDocument]::new()
+        $Doc.Load($Reader)
+        $SecurityNs = 'http://www.microsoft.com/GroupPolicy/Settings/Security'
+        $TypesNs = 'http://www.microsoft.com/GroupPolicy/Types'
+        foreach ($Node in $Doc.GetElementsByTagName('UserRightsAssignment', $SecurityNs)) {
+            $GpoSettings.UserRights[$Node.GetElementsByTagName('Name', $SecurityNs)[0].InnerText] = @(foreach ($Member in $Node.GetElementsByTagName('Member', $SecurityNs)) {
+                    $Sid = $Member.GetElementsByTagName('SID', $TypesNs)[0].InnerText
+                    if ($Sid) { "*$Sid" } else { $Member.GetElementsByTagName('Name', $TypesNs)[0].InnerText }
+                })
+        }
+        foreach ($Node in $Doc.GetElementsByTagName('Account', $SecurityNs)) {
+            $Number = $Node.GetElementsByTagName('SettingNumber', $SecurityNs)[0].InnerText
+            $Boolean = $Node.GetElementsByTagName('SettingBoolean', $SecurityNs)[0].InnerText
+            $GpoSettings.Account[$Node.GetElementsByTagName('Name', $SecurityNs)[0].InnerText] = if ($Number) { [int64]$Number } elseif ($Boolean) { [int64]($Boolean -eq 'true') }
+        }
+        foreach ($Node in $Doc.GetElementsByTagName('SecurityOptions', $SecurityNs)) {
+            $Display = $Node.GetElementsByTagName('Display', $SecurityNs)[0]
+            $DisplayName = if ($Display) { $Display.GetElementsByTagName('Name', $SecurityNs)[0].InnerText }
+            $Name = $Node.GetElementsByTagName('SystemAccessPolicyName', $SecurityNs)[0].InnerText ?? $DisplayName
+            if (-not $Name) { continue }
+            $Number = $Node.GetElementsByTagName('SettingNumber', $SecurityNs)[0].InnerText
+            $String = $Node.GetElementsByTagName('SettingString', $SecurityNs)[0].InnerText
+            $Strings = $Node.GetElementsByTagName('SettingStrings', $SecurityNs)[0]
+            $GpoSettings.SecurityOptions[$Name] = @{
+                DisplayName = $DisplayName
+                Number      = if ($Number) { [int64]$Number }
+                String      = if ($null -ne $String) { $String -replace '^"(.*)"$', '$1' }
+                Strings     = if ($Strings) { @(foreach ($Value in $Strings.GetElementsByTagName('Value', $SecurityNs)) { $Value.InnerText }) }
+            }
+        }
+    } catch {
+        $GpoSettings = @{}
     }
 
     $Base = 'https://graph.microsoft.com/beta/deviceManagement/groupPolicyMigrationReports'
@@ -40,7 +79,7 @@ function Invoke-ExecGPOImport {
         $ReportId = (New-GraphPOSTRequest -uri "$Base/createMigrationReport" -tenantid $TenantFilter -type POST -body $Body).value
         if (-not $ReportId) { throw 'Intune did not accept the Group Policy report.' }
         $Report = New-GraphGetRequest -uri "$Base/$($ReportId)?`$expand=groupPolicySettingMappings,unsupportedGroupPolicyExtensions" -tenantid $TenantFilter -noPagination $true
-        $Converted = ConvertFrom-CIPPGroupPolicyMigrationReport -Report $Report -TenantFilter $TenantFilter
+        $Converted = ConvertFrom-CIPPGroupPolicyMigrationReport -Report $Report -TenantFilter $TenantFilter -GpoSettings $GpoSettings
 
         $Result = [PSCustomObject]@{
             displayName  = $Converted.displayName

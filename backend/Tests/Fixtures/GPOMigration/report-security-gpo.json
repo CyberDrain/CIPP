@@ -1,0 +1,168 @@
+{
+  "displayName": "security-gpo",
+  "groupPolicySettingMappings": [
+    {
+      "id": "6RR+9+uFfURuUXC+yl6Lsv5l0jshnXiV1NOwxNJ+CTc=",
+      "settingName": "Encryption Oracle Remediation",
+      "settingValue": "Enabled",
+      "settingValueType": "Boolean",
+      "settingCategory": "System/Credentials Delegation",
+      "settingScope": "device",
+      "mdmSettingUri": "./Device/Vendor/MSFT/Policy/Config/ADMX_CredSsp/AllowEncryptionOracle",
+      "mdmSupportedState": "supported",
+      "intuneSettingDefinitionId": "device_vendor_msft_policy_config_admx_credssp_allowencryptionoracle",
+      "parentId": null,
+      "childIdList": [
+        "43oz7xlrs6uO/sLBi+4zFCSL6b7P3YsvxA3EUYgRVOo="
+      ]
+    },
+    {
+      "id": "43oz7xlrs6uO/sLBi+4zFCSL6b7P3YsvxA3EUYgRVOo=",
+      "settingName": "Encryption Oracle Remediation/Protection Level:",
+      "settingValue": "0",
+      "settingValueType": "DropDownListEnum",
+      "settingCategory": "System/Credentials Delegation",
+      "settingScope": "device",
+      "mdmSettingUri": "./Device/Vendor/MSFT/Policy/Config/ADMX_CredSsp/AllowEncryptionOracle_AllowEncryptionOracleDrop",
+      "mdmSupportedState": "supported",
+      "intuneSettingDefinitionId": "device_vendor_msft_policy_config_admx_credssp_allowencryptionoracle_allowencryptionoracledrop",
+      "parentId": "6RR+9+uFfURuUXC+yl6Lsv5l0jshnXiV1NOwxNJ+CTc=",
+      "childIdList": []
+    },
+    {
+      "id": "0y5IFidwPqh7SpGw/3GmiTLn2hVa8PYGRcCV3xnuXHA=",
+      "settingName": "Configure enhanced anti-spoofing",
+      "settingValue": "Enabled",
+      "settingValueType": "Boolean",
+      "settingCategory": "Windows Components/Biometrics/Facial Features",
+      "settingScope": "device",
+      "mdmSettingUri": "./Device/Vendor/MSFT/PassportForWork/Biometrics/FacialFeaturesUseEnhancedAntiSpoofing",
+      "mdmSupportedState": "supported",
+      "intuneSettingDefinitionId": "device_vendor_msft_passportforwork_biometrics_facialfeaturesuseenhancedantispoofing",
+      "parentId": null,
+      "childIdList": []
+    },
+    {
+      "id": "0ryfcpv0VBk3kpCnc5nY5wDbeTtgu4FyWRPH8zq2tm0=",
+      "settingName": "Configure Windows Defender SmartScreen",
+      "settingValue": "Enabled",
+      "settingValueType": "Boolean",
+      "settingCategory": "Windows Components/Windows Defender SmartScreen/Explorer",
+      "settingScope": "device",
+      "mdmSettingUri": "./Device/Vendor/MSFT/Policy/Config/SmartScreen/EnableSmartScreenInShell",
+      "mdmSupportedState": "supported",
+      "intuneSettingDefinitionId": "device_vendor_msft_policy_config_smartscreen_enablesmartscreeninshell",
+      "parentId": null,
+      "childIdList": [
+        "WMcckucOeP1ifrhp2hNh++CuPK76wXAS5/3cYAm2ep4="
+      ]
+    },
+    {
+      "id": "WMcckucOeP1ifrhp2hNh++CuPK76wXAS5/3cYAm2ep4=",
+      "settingName": "Configure Windows Defender SmartScreen/Pick one of the following settings:",
+      "settingValue": "1",
+      "settingValueType": "DropDownListEnum",
+      "settingCategory": "Windows Components/Windows Defender SmartScreen/Explorer",
+      "settingScope": "device",
+      "mdmSettingUri": "./Device/Vendor/MSFT/Policy/Config/SmartScreen/PreventOverrideForFilesInShell",
+      "mdmSupportedState": "supported",
+      "intuneSettingDefinitionId": "device_vendor_msft_policy_config_smartscreen_preventoverrideforfilesinshell",
+      "parentId": "0ryfcpv0VBk3kpCnc5nY5wDbeTtgu4FyWRPH8zq2tm0=",
+      "childIdList": []
+    },
+    {
+      "id": "OeT62UXXSbk8yoRNTnrsJe2v3gOaw6ys3ZEjsy0i3GE=",
+      "settingName": "Use a hardware security device",
+      "settingValue": "Enabled",
+      "settingValueType": "Boolean",
+      "settingCategory": "Windows Components/Windows Hello for Business",
+      "settingScope": "device",
+      "mdmSettingUri": "./Device/Vendor/MSFT/PassportForWork/11796904-3f98-451f-96f2-9965327b0527/Policies/RequireSecurityDevice",
+      "mdmSupportedState": "supported",
+      "intuneSettingDefinitionId": null,
+      "parentId": null,
+      "childIdList": [
+        "NLvttS/RJIvaTz71aeFSn1CP8qcApDZkJW7XEPrBpW4="
+      ]
+    },
+    {
+      "id": "NLvttS/RJIvaTz71aeFSn1CP8qcApDZkJW7XEPrBpW4=",
+      "settingName": "Use a hardware security device/TPM 1.2",
+      "settingValue": "Disabled",
+      "settingValueType": "Boolean",
+      "settingCategory": "Windows Components/Windows Hello for Business",
+      "settingScope": "device",
+      "mdmSettingUri": "./Device/Vendor/MSFT/PassportForWork/11796904-3f98-451f-96f2-9965327b0527/Policies/ExcludeSecurityDevices/TPM12",
+      "mdmSupportedState": "supported",
+      "intuneSettingDefinitionId": null,
+      "parentId": "OeT62UXXSbk8yoRNTnrsJe2v3gOaw6ys3ZEjsy0i3GE=",
+      "childIdList": []
+    },
+    {
+      "id": "z3e/zaZXG2/eRwfQMcLBYslAj3ynzstgo4n0cn/ffRU=",
+      "settingName": "PasswordComplexity",
+      "settingValue": "true",
+      "settingValueType": "Boolean",
+      "settingCategory": "",
+      "settingScope": "device",
+      "mdmSettingUri": null,
+      "mdmSupportedState": "unsupported",
+      "intuneSettingDefinitionId": null,
+      "parentId": null,
+      "childIdList": []
+    },
+    {
+      "id": "ThLzb0QD592tiXXwXpC3D4MzlxNmY1BaxNbJIYBPY1o=",
+      "settingName": "Network security: LDAP client signing requirements",
+      "settingValue": "Negotiate signing",
+      "settingValueType": "String",
+      "settingCategory": "",
+      "settingScope": "device",
+      "mdmSettingUri": null,
+      "mdmSupportedState": "unsupported",
+      "intuneSettingDefinitionId": null,
+      "parentId": null,
+      "childIdList": []
+    },
+    {
+      "id": "g6TXOh7oGR+sG4edZPUAeGFZoUdap9PTpA7Y5NIOuZA=",
+      "settingName": "LSAAnonymousNameLookup",
+      "settingValue": "0",
+      "settingValueType": "UInt32",
+      "settingCategory": "",
+      "settingScope": "device",
+      "mdmSettingUri": null,
+      "mdmSupportedState": "unsupported",
+      "intuneSettingDefinitionId": null,
+      "parentId": null,
+      "childIdList": []
+    },
+    {
+      "id": "TqnZqeCCIQMRPUDICbMOvUdOQkLP5JOtuYPizKlbVxc=",
+      "settingName": "NewAdministratorName",
+      "settingValue": "\"X_Admin\"",
+      "settingValueType": "String",
+      "settingCategory": "",
+      "settingScope": "device",
+      "mdmSettingUri": "./Device/Vendor/MSFT/Policy/Config/LocalPoliciesSecurityOptions/Accounts_RenameAdministratorAccount",
+      "mdmSupportedState": "supported",
+      "intuneSettingDefinitionId": "device_vendor_msft_policy_config_localpoliciessecurityoptions_accounts_renameadministratoraccount",
+      "parentId": null,
+      "childIdList": []
+    },
+    {
+      "id": "iY5amp5Vd9Wnce78QpZOkUbLMmmV4CNsRBdijsDObWY=",
+      "settingName": "SeCreateTokenPrivilege",
+      "settingValue": "[]",
+      "settingValueType": "JsonMultiStrings",
+      "settingCategory": "",
+      "settingScope": "device",
+      "mdmSettingUri": "./Device/Vendor/MSFT/Policy/Config/UserRights/CreateToken",
+      "mdmSupportedState": "supported",
+      "intuneSettingDefinitionId": "device_vendor_msft_policy_config_userrights_createtoken",
+      "parentId": null,
+      "childIdList": []
+    }
+  ],
+  "unsupportedGroupPolicyExtensions": []
+}

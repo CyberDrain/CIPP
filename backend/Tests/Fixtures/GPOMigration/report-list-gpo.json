@@ -1,0 +1,255 @@
+{
+  "displayName": "List GPO",
+  "groupPolicySettingMappings": [
+    {
+      "id": "QK9ripGAxzvkli9zUk/aSOh41g3uozMTUwhOOiNy40A=",
+      "settingName": "SeDenyBatchLogonRight",
+      "settingValue": "[\"LAB\\\\group1\"]",
+      "settingValueType": "JsonMultiStrings",
+      "settingCategory": "",
+      "settingScope": "device",
+      "mdmSettingUri": null,
+      "mdmSupportedState": "unsupported",
+      "intuneSettingDefinitionId": null,
+      "parentId": null,
+      "childIdList": []
+    },
+    {
+      "id": "1G5aKCdj5xTbR/iZJatsStcEPkoOhOsXNt08LFtHZ0Q=",
+      "settingName": "SeDenyInteractiveLogonRight",
+      "settingValue": "[\"LAB\\\\group2\"]",
+      "settingValueType": "JsonMultiStrings",
+      "settingCategory": "",
+      "settingScope": "device",
+      "mdmSettingUri": "./Device/Vendor/MSFT/Policy/Config/UserRights/DenyLocalLogOn",
+      "mdmSupportedState": "supported",
+      "intuneSettingDefinitionId": "device_vendor_msft_policy_config_userrights_denylocallogon",
+      "parentId": null,
+      "childIdList": []
+    },
+    {
+      "id": "oyxkuE4cozghx1WmJic1VaTkU5LOFf56p4/wlpEOfMU=",
+      "settingName": "SeTcbPrivilege",
+      "settingValue": "[\"LAB\\\\group2\"]",
+      "settingValueType": "JsonMultiStrings",
+      "settingCategory": "",
+      "settingScope": "device",
+      "mdmSettingUri": "./Device/Vendor/MSFT/Policy/Config/UserRights/ActAsPartOfTheOperatingSystem",
+      "mdmSupportedState": "supported",
+      "intuneSettingDefinitionId": "device_vendor_msft_policy_config_userrights_actaspartoftheoperatingsystem",
+      "parentId": null,
+      "childIdList": []
+    },
+    {
+      "id": "w66CYbOWdSMhXzrkYFGyO3EnnSXUeNJPQwVeWfUj8vM=",
+      "settingName": "Configure Attack Surface Reduction rules",
+      "settingValue": "Enabled",
+      "settingValueType": "Boolean",
+      "settingCategory": "Windows Components/Microsoft Defender Antivirus/Microsoft Defender Exploit Guard/Attack Surface Reduction",
+      "settingScope": "device",
+      "mdmSettingUri": "./Device/Vendor/MSFT/Policy/Config/ADMX_MicrosoftDefenderAntivirus/ExploitGuard_ASR_Rules",
+      "mdmSupportedState": "supported",
+      "intuneSettingDefinitionId": "device_vendor_msft_policy_config_admx_microsoftdefenderantivirus_exploitguard_asr_rules",
+      "parentId": null,
+      "childIdList": [
+        "0ok82SF9B/bX2ND5B3oiISG8GAP2bL4NL2fjh+ORIbQ="
+      ]
+    },
+    {
+      "id": "0ok82SF9B/bX2ND5B3oiISG8GAP2bL4NL2fjh+ORIbQ=",
+      "settingName": "Configure Attack Surface Reduction rules/Set the state for each ASR rule:",
+      "settingValue": "[{\"Name\":\"BE9BA2D9-53EA-4CDC-84E5-9B1EEEE46550\",\"Data\":\"1\"},{\"Name\":\"D4F940AB-401B-4EFC-AADC-AD5F3C50688A\",\"Data\":\"1\"},{\"Name\":\"3B576869-A4EC-4529-8536-B80A7769E899\",\"Data\":\"1\"},{\"Name\":\"75668C1F-73B5-4CF0-BB93-3ECF5CB7CC84\",\"Data\":\"1\"},{\"Name\":\"D3E037E1-3EB8-44C8-A917-57927947596D\",\"Data\":\"1\"},{\"Name\":\"5BEB7EFE-FD9A-4556-801D-275E5FFC04CC\",\"Data\":\"1\"},{\"Name\":\"92E97FA1-2EDF-4476-BDD6-9DD0B4DDDC7B\",\"Data\":\"1\"},{\"Name\":\"01443614-cd74-433a-b99e-2ecdc07bfc25\",\"Data\":\"2\"},{\"Name\":\"7674ba52-37eb-4a4f-a9a1-f0f9a1619a2c\",\"Data\":\"1\"},{\"Name\":\"9e6c4e1f-7d60-472f-ba1a-a39ef669e4b2\",\"Data\":\"1\"},{\"Name\":\"b2b3f03d-6a65-4f7b-a9c7-1c7ef74a9ba4\",\"Data\":\"1\"},{\"Name\":\"c1db55ab-c21a-4637-bb3f-a12568109d35\",\"Data\":\"1\"},{\"Name\":\"d1e49aac-8f56-4280-b9ba-993a6d77406c\",\"Data\":\"2\"},{\"Name\":\"e6db77e5-3df2-4cf1-b95a-636979351e5b\",\"Data\":\"2\"},{\"Name\":\"26190899-1602-49e8-8b27-eb1d0a1ce869\",\"Data\":\"1\"},{\"Name\":\"56a863a9-875e-4185-98a7-b882c64b5ce5\",\"Data\":\"1\"}]",
+      "settingValueType": "JsonListBox",
+      "settingCategory": "Windows Components/Microsoft Defender Antivirus/Microsoft Defender Exploit Guard/Attack Surface Reduction",
+      "settingScope": "device",
+      "mdmSettingUri": "./Device/Vendor/MSFT/Policy/Config/ADMX_MicrosoftDefenderAntivirus/ExploitGuard_ASR_Rules_ExploitGuard_ASR_Rules",
+      "mdmSupportedState": "supported",
+      "intuneSettingDefinitionId": "device_vendor_msft_policy_config_admx_microsoftdefenderantivirus_exploitguard_asr_rules_exploitguard_asr_rules",
+      "parentId": "w66CYbOWdSMhXzrkYFGyO3EnnSXUeNJPQwVeWfUj8vM=",
+      "childIdList": []
+    },
+    {
+      "id": "+guWAzZmvg89ZiqIeF4Rb+G38ZpXLUrZGSibZU8MtRg=",
+      "settingName": "Select cloud protection level",
+      "settingValue": "Enabled",
+      "settingValueType": "Boolean",
+      "settingCategory": "Windows Components/Microsoft Defender Antivirus/MpEngine",
+      "settingScope": "device",
+      "mdmSettingUri": null,
+      "mdmSupportedState": "unsupported",
+      "intuneSettingDefinitionId": null,
+      "parentId": null,
+      "childIdList": [
+        "aGy+eiLKN09JIwvq+wY1vVM9FB7A4al79VZA6s9f0I4="
+      ]
+    },
+    {
+      "id": "aGy+eiLKN09JIwvq+wY1vVM9FB7A4al79VZA6s9f0I4=",
+      "settingName": "Select cloud protection level/Select cloud blocking level",
+      "settingValue": "2",
+      "settingValueType": "DropDownListEnum",
+      "settingCategory": "Windows Components/Microsoft Defender Antivirus/MpEngine",
+      "settingScope": "device",
+      "mdmSettingUri": "./Device/Vendor/MSFT/Policy/Config/Defender/CloudBlockLevel",
+      "mdmSupportedState": "supported",
+      "intuneSettingDefinitionId": "device_vendor_msft_policy_config_defender_cloudblocklevel",
+      "parentId": "+guWAzZmvg89ZiqIeF4Rb+G38ZpXLUrZGSibZU8MtRg=",
+      "childIdList": []
+    },
+    {
+      "id": "9rFZFuVyZRYvlxcg6oXCUcaOndMDYUp0BaOOIVDHdQ0=",
+      "settingName": "Specify threat alert levels at which default action should not be taken when detected",
+      "settingValue": "Enabled",
+      "settingValueType": "Boolean",
+      "settingCategory": "Windows Components/Microsoft Defender Antivirus/Threats",
+      "settingScope": "device",
+      "mdmSettingUri": null,
+      "mdmSupportedState": "unsupported",
+      "intuneSettingDefinitionId": null,
+      "parentId": null,
+      "childIdList": [
+        "RZT5fmglSEBe/SqXM6GCz0qrAC0dRlvI73gygvITVFU=",
+        "tHm1wcIiExU8IQgfOuBdsyx0jQ2vEAqikFqj84Spz1M=",
+        "QwAnsK+NynryElrPKdt/nEZ81CW/jDerp0mmlVq7auY=",
+        "zAZjyDjFVt0U50Am5vML9FqAhrq1tcPkO4Ia34ZvJjQ="
+      ]
+    },
+    {
+      "id": "RZT5fmglSEBe/SqXM6GCz0qrAC0dRlvI73gygvITVFU=",
+      "settingName": "Specify threat alert levels at which default action should not be taken when detected/Specify threat alert levels at which default action should not be taken when detected/5",
+      "settingValue": "2",
+      "settingValueType": "Unknown",
+      "settingCategory": "Windows Components/Microsoft Defender Antivirus/Threats",
+      "settingScope": "device",
+      "mdmSettingUri": "./Device/Vendor/MSFT/Policy/Config/Defender/ThreatSeverityDefaultAction_severethreats",
+      "mdmSupportedState": "supported",
+      "intuneSettingDefinitionId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction_severethreats",
+      "parentId": "9rFZFuVyZRYvlxcg6oXCUcaOndMDYUp0BaOOIVDHdQ0=",
+      "childIdList": []
+    },
+    {
+      "id": "tHm1wcIiExU8IQgfOuBdsyx0jQ2vEAqikFqj84Spz1M=",
+      "settingName": "Specify threat alert levels at which default action should not be taken when detected/Specify threat alert levels at which default action should not be taken when detected/4",
+      "settingValue": "2",
+      "settingValueType": "Unknown",
+      "settingCategory": "Windows Components/Microsoft Defender Antivirus/Threats",
+      "settingScope": "device",
+      "mdmSettingUri": "./Device/Vendor/MSFT/Policy/Config/Defender/ThreatSeverityDefaultAction_highseveritythreats",
+      "mdmSupportedState": "supported",
+      "intuneSettingDefinitionId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction_highseveritythreats",
+      "parentId": "9rFZFuVyZRYvlxcg6oXCUcaOndMDYUp0BaOOIVDHdQ0=",
+      "childIdList": []
+    },
+    {
+      "id": "QwAnsK+NynryElrPKdt/nEZ81CW/jDerp0mmlVq7auY=",
+      "settingName": "Specify threat alert levels at which default action should not be taken when detected/Specify threat alert levels at which default action should not be taken when detected/2",
+      "settingValue": "2",
+      "settingValueType": "Unknown",
+      "settingCategory": "Windows Components/Microsoft Defender Antivirus/Threats",
+      "settingScope": "device",
+      "mdmSettingUri": "./Device/Vendor/MSFT/Policy/Config/Defender/ThreatSeverityDefaultAction_moderateseveritythreats",
+      "mdmSupportedState": "supported",
+      "intuneSettingDefinitionId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction_moderateseveritythreats",
+      "parentId": "9rFZFuVyZRYvlxcg6oXCUcaOndMDYUp0BaOOIVDHdQ0=",
+      "childIdList": []
+    },
+    {
+      "id": "zAZjyDjFVt0U50Am5vML9FqAhrq1tcPkO4Ia34ZvJjQ=",
+      "settingName": "Specify threat alert levels at which default action should not be taken when detected/Specify threat alert levels at which default action should not be taken when detected/1",
+      "settingValue": "2",
+      "settingValueType": "Unknown",
+      "settingCategory": "Windows Components/Microsoft Defender Antivirus/Threats",
+      "settingScope": "device",
+      "mdmSettingUri": "./Device/Vendor/MSFT/Policy/Config/Defender/ThreatSeverityDefaultAction_lowseveritythreats",
+      "mdmSupportedState": "supported",
+      "intuneSettingDefinitionId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction_lowseveritythreats",
+      "parentId": "9rFZFuVyZRYvlxcg6oXCUcaOndMDYUp0BaOOIVDHdQ0=",
+      "childIdList": []
+    },
+    {
+      "id": "8MCWX+igtwvZuUmWLh6LzeTsYfliEz/gAaZLnv1J7es=",
+      "settingName": "Allow download restrictions",
+      "settingValue": "Enabled",
+      "settingValueType": "Boolean",
+      "settingCategory": "Google/Google Chrome",
+      "settingScope": "device",
+      "mdmSettingUri": "./Device/Vendor/MSFT/Policy/Config/microsoft_edge~Policy~microsoft_edge/DownloadRestrictions",
+      "mdmSupportedState": "supported",
+      "intuneSettingDefinitionId": "device_vendor_msft_policy_config_microsoft_edge~policy~microsoft_edge_downloadrestrictions",
+      "parentId": null,
+      "childIdList": [
+        "fU95FZcQ3NiseDpmcGNvaRGkiLDJX2i1jSXq173fSiY="
+      ]
+    },
+    {
+      "id": "fU95FZcQ3NiseDpmcGNvaRGkiLDJX2i1jSXq173fSiY=",
+      "settingName": "Allow download restrictions/Download restrictions",
+      "settingValue": "Block malicious downloads and dangerous file types.",
+      "settingValueType": "DropDownListEnum",
+      "settingCategory": "Google/Google Chrome",
+      "settingScope": "device",
+      "mdmSettingUri": "./Device/Vendor/MSFT/Policy/Config/microsoft_edge~Policy~microsoft_edge/DownloadRestrictions_DownloadRestrictions",
+      "mdmSupportedState": "supported",
+      "intuneSettingDefinitionId": "device_vendor_msft_policy_config_microsoft_edge~policy~microsoft_edge_downloadrestrictions_downloadrestrictions",
+      "parentId": "8MCWX+igtwvZuUmWLh6LzeTsYfliEz/gAaZLnv1J7es=",
+      "childIdList": []
+    },
+    {
+      "id": "mn5JRe7Ds6lyFijHczJFMIrEX5q4/PhxmQEKJY9mZeQ=",
+      "settingName": "Configure extension installation blocklist",
+      "settingValue": "Enabled",
+      "settingValueType": "Boolean",
+      "settingCategory": "Google/Google Chrome/Extensions",
+      "settingScope": "device",
+      "mdmSettingUri": "./Device/Vendor/MSFT/Policy/Config/microsoft_edge~Policy~microsoft_edge~Extensions/ExtensionInstallBlocklist",
+      "mdmSupportedState": "supported",
+      "intuneSettingDefinitionId": "device_vendor_msft_policy_config_microsoft_edge~policy~microsoft_edge~extensions_extensioninstallblocklist",
+      "parentId": null,
+      "childIdList": [
+        "+OHePJEY/TjAZN8M8Qx0kfLu9XZywgXzQIoGUcAAAsE="
+      ]
+    },
+    {
+      "id": "+OHePJEY/TjAZN8M8Qx0kfLu9XZywgXzQIoGUcAAAsE=",
+      "settingName": "Configure extension installation blocklist/Extension IDs the user should be prevented from installing (or * for all)",
+      "settingValue": "[{\"Name\":null,\"Data\":\"*\"}]",
+      "settingValueType": "JsonListBox",
+      "settingCategory": "Google/Google Chrome/Extensions",
+      "settingScope": "device",
+      "mdmSettingUri": "./Device/Vendor/MSFT/Policy/Config/microsoft_edge~Policy~microsoft_edge~Extensions/ExtensionInstallBlocklist_ExtensionInstallBlocklistDesc",
+      "mdmSupportedState": "supported",
+      "intuneSettingDefinitionId": "device_vendor_msft_policy_config_microsoft_edge~policy~microsoft_edge~extensions_extensioninstallblocklist_extensioninstallblocklistdesc",
+      "parentId": "mn5JRe7Ds6lyFijHczJFMIrEX5q4/PhxmQEKJY9mZeQ=",
+      "childIdList": []
+    },
+    {
+      "id": "UK4tJN1CFFJehfmbfdS9Xda4c1I2i8B5sahWXlK767w=",
+      "settingName": "PowerPoint 97-2003 presentations, shows, templates and add-in files",
+      "settingValue": "Enabled",
+      "settingValueType": "Boolean",
+      "settingCategory": "Microsoft PowerPoint 2016/PowerPoint Options/Security/Trust Center/File Block Settings",
+      "settingScope": "user",
+      "mdmSettingUri": "./User/Vendor/MSFT/Policy/Config/ppt16v2~Policy~L_MicrosoftOfficePowerPoint~L_PowerPointOptions~L_Security~L_TrustCenter~L_FileBlockSettings/L_PowerPoint972003PresentationsShowsTemplatesandAddInFiles",
+      "mdmSupportedState": "supported",
+      "intuneSettingDefinitionId": null,
+      "parentId": null,
+      "childIdList": [
+        "hG2csSLPlluvP3PBHxDOvgy+hDA8kFx5cw0aT+BQEfg="
+      ]
+    },
+    {
+      "id": "hG2csSLPlluvP3PBHxDOvgy+hDA8kFx5cw0aT+BQEfg=",
+      "settingName": "PowerPoint 97-2003 presentations, shows, templates and add-in files/File block setting:",
+      "settingValue": "2",
+      "settingValueType": "DropDownListEnum",
+      "settingCategory": "Microsoft PowerPoint 2016/PowerPoint Options/Security/Trust Center/File Block Settings",
+      "settingScope": "user",
+      "mdmSettingUri": "./User/Vendor/MSFT/Policy/Config/ppt16v2~Policy~L_MicrosoftOfficePowerPoint~L_PowerPointOptions~L_Security~L_TrustCenter~L_FileBlockSettings/L_PowerPoint972003PresentationsShowsTemplatesandAddInFiles_L_PowerPoint972003PresentationsShowsTemplatesandAddInFilesDropID",
+      "mdmSupportedState": "supported",
+      "intuneSettingDefinitionId": null,
+      "parentId": "UK4tJN1CFFJehfmbfdS9Xda4c1I2i8B5sahWXlK767w=",
+      "childIdList": []
+    }
+  ],
+  "unsupportedGroupPolicyExtensions": []
+}

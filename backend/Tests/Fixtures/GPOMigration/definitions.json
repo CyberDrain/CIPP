@@ -1,5 +1,822 @@
 [
   {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationSettingGroupCollectionDefinition",
+    "id": "device_vendor_msft_passportforwork_{tenantid}",
+    "name": "{TenantId}",
+    "displayName": "Device-scoped settings",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.10586"
+    },
+    "dependentOn": [],
+    "options": [],
+    "valueDefinition": null,
+    "defaultOptionId": null,
+    "defaultValue": null,
+    "childIds": [
+      "device_vendor_msft_passportforwork_{tenantid}_policies_usepassportforwork",
+      "device_vendor_msft_passportforwork_{tenantid}_policies_requiresecuritydevice",
+      "device_vendor_msft_passportforwork_{tenantid}_policies_excludesecuritydevices_tpm12",
+      "device_vendor_msft_passportforwork_{tenantid}_policies_enablepinrecovery",
+      "device_vendor_msft_passportforwork_{tenantid}_policies_enablewindowshelloprovisioningforsecuritykeys",
+      "device_vendor_msft_passportforwork_{tenantid}_policies_disablepostlogonprovisioning",
+      "device_vendor_msft_passportforwork_{tenantid}_policies_disablepostlogoncredentialcaching",
+      "device_vendor_msft_passportforwork_{tenantid}_policies_usecertificateforonpremauth",
+      "device_vendor_msft_passportforwork_{tenantid}_policies_usecloudtrustforonpremauth",
+      "device_vendor_msft_passportforwork_{tenantid}_policies_pincomplexity_minimumpinlength",
+      "device_vendor_msft_passportforwork_{tenantid}_policies_pincomplexity_maximumpinlength",
+      "device_vendor_msft_passportforwork_{tenantid}_policies_pincomplexity_uppercaseletters",
+      "device_vendor_msft_passportforwork_{tenantid}_policies_pincomplexity_lowercaseletters",
+      "device_vendor_msft_passportforwork_{tenantid}_policies_pincomplexity_specialcharacters",
+      "device_vendor_msft_passportforwork_{tenantid}_policies_pincomplexity_digits",
+      "device_vendor_msft_passportforwork_{tenantid}_policies_pincomplexity_history",
+      "device_vendor_msft_passportforwork_{tenantid}_policies_pincomplexity_expiration",
+      "device_vendor_msft_passportforwork_{tenantid}_policies_remote_useremotepassport",
+      "device_vendor_msft_passportforwork_{tenantid}_policies_usehellocertificatesassmartcardcertificates"
+    ],
+    "minimumCount": 0
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_passportforwork_{tenantid}_policies_enablepinrecovery",
+    "name": "EnablePinRecovery",
+    "displayName": "Enable Pin Recovery",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.15063"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_passportforwork_{tenantid}_policies_enablepinrecovery_false",
+        "displayName": "false",
+        "optionValue": {
+          "value": "false"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_passportforwork_{tenantid}",
+            "parentSettingId": "device_vendor_msft_passportforwork_{tenantid}"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_passportforwork_{tenantid}_policies_enablepinrecovery_true",
+        "displayName": "true",
+        "optionValue": {
+          "value": "true"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_passportforwork_{tenantid}",
+            "parentSettingId": "device_vendor_msft_passportforwork_{tenantid}"
+          }
+        ],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_passportforwork_{tenantid}_policies_enablepinrecovery_false",
+    "defaultValue": null,
+    "childIds": [
+      null
+    ],
+    "minimumCount": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_passportforwork_{tenantid}_policies_excludesecuritydevices_tpm12",
+    "name": "TPM12",
+    "displayName": "Restrict use of TPM 1.2",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.15063"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_passportforwork_{tenantid}_policies_excludesecuritydevices_tpm12_false",
+        "displayName": "Disabled",
+        "optionValue": {
+          "value": "false"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_passportforwork_{tenantid}",
+            "parentSettingId": "device_vendor_msft_passportforwork_{tenantid}"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_passportforwork_{tenantid}_policies_excludesecuritydevices_tpm12_true",
+        "displayName": "Enabled",
+        "optionValue": {
+          "value": "true"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_passportforwork_{tenantid}",
+            "parentSettingId": "device_vendor_msft_passportforwork_{tenantid}"
+          }
+        ],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_passportforwork_{tenantid}_policies_excludesecuritydevices_tpm12_false",
+    "defaultValue": null,
+    "childIds": [
+      null
+    ],
+    "minimumCount": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_passportforwork_{tenantid}_policies_pincomplexity_digits",
+    "name": "Digits",
+    "displayName": "Digits",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.10586"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_passportforwork_{tenantid}_policies_pincomplexity_digits_0",
+        "displayName": "Allows the use of digits in PIN.",
+        "optionValue": {
+          "value": 0
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_passportforwork_{tenantid}",
+            "parentSettingId": "device_vendor_msft_passportforwork_{tenantid}"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_passportforwork_{tenantid}_policies_pincomplexity_digits_1",
+        "displayName": "Requires the use of at least one digits in PIN.",
+        "optionValue": {
+          "value": 1
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_passportforwork_{tenantid}",
+            "parentSettingId": "device_vendor_msft_passportforwork_{tenantid}"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_passportforwork_{tenantid}_policies_pincomplexity_digits_2",
+        "displayName": "Does not allow the use of digits in PIN.",
+        "optionValue": {
+          "value": 2
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_passportforwork_{tenantid}",
+            "parentSettingId": "device_vendor_msft_passportforwork_{tenantid}"
+          }
+        ],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_passportforwork_{tenantid}_policies_pincomplexity_digits_0",
+    "defaultValue": null,
+    "childIds": [
+      null
+    ],
+    "minimumCount": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationSimpleSettingDefinition",
+    "id": "device_vendor_msft_passportforwork_{tenantid}_policies_pincomplexity_expiration",
+    "name": "Expiration",
+    "displayName": "Expiration",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.10586"
+    },
+    "dependentOn": [
+      {
+        "dependentOn": "device_vendor_msft_passportforwork_{tenantid}",
+        "parentSettingId": "device_vendor_msft_passportforwork_{tenantid}"
+      }
+    ],
+    "options": [],
+    "valueDefinition": {
+      "maximumValue": 730,
+      "@odata.type": "#microsoft.graph.deviceManagementConfigurationIntegerSettingValueDefinition",
+      "minimumValue": 0
+    },
+    "defaultOptionId": null,
+    "defaultValue": {
+      "@odata.type": "#microsoft.graph.deviceManagementConfigurationIntegerSettingValue",
+      "settingValueTemplateReference": null,
+      "value": 0
+    },
+    "childIds": [
+      null
+    ],
+    "minimumCount": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationSimpleSettingDefinition",
+    "id": "device_vendor_msft_passportforwork_{tenantid}_policies_pincomplexity_history",
+    "name": "History",
+    "displayName": "PIN History",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.10586"
+    },
+    "dependentOn": [
+      {
+        "dependentOn": "device_vendor_msft_passportforwork_{tenantid}",
+        "parentSettingId": "device_vendor_msft_passportforwork_{tenantid}"
+      }
+    ],
+    "options": [],
+    "valueDefinition": {
+      "maximumValue": 50,
+      "@odata.type": "#microsoft.graph.deviceManagementConfigurationIntegerSettingValueDefinition",
+      "minimumValue": 0
+    },
+    "defaultOptionId": null,
+    "defaultValue": {
+      "@odata.type": "#microsoft.graph.deviceManagementConfigurationIntegerSettingValue",
+      "settingValueTemplateReference": null,
+      "value": 0
+    },
+    "childIds": [
+      null
+    ],
+    "minimumCount": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_passportforwork_{tenantid}_policies_pincomplexity_lowercaseletters",
+    "name": "LowercaseLetters",
+    "displayName": "Lowercase Letters",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.10586"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_passportforwork_{tenantid}_policies_pincomplexity_lowercaseletters_0",
+        "displayName": "Allowed",
+        "optionValue": {
+          "value": 0
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_passportforwork_{tenantid}",
+            "parentSettingId": "device_vendor_msft_passportforwork_{tenantid}"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_passportforwork_{tenantid}_policies_pincomplexity_lowercaseletters_1",
+        "displayName": "Required",
+        "optionValue": {
+          "value": 1
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_passportforwork_{tenantid}",
+            "parentSettingId": "device_vendor_msft_passportforwork_{tenantid}"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_passportforwork_{tenantid}_policies_pincomplexity_lowercaseletters_2",
+        "displayName": "Blocked",
+        "optionValue": {
+          "value": 2
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_passportforwork_{tenantid}",
+            "parentSettingId": "device_vendor_msft_passportforwork_{tenantid}"
+          }
+        ],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_passportforwork_{tenantid}_policies_pincomplexity_lowercaseletters_0",
+    "defaultValue": null,
+    "childIds": [
+      null
+    ],
+    "minimumCount": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationSimpleSettingDefinition",
+    "id": "device_vendor_msft_passportforwork_{tenantid}_policies_pincomplexity_maximumpinlength",
+    "name": "MaximumPINLength",
+    "displayName": "Maximum PIN Length",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.10586"
+    },
+    "dependentOn": [
+      {
+        "dependentOn": "device_vendor_msft_passportforwork_{tenantid}",
+        "parentSettingId": "device_vendor_msft_passportforwork_{tenantid}"
+      }
+    ],
+    "options": [],
+    "valueDefinition": {
+      "maximumValue": 127,
+      "@odata.type": "#microsoft.graph.deviceManagementConfigurationIntegerSettingValueDefinition",
+      "minimumValue": 4
+    },
+    "defaultOptionId": null,
+    "defaultValue": {
+      "@odata.type": "#microsoft.graph.deviceManagementConfigurationIntegerSettingValue",
+      "settingValueTemplateReference": null,
+      "value": 127
+    },
+    "childIds": [
+      null
+    ],
+    "minimumCount": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationSimpleSettingDefinition",
+    "id": "device_vendor_msft_passportforwork_{tenantid}_policies_pincomplexity_minimumpinlength",
+    "name": "MinimumPINLength",
+    "displayName": "Minimum PIN Length",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.10586"
+    },
+    "dependentOn": [
+      {
+        "dependentOn": "device_vendor_msft_passportforwork_{tenantid}",
+        "parentSettingId": "device_vendor_msft_passportforwork_{tenantid}"
+      }
+    ],
+    "options": [],
+    "valueDefinition": {
+      "maximumValue": 127,
+      "@odata.type": "#microsoft.graph.deviceManagementConfigurationIntegerSettingValueDefinition",
+      "minimumValue": 4
+    },
+    "defaultOptionId": null,
+    "defaultValue": {
+      "@odata.type": "#microsoft.graph.deviceManagementConfigurationIntegerSettingValue",
+      "settingValueTemplateReference": null,
+      "value": 4
+    },
+    "childIds": [
+      null
+    ],
+    "minimumCount": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_passportforwork_{tenantid}_policies_pincomplexity_specialcharacters",
+    "name": "SpecialCharacters",
+    "displayName": "Special Characters",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.10586"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_passportforwork_{tenantid}_policies_pincomplexity_specialcharacters_0",
+        "displayName": "Allows the use of special characters in PIN.",
+        "optionValue": {
+          "value": 0
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_passportforwork_{tenantid}",
+            "parentSettingId": "device_vendor_msft_passportforwork_{tenantid}"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_passportforwork_{tenantid}_policies_pincomplexity_specialcharacters_1",
+        "displayName": "Requires the use of at least one special characters in PIN.",
+        "optionValue": {
+          "value": 1
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_passportforwork_{tenantid}",
+            "parentSettingId": "device_vendor_msft_passportforwork_{tenantid}"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_passportforwork_{tenantid}_policies_pincomplexity_specialcharacters_2",
+        "displayName": "Does not allow the use of special characters in PIN.",
+        "optionValue": {
+          "value": 2
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_passportforwork_{tenantid}",
+            "parentSettingId": "device_vendor_msft_passportforwork_{tenantid}"
+          }
+        ],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_passportforwork_{tenantid}_policies_pincomplexity_specialcharacters_2",
+    "defaultValue": null,
+    "childIds": [
+      null
+    ],
+    "minimumCount": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_passportforwork_{tenantid}_policies_pincomplexity_uppercaseletters",
+    "name": "UppercaseLetters",
+    "displayName": "Uppercase Letters",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.10586"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_passportforwork_{tenantid}_policies_pincomplexity_uppercaseletters_0",
+        "displayName": "Allowed",
+        "optionValue": {
+          "value": 0
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_passportforwork_{tenantid}",
+            "parentSettingId": "device_vendor_msft_passportforwork_{tenantid}"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_passportforwork_{tenantid}_policies_pincomplexity_uppercaseletters_1",
+        "displayName": "Required",
+        "optionValue": {
+          "value": 1
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_passportforwork_{tenantid}",
+            "parentSettingId": "device_vendor_msft_passportforwork_{tenantid}"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_passportforwork_{tenantid}_policies_pincomplexity_uppercaseletters_2",
+        "displayName": "Blocked",
+        "optionValue": {
+          "value": 2
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_passportforwork_{tenantid}",
+            "parentSettingId": "device_vendor_msft_passportforwork_{tenantid}"
+          }
+        ],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_passportforwork_{tenantid}_policies_pincomplexity_uppercaseletters_0",
+    "defaultValue": null,
+    "childIds": [
+      null
+    ],
+    "minimumCount": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_passportforwork_{tenantid}_policies_remote_useremotepassport",
+    "name": "UseRemotePassport",
+    "displayName": "Use Remote Passport",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.10586"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_passportforwork_{tenantid}_policies_remote_useremotepassport_false",
+        "displayName": "Disabled",
+        "optionValue": {
+          "value": "false"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_passportforwork_{tenantid}",
+            "parentSettingId": "device_vendor_msft_passportforwork_{tenantid}"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_passportforwork_{tenantid}_policies_remote_useremotepassport_true",
+        "displayName": "Enabled",
+        "optionValue": {
+          "value": "true"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_passportforwork_{tenantid}",
+            "parentSettingId": "device_vendor_msft_passportforwork_{tenantid}"
+          }
+        ],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_passportforwork_{tenantid}_policies_remote_useremotepassport_false",
+    "defaultValue": null,
+    "childIds": [
+      null
+    ],
+    "minimumCount": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_passportforwork_{tenantid}_policies_requiresecuritydevice",
+    "name": "RequireSecurityDevice",
+    "displayName": "Require Security Device",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.10586"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_passportforwork_{tenantid}_policies_requiresecuritydevice_false",
+        "displayName": "false",
+        "optionValue": {
+          "value": "false"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_passportforwork_{tenantid}",
+            "parentSettingId": "device_vendor_msft_passportforwork_{tenantid}"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_passportforwork_{tenantid}_policies_requiresecuritydevice_true",
+        "displayName": "true",
+        "optionValue": {
+          "value": "true"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_passportforwork_{tenantid}",
+            "parentSettingId": "device_vendor_msft_passportforwork_{tenantid}"
+          }
+        ],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_passportforwork_{tenantid}_policies_requiresecuritydevice_false",
+    "defaultValue": null,
+    "childIds": [
+      null
+    ],
+    "minimumCount": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_passportforwork_{tenantid}_policies_usecertificateforonpremauth",
+    "name": "UseCertificateForOnPremAuth",
+    "displayName": "Use Certificate For On Prem Auth",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.10586"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_passportforwork_{tenantid}_policies_usecertificateforonpremauth_false",
+        "displayName": "Disabled",
+        "optionValue": {
+          "value": "false"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_passportforwork_{tenantid}",
+            "parentSettingId": "device_vendor_msft_passportforwork_{tenantid}"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_passportforwork_{tenantid}_policies_usecertificateforonpremauth_true",
+        "displayName": "Enabled",
+        "optionValue": {
+          "value": "true"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_passportforwork_{tenantid}",
+            "parentSettingId": "device_vendor_msft_passportforwork_{tenantid}"
+          }
+        ],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_passportforwork_{tenantid}_policies_usecertificateforonpremauth_false",
+    "defaultValue": null,
+    "childIds": [
+      null
+    ],
+    "minimumCount": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_passportforwork_{tenantid}_policies_usecloudtrustforonpremauth",
+    "name": "UseCloudTrustForOnPremAuth",
+    "displayName": "Use Cloud Trust For On Prem Auth",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.19044.1566"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_passportforwork_{tenantid}_policies_usecloudtrustforonpremauth_false",
+        "displayName": "Disabled",
+        "optionValue": {
+          "value": "false"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_passportforwork_{tenantid}",
+            "parentSettingId": "device_vendor_msft_passportforwork_{tenantid}"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_passportforwork_{tenantid}_policies_usecloudtrustforonpremauth_true",
+        "displayName": "Enabled",
+        "optionValue": {
+          "value": "true"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_passportforwork_{tenantid}",
+            "parentSettingId": "device_vendor_msft_passportforwork_{tenantid}"
+          }
+        ],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_passportforwork_{tenantid}_policies_usecloudtrustforonpremauth_false",
+    "defaultValue": null,
+    "childIds": [
+      null
+    ],
+    "minimumCount": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_passportforwork_{tenantid}_policies_usehellocertificatesassmartcardcertificates",
+    "name": "UseHelloCertificatesAsSmartCardCertificates",
+    "displayName": "Use Hello Certificates As Smart Card Certificates",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.17763"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_passportforwork_{tenantid}_policies_usehellocertificatesassmartcardcertificates_false",
+        "displayName": "Disabled",
+        "optionValue": {
+          "value": "false"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_passportforwork_{tenantid}",
+            "parentSettingId": "device_vendor_msft_passportforwork_{tenantid}"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_passportforwork_{tenantid}_policies_usehellocertificatesassmartcardcertificates_true",
+        "displayName": "Enabled",
+        "optionValue": {
+          "value": "true"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_passportforwork_{tenantid}",
+            "parentSettingId": "device_vendor_msft_passportforwork_{tenantid}"
+          }
+        ],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_passportforwork_{tenantid}_policies_usehellocertificatesassmartcardcertificates_false",
+    "defaultValue": null,
+    "childIds": [
+      null
+    ],
+    "minimumCount": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_passportforwork_{tenantid}_policies_usepassportforwork",
+    "name": "UsePassportForWork",
+    "displayName": "Use Windows Hello For Business (Device)",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.10586"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_passportforwork_{tenantid}_policies_usepassportforwork_false",
+        "displayName": "false",
+        "optionValue": {
+          "value": "false"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_passportforwork_{tenantid}",
+            "parentSettingId": "device_vendor_msft_passportforwork_{tenantid}"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_passportforwork_{tenantid}_policies_usepassportforwork_true",
+        "displayName": "true",
+        "optionValue": {
+          "value": "true"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_passportforwork_{tenantid}",
+            "parentSettingId": "device_vendor_msft_passportforwork_{tenantid}"
+          }
+        ],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_passportforwork_{tenantid}_policies_usepassportforwork_true",
+    "defaultValue": null,
+    "childIds": [
+      null
+    ],
+    "minimumCount": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_passportforwork_biometrics_facialfeaturesuseenhancedantispoofing",
+    "name": "FacialFeaturesUseEnhancedAntiSpoofing",
+    "displayName": "Facial Features Use Enhanced Anti Spoofing",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.10586"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_passportforwork_biometrics_facialfeaturesuseenhancedantispoofing_false",
+        "displayName": "false",
+        "optionValue": {
+          "value": "false"
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_passportforwork_biometrics_facialfeaturesuseenhancedantispoofing_true",
+        "displayName": "true",
+        "optionValue": {
+          "value": "true"
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_passportforwork_biometrics_facialfeaturesuseenhancedantispoofing_false",
+    "defaultValue": null,
+    "childIds": [
+      null
+    ],
+    "minimumCount": null
+  },
+  {
     "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
     "id": "device_vendor_msft_policy_config_admx_controlpaneldisplay_cpl_personalization_nolockscreen",
     "name": "CPL_Personalization_NoLockScreen",
@@ -29,6 +846,109 @@
     "valueDefinition": null,
     "defaultOptionId": "device_vendor_msft_policy_config_admx_controlpaneldisplay_cpl_personalization_nolockscreen_0",
     "defaultValue": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_policy_config_admx_credssp_allowencryptionoracle",
+    "name": "AllowEncryptionOracle",
+    "displayName": "Encryption Oracle Remediation",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.19041.1202"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_policy_config_admx_credssp_allowencryptionoracle_0",
+        "displayName": "Disabled",
+        "optionValue": {
+          "value": 0
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_admx_credssp_allowencryptionoracle_1",
+        "displayName": "Enabled",
+        "optionValue": {
+          "value": 1
+        },
+        "dependentOn": [],
+        "dependedOnBy": [
+          {
+            "dependedOnBy": "device_vendor_msft_policy_config_admx_credssp_allowencryptionoracle_allowencryptionoracledrop",
+            "required": true
+          }
+        ]
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_policy_config_admx_credssp_allowencryptionoracle_0",
+    "defaultValue": null,
+    "childIds": [
+      null
+    ],
+    "minimumCount": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_policy_config_admx_credssp_allowencryptionoracle_allowencryptionoracledrop",
+    "name": "AllowEncryptionOracleDrop",
+    "displayName": "Protection Level:",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.19041.1202"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_policy_config_admx_credssp_allowencryptionoracle_allowencryptionoracledrop_0",
+        "displayName": "Force Updated Clients",
+        "optionValue": {
+          "value": "0"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_policy_config_admx_credssp_allowencryptionoracle_1",
+            "parentSettingId": "device_vendor_msft_policy_config_admx_credssp_allowencryptionoracle"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_admx_credssp_allowencryptionoracle_allowencryptionoracledrop_1",
+        "displayName": "Mitigated",
+        "optionValue": {
+          "value": "1"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_policy_config_admx_credssp_allowencryptionoracle_1",
+            "parentSettingId": "device_vendor_msft_policy_config_admx_credssp_allowencryptionoracle"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_admx_credssp_allowencryptionoracle_allowencryptionoracledrop_2",
+        "displayName": "Vulnerable",
+        "optionValue": {
+          "value": "2"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_policy_config_admx_credssp_allowencryptionoracle_1",
+            "parentSettingId": "device_vendor_msft_policy_config_admx_credssp_allowencryptionoracle"
+          }
+        ],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_policy_config_admx_credssp_allowencryptionoracle_allowencryptionoracledrop_1",
+    "defaultValue": null,
+    "childIds": [
+      null
+    ],
+    "minimumCount": null
   },
   {
     "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
@@ -122,6 +1042,122 @@
     "valueDefinition": null,
     "defaultOptionId": "device_vendor_msft_policy_config_admx_microsoftdefenderantivirus_disablerealtimemonitoring_0",
     "defaultValue": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_policy_config_admx_microsoftdefenderantivirus_exploitguard_asr_rules",
+    "name": "ExploitGuard_ASR_Rules",
+    "displayName": "Configure Attack Surface Reduction rules",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.19041.1202"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_policy_config_admx_microsoftdefenderantivirus_exploitguard_asr_rules_0",
+        "displayName": "Disabled",
+        "optionValue": {
+          "value": 0
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_admx_microsoftdefenderantivirus_exploitguard_asr_rules_1",
+        "displayName": "Enabled",
+        "optionValue": {
+          "value": 1
+        },
+        "dependentOn": [],
+        "dependedOnBy": [
+          {
+            "dependedOnBy": "device_vendor_msft_policy_config_admx_microsoftdefenderantivirus_exploitguard_asr_rules_exploitguard_asr_rules",
+            "required": true
+          }
+        ]
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_policy_config_admx_microsoftdefenderantivirus_exploitguard_asr_rules_0",
+    "defaultValue": null,
+    "childIds": [
+      null
+    ],
+    "minimumCount": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationSettingGroupCollectionDefinition",
+    "id": "device_vendor_msft_policy_config_admx_microsoftdefenderantivirus_exploitguard_asr_rules_exploitguard_asr_rules",
+    "name": "ExploitGuard_ASR_Rules",
+    "displayName": "Set the state for each ASR rule:",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.19041.1202"
+    },
+    "dependentOn": [
+      {
+        "dependentOn": "device_vendor_msft_policy_config_admx_microsoftdefenderantivirus_exploitguard_asr_rules_1",
+        "parentSettingId": "device_vendor_msft_policy_config_admx_microsoftdefenderantivirus_exploitguard_asr_rules"
+      }
+    ],
+    "options": [],
+    "valueDefinition": null,
+    "defaultOptionId": null,
+    "defaultValue": null,
+    "childIds": [
+      "device_vendor_msft_policy_config_admx_microsoftdefenderantivirus_exploitguard_asr_rules_exploitguard_asr_rules_key",
+      "device_vendor_msft_policy_config_admx_microsoftdefenderantivirus_exploitguard_asr_rules_exploitguard_asr_rules_value"
+    ],
+    "minimumCount": 1
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationSimpleSettingDefinition",
+    "id": "device_vendor_msft_policy_config_admx_microsoftdefenderantivirus_exploitguard_asr_rules_exploitguard_asr_rules_key",
+    "name": "Name",
+    "displayName": "Name",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.19041.1202"
+    },
+    "dependentOn": [
+      {
+        "dependentOn": "device_vendor_msft_policy_config_admx_microsoftdefenderantivirus_exploitguard_asr_rules_exploitguard_asr_rules",
+        "parentSettingId": "device_vendor_msft_policy_config_admx_microsoftdefenderantivirus_exploitguard_asr_rules_exploitguard_asr_rules"
+      }
+    ],
+    "options": [],
+    "valueDefinition": {
+      "@odata.type": "#microsoft.graph.deviceManagementConfigurationStringSettingValueDefinition"
+    },
+    "defaultOptionId": null,
+    "defaultValue": null,
+    "childIds": [
+      null
+    ],
+    "minimumCount": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationSimpleSettingDefinition",
+    "id": "device_vendor_msft_policy_config_admx_microsoftdefenderantivirus_exploitguard_asr_rules_exploitguard_asr_rules_value",
+    "name": "Value",
+    "displayName": "Value",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.19041.1202"
+    },
+    "dependentOn": [
+      {
+        "dependentOn": "device_vendor_msft_policy_config_admx_microsoftdefenderantivirus_exploitguard_asr_rules_exploitguard_asr_rules",
+        "parentSettingId": "device_vendor_msft_policy_config_admx_microsoftdefenderantivirus_exploitguard_asr_rules_exploitguard_asr_rules"
+      }
+    ],
+    "options": [],
+    "valueDefinition": {
+      "@odata.type": "#microsoft.graph.deviceManagementConfigurationStringSettingValueDefinition"
+    },
+    "defaultOptionId": null,
+    "defaultValue": null,
+    "childIds": [
+      null
+    ],
+    "minimumCount": null
   },
   {
     "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
@@ -310,6 +1346,204 @@
   },
   {
     "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_policy_config_chromeintunev1~policy~googlechrome_downloadrestrictions",
+    "name": "DownloadRestrictions",
+    "displayName": "Allow download restrictions",
+    "applicability": {
+      "minimumSupportedVersion": null
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_policy_config_chromeintunev1~policy~googlechrome_downloadrestrictions_0",
+        "displayName": "Disabled",
+        "optionValue": {
+          "value": 0
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_chromeintunev1~policy~googlechrome_downloadrestrictions_1",
+        "displayName": "Enabled",
+        "optionValue": {
+          "value": 1
+        },
+        "dependentOn": [],
+        "dependedOnBy": [
+          {
+            "dependedOnBy": "device_vendor_msft_policy_config_chromeintunev1~policy~googlechrome_downloadrestrictions_downloadrestrictions",
+            "required": true
+          }
+        ]
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_policy_config_chromeintunev1~policy~googlechrome_downloadrestrictions_0",
+    "defaultValue": null,
+    "childIds": [
+      null
+    ],
+    "minimumCount": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_policy_config_chromeintunev1~policy~googlechrome_downloadrestrictions_downloadrestrictions",
+    "name": "DownloadRestrictions",
+    "displayName": "Download restrictions (Device)",
+    "applicability": {
+      "minimumSupportedVersion": null
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_policy_config_chromeintunev1~policy~googlechrome_downloadrestrictions_downloadrestrictions_0",
+        "displayName": "No special restrictions. Default.",
+        "optionValue": {
+          "value": "0"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_policy_config_chromeintunev1~policy~googlechrome_downloadrestrictions_1",
+            "parentSettingId": "device_vendor_msft_policy_config_chromeintunev1~policy~googlechrome_downloadrestrictions"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_chromeintunev1~policy~googlechrome_downloadrestrictions_downloadrestrictions_1",
+        "displayName": "Block malicious downloads and dangerous file types.",
+        "optionValue": {
+          "value": "1"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_policy_config_chromeintunev1~policy~googlechrome_downloadrestrictions_1",
+            "parentSettingId": "device_vendor_msft_policy_config_chromeintunev1~policy~googlechrome_downloadrestrictions"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_chromeintunev1~policy~googlechrome_downloadrestrictions_downloadrestrictions_2",
+        "displayName": "Block malicious downloads, uncommon or unwanted downloads and dangerous file types.",
+        "optionValue": {
+          "value": "2"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_policy_config_chromeintunev1~policy~googlechrome_downloadrestrictions_1",
+            "parentSettingId": "device_vendor_msft_policy_config_chromeintunev1~policy~googlechrome_downloadrestrictions"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_chromeintunev1~policy~googlechrome_downloadrestrictions_downloadrestrictions_3",
+        "displayName": "Block all downloads.",
+        "optionValue": {
+          "value": "3"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_policy_config_chromeintunev1~policy~googlechrome_downloadrestrictions_1",
+            "parentSettingId": "device_vendor_msft_policy_config_chromeintunev1~policy~googlechrome_downloadrestrictions"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_chromeintunev1~policy~googlechrome_downloadrestrictions_downloadrestrictions_4",
+        "displayName": "Block malicious downloads. Recommended.",
+        "optionValue": {
+          "value": "4"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_policy_config_chromeintunev1~policy~googlechrome_downloadrestrictions_1",
+            "parentSettingId": "device_vendor_msft_policy_config_chromeintunev1~policy~googlechrome_downloadrestrictions"
+          }
+        ],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_policy_config_chromeintunev1~policy~googlechrome_downloadrestrictions_downloadrestrictions_0",
+    "defaultValue": null,
+    "childIds": [
+      null
+    ],
+    "minimumCount": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_policy_config_chromeintunev1~policy~googlechrome~extensions_extensioninstallblocklist",
+    "name": "ExtensionInstallBlocklist",
+    "displayName": "Configure extension installation blocklist",
+    "applicability": {
+      "minimumSupportedVersion": null
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_policy_config_chromeintunev1~policy~googlechrome~extensions_extensioninstallblocklist_0",
+        "displayName": "Disabled",
+        "optionValue": {
+          "value": 0
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_chromeintunev1~policy~googlechrome~extensions_extensioninstallblocklist_1",
+        "displayName": "Enabled",
+        "optionValue": {
+          "value": 1
+        },
+        "dependentOn": [],
+        "dependedOnBy": [
+          {
+            "dependedOnBy": "device_vendor_msft_policy_config_chromeintunev1~policy~googlechrome~extensions_extensioninstallblocklist_extensioninstallblocklistdesc",
+            "required": true
+          }
+        ]
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_policy_config_chromeintunev1~policy~googlechrome~extensions_extensioninstallblocklist_0",
+    "defaultValue": null,
+    "childIds": [
+      null
+    ],
+    "minimumCount": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationSimpleSettingCollectionDefinition",
+    "id": "device_vendor_msft_policy_config_chromeintunev1~policy~googlechrome~extensions_extensioninstallblocklist_extensioninstallblocklistdesc",
+    "name": "ExtensionInstallBlocklistDesc",
+    "displayName": "Extension IDs the user should be prevented from installing (or * for all) (Device)",
+    "applicability": {
+      "minimumSupportedVersion": null
+    },
+    "dependentOn": [
+      {
+        "dependentOn": "device_vendor_msft_policy_config_chromeintunev1~policy~googlechrome~extensions_extensioninstallblocklist_1",
+        "parentSettingId": "device_vendor_msft_policy_config_chromeintunev1~policy~googlechrome~extensions_extensioninstallblocklist"
+      }
+    ],
+    "options": [],
+    "valueDefinition": {
+      "@odata.type": "#microsoft.graph.deviceManagementConfigurationStringSettingValueDefinition"
+    },
+    "defaultOptionId": null,
+    "defaultValue": null,
+    "childIds": [
+      null
+    ],
+    "minimumCount": 1
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
     "id": "device_vendor_msft_policy_config_credentialproviders_blockpicturepassword",
     "name": "BlockDomainPicturePassword",
     "displayName": "Turn off picture password sign-in",
@@ -338,6 +1572,494 @@
     "valueDefinition": null,
     "defaultOptionId": "device_vendor_msft_policy_config_credentialproviders_blockpicturepassword_0",
     "defaultValue": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_policy_config_defender_cloudblocklevel",
+    "name": "CloudBlockLevel",
+    "displayName": "Cloud Block Level",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.16299"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_policy_config_defender_cloudblocklevel_0",
+        "displayName": "Default State",
+        "optionValue": {
+          "value": 0
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_defender_cloudblocklevel_2",
+        "displayName": "High",
+        "optionValue": {
+          "value": 2
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_defender_cloudblocklevel_4",
+        "displayName": "High Plus",
+        "optionValue": {
+          "value": 4
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_defender_cloudblocklevel_6",
+        "displayName": "Zero Tolerance",
+        "optionValue": {
+          "value": 6
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_policy_config_defender_cloudblocklevel_0",
+    "defaultValue": null,
+    "childIds": [
+      null
+    ],
+    "minimumCount": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationSettingGroupCollectionDefinition",
+    "id": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction",
+    "name": "ThreatSeverityDefaultAction",
+    "displayName": "Threat Severity Default Action",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.14393"
+    },
+    "dependentOn": [],
+    "options": [],
+    "valueDefinition": null,
+    "defaultOptionId": null,
+    "defaultValue": null,
+    "childIds": [
+      "device_vendor_msft_policy_config_defender_threatseveritydefaultaction_lowseveritythreats",
+      "device_vendor_msft_policy_config_defender_threatseveritydefaultaction_moderateseveritythreats",
+      "device_vendor_msft_policy_config_defender_threatseveritydefaultaction_highseveritythreats",
+      "device_vendor_msft_policy_config_defender_threatseveritydefaultaction_severethreats"
+    ],
+    "minimumCount": 0
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction_highseveritythreats",
+    "name": "HighSeverityThreatDefaultAction",
+    "displayName": "Remediation action for High severity threats",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.14393"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction_highseveritythreats_clean",
+        "displayName": "Clean. Service tries to recover files and try to disinfect.",
+        "optionValue": {
+          "value": "4=1"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction",
+            "parentSettingId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction_highseveritythreats_quarantine",
+        "displayName": "Quarantine. Moves files to quarantine.",
+        "optionValue": {
+          "value": "4=2"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction",
+            "parentSettingId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction_highseveritythreats_remove",
+        "displayName": "Remove. Removes files from system.",
+        "optionValue": {
+          "value": "4=3"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction",
+            "parentSettingId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction_highseveritythreats_allow",
+        "displayName": "Allow. Allows file/does none of the above actions.",
+        "optionValue": {
+          "value": "4=6"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction",
+            "parentSettingId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction_highseveritythreats_userdefined",
+        "displayName": "User defined. Requires user to make a decision on which action to take.",
+        "optionValue": {
+          "value": "4=8"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction",
+            "parentSettingId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction_highseveritythreats_block",
+        "displayName": "Block. Blocks file execution.",
+        "optionValue": {
+          "value": "4=10"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction",
+            "parentSettingId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction"
+          }
+        ],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": null,
+    "defaultValue": null,
+    "childIds": [
+      null
+    ],
+    "minimumCount": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction_lowseveritythreats",
+    "name": "LowSeverityThreatDefaultAction",
+    "displayName": "Remediation action for Low severity threats",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.14393"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction_lowseveritythreats_clean",
+        "displayName": "Clean. Service tries to recover files and try to disinfect.",
+        "optionValue": {
+          "value": "1=1"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction",
+            "parentSettingId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction_lowseveritythreats_quarantine",
+        "displayName": "Quarantine. Moves files to quarantine.",
+        "optionValue": {
+          "value": "1=2"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction",
+            "parentSettingId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction_lowseveritythreats_remove",
+        "displayName": "Remove. Removes files from system.",
+        "optionValue": {
+          "value": "1=3"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction",
+            "parentSettingId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction_lowseveritythreats_allow",
+        "displayName": "Allow. Allows file/does none of the above actions.",
+        "optionValue": {
+          "value": "1=6"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction",
+            "parentSettingId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction_lowseveritythreats_userdefined",
+        "displayName": "User defined. Requires user to make a decision on which action to take.",
+        "optionValue": {
+          "value": "1=8"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction",
+            "parentSettingId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction_lowseveritythreats_block",
+        "displayName": "Block. Blocks file execution.",
+        "optionValue": {
+          "value": "1=10"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction",
+            "parentSettingId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction"
+          }
+        ],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": null,
+    "defaultValue": null,
+    "childIds": [
+      null
+    ],
+    "minimumCount": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction_moderateseveritythreats",
+    "name": "ModerateSeverityThreatDefaultAction",
+    "displayName": "Remediation action for Moderate severity threats",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.14393"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction_moderateseveritythreats_clean",
+        "displayName": "Clean. Service tries to recover files and try to disinfect.",
+        "optionValue": {
+          "value": "2=1"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction",
+            "parentSettingId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction_moderateseveritythreats_quarantine",
+        "displayName": "Quarantine. Moves files to quarantine.",
+        "optionValue": {
+          "value": "2=2"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction",
+            "parentSettingId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction_moderateseveritythreats_remove",
+        "displayName": "Remove. Removes files from system.",
+        "optionValue": {
+          "value": "2=3"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction",
+            "parentSettingId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction_moderateseveritythreats_allow",
+        "displayName": "Allow. Allows file/does none of the above actions.",
+        "optionValue": {
+          "value": "2=6"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction",
+            "parentSettingId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction_moderateseveritythreats_userdefined",
+        "displayName": "User defined. Requires user to make a decision on which action to take.",
+        "optionValue": {
+          "value": "2=8"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction",
+            "parentSettingId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction_moderateseveritythreats_block",
+        "displayName": "Block. Blocks file execution.",
+        "optionValue": {
+          "value": "2=10"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction",
+            "parentSettingId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction"
+          }
+        ],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": null,
+    "defaultValue": null,
+    "childIds": [
+      null
+    ],
+    "minimumCount": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction_severethreats",
+    "name": "SevereThreatDefaultAction",
+    "displayName": "Remediation action for Severe threats",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.14393"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction_severethreats_clean",
+        "displayName": "Clean. Service tries to recover files and try to disinfect.",
+        "optionValue": {
+          "value": "5=1"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction",
+            "parentSettingId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction_severethreats_quarantine",
+        "displayName": "Quarantine. Moves files to quarantine.",
+        "optionValue": {
+          "value": "5=2"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction",
+            "parentSettingId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction_severethreats_remove",
+        "displayName": "Remove. Removes files from system.",
+        "optionValue": {
+          "value": "5=3"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction",
+            "parentSettingId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction_severethreats_allow",
+        "displayName": "Allow. Allows file/does none of the above actions.",
+        "optionValue": {
+          "value": "5=6"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction",
+            "parentSettingId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction_severethreats_userdefined",
+        "displayName": "User defined. Requires user to make a decision on which action to take.",
+        "optionValue": {
+          "value": "5=8"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction",
+            "parentSettingId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction_severethreats_block",
+        "displayName": "Block. Blocks file execution.",
+        "optionValue": {
+          "value": "5=10"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction",
+            "parentSettingId": "device_vendor_msft_policy_config_defender_threatseveritydefaultaction"
+          }
+        ],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": null,
+    "defaultValue": null,
+    "childIds": [
+      null
+    ],
+    "minimumCount": null
   },
   {
     "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
@@ -431,6 +2153,32 @@
       "settingValueTemplateReference": null,
       "value": 4
     }
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationSimpleSettingDefinition",
+    "id": "device_vendor_msft_policy_config_devicelock_passwordcomplexity",
+    "name": "PasswordComplexity",
+    "displayName": "Password Complexity",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.22621.5126"
+    },
+    "dependentOn": [],
+    "options": [],
+    "valueDefinition": {
+      "maximumValue": 1,
+      "@odata.type": "#microsoft.graph.deviceManagementConfigurationIntegerSettingValueDefinition",
+      "minimumValue": 0
+    },
+    "defaultOptionId": null,
+    "defaultValue": {
+      "@odata.type": "#microsoft.graph.deviceManagementConfigurationIntegerSettingValue",
+      "settingValueTemplateReference": null,
+      "value": 1
+    },
+    "childIds": [
+      null
+    ],
+    "minimumCount": null
   },
   {
     "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
@@ -598,6 +2346,32 @@
     "defaultValue": null
   },
   {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationSimpleSettingDefinition",
+    "id": "device_vendor_msft_policy_config_localpoliciessecurityoptions_accounts_renameadministratoraccount",
+    "name": "Accounts_RenameAdministratorAccount",
+    "displayName": "Accounts Rename Administrator Account",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.16299"
+    },
+    "dependentOn": [],
+    "options": [],
+    "valueDefinition": {
+      "maximumValue": null,
+      "@odata.type": "#microsoft.graph.deviceManagementConfigurationStringSettingValueDefinition",
+      "minimumValue": null
+    },
+    "defaultOptionId": null,
+    "defaultValue": {
+      "@odata.type": "#microsoft.graph.deviceManagementConfigurationStringSettingValue",
+      "settingValueTemplateReference": null,
+      "value": "Administrator"
+    },
+    "childIds": [
+      null
+    ],
+    "minimumCount": null
+  },
+  {
     "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
     "id": "device_vendor_msft_policy_config_localpoliciessecurityoptions_interactivelogon_machineinactivitylimit",
     "name": "InteractiveLogon_MachineInactivityLimit",
@@ -650,6 +2424,69 @@
   },
   {
     "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_policy_config_localpoliciessecurityoptions_networkaccess_allowanonymoussidornametranslation",
+    "name": "NetworkAccess_AllowAnonymousSIDOrNameTranslation",
+    "displayName": "Network Access Allow Anonymous SID Or Name Translation",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.22621.5126"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_policy_config_localpoliciessecurityoptions_networkaccess_allowanonymoussidornametranslation_1",
+        "displayName": "Enable",
+        "optionValue": {
+          "value": 1
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_localpoliciessecurityoptions_networkaccess_allowanonymoussidornametranslation_0",
+        "displayName": "Disable",
+        "optionValue": {
+          "value": 0
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_policy_config_localpoliciessecurityoptions_networkaccess_allowanonymoussidornametranslation_0",
+    "defaultValue": null,
+    "childIds": [
+      null
+    ],
+    "minimumCount": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationSimpleSettingDefinition",
+    "id": "device_vendor_msft_policy_config_localpoliciessecurityoptions_networksecurity_ldapclientsigningrequirements",
+    "name": "NetworkSecurity_LDAPClientSigningRequirements",
+    "displayName": "Network Security LDAP Client Signing Requirements",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.22621.5126"
+    },
+    "dependentOn": [],
+    "options": [],
+    "valueDefinition": {
+      "maximumValue": 2,
+      "@odata.type": "#microsoft.graph.deviceManagementConfigurationIntegerSettingValueDefinition",
+      "minimumValue": 0
+    },
+    "defaultOptionId": null,
+    "defaultValue": {
+      "@odata.type": "#microsoft.graph.deviceManagementConfigurationIntegerSettingValue",
+      "settingValueTemplateReference": null,
+      "value": 1
+    },
+    "childIds": [
+      null
+    ],
+    "minimumCount": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
     "id": "device_vendor_msft_policy_config_privacy_disableadvertisingid",
     "name": "DisableAdvertisingId",
     "displayName": "Disable Advertising ID",
@@ -686,6 +2523,80 @@
     "valueDefinition": null,
     "defaultOptionId": "device_vendor_msft_policy_config_privacy_disableadvertisingid_65535",
     "defaultValue": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_policy_config_smartscreen_enablesmartscreeninshell",
+    "name": "EnableSmartScreenInShell",
+    "displayName": "Enable Smart Screen In Shell",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.15063"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_policy_config_smartscreen_enablesmartscreeninshell_0",
+        "displayName": "Disabled",
+        "optionValue": {
+          "value": 0
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_smartscreen_enablesmartscreeninshell_1",
+        "displayName": "Enabled",
+        "optionValue": {
+          "value": 1
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_policy_config_smartscreen_enablesmartscreeninshell_1",
+    "defaultValue": null,
+    "childIds": [
+      null
+    ],
+    "minimumCount": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "device_vendor_msft_policy_config_smartscreen_preventoverrideforfilesinshell",
+    "name": "PreventOverrideForFilesInShell",
+    "displayName": "Prevent Override For Files In Shell",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.15063"
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "device_vendor_msft_policy_config_smartscreen_preventoverrideforfilesinshell_0",
+        "displayName": "Disabled",
+        "optionValue": {
+          "value": 0
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "device_vendor_msft_policy_config_smartscreen_preventoverrideforfilesinshell_1",
+        "displayName": "Enabled",
+        "optionValue": {
+          "value": 1
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "device_vendor_msft_policy_config_smartscreen_preventoverrideforfilesinshell_0",
+    "defaultValue": null,
+    "childIds": [
+      null
+    ],
+    "minimumCount": null
   },
   {
     "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
@@ -756,6 +2667,80 @@
     "valueDefinition": null,
     "defaultOptionId": "device_vendor_msft_policy_config_system_disableonedrivefilesync_0",
     "defaultValue": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationSimpleSettingCollectionDefinition",
+    "id": "device_vendor_msft_policy_config_userrights_actaspartoftheoperatingsystem",
+    "name": "ActAsPartOfTheOperatingSystem",
+    "displayName": "Act As Part Of The Operating System",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.17134"
+    },
+    "dependentOn": [],
+    "options": [],
+    "valueDefinition": {
+      "@odata.type": "#microsoft.graph.deviceManagementConfigurationStringSettingValueDefinition"
+    },
+    "defaultOptionId": null,
+    "defaultValue": {
+      "@odata.type": "#microsoft.graph.deviceManagementConfigurationStringSettingValue",
+      "settingValueTemplateReference": null,
+      "value": null
+    },
+    "childIds": [
+      null
+    ],
+    "minimumCount": 0
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationSimpleSettingCollectionDefinition",
+    "id": "device_vendor_msft_policy_config_userrights_createtoken",
+    "name": "CreateToken",
+    "displayName": "Create Token",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.17134"
+    },
+    "dependentOn": [],
+    "options": [],
+    "valueDefinition": {
+      "maximumValue": null,
+      "@odata.type": "#microsoft.graph.deviceManagementConfigurationStringSettingValueDefinition",
+      "minimumValue": null
+    },
+    "defaultOptionId": null,
+    "defaultValue": {
+      "@odata.type": "#microsoft.graph.deviceManagementConfigurationStringSettingValue",
+      "settingValueTemplateReference": null,
+      "value": null
+    },
+    "childIds": [
+      null
+    ],
+    "minimumCount": 0
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationSimpleSettingCollectionDefinition",
+    "id": "device_vendor_msft_policy_config_userrights_denylocallogon",
+    "name": "DenyLocalLogOn",
+    "displayName": "Deny Local Log On",
+    "applicability": {
+      "minimumSupportedVersion": "10.0.17134"
+    },
+    "dependentOn": [],
+    "options": [],
+    "valueDefinition": {
+      "@odata.type": "#microsoft.graph.deviceManagementConfigurationStringSettingValueDefinition"
+    },
+    "defaultOptionId": null,
+    "defaultValue": {
+      "@odata.type": "#microsoft.graph.deviceManagementConfigurationStringSettingValue",
+      "settingValueTemplateReference": null,
+      "value": null
+    },
+    "childIds": [
+      null
+    ],
+    "minimumCount": 0
   },
   {
     "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
@@ -919,5 +2904,150 @@
     "valueDefinition": null,
     "defaultOptionId": "user_vendor_msft_policy_config_experience_allowwindowsspotlight_1",
     "defaultValue": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "user_vendor_msft_policy_config_ppt16v2~policy~l_ppt~l_powerpointoptions~l_security~l_trustcenter~l_fileblocksettings_l_powerpoint972003presentationsshowstemplatesandaddinfiles",
+    "name": "L_PowerPoint972003PresentationsShowsTemplatesandAddInFiles",
+    "displayName": "PowerPoint 97-2003 presentations, shows, templates and add-in files (User)",
+    "applicability": {
+      "minimumSupportedVersion": null
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "user_vendor_msft_policy_config_ppt16v2~policy~l_ppt~l_powerpointoptions~l_security~l_trustcenter~l_fileblocksettings_l_powerpoint972003presentationsshowstemplatesandaddinfiles_0",
+        "displayName": "Disabled",
+        "optionValue": {
+          "value": 0
+        },
+        "dependentOn": [],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "user_vendor_msft_policy_config_ppt16v2~policy~l_ppt~l_powerpointoptions~l_security~l_trustcenter~l_fileblocksettings_l_powerpoint972003presentationsshowstemplatesandaddinfiles_1",
+        "displayName": "Enabled",
+        "optionValue": {
+          "value": 1
+        },
+        "dependentOn": [],
+        "dependedOnBy": [
+          {
+            "dependedOnBy": "user_vendor_msft_policy_config_ppt16v2~policy~l_ppt~l_powerpointoptions~l_security~l_trustcenter~l_fileblocksettings_l_powerpoint972003presentationsshowstemplatesandaddinfiles_l_powerpoint972003presentationsshowstemplatesandaddinfilesdropid",
+            "required": true
+          }
+        ]
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "user_vendor_msft_policy_config_ppt16v2~policy~l_ppt~l_powerpointoptions~l_security~l_trustcenter~l_fileblocksettings_l_powerpoint972003presentationsshowstemplatesandaddinfiles_0",
+    "defaultValue": null,
+    "childIds": [
+      null
+    ],
+    "minimumCount": null
+  },
+  {
+    "@odata.type": "#microsoft.graph.deviceManagementConfigurationChoiceSettingDefinition",
+    "id": "user_vendor_msft_policy_config_ppt16v2~policy~l_ppt~l_powerpointoptions~l_security~l_trustcenter~l_fileblocksettings_l_powerpoint972003presentationsshowstemplatesandaddinfiles_l_powerpoint972003presentationsshowstemplatesandaddinfilesdropid",
+    "name": "L_PowerPoint972003PresentationsShowsTemplatesandAddInFilesDropID",
+    "displayName": "File block setting: (User)",
+    "applicability": {
+      "minimumSupportedVersion": null
+    },
+    "dependentOn": [],
+    "options": [
+      {
+        "itemId": "user_vendor_msft_policy_config_ppt16v2~policy~l_ppt~l_powerpointoptions~l_security~l_trustcenter~l_fileblocksettings_l_powerpoint972003presentationsshowstemplatesandaddinfiles_l_powerpoint972003presentationsshowstemplatesandaddinfilesdropid_0",
+        "displayName": "Do not block",
+        "optionValue": {
+          "value": "0"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "user_vendor_msft_policy_config_ppt16v2~policy~l_ppt~l_powerpointoptions~l_security~l_trustcenter~l_fileblocksettings_l_powerpoint972003presentationsshowstemplatesandaddinfiles_1",
+            "parentSettingId": "user_vendor_msft_policy_config_ppt16v2~policy~l_ppt~l_powerpointoptions~l_security~l_trustcenter~l_fileblocksettings_l_powerpoint972003presentationsshowstemplatesandaddinfiles"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "user_vendor_msft_policy_config_ppt16v2~policy~l_ppt~l_powerpointoptions~l_security~l_trustcenter~l_fileblocksettings_l_powerpoint972003presentationsshowstemplatesandaddinfiles_l_powerpoint972003presentationsshowstemplatesandaddinfilesdropid_1",
+        "displayName": "Save blocked",
+        "optionValue": {
+          "value": "1"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "user_vendor_msft_policy_config_ppt16v2~policy~l_ppt~l_powerpointoptions~l_security~l_trustcenter~l_fileblocksettings_l_powerpoint972003presentationsshowstemplatesandaddinfiles_1",
+            "parentSettingId": "user_vendor_msft_policy_config_ppt16v2~policy~l_ppt~l_powerpointoptions~l_security~l_trustcenter~l_fileblocksettings_l_powerpoint972003presentationsshowstemplatesandaddinfiles"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "user_vendor_msft_policy_config_ppt16v2~policy~l_ppt~l_powerpointoptions~l_security~l_trustcenter~l_fileblocksettings_l_powerpoint972003presentationsshowstemplatesandaddinfiles_l_powerpoint972003presentationsshowstemplatesandaddinfilesdropid_2",
+        "displayName": "Open/Save blocked, use open policy",
+        "optionValue": {
+          "value": "2"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "user_vendor_msft_policy_config_ppt16v2~policy~l_ppt~l_powerpointoptions~l_security~l_trustcenter~l_fileblocksettings_l_powerpoint972003presentationsshowstemplatesandaddinfiles_1",
+            "parentSettingId": "user_vendor_msft_policy_config_ppt16v2~policy~l_ppt~l_powerpointoptions~l_security~l_trustcenter~l_fileblocksettings_l_powerpoint972003presentationsshowstemplatesandaddinfiles"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "user_vendor_msft_policy_config_ppt16v2~policy~l_ppt~l_powerpointoptions~l_security~l_trustcenter~l_fileblocksettings_l_powerpoint972003presentationsshowstemplatesandaddinfiles_l_powerpoint972003presentationsshowstemplatesandaddinfilesdropid_3",
+        "displayName": "Block",
+        "optionValue": {
+          "value": "3"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "user_vendor_msft_policy_config_ppt16v2~policy~l_ppt~l_powerpointoptions~l_security~l_trustcenter~l_fileblocksettings_l_powerpoint972003presentationsshowstemplatesandaddinfiles_1",
+            "parentSettingId": "user_vendor_msft_policy_config_ppt16v2~policy~l_ppt~l_powerpointoptions~l_security~l_trustcenter~l_fileblocksettings_l_powerpoint972003presentationsshowstemplatesandaddinfiles"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "user_vendor_msft_policy_config_ppt16v2~policy~l_ppt~l_powerpointoptions~l_security~l_trustcenter~l_fileblocksettings_l_powerpoint972003presentationsshowstemplatesandaddinfiles_l_powerpoint972003presentationsshowstemplatesandaddinfilesdropid_4",
+        "displayName": "Open in Protected View",
+        "optionValue": {
+          "value": "4"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "user_vendor_msft_policy_config_ppt16v2~policy~l_ppt~l_powerpointoptions~l_security~l_trustcenter~l_fileblocksettings_l_powerpoint972003presentationsshowstemplatesandaddinfiles_1",
+            "parentSettingId": "user_vendor_msft_policy_config_ppt16v2~policy~l_ppt~l_powerpointoptions~l_security~l_trustcenter~l_fileblocksettings_l_powerpoint972003presentationsshowstemplatesandaddinfiles"
+          }
+        ],
+        "dependedOnBy": []
+      },
+      {
+        "itemId": "user_vendor_msft_policy_config_ppt16v2~policy~l_ppt~l_powerpointoptions~l_security~l_trustcenter~l_fileblocksettings_l_powerpoint972003presentationsshowstemplatesandaddinfiles_l_powerpoint972003presentationsshowstemplatesandaddinfilesdropid_5",
+        "displayName": "Allow editing and open in Protected View",
+        "optionValue": {
+          "value": "5"
+        },
+        "dependentOn": [
+          {
+            "dependentOn": "user_vendor_msft_policy_config_ppt16v2~policy~l_ppt~l_powerpointoptions~l_security~l_trustcenter~l_fileblocksettings_l_powerpoint972003presentationsshowstemplatesandaddinfiles_1",
+            "parentSettingId": "user_vendor_msft_policy_config_ppt16v2~policy~l_ppt~l_powerpointoptions~l_security~l_trustcenter~l_fileblocksettings_l_powerpoint972003presentationsshowstemplatesandaddinfiles"
+          }
+        ],
+        "dependedOnBy": []
+      }
+    ],
+    "valueDefinition": null,
+    "defaultOptionId": "user_vendor_msft_policy_config_ppt16v2~policy~l_ppt~l_powerpointoptions~l_security~l_trustcenter~l_fileblocksettings_l_powerpoint972003presentationsshowstemplatesandaddinfiles_l_powerpoint972003presentationsshowstemplatesandaddinfilesdropid_0",
+    "defaultValue": null,
+    "childIds": [
+      null
+    ],
+    "minimumCount": null
   }
 ]

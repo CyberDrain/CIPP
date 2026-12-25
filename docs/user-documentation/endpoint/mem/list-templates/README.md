@@ -34,6 +34,8 @@ Turns an on-premises Group Policy object into a Settings Catalog policy. Export 
 
 CIPP checks the report against Intune in that tenant and lists the settings that move to Intune and the settings that stay behind, each with the reason. Settings stay behind when Intune has no equivalent (for example drive maps and other Group Policy preferences), when Microsoft has retired them, or when they only apply under a setting the GPO turns off. Nothing is saved or deployed at this point.
 
+User rights, password policy and security options are converted too, including the ones Intune's own Group Policy analytics leaves out; those rows carry the note **Matched by CIPP**. User rights use the account SIDs from the GPO. A user right that names domain accounts is flagged, because those accounts only resolve on domain or hybrid-joined devices, and a right the GPO grants to no one stays behind, because Intune cannot store an empty list. Google Chrome settings that Group Policy analytics matches to Microsoft Edge are converted to the Chrome settings instead.
+
 From the result, **Save as template** adds the policy to this list so it can be deployed to any tenant or added to a baseline, and **Import to** creates the policy in the selected tenant without assignments, so it reaches no devices until you assign it. A policy with the same name in that tenant is updated.
 
 </details>

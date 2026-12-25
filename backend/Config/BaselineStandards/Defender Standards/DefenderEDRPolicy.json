@@ -10,9 +10,9 @@
     "ASD Blueprint (defender/endpoints/configuration-management/endpoint-security-policies)"
   ],
   "impact": "High Impact",
-  "helpText": "Deploys and enforces a Microsoft Defender for Endpoint EDR configuration policy via Intune. Controls auto-configuration from the MDE connector and sample sharing.",
+  "helpText": "Deploys and enforces a Microsoft Defender for Endpoint EDR configuration policy via Intune. Controls auto-configuration from the MDE connector and sample sharing. With a Policy Assignment chosen, it also checks that the policy is assigned to exactly that target.",
   "executiveText": "Ensures consistent Endpoint Detection and Response onboarding across managed Windows devices, so security teams see every endpoint.",
-  "docsDescription": "Grades the fixed-name 'EDR Configuration' policy: sample sharing and whether the configuration type is auto-from-connector. Remediation deletes and recreates through Set-CIPPDefenderEDRPolicy.",
+  "docsDescription": "Grades the fixed-name 'EDR Configuration' policy: sample sharing and whether the configuration type is auto-from-connector. With a Policy Assignment other than 'Do not assign', the policy's assignments must be exactly that target, so any other group, exclusion or filter is drift; otherwise assignments are not checked. Remediation creates the policy when it is missing and otherwise updates it in place, keeping its id and assignments, and replaces the assignments only when they differ from the chosen target.",
   "impactColour": "error",
   "addedDate": "2026-08-16",
   "powershellEquivalent": "Graph API - deviceManagement/configurationPolicies",

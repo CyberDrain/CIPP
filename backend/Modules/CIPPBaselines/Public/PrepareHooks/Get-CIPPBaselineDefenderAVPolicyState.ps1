@@ -151,7 +151,17 @@ function Get-CIPPBaselineDefenderAVPolicyState {
         }
     }
 
+    $IsAssigned = Test-CIPPBaselineDefenderAssignment -Policy $Policy -AssignTo $V.AssignTo -TenantFilter $TenantFilter
+    if ($null -ne $IsAssigned) {
+        $Expected['isAssigned'] = $true
+        $Current['isAssigned'] = $IsAssigned
+    }
+
     $CurrentObject = [PSCustomObject]$Current
+    if ($IsAssigned -eq $false -and $Policy) {
+        $SettingsDiff = Compare-CIPPIntuneObject -ReferenceObject ([PSCustomObject]$Expected) -DifferenceObject $CurrentObject -ExcludeProperties 'isAssigned'
+        $CurrentObject | Add-Member -NotePropertyName 'assignmentOnly' -NotePropertyValue (-not $SettingsDiff)
+    }
     # Carried for the executor.
     $CurrentObject | Add-Member -NotePropertyName 'policyId' -NotePropertyValue "$($Policy.id)"
 

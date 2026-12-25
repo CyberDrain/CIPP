@@ -991,7 +991,7 @@
       "ASD Blueprint (design/shared-services/defender/safe-attachments)"
     ],
     "helpText": "This creates a Atp policy that enables Defender for Office 365 for SharePoint, OneDrive and Microsoft Teams.",
-    "executiveText": "Extends Defender for Office 365 malware protection to files stored in SharePoint, OneDrive and Microsoft Teams, and enables Safe Documents so files are verified before users can open them.",
+    "executiveText": "Extends Defender for Office 365 malware protection to files stored in SharePoint, OneDrive and Microsoft Teams. Where licensed, also enables Safe Documents, so files are verified before users can open them.",
     "label": "Default Atp Policy For O365",
     "impact": "Low Impact",
     "impactColour": "info",

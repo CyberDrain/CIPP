@@ -254,5 +254,48 @@ Describe 'AntiPhishPolicy impersonation lists' {
             Should -Invoke Set-CIPPBaselineResult -Times 1 -Exactly -ParameterFilter { $Detail -like '*51 distinct domains*' }
             $script:Sent.Count | Should -Be 0
         }
+
+        It 'grades and writes the chosen DMARC settings <Case>' -ForEach @(
+            @{ Case = 'on without Defender for Office 365'; Capability = 'EXCHANGE_S_STANDARD'; Honor = $true; Quarantine = 'Quarantine'; Reject = 'Reject' }
+            @{ Case = 'off with Defender for Office 365'; Capability = 'ATP_ENTERPRISE'; Honor = $false; Quarantine = 'MoveToJmf'; Reject = 'Quarantine' }
+        ) {
+            Mock Get-CIPPTenantCapabilities { [PSCustomObject]@{ EXCHANGE_S_ENTERPRISE = $true; $Capability = $true } }
+            $Opposite = @{ HonorDmarcPolicy = -not $Honor; DmarcQuarantineAction = @{ Quarantine = 'MoveToJmf'; MoveToJmf = 'Quarantine' }[$Quarantine]; DmarcRejectAction = @{ Reject = 'Quarantine'; Quarantine = 'Reject' }[$Reject] }
+            foreach ($Name in $Opposite.Keys) { $script:Policy | Add-Member -NotePropertyName $Name -NotePropertyValue $Opposite[$Name] }
+            $Variables = @{
+                HonorDmarcPolicy      = [PSCustomObject]@{ label = 'x'; value = $Honor }
+                DmarcQuarantineAction = [PSCustomObject]@{ label = 'x'; value = $Quarantine }
+                DmarcRejectAction     = $Reject
+            }
+
+            $Result = Invoke-PolicyStandard $Variables
+
+            $Result.Diff.Property | Should -Contain 'honorDmarcPolicy'
+            $Result.Diff.Property | Should -Contain 'dmarcQuarantineAction'
+            $Result.Diff.Property | Should -Contain 'dmarcRejectAction'
+            $Write = $script:Sent['Set-AntiPhishPolicy']
+            $Write.HonorDmarcPolicy | Should -BeOfType [bool]
+            $Write.HonorDmarcPolicy | Should -Be $Honor
+            $Write.DmarcQuarantineAction | Should -BeExactly $Quarantine
+            $Write.DmarcRejectAction | Should -BeExactly $Reject
+
+            $script:Policy.HonorDmarcPolicy = $Honor
+            $script:Policy.DmarcQuarantineAction = $Quarantine
+            $script:Policy.DmarcRejectAction = $Reject
+            (Invoke-PolicyStandard $Variables).Diff.Property | Should -Not -Match 'dmarc'
+        }
+
+        It 'neither grades nor sends the DMARC settings when they are <Case>' -ForEach @(
+            @{ Case = 'not in the saved baseline'; Variables = @{} }
+            @{ Case = 'left on the tenant setting'; Variables = @{ HonorDmarcPolicy = [PSCustomObject]@{ label = 'x'; value = '' }; DmarcQuarantineAction = [PSCustomObject]@{ label = 'x'; value = '' }; DmarcRejectAction = '' } }
+        ) {
+            foreach ($Name in 'HonorDmarcPolicy', 'DmarcQuarantineAction', 'DmarcRejectAction') { $script:Policy | Add-Member -NotePropertyName $Name -NotePropertyValue $null }
+
+            $Result = Invoke-PolicyStandard $Variables
+
+            $Result.Outcome | Should -Be 'Remediated'
+            $Result.ExpectedValue.PSObject.Properties.Name | Should -Not -Match 'dmarc'
+            $script:Sent['Set-AntiPhishPolicy'].Keys | Should -Not -Match 'Dmarc'
+        }
     }
 }

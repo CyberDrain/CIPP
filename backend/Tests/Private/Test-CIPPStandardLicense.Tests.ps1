@@ -61,6 +61,11 @@ Describe 'Test-CIPPStandardLicense' {
         @{ Preset = 'DefenderForEndpoint'; Plan = 'WINDEFATP' }
         @{ Preset = 'DefenderForEndpoint'; Plan = 'MDE_LITE' }
         @{ Preset = 'DefenderForEndpoint'; Plan = 'MDE_SMB' }
+        @{ Preset = 'DefenderXDR'; Plan = 'MTP' }
+        @{ Preset = 'DefenderXDR'; Plan = 'WINDEFATP' }
+        @{ Preset = 'DefenderXDR'; Plan = 'THREAT_INTELLIGENCE' }
+        @{ Preset = 'DefenderXDR'; Plan = 'ATA' }
+        @{ Preset = 'DefenderXDR'; Plan = 'ADALLOM_S_STANDALONE' }
     ) {
         param($Preset, $Plan)
         Set-TenantPlans @{ $Plan = 'Success' }
@@ -81,6 +86,16 @@ Describe 'Test-CIPPStandardLicense' {
         param($Plan, $Expected)
         Set-TenantPlans @{ $Plan = 'Success' }
         Test-CIPPStandardLicense -StandardName 'X' -TenantFilter 'contoso.com' -Preset DefenderVulnerabilityManagement -SkipLog | Should -Be $Expected
+    }
+
+    It 'does not count <Plan> as Defender XDR' -TestCases @(
+        @{ Plan = 'MDE_SMB' }
+        @{ Plan = 'ATP_ENTERPRISE' }
+        @{ Plan = 'AAD_PREMIUM_P2' }
+    ) {
+        param($Plan)
+        Set-TenantPlans @{ $Plan = 'Success' }
+        Test-CIPPStandardLicense -StandardName 'X' -TenantFilter 'contoso.com' -Preset DefenderXDR -SkipLog | Should -BeFalse
     }
 
     It 'accepts a capability from either the preset or the explicit list' {

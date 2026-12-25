@@ -152,7 +152,13 @@
     "excludeGroup": "%excludeGroup%",
     "assignmentFilter": "%assignmentFilter%",
     "assignmentFilterType": "%assignmentFilterType%",
-    "levenshteinDistance": "%levenshteinDistance%"
+    "levenshteinDistance": "%levenshteinDistance%",
+    "refreshCaches": [
+      "IntuneDeviceConfigurations",
+      "IntuneAppProtectionPolicies",
+      "IntunePolicies",
+      "IntuneReusableSettings"
+    ]
   },
   "addedDate": "2023-12-30",
   "appliesToTest": [

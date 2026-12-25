@@ -103,7 +103,7 @@ function Get-CIPPReusableSettingsFromPolicy {
 
     foreach ($settingId in $referencedReusableIds) {
         try {
-            $setting = New-GraphGETRequest -Uri "https://graph.microsoft.com/beta/deviceManagement/reusablePolicySettings/$settingId" -tenantid $Tenant
+            $setting = New-GraphGETRequest -Uri "https://graph.microsoft.com/beta/deviceManagement/reusablePolicySettings/$($settingId)?`$select=id,displayName,description,settingDefinitionId,settingInstance" -tenantid $Tenant
             if ($null -eq $setting) {
                 Write-LogMessage -headers $Headers -API $APIName -message "Reusable setting $settingId not returned from Graph" -Sev 'Warning'
                 continue
@@ -166,10 +166,8 @@ function Get-CIPPReusableSettingsFromPolicy {
                     $existingRawJson = $existingParsed.RawJSON
                 }
 
-                $requiresNormalization = $false
-                if ($existingRawJson -and $existingRawJson -match '"children"\s*:\s*null') {
-                    $requiresNormalization = $true
-                }
+                # Templates captured before settingInstance was selected were stored without their contents.
+                $requiresNormalization = ($existingRawJson -notmatch '"settingInstance"\s*:\s*\{' -or $existingRawJson -match '"children"\s*:\s*null') -and (Test-CippTemplateWriteAccess)
 
                 if ($requiresNormalization) {
                     $reusableEntity = [pscustomobject]@{

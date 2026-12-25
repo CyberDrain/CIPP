@@ -1,6 +1,6 @@
 # Edit Reusable Settings Template
 
-Opens a saved reusable settings template so its name, description and address list can be changed. Edits are stored against the template in CIPP, so they take effect the next time the template is deployed rather than changing any reusable setting already created in a tenant.
+Opens a saved reusable settings template so its name, description and address list can be changed. Edits are stored against the template in CIPP, so they take effect the next time the template is deployed, or a policy template that uses it is deployed or remediated, rather than changing any reusable setting already created in a tenant.
 
 The form is the same as [add.md](add.md "mention"), populated with the template's stored configuration.
 

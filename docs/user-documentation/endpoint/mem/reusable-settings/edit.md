@@ -13,7 +13,7 @@ Opens a reusable setting from the selected tenant so its name, description and c
 The configuration is rendered below the fields so it can be read without working through the JSON.
 
 {% hint style="warning" %}
-Configuration policies that reference this setting take its new value as soon as it is saved. A reusable setting exists precisely so that one change reaches every policy using it, so check how many policies reference it before changing the configuration.
+Configuration policies that reference this setting take its new value as soon as it is saved. A reusable setting exists precisely so that one change reaches every policy using it, so check how many policies reference it before changing the configuration. Where a baseline or standard remediates a policy template that uses a setting of this name, the setting can be returned to the template's configuration on the next remediation, so make lasting changes in the template instead.
 {% endhint %}
 
 {% include "../../../../../.gitbook/includes/feature-request.md" %}

@@ -16,8 +16,8 @@ function Get-CIPPBaselineIntuneTemplateState {
         - fuzzy matching (levenshteinDistance) applies to the COMPARE too - V2 only fuzzy
           -matched in remediation, so a renamed policy read as missing forever while
           being happily patched every run
-        - reusable-setting references resolve read-only against the tenant's cached
-          reusablePolicySettings (V2 WROTE to the tenant during report-only runs)
+        - reusable-setting references translate to names on both sides, read-only from the
+          cached reusablePolicySettings (V2 WROTE to the tenant during report-only runs)
         - Catalog policies project to name/description/settings/platforms/technologies/
           templateReference on both sides and compare via the shared Catalog flatten;
           Endpoint Security templates prune to the tenant's available settings first
@@ -60,21 +60,6 @@ function Get-CIPPBaselineIntuneTemplateState {
     if ($TemplateType -eq 'Intents') { throw "Intune template '$($Template.Displayname)' is an Endpoint Security intent, which cannot be deployed or compared." }
 
     $RawJson = "$($Template.RAWJson)"
-    # Read-only reusable-setting resolution: template placeholder GUIDs -> the tenant's
-    # cached reusablePolicySettings ids, matched by display name. Unresolved GUIDs stay -
-    # that IS drift (the reusable setting is missing) and remediation deploys it.
-    foreach ($Reusable in @($Template.ReusableSettings)) {
-        if (-not $Reusable) { continue }
-        $ReusableGuid = "$($Reusable.GUID ?? $Reusable.guid ?? $Reusable.id)"
-        $ReusableName = "$($Reusable.DisplayName ?? $Reusable.displayName ?? $Reusable.name ?? $Reusable.Setting.displayName)"
-        if (-not $ReusableGuid -or -not $ReusableName) { continue }
-        # Collect-on-miss: IntuneReusableSettings is not in this definition's requiredCaches,
-        # so a tenant that never collected it used to yield no match, leave the TEMPLATE's
-        # foreign GUID in the payload, and report permanent false drift - with remediation
-        # deploying a policy that references a reusable setting the tenant does not have.
-        $TenantReusable = @(@($(try { Get-CIPPBaselineCacheRows -TenantFilter $TenantFilter -Type 'IntuneReusableSettings' } catch { $null })).Where({ $_.displayName -eq $ReusableName })) | Select-Object -First 1
-        if ($TenantReusable.id) { $RawJson = $RawJson.Replace($ReusableGuid, "$($TenantReusable.id)") }
-    }
     $RawJson = Get-CIPPTextReplacement -TenantFilter $TenantFilter -Text $RawJson -EscapeForJson
     $Payload = $RawJson | ConvertFrom-Json -Depth 100
 
@@ -208,6 +193,28 @@ function Get-CIPPBaselineIntuneTemplateState {
         [PSCustomObject]@{ displayName = "$($Live.displayName)"; deployed = $true }
     } else {
         & $Normalize $Live
+    }
+
+    # Reusable settings compare by name: ids differ per tenant, and several settings can share a name.
+    $ReusableRefs = @($Template.ReusableSettings).Where({ $_ })
+    if ($ReusableRefs.Count -gt 0) {
+        $TenantReusables = @(Get-CIPPBaselineCacheRows -TenantFilter $TenantFilter -Type 'IntuneReusableSettings' -Fields 'id', 'displayName')
+        $ExpectedJson = ConvertTo-Json -InputObject $Expected -Depth 100 -Compress
+        $CurrentJson = ConvertTo-Json -InputObject $Current -Depth 100 -Compress
+        foreach ($Reusable in $ReusableRefs) {
+            $ReusableName = "$($Reusable.displayName ?? $Reusable.name ?? $Reusable.Setting.displayName)"
+            if (-not $ReusableName) { continue }
+            $NameJson = ConvertTo-Json -InputObject $ReusableName
+            # RAWJson normally holds the template id, but can still hold the source tenant's.
+            foreach ($Id in @(($Reusable.templateId ?? $Reusable.GUID), ($Reusable.sourceId ?? $Reusable.id)).Where({ $_ })) {
+                $ExpectedJson = $ExpectedJson.Replace("`"$Id`"", $NameJson, [System.StringComparison]::OrdinalIgnoreCase)
+            }
+            foreach ($Id in $TenantReusables.Where({ $_.displayName -eq $ReusableName }).id) {
+                $CurrentJson = $CurrentJson.Replace("`"$Id`"", $NameJson, [System.StringComparison]::OrdinalIgnoreCase)
+            }
+        }
+        $Expected = $ExpectedJson | ConvertFrom-Json -Depth 100
+        $Current = $CurrentJson | ConvertFrom-Json -Depth 100
     }
 
     # Assignment verification: target types compare from the CACHED assignments (pure);

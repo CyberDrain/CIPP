@@ -256,6 +256,17 @@ Describe 'Defender attack surface rule exclusions' {
         }
     }
 
+    It 'sends the rules as a list when only one is on, on <Path>' -ForEach @(
+        @{ Path = 'create'; Current = $null; Method = 'POST' }
+        @{ Path = 'repair'; Current = [PSCustomObject]@{ policyId = 'asr-1' }; Method = 'PUT' }
+    ) {
+        Mock New-GraphGetRequest { }
+        Mock New-GraphPostRequest { @{ id = 'asr-1' } }
+        Invoke-CIPPBaselineDefenderASRPolicy -Remediate ([PSCustomObject]@{ blockAdobeChild = $true }) -TenantFilter $script:Tenant -Current $Current
+
+        Should -Invoke New-GraphPostRequest -Times 1 -Exactly -ParameterFilter { $type -eq $Method -and $body -match '"children":\[\{' }
+    }
+
     It 'writes back the policy-wide exclusion list' {
         Mock New-GraphPostRequest { }
         $Only = 'device_vendor_msft_policy_config_defender_attacksurfacereductiononlyexclusions'

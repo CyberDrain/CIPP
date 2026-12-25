@@ -768,6 +768,28 @@ export const useCippUserActions = () => {
       condition: (row) => canWriteMailbox,
     },
     {
+      label: 'Set Priority Account',
+      type: 'POST',
+      icon: <CippIcons.Star />,
+      url: '/api/ExecSetPriorityAccount',
+      data: { ID: 'userPrincipalName' },
+      fields: [
+        {
+          type: 'radio',
+          name: 'PriorityAccount',
+          label: 'Priority account',
+          options: [
+            { label: 'Mark as priority account', value: true },
+            { label: 'Remove the priority account mark', value: false },
+          ],
+          validators: { required: 'Please choose an option' },
+        },
+      ],
+      confirmText: 'Change the priority account mark of [userPrincipalName]?',
+      multiPost: false,
+      condition: () => canWriteMailbox,
+    },
+    {
       //tested
       label: 'Set Out of Office',
       type: 'POST',

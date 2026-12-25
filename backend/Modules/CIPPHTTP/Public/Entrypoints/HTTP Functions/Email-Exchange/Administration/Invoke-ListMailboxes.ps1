@@ -144,7 +144,8 @@ function Invoke-ListMailboxes {
             ComplianceTagHoldApplied,
             RetentionHoldEnabled,
             InPlaceHolds,
-            RetentionPolicy
+            RetentionPolicy,
+            @{ Name = 'PriorityAccount'; Expression = { $_.PersistedCapabilities -contains 'CapabilityVIP' } }
         }
         # This select also exists in ListUserMailboxDetails and should be updated if this is changed here
 

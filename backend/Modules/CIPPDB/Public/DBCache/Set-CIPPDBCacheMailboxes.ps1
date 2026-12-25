@@ -122,6 +122,7 @@ function Set-CIPPDBCacheMailboxes {
                         MailboxPlan                       = $Mailbox.MailboxPlan
                         MailboxPlanId                     = $Mailbox.MailboxPlanId
                         PersistedCapabilities             = $Capabilities
+                        PriorityAccount                   = $Capabilities -contains 'CapabilityVIP'
                         RecipientLimits                   = $Mailbox.RecipientLimits
                         AccountDisabled                   = $Mailbox.AccountDisabled
                         AuditEnabled                      = $Mailbox.AuditEnabled

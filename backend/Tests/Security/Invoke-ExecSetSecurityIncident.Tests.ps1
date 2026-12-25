@@ -108,6 +108,24 @@ Describe 'Invoke-ExecSetSecurityIncident' {
         ($lastPatch.Body | ConvertFrom-Json).resolvingComment | Should -Be $comment
     }
 
+    It 'answers a classification without a determination with a 400 sentence' {
+        $request = [pscustomobject]@{
+            Params = @{ CIPPEndpoint = 'ExecSetSecurityIncident' }
+            Headers = @{}
+            Body    = [pscustomobject]@{
+                tenantFilter   = 'contoso.onmicrosoft.com'
+                GUID           = 'incident-5'
+                Classification = 'truePositive'
+            }
+        }
+
+        $response = Invoke-ExecSetSecurityIncident -Request $request -TriggerMetadata $null
+
+        $response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::BadRequest)
+        $response.Body.Results | Should -Match '^Choose a determination'
+        $lastPatch | Should -BeNullOrEmpty
+    }
+
     It 'refuses to update a redirected incident' {
         $request = [pscustomobject]@{
             Params = @{ CIPPEndpoint = 'ExecSetSecurityIncident' }

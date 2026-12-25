@@ -1,6 +1,7 @@
 import { Layout as DashboardLayout } from "../../../../layouts/index";
 import { CippIcons } from "../../../../utils/icon-registry"
 import { CippTablePage } from "../../../../components/CippComponents/CippTablePage.jsx";
+import { classificationFields } from "../../../../components/CippComponents/CippClassificationFields";
 
 const Page = () => {
   const pageTitle = "Defender Alerts";
@@ -49,7 +50,19 @@ const Page = () => {
         GUID: "id",
         Status: "!resolved",
       },
+      fields: classificationFields({ optional: true }),
       confirmText: "Are you sure you want to set the status to resolved?",
+    },
+    {
+      label: "Set classification",
+      type: "POST",
+      icon: <CippIcons.FactCheck />,
+      url: "/api/ExecSetMdoAlert",
+      data: {
+        GUID: "id",
+      },
+      fields: classificationFields(),
+      confirmText: "Select what this alert turned out to be.",
     },
   ];
 

@@ -43,6 +43,8 @@ Describe 'Invoke-ExecAlertsList' {
                 category              = 'Execution'
                 severity              = 'low'
                 status                = 'inProgress'
+                classification        = 'truePositive'
+                determination         = 'malware'
                 firstActivityDateTime = '2026-09-30T12:00:00Z'
                 evidence              = @()
             }
@@ -61,6 +63,12 @@ Describe 'Invoke-ExecAlertsList' {
         $rows.Id | Should -Be @('a2', 'a1')
         $rows[1].EventDateTime | Should -Be '2026-09-30T10:00:00Z'
         @($rows[1].InvolvedUsers).userPrincipalName | Should -Be 'amy@contoso.com'
+    }
+
+    It 'carries the classification and determination for the flyout' {
+        $rows = $response.Body.Results.MSResults
+        $rows[0].Classification | Should -Be 'truePositive'
+        $rows[0].Determination | Should -Be 'malware'
     }
 
     It 'counts v2 status values' {
@@ -114,5 +122,49 @@ Describe 'Invoke-ExecSetSecurityAlert' {
         $lastPatch.Uri | Should -Match '/security/alerts_v2/a1$'
         $lastPatch.Type | Should -Be 'PATCH'
         $lastPatch.Body | Should -Be '{"status":"resolved"}'
+    }
+
+    It 'patches alerts_v2 with the classification and determination alone' {
+        $request = [pscustomobject]@{
+            Params  = @{ CIPPEndpoint = 'ExecSetSecurityAlert' }
+            Headers = @{}
+            Query   = [pscustomobject]@{}
+            Body    = [pscustomobject]@{ tenantFilter = 'contoso.onmicrosoft.com'; GUID = 'a1'; Classification = 'truePositive'; Determination = 'phishing' }
+        }
+
+        $response = Invoke-ExecSetSecurityAlert -Request $request -TriggerMetadata $null
+
+        $response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::OK)
+        $lastPatch.Body | Should -Be '{"classification":"truePositive","determination":"phishing"}'
+        $response.Body.Results | Should -Be 'Set alert a1 to classification truePositive phishing'
+    }
+
+    It 'sends the classification with the resolved status' {
+        $request = [pscustomobject]@{
+            Params  = @{ CIPPEndpoint = 'ExecSetSecurityAlert' }
+            Headers = @{}
+            Query   = [pscustomobject]@{}
+            Body    = [pscustomobject]@{ tenantFilter = 'contoso.onmicrosoft.com'; GUID = 'a1'; Status = 'resolved'; Classification = 'falsePositive'; Determination = 'other' }
+        }
+
+        $null = Invoke-ExecSetSecurityAlert -Request $request -TriggerMetadata $null
+
+        $lastPatch.Body | Should -Be '{"status":"resolved","classification":"falsePositive","determination":"other"}'
+    }
+
+    It 'answers a classification without a determination with a 400 sentence' {
+        $script:lastPatch = $null
+        $request = [pscustomobject]@{
+            Params  = @{ CIPPEndpoint = 'ExecSetSecurityAlert' }
+            Headers = @{}
+            Query   = [pscustomobject]@{}
+            Body    = [pscustomobject]@{ tenantFilter = 'contoso.onmicrosoft.com'; GUID = 'a1'; Classification = 'truePositive' }
+        }
+
+        $response = Invoke-ExecSetSecurityAlert -Request $request -TriggerMetadata $null
+
+        $response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::BadRequest)
+        $response.Body.Results | Should -Match '^Choose a determination'
+        $lastPatch | Should -BeNullOrEmpty
     }
 }

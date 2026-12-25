@@ -1,6 +1,7 @@
 import { Layout as DashboardLayout } from "../../../../layouts/index";
 import { CippIcons } from "../../../../utils/icon-registry"
 import { CippTablePage } from "../../../../components/CippComponents/CippTablePage.jsx";
+import { classificationFields } from "../../../../components/CippComponents/CippClassificationFields";
 
 const Page = () => {
   const pageTitle = "Alerts List";
@@ -27,7 +28,19 @@ const Page = () => {
         GUID: "Id",
         Status: "!resolved",
       },
+      fields: classificationFields({ optional: true }),
       confirmText: "Are you sure you want to set the status to resolved?",
+    },
+    {
+      label: "Set classification",
+      type: "POST",
+      icon: <CippIcons.FactCheck />,
+      url: "/api/ExecSetSecurityAlert",
+      data: {
+        GUID: "Id",
+      },
+      fields: classificationFields(),
+      confirmText: "Select what this alert turned out to be.",
     },
   ];
 
@@ -39,6 +52,8 @@ const Page = () => {
       "Category", // Category
       "Status", // Status
       "Severity", // Severity
+      "Classification", // Classification
+      "Determination", // Determination
       "Tenant", // Tenant
       "InvolvedUsers", // Involved Users
     ],

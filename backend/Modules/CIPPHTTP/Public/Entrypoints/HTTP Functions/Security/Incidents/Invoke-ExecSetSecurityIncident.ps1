@@ -33,6 +33,15 @@ function Invoke-ExecSetSecurityIncident {
     $BodyObject = [ordered]@{}
     $BodyParts = [System.Collections.Generic.List[string]]::new()
 
+    if ($Classification -and -not $Determination) {
+        $Result = "Choose a determination to go with the classification. Incident $IncidentFilter was not changed."
+        Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message $Result -Sev 'Warning'
+        return ([HttpResponseContext]@{
+                StatusCode = [HttpStatusCode]::BadRequest
+                Body       = @{ 'Results' = $Result }
+            })
+    }
+
     try {
         # We won't update redirected incidents because the incident it is redirected to should instead be updated
         if ($Redirected -lt 1) {
@@ -49,12 +58,7 @@ function Invoke-ExecSetSecurityIncident {
             }
 
             # Set received classification and determination
-            if ($null -ne $Classification) {
-                if ($null -eq $Determination) {
-                    # Maybe some poindexter tries to send a classification without a determination
-                    throw
-                }
-
+            if ($Classification) {
                 $BodyObject['classification'] = $Classification
                 $BodyObject['determination'] = $Determination
                 $BodyParts.Add("classification & determination to $Classification $Determination")

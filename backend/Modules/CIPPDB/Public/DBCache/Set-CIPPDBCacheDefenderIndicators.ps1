@@ -22,7 +22,7 @@ function Set-CIPPDBCacheDefenderIndicators {
         $Indicators = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::Ordinal)
         Get-CIPPDefenderIndicator -TenantFilter $TenantFilter | & { process { $Indicators[$_.id] = $_ } }
 
-        $Indicators.Values | Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'DefenderIndicators' -AddCount -ClearOnEmpty:($Indicators.Count -eq 0) -ErrorAction Stop
+        $Indicators.Values | Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'DefenderIndicators' -AddCount -ClearOnEmpty -ErrorAction Stop
 
         Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message "Cached $($Indicators.Count) Defender indicators successfully" -sev Debug
     } catch {

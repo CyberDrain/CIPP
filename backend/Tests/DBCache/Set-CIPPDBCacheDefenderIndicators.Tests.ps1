@@ -127,13 +127,13 @@ Describe 'Set-CIPPDBCacheDefenderIndicators' {
         Mock Get-CippException { @{ NormalizedError = $Exception.Exception.Message } }
     }
 
-    It 'caches every indicator with a count marker' {
+    It 'caches every indicator with a count marker and drops the ones that are gone at once' {
         Set-Page (Get-PageUri 10000 0) @((New-Indicator 1), (New-Indicator 2))
         Set-CIPPDBCacheDefenderIndicators -TenantFilter 'contoso.com'
         $script:Write.TenantFilter | Should -Be 'contoso.com'
         $script:Write.Type | Should -Be 'DefenderIndicators'
         $script:Write.AddCount | Should -BeTrue
-        $script:Write.ClearOnEmpty | Should -BeFalse
+        $script:Write.ClearOnEmpty | Should -BeTrue
         $script:Write.Rows.id | Should -Be @('1', '2')
         Should -Invoke Get-GraphToken -Times 1 -Exactly -ParameterFilter { $tenantid -ceq 'contoso.com' -and $AsApp -eq $true }
     }

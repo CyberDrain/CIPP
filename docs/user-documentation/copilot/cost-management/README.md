@@ -22,7 +22,7 @@ Manages Microsoft 365 Copilot credit spending for the selected tenant. This tab 
 
 | Action | Description |
 | --- | --- |
-| Add Spending Policy | Creates a policy. Pay-as-you-go asks for the Azure subscription ID, resource group, and billing region to charge. |
+| Add Spending Policy | Creates a policy. Pay-as-you-go asks for the Azure subscription ID, resource group, and billing region to charge. Microsoft only accepts pay-as-you-go from a signed-in admin, so the tenant's GDAP relationship needs the Billing Administrator role to create a pay-as-you-go policy, and the AI Administrator or License Administrator role to add pay-as-you-go to an existing policy. |
 | Edit Policy | Changes the name, limits, services, groups, billing, or alerts. Who the policy applies to, and the Azure subscription it charges, can't be changed. |
 | Delete Policy | Deletes the policy. Policies can't be paused. |
 

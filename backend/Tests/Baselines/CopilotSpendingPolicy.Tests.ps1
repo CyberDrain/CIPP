@@ -201,16 +201,69 @@ Describe 'Set-CIPPCopilotSpendingPolicy' {
         $Patch.perUserLimit.value | Should -Be 500
     }
 
-    It 'sends the full Azure billing target when pay-as-you-go is added' {
-        $Current = New-Policy
+    It 'sends the full Azure billing target delegated when pay-as-you-go is added, and other writes app-only' {
+        $Current = New-Policy -Services @('cowork')
         $Current.billingMethods = @('prepaidCredits')
         $null = Set-CIPPCopilotSpendingPolicy -TenantFilter $script:Tenant -Current $Current -Desired @{
             billingMethods = @('prepaidCredits', 'payAsYouGo'); billingSubscriptionId = '11111111-2222-3333-4444-555555555555'; billingResourceGroup = 'rg-copilot'; billingRegion = 'UnitedStates'
+            enabledServices = @('cowork', 'workIQ')
         }
         $Patch = $script:Calls[0].Body | ConvertFrom-Json
         $Patch.billingMethods | Should -Be 'payAsYouGo,prepaidCredits'
         $Patch.billingInstrument.billingResourceGroup | Should -Be 'rg-copilot'
+        Should -Invoke New-GraphPOSTRequest -ParameterFilter { -not $AsApp -and $body -match 'billingInstrument' } -Times 1 -Exactly
+        Should -Invoke New-GraphPOSTRequest -ParameterFilter { $AsApp -eq $true -and $uri -match 'serviceSettings$' } -Times 1 -Exactly
+    }
+
+    It 'creates a pay-as-you-go policy delegated' {
+        $null = Set-CIPPCopilotSpendingPolicy -TenantFilter $script:Tenant -Current $null -Desired @{
+            displayName = 'CIPP Copilot spending policy'; enabledServices = @('cowork'); billingMethods = @('payAsYouGo')
+            billingSubscriptionId = '11111111-2222-3333-4444-555555555555'; billingResourceGroup = 'rg-copilot'; billingRegion = 'UnitedStates'
+        }
+        Should -Invoke New-GraphPOSTRequest -ParameterFilter { -not $AsApp -and $type -eq 'POST' -and $body -match 'billingInstrument' } -Times 1 -Exactly
+    }
+
+    It 'keeps a prepaid-only create app-only' {
+        $null = Set-CIPPCopilotSpendingPolicy -TenantFilter $script:Tenant -Current $null -Desired @{ displayName = 'CIPP Copilot spending policy'; enabledServices = @('cowork'); billingMethods = @('prepaidCredits') }
         Should -Invoke New-GraphPOSTRequest -ParameterFilter { $AsApp -eq $true } -Times 1 -Exactly
+    }
+
+    It 'names the missing GDAP role when Microsoft refuses the delegated pay-as-you-go write' {
+        Mock New-GraphPOSTRequest { throw 'Access is denied to the requested resource. The user might not have enough permission.' }
+        $PayAsYouGo = @{ billingMethods = @('payAsYouGo'); billingSubscriptionId = '11111111-2222-3333-4444-555555555555'; billingResourceGroup = 'rg-copilot'; billingRegion = 'UnitedStates' }
+        { Set-CIPPCopilotSpendingPolicy -TenantFilter $script:Tenant -Current $null -Desired ($PayAsYouGo + @{ displayName = 'CIPP Copilot spending policy'; enabledServices = @('cowork') }) } |
+            Should -Throw '*Billing Administrator role*Microsoft said: Access is denied*'
+        $Current = New-Policy
+        $Current.billingMethods = @('prepaidCredits')
+        { Set-CIPPCopilotSpendingPolicy -TenantFilter $script:Tenant -Current $Current -Desired $PayAsYouGo } | Should -Throw '*AI Administrator or License Administrator role*'
+    }
+
+    It 'reports a missing Azure subscription as not found on the delegated pay-as-you-go write' {
+        Mock New-GraphPOSTRequest { throw 'The requested resource does not exist.' }
+        $PayAsYouGo = @{ billingMethods = @('payAsYouGo'); billingSubscriptionId = '11111111-2222-3333-4444-555555555555'; billingResourceGroup = 'rg-copilot'; billingRegion = 'UnitedStates' }
+        { Set-CIPPCopilotSpendingPolicy -TenantFilter $script:Tenant -Current $null -Desired ($PayAsYouGo + @{ displayName = 'CIPP Copilot spending policy'; enabledServices = @('cowork') }) } |
+            Should -Throw '*Azure subscription or resource group*Microsoft said: The requested resource does not exist.*' -ExceptionType ([System.Management.Automation.ItemNotFoundException])
+        $Current = New-Policy
+        $Current.billingMethods = @('prepaidCredits')
+        { Set-CIPPCopilotSpendingPolicy -TenantFilter $script:Tenant -Current $Current -Desired $PayAsYouGo } |
+            Should -Throw 'The spending policy, or the Azure subscription*' -ExceptionType ([System.Management.Automation.ItemNotFoundException])
+    }
+
+    It 'matches the not-found code in the raw Graph error body' {
+        Mock New-GraphPOSTRequest {
+            $Exception = [System.Exception]::new('Resource missing')
+            $Exception.Data['RawErrorBody'] = '{"error":{"code":"notFound","message":"Resource missing"}}'
+            throw $Exception
+        }
+        $PayAsYouGo = @{ billingMethods = @('payAsYouGo'); billingSubscriptionId = '11111111-2222-3333-4444-555555555555'; billingResourceGroup = 'rg-copilot'; billingRegion = 'UnitedStates' }
+        { Set-CIPPCopilotSpendingPolicy -TenantFilter $script:Tenant -Current $null -Desired ($PayAsYouGo + @{ displayName = 'CIPP Copilot spending policy'; enabledServices = @('cowork') }) } |
+            Should -Throw '*Azure subscription*Microsoft said: Resource missing' -ExceptionType ([System.Management.Automation.ItemNotFoundException])
+    }
+
+    It 'leaves a not-found on an app-only write untranslated' {
+        Mock New-GraphPOSTRequest { throw 'The requested resource does not exist.' }
+        { Set-CIPPCopilotSpendingPolicy -TenantFilter $script:Tenant -Current (New-Policy) -Desired @{ perUserLimit = '10' } } |
+            Should -Throw 'The requested resource does not exist.'
     }
 
     It 'adds groups before removing them on a group-scoped policy' {

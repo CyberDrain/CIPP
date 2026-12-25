@@ -168,10 +168,10 @@ Describe 'Set-CIPPDBCacheDefenderIndicators' {
 }
 
 Describe 'DefenderIndicators registration' {
-    It 'registers the collector under the Defender licence gate, the cache type and the app permission' {
+    It 'registers the collector under the Defender for Endpoint licence gate, the cache type and the app permission' {
         $Schedule = Get-CIPPDBCacheSchedule
-        $Schedule.Defender.Types | Should -Contain 'DefenderIndicators'
-        $Schedule.Defender.License | Should -Be 'DefenderVulnerabilityManagement'
+        $Schedule.DefenderIndicators.License | Should -Be 'DefenderForEndpoint'
+        @($Schedule.Defender.Types) | Should -Not -Contain 'DefenderIndicators'
         $Backend = (Get-Content (Join-Path $RepoRoot 'Config/CIPPDBCacheTypes.json') -Raw | ConvertFrom-Json).Where({ $_.type -eq 'DefenderIndicators' })
         $Frontend = (Get-Content (Join-Path $RepoRoot '../frontend/src/data/CIPPDBCacheTypes.json') -Raw | ConvertFrom-Json).Where({ $_.type -eq 'DefenderIndicators' })
         $Backend.Count | Should -Be 1
@@ -181,5 +181,21 @@ Describe 'DefenderIndicators registration' {
         $Manifest = Get-Content (Join-Path $RepoRoot 'Config/SAMManifest.json') -Raw | ConvertFrom-Json
         $Access = $Manifest.requiredResourceAccess.Where({ $_.resourceAppId -eq 'fc780465-2017-40d4-a0c5-307022471b92' }).resourceAccess
         $Access.Where({ $_.id -eq 'fc511a58-3adf-4d71-af24-00f13e35e479' }).type | Should -Be 'Role'
+    }
+}
+
+Describe 'Defender indicator collection licence' {
+    BeforeAll {
+        function Get-CIPPTenantCapabilities { param($TenantFilter) }
+        . (Get-ChildItem -Path (Join-Path $RepoRoot 'Modules') -Recurse -Filter 'Test-CIPPStandardLicense.ps1' -File | Select-Object -First 1 -ExpandProperty FullName)
+    }
+
+    It 'collects indicators on a tenant with <Plan>' -ForEach @(
+        @{ Plan = 'MDE_LITE' }
+        @{ Plan = 'MDE_SMB' }
+        @{ Plan = 'WINDEFATP' }
+    ) {
+        Mock Get-CIPPTenantCapabilities { [pscustomobject]@{ $Plan = $true } }
+        Test-CIPPStandardLicense -StandardName 'DefenderIndicators' -TenantFilter 'contoso.com' -Preset (Get-CIPPDBCacheSchedule).DefenderIndicators.License -SkipLog | Should -BeTrue
     }
 }

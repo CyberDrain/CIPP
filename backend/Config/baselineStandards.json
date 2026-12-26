@@ -5934,8 +5934,8 @@
       "ASD Blueprint (defender/endpoints/configuration-management/endpoint-security-policies)",
       "ASD Blueprint (design/endpoints/windows/security/microsoft-defender)"
     ],
-    "helpText": "Deploys and enforces a Microsoft Defender Antivirus configuration policy via Intune. Controls scanning behaviour, real-time protection, cloud protection, network protection, signature updates, CPU priority, and threat remediation actions. With a Policy Assignment chosen, it also checks that the policy is assigned to exactly that target.",
-    "docsDescription": "Grades the fixed-name 'Default AV Policy' settings catalog policy field by field from the cached settingInstance tree. The four threat remediation actions and the five choice settings (network protection, cloud block level, on-access protection, sample consent, PUA protection) grade only when configured, because the recreate omits blank ones; blank integer fields grade the write-side defaults (50/8/0). With a Policy Assignment other than 'Do not assign', the policy's assignments must be exactly that target, so any other group, exclusion or filter is drift; otherwise assignments are not checked. Remediation creates the policy when it is missing and otherwise updates it in place, keeping its id and assignments, and replaces the assignments only when they differ from the chosen target.",
+    "helpText": "Deploys and enforces a Microsoft Defender Antivirus configuration policy via Intune. Controls scanning behaviour, real-time protection, cloud protection, network protection, signature updates, CPU priority, and threat remediation actions. It can also set unwanted app protection, the scheduled and daily scans, file hash computation and who can see exclusions. With a Policy Assignment chosen, it also checks that the policy is assigned to exactly that target.",
+    "docsDescription": "Grades the fixed-name 'Default AV Policy' settings catalog policy field by field from the cached settingInstance tree. The four threat remediation actions, the choice settings (network protection, cloud block level, on-access protection, sample consent, PUA protection, scheduled scan type and day, file hash computation, exclusion visibility) and the two scan times grade only when configured, because the recreate omits blank ones; blank integer fields grade the write-side defaults (50/8/0). With a Policy Assignment other than 'Do not assign', the policy's assignments must be exactly that target, so any other group, exclusion or filter is drift; otherwise assignments are not checked. Remediation creates the policy when it is missing and otherwise updates it in place, keeping its id and assignments, and replaces the assignments only when they differ from the chosen target. Scan recommendations come from Microsoft's Defender for Business next-generation protection page (https://learn.microsoft.com/en-us/defender-business/mdb-next-generation-protection).",
     "executiveText": "Ensures every company device runs a consistent, hardened antivirus configuration, protecting against malware while balancing performance.",
     "label": "Defender Antivirus Policy",
     "impact": "High Impact",
@@ -6327,6 +6327,318 @@
           {
             "value": "block",
             "label": "Block"
+          }
+        ]
+      },
+      {
+        "name": "standards.DefenderAVPolicy.ScheduledScanType",
+        "type": "autoComplete",
+        "creatable": false,
+        "label": "Scheduled Scan Type",
+        "helperText": "Microsoft recommends a quick scan for Defender for Business. A full scan checks every file and folder.",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "value": "1",
+            "label": "Quick scan"
+          },
+          {
+            "value": "2",
+            "label": "Full scan"
+          }
+        ]
+      },
+      {
+        "name": "standards.DefenderAVPolicy.ScheduledScanDay",
+        "type": "autoComplete",
+        "creatable": false,
+        "label": "Scheduled Scan Day",
+        "helperText": "Microsoft's Defender for Business guidance is a weekly scan, and not to turn scheduled scans off. With this baseline's default settings a missed scheduled scan is not run later.",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "value": "0",
+            "label": "Every day"
+          },
+          {
+            "value": "1",
+            "label": "Sunday"
+          },
+          {
+            "value": "2",
+            "label": "Monday"
+          },
+          {
+            "value": "3",
+            "label": "Tuesday"
+          },
+          {
+            "value": "4",
+            "label": "Wednesday"
+          },
+          {
+            "value": "5",
+            "label": "Thursday"
+          },
+          {
+            "value": "6",
+            "label": "Friday"
+          },
+          {
+            "value": "7",
+            "label": "Saturday"
+          },
+          {
+            "value": "8",
+            "label": "Never (no scheduled scan)"
+          }
+        ]
+      },
+      {
+        "name": "standards.DefenderAVPolicy.ScheduledScanTime",
+        "type": "autoComplete",
+        "creatable": false,
+        "label": "Scheduled Scan Time",
+        "helperText": "The device's local time for the scheduled scan. Pick a time when devices are usually on.",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "value": "0",
+            "label": "12:00 AM"
+          },
+          {
+            "value": "60",
+            "label": "1:00 AM"
+          },
+          {
+            "value": "120",
+            "label": "2:00 AM"
+          },
+          {
+            "value": "180",
+            "label": "3:00 AM"
+          },
+          {
+            "value": "240",
+            "label": "4:00 AM"
+          },
+          {
+            "value": "300",
+            "label": "5:00 AM"
+          },
+          {
+            "value": "360",
+            "label": "6:00 AM"
+          },
+          {
+            "value": "420",
+            "label": "7:00 AM"
+          },
+          {
+            "value": "480",
+            "label": "8:00 AM"
+          },
+          {
+            "value": "540",
+            "label": "9:00 AM"
+          },
+          {
+            "value": "600",
+            "label": "10:00 AM"
+          },
+          {
+            "value": "660",
+            "label": "11:00 AM"
+          },
+          {
+            "value": "720",
+            "label": "12:00 PM"
+          },
+          {
+            "value": "780",
+            "label": "1:00 PM"
+          },
+          {
+            "value": "840",
+            "label": "2:00 PM"
+          },
+          {
+            "value": "900",
+            "label": "3:00 PM"
+          },
+          {
+            "value": "960",
+            "label": "4:00 PM"
+          },
+          {
+            "value": "1020",
+            "label": "5:00 PM"
+          },
+          {
+            "value": "1080",
+            "label": "6:00 PM"
+          },
+          {
+            "value": "1140",
+            "label": "7:00 PM"
+          },
+          {
+            "value": "1200",
+            "label": "8:00 PM"
+          },
+          {
+            "value": "1260",
+            "label": "9:00 PM"
+          },
+          {
+            "value": "1320",
+            "label": "10:00 PM"
+          },
+          {
+            "value": "1380",
+            "label": "11:00 PM"
+          }
+        ]
+      },
+      {
+        "name": "standards.DefenderAVPolicy.DailyQuickScanTime",
+        "type": "autoComplete",
+        "creatable": false,
+        "label": "Daily Quick Scan Time",
+        "helperText": "A quick scan every day at this local time, besides the scheduled scan. Microsoft lists 2:00 AM for Defender for Business.",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "value": "0",
+            "label": "12:00 AM"
+          },
+          {
+            "value": "60",
+            "label": "1:00 AM"
+          },
+          {
+            "value": "120",
+            "label": "2:00 AM"
+          },
+          {
+            "value": "180",
+            "label": "3:00 AM"
+          },
+          {
+            "value": "240",
+            "label": "4:00 AM"
+          },
+          {
+            "value": "300",
+            "label": "5:00 AM"
+          },
+          {
+            "value": "360",
+            "label": "6:00 AM"
+          },
+          {
+            "value": "420",
+            "label": "7:00 AM"
+          },
+          {
+            "value": "480",
+            "label": "8:00 AM"
+          },
+          {
+            "value": "540",
+            "label": "9:00 AM"
+          },
+          {
+            "value": "600",
+            "label": "10:00 AM"
+          },
+          {
+            "value": "660",
+            "label": "11:00 AM"
+          },
+          {
+            "value": "720",
+            "label": "12:00 PM"
+          },
+          {
+            "value": "780",
+            "label": "1:00 PM"
+          },
+          {
+            "value": "840",
+            "label": "2:00 PM"
+          },
+          {
+            "value": "900",
+            "label": "3:00 PM"
+          },
+          {
+            "value": "960",
+            "label": "4:00 PM"
+          },
+          {
+            "value": "1020",
+            "label": "5:00 PM"
+          },
+          {
+            "value": "1080",
+            "label": "6:00 PM"
+          },
+          {
+            "value": "1140",
+            "label": "7:00 PM"
+          },
+          {
+            "value": "1200",
+            "label": "8:00 PM"
+          },
+          {
+            "value": "1260",
+            "label": "9:00 PM"
+          },
+          {
+            "value": "1320",
+            "label": "10:00 PM"
+          },
+          {
+            "value": "1380",
+            "label": "11:00 PM"
+          }
+        ]
+      },
+      {
+        "name": "standards.DefenderAVPolicy.FileHashComputation",
+        "type": "autoComplete",
+        "creatable": false,
+        "label": "File Hash Computation",
+        "helperText": "File hash block indicators are less reliable without it. Microsoft warns it can slow a device that copies large files, such as from a network share over VPN.",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "value": "0",
+            "label": "Off"
+          },
+          {
+            "value": "1",
+            "label": "On"
+          }
+        ]
+      },
+      {
+        "name": "standards.DefenderAVPolicy.HideExclusionsFromLocalAdmins",
+        "type": "autoComplete",
+        "creatable": false,
+        "label": "Exclusion Visibility for Local Admins",
+        "helperText": "Hidden: local administrators cannot see the exclusion list in Windows Security or PowerShell. The exclusions still apply.",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "value": "0",
+            "label": "Visible"
+          },
+          {
+            "value": "1",
+            "label": "Hidden"
           }
         ]
       },

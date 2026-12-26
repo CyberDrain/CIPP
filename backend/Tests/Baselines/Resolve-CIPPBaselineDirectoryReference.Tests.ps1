@@ -6,6 +6,8 @@ BeforeAll {
     $script:RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
     function Get-CIPPBaselineCacheRows { param($TenantFilter, $Type, $CollectorType, $CollectorArgs, $Fields) }
     function New-GraphBulkRequest { param($tenantid, $Requests) }
+    function Get-CIPPDbItem { param($TenantFilter, $Type, [switch]$CountsOnly) }
+    function New-CIPPDbRequest { param($TenantFilter, $Type, $Fields) }
     . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/Helpers/Resolve-CIPPBaselineDirectoryReference.ps1')
 
     $script:Tenant = 'contoso.onmicrosoft.com'
@@ -143,5 +145,18 @@ Describe 'Resolve-CIPPBaselineDirectoryReference' {
         $Result.Matches['*Nowhere'].Count | Should -Be 0
         $Result.Missing.Count | Should -Be 0
         Should -Invoke New-GraphBulkRequest -Times 0
+    }
+
+    It 'with CacheOnly, neither looks a miss up nor collects a cache' {
+        Mock Get-CIPPDbItem { [PSCustomObject]@{ Timestamp = [DateTimeOffset]::UtcNow.AddHours(-47) } }
+        Mock New-CIPPDbRequest { $script:Groups }
+        $Result = Resolve-CIPPBaselineDirectoryReference -TenantFilter $script:Tenant -Kind Group -Reference 'Sales', 'Nobody' -CacheOnly
+        @($Result.Matches['Sales'].id) | Should -Be @('22222222-2222-2222-2222-222222222222')
+        $Result.Reason | Should -Be "no group named 'Nobody' in CIPP's synced groups; if it is new, run Sync Groups Report"
+        Mock Get-CIPPDbItem { }
+        (Resolve-CIPPBaselineDirectoryReference -TenantFilter $script:Tenant -Kind Group -Reference 'Sales' -CacheOnly).Reason |
+            Should -Be "CIPP's synced groups are missing or more than 48 hours old; run Sync Groups Report"
+        Should -Invoke New-GraphBulkRequest -Times 0 -Exactly
+        Should -Invoke Get-CIPPBaselineCacheRows -Times 0 -Exactly
     }
 }

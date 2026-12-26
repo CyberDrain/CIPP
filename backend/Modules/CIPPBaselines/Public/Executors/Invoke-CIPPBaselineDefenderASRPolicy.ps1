@@ -41,8 +41,12 @@ function Invoke-CIPPBaselineDefenderASRPolicy {
         AssignTo                = (& $Pick $Remediate.assignTo 'none')
     }
 
+    if ($ASRSettings.AssignTo -ne 'none' -and ($ASRSettings.AssignTo -eq 'customGroup' -or "$($Remediate.excludeGroup)".Trim()) -and -not $Current.assignmentGroups) {
+        throw 'The Intune policies could not be read on this run, so the groups were not checked. Nothing was changed.'
+    }
+
     if ([string]::IsNullOrWhiteSpace("$($Current.policyId)")) {
-        $Result = Set-CIPPDefenderASRPolicy -TenantFilter $TenantFilter -ASR $ASRSettings -APIName 'Baselines'
+        $Result = Set-CIPPDefenderASRPolicy -TenantFilter $TenantFilter -ASR $ASRSettings -Groups $Current.assignmentGroups -APIName 'Baselines'
         Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "$Result" -Sev 'Info'
     } else {
         if ($ASRSettings.Values -notcontains $true) { throw 'No attack surface rule is switched on, so there is nothing to write to the policy. Switch at least one on.' }

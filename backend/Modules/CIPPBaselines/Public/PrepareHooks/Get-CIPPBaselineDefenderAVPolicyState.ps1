@@ -165,7 +165,9 @@ function Get-CIPPBaselineDefenderAVPolicyState {
         }
     }
 
-    $IsAssigned = Test-CIPPBaselineDefenderAssignment -Policy $Policy -AssignTo $V.AssignTo -TenantFilter $TenantFilter
+    $Assignment = Test-CIPPBaselineDefenderAssignment -Policy $Policy -Variables $V -TenantFilter $TenantFilter
+    if ($Assignment.NoDataReason) { return @{ Current = $null; NoDataReason = $Assignment.NoDataReason; ConfigError = $Assignment.ConfigError } }
+    $IsAssigned = $Assignment.IsAssigned
     if ($null -ne $IsAssigned) {
         $Expected['isAssigned'] = $true
         $Current['isAssigned'] = $IsAssigned
@@ -178,6 +180,7 @@ function Get-CIPPBaselineDefenderAVPolicyState {
     }
     # Carried for the executor.
     $CurrentObject | Add-Member -NotePropertyName 'policyId' -NotePropertyValue "$($Policy.id)"
+    if ($Assignment.Groups) { $CurrentObject | Add-Member -NotePropertyName 'assignmentGroups' -NotePropertyValue $Assignment.Groups }
 
     @{
         Expected = [PSCustomObject]$Expected

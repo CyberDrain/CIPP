@@ -9,6 +9,7 @@ function Set-CIPPDefenderASRPolicy {
         $ASR,
         $Headers,
         [string]$APIName,
+        [hashtable]$Groups,
         [switch]$TemplateOnly
     )
 
@@ -82,7 +83,9 @@ function Set-CIPPDefenderASRPolicy {
         if (($ASRSettings | Measure-Object).Count -gt 0) {
             $ASRRequest = New-GraphPOSTRequest -uri 'https://graph.microsoft.com/beta/deviceManagement/configurationPolicies' -tenantid $TenantFilter -type POST -body $ASRbody
             Write-Information ($ASRRequest.id)
-            if ($ASR.AssignTo -and $ASR.AssignTo -ne 'none') {
+            if ($Groups) {
+                $null = Set-CIPPAssignedPolicy @Groups -PolicyId $ASRRequest.id -Type 'configurationPolicies' -AssignmentMode 'replace' -TenantFilter $TenantFilter -APIName $APIName -Headers $Headers
+            } elseif ($ASR.AssignTo -and $ASR.AssignTo -ne 'none') {
                 $AssignBody = if ($ASR.AssignTo -ne 'AllDevicesAndUsers') { '{"assignments":[{"id":"","target":{"@odata.type":"#microsoft.graph.' + $($ASR.AssignTo) + 'AssignmentTarget"}}]}' } else { '{"assignments":[{"id":"","target":{"@odata.type":"#microsoft.graph.allDevicesAssignmentTarget"}},{"id":"","target":{"@odata.type":"#microsoft.graph.allLicensedUsersAssignmentTarget"}}]}' }
                 $null = New-GraphPOSTRequest -uri "https://graph.microsoft.com/beta/deviceManagement/configurationPolicies('$($ASRRequest.id)')/assign" -tenantid $TenantFilter -type POST -body $AssignBody
                 Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message "Assigned policy $($DisplayName) to $($ASR.AssignTo)" -Sev 'Info'

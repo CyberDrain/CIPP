@@ -5853,7 +5853,7 @@
       "Essential 8 (1673)"
     ],
     "helpText": "Deploys and enforces Microsoft Defender Attack Surface Reduction (ASR) rules via Intune. Controls 20 individual ASR rules that protect against common attack vectors. With a Policy Assignment chosen, it also checks that the policy is assigned to exactly that target.",
-    "docsDescription": "Grades the fixed-name 'ASR Default rules' policy rule by rule. A rule counts as enabled when it is in the policy and not set to off, so a rule the baseline turns off must be absent or off. Every rule that is on, or that the baseline wants on, must be in the chosen mode, and rules in another mode are named. With a Policy Assignment other than 'Do not assign', the policy's assignments must be exactly that target, so any other group, exclusion or filter is drift; otherwise assignments are not checked. Remediation creates the policy when it is missing and otherwise updates it in place, keeping its id and assignments, and replaces the assignments only when they differ from the chosen target. Per-rule exclusions already on the policy are kept for the rules that stay on, and so is its 'Attack Surface Reduction Only Exclusions' list. For a different mode per rule, use the Intune Template standard.",
+    "docsDescription": "Grades the fixed-name 'ASR Default rules' policy rule by rule. A rule counts as enabled when it is in the policy and not set to off, so a rule the baseline turns off must be absent or off. Every rule that is on, or that the baseline wants on, must be in the chosen mode, and rules in another mode are named. With a Policy Assignment other than 'Do not assign', the policy's assignments must be exactly that target, with the excluded groups named, so any other group, exclusion or filter is drift; otherwise assignments are not checked. Group names are matched exactly against CIPP's synced groups; where one is missing or matches two groups, or the groups are more than 48 hours old, nothing is checked or changed on that tenant. Remediation creates the policy when it is missing and otherwise updates it in place, keeping its id and assignments, and replaces the assignments only when they differ from the chosen target. Per-rule exclusions already on the policy are kept for the rules that stay on, and so is its 'Attack Surface Reduction Only Exclusions' list. For a different mode per rule, use the Intune Template standard.",
     "executiveText": "Blocks the techniques malware abuses most - obfuscated scripts, Office macro exploitation, credential theft, ransomware behaviour - across every managed device.",
     "label": "Defender Attack Surface Reduction Rules",
     "impact": "High Impact",
@@ -6045,8 +6045,39 @@
           {
             "value": "AllDevicesAndUsers",
             "label": "All users and devices"
+          },
+          {
+            "value": "customGroup",
+            "label": "Custom group"
           }
         ]
+      },
+      {
+        "name": "standards.DefenderASRPolicy.customGroup",
+        "type": "textField",
+        "label": "Group name(s)",
+        "omitWhenBlank": true,
+        "helperText": "Exact group names or IDs, separated by commas. Every client this baseline covers needs them; where one is missing, this standard changes nothing there. Devices managed only by Defender, such as servers, ignore user groups.",
+        "condition": {
+          "field": "AssignTo",
+          "compareType": "valueEq",
+          "compareValue": "customGroup"
+        },
+        "validators": {
+          "required": "Enter a group name"
+        }
+      },
+      {
+        "name": "standards.DefenderASRPolicy.excludeGroup",
+        "type": "textField",
+        "label": "Excluded group(s) (optional)",
+        "omitWhenBlank": true,
+        "helperText": "Exclude device groups from All devices or a device group, and user groups from All users or a user group. With All users and devices, an excluded device can still get the policy. Where a group is missing, this standard changes nothing there.",
+        "condition": {
+          "field": "AssignTo",
+          "compareType": "valueNotEq",
+          "compareValue": "none"
+        }
       }
     ]
   },
@@ -6073,7 +6104,7 @@
       "ASD Blueprint (design/endpoints/windows/security/microsoft-defender)"
     ],
     "helpText": "Deploys and enforces a Microsoft Defender Antivirus configuration policy via Intune. Controls scanning behaviour, real-time protection, cloud protection, network protection, signature updates, CPU priority, and threat remediation actions. It can also set unwanted app protection, the scheduled and daily scans, file hash computation and who can see exclusions. With a Policy Assignment chosen, it also checks that the policy is assigned to exactly that target.",
-    "docsDescription": "Grades the fixed-name 'Default AV Policy' settings catalog policy field by field from the cached settingInstance tree. The four threat remediation actions, the choice settings (network protection, cloud block level, on-access protection, sample consent, PUA protection, scheduled scan type and day, file hash computation, exclusion visibility) and the two scan times grade only when configured, because the recreate omits blank ones; blank integer fields grade the write-side defaults (50/8/0). With a Policy Assignment other than 'Do not assign', the policy's assignments must be exactly that target, so any other group, exclusion or filter is drift; otherwise assignments are not checked. Remediation creates the policy when it is missing and otherwise updates it in place, keeping its id and assignments, and replaces the assignments only when they differ from the chosen target. Scan recommendations come from Microsoft's Defender for Business next-generation protection page (https://learn.microsoft.com/en-us/defender-business/mdb-next-generation-protection).",
+    "docsDescription": "Grades the fixed-name 'Default AV Policy' settings catalog policy field by field from the cached settingInstance tree. The four threat remediation actions, the choice settings (network protection, cloud block level, on-access protection, sample consent, PUA protection, scheduled scan type and day, file hash computation, exclusion visibility) and the two scan times grade only when configured, because the recreate omits blank ones; blank integer fields grade the write-side defaults (50/8/0). With a Policy Assignment other than 'Do not assign', the policy's assignments must be exactly that target, with the excluded groups named, so any other group, exclusion or filter is drift; otherwise assignments are not checked. Group names are matched exactly against CIPP's synced groups; where one is missing or matches two groups, or the groups are more than 48 hours old, nothing is checked or changed on that tenant. Remediation creates the policy when it is missing and otherwise updates it in place, keeping its id and assignments, and replaces the assignments only when they differ from the chosen target. Scan recommendations come from Microsoft's Defender for Business next-generation protection page (https://learn.microsoft.com/en-us/defender-business/mdb-next-generation-protection).",
     "executiveText": "Ensures every company device runs a consistent, hardened antivirus configuration, protecting against malware while balancing performance.",
     "label": "Defender Antivirus Policy",
     "impact": "High Impact",
@@ -6802,8 +6833,39 @@
           {
             "value": "AllDevicesAndUsers",
             "label": "All users and devices"
+          },
+          {
+            "value": "customGroup",
+            "label": "Custom group"
           }
         ]
+      },
+      {
+        "name": "standards.DefenderAVPolicy.customGroup",
+        "type": "textField",
+        "label": "Group name(s)",
+        "omitWhenBlank": true,
+        "helperText": "Exact group names or IDs, separated by commas. Every client this baseline covers needs them; where one is missing, this standard changes nothing there. Devices managed only by Defender, such as servers, ignore user groups.",
+        "condition": {
+          "field": "AssignTo",
+          "compareType": "valueEq",
+          "compareValue": "customGroup"
+        },
+        "validators": {
+          "required": "Enter a group name"
+        }
+      },
+      {
+        "name": "standards.DefenderAVPolicy.excludeGroup",
+        "type": "textField",
+        "label": "Excluded group(s) (optional)",
+        "omitWhenBlank": true,
+        "helperText": "Exclude device groups from All devices or a device group, and user groups from All users or a user group. With All users and devices, an excluded device can still get the policy. Where a group is missing, this standard changes nothing there.",
+        "condition": {
+          "field": "AssignTo",
+          "compareType": "valueNotEq",
+          "compareValue": "none"
+        }
       }
     ]
   },
@@ -6976,7 +7038,7 @@
       "ASD Blueprint (defender/endpoints/configuration-management/endpoint-security-policies)"
     ],
     "helpText": "Deploys and enforces a Microsoft Defender for Endpoint EDR configuration policy via Intune. Controls auto-configuration from the MDE connector and sample sharing. With a Policy Assignment chosen, it also checks that the policy is assigned to exactly that target.",
-    "docsDescription": "Grades the fixed-name 'EDR Configuration' policy: sample sharing and whether the configuration type is auto-from-connector. With a Policy Assignment other than 'Do not assign', the policy's assignments must be exactly that target, so any other group, exclusion or filter is drift; otherwise assignments are not checked. Remediation creates the policy when it is missing and otherwise updates it in place, keeping its id and assignments, and replaces the assignments only when they differ from the chosen target.",
+    "docsDescription": "Grades the fixed-name 'EDR Configuration' policy: sample sharing and whether the configuration type is auto-from-connector. With a Policy Assignment other than 'Do not assign', the policy's assignments must be exactly that target, with the excluded groups named, so any other group, exclusion or filter is drift; otherwise assignments are not checked. Group names are matched exactly against CIPP's synced groups; where one is missing or matches two groups, or the groups are more than 48 hours old, nothing is checked or changed on that tenant. Remediation creates the policy when it is missing and otherwise updates it in place, keeping its id and assignments, and replaces the assignments only when they differ from the chosen target.",
     "executiveText": "Ensures consistent Endpoint Detection and Response onboarding across managed Windows devices, so security teams see every endpoint.",
     "label": "Defender EDR Configuration",
     "impact": "High Impact",
@@ -7028,8 +7090,39 @@
           {
             "value": "AllDevicesAndUsers",
             "label": "All users and devices"
+          },
+          {
+            "value": "customGroup",
+            "label": "Custom group"
           }
         ]
+      },
+      {
+        "name": "standards.DefenderEDRPolicy.customGroup",
+        "type": "textField",
+        "label": "Group name(s)",
+        "omitWhenBlank": true,
+        "helperText": "Exact group names or IDs, separated by commas. Every client this baseline covers needs them; where one is missing, this standard changes nothing there. Devices managed only by Defender, such as servers, ignore user groups.",
+        "condition": {
+          "field": "AssignTo",
+          "compareType": "valueEq",
+          "compareValue": "customGroup"
+        },
+        "validators": {
+          "required": "Enter a group name"
+        }
+      },
+      {
+        "name": "standards.DefenderEDRPolicy.excludeGroup",
+        "type": "textField",
+        "label": "Excluded group(s) (optional)",
+        "omitWhenBlank": true,
+        "helperText": "Exclude device groups from All devices or a device group, and user groups from All users or a user group. With All users and devices, an excluded device can still get the policy. Where a group is missing, this standard changes nothing there.",
+        "condition": {
+          "field": "AssignTo",
+          "compareType": "valueNotEq",
+          "compareValue": "none"
+        }
       }
     ]
   },
@@ -7038,7 +7131,7 @@
     "cat": "Defender Standards",
     "tag": [],
     "helpText": "Deploys and enforces a Microsoft Defender Antivirus exclusion policy via Intune for file extensions, paths, and processes. With a Policy Assignment chosen, it also checks that the policy is assigned to exactly that target.",
-    "docsDescription": "Grades the fixed-name 'Default AV Exclusion Policy': the three exclusion collections as sorted sets, so order never matters and any missing or extra entry is drift. With a Policy Assignment other than 'Do not assign', the policy's assignments must be exactly that target, so any other group, exclusion or filter is drift; otherwise assignments are not checked. Remediation creates the policy when it is missing and otherwise updates it in place, keeping its id and assignments, and replaces the assignments only when they differ from the chosen target.",
+    "docsDescription": "Grades the fixed-name 'Default AV Exclusion Policy': the three exclusion collections as sorted sets, so order never matters and any missing or extra entry is drift. With a Policy Assignment other than 'Do not assign', the policy's assignments must be exactly that target, with the excluded groups named, so any other group, exclusion or filter is drift; otherwise assignments are not checked. Group names are matched exactly against CIPP's synced groups; where one is missing or matches two groups, or the groups are more than 48 hours old, nothing is checked or changed on that tenant. Remediation creates the policy when it is missing and otherwise updates it in place, keeping its id and assignments, and replaces the assignments only when they differ from the chosen target.",
     "executiveText": "Keeps Defender exclusions consistent and centrally managed, preventing performance issues and false positives without ad-hoc local exclusions.",
     "label": "Defender AV Exclusion Policy",
     "impact": "Medium Impact",
@@ -7094,8 +7187,39 @@
           {
             "value": "AllDevicesAndUsers",
             "label": "All users and devices"
+          },
+          {
+            "value": "customGroup",
+            "label": "Custom group"
           }
         ]
+      },
+      {
+        "name": "standards.DefenderExclusionPolicy.customGroup",
+        "type": "textField",
+        "label": "Group name(s)",
+        "omitWhenBlank": true,
+        "helperText": "Exact group names or IDs, separated by commas. Every client this baseline covers needs them; where one is missing, this standard changes nothing there. Devices managed only by Defender, such as servers, ignore user groups.",
+        "condition": {
+          "field": "AssignTo",
+          "compareType": "valueEq",
+          "compareValue": "customGroup"
+        },
+        "validators": {
+          "required": "Enter a group name"
+        }
+      },
+      {
+        "name": "standards.DefenderExclusionPolicy.excludeGroup",
+        "type": "textField",
+        "label": "Excluded group(s) (optional)",
+        "omitWhenBlank": true,
+        "helperText": "Exclude device groups from All devices or a device group, and user groups from All users or a user group. With All users and devices, an excluded device can still get the policy. Where a group is missing, this standard changes nothing there.",
+        "condition": {
+          "field": "AssignTo",
+          "compareType": "valueNotEq",
+          "compareValue": "none"
+        }
       }
     ]
   },

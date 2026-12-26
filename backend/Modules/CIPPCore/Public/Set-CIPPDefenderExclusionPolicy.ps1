@@ -9,6 +9,7 @@ function Set-CIPPDefenderExclusionPolicy {
         $DefenderExclusions,
         $Headers,
         [string]$APIName,
+        [hashtable]$Groups,
         [switch]$TemplateOnly
     )
 
@@ -85,7 +86,9 @@ function Set-CIPPDefenderExclusionPolicy {
             "$($TenantFilter): Exclusion Policy already exists. Skipping"
         } else {
             $ExclusionRequest = New-GraphPOSTRequest -uri 'https://graph.microsoft.com/beta/deviceManagement/configurationPolicies' -tenantid $TenantFilter -type POST -body $ExclusionBody
-            if ($ExclusionAssignTo -and $ExclusionAssignTo -ne 'none') {
+            if ($Groups) {
+                $null = Set-CIPPAssignedPolicy @Groups -PolicyId $ExclusionRequest.id -Type 'configurationPolicies' -AssignmentMode 'replace' -TenantFilter $TenantFilter -APIName $APIName -Headers $Headers
+            } elseif ($ExclusionAssignTo -and $ExclusionAssignTo -ne 'none') {
                 $AssignBody = if ($ExclusionAssignTo -ne 'AllDevicesAndUsers') { '{"assignments":[{"id":"","target":{"@odata.type":"#microsoft.graph.' + $($ExclusionAssignTo) + 'AssignmentTarget"}}]}' } else { '{"assignments":[{"id":"","target":{"@odata.type":"#microsoft.graph.allDevicesAssignmentTarget"}},{"id":"","target":{"@odata.type":"#microsoft.graph.allLicensedUsersAssignmentTarget"}}]}' }
                 $null = New-GraphPOSTRequest -uri "https://graph.microsoft.com/beta/deviceManagement/configurationPolicies('$($ExclusionRequest.id)')/assign" -tenantid $TenantFilter -type POST -body $AssignBody
                 Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message "Assigned Exclusion policy to $($ExclusionAssignTo)" -Sev 'Info'

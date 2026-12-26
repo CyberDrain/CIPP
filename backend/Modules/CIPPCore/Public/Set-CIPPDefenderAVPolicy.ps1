@@ -9,6 +9,7 @@ function Set-CIPPDefenderAVPolicy {
         $PolicySettings,
         $Headers,
         [string]$APIName,
+        [hashtable]$Groups,
         [switch]$TemplateOnly
     )
 
@@ -207,7 +208,9 @@ function Set-CIPPDefenderAVPolicy {
         $PolBody = ConvertTo-Json -Depth 10 -Compress -InputObject $PolBodyObj
 
         $PolicyRequest = New-GraphPOSTRequest -uri 'https://graph.microsoft.com/beta/deviceManagement/configurationPolicies' -tenantid $TenantFilter -type POST -body $PolBody
-        if ($PolicySettings.AssignTo -ne 'None') {
+        if ($Groups) {
+            $null = Set-CIPPAssignedPolicy @Groups -PolicyId $PolicyRequest.id -Type 'configurationPolicies' -AssignmentMode 'replace' -TenantFilter $TenantFilter -APIName $APIName -Headers $Headers
+        } elseif ($PolicySettings.AssignTo -ne 'None') {
             $AssignBody = if ($PolicySettings.AssignTo -ne 'AllDevicesAndUsers') { '{"assignments":[{"id":"","target":{"@odata.type":"#microsoft.graph.' + $($PolicySettings.AssignTo) + 'AssignmentTarget"}}]}' } else { '{"assignments":[{"id":"","target":{"@odata.type":"#microsoft.graph.allDevicesAssignmentTarget"}},{"id":"","target":{"@odata.type":"#microsoft.graph.allLicensedUsersAssignmentTarget"}}]}' }
             $null = New-GraphPOSTRequest -uri "https://graph.microsoft.com/beta/deviceManagement/configurationPolicies('$($PolicyRequest.id)')/assign" -tenantid $TenantFilter -type POST -body $AssignBody
             Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message "Assigned AV policy to $($PolicySettings.AssignTo)" -Sev 'Info'

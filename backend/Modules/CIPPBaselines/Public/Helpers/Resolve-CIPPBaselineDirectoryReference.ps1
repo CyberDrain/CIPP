@@ -8,6 +8,7 @@ function Resolve-CIPPBaselineDirectoryReference {
         reference the cache cannot match is looked up live, all of them in one Graph batch, before
         it is reported as not found. A prefix or wildcard pattern can gain a match from a group
         created since, so a pattern is always looked up live and the live answer replaces the cache's.
+        With CacheOnly nothing is looked up or collected, and a cache older than 48 hours is not used.
 
         A reference matches by id, then by name. Users also match by user principal name. Group
         names match per NameMatch, ignoring case:
@@ -39,7 +40,8 @@ function Resolve-CIPPBaselineDirectoryReference {
         [string]$NameMatch = 'Exact',
         [switch]$PreferExact,
         # Fields beyond id, displayName and userPrincipalName the caller reads on the returned objects
-        [string[]]$Fields = @()
+        [string[]]$Fields = @(),
+        [switch]$CacheOnly
     )
 
     $Resolved = @{}
@@ -50,7 +52,17 @@ function Resolve-CIPPBaselineDirectoryReference {
 
     $Select = @(@('id', 'displayName') + @(if ($Kind -eq 'User') { 'userPrincipalName' }) + $Fields) | Select-Object -Unique
     $CacheType = if ($Kind -eq 'User') { 'Users' } else { 'Groups' }
-    $Rows = @(Get-CIPPBaselineCacheRows -TenantFilter $TenantFilter -Type $CacheType -Fields $Select)
+    if ($CacheOnly) {
+        $Count = @(Get-CIPPDbItem -TenantFilter $TenantFilter -Type $CacheType -CountsOnly)[0]
+        $Collected = $Count.Timestamp
+        if (-not $Collected -or [DateTimeOffset]$Collected -lt [DateTimeOffset]::UtcNow.AddHours(-48)) {
+            return @{ Matches = $Resolved; Failed = $Failed; ById = $ById; Missing = @(); Reason = "CIPP's synced $($CacheType.ToLower()) are missing or more than 48 hours old; run Sync $CacheType Report" }
+        }
+        # A sync that found none keeps the old rows and only sets the count to zero.
+        $Rows = @(if ($Count.DataCount -ne 0) { New-CIPPDbRequest -TenantFilter $TenantFilter -Type $CacheType -Fields $Select })
+    } else {
+        $Rows = @(Get-CIPPBaselineCacheRows -TenantFilter $TenantFilter -Type $CacheType -Fields $Select)
+    }
     $ByName = @{}
     $ByUpn = @{}
     foreach ($Row in $Rows) {
@@ -93,7 +105,7 @@ function Resolve-CIPPBaselineDirectoryReference {
 
         # Graph filters cannot express -like: look up by the literal text before the first wildcard
         $Literal = if ($Kind -eq 'Group' -and $NameMatch -eq 'Wildcard') { ($Ref -split '[\*\?\[]', 2)[0] } else { $Ref }
-        if (-not $Literal) { continue }
+        if ($CacheOnly -or -not $Literal) { continue }
         $Quoted = $Literal.Replace("'", "''")
         $Path = if ($Kind -eq 'User') { 'users' } else { 'groups' }
         $Url = if ($IsId -or ($Kind -eq 'User' -and $Ref.Contains('@'))) {
@@ -143,7 +155,8 @@ function Resolve-CIPPBaselineDirectoryReference {
         (@(foreach ($Entry in $Failed.GetEnumerator()) { "looking up the $Noun '$($Entry.Key)' failed: $($Entry.Value)" }) -join '; ')
     } elseif ($Missing.Count -gt 0) {
         $Label = if ($Kind -eq 'Group') { 'no group named' } else { 'no user' }
-        (@(foreach ($Ref in $Missing) { "$Label '$Ref' exists in this tenant" }) -join '; ')
+        $Where = if ($CacheOnly) { "in CIPP's synced $($CacheType.ToLower()); if it is new, run Sync $CacheType Report" } else { 'exists in this tenant' }
+        (@(foreach ($Ref in $Missing) { "$Label '$Ref' $Where" }) -join '; ')
     } else { '' }
     @{ Matches = $Resolved; Failed = $Failed; ById = $ById; Missing = $Missing; Reason = $Reason }
 }

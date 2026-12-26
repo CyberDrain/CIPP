@@ -1,11 +1,11 @@
 function Invoke-CIPPBaselineDefenderAVPolicy {
     <#
     .SYNOPSIS
-        DefenderAVPolicy executor: recreates the 'Default AV Policy' settings catalog policy.
+        DefenderAVPolicy executor: creates or updates the 'Default AV Policy' settings catalog policy.
     .DESCRIPTION
-        The classic's write: a drifted policy is DELETED and recreated through the
-        Set-CIPPDefenderAVPolicy helper - settings catalog policies are replaced whole, not
-        patched. The helper owns the settingInstance tree and the assignment.
+        A missing policy is created through the Set-CIPPDefenderAVPolicy helper, which owns the
+        settingInstance tree and the assignment. An existing one is rewritten in place with the
+        same body, so its id and assignments survive.
     .FUNCTIONALITY
         Internal
     #>
@@ -15,11 +15,6 @@ function Invoke-CIPPBaselineDefenderAVPolicy {
         $TenantFilter,
         $Current
     )
-
-    if (-not [string]::IsNullOrWhiteSpace("$($Current.policyId)")) {
-        $null = New-GraphPostRequest -uri "https://graph.microsoft.com/beta/deviceManagement/configurationPolicies('$($Current.policyId)')" -tenantid $TenantFilter -type DELETE
-        Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message 'Deleted the drifted Defender AV policy for recreation.' -Sev 'Info'
-    }
 
     $Pick = { param($Value, $Default) [string]($Value.value ?? $Value ?? $Default) }
     $PolicySettings = @{
@@ -58,6 +53,11 @@ function Invoke-CIPPBaselineDefenderAVPolicy {
     if ($Remediate.remediationSevere) { $RemediationActions['Severe'] = @{ value = (& $Pick $Remediate.remediationSevere 'quarantine') } }
     if ($RemediationActions.Count -gt 0) { $PolicySettings['Remediation'] = $RemediationActions }
 
-    $Result = Set-CIPPDefenderAVPolicy -TenantFilter $TenantFilter -PolicySettings $PolicySettings -APIName 'Baselines'
-    Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "$Result" -Sev 'Info'
+    if ([string]::IsNullOrWhiteSpace("$($Current.policyId)")) {
+        $Result = Set-CIPPDefenderAVPolicy -TenantFilter $TenantFilter -PolicySettings $PolicySettings -APIName 'Baselines'
+        Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "$Result" -Sev 'Info'
+    } else {
+        $Body = Set-CIPPDefenderAVPolicy -PolicySettings $PolicySettings -TemplateOnly
+        Edit-CIPPBaselineDefenderPolicy -TenantFilter $TenantFilter -Current $Current -Body $Body -AssignTo $PolicySettings.AssignTo
+    }
 }

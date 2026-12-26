@@ -65,7 +65,7 @@ function Set-CIPPDefenderASRPolicy {
                 settingInstance = @{
                     '@odata.type'                    = '#microsoft.graph.deviceManagementConfigurationGroupSettingCollectionInstance'
                     settingDefinitionId              = 'device_vendor_msft_policy_config_defender_attacksurfacereductionrules'
-                    groupSettingCollectionValue      = @(@{children = $ASRSettings })
+                    groupSettingCollectionValue      = @(@{children = @($ASRSettings) })
                     settingInstanceTemplateReference = @{settingInstanceTemplateId = '19600663-e264-4c02-8f55-f2983216d6d7' }
                 }
             })

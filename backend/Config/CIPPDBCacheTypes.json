@@ -619,6 +619,11 @@
     "description": "All Defender CVEs for Devices"
   },
   {
+    "type": "DefenderWebFiltering",
+    "friendlyName": "Defender Web Content Filtering",
+    "description": "Microsoft Defender web content filtering policies and the categories each one blocks or audits"
+  },
+  {
     "type": "DefenderMachines",
     "friendlyName": "Defender Devices",
     "description": "Devices in Microsoft Defender for Endpoint with their health and antivirus status"

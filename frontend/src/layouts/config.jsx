@@ -433,6 +433,11 @@ export const nativeMenuItems = [
             permissions: ['Security.Defender.*'],
           },
           {
+            title: 'Defender Web Content Filtering',
+            path: '/security/defender/web-content-filtering',
+            permissions: ['Security.Defender.*'],
+          },
+          {
             title: 'Defender Indicators',
             path: '/security/defender/indicators',
             permissions: ['Security.Defender.*'],

@@ -4,6 +4,8 @@ The custom indicators in Microsoft Defender for Endpoint for the selected tenant
 
 With a single tenant selected the list is read live from Defender. All Tenants and tenant groups show the data stored by CIPP, which is refreshed every night. After adding or removing indicators, select **Sync** to see the change in All Tenants.
 
+Rows of type WebCategory are the categories of [Defender web content filtering](web-content-filtering.md) policies. They have no **Remove** action here, because removing one takes the category out of its policy.
+
 ## Action Buttons
 
 <details>

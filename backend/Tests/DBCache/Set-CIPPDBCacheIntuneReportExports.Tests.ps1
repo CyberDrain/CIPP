@@ -9,6 +9,7 @@ BeforeAll {
     . (Join-Path $RepoRoot 'Modules/CIPPDB/Public/DBCache/Set-CIPPDBCacheDetectedApps.ps1')
     . (Join-Path $RepoRoot 'Modules/CIPPDB/Public/DBCache/Set-CIPPDBCacheIntuneAppInstallStatus.ps1')
     . (Join-Path $RepoRoot 'Modules/CIPPDB/Public/DBCache/Set-CIPPDBCacheIntuneNonCompliantSettings.ps1')
+    . (Join-Path $RepoRoot 'Modules/CIPPDB/Public/DBCache/Set-CIPPDBCacheDefenderThreats.ps1')
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Get-CIPPIntuneReportExportJob.ps1')
 
     function Get-CIPPTable { param($tablename) @{ TableName = $tablename } }
@@ -294,8 +295,8 @@ Describe 'Intune collection group' {
         Mock Get-Command { [pscustomobject]@{ Name = $Name } }
         Mock Write-LogMessage {}
         $Stub = { param($TenantFilter, $QueueId) $global:IntuneGroupCalls.Add($MyInvocation.MyCommand.Name -replace '^Set-CIPPDBCache') }
-        # Every scheduled Intune collector except the three export readers, which run for real here.
-        $Exporters = 'DetectedApps', 'IntuneAppInstallStatus', 'IntuneNonCompliantSettings'
+        # Every scheduled Intune collector except the four export readers, which run for real here.
+        $Exporters = 'DetectedApps', 'IntuneAppInstallStatus', 'IntuneNonCompliantSettings', 'DefenderThreats'
         $Stubbed = @((Get-CIPPDBCacheSchedule).Intune.Types.Where({ $_ -notin $Exporters }))
         foreach ($Type in $Stubbed) {
             Set-Item -Path "function:global:Set-CIPPDBCache$Type" -Value $Stub
@@ -305,8 +306,8 @@ Describe 'Intune collection group' {
 
         $Result.Failed | Should -Be 0
         $Calls = @($global:IntuneGroupCalls)
-        $Calls.Count | Should -Be ($Stubbed.Count + 6)
-        $Calls[0..3] | Should -Be @('export:AppInvRawData', 'export:AppInstallStatusAggregate', 'export:NoncompliantDevicesAndSettingsV3', 'ManagedDevices')
-        $Calls[-4..-1] | Should -Be @($Stubbed[-1], 'export:AppInvRawData', 'export:AppInstallStatusAggregate', 'export:NoncompliantDevicesAndSettingsV3')
+        $Calls.Count | Should -Be ($Stubbed.Count + 8)
+        $Calls[0..4] | Should -Be @('export:AppInvRawData', 'export:AppInstallStatusAggregate', 'export:NoncompliantDevicesAndSettingsV3', 'export:Malware', 'ManagedDevices')
+        $Calls[-5..-1] | Should -Be @($Stubbed[-1], 'export:AppInvRawData', 'export:AppInstallStatusAggregate', 'export:NoncompliantDevicesAndSettingsV3', 'export:Malware')
     }
 }

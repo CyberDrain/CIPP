@@ -91,6 +91,11 @@ export const PRESET_TOPICS = [
   { label: 'Groups', value: 'groups', variants: [{ label: 'By type (donut)', preset: 'groupsbytype' }] },
   { label: 'Domains', value: 'domains', variants: [{ label: 'Mail security (table)', preset: 'domainsecurity' }] },
   { label: 'Risky users', value: 'risk', variants: [{ label: 'By risk level (donut)', preset: 'riskyusers' }] },
+  {
+    label: 'Defender threats',
+    value: 'threats',
+    variants: [{ label: 'Summary (table)', preset: 'defenderthreats' }],
+  },
   { label: 'Tenant', value: 'tenant', variants: [{ label: 'Summary (cards)', preset: 'tenantsummary' }] },
 ]
 
@@ -537,6 +542,32 @@ export const BLOCK_PRESETS = {
       { label: 'Mailboxes', value: '&Mailboxes&' },
     ],
   }),
+  // What Defender Antivirus reported on Intune computers. The collector writes the rows ready to print.
+  defenderthreats: () => [
+    {
+      type: 'richtable',
+      static: true,
+      title: 'Defender threats',
+      dataSource: source('DefenderThreatSummary'),
+      // No rows means nothing was collected, which must not read as a month without threats
+      emptyText:
+        'Not measured: no Defender threat data has been collected for this organisation yet.',
+      columns: [
+        { key: 'c1', header: 'What', field: 'what', width: 3 },
+        { key: 'c2', header: 'Severity', field: 'severity' },
+        { key: 'c3', header: 'Last 30 days', field: 'last30', align: 'right' },
+        { key: 'c4', header: '30 days before', field: 'before30', align: 'right' },
+        { key: 'c5', header: 'Still open now', field: 'open', align: 'right' },
+      ],
+      rows: [],
+    },
+    {
+      type: 'note',
+      static: true,
+      content:
+        'Threats reported by Microsoft Defender Antivirus on Windows computers managed by Intune. One threat on one computer counts once per 30 days, however often it was found. Some may later prove harmless. Not counted: security alerts, blocked websites, attack surface reduction blocks, email threats, other antivirus products, and computers outside Intune.',
+    },
+  ],
   // Secure Score controls that are not fully achieved, from the latest snapshot. The per-control scores
   // are nested in the snapshot, so a derived builder flattens them (dataSource preset), worst first.
   securescorefailing: () => ({

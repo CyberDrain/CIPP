@@ -21,7 +21,7 @@ function New-CIPPIntuneReportExportJob {
         [string]$TenantFilter,
 
         [Parameter(Mandatory = $true)]
-        [ValidateSet('AppInvRawData', 'AppInstallStatusAggregate', 'NoncompliantDevicesAndSettingsV3')]
+        [ValidateSet('AppInvRawData', 'AppInstallStatusAggregate', 'NoncompliantDevicesAndSettingsV3', 'Malware')]
         [string]$ReportName
     )
 
@@ -46,12 +46,19 @@ function New-CIPPIntuneReportExportJob {
                 'PolicyName', 'SettingName', 'SettingNm', 'SettingStatus', 'ErrorCode'
             )
         }
+        'Malware' {
+            @(
+                'DeviceId', 'DeviceName', 'MalwareId', 'MalwareName', 'MalwareCategory', 'Severity', 'State',
+                'DetectionCount', 'InitialDetectionDateTime', 'LastStateChangeDateTime'
+            )
+        }
     }
 
     $Body = @{
         reportName       = $ReportName
         format           = 'json'
-        localizationType = 'replaceLocalizableValues'
+        # Malware is read by code: the words are localised
+        localizationType = $ReportName -eq 'Malware' ? 'LocalizedValuesAsAdditionalColumn' : 'replaceLocalizableValues'
         select           = $Select
     } | ConvertTo-Json -Depth 5
 

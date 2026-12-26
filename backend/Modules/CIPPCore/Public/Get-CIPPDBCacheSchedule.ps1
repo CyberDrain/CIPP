@@ -206,6 +206,7 @@ function Get-CIPPDBCacheSchedule {
                 'DetectedApps'
                 'IntuneAppInstallStatus'
                 'IntuneNonCompliantSettings'
+                'DefenderThreats'
             )
         }
         Compliance                       = @{

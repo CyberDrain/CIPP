@@ -135,6 +135,8 @@ const CACHE_TYPE_COLLECTIONS = {
     "IntuneAssignmentFilters",
     "ManagedDeviceEncryptionStates",
     "ManagedDeviceProtectionStates",
+    "DefenderThreats",
+    "DefenderThreatSummary",
     "IntuneAppProtectionPolicies",
     "IntuneScripts",
     "IntuneReusableSettings",

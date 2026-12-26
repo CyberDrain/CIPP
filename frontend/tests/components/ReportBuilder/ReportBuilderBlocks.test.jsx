@@ -4,9 +4,11 @@ import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '../../test-utils'
 import {
   BLOCK_CATEGORIES,
+  PRESET_TOPICS,
   STRUCTURED_BLOCK_TYPES,
   StructuredBlockCard,
   blockTypesFor,
+  createPresetBlocks,
   createStructuredBlock,
   isStructuredBlock,
 } from '../../../src/components/ReportBuilder/ReportBuilderBlocks'
@@ -615,5 +617,30 @@ describe('block controls', () => {
       <StructuredBlockCard block={{ type: 'blank' }} {...shell()} />
     )
     expect(container).toBeEmptyDOMElement()
+  })
+})
+
+describe('Defender threats pre-built block', () => {
+  it('adds the table and its note from the Pre-built list', () => {
+    const topic = PRESET_TOPICS.find((entry) => entry.value === 'threats')
+    const [table, note, ...rest] = createPresetBlocks(`preset:${topic.variants[0].preset}`, 'block-1')
+
+    expect(rest).toEqual([])
+    expect(table).toMatchObject({
+      id: 'block-1-0',
+      type: 'richtable',
+      dataSource: { type: 'DefenderThreatSummary' },
+      emptyText:
+        'Not measured: no Defender threat data has been collected for this organisation yet.',
+    })
+    expect(table.columns.map((column) => column.field)).toEqual([
+      'what',
+      'severity',
+      'last30',
+      'before30',
+      'open',
+    ])
+    expect(note).toMatchObject({ id: 'block-1-1', type: 'note', static: true })
+    expect(note.content).toContain('Not counted')
   })
 })

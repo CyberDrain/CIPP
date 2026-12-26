@@ -1,3 +1,4 @@
+import { Alert } from '@mui/material'
 import { Layout as DashboardLayout } from '../../../../layouts/index'
 import { CippTablePage } from '../../../../components/CippComponents/CippTablePage.jsx'
 import { CippAddDefenderIndicatorDrawer } from '../../../../components/CippComponents/CippAddDefenderIndicatorDrawer.jsx'
@@ -25,8 +26,10 @@ const Page = () => {
     serverPagination: true,
   })
 
+  // A web content filtering category is part of a policy: removing it here would take it out
   const hasTarget = (row) =>
     Boolean(row?.id && row?.Tenant) &&
+    row.indicatorType !== 'WebCategory' &&
     !isMultiTenant(row.Tenant) &&
     (isMultiTenant(tenant) || row.Tenant === tenant)
 
@@ -74,6 +77,12 @@ const Page = () => {
         queryKey={reportDB.resolvedQueryKey}
         dataSourceControls={reportDB.controls}
         actions={actions}
+        tableFilter={
+          <Alert severity="info">
+            Rows of type WebCategory belong to web content filtering policies.
+            Manage them under Security &gt; Defender &gt; Web Content Filtering.
+          </Alert>
+        }
         cardButton={
           canWrite ? (
             <CippAddDefenderIndicatorDrawer

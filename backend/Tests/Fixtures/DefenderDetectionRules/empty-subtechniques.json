@@ -1,0 +1,117 @@
+{
+  "sent": {
+    "id": "cipp-b969311b-1a63-4b86-850f-df978c1a358b",
+    "displayName": "Probe empty sub",
+    "status": "disabled",
+    "queryCondition": {
+      "queryText": "EmailEvents | where Subject == \"never matches 7f3a\" | project Timestamp, ReportId, RecipientEmailAddress, NetworkMessageId"
+    },
+    "schedule": {
+      "frequency": "PT1H"
+    },
+    "detectionAction": {
+      "alertTemplate": {
+        "title": "Probe empty sub",
+        "description": "Probe probe alert, safe to delete",
+        "severity": "low",
+        "tactics": [
+          {
+            "tactic": "Execution",
+            "techniques": [
+              {
+                "technique": "T1059",
+                "subTechniques": []
+              }
+            ]
+          }
+        ],
+        "entityMappings": {
+          "mailboxes": [
+            {
+              "primaryAddressColumn": "RecipientEmailAddress"
+            }
+          ]
+        }
+      }
+    },
+    "description": "Probe probe rule, safe to delete"
+  },
+  "answer": {
+    "status": "disabled",
+    "description": "Probe probe rule, safe to delete",
+    "id": "cipp-b969311b-1a63-4b86-850f-df978c1a358b",
+    "displayName": "Probe empty sub",
+    "createdBy": "CIPP-SAM",
+    "createdDateTime": "2026-12-25T14:19:59.973889Z",
+    "lastModifiedDateTime": "2026-12-25T14:19:59.973889Z",
+    "lastModifiedBy": "CIPP-SAM",
+    "queryCondition": {
+      "queryText": "EmailEvents | where Subject == \"never matches 7f3a\" | project Timestamp, ReportId, RecipientEmailAddress, NetworkMessageId"
+    },
+    "schedule": {
+      "frequency": "PT1H"
+    },
+    "detectionAction": {
+      "organizationalScope": null,
+      "alertTemplate": {
+        "title": "Probe empty sub",
+        "description": "Probe probe alert, safe to delete",
+        "severity": "low",
+        "recommendedActions": null,
+        "customDetails": null,
+        "tactics": [
+          {
+            "tactic": "Execution",
+            "techniques": [
+              {
+                "technique": "T1059",
+                "subTechniques": []
+              }
+            ]
+          }
+        ],
+        "entityMappings": {
+          "hosts": [],
+          "accounts": [],
+          "ips": [],
+          "files": [],
+          "processes": [],
+          "cloudApplications": [],
+          "dns": [],
+          "azureResources": [],
+          "amazonResources": [],
+          "googleCloudResources": [],
+          "registryValues": [],
+          "securityGroups": [],
+          "oAuthApplications": [],
+          "urls": [],
+          "mailboxes": [
+            {
+              "primaryAddressColumn": "RecipientEmailAddress"
+            }
+          ],
+          "mailMessages": [],
+          "mailClusters": []
+        }
+      },
+      "automatedActions": {
+        "isolateDevices": [],
+        "stopAndQuarantineFiles": [],
+        "blockFiles": [],
+        "allowFiles": [],
+        "disableUsers": [],
+        "forceUserPasswordResets": [],
+        "markUsersAsCompromised": [],
+        "collectInvestigationPackages": [],
+        "initiateInvestigations": [],
+        "restrictAppExecutions": [],
+        "runAntivirusScans": [],
+        "hardDeleteEmails": [],
+        "softDeleteEmails": [],
+        "moveEmailsToInbox": [],
+        "moveEmailsToDeletedItems": [],
+        "moveEmailsToJunk": []
+      }
+    }
+  }
+}

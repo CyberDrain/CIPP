@@ -1,0 +1,140 @@
+{
+  "sent": {
+    "id": "cipp-91dc346d-0eda-41c6-847a-a0eb1a258fd6",
+    "displayName": "Probe patch",
+    "status": "disabled",
+    "queryCondition": {
+      "queryText": "EmailEvents | where Subject == \"never matches 7f3a\" | project Timestamp, ReportId, RecipientEmailAddress, SenderFromAddress, NetworkMessageId"
+    },
+    "schedule": {
+      "frequency": "PT1H"
+    },
+    "detectionAction": {
+      "alertTemplate": {
+        "title": "Probe patch",
+        "description": "Probe probe alert, safe to delete",
+        "severity": "low",
+        "tactics": [
+          {
+            "tactic": "Persistence",
+            "techniques": [
+              {
+                "technique": "T1098",
+                "subTechniques": [
+                  "T1098.005"
+                ]
+              }
+            ]
+          }
+        ],
+        "entityMappings": {
+          "mailboxes": [
+            {
+              "primaryAddressColumn": "RecipientEmailAddress"
+            }
+          ],
+          "mailMessages": [
+            {
+              "networkMessageIdColumn": "NetworkMessageId",
+              "recipientColumn": "RecipientEmailAddress"
+            }
+          ]
+        },
+        "recommendedActions": "Probe do this",
+        "customDetails": {
+          "Sender": "SenderFromAddress"
+        }
+      }
+    },
+    "description": "Probe probe rule, safe to delete"
+  },
+  "answer": {
+    "status": "disabled",
+    "description": "Probe probe rule, safe to delete",
+    "id": "cipp-91dc346d-0eda-41c6-847a-a0eb1a258fd6",
+    "displayName": "Probe patch",
+    "createdBy": "CIPP-SAM",
+    "createdDateTime": "2026-12-25T14:21:41.7560901Z",
+    "lastModifiedDateTime": "2026-12-25T14:21:41.7560901Z",
+    "lastModifiedBy": "CIPP-SAM",
+    "queryCondition": {
+      "queryText": "EmailEvents | where Subject == \"never matches 7f3a\" | project Timestamp, ReportId, RecipientEmailAddress, SenderFromAddress, NetworkMessageId"
+    },
+    "schedule": {
+      "frequency": "PT1H"
+    },
+    "detectionAction": {
+      "organizationalScope": null,
+      "alertTemplate": {
+        "title": "Probe patch",
+        "description": "Probe probe alert, safe to delete",
+        "severity": "low",
+        "recommendedActions": "Probe do this",
+        "tactics": [
+          {
+            "tactic": "Persistence",
+            "techniques": [
+              {
+                "technique": "T1098",
+                "subTechniques": [
+                  "T1098.005"
+                ]
+              }
+            ]
+          }
+        ],
+        "entityMappings": {
+          "hosts": [],
+          "accounts": [],
+          "ips": [],
+          "files": [],
+          "processes": [],
+          "cloudApplications": [],
+          "dns": [],
+          "azureResources": [],
+          "amazonResources": [],
+          "googleCloudResources": [],
+          "registryValues": [],
+          "securityGroups": [],
+          "oAuthApplications": [],
+          "urls": [],
+          "mailboxes": [
+            {
+              "primaryAddressColumn": "RecipientEmailAddress"
+            }
+          ],
+          "mailMessages": [
+            {
+              "networkMessageIdColumn": "NetworkMessageId",
+              "recipientColumn": "RecipientEmailAddress",
+              "senderColumn": "",
+              "subjectColumn": ""
+            }
+          ],
+          "mailClusters": []
+        },
+        "customDetails": {
+          "Sender": "SenderFromAddress"
+        }
+      },
+      "automatedActions": {
+        "isolateDevices": [],
+        "stopAndQuarantineFiles": [],
+        "blockFiles": [],
+        "allowFiles": [],
+        "disableUsers": [],
+        "forceUserPasswordResets": [],
+        "markUsersAsCompromised": [],
+        "collectInvestigationPackages": [],
+        "initiateInvestigations": [],
+        "restrictAppExecutions": [],
+        "runAntivirusScans": [],
+        "hardDeleteEmails": [],
+        "softDeleteEmails": [],
+        "moveEmailsToInbox": [],
+        "moveEmailsToDeletedItems": [],
+        "moveEmailsToJunk": []
+      }
+    }
+  }
+}

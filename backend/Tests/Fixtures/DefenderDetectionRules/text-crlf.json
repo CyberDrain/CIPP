@@ -1,0 +1,117 @@
+{
+  "sent": {
+    "id": "cipp-4e378273-4c34-4ff9-9d07-5bf1cb13fbb0",
+    "displayName": "Probe fidelity crlf",
+    "status": "disabled",
+    "queryCondition": {
+      "queryText": "EmailEvents   \r\n| where Subject == \"never matches 7f3a\"    \r\n\t// Probe comment line   \r\n\t| project Timestamp, ReportId, RecipientEmailAddress, NetworkMessageId\t\r\n\r\n"
+    },
+    "schedule": {
+      "frequency": "PT24H"
+    },
+    "detectionAction": {
+      "alertTemplate": {
+        "title": "Probe fidelity crlf",
+        "description": "  alert text  \r\n\tsecond  ",
+        "severity": "low",
+        "tactics": [
+          {
+            "tactic": "Execution",
+            "techniques": [
+              {
+                "technique": "T1059"
+              }
+            ]
+          }
+        ],
+        "entityMappings": {
+          "mailboxes": [
+            {
+              "primaryAddressColumn": "RecipientEmailAddress"
+            }
+          ]
+        },
+        "recommendedActions": "  step one  \r\n\tstep two\t\n"
+      }
+    },
+    "description": "  Probe line one  \r\n\tline two crlf  \r\n"
+  },
+  "answer": {
+    "status": "disabled",
+    "description": "  Probe line one  \r\n\tline two crlf  \r\n",
+    "id": "cipp-4e378273-4c34-4ff9-9d07-5bf1cb13fbb0",
+    "displayName": "Probe fidelity crlf",
+    "createdBy": "CIPP-SAM",
+    "createdDateTime": "2026-12-25T14:16:48.1905075Z",
+    "lastModifiedDateTime": "2026-12-25T14:16:48.1905075Z",
+    "lastModifiedBy": "CIPP-SAM",
+    "queryCondition": {
+      "queryText": "EmailEvents   \r\n| where Subject == \"never matches 7f3a\"    \r\n\t// Probe comment line   \r\n\t| project Timestamp, ReportId, RecipientEmailAddress, NetworkMessageId\t\r\n\r\n"
+    },
+    "schedule": {
+      "frequency": "P1D"
+    },
+    "detectionAction": {
+      "organizationalScope": null,
+      "alertTemplate": {
+        "title": "Probe fidelity crlf",
+        "description": "  alert text  \r\n\tsecond  ",
+        "severity": "low",
+        "recommendedActions": "  step one  \r\n\tstep two\t\n",
+        "customDetails": null,
+        "tactics": [
+          {
+            "tactic": "Execution",
+            "techniques": [
+              {
+                "technique": "T1059",
+                "subTechniques": []
+              }
+            ]
+          }
+        ],
+        "entityMappings": {
+          "hosts": [],
+          "accounts": [],
+          "ips": [],
+          "files": [],
+          "processes": [],
+          "cloudApplications": [],
+          "dns": [],
+          "azureResources": [],
+          "amazonResources": [],
+          "googleCloudResources": [],
+          "registryValues": [],
+          "securityGroups": [],
+          "oAuthApplications": [],
+          "urls": [],
+          "mailboxes": [
+            {
+              "primaryAddressColumn": "RecipientEmailAddress"
+            }
+          ],
+          "mailMessages": [],
+          "mailClusters": []
+        }
+      },
+      "automatedActions": {
+        "isolateDevices": [],
+        "stopAndQuarantineFiles": [],
+        "blockFiles": [],
+        "allowFiles": [],
+        "disableUsers": [],
+        "forceUserPasswordResets": [],
+        "markUsersAsCompromised": [],
+        "collectInvestigationPackages": [],
+        "initiateInvestigations": [],
+        "restrictAppExecutions": [],
+        "runAntivirusScans": [],
+        "hardDeleteEmails": [],
+        "softDeleteEmails": [],
+        "moveEmailsToInbox": [],
+        "moveEmailsToDeletedItems": [],
+        "moveEmailsToJunk": []
+      }
+    }
+  }
+}

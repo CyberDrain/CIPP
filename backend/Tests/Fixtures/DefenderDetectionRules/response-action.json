@@ -1,0 +1,168 @@
+{
+  "answer": {
+    "status": "disabled",
+    "description": "Probe probe rule, safe to delete",
+    "id": "cipp-ce528751-d0a6-4534-af0c-8d43ae52dab6",
+    "displayName": "Probe action",
+    "createdBy": "CIPP-SAM",
+    "createdDateTime": "2026-12-25T14:22:43.1822424Z",
+    "lastModifiedDateTime": "2026-12-25T14:22:43.1822424Z",
+    "lastModifiedBy": "CIPP-SAM",
+    "queryCondition": {
+      "queryText": "EmailEvents | where Subject == \"never matches 7f3a\" | project Timestamp, ReportId, RecipientEmailAddress, NetworkMessageId"
+    },
+    "schedule": {
+      "frequency": "PT1H"
+    },
+    "detectionAction": {
+      "organizationalScope": null,
+      "alertTemplate": {
+        "title": "Probe action",
+        "description": "Probe probe alert, safe to delete",
+        "severity": "low",
+        "recommendedActions": null,
+        "customDetails": null,
+        "tactics": [
+          {
+            "tactic": "Execution",
+            "techniques": [
+              {
+                "technique": "T1059",
+                "subTechniques": []
+              }
+            ]
+          }
+        ],
+        "entityMappings": {
+          "hosts": [],
+          "accounts": [],
+          "ips": [],
+          "files": [],
+          "processes": [],
+          "cloudApplications": [],
+          "dns": [],
+          "azureResources": [],
+          "amazonResources": [],
+          "googleCloudResources": [],
+          "registryValues": [],
+          "securityGroups": [],
+          "oAuthApplications": [],
+          "urls": [],
+          "mailboxes": [
+            {
+              "primaryAddressColumn": "RecipientEmailAddress"
+            }
+          ],
+          "mailMessages": [],
+          "mailClusters": []
+        }
+      },
+      "automatedActions": {
+        "isolateDevices": [],
+        "stopAndQuarantineFiles": [],
+        "blockFiles": [],
+        "allowFiles": [],
+        "disableUsers": [],
+        "forceUserPasswordResets": [],
+        "markUsersAsCompromised": [],
+        "collectInvestigationPackages": [],
+        "initiateInvestigations": [],
+        "restrictAppExecutions": [],
+        "runAntivirusScans": [],
+        "hardDeleteEmails": [],
+        "softDeleteEmails": [],
+        "moveEmailsToInbox": [
+          {
+            "networkMessageIdColumn": "NetworkMessageId",
+            "recipientColumn": "RecipientEmailAddress"
+          }
+        ],
+        "moveEmailsToDeletedItems": [],
+        "moveEmailsToJunk": []
+      }
+    }
+  },
+  "clearSent": {
+    "detectionAction": {
+      "automatedActions": {}
+    }
+  },
+  "cleared": {
+    "status": "disabled",
+    "description": "Probe probe rule, safe to delete",
+    "id": "cipp-ce528751-d0a6-4534-af0c-8d43ae52dab6",
+    "displayName": "Probe action",
+    "createdBy": "CIPP-SAM",
+    "createdDateTime": "2026-12-25T14:22:43.1822424Z",
+    "lastModifiedDateTime": "2026-12-25T14:23:37.3500436Z",
+    "lastModifiedBy": "CIPP-SAM",
+    "queryCondition": {
+      "queryText": "EmailEvents | where Subject == \"never matches 7f3a\" | project Timestamp, ReportId, RecipientEmailAddress, NetworkMessageId | where isnotempty(ReportId)"
+    },
+    "schedule": {
+      "frequency": "PT1H"
+    },
+    "detectionAction": {
+      "organizationalScope": null,
+      "alertTemplate": {
+        "title": "Probe action",
+        "description": "Probe probe alert, safe to delete",
+        "severity": "medium",
+        "recommendedActions": null,
+        "customDetails": null,
+        "tactics": [
+          {
+            "tactic": "Execution",
+            "techniques": [
+              {
+                "technique": "T1059",
+                "subTechniques": []
+              }
+            ]
+          }
+        ],
+        "entityMappings": {
+          "hosts": [],
+          "accounts": [],
+          "ips": [],
+          "files": [],
+          "processes": [],
+          "cloudApplications": [],
+          "dns": [],
+          "azureResources": [],
+          "amazonResources": [],
+          "googleCloudResources": [],
+          "registryValues": [],
+          "securityGroups": [],
+          "oAuthApplications": [],
+          "urls": [],
+          "mailboxes": [
+            {
+              "primaryAddressColumn": "RecipientEmailAddress"
+            }
+          ],
+          "mailMessages": [],
+          "mailClusters": []
+        }
+      },
+      "automatedActions": {
+        "isolateDevices": [],
+        "stopAndQuarantineFiles": [],
+        "blockFiles": [],
+        "allowFiles": [],
+        "disableUsers": [],
+        "forceUserPasswordResets": [],
+        "markUsersAsCompromised": [],
+        "collectInvestigationPackages": [],
+        "initiateInvestigations": [],
+        "restrictAppExecutions": [],
+        "runAntivirusScans": [],
+        "hardDeleteEmails": [],
+        "softDeleteEmails": [],
+        "moveEmailsToInbox": [],
+        "moveEmailsToDeletedItems": [],
+        "moveEmailsToJunk": []
+      }
+    }
+  }
+}

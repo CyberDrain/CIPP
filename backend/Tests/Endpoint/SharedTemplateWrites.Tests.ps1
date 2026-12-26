@@ -114,6 +114,8 @@ Describe '<Name> shared template writes' -ForEach @(
     @{ Name = 'Invoke-RemoveSensitivityLabelTemplate'; Path = 'Security/Compliance-SensitivityLabel/Invoke-RemoveSensitivityLabelTemplate.ps1'; Partition = 'SensitivityLabelTemplate'; Writer = 'Remove-CIPPAzDataTableEntity' }
     @{ Name = 'Invoke-EditSafeLinksPolicyTemplate'; Path = 'Security/Safe-Links-Policy/Invoke-EditSafeLinksPolicyTemplate.ps1'; Partition = 'SafeLinksTemplate'; Writer = 'Add-CIPPAzDataTableEntity' }
     @{ Name = 'Invoke-RemoveSafeLinksPolicyTemplate'; Path = 'Security/Safe-Links-Policy/Invoke-RemoveSafeLinksPolicyTemplate.ps1'; Partition = 'SafeLinksTemplate'; Writer = 'Remove-CIPPAzDataTableEntity' }
+    @{ Name = 'Invoke-EditDefenderDetectionRuleTemplate'; Path = 'Security/Defender/Invoke-EditDefenderDetectionRuleTemplate.ps1'; Partition = 'DefenderDetectionRuleTemplate'; Writer = 'Add-CIPPAzDataTableEntity' }
+    @{ Name = 'Invoke-RemoveDefenderDetectionRuleTemplate'; Path = 'Security/Defender/Invoke-RemoveDefenderDetectionRuleTemplate.ps1'; Partition = 'DefenderDetectionRuleTemplate'; Writer = 'Remove-CIPPAzDataTableEntity' }
     @{ Name = 'Invoke-RemoveCATemplate'; Path = 'Tenant/Conditional/Invoke-RemoveCATemplate.ps1'; Partition = 'CATemplate'; Writer = 'Remove-CIPPAzDataTableEntity' }
     @{ Name = 'Invoke-AddGSAFilteringPolicyTemplate'; Path = 'Tenant/GlobalSecureAccess/Invoke-AddGSAFilteringPolicyTemplate.ps1'; Partition = 'GSAFilteringPolicyTemplate'; Writer = 'Add-CIPPAzDataTableEntity' }
     @{ Name = 'Invoke-AddGSASecurityProfileTemplate'; Path = 'Tenant/GlobalSecureAccess/Invoke-AddGSASecurityProfileTemplate.ps1'; Partition = 'GSASecurityProfileTemplate'; Writer = 'Add-CIPPAzDataTableEntity' }

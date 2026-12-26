@@ -181,6 +181,8 @@ Exchange allows 350 protected user entries and 50 custom domains per policy. CIP
 With automatic fixing on, **All licensed users** adds eligible user mailboxes and configured entries to the protected user list. It removes other internal entries, including ones added by hand. Before choosing it, check tenants where internal users were added to the list by hand, and use **Only the users listed** or **Keep the tenant's current list** for them. Impersonation detections use the actions set in this standard for every protected user and domain. The default actions quarantine the message. **Delete** removes it.
 {% endhint %}
 
+**Set the state of the built-in Report button in Outlook** can also decide where Teams messages and calls that users report go. Under **Let users report messages and calls in Teams**, choose **On, sent to the same place as reported mail** to follow the report button settings: Microsoft only without a destination address, and Microsoft and the reporting mailbox, or the mailbox only, with one. While the button is **Disabled**, for example because another product's button is used, Teams is left as it is. Microsoft offers this on tenants with Defender for Office 365 outside US government clouds, so other tenants skip it. Whether users see the report option is set in the Teams admin center: in the messaging policy for messages and in the calling settings for calls. See Microsoft's [user reported settings in Teams](https://learn.microsoft.com/defender-office-365/submissions-teams).
+
 {% hint style="info" %}
 Standards arrive with automatic fixing switched off. Nothing is changed in a tenant until you turn it on, either per standard or with **Set all standards to**.
 {% endhint %}

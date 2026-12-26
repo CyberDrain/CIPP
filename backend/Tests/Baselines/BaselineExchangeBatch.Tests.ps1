@@ -180,6 +180,65 @@ Describe 'Get-CIPPBaselineUserSubmissionsState' {
         Invoke-CIPPBaselineUserSubmissions -Remediate ([PSCustomObject]@{ state = 'enable' }) -TenantFilter $script:Tenant -Current $Current
         Should -Invoke New-ExoRequest -Times 1 -Exactly -ParameterFilter { $cmdlet -eq 'Set-ReportSubmissionPolicy' -and $cmdParams.PostSubmitMessageEnabled -eq $false -and $cmdParams.EnableReportToMicrosoft -eq $true }
     }
+
+    Context 'Teams reports sent to the same place as reported mail' {
+        BeforeAll {
+            function Get-CIPPTenantCapabilities { param($TenantFilter) }
+            function Get-TeamsState {
+                param($Variables, $Policy)
+                $script:Policy = $Policy
+                Mock New-CIPPDbRequest { if ($Type -eq 'ReportSubmissionPolicy') { @($script:Policy | ConvertTo-Cached) } else { @() } }
+                Get-CIPPBaselineUserSubmissionsState -Item ([PSCustomObject]@{ Variables = [PSCustomObject]$Variables }) -TenantFilter $script:Tenant
+            }
+        }
+        BeforeEach {
+            Mock Get-CIPPTenantCapabilities { [PSCustomObject]@{ ATP_ENTERPRISE = $true } }
+            Mock New-ExoRequest { }
+        }
+
+        It 'sends them to <Goes>' -ForEach @(
+            @{ Email = ''; Destination = ''; Goes = 'Microsoft only'; ToMicrosoft = $true; ToMailbox = $false }
+            @{ Email = 'soc@contoso.com'; Destination = 'Both'; Goes = 'Microsoft and soc@contoso.com'; ToMicrosoft = $true; ToMailbox = $true }
+            @{ Email = 'soc@contoso.com'; Destination = 'Mailbox'; Goes = 'soc@contoso.com only'; ToMicrosoft = $false; ToMailbox = $true }
+        ) {
+            $Variables = @{ state = 'enable'; email = $Email; reportDestination = $Destination; teamsReporting = [PSCustomObject]@{ label = 'x'; value = 'SameAsMail' } }
+            $Prepared = Get-TeamsState -Variables $Variables -Policy @{ ReportChatMessageEnabled = -not $ToMicrosoft; ReportChatMessageToCustomizedAddressEnabled = -not $ToMailbox; ReportChatMessageAddresses = @('old@contoso.com') }
+
+            $Prepared.Expected.teamsReportsGoTo | Should -BeExactly $Goes
+            (Get-Verdict -Expected $Prepared.Expected -Current $Prepared.Current).Property | Should -Contain 'teamsReportsGoTo'
+            Invoke-CIPPBaselineUserSubmissions -Remediate ([PSCustomObject]@{ state = 'enable' }) -TenantFilter $script:Tenant -Current $Prepared.Current
+            Should -Invoke New-ExoRequest -Times 1 -Exactly -ParameterFilter {
+                $cmdlet -eq 'Set-ReportSubmissionPolicy' -and $cmdParams.ReportChatMessageEnabled -eq $ToMicrosoft -and $cmdParams.EnableReportToMicrosoft -eq $ToMicrosoft -and
+                $cmdParams.ReportChatMessageToCustomizedAddressEnabled -eq $ToMailbox -and "$($cmdParams.ReportChatMessageAddresses)" -eq $Email -and $cmdParams.ContainsKey('ReportChatMessageAddresses')
+            }
+
+            $After = Get-TeamsState -Variables $Variables -Policy @{ ReportChatMessageEnabled = $ToMicrosoft; ReportChatMessageToCustomizedAddressEnabled = $ToMailbox; ReportChatMessageAddresses = @(if ($ToMailbox) { $Email }) }
+            $After.Current.teamsReportsGoTo | Should -BeExactly $Goes
+        }
+
+        It 'grades a Teams destination of <Shown> as drift' -ForEach @(
+            @{ Email = 'soc@contoso.com'; Addresses = @('other@contoso.com'); Shown = 'Microsoft and other@contoso.com' }
+            @{ Email = ''; Addresses = @(); Shown = 'Microsoft and a mailbox with no address set' }
+        ) {
+            $Policy = @{ ReportChatMessageEnabled = $true; ReportChatMessageToCustomizedAddressEnabled = $true; ReportChatMessageAddresses = $Addresses }
+            $Prepared = Get-TeamsState -Variables @{ state = 'enable'; email = $Email; teamsReporting = 'SameAsMail' } -Policy $Policy
+
+            $Prepared.Current.teamsReportsGoTo | Should -BeExactly $Shown
+            (Get-Verdict -Expected $Prepared.Expected -Current $Prepared.Current).Property | Should -Contain 'teamsReportsGoTo'
+        }
+
+        It 'leaves them alone when <Case>' -ForEach @(
+            @{ Case = 'the report button is disabled'; State = 'disable'; Capabilities = @{ ATP_ENTERPRISE = $true } }
+            @{ Case = 'the tenant has no Defender for Office 365'; State = 'enable'; Capabilities = @{ EXCHANGE_S_STANDARD = $true } }
+            @{ Case = 'Defender for Office 365 is a US government licence'; State = 'enable'; Capabilities = @{ ATP_ENTERPRISE_GOV = $true; MTP = $true } }
+        ) {
+            Mock Get-CIPPTenantCapabilities { [PSCustomObject]$Capabilities }
+            $Prepared = Get-TeamsState -Variables @{ state = $State; teamsReporting = 'SameAsMail' } -Policy @{ ReportChatMessageEnabled = $true }
+
+            $Prepared.Expected.PSObject.Properties.Name | Should -Not -Contain 'teamsReportsGoTo'
+            @($Prepared.Current.extraPolicyParams.PSObject.Properties).Count | Should -Be 0
+        }
+    }
 }
 
 Describe 'Get-CIPPBaselineRetentionPolicyTagState' {

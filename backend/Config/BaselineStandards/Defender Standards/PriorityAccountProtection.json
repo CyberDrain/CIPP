@@ -1,0 +1,55 @@
+{
+  "name": "PriorityAccountProtection",
+  "label": "Turn on priority account protection",
+  "cat": "Defender Standards",
+  "tag": [
+    "CIS M365 7.0.0 (2.4.1)"
+  ],
+  "impact": "Low Impact",
+  "helpText": "Keeps priority account protection on, so accounts marked as priority get stronger mail filtering. Needs Defender for Office 365 Plan 2.",
+  "executiveText": "Gives the people attackers target most, such as owners and finance staff, stronger email protection.",
+  "docsDescription": "Turns priority account protection on in Defender for Office 365. Microsoft has it on by default with Plan 2, so this reports and restores it when someone has switched it off. CIS 2.4.1 also requires two alert policies for priority accounts, which this standard does not create.",
+  "impactColour": "info",
+  "addedDate": "2026-12-24",
+  "powershellEquivalent": "Set-EmailTenantSettings -EnablePriorityAccountProtection $true",
+  "appliesToTest": [
+    "CIS_2_4_1"
+  ],
+  "recommendedBy": [
+    "CIS"
+  ],
+  "requiredCapabilities": [
+    [
+      "THREAT_INTELLIGENCE",
+      "THREAT_INTELLIGENCE_GOV"
+    ],
+    [
+      "EXCHANGE_S_STANDARD",
+      "EXCHANGE_S_ENTERPRISE",
+      "EXCHANGE_S_STANDARD_GOV",
+      "EXCHANGE_S_DESKLESS",
+      "EXCHANGE_S_ENTERPRISE_GOV",
+      "EXCHANGE_LITE"
+    ]
+  ],
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "variables": {},
+  "expected": {
+    "EnablePriorityAccountProtection": true
+  },
+  "read": {
+    "cacheType": "ExoEmailTenantSettings"
+  },
+  "remediate": {
+    "executor": "ExoRequest",
+    "cmdlets": [
+      {
+        "cmdlet": "Set-EmailTenantSettings",
+        "params": {
+          "EnablePriorityAccountProtection": true
+        }
+      }
+    ]
+  }
+}

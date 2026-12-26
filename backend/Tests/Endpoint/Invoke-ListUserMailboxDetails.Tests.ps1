@@ -73,6 +73,14 @@ Describe 'Invoke-ListUserMailboxDetails - forwarding' {
         Mock -CommandName New-GraphGetRequest -MockWith { [pscustomobject]@{ ItemCount = 0; TotalItemSize = '0 GB' } } -ParameterFilter { $uri -like '*GetMailboxStatistics*' }
     }
 
+    It 'tells the mailbox actions whether the account is a priority account' {
+        $script:Mailbox | Add-Member -NotePropertyName PersistedCapabilities -NotePropertyValue @('BPOS_S_Standard', 'CapabilityVIP')
+
+        $Body = (Invoke-ListUserMailboxDetails -Request (New-DetailsRequest)).Body[0]
+
+        $Body.MailboxActionsData.PriorityAccount | Should -BeTrue
+    }
+
     It 'returns the contact with its object ID when the forward resolves to a contact' {
         Set-Mailbox -ForwardingAddress 'Ann Contact'
 

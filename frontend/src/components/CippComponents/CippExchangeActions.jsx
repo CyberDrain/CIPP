@@ -353,6 +353,28 @@ export const CippExchangeActions = () => {
         "Are you sure you want to set the global address list state for [UPN]? Changes can take up to 72 hours to take effect.",
     },
     {
+      label: "Set Priority Account",
+      type: "POST",
+      url: "/api/ExecSetPriorityAccount",
+      icon: <CippIcons.Star />,
+      data: {
+        ID: "UPN",
+      },
+      fields: [
+        {
+          type: "radio",
+          name: "PriorityAccount",
+          label: "Priority account",
+          options: [
+            { label: "Mark as priority account", value: true },
+            { label: "Remove the priority account mark", value: false },
+          ],
+          validators: { required: "Please choose an option" },
+        },
+      ],
+      confirmText: "Change the priority account mark of [UPN]?",
+    },
+    {
       label: "Set Focused Inbox",
       type: "POST",
       url: "/api/ExecSetFocusedInbox",

@@ -46105,6 +46105,71 @@
         "x-cipp-any-tenant": true
       }
     },
+    "/api/ExecSetPriorityAccount": {
+      "post": {
+        "summary": "ExecSetPriorityAccount",
+        "operationId": "ExecSetPriorityAccount",
+        "tags": [
+          "Email-Exchange > Administration"
+        ],
+        "description": "Marks one account as a Microsoft 365 priority account, or removes the mark.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ID": {
+                    "type": "string",
+                    "description": "User principal name of the account."
+                  },
+                  "PriorityAccount": {
+                    "type": "boolean",
+                    "description": "true marks the account as a priority account, false removes the mark."
+                  },
+                  "tenantFilter": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "ID",
+                  "PriorityAccount",
+                  "tenantFilter"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Exchange.Mailbox.ReadWrite"
+      }
+    },
     "/api/ExecSetRecipientLimits": {
       "post": {
         "summary": "ExecSetRecipientLimits",
@@ -70886,6 +70951,9 @@
                       "primarySmtpAddress": {
                         "x-cipp-field-source": "backend"
                       },
+                      "PriorityAccount": {
+                        "x-cipp-field-source": "backend"
+                      },
                       "recipientType": {
                         "x-cipp-field-source": "backend"
                       },
@@ -84881,6 +84949,9 @@
                         "x-cipp-field-source": "storage"
                       },
                       "primarySmtpAddress": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "PriorityAccount": {
                         "x-cipp-field-source": "backend"
                       },
                       "ReadReceiptResponse": {

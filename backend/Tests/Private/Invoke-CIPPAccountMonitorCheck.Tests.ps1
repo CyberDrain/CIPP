@@ -138,6 +138,27 @@ Describe 'Invoke-CIPPAccountMonitorCheck' {
         @($script:Written).Where({ $_.Table -eq 'AccountMonitorSignIns' }).Count | Should -Be 1
     }
 
+    It 'drops a spray hit from an address another account of the tenant already uses, and reads the tenant once per address' {
+        $Recently = [datetimeoffset]::UtcNow.AddMinutes(-10).ToUnixTimeSeconds()
+        $script:Stored["AccountMonitorSignIns|PartitionKey eq 'g1' and RowKey eq 'FailedSignIns'"] = [pscustomobject]@{ Data = (@{ '198.51.100.7' = @{ Users = @('a@contoso.com', 'b@contoso.com', 'c@contoso.com', 'd@contoso.com', 'e@contoso.com'); Last = $Recently } } | ConvertTo-Json -Depth 3) }
+        $SignIn = & $script:SignIn '198.51.100.7'
+        $SignIn.CreationTime = [datetime]::UtcNow.AddMinutes(-5).ToString('yyyy-MM-ddTHH:mm:ss')
+        & $script:Run @($SignIn)
+        @($script:Written).Where({ $_.Table -eq 'AccountMonitorHits' }).Row.Rule | Should -Contain 'SprayThenSuccess'
+
+        $script:Written.Clear()
+        $script:Stored["AccountMonitorBaseline|PartitionKey eq 'g1'"] = @([pscustomobject]@{ RowKey = 'another-account'; Data = '{"IPs":{"198.51.100.7":{"FirstSeen":1,"LastSeen":2,"SignIns":9}}}' })
+        & $script:Run @($SignIn)
+        @($script:Written).Where({ $_.Table -eq 'AccountMonitorHits' }).Row.Rule | Should -Not -Contain 'SprayThenSuccess'
+        $Saved = @($script:Written).Where({ $_.Row.RowKey -eq 'FailedSignIns' })[0].Row
+        ($Saved.Data | ConvertFrom-Json).'198.51.100.7'.Known | Should -BeTrue
+
+        $script:Stored["AccountMonitorSignIns|PartitionKey eq 'g1' and RowKey eq 'FailedSignIns'"] = [pscustomobject]@{ Data = $Saved.Data }
+        & $script:Run @($SignIn)
+        # the first two runs read the tenant; the third knows the address
+        Should -Invoke Get-CIPPAzDataTableEntity -Times 2 -Exactly -ParameterFilter { $Filter -eq "PartitionKey eq 'g1'" }
+    }
+
     It 'flags a client the tenant has not used, as learning until the tenant''s clients are learned, and remembers it' {
         $Scripted = & $script:SignIn '203.0.113.5'
         $Scripted.ExtendedProperties = @(@{ Name = 'UserAgent'; Value = 'axios/1.7.2' })

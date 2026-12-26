@@ -72,7 +72,7 @@ function Get-CIPPAccountMonitorSignInHit {
         }
 
         $Attempts = $Spray[$IP]
-        if ($Attempts -and $Attempts.Last -ge $SignIn.Time - $SprayWindow -and -not ($UsedSince[$IP] -and $UsedSince[$IP] -lt $SignIn.Time - $SprayWindow)) {
+        if ($Attempts -and -not $Attempts.Known -and $Attempts.Last -ge $SignIn.Time - $SprayWindow -and -not ($UsedSince[$IP] -and $UsedSince[$IP] -lt $SignIn.Time - $SprayWindow)) {
             $Others = $Attempts.Users.Count - [int]$Attempts.Users.Contains([string]$SignIn.UserPrincipalName)
             if ($Others -ge $MinSprayUsers) { $Found.Add(@('SprayThenSuccess', $false, @{ FailedUsers = $Others })) }
         }

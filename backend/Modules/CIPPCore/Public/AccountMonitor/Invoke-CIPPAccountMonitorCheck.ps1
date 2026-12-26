@@ -133,7 +133,7 @@ function Invoke-CIPPAccountMonitorCheck {
         if ($SprayRow.Data) {
             $StoredSpray = $SprayRow.Data | ConvertFrom-Json -AsHashtable
             foreach ($Address in $StoredSpray.PSBase.Keys) {
-                $Spray[$Address] = @{ Users = [System.Collections.Generic.List[string]]::new([string[]]@($StoredSpray[$Address].Users)); Last = $StoredSpray[$Address].Last }
+                $Spray[$Address] = @{ Users = [System.Collections.Generic.List[string]]::new([string[]]@($StoredSpray[$Address].Users)); Last = $StoredSpray[$Address].Last; Known = $StoredSpray[$Address].Known -eq $true }
             }
         }
 
@@ -149,11 +149,32 @@ function Invoke-CIPPAccountMonitorCheck {
         }
 
         $Trips = @{}
+        $TenantAddresses = $null
         foreach ($Hit in Get-CIPPAccountMonitorSignInHit -SignIns $SignIns -Geo $Geo -Baselines $Baselines -Recent $Recent -Spray $Spray -Clients $Clients -BadAddresses $BadAddresses -Rules $Rules) {
             if ($Hit.Rule -in $Disabled) { continue }
             if ($Hit.Rule -in 'NewCountryAndNetwork', 'ImpossibleTravel') {
                 if (-not $Trips.ContainsKey($Hit.UserId)) { $Trips[$Hit.UserId] = @((Get-CIPPBecTravelWindows -TenantFilter $TenantFilter -UserId $Hit.UserId -UserPrincipalName $Hit.UserPrincipalName).Data) }
                 if (Find-CIPPBecApprovedTravel -TravelWindows $Trips[$Hit.UserId] -Country $Hit.Details.Country -When ([datetimeoffset]::FromUnixTimeSeconds($Hit.EventTime).UtcDateTime)) { continue }
+            }
+            # only the accounts of this round were loaded, and an office address is usually known from another account
+            if ($Hit.Rule -eq 'SprayThenSuccess') {
+                if ($null -eq $TenantAddresses) {
+                    $TenantAddresses = @{}
+                    foreach ($Row in Get-CIPPAzDataTableEntity @BaselineTable -Filter "PartitionKey eq '$CustomerId'" -Property PartitionKey, RowKey, Data) {
+                        $Used = if ($Row.Data) { ($Row.Data | ConvertFrom-Json -AsHashtable).IPs }
+                        if ($null -eq $Used) { continue }
+                        foreach ($Address in $Used.PSBase.Keys) {
+                            $First = [long]$Used[$Address].FirstSeen
+                            if ($First -gt 0 -and (-not $TenantAddresses[$Address] -or $First -lt $TenantAddresses[$Address])) { $TenantAddresses[$Address] = $First }
+                        }
+                    }
+                }
+                $First = $TenantAddresses[[string]$Hit.Details.IP]
+                if ($First -and $First -lt $Hit.EventTime - [int]$Rules.spray.windowMinutes * 60) {
+                    # remembered with the failed sign-ins, so the tenant is read once per address
+                    $Spray[[string]$Hit.Details.IP].Known = $true
+                    continue
+                }
             }
             $Hits.Add($Hit)
         }
@@ -189,7 +210,7 @@ function Invoke-CIPPAccountMonitorCheck {
             $Kept = @{}
             $SprayFrom = $Now - [int]$Rules.spray.windowMinutes * 60
             foreach ($Address in $Spray.PSBase.Keys) {
-                if ($Spray[$Address].Last -ge $SprayFrom -and $Kept.Count -lt [int]$Rules.spray.maxAddresses) { $Kept[$Address] = @{ Users = @($Spray[$Address].Users); Last = $Spray[$Address].Last } }
+                if ($Spray[$Address].Last -ge $SprayFrom -and $Kept.Count -lt [int]$Rules.spray.maxAddresses) { $Kept[$Address] = @{ Users = @($Spray[$Address].Users); Last = $Spray[$Address].Last; Known = $Spray[$Address].Known -eq $true } }
             }
             @{ PartitionKey = $CustomerId; RowKey = 'FailedSignIns'; Data = [string](ConvertTo-Json -InputObject $Kept -Compress -Depth 3) }
             if ($Clients.Known.PSBase.Count -ne $ClientCount) {

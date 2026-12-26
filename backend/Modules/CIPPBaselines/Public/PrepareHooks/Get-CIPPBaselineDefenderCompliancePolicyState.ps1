@@ -3,12 +3,14 @@ function Get-CIPPBaselineDefenderCompliancePolicyState {
     .SYNOPSIS
         Prepare hook for DefenderCompliancePolicy: the MDE mobile threat defense connector.
     .DESCRIPTION
-        Reads the MDE connector singleton (fc780465-2017-40d4-a0c5-307022471b92) LIVE - it is
-        one small object with no cache, exactly what the classic read. A missing connector
-        grades every surface false. Two rules are load-bearing: connecting Windows forces the
-        Windows partner-data block on, connecting macOS forces the macOS partner-data block on
-        (Microsoft enforces both server-side). microsoftDefenderForEndpointAttachEnabled follows
-        the AllowMEMEnforceCompliance switch like any other surface.
+        Reads the connector from the MDEOnboarding cache. A tenant with no connector grades every
+        surface false; a cache that holds no answer (never collected, or a failed read) gives no
+        current value. partnerState grades the connection itself: Microsoft calls 'available'
+        (set up, no platform switched on) and 'enabled' working. Two rules are load-bearing:
+        connecting Windows forces the Windows partner-data block on, connecting macOS forces the
+        macOS partner-data block on (Microsoft enforces both server-side).
+        microsoftDefenderForEndpointAttachEnabled follows the AllowMEMEnforceCompliance switch
+        like any other surface.
     .FUNCTIONALITY
         Internal
     #>
@@ -18,12 +20,8 @@ function Get-CIPPBaselineDefenderCompliancePolicyState {
         $TenantFilter
     )
 
-    $ConnectorState = $null
-    try {
-        $ConnectorState = New-GraphGetRequest -uri 'https://graph.microsoft.com/beta/deviceManagement/mobileThreatDefenseConnectors/fc780465-2017-40d4-a0c5-307022471b92' -tenantid $TenantFilter
-    } catch {
-        # Connector does not exist yet - every current surface reads false below.
-    }
+    $ConnectorState = @(New-CIPPDbRequest -TenantFilter $TenantFilter -Type 'MDEOnboarding') | Select-Object -First 1
+    $ReadFailed = -not $ConnectorState -or ($ConnectorState.partnerState -eq 'unavailable' -and -not $ConnectorState.id)
 
     $V = $Item.Variables
     $Keys = @(
@@ -60,9 +58,18 @@ function Get-CIPPBaselineDefenderCompliancePolicyState {
     foreach ($Key in $Keys) {
         $Current.PSObject.Properties.Remove($Key); $Current.PSObject.Properties.Add([psnoteproperty]::new($Key, ([bool]$ConnectorState.$Key)))
     }
-    # Graded so a missing connector is created even when every switch is off, and carried for the executor.
+    # Graded so a missing connector is created even when every switch is off.
     $Expected.PSObject.Properties.Remove('connectorExists'); $Expected.PSObject.Properties.Add([psnoteproperty]::new('connectorExists', $true))
-    $Current.PSObject.Properties.Remove('connectorExists'); $Current.PSObject.Properties.Add([psnoteproperty]::new('connectorExists', ($null -ne $ConnectorState)))
+    $Current.PSObject.Properties.Remove('connectorExists'); $Current.PSObject.Properties.Add([psnoteproperty]::new('connectorExists', (-not [string]::IsNullOrEmpty($ConnectorState.id))))
 
-    @{ Expected = $Expected; Current = $Current }
+    # Carried for the executor: whether anything besides the connection itself differs.
+    $SettingsDiffer = $false
+    foreach ($Key in $Keys) { if ($Expected.$Key -ne $Current.$Key) { $SettingsDiffer = $true; break } }
+    $Current.PSObject.Properties.Add([psnoteproperty]::new('settingsDiffer', $SettingsDiffer))
+
+    $State = "$($ConnectorState.partnerState)"
+    $Expected.PSObject.Properties.Add([psnoteproperty]::new('partnerState', $(if ($State -in 'available', 'enabled') { $State } else { 'enabled' })))
+    $Current.PSObject.Properties.Add([psnoteproperty]::new('partnerState', $State))
+
+    @{ Expected = $Expected; Current = $(if (-not $ReadFailed) { $Current }) }
 }

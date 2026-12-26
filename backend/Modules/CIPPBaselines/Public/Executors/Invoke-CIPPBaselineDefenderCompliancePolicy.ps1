@@ -4,9 +4,10 @@ function Invoke-CIPPBaselineDefenderCompliancePolicy {
         DefenderCompliancePolicy executor: writes the MDE connector settings.
     .DESCRIPTION
         The classic's write: enable the MDE connector first (nothing else can succeed without
-        it), then PATCH the existing connector or POST a new one carrying the FULL settings
-        object - the connector endpoint replaces state, not merges it. App-only, as the
-        classic wrote it.
+        it), then PATCH it with the FULL settings object - the connector endpoint replaces
+        state, not merges it. App-only, as the classic wrote it. A connector that reports
+        'unresponsive' or 'error' is not provisioned again: settings that differ are still
+        written, and the run fails with what to check.
     .FUNCTIONALITY
         Internal
     #>
@@ -17,9 +18,12 @@ function Invoke-CIPPBaselineDefenderCompliancePolicy {
         $Current
     )
 
-    $ConnectorStatus = Enable-CIPPMDEConnector -TenantFilter $TenantFilter
-    if (-not $ConnectorStatus.Success) {
-        throw "Failed to enable the MDE connector: $($ConnectorStatus.ErrorMessage)"
+    $ConnectorDown = $Current.partnerState -in 'unresponsive', 'error'
+    if (-not $ConnectorDown) {
+        $ConnectorStatus = Enable-CIPPMDEConnector -TenantFilter $TenantFilter
+        if (-not $ConnectorStatus.Success) {
+            throw "Failed to enable the MDE connector: $($ConnectorStatus.ErrorMessage)"
+        }
     }
 
     $ConnectWindows = [bool]$Remediate.connectWindows
@@ -48,11 +52,12 @@ function Invoke-CIPPBaselineDefenderCompliancePolicy {
     }
     $Body = $SettingsObj | ConvertTo-Json -Compress
 
-    if ($Current.connectorExists) {
+    if (-not $ConnectorDown -or $Current.settingsDiffer) {
+        # The connector exists by now (enabled above, or it reported a state), so this is always an update
         $null = New-GraphPostRequest -uri 'https://graph.microsoft.com/beta/deviceManagement/mobileThreatDefenseConnectors/fc780465-2017-40d4-a0c5-307022471b92' -tenantid $TenantFilter -type PATCH -body $Body -AsApp $true
         Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message 'Updated the Defender compliance connector settings.' -Sev 'Info'
-    } else {
-        $null = New-GraphPostRequest -uri 'https://graph.microsoft.com/beta/deviceManagement/mobileThreatDefenseConnectors/' -tenantid $TenantFilter -type POST -body $Body -AsApp $true
-        Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message 'Created the Defender compliance connector settings.' -Sev 'Info'
+    }
+    if ($ConnectorDown) {
+        throw "The Defender connector reports '$($Current.partnerState)', which writing settings cannot fix. Check the Intune connection in the Microsoft Defender portal (Settings > Endpoints > Advanced features)."
     }
 }

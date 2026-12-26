@@ -17,27 +17,33 @@ function Set-CIPPDBCacheMDEOnboarding {
     try {
         Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message 'Caching MDE onboarding status' -sev Debug
 
-        $ConnectorId = 'fc780465-2017-40d4-a0c5-307022471b92'
-        $ConnectorUri = "https://graph.microsoft.com/beta/deviceManagement/mobileThreatDefenseConnectors/$ConnectorId"
+        # A tenant with no connector is notSetUp; unavailable without an id means the read failed
         try {
-            $ConnectorState = New-GraphGetRequest -uri $ConnectorUri -tenantid $TenantFilter
-            $Connector = $ConnectorState | Select-Object -ExcludeProperty '@odata.context'
+            $Connector = Get-CIPPMDEConnector -TenantFilter $TenantFilter
+            $ReadSucceeded = $true
+        } catch {
+            $Connector = $null
+            $ReadSucceeded = $false
+            Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message "Failed to read the Defender connector: $(Get-NormalizedError -Message $_.Exception.Message)" -sev Warning
+        }
+        if ($Connector) {
             $Connector | Add-Member -NotePropertyName 'Tenant'       -NotePropertyValue $TenantFilter -Force
             $Connector | Add-Member -NotePropertyName 'RowKey'       -NotePropertyValue 'MDEOnboarding' -Force
             $Connector | Add-Member -NotePropertyName 'PartitionKey' -NotePropertyValue $TenantFilter -Force
             $Result = @($Connector)
-        } catch {
+        } else {
             $Result = @(
                 [PSCustomObject]@{
                     Tenant       = $TenantFilter
-                    partnerState = 'unavailable'
+                    partnerState = if ($ReadSucceeded) { 'notSetUp' } else { 'unavailable' }
                     RowKey       = 'MDEOnboarding'
                     PartitionKey = $TenantFilter
                 }
             )
         }
 
-        Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'MDEOnboarding' -Data @($Result) -AddCount
+        # Verification can run before the five-minute cleanup margin expires on the old, id-less row.
+        Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'MDEOnboarding' -Data @($Result) -AddCount -ClearOnEmpty:$ReadSucceeded
 
         Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message 'Cached MDE onboarding status successfully' -sev Debug
     } catch {

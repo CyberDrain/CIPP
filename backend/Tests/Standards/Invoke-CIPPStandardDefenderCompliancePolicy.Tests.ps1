@@ -83,6 +83,15 @@ Describe 'MDE connector attach flag (issue 1219)' {
             }
         }
 
+        It 'updates the connector that provisioning has just created instead of creating a second one' {
+            Mock New-GraphGetRequest { throw 'An error has occurred' }
+
+            Invoke-CIPPStandardDefenderCompliancePolicy -Tenant $script:Tenant -Settings ([pscustomobject]@{ remediate = $true; ConnectWindows = $true })
+
+            Should -Invoke New-GraphPOSTRequest -Times 1 -Exactly -ParameterFilter { $type -eq 'PATCH' -and $uri -like '*/fc780465-2017-40d4-a0c5-307022471b92' }
+            Should -Invoke New-GraphPOSTRequest -Times 0 -Exactly -ParameterFilter { $type -eq 'POST' }
+        }
+
         It 'does not write when the tenant already matches a switched-off attach flag' {
             $script:Attach = $false
             Invoke-CIPPStandardDefenderCompliancePolicy -Tenant $script:Tenant -Settings ([pscustomobject]@{ remediate = $true; AllowMEMEnforceCompliance = $false })

@@ -1,0 +1,152 @@
+{
+  "name": "DefenderWebContentFiltering",
+  "label": "Defender Web Content Filtering",
+  "cat": "Defender Standards",
+  "tag": [],
+  "impact": "High Impact",
+  "helpText": "Blocks the chosen website categories on every device with Microsoft Defender for Endpoint, through a Defender web content filtering policy named 'CIPP Web Content Filtering'. Categories that are not chosen are audited. This is Defender's filtering on the device, not the web content filtering of Entra Global Secure Access. It works when Web content filtering is on in the Defender portal (on by default in Defender for Business), SmartScreen is on for Edge and network protection is in block mode for other browsers (the Defender Antivirus baseline sets it). With a third-party antivirus only Edge is filtered. Devices can take up to two hours to follow a change.",
+  "executiveText": "Stops company devices from reaching the kinds of website the business does not allow, such as adult or illegal content, and records visits to the rest.",
+  "docsDescription": "Grades the cached Microsoft Defender web content filtering policies. Compliant when every chosen category is blocked by a policy that covers all devices, whoever made it. CIPP's own policy, 'CIPP Web Content Filtering', holds every category CIPP knows: the chosen ones blocked, the rest audited. When a policy made elsewhere already blocks what is chosen, CIPP creates nothing. Defender for Business allows one policy per tenant: if a policy made elsewhere is in the way, CIPP names it and changes nothing. CIPP never changes or deletes a policy under another name. Where CIPP's policy cannot be changed in place, it is removed and created again.",
+  "impactColour": "danger",
+  "addedDate": "2026-12-26",
+  "powershellEquivalent": "Microsoft Defender portal, Settings > Endpoints > Web content filtering",
+  "recommendedBy": [],
+  "requiredCapabilities": [
+    "MDE_SMB",
+    "WINDEFATP",
+    "MDE_LITE"
+  ],
+  "disabledFeatures": {
+    "report": false,
+    "warn": false,
+    "remediate": false
+  },
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "variables": {
+    "blockedCategories": {
+      "type": "autoComplete",
+      "multiple": true,
+      "creatable": false,
+      "required": true,
+      "label": "Website categories to block",
+      "helperText": "Every other category is audited. Choose at least one.",
+      "options": [
+        {
+          "label": "Adult content: Cults",
+          "value": "Cults"
+        },
+        {
+          "label": "Adult content: Gambling",
+          "value": "Gambling"
+        },
+        {
+          "label": "Adult content: Nudity",
+          "value": "Nudity"
+        },
+        {
+          "label": "Adult content: Pornography/Sexually explicit",
+          "value": "Pornography/Sexually explicit"
+        },
+        {
+          "label": "Adult content: Sex education",
+          "value": "Sex education"
+        },
+        {
+          "label": "Adult content: Tasteless",
+          "value": "Tasteless"
+        },
+        {
+          "label": "Adult content: Violence",
+          "value": "Violence"
+        },
+        {
+          "label": "High bandwidth: Download sites",
+          "value": "Download sites"
+        },
+        {
+          "label": "High bandwidth: Image sharing",
+          "value": "Image sharing"
+        },
+        {
+          "label": "High bandwidth: Peer-to-peer",
+          "value": "Peer-to-peer"
+        },
+        {
+          "label": "High bandwidth: Streaming media & downloads",
+          "value": "Streaming media & downloads"
+        },
+        {
+          "label": "Legal liability: Child abuse images",
+          "value": "Child abuse images"
+        },
+        {
+          "label": "Legal liability: Criminal activity",
+          "value": "Criminal activity"
+        },
+        {
+          "label": "Legal liability: Hacking",
+          "value": "Hacking"
+        },
+        {
+          "label": "Legal liability: Hate & intolerance",
+          "value": "Hate & intolerance"
+        },
+        {
+          "label": "Legal liability: Illegal drug",
+          "value": "Illegal drug"
+        },
+        {
+          "label": "Legal liability: Illegal software",
+          "value": "Illegal software"
+        },
+        {
+          "label": "Legal liability: School cheating",
+          "value": "School cheating"
+        },
+        {
+          "label": "Legal liability: Self-harm",
+          "value": "Self-harm"
+        },
+        {
+          "label": "Legal liability: Weapons",
+          "value": "Weapons"
+        },
+        {
+          "label": "Leisure: Chat",
+          "value": "Chat"
+        },
+        {
+          "label": "Leisure: Games",
+          "value": "Games"
+        },
+        {
+          "label": "Leisure: Instant messaging",
+          "value": "Instant messaging"
+        },
+        {
+          "label": "Leisure: Professional network",
+          "value": "Professional network"
+        },
+        {
+          "label": "Leisure: Social networking",
+          "value": "Social networking"
+        },
+        {
+          "label": "Leisure: Web-based email",
+          "value": "Web-based email"
+        }
+      ]
+    }
+  },
+  "read": {
+    "cacheType": "DefenderWebFiltering",
+    "requiredCaches": [
+      "DefenderWebFiltering"
+    ]
+  },
+  "prepare": "Get-CIPPBaselineDefenderWebContentFilteringState",
+  "remediate": {
+    "executor": "DefenderWebContentFiltering"
+  }
+}

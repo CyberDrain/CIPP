@@ -206,6 +206,10 @@ The **Alert on pending license requests from users** alert reports requests that
 The **Alert on Windows 365 Cloud PCs in their grace period, failed to provision or failing their connection check** alert raises one alert per Cloud PC and problem. A Cloud PC enters its grace period when its licence or provisioning policy assignment is removed, and is deprovisioned with everything on it deleted when the grace period ends, so the alert gives the date. Tenants without Windows 365 are skipped. It needs the **CloudPC.ReadWrite.All** permission, so refresh the tenant's permissions (CPV) after updating CIPP.
 {% endhint %}
 
+{% hint style="info" %}
+The **Alert on Defender for Office 365 email clean-up waiting for approval** alert reports each Defender for Office 365 alert whose automated investigation has found something to remove and is waiting for a person to approve it, with a link to the incident where it can be approved or rejected. Microsoft cancels actions nobody approves after a week. It needs Defender for Office 365 Plan 2, and reports no subject, sender or recipient.
+{% endhint %}
+
 {% @cipp-external-webpage-block/cyberdrain url="https://resources.cipp.app/?tab=alerts" fullWidth="true" %}
 
 {% include "../../../../../.gitbook/includes/feature-request.md" %}

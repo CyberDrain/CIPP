@@ -1012,5 +1012,11 @@
     "recommendedRunInterval": "4h",
     "minimumRunInterval": "1h",
     "description": "A Cloud PC in its grace period is deprovisioned, with everything on it deleted, when the grace period ends. Tenants without Windows 365 are skipped."
+  },
+  {
+    "name": "PendingEmailRemediation",
+    "label": "Alert on Defender for Office 365 email clean-up waiting for approval (Plan 2)",
+    "recommendedRunInterval": "4h",
+    "description": "Defender for Office 365 investigates suspicious email and then waits for a person to approve the clean-up. Actions nobody approves expire after a week."
   }
 ]

@@ -206,6 +206,10 @@ The **Alert on pending license requests from users** alert reports requests that
 The **Alert on Windows 365 Cloud PCs in their grace period, failed to provision or failing their connection check** alert raises one alert per Cloud PC and problem. A Cloud PC enters its grace period when its licence or provisioning policy assignment is removed, and is deprovisioned with everything on it deleted when the grace period ends, so the alert gives the date. Tenants without Windows 365 are skipped. It needs the **CloudPC.ReadWrite.All** permission, so refresh the tenant's permissions (CPV) after updating CIPP.
 {% endhint %}
 
+{% hint style="info" %}
+The **Alert on Defender devices that need attention** alert reports devices that have stopped reporting to Defender, have an unhealthy sensor or antivirus that is not active or out of date, and Intune Windows computers that are not onboarded. See [devices.md](../../../security/defender/devices.md "mention") for what raises each reason.
+{% endhint %}
+
 {% @cipp-external-webpage-block/cyberdrain url="https://resources.cipp.app/?tab=alerts" fullWidth="true" %}
 
 {% include "../../../../../.gitbook/includes/feature-request.md" %}

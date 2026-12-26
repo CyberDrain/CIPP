@@ -370,6 +370,82 @@
     "recommendedRunInterval": "4h"
   },
   {
+    "name": "DefenderDeviceHealth",
+    "label": "Alert on Defender devices that need attention",
+    "description": "Uses the stored Defender Devices and Intune data, refreshed nightly. Lists each device that is silent, has an unhealthy sensor, has antivirus that is not active or out of date, or is an Intune Windows computer that is not onboarded. A device not seen for longer than the upper limit counts as retired unless Intune still sees it. Needs Defender for Business or Defender for Endpoint Plan 2.",
+    "recommendedRunInterval": "1d",
+    "minimumRunInterval": "1d",
+    "requiresInput": true,
+    "multipleInput": true,
+    "inputs": [
+      {
+        "inputType": "autoComplete",
+        "inputLabel": "Reasons to alert on",
+        "inputName": "DefenderDeviceReasons",
+        "creatable": false,
+        "multiple": true,
+        "options": [
+          {
+            "label": "Silent: has not reported to Defender",
+            "value": "Silent"
+          },
+          {
+            "label": "Sensor unhealthy or communication impaired",
+            "value": "SensorUnhealthy"
+          },
+          {
+            "label": "Defender Antivirus not active",
+            "value": "AntivirusNotActive"
+          },
+          {
+            "label": "Antivirus signatures out of date",
+            "value": "SignaturesOutOfDate"
+          },
+          {
+            "label": "Antivirus version out of date (engine or platform)",
+            "value": "VersionOutOfDate"
+          },
+          {
+            "label": "Intune Windows computer not onboarded to Defender",
+            "value": "NotOnboarded"
+          }
+        ],
+        "defaultValue": [
+          {
+            "label": "Silent: has not reported to Defender",
+            "value": "Silent"
+          },
+          {
+            "label": "Sensor unhealthy or communication impaired",
+            "value": "SensorUnhealthy"
+          },
+          {
+            "label": "Defender Antivirus not active",
+            "value": "AntivirusNotActive"
+          },
+          {
+            "label": "Antivirus signatures out of date",
+            "value": "SignaturesOutOfDate"
+          },
+          {
+            "label": "Intune Windows computer not onboarded to Defender",
+            "value": "NotOnboarded"
+          }
+        ]
+      },
+      {
+        "inputType": "number",
+        "inputLabel": "Silent after (default: 7 days)",
+        "inputName": "DefenderDeviceSilentDays"
+      },
+      {
+        "inputType": "number",
+        "inputLabel": "Retired after (default: 90 days)",
+        "inputName": "DefenderDeviceRetiredDays"
+      }
+    ]
+  },
+  {
     "name": "DefenderIncidents",
     "label": "Alert on new Defender Incidents found",
     "recommendedRunInterval": "4h",

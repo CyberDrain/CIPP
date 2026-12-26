@@ -8788,6 +8788,80 @@
         "x-cipp-role": "Exchange.SpamFilter.ReadWrite"
       }
     },
+    "/api/AddTenantAllowBlockListSpoofItem": {
+      "post": {
+        "summary": "AddTenantAllowBlockListSpoofItem",
+        "operationId": "AddTenantAllowBlockListSpoofItem",
+        "tags": [
+          "Email-Exchange > Spamfilter"
+        ],
+        "description": "Allows or blocks a spoofed sender pair (the sender shown in From and the server infrastructure that sends it) in the Exchange Online tenant allow/block list of one or more tenants. A pair a tenant already has is left as it is.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "Action": {
+                    "type": "string",
+                    "description": "Allow or Block"
+                  },
+                  "SendingInfrastructure": {
+                    "type": "string",
+                    "description": "Reverse DNS domain, IP address with /24 or verified DKIM domain of the sending server, or * for any"
+                  },
+                  "SpoofedUser": {
+                    "type": "string",
+                    "description": "The email address or domain shown in From, or * for any"
+                  },
+                  "SpoofType": {
+                    "type": "string",
+                    "description": "Internal for the tenant's own domains, External for everyone else's"
+                  },
+                  "tenantID": {
+                    "$ref": "#/components/schemas/LabelValue"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "207": {
+            "description": "Partial success - some items failed; per-item results are in the body"
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Exchange.SpamFilter.ReadWrite"
+      }
+    },
     "/api/AddTenantAllowBlockListTemplate": {
       "post": {
         "summary": "AddTenantAllowBlockListTemplate",
@@ -13694,6 +13768,78 @@
         ],
         "x-cipp-role": "Tenant.Config.ReadWrite",
         "x-cipp-any-tenant": true
+      }
+    },
+    "/api/EditTenantAllowBlockListSpoofItem": {
+      "post": {
+        "summary": "EditTenantAllowBlockListSpoofItem",
+        "operationId": "EditTenantAllowBlockListSpoofItem",
+        "tags": [
+          "Email-Exchange > Spamfilter"
+        ],
+        "description": "Changes a spoofed sender pair of the Exchange Online tenant allow/block list between Allow and Block.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "Action": {
+                    "type": "string",
+                    "description": "Allow or Block"
+                  },
+                  "Identity": {
+                    "type": "string",
+                    "description": "The Identity of the pair, as ListTenantAllowBlockListSpoofItems returns it"
+                  },
+                  "SendingInfrastructure": {
+                    "type": "string",
+                    "description": "Only used to name the pair in the result and the logbook"
+                  },
+                  "SpoofedUser": {
+                    "type": "string",
+                    "description": "Only used to name the pair in the result and the logbook"
+                  },
+                  "tenantFilter": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "Identity",
+                  "tenantFilter"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Exchange.SpamFilter.ReadWrite"
       }
     },
     "/api/EditTenantAllowBlockListTemplate": {
@@ -83006,6 +83152,111 @@
         "x-cipp-tenant-group": true
       }
     },
+    "/api/ListTenantAllowBlockListSpoofItems": {
+      "get": {
+        "summary": "ListTenantAllowBlockListSpoofItems",
+        "operationId": "ListTenantAllowBlockListSpoofItems",
+        "tags": [
+          "Email-Exchange > Spamfilter"
+        ],
+        "description": "Lists the spoofed sender pairs of the Exchange Online tenant allow/block list: the spoofed sender, the sending infrastructure, whether the sender's domain is internal or external, and whether the pair is allowed or blocked. Supports UseReportDB=true to read the reporting database cache; AllTenants always reads the cache.",
+        "parameters": [
+          {
+            "name": "manualPagination",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "nextLink",
+            "in": "query",
+            "description": "Continuation token from the previous page's Metadata.nextLink; opaque to callers.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "PageSize",
+            "in": "query",
+            "description": "Cached rows per page, clamped between 250 and 10000. Defaults to 5000. Pages hold whole tenants.",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "tenantFilter",
+            "in": "query",
+            "description": "Target tenant: the tenant's default domain, its tenant ID, or 'AllTenants'. Required unless tenantGroup is sent instead; never send both.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/tenantGroup"
+          },
+          {
+            "name": "UseReportDB",
+            "in": "query",
+            "description": "Serve from the reporting database cache instead of live Exchange. Required for AllTenants.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Derived from the columns the CIPP UI renders. The response may carry more; these are the ones known to exist.",
+                    "properties": {
+                      "Action": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "SendingInfrastructure": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "SpoofedUser": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "SpoofType": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "Tenant": {
+                        "x-cipp-field-source": "frontend"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Exchange.SpamFilter.Read",
+        "x-cipp-tenant-group": true
+      }
+    },
     "/api/ListTenantAllowBlockListTemplates": {
       "get": {
         "summary": "ListTenantAllowBlockListTemplates",
@@ -92313,6 +92564,74 @@
           },
           "500": {
             "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Exchange.SpamFilter.ReadWrite"
+      }
+    },
+    "/api/RemoveTenantAllowBlockListSpoofItem": {
+      "post": {
+        "summary": "RemoveTenantAllowBlockListSpoofItem",
+        "operationId": "RemoveTenantAllowBlockListSpoofItem",
+        "tags": [
+          "Email-Exchange > Spamfilter"
+        ],
+        "description": "Removes a spoofed sender pair from the Exchange Online tenant allow/block list.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "Identity": {
+                    "type": "string",
+                    "description": "The Identity of the pair, as ListTenantAllowBlockListSpoofItems returns it"
+                  },
+                  "SendingInfrastructure": {
+                    "type": "string",
+                    "description": "Only used to name the pair in the result and the logbook"
+                  },
+                  "SpoofedUser": {
+                    "type": "string",
+                    "description": "Only used to name the pair in the result and the logbook"
+                  },
+                  "tenantFilter": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "Identity",
+                  "tenantFilter"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
           }
         },
         "security": [

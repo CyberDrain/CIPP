@@ -5,6 +5,11 @@
     "icon": "Block"
   },
   {
+    "label": "Spoofed Senders",
+    "path": "/email/administration/tenant-allow-block-list-spoofed-senders",
+    "icon": "AlternateEmail"
+  },
+  {
     "label": "Templates",
     "path": "/email/administration/tenant-allow-block-list-templates",
     "icon": "Description"

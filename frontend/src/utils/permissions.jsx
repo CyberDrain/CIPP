@@ -30,8 +30,8 @@ export const hasPermission = (userPermissions, requiredPermissions) => {
 
   return userPermissions.some((userPerm) => {
     return requiredPermissions.some((requiredPerm) => {
-      // Exact match
-      if (userPerm === requiredPerm) {
+      // Exact match, ignoring case like the backend
+      if (userPerm.toLowerCase() === requiredPerm.toLowerCase()) {
         return true
       }
 

@@ -4,8 +4,8 @@ function Set-CIPPDBCacheExoTenantAllowBlockListSpoofItems {
         Caches Exchange Online Tenant Allow/Block List Spoof Items
 
     .DESCRIPTION
-        Caches Get-TenantAllowBlockListSpoofItems output (Identity, SendingInfrastructure,
-        SpoofType, Action). Spoof items live on a separate cmdlet from the entry-based
+        Caches Get-TenantAllowBlockListSpoofItems output (Identity, SpoofedUser,
+        SendingInfrastructure, SpoofType, Action). Spoof items live on a separate cmdlet from the entry-based
         allow/block lists cached by Set-CIPPDBCacheExoTenantAllowBlockList, hence the
         dedicated collector and type.
 
@@ -31,14 +31,15 @@ function Set-CIPPDBCacheExoTenantAllowBlockListSpoofItems {
         foreach ($SpoofItem in $SpoofItems) {
             $Items.Add([PSCustomObject]@{
                     Identity              = $SpoofItem.Identity
+                    SpoofedUser           = $SpoofItem.SpoofedUser
                     SendingInfrastructure = $SpoofItem.SendingInfrastructure
                     SpoofType             = $SpoofItem.SpoofType
                     Action                = $SpoofItem.Action
                 })
         }
 
-        # Even if empty, store an empty array so tests know the cache was populated
-        Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'ExoTenantAllowBlockListSpoofItems' -Data @($Items) -AddCount
+        # A successful empty read must also retire the last removed pair.
+        Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'ExoTenantAllowBlockListSpoofItems' -Data @($Items) -AddCount -ClearOnEmpty
         Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message "Cached $($Items.Count) Tenant Allow/Block List Spoof Items" -sev Debug
         $SpoofItems = $null
         $Items = $null

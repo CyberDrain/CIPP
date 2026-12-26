@@ -57,24 +57,26 @@ function Invoke-CIPPStandardAtpPolicyForO365 {
         return $true
     } #tenant lacks Microsoft Defender for Office 365 — Test-CIPPStandardLicense logs and sets LicenseAvailable=false.
 
+    $SafeDocsLicensed = Test-CIPPStandardLicense -StandardName 'AtpPolicyForO365' -TenantFilter $Tenant -RequiredCapabilities 'SAFEDOCS' -SkipLog
+    $Properties = if ($SafeDocsLicensed) { 'EnableATPForSPOTeamsODB', 'EnableSafeDocs', 'AllowSafeDocsOpen' } else { 'EnableATPForSPOTeamsODB' }
+
     try {
         $CurrentState = New-ExoRequest -tenantid $Tenant -cmdlet 'Get-AtpPolicyForO365' |
-            Select-Object EnableATPForSPOTeamsODB, EnableSafeDocs, AllowSafeDocsOpen
+            Select-Object $Properties
     } catch {
         $CurrentState = @{
             License = 'This tenant might not be licensed for this feature'
         }
     }
     $StateIsCorrect = ($CurrentState.EnableATPForSPOTeamsODB -eq $true) -and
-    ($CurrentState.EnableSafeDocs -eq $true) -and
-    ($CurrentState.AllowSafeDocsOpen -eq $Settings.AllowSafeDocsOpen)
+    (-not $SafeDocsLicensed -or ($CurrentState.EnableSafeDocs -eq $true -and $CurrentState.AllowSafeDocsOpen -eq $Settings.AllowSafeDocsOpen))
 
-    $CurrentValue = $CurrentState | Select-Object EnableATPForSPOTeamsODB, EnableSafeDocs, AllowSafeDocsOpen
+    $CurrentValue = $CurrentState | Select-Object $Properties
     $ExpectedValue = [PSCustomObject]@{
         EnableATPForSPOTeamsODB = $true
         EnableSafeDocs          = $true
         AllowSafeDocsOpen       = $Settings.AllowSafeDocsOpen
-    }
+    } | Select-Object $Properties
 
     if ($Settings.remediate -eq $true) {
         if ($StateIsCorrect -eq $true) {
@@ -84,6 +86,10 @@ function Invoke-CIPPStandardAtpPolicyForO365 {
                 EnableATPForSPOTeamsODB = $true
                 EnableSafeDocs          = $true
                 AllowSafeDocsOpen       = $Settings.AllowSafeDocsOpen
+            }
+            if (-not $SafeDocsLicensed) {
+                $cmdParams.Remove('EnableSafeDocs')
+                $cmdParams.Remove('AllowSafeDocsOpen')
             }
 
             try {

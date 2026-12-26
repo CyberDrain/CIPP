@@ -19,7 +19,7 @@
   ],
   "impact": "Low Impact",
   "helpText": "This creates a Atp policy that enables Defender for Office 365 for SharePoint, OneDrive and Microsoft Teams.",
-  "executiveText": "Extends Defender for Office 365 malware protection to files stored in SharePoint, OneDrive and Microsoft Teams, and enables Safe Documents so files are verified before users can open them.",
+  "executiveText": "Extends Defender for Office 365 malware protection to files stored in SharePoint, OneDrive and Microsoft Teams. Where licensed, also enables Safe Documents, so files are verified before users can open them.",
   "impactColour": "info",
   "addedDate": "2024-03-25",
   "powershellEquivalent": "Set-AtpPolicyForO365",
@@ -66,8 +66,9 @@
   "read": {
     "cacheType": "ExoAtpPolicyForO365"
   },
+  "prepare": "Get-CIPPBaselineAtpPolicyForO365State",
   "remediate": {
-    "executor": "ExoRequest",
+    "executor": "AtpPolicyForO365",
     "cmdlets": [
       {
         "cmdlet": "Set-AtpPolicyForO365",

@@ -2629,6 +2629,7 @@
                   },
                   "IndicatorType": {
                     "type": "string",
+                    "description": "FileSha1, FileSha256, FileMd5, CertificateThumbprint, IpAddress, Url or DomainName.",
                     "enum": [
                       "CertificateThumbprint",
                       "DomainName",
@@ -2637,8 +2638,7 @@
                       "FileSha256",
                       "IpAddress",
                       "Url"
-                    ],
-                    "description": "FileSha1, FileSha256, FileMd5, CertificateThumbprint, IpAddress, Url or DomainName."
+                    ]
                   },
                   "Severity": {
                     "type": "string",
@@ -2699,6 +2699,100 @@
           }
         ],
         "x-cipp-role": "Security.Defender.ReadWrite"
+      }
+    },
+    "/api/AddDefenderIndicatorTemplate": {
+      "post": {
+        "summary": "Save a Defender indicator template",
+        "operationId": "AddDefenderIndicatorTemplate",
+        "tags": [
+          "Security > Defender"
+        ],
+        "description": "Saves a list of up to 500 Microsoft Defender for Endpoint indicator values of one type with one action. The Defender Indicator Template baseline keeps that list on the tenants it is assigned to. Saving the template writes nothing to any tenant.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "acknowledgeAllow": {
+                    "type": "boolean",
+                    "description": "Must be true when Action is Allowed: Defender will trust these values on every tenant the baseline reaches."
+                  },
+                  "Action": {
+                    "type": "string",
+                    "description": "Allowed, Audit, Warn, Block or BlockAndRemediate. Certificates take Allowed or BlockAndRemediate; IP addresses, URLs and domains take Allowed, Audit, Warn or Block."
+                  },
+                  "Description": {
+                    "type": "string",
+                    "description": "Optional note, added to the description in Defender after CIPP's template mark."
+                  },
+                  "IndicatorType": {
+                    "type": "string",
+                    "description": "FileSha1, FileSha256, FileMd5, CertificateThumbprint, IpAddress, Url or DomainName. It cannot be changed later.",
+                    "enum": [
+                      "CertificateThumbprint",
+                      "DomainName",
+                      "FileMd5",
+                      "FileSha1",
+                      "FileSha256",
+                      "IpAddress",
+                      "Url"
+                    ]
+                  },
+                  "Severity": {
+                    "type": "string",
+                    "description": "Optional alert severity: Informational, Low, Medium or High."
+                  },
+                  "templateName": {
+                    "type": "string",
+                    "description": "Name of the template."
+                  },
+                  "Title": {
+                    "type": "string",
+                    "description": "Shown as the indicator's title in Defender."
+                  },
+                  "Values": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "The values, one per entry: 1 to 500 values and up to 100,000 characters in total."
+                  }
+                },
+                "additionalProperties": true,
+                "x-cipp-passthrough": true,
+                "description": "This endpoint forwards the request body onward rather than reading a fixed set of fields. The properties listed here are the ones it is known to read; others may be accepted."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Security.Defender.ReadWrite",
+        "x-cipp-any-tenant": true
       }
     },
     "/api/AddDefenderTemplate": {
@@ -10934,6 +11028,107 @@
           }
         ],
         "x-cipp-role": "Tenant.Administration.ReadWrite"
+      }
+    },
+    "/api/EditDefenderIndicatorTemplate": {
+      "post": {
+        "summary": "Change a Defender indicator template",
+        "operationId": "EditDefenderIndicatorTemplate",
+        "tags": [
+          "Security > Defender"
+        ],
+        "description": "Replaces the action, values, title, note and severity of a saved Defender indicator template. The indicator type cannot be changed. An empty list of values takes back the entries the template created on each tenant at the next baseline run that remediates.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "acknowledgeAllow": {
+                    "type": "boolean",
+                    "description": "Must be true when Action is Allowed: Defender will trust these values on every tenant the baseline reaches."
+                  },
+                  "Action": {
+                    "type": "string",
+                    "description": "Allowed, Audit, Warn, Block or BlockAndRemediate. Certificates take Allowed or BlockAndRemediate; IP addresses, URLs and domains take Allowed, Audit, Warn or Block."
+                  },
+                  "Description": {
+                    "type": "string",
+                    "description": "Optional note, added to the description in Defender after CIPP's template mark."
+                  },
+                  "GUID": {
+                    "type": "string",
+                    "description": "The template to change."
+                  },
+                  "IndicatorType": {
+                    "type": "string",
+                    "description": "Must match the type the template was created with.",
+                    "enum": [
+                      "CertificateThumbprint",
+                      "DomainName",
+                      "FileMd5",
+                      "FileSha1",
+                      "FileSha256",
+                      "IpAddress",
+                      "Url"
+                    ]
+                  },
+                  "Severity": {
+                    "type": "string",
+                    "description": "Optional alert severity: Informational, Low, Medium or High."
+                  },
+                  "templateName": {
+                    "type": "string",
+                    "description": "Name of the template."
+                  },
+                  "Title": {
+                    "type": "string",
+                    "description": "Shown as the indicator's title in Defender."
+                  },
+                  "Values": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "The values, one per entry: up to 500 values and 100,000 characters in total. An empty list takes the entries back."
+                  }
+                },
+                "required": [
+                  "GUID"
+                ],
+                "additionalProperties": true,
+                "x-cipp-passthrough": true,
+                "description": "This endpoint forwards the request body onward rather than reading a fixed set of fields. The properties listed here are the ones it is known to read; others may be accepted."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Security.Defender.ReadWrite",
+        "x-cipp-any-tenant": true
       }
     },
     "/api/EditDlpCompliancePolicy": {
@@ -60476,6 +60671,128 @@
         "x-cipp-tenant-group": true
       }
     },
+    "/api/ListDefenderIndicatorTemplates": {
+      "get": {
+        "summary": "List Defender indicator templates",
+        "operationId": "ListDefenderIndicatorTemplates",
+        "tags": [
+          "Security > Defender"
+        ],
+        "description": "Lists the saved Defender indicator templates: name, indicator type, action, values, title, note and severity.",
+        "parameters": [
+          {
+            "name": "ID",
+            "in": "query",
+            "description": "Return only the template with this GUID.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Derived from the fields written into the storage table it reads, and the columns the CIPP UI renders. Fields taken from the storage writers may be omitted by this endpoint, and the response may carry computed fields not listed here.",
+                    "properties": {
+                      "action": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "CompleteSnapshotHash": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "ContentHash": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "description": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "ETag": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "GUID": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "indicatorType": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "JSON": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "ManualImport": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Package": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "PartitionKey": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Permissions": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "RowKey": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "severity": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "SHA": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Source": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "SourcePath": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "TemplateName": {
+                        "x-cipp-field-source": "storage,frontend"
+                      },
+                      "Timestamp": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "title": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "UpdatedBy": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "valueCount": {
+                        "x-cipp-field-source": "frontend"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Security.Defender.Read",
+        "x-cipp-any-tenant": true
+      }
+    },
     "/api/ListDefenderMachineActions": {
       "get": {
         "summary": "Defender isolation and antivirus scan history for one device",
@@ -89631,6 +89948,68 @@
           }
         ],
         "x-cipp-role": "Security.Defender.ReadWrite"
+      }
+    },
+    "/api/RemoveDefenderIndicatorTemplate": {
+      "post": {
+        "summary": "Delete a Defender indicator template",
+        "operationId": "RemoveDefenderIndicatorTemplate",
+        "tags": [
+          "Security > Defender"
+        ],
+        "description": "Deletes a saved Defender indicator template. Indicators it already created stay in the tenants: to take them back, save the template with no values, let the baseline run, then delete it.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ID": {
+                    "type": "string",
+                    "description": "The template to delete."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "ID",
+            "in": "query",
+            "description": "The template to delete.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Security.Defender.ReadWrite",
+        "x-cipp-any-tenant": true
       }
     },
     "/api/RemoveDeletedObject": {

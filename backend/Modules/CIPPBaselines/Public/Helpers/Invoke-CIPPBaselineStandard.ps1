@@ -141,10 +141,19 @@ function Invoke-CIPPBaselineStandard {
         #   here, because prepare hooks read variables directly and never pass through the
         #   $Render step that resolves them for declarative standards.
         $NormalizeVariables = {
-            param($Variables)
+            param($Variables, $AsTyped)
             $Normalized = $Variables ?? [PSCustomObject]@{}
             if ($Normalized -isnot [System.Management.Automation.PSCustomObject]) {
                 $Normalized = ConvertTo-Json -Depth 100 -InputObject $Normalized | ConvertFrom-Json
+            } else {
+                # A tier can hold the same object as the item, and it must stay as configured.
+                $Normalized = $Normalized.PSObject.Copy()
+            }
+            # A stored tier keeps the fields holding a %variable% as typed, so an override form can start from them.
+            if ($null -ne $AsTyped) {
+                foreach ($Property in $Normalized.PSObject.Properties) {
+                    if ("$(foreach ($Entry in $Property.Value) { $Entry.value ?? $Entry })" -match '%[^%\s]+%') { $AsTyped[$Property.Name] = $Property.Value }
+                }
             }
             foreach ($DeclaredVariable in (($Definition.variables ?? [PSCustomObject]@{}).PSObject.Properties)) {
                 $Spec = $DeclaredVariable.Value
@@ -319,8 +328,9 @@ function Invoke-CIPPBaselineStandard {
             # Normalized the same way as the winning item so the inheritance display shows
             # what the tier actually enforces (defaults applied, tenant tokens resolved),
             # never a raw '%enabled%' template.
-            $TierVariables = & $NormalizeVariables $Tier.variables
-            [PSCustomObject]@{
+            $Configured = [ordered]@{}
+            $TierVariables = & $NormalizeVariables $Tier.variables $Configured
+            $Stored = [PSCustomObject]@{
                 templateName     = $Tier.templateName
                 assignedTo       = $Tier.assignedTo
                 # For prepare-backed standards the rendered expected is just a template
@@ -331,6 +341,8 @@ function Invoke-CIPPBaselineStandard {
                 alertOnRemediate = [bool]$Tier.alertOnRemediate
                 effective        = [bool]$Tier.effective
             }
+            if ($Configured.Count) { $Stored.PSObject.Properties.Add([psnoteproperty]::new('configured', $Configured)) }
+            $Stored
         }
 
         $Result = [PSCustomObject]@{

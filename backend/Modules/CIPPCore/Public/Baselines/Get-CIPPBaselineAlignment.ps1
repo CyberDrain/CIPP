@@ -435,6 +435,7 @@ function Get-CIPPBaselineAlignment {
                                     assignedTo       = ($Baseline.assignedTenants -join ', ')
                                     # Without an expected template the tier shows the configured settings, as the engine writes it.
                                     value            = $(if ($Definition.expected) { $Expected } else { $Config.variables })
+                                    configured       = $Config.variables
                                     remediateEnabled = [bool]$Config.remediateEnabled
                                     alertEnabled     = [bool]$Config.alertEnabled
                                     effective        = $true

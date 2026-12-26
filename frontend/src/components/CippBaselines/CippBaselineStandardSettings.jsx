@@ -184,6 +184,7 @@ export const CippBaselineStandardSettings = ({
   // sibling variable of the same standard (e.g. TAP's minimum lifetime must not exceed
   // its maximum). Blank values always pass the cross-field rules - omitWhenBlank fields
   // express no opinion, and react-hook-form itself skips empties for the built-ins.
+  // A %variable% resolves per tenant, so it also passes the pattern and cross-field rules.
   const resolveValidators = (definition) => {
     const rules = definition.required
       ? { required: `${definition.label} is required` }
@@ -195,7 +196,7 @@ export const CippBaselineStandardSettings = ({
     })
     if (declared.pattern) {
       rules.pattern = {
-        value: new RegExp(declared.pattern.value),
+        value: new RegExp(`${declared.pattern.value}|%[^%\\s]+%`),
         message: declared.pattern.message,
       }
     }
@@ -211,7 +212,12 @@ export const CippBaselineStandardSettings = ({
           const sibling = formControl.getValues(
             `${namePrefix}.${declared[rule].field}`,
           )
-          if (sibling === undefined || sibling === null || sibling === '')
+          if (
+            sibling === undefined ||
+            sibling === null ||
+            sibling === '' ||
+            Number.isNaN(Number(sibling))
+          )
             return true
           return satisfies(value, sibling) || declared[rule].message
         },

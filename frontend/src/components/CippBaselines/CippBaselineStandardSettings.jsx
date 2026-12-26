@@ -10,21 +10,29 @@ import { useCustomVariableOptions } from '../../hooks/use-custom-variables'
 // pre-filled with what is currently applied (e.g. when creating a tenant override).
 export const variableValuesFromExpected = (standard, expectedValue, tierValue) => {
   const values = {}
-  // A standard without an expected template keeps its configured settings on the tier itself.
-  if (!standard?.expected) {
+  // A prepare-backed standard, or one without an expected template, keeps its configured settings on the tier itself.
+  if (!standard?.expected || standard.prepare) {
     Object.keys(standard?.variables ?? {}).forEach((key) => {
       if (tierValue?.[key] !== undefined) values[key] = tierValue[key]
     })
     return values
   }
-  Object.entries(standard?.expected ?? {}).forEach(([key, template]) => {
+  // A variable can sit at any depth of the template, or first in an $anyOf set.
+  const read = (template, value) => {
+    if (value === undefined) return
     if (typeof template === 'string') {
-      const match = template.match(/^%(\w+)%$/)
-      if (match && expectedValue?.[key] !== undefined) {
-        values[match[1]] = expectedValue[key]
-      }
+      const name = template.match(/^%(\w+)%$/)?.[1]
+      // An unset variable leaves its own token on a row that never ran.
+      if (name && value !== template) values[name] = value
+    } else if (template?.$anyOf) {
+      read(template.$anyOf[0], value)
+    } else if (template && typeof template === 'object') {
+      Object.entries(template).forEach(([key, child]) =>
+        read(child, value?.[key])
+      )
     }
-  })
+  }
+  read(standard.expected, expectedValue)
   return values
 }
 
@@ -154,6 +162,13 @@ export const CippBaselineStandardSettings = ({
       ? (definition.default ?? definition.recommended)
       : (initialValues?.[key] ?? definition.recommended ?? definition.default)
     if (seed === undefined) return undefined
+    // The engine reads text such as "false" as a boolean, but a switch shows any text as on.
+    if (
+      definition.type === 'switch' &&
+      /^(true|1|yes|false|0|no)$/i.test(seed)
+    ) {
+      return /^(true|1|yes)$/i.test(seed)
+    }
     // List pickers that replaced a comma-separated text field still load the old string.
     if (
       definition.type === 'autoComplete' &&
@@ -194,10 +209,17 @@ export const CippBaselineStandardSettings = ({
     ;['required', 'min', 'max', 'maxLength'].forEach((rule) => {
       if (declared[rule]) rules[rule] = declared[rule]
     })
-    if (declared.pattern) {
+    // A colour field brings its own hex check, which a declared pattern replaces.
+    const pattern =
+      declared.pattern ??
+      (definition.type === 'colorPicker' && {
+        value: '^#[0-9A-Fa-f]{6}$',
+        message: 'Please enter a valid hex color (e.g., #F77F00)',
+      })
+    if (pattern) {
       rules.pattern = {
-        value: new RegExp(`${declared.pattern.value}|%[^%\\s]+%`),
-        message: declared.pattern.message,
+        value: new RegExp(`${pattern.value}|%[^%\\s]+%`),
+        message: pattern.message,
       }
     }
     ;[
@@ -322,21 +344,27 @@ export const CippBaselineStandardSettings = ({
             )}
           </Grid>
         )
-        // Hidden values are kept unless the definition opts into clearOnHide: the
-        // baseline logic, not the editor, decides what a dependent value means.
-        return definition.condition ? (
+        const condition = definition.condition
+        if (!condition) return field
+        // A variable can resolve either way, so only a fixed opposite switch value should hide or clear the field.
+        const switchCondition =
+          condition.compareType === 'is' &&
+          typeof condition.compareValue === 'boolean'
+        return (
           <CippFormCondition
             key={key}
-            {...definition.condition}
-            field={`${namePrefix}.${definition.condition.field}`}
+            {...condition}
+            compareType={switchCondition ? 'isNot' : condition.compareType}
+            compareValue={
+              switchCondition ? !condition.compareValue : condition.compareValue
+            }
+            field={`${namePrefix}.${condition.field}`}
             formControl={formControl}
             clearOnHide={definition.clearOnHide === true}
             clearFields={[`${namePrefix}.${key}`]}
           >
             {field}
           </CippFormCondition>
-        ) : (
-          field
         )
       })}
     </Grid>

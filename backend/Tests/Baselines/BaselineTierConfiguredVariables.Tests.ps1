@@ -142,6 +142,22 @@ Describe 'Engine: the stored tier keeps variables as configured' {
         $Tier.PSObject.Properties.Name | Should -Be @('templateName', 'assignedTo', 'value', 'remediateEnabled', 'alertEnabled', 'alertOnRemediate', 'effective')
     }
 
+    It 'keeps every setting of a read.rows standard, whose expected value names none (<Shape>)' -ForEach @(
+        @{ Shape = 'Durable' }
+        @{ Shape = 'InProcess' }
+    ) {
+        $script:Definition = Get-Content (Join-Path $script:RepoRoot 'Config/BaselineStandards/Exchange Standards/MailboxComposeSettings.json') -Raw | ConvertFrom-Json
+        $script:Definition.requiredCapabilities = @()
+        $Settings = [ordered]@{ MailSendUndoInterval = '5'; AlwaysShowFrom = $true; DefaultFormat = 'PlainText' }
+
+        $Tier = (Invoke-CIPPBaselineStandard -Item (New-TierItem $Shape $Settings) -Mode 'compare').Inheritance[0]
+
+        $Tier.configured.MailSendUndoInterval | Should -BeExactly '5'
+        $Tier.configured.AlwaysShowFrom | Should -BeTrue
+        $Tier.configured.DefaultFormat | Should -BeExactly 'PlainText'
+        $Tier.value.offenders | Should -HaveCount 0
+    }
+
     It 'survives the row serialisation the alignment page reads' {
         $Tier = (Invoke-CIPPBaselineStandard -Item (New-TierItem 'Durable' @{ Names = @('%domains%') }) -Mode 'compare').Inheritance[0]
 

@@ -1036,6 +1036,8 @@ const Page = () => {
               row.expectedValue,
               effectiveTier?.value
             ),
+            // Licence-skipped and disabled rows keep the raw settings here.
+            ...effectiveTier?.variables,
             ...effectiveTier?.configured,
           }}
         />

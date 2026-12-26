@@ -149,10 +149,10 @@ function Invoke-CIPPBaselineStandard {
                 # A tier can hold the same object as the item, and it must stay as configured.
                 $Normalized = $Normalized.PSObject.Copy()
             }
-            # A stored tier keeps the fields holding a %variable% as typed, so an override form can start from them.
+            # Kept as typed for the override form: %variable% fields, and read.rows settings, which no expected value holds.
             if ($null -ne $AsTyped) {
                 foreach ($Property in $Normalized.PSObject.Properties) {
-                    if ("$(foreach ($Entry in $Property.Value) { $Entry.value ?? $Entry })" -match '%[^%\s]+%') { $AsTyped[$Property.Name] = $Property.Value }
+                    if ($Definition.read.rows -or "$(foreach ($Entry in $Property.Value) { $Entry.value ?? $Entry })" -match '%[^%\s]+%') { $AsTyped[$Property.Name] = $Property.Value }
                 }
             }
             foreach ($DeclaredVariable in (($Definition.variables ?? [PSCustomObject]@{}).PSObject.Properties)) {

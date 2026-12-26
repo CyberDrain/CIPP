@@ -1,5 +1,7 @@
 // "Create Tenant Override" must open with what the baseline configures: a field that holds a
 // custom variable shows the variable, so saving does not replace it with this tenant's value.
+import fs from 'node:fs'
+import path from 'node:path'
 import React from 'react'
 import { describe, it, expect, vi } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
@@ -32,8 +34,24 @@ import { api, getResult } from '../mocks/api-call'
 
 import Page from '../../src/pages/tenant/baselines/alignment/index.jsx'
 
+const definition = (file) =>
+  JSON.parse(
+    fs.readFileSync(
+      path.resolve(
+        __dirname,
+        '../../../backend/Config/BaselineStandards',
+        file
+      ),
+      'utf8'
+    )
+  )
+
 const catalogResult = getResult({
   data: [
+    definition('Exchange Standards/MailboxRecipientLimits.json'),
+    definition('Teams Standards/TeamsExternalAccessPolicy.json'),
+    definition('SharePoint Standards/SPBlockCopilotSiteIndexing.json'),
+    definition('Templates/IntuneTemplate.json'),
     {
       name: 'Prepared',
       variables: {
@@ -136,6 +154,44 @@ describe('Create Tenant Override form', () => {
     })
   }, 30000)
 
+  it('keeps inbound Teams access visible and set when the parent switch uses a variable', async () => {
+    const applied = {
+      EnableTeamsConsumerAccess: true,
+      EnableTeamsConsumerInbound: true,
+    }
+    const form = await openOverride(
+      row('TeamsExternalAccessPolicy', applied, applied, {
+        EnableTeamsConsumerAccess: '%flag%',
+      })
+    )
+
+    expect(
+      await screen.findByRole('switch', {
+        name: 'Allow unmanaged Teams users to initiate contact',
+      })
+    ).toBeChecked()
+    expect(form.current.getValues('variables.EnableTeamsConsumerInbound')).toBe(
+      true
+    )
+  }, 30000)
+
+  it('shows the site pattern when a variable turns off blocking all sites', async () => {
+    await openOverride(
+      row(
+        'SPBlockCopilotSiteIndexing',
+        { offenders: [] },
+        { BlockAllSites: false, SiteNamePattern: 'HR-*' },
+        { BlockAllSites: '%flag%' }
+      )
+    )
+
+    expect(
+      await screen.findByRole('textbox', {
+        name: 'Only block sites with a name matching',
+      })
+    ).toHaveValue('HR-*')
+  }, 30000)
+
   it('does the same where the form is filled from the expected value', async () => {
     await openOverride(
       row(
@@ -160,5 +216,77 @@ describe('Create Tenant Override form', () => {
     expect(
       screen.getByRole('switch', { name: 'Feature enabled' })
     ).toBeChecked()
+  }, 30000)
+})
+
+describe('Create Tenant Override form - settings the expected value does not name', () => {
+  it('shows the baseline value, not the default, for a standard with its own hook', async () => {
+    await openOverride(
+      row(
+        'MailboxRecipientLimits',
+        { offenders: [], planIssues: [] },
+        { RecipientLimit: 1000 }
+      )
+    )
+
+    expect(
+      await screen.findByRole('spinbutton', { name: 'Recipient Limit' })
+    ).toHaveValue(1000)
+  }, 30000)
+
+  // The hook's expected value is the whole policy, so its displayName is the policy's name.
+  it('keeps the template the baseline picked, not the name of the deployed policy', async () => {
+    const form = await openOverride(
+      row(
+        'IntuneTemplate',
+        { displayName: 'Name of the deployed policy' },
+        { intuneTemplate: 'g-1' }
+      )
+    )
+
+    await screen.findByRole('combobox', { name: 'Select Intune Template' })
+    await waitFor(() => {
+      const picked = form.current.getValues('variables.intuneTemplate')
+      expect(picked?.value ?? picked).toBe('g-1')
+    })
+  }, 30000)
+
+  // Licence-skipped and disabled rows store the settings as `variables`, with no `value`.
+  it('reads the raw settings of a row that was never graded', async () => {
+    await openOverride({
+      ...row('MailboxRecipientLimits', null, undefined),
+      inheritance: [
+        {
+          templateName: 'Silver',
+          variables: { RecipientLimit: 750 },
+          effective: true,
+        },
+      ],
+    })
+
+    expect(
+      await screen.findByRole('spinbutton', { name: 'Recipient Limit' })
+    ).toHaveValue(750)
+  }, 30000)
+
+  it('shows a switch stored as text, and a list of one that lost its array', async () => {
+    await openOverride({
+      ...row('Prepared', null, undefined),
+      inheritance: [
+        {
+          templateName: 'Silver',
+          variables: {
+            enabled: 'false',
+            domains: { label: 'a.com', value: 'a.com' },
+          },
+          effective: true,
+        },
+      ],
+    })
+
+    expect(
+      await screen.findByRole('switch', { name: 'Feature enabled' })
+    ).not.toBeChecked()
+    expect(screen.getByRole('button', { name: 'a.com' })).toBeInTheDocument()
   }, 30000)
 })

@@ -30,6 +30,22 @@ describe('variableValuesFromExpected', () => {
     ).toEqual({ Language: 'de-DE' })
   })
 
+  it('skips a setting the baseline never saved, whose token is still in the expected value', () => {
+    const standard = {
+      expected: { colour: '%colour%', layout: { header: '%header%' } },
+      variables: {
+        colour: { type: 'colorPicker' },
+        header: { type: 'switch', default: false },
+      },
+    }
+    expect(
+      variableValuesFromExpected(standard, {
+        colour: '%colour%',
+        layout: { header: true },
+      })
+    ).toEqual({ header: true })
+  })
+
   it('reads the effective tier when the standard has no expected template', () => {
     const standard = {
       variables: {
@@ -90,6 +106,15 @@ describe('CippBaselineStandardSettings validation of a configured variable', () 
     ['100% sure', false],
   ])('format check on %s -> %s', async (contact, valid) => {
     expect(await check(email, { contact })).toBe(valid)
+  })
+
+  it.each([
+    ['%brandcolour%', true],
+    ['#F77F00', true],
+    ['orange', false],
+  ])('colour check on %s -> %s', async (colour, valid) => {
+    const variables = { colour: { type: 'colorPicker', label: 'Colour' } }
+    expect(await check(variables, { colour })).toBe(valid)
   })
 
   const lifetimes = {

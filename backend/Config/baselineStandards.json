@@ -302,8 +302,8 @@
       "NIST SP 800-171 (3.14.6)",
       "ASD Blueprint (design/shared-services/defender/anti-phishing)"
     ],
-    "helpText": "This creates an Anti-Phishing policy. On tenants without Defender for Office 365 only the settings that exist there are graded; impersonation and mailbox-intelligence protection are skipped. With Defender for Office 365, the protected user list is left as it is unless you choose All licensed users, which matches it to licensed user mailboxes and keeps existing external entries, or Only the users listed, which replaces it.",
-    "docsDescription": "Creates or updates the Anti-Phishing policy and the rule that scopes it to every accepted domain. The graded property set depends on tenant licensing. With Defender for Office 365 it can also manage the users and custom domains protected from impersonation: every enabled, licensed member with a user mailbox plus any listed users and the external entries already in the policy, or only the listed users. By default the protected user list is left as it is. Exchange allows 350 users and 50 custom domains per policy.",
+    "helpText": "This creates an Anti-Phishing policy. On tenants without Defender for Office 365 only the settings that exist there are graded; impersonation and mailbox-intelligence protection are skipped. With Defender for Office 365, the protected user list is left as it is unless you choose All licensed users, which matches it to licensed user mailboxes and keeps existing external entries, or Only the users listed, which replaces it. The DMARC settings work on every tenant and are left alone unless you choose them.",
+    "docsDescription": "Creates or updates the Anti-Phishing policy and the rule that scopes it to every accepted domain. The graded property set depends on tenant licensing. With Defender for Office 365 it can also manage the users and custom domains protected from impersonation: every enabled, licensed member with a user mailbox plus any listed users and the external entries already in the policy, or only the listed users. By default the protected user list is left as it is. Exchange allows 350 users and 50 custom domains per policy. It can also set whether the sender's DMARC policy is honored and what happens for p=quarantine and p=reject, with or without Defender for Office 365; Microsoft recommends On, Quarantine and Reject. These are left alone unless chosen. For mail that passes through another filtering service first, see [Spoof protection and sender DMARC policies](https://learn.microsoft.com/defender-office-365/anti-phishing-policies-about#spoof-protection-and-sender-dmarc-policies).",
     "executiveText": "Detects attempts to impersonate staff and partner domains, and warns employees about unusual or first-contact senders. This is the main defence against business email compromise.",
     "label": "Default Anti-Phishing Policy",
     "impact": "Low Impact",
@@ -423,6 +423,78 @@
           }
         ],
         "default": "DefaultFullAccessPolicy"
+      },
+      {
+        "name": "standards.AntiPhishPolicy.HonorDmarcPolicy",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Honor DMARC policy",
+        "helperText": "Microsoft recommends On: mail that fails DMARC is then handled the way the sender's DMARC policy asks. If mail passes through another filtering service before Microsoft 365, Microsoft applies this only when Enhanced Filtering for Connectors is on for that service, and a service that changes messages can make genuine mail fail DMARC. Choose Off for a client where that blocks real mail.",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Leave the tenant's setting",
+            "value": ""
+          },
+          {
+            "label": "On (Microsoft's recommendation)",
+            "value": true
+          },
+          {
+            "label": "Off",
+            "value": false
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.AntiPhishPolicy.DmarcQuarantineAction",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "When the sender's DMARC policy is quarantine",
+        "helperText": "What happens to mail that fails DMARC when the sender's policy is p=quarantine. Microsoft recommends Quarantine. Used only while Honor DMARC policy is on.",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Leave the tenant's setting",
+            "value": ""
+          },
+          {
+            "label": "Quarantine the message (Microsoft's recommendation)",
+            "value": "Quarantine"
+          },
+          {
+            "label": "Move to the Junk Email folder",
+            "value": "MoveToJmf"
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.AntiPhishPolicy.DmarcRejectAction",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "When the sender's DMARC policy is reject",
+        "helperText": "What happens to mail that fails DMARC when the sender's policy is p=reject. Microsoft recommends Reject. Used only while Honor DMARC policy is on.",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Leave the tenant's setting",
+            "value": ""
+          },
+          {
+            "label": "Reject the message (Microsoft's recommendation)",
+            "value": "Reject"
+          },
+          {
+            "label": "Quarantine the message",
+            "value": "Quarantine"
+          }
+        ],
+        "default": ""
       },
       {
         "name": "standards.AntiPhishPolicy.MailboxIntelligenceProtectionAction",

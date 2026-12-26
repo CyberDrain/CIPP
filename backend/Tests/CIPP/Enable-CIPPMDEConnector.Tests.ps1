@@ -11,6 +11,7 @@ BeforeAll {
     function Get-CippException { param($Exception) @{ NormalizedError = "$($Exception.Exception.Message)" } }
 
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Get-CIPPMDEConnector.ps1')
+    . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Get-CIPPDefenderPortalHost.ps1')
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Enable-CIPPMDEConnector.ps1')
 
     $script:NotFound = @{ status = 404; body = @{ error = @{ code = 'ResourceNotFound'; message = 'An error has occurred' } } }

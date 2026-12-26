@@ -239,6 +239,7 @@ function Get-CIPPDBCacheSchedule {
                 'ExoTeamsProtectionPolicyRule'
             )
         }
+        DefenderDetectionRules           = @{ License = 'DefenderXDR' }
         SharePoint                       = @{
             License = 'SharePoint'
             Service = 'SharePoint'

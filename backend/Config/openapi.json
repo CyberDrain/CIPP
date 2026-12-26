@@ -24018,6 +24018,88 @@
         "x-cipp-role": "Tenant.Reports.ReadWrite"
       }
     },
+    "/api/ExecDefenderDetectionRule": {
+      "post": {
+        "summary": "Switch Defender XDR custom detection rules on or off in one tenant",
+        "operationId": "ExecDefenderDetectionRule",
+        "tags": [
+          "Security > Defender"
+        ],
+        "description": "Switches up to 100 Microsoft Defender XDR custom detection rules on or off in one tenant by their ids, as listed by ListDefenderDetectionRules, and reports each one. Only the status of a rule is changed. Microsoft allows about 100 rule changes a minute.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "Rules": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "The rule id as listed by ListDefenderDetectionRules"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "description": "The rules to change, up to 100: each with its id, and optionally its name for the results."
+                  },
+                  "Status": {
+                    "type": "string",
+                    "description": "enabled switches the rules on, disabled switches them off."
+                  },
+                  "tenantFilter": {
+                    "type": "string",
+                    "description": "One tenant: its default domain or tenant id."
+                  }
+                },
+                "required": [
+                  "tenantFilter"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "207": {
+            "description": "Partial success - some items failed; per-item results are in the body"
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Security.Defender.ReadWrite"
+      }
+    },
     "/api/ExecDefenderMachineAction": {
       "post": {
         "summary": "Isolate, release or antivirus scan a Defender device",
@@ -60349,6 +60431,130 @@
         "x-cipp-tenant-group": true
       }
     },
+    "/api/ListDefenderDetectionRules": {
+      "get": {
+        "summary": "ListDefenderDetectionRules",
+        "operationId": "ListDefenderDetectionRules",
+        "tags": [
+          "Security > Defender"
+        ],
+        "description": "Lists the Microsoft Defender XDR custom detection rules of a tenant: what each does, its severity, how often it runs, whether it is on, off or switched off by Microsoft, who made it and its advanced hunting query. Only the rules are read, never query results or alerts. A single tenant is read live from Microsoft Graph unless UseReportDB is set. AllTenants and tenant groups read the reporting database cache for the caller's permitted tenants.",
+        "parameters": [
+          {
+            "name": "manualPagination",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "nextLink",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "PageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "tenantFilter",
+            "in": "query",
+            "description": "Target tenant: the tenant's default domain, its tenant ID, or 'AllTenants'. Required unless tenantGroup is sent instead; never send both.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/tenantGroup"
+          },
+          {
+            "name": "UseReportDB",
+            "in": "query",
+            "description": "Serve a single tenant from the reporting database cache instead of live Microsoft Graph.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Derived from the columns the CIPP UI renders. The response may carry more; these are the ones known to exist.",
+                    "properties": {
+                      "automaticActions": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "createdBy": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "createdDateTime": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "displayName": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "runs": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "severity": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "state": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "Tenant": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "whatItDoes": {
+                        "x-cipp-field-source": "frontend"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "207": {
+            "description": "Partial success - some items failed; per-item results are in the body"
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Security.Defender.Read",
+        "x-cipp-tenant-group": true
+      }
+    },
     "/api/ListDefenderIndicators": {
       "get": {
         "summary": "ListDefenderIndicators",
@@ -89571,6 +89777,84 @@
           }
         ],
         "x-cipp-role": "CIPP.Tests.ReadWrite"
+      }
+    },
+    "/api/RemoveDefenderDetectionRule": {
+      "post": {
+        "summary": "Remove Defender XDR custom detection rules from one tenant",
+        "operationId": "RemoveDefenderDetectionRule",
+        "tags": [
+          "Security > Defender"
+        ],
+        "description": "Removes up to 100 Microsoft Defender XDR custom detection rules from one tenant by their ids, as listed by ListDefenderDetectionRules, and reports each one. Microsoft keeps the alerts a rule already raised. Removing cannot be undone. A rule that no longer exists counts as removed, so a retry is safe.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "Rules": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "The rule id as listed by ListDefenderDetectionRules"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "description": "The rules to remove, up to 100: each with its id, and optionally its name for the results."
+                  },
+                  "tenantFilter": {
+                    "type": "string",
+                    "description": "One tenant: its default domain or tenant id."
+                  }
+                },
+                "required": [
+                  "tenantFilter"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "207": {
+            "description": "Partial success - some items failed; per-item results are in the body"
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Security.Defender.ReadWrite"
       }
     },
     "/api/RemoveDefenderIndicator": {

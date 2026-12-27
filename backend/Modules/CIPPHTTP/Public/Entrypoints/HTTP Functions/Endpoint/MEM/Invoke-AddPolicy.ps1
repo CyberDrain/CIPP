@@ -98,6 +98,8 @@ function Invoke-AddPolicy {
             }
             if ($GroupIds.Count -gt 0) { $params.GroupIds = $GroupIds }
             if ($ExcludeGroupIds.Count -gt 0) { $params.ExcludeGroupIds = $ExcludeGroupIds }
+            # Creates the named groups a tenant is missing. Group ids from the picker always exist.
+            if ($Request.Body.CreateGroups -eq $true) { $params.CreateGroups = $true }
 
             if (-not [string]::IsNullOrWhiteSpace($AssignmentFilterName)) {
                 $params.AssignmentFilterName = $AssignmentFilterName

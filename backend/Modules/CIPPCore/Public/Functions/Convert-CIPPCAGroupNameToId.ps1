@@ -54,6 +54,12 @@ function Convert-CIPPCAGroupNameToId {
                 # create fails ("Unexpected token: StartArray. Path 'resourcePayload.displayName'") and
                 # leaves an empty group id, which Graph then rejects with the opaque
                 # "1054: Invalid group value: ." on the whole policy. Select a single template.
+                if ($null -eq $GroupTemplates) {
+                    $TemplatesTable = Get-CIPPTable -tablename 'templates'
+                    $GroupTemplates = @(Get-CIPPAzDataTableEntity @TemplatesTable -Filter "PartitionKey eq 'GroupTemplate'" | ForEach-Object {
+                            if ($_.JSON -and (Test-Json -Json $_.JSON -ErrorAction SilentlyContinue)) { $_.JSON | ConvertFrom-Json }
+                        })
+                }
                 $MatchingTemplates = @($GroupTemplates | Where-Object -Property displayName -EQ $_)
                 if ($MatchingTemplates.Count -gt 0) {
                     if ($MatchingTemplates.Count -gt 1) {

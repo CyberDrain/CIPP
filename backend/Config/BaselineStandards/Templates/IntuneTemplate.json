@@ -92,6 +92,11 @@
       "label": "Exclude groups (comma-separated, wildcards allowed)",
       "default": ""
     },
+    "createGroups": {
+      "type": "switch",
+      "label": "Create groups if they do not exist (from the group template of the same name when there is one; wildcard names are never created)",
+      "default": false
+    },
     "assignmentFilter": {
       "type": "textField",
       "label": "Assignment filter name (optional, wildcards allowed)",
@@ -150,6 +155,7 @@
     "assignTo": "%assignTo%",
     "customGroup": "%customGroup%",
     "excludeGroup": "%excludeGroup%",
+    "createGroups": "%createGroups%",
     "assignmentFilter": "%assignmentFilter%",
     "assignmentFilterType": "%assignmentFilterType%",
     "levenshteinDistance": "%levenshteinDistance%",

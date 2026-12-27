@@ -16,7 +16,9 @@ function Set-CIPPAssignedPolicy {
         $GroupIds,
         $GroupNames,
         $AssignmentMode = 'append',
-        $AssignmentDirection
+        $AssignmentDirection,
+        # Creates the include and exclude names no tenant group matches. Wildcard names are never created.
+        [switch]$CreateGroups
     )
 
     # App protection policy lists expose the singular @odata.type as the URLName, but Graph
@@ -83,14 +85,18 @@ function Set-CIPPAssignedPolicy {
                     Write-Information "Using provided GroupIds: $($resolvedGroupIds -join ', ')"
                 } elseif ($GroupName) {
                     $GroupNames = $GroupName.Split(',').Trim()
-                    $resolvedGroupIds = New-GraphGetRequest -uri 'https://graph.microsoft.com/beta/groups?$select=id,displayName&$top=999' -tenantid $TenantFilter |
-                        ForEach-Object {
-                            foreach ($SingleName in $GroupNames) {
-                                if ($_.displayName -like ($SingleName -replace '\[', '`[' -replace '\]', '`]')) {
-                                    $_.id
-                                }
-                            }
-                        }
+                    $AllGroups = @(New-GraphGetRequest -uri 'https://graph.microsoft.com/beta/groups?$select=id,displayName&$top=999' -tenantid $TenantFilter)
+                    $resolvedGroupIds = [System.Collections.Generic.List[string]]::new()
+                    $MissingNames = [System.Collections.Generic.List[string]]::new()
+                    foreach ($SingleName in $GroupNames) {
+                        $Pattern = $SingleName -replace '\[', '`[' -replace '\]', '`]'
+                        $Matched = $AllGroups.Where({ $_.displayName -like $Pattern })
+                        if ($Matched.Count -eq 0 -and $SingleName -and $SingleName -notmatch '[*?]') { $MissingNames.Add($SingleName) }
+                        foreach ($m in $Matched) { $resolvedGroupIds.Add($m.id) }
+                    }
+                    if ($CreateGroups -and $MissingNames.Count -gt 0) {
+                        foreach ($NewId in (Convert-CIPPCAGroupNameToId -TenantFilter $TenantFilter -GroupNames $MissingNames -Groups @() -CreateGroups $true -Headers $Headers -APIName $APIName)) { $resolvedGroupIds.Add($NewId) }
+                    }
                 }
 
                 # Only error when an include target was actually requested. Exclude-only
@@ -123,7 +129,7 @@ function Set-CIPPAssignedPolicy {
             } else {
                 Write-Information "We're supposed to exclude a custom group. The group is $ExcludeGroup"
                 $ExcludeGroupNames = $ExcludeGroup.Split(',').Trim()
-                $AllGroups = @(New-GraphGetRequest -uri 'https://graph.microsoft.com/beta/groups?$select=id,displayName&$top=999' -tenantid $TenantFilter)
+                if ($null -eq $AllGroups) { $AllGroups = @(New-GraphGetRequest -uri 'https://graph.microsoft.com/beta/groups?$select=id,displayName&$top=999' -tenantid $TenantFilter) }
                 $ResolvedExcludeIds = [System.Collections.Generic.List[string]]::new()
                 $UnresolvedExcludeNames = [System.Collections.Generic.List[string]]::new()
                 foreach ($SingleName in $ExcludeGroupNames) {
@@ -131,6 +137,11 @@ function Set-CIPPAssignedPolicy {
                     $Matched = $AllGroups.Where({ $_.displayName -like $Pattern })
                     if ($Matched.Count -eq 0) { $UnresolvedExcludeNames.Add($SingleName) }
                     foreach ($m in $Matched) { $ResolvedExcludeIds.Add($m.id) }
+                }
+                $CreatableNames = @($UnresolvedExcludeNames.Where({ $_ -and $_ -notmatch '[*?]' }))
+                if ($CreateGroups -and $CreatableNames.Count -gt 0) {
+                    foreach ($NewId in (Convert-CIPPCAGroupNameToId -TenantFilter $TenantFilter -GroupNames $CreatableNames -Groups @() -CreateGroups $true -Headers $Headers -APIName $APIName)) { $ResolvedExcludeIds.Add($NewId) }
+                    foreach ($Name in $CreatableNames) { $null = $UnresolvedExcludeNames.Remove($Name) }
                 }
                 # An unresolved exclusion must not fall through to a broader assignment.
                 if ($UnresolvedExcludeNames.Count -gt 0) {

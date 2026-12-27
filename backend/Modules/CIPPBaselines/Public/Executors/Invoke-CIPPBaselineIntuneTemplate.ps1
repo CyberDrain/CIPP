@@ -54,6 +54,7 @@ function Invoke-CIPPBaselineIntuneTemplate {
         AssignTo     = $AssignTo
         ExcludeGroup = "$($Remediate.excludeGroup)"
         tenantFilter = $TenantFilter
+        CreateGroups = [bool]($Remediate.createGroups -eq $true)
     }
     # A named target owns the assignments and drift checks the exact set, so appending could never clear it.
     if ("$($Remediate.customGroup)" -or (Get-CIPPIntuneAssignTarget -AssignTo $Remediate.assignTo).Managed) { $PolicyParams.AssignmentMode = 'replace' }

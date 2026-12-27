@@ -57,6 +57,10 @@ The toolbar above the list has **All**, **Configured**, and **Unconfigured** but
 {% hint style="info" %}
 **What state should we deploy this template in?**, on the Conditional Access Template standard, sets the state the policy is deployed in and takes precedence over the state saved in the template itself. A template built as enabled but assigned with **Set to report only** deploys as report only. Choose **Do not change state** to deploy whatever state the template defines.
 {% endhint %}
+
+{% hint style="info" %}
+**Create groups if they do not exist**, on the Intune Template and Intune Template Package standards, creates any custom or exclude group a tenant does not have, from the group template of the same name where there is one (so a dynamic group keeps its membership rule), or as a security group otherwise. Names containing a wildcard are never created. With it off, a missing group leaves the policy unassigned.
+{% endhint %}
 {% endstep %}
 
 {% step %}

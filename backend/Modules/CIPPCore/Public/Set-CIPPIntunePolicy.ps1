@@ -22,7 +22,9 @@ function Set-CIPPIntunePolicy {
         # 'replace' makes the policy's assignments exactly what was requested - used by callers that
         # own the assignment, so that a comparison demanding an exact set is actually satisfiable.
         [ValidateSet('append', 'replace')]
-        [string]$AssignmentMode = 'append'
+        [string]$AssignmentMode = 'append',
+        # Creates the AssignTo and ExcludeGroup names no tenant group matches.
+        [switch]$CreateGroups
     )
 
     $RawJSON = Get-CIPPTextReplacement -TenantFilter $TenantFilter -Text $RawJSON -EscapeForJson
@@ -47,6 +49,7 @@ function Set-CIPPIntunePolicy {
             # '@($null).Count' is 1, so test the value before counting it.
             if ($GroupIds -and @($GroupIds).Count -gt 0) { $AssignParams.GroupIds = @($GroupIds) }
             if ($ExcludeGroupIds -and @($ExcludeGroupIds).Count -gt 0) { $AssignParams.ExcludeGroupIds = @($ExcludeGroupIds) }
+            if ($CreateGroups) { $AssignParams.CreateGroups = $true }
 
             if ($AssignmentFilterName) {
                 $AssignParams.AssignmentFilterName = $AssignmentFilterName

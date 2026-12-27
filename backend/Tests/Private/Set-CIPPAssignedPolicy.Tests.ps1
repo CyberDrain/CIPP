@@ -13,6 +13,7 @@ BeforeAll {
     function New-GraphPOSTRequest { [CmdletBinding()] param($uri, $tenantid, $type, $body) }
     function Write-LogMessage { [CmdletBinding()] param($message, $tenant, $API, $tenantId, $headers, $user, $sev, $Sev2, $LogData) }
     function Get-CippException { [CmdletBinding()] param($Exception) }
+    function Convert-CIPPCAGroupNameToId { [CmdletBinding()] param($TenantFilter, $GroupNames, $Groups, $CreateGroups, $GroupTemplates, $NotFoundHint, $Headers, $APIName) }
 
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Get-CIPPIntuneAssignmentTarget.ps1')
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Set-CIPPAssignedPolicy.ps1')
@@ -74,6 +75,40 @@ Describe 'Set-CIPPAssignedPolicy' {
                 Should -Throw
 
             Should -Invoke New-GraphPOSTRequest -Times 0 -Exactly
+        }
+    }
+
+    Context 'when -CreateGroups is set and a named group does not exist' {
+        BeforeEach {
+            Mock -CommandName Convert-CIPPCAGroupNameToId -MockWith { foreach ($Name in $GroupNames) { "new-$Name" } }
+        }
+
+        It 'creates the missing include and exclude groups and assigns them by id' {
+            $null = Set-CIPPAssignedPolicy -GroupName 'Sales Users, Licensed Users' -ExcludeGroup 'Break Glass' -CreateGroups -PolicyId 'policy-1' -Type 'deviceConfigurations' -TenantFilter $script:Tenant
+
+            Should -Invoke Convert-CIPPCAGroupNameToId -Times 1 -Exactly -ParameterFilter { "$GroupNames" -eq 'Licensed Users' -and $CreateGroups -eq $true }
+            Should -Invoke Convert-CIPPCAGroupNameToId -Times 1 -Exactly -ParameterFilter { "$GroupNames" -eq 'Break Glass' }
+            Should -Invoke New-GraphPOSTRequest -Times 1 -Exactly -ParameterFilter {
+                $Body = $body | ConvertFrom-Json
+                $Ids = @($Body.assignments.target.groupId)
+                $script:SalesId -in $Ids -and 'new-Licensed Users' -in $Ids -and 'new-Break Glass' -in $Ids
+            }
+        }
+
+        It 'never creates a wildcard name, and still refuses an unresolved wildcard exclusion' {
+            { Set-CIPPAssignedPolicy -GroupName 'Sales Users' -ExcludeGroup 'Contractors*' -CreateGroups -PolicyId 'policy-1' -Type 'deviceConfigurations' -TenantFilter $script:Tenant } |
+                Should -Throw
+
+            Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $Sev -eq 'Warning' -and $message -like '*Contractors*' }
+
+            Should -Invoke Convert-CIPPCAGroupNameToId -Times 0 -Exactly
+            Should -Invoke New-GraphPOSTRequest -Times 0 -Exactly
+        }
+
+        It 'creates nothing when the switch is off' {
+            { Set-CIPPAssignedPolicy -GroupName 'Licensed Users' -PolicyId 'policy-1' -Type 'deviceConfigurations' -TenantFilter $script:Tenant } | Should -Throw
+
+            Should -Invoke Convert-CIPPCAGroupNameToId -Times 0 -Exactly
         }
     }
 

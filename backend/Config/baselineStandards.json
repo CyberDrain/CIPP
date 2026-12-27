@@ -12746,6 +12746,12 @@
         "default": ""
       },
       {
+        "name": "standards.IntuneTemplate.createGroups",
+        "type": "switch",
+        "label": "Create groups if they do not exist (from the group template of the same name when there is one; wildcard names are never created)",
+        "default": false
+      },
+      {
         "name": "standards.IntuneTemplate.assignmentFilter",
         "type": "textField",
         "label": "Assignment filter name (optional, wildcards allowed)",
@@ -12862,6 +12868,12 @@
         "type": "textField",
         "label": "Exclude groups (comma-separated, wildcards allowed)",
         "default": ""
+      },
+      {
+        "name": "standards.IntuneTemplatePackage.createGroups",
+        "type": "switch",
+        "label": "Create groups if they do not exist (from the group template of the same name when there is one; wildcard names are never created)",
+        "default": false
       },
       {
         "name": "standards.IntuneTemplatePackage.assignmentFilter",

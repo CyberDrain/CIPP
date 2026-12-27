@@ -295,6 +295,17 @@ export const CippPolicyDeployDrawer = ({
                 />
               )}
             </Grid>
+            {!singleTenant && (
+              <Grid size={{ xs: 12 }}>
+                <CippFormComponent
+                  type="switch"
+                  name="CreateGroups"
+                  label="Create groups if they do not exist"
+                  helperText="Creates any named group a tenant is missing, from the group template with the same name when there is one. Names with wildcards are never created."
+                  formControl={formControl}
+                />
+              </Grid>
+            )}
           </CippFormCondition>
           <CippFormCondition
             formControl={formControl}

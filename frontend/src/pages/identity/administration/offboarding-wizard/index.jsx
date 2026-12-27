@@ -3,7 +3,7 @@ import { CippIcons } from "../../../../utils/icon-registry";
 import { CippWizardConfirmation } from "../../../../components/CippWizard/CippWizardConfirmation";
 import CippWizardPage from "../../../../components/CippWizard/CippWizardPage.jsx";
 import { CippTenantStep } from "../../../../components/CippWizard/CippTenantStep.jsx";
-import { CippWizardAutoComplete } from "../../../../components/CippWizard/CippWizardAutoComplete";
+import { CippWizardOffboardingUsers } from "../../../../components/CippWizard/CippWizardOffboardingUsers";
 import { CippWizardOffboarding } from "../../../../components/CippWizard/CippWizardOffboarding";
 import { useSettings } from "../../../../hooks/use-settings";
 import CippTablePage from "../../../../components/CippComponents/CippTablePage";
@@ -84,28 +84,7 @@ const Page = () => {
     {
       title: "Step 2",
       description: "User Selection",
-      component: CippWizardAutoComplete,
-      componentProps: {
-        title: "Select the users to offboard",
-        name: "user",
-        placeholder: "Select User",
-        type: "multiple",
-        api: {
-          url: "/api/ListGraphRequest",
-          dataKey: "Results",
-          queryKey: "Users - {tenant}",
-          data: {
-            Endpoint: "users",
-            manualPagination: true,
-            $select: "id,userPrincipalName,displayName",
-            $count: true,
-            $orderby: "displayName",
-            $top: 999,
-          },
-          labelField: (option) => `${option.displayName} (${option.userPrincipalName})`,
-          valueField: "userPrincipalName",
-        },
-      },
+      component: CippWizardOffboardingUsers,
     },
     {
       title: "Step 3",

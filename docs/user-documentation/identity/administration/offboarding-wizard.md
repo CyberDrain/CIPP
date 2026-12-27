@@ -19,6 +19,8 @@ The tenant the users belong to. One tenant at a time, defaulting to the tenant s
 ### User Selection
 
 The users to offboard. Several can be selected, and every option chosen in the next step is applied to each of them.
+
+**Import from CSV** adds users from a file instead of picking them one by one. The file needs a header row with a `userPrincipalName` column; any other columns are ignored, and **Download Example CSV** gives an empty file with the right header. Users from the file are added to the ones already selected. Addresses that are not users in the selected tenant are left out and listed under the picker.
 {% endstep %}
 
 {% step %}

@@ -1,4 +1,5 @@
 export const CippTranslations = {
+  CippStatus: 'Retrieval Status',
   // Windows 365 Cloud PCs
   'connectivityResult.status': 'Connection',
   'lastRemoteActionResult.actionName': 'Last Action',

@@ -1093,6 +1093,11 @@ export const CippDataTable = (props) => {
       (row) => row && typeof row === 'object' && 'Tenant' in row
     )
     const shouldShowTenant = isAllTenants && hasTenantProperty
+    // A tenant that failed to load is a row holding only Tenant and CippStatus: lead with the status so the reason shows.
+    const shouldShowStatus =
+      isAllTenants &&
+      usedData.some((row) => row?.CippStatus && row.CippStatus !== 'Good')
+    const statusFirst = shouldShowStatus ? ['CippStatus'] : []
 
     if (columns.length === 0 && configuredSimpleColumns.length === 0) {
       finalColumns = enhancedApiColumns
@@ -1111,9 +1116,11 @@ export const CippDataTable = (props) => {
       )
 
       // Add Tenant to resolved columns if in AllTenants mode and not already included
-      let finalResolvedColumns = [...resolvedSimpleColumns]
+      let finalResolvedColumns = [
+        ...new Set([...statusFirst, ...resolvedSimpleColumns]),
+      ]
       if (shouldShowTenant && !resolvedSimpleColumns.includes('Tenant')) {
-        finalResolvedColumns = [...resolvedSimpleColumns, 'Tenant']
+        finalResolvedColumns = [...finalResolvedColumns, 'Tenant']
       }
 
       finalColumns = enhancedApiColumns
@@ -1141,7 +1148,11 @@ export const CippDataTable = (props) => {
         ]
         setColumnOrder(
           orderColumnsBySelection(allIds, [
-            ...new Set([...(savedColumnOrder ?? []), ...finalResolvedColumns]),
+            ...new Set([
+              ...statusFirst,
+              ...(savedColumnOrder ?? []),
+              ...finalResolvedColumns,
+            ]),
           ])
         )
       }
@@ -1189,6 +1200,7 @@ export const CippDataTable = (props) => {
     ) {
       Object.assign(newVisibility, preferredColumnVisibility)
     }
+    if (shouldShowStatus) newVisibility.CippStatus = true
     if (defaultSorting?.length > 0) {
       setSorting(defaultSorting)
     }

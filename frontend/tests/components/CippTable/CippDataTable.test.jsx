@@ -1252,3 +1252,34 @@ describe('CippDataTable streamed pages', () => {
     }
   }, 30000)
 })
+
+describe('CippDataTable AllTenants retrieval status', () => {
+  const apps = [
+    { displayName: 'App One', Tenant: 'contoso.onmicrosoft.com', CippStatus: 'Good' },
+    { displayName: 'App Two', Tenant: 'contoso.onmicrosoft.com', CippStatus: 'Good' },
+  ]
+  const failed = { Tenant: 'fabrikam.onmicrosoft.com', CippStatus: 'Could not connect to tenant. Access blocked.' }
+
+  const openColumns = async (data) => {
+    const { settingsWith } = await import('../../test-utils')
+    const user = userEvent.setup()
+    renderWithProviders(
+      <CippDataTable data={data} simpleColumns={['displayName']} maxHeightOffset="100px" />,
+      { settings: settingsWith({ currentTenant: 'AllTenants' }) }
+    )
+    await screen.findByText(`1-${data.length} of ${data.length}`)
+    await user.click(screen.getByRole('button', { name: 'Columns' }))
+  }
+  const statusItem = () =>
+    within(screen.getByRole('menuitem', { name: 'Retrieval Status' })).getByRole('checkbox')
+
+  it('shows the status when a tenant failed to load', async () => {
+    await openColumns([...apps, failed])
+    expect(statusItem()).toBeChecked()
+  }, 20000)
+
+  it('keeps the status hidden when every tenant loaded', async () => {
+    await openColumns(apps)
+    expect(statusItem()).not.toBeChecked()
+  }, 20000)
+})

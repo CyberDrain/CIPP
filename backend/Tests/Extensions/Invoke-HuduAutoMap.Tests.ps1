@@ -21,6 +21,14 @@ BeforeAll {
             @([pscustomobject]@{ RowKey = 't-mapped'; IntegrationId = '9' })
         }
     }
+    function Get-HuduWebsites { }
+    function New-CIPPDbRequest {
+        param($TenantFilter, $Type, $Fields)
+        if ($TenantFilter -eq 'northwind.onmicrosoft.com') {
+            [pscustomobject]@{ id = 'northwind.test'; isVerified = $true }
+            [pscustomobject]@{ id = 'unverified.test'; isVerified = $false }
+        }
+    }
     function Get-Tenants {
         param([switch]$IncludeErrors)
         @(
@@ -29,6 +37,9 @@ BeforeAll {
             [pscustomobject]@{ customerId = 't-name'; displayName = 'Fabrikam'; defaultDomainName = 'fabrikam.test' }
             [pscustomobject]@{ customerId = 't-dup'; displayName = 'Duplicate'; defaultDomainName = 'dup.test' }
             [pscustomobject]@{ customerId = 't-archived'; displayName = 'Old Co'; defaultDomainName = 'old.test' }
+            [pscustomobject]@{ customerId = 't-domain'; displayName = 'Fabrikam'; defaultDomainName = 'Tailspin.test' }
+            [pscustomobject]@{ customerId = 't-cached'; displayName = 'Northwind'; defaultDomainName = 'northwind.onmicrosoft.com' }
+            [pscustomobject]@{ customerId = 't-split'; displayName = 'Split'; defaultDomainName = 'split.test'; initialDomainName = 'split.onmicrosoft.com' }
         )
     }
     function New-Company($Id, $Name, $HaloId, [bool]$Archived = $false) {
@@ -87,8 +98,53 @@ Describe 'Invoke-HuduAutoMap' {
 
         It 'never rewrites an existing mapping and registers sync tasks for the new ones' {
             $script:ByTenant.ContainsKey('t-mapped') | Should -BeFalse
-            $script:Added.Count | Should -Be 2
+            $script:Added.Count | Should -Be 3
             $script:Registered | Should -Be 1
+        }
+    }
+
+    Context 'Hudu has websites on tenant domains' {
+        BeforeEach {
+            function Get-HuduCompanies {
+                @(
+                    New-Company 20 'Fabrikam' $null
+                    New-Company 60 'Tailspin Toys' $null
+                    New-Company 61 'Northwind Traders' $null
+                    New-Company 62 'Split' $null
+                    New-Company 40 'Old Co' $null $true
+                )
+            }
+            function Get-HuduWebsites {
+                @(
+                    [pscustomobject]@{ name = 'https://www.tailspin.test/shop'; company_id = 60 }
+                    [pscustomobject]@{ name = 'https://northwind.test'; company_id = 61 }
+                    [pscustomobject]@{ name = 'https://unverified.test'; company_id = 20 }
+                    [pscustomobject]@{ name = 'https://split.test'; company_id = 60 }
+                    [pscustomobject]@{ name = 'http://split.onmicrosoft.com'; company_id = 61 }
+                    [pscustomobject]@{ name = 'https://old.test'; company_id = 40 }
+                )
+            }
+            $script:Result = Invoke-HuduAutoMap -CIPPMapping @{}
+            $script:ByTenant = @{}
+            foreach ($Row in $script:Added) { $script:ByTenant[$Row.RowKey] = $Row }
+        }
+
+        It 'maps by the default domain''s website ahead of a company with the same name' {
+            $script:ByTenant['t-domain'].IntegrationId | Should -Be '60'
+            $script:ByTenant['t-domain'].IntegrationName | Should -Be 'Tailspin Toys'
+        }
+
+        It 'maps by a verified domain from the tenant''s cached domain list' {
+            $script:ByTenant['t-cached'].IntegrationId | Should -Be '61'
+        }
+
+        It 'skips a tenant whose domains sit on websites of several companies' {
+            $script:ByTenant.ContainsKey('t-split') | Should -BeFalse
+            $script:Result | Should -BeLike '*Split (domains on websites of 2 companies)*'
+        }
+
+        It 'ignores websites of archived companies' {
+            $script:ByTenant.ContainsKey('t-archived') | Should -BeFalse
         }
     }
 

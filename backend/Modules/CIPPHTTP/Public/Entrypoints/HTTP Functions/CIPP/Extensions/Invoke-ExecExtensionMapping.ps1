@@ -154,6 +154,15 @@ Function Invoke-ExecExtensionMapping {
         'Hudu' {
           $Result = Invoke-HuduAutoMap -CIPPMapping $Table
         }
+        'Sherweb' {
+          $InputObject = [PSCustomObject]@{
+            OrchestratorName = 'SherwebAutoMapOrchestrator'
+            Batch            = @([PSCustomObject]@{ FunctionName = 'SherwebAutoMap' })
+          }
+          $null = Start-CIPPOrchestrator -InputObject $InputObject
+          $Result = 'AutoMapping Request has been queued. Matching on tenant ID takes a few minutes on a large Sherweb account. Please check the CIPP Logbook and refresh the page once complete.'
+          Write-LogMessage -API $APIName -tenant 'Global' -headers $Headers -message $Result -Sev 'Info'
+        }
       }
     }
     $StatusCode = [HttpStatusCode]::OK

@@ -52,6 +52,16 @@ function Start-ExtensionOrchestrator {
         }
     }
 
+    if ($Configuration.Sherweb.Enabled -eq $true) {
+        if ($PSCmdlet.ShouldProcess('Invoke-SherwebAutoMap')) {
+            try {
+                Invoke-SherwebAutoMap -CIPPMapping (Get-CIPPTable -TableName CippMapping) -NameOnly | Out-Null
+            } catch {
+                Write-LogMessage -API 'SherwebAutoMap' -message "Sherweb background AutoMap failed: $($_.Exception.Message)" -Sev 'Error'
+            }
+        }
+    }
+
     # After Halo, so tenants it just mapped can chain through to their Hudu company in the same run
     if ($Configuration.Hudu.Enabled -eq $true) {
         if ($PSCmdlet.ShouldProcess('Invoke-HuduAutoMap')) {

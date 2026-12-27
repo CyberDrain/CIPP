@@ -29,7 +29,6 @@ const Page = () => {
     allowToggle: true,
     defaultCached: false,
     allowAllTenantsLive: true,
-    allowAllTenantSync: true,
     serverPagination: true,
     cacheColumns: [],
   });

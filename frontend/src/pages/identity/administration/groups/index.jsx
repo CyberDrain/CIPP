@@ -66,7 +66,6 @@ const Page = () => {
     syncTitle: 'Sync Groups Report',
     allowToggle: true,
     defaultCached: false,
-    allowAllTenantSync: true,
     cacheColumns: ['CacheTimestamp'],
     serverPagination: true,
     // Adds hasOwner to the live list in a single Graph $expand, so the Has Owner

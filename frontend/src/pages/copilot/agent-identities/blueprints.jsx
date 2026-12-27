@@ -20,7 +20,6 @@ const Page = () => {
     cacheName: 'AgentBlueprints',
     syncTitle: 'Sync Agent Blueprints',
     defaultCached: false,
-    allowAllTenantSync: true,
   })
 
   const setEnabled = (enabled, label, icon, confirmText) => ({

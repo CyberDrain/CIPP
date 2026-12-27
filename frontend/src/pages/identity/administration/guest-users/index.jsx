@@ -85,7 +85,6 @@ const Page = () => {
     syncTitle: 'Sync Guest Users',
     allowToggle: true,
     defaultCached: true,
-    allowAllTenantSync: true,
     cacheColumns: ['CacheTimestamp'],
     serverPagination: true,
   })

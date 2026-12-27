@@ -27,7 +27,6 @@ const Page = () => {
     syncTitle: 'Sync Service Health',
     allowToggle: true,
     defaultCached: false,
-    allowAllTenantSync: true,
   })
   // Info bar counters follow the table's Live/Cached mode
   const overviews = ApiGetCall({

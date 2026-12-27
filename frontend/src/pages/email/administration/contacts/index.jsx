@@ -19,7 +19,6 @@ const Page = () => {
     syncTitle: "Sync Contacts",
     allowToggle: true,
     defaultCached: false,
-    allowAllTenantSync: true,
     serverPagination: true,
     cacheColumns: [],
   });

@@ -21,7 +21,6 @@ const Page = () => {
     // Live by default: this is a management page, and a stale list right after an add or
     // remove reads as the action having failed.
     defaultCached: false,
-    allowAllTenantSync: true,
     serverPagination: true,
   })
 

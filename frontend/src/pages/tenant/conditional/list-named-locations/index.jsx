@@ -4,12 +4,19 @@ import { CippTablePage } from "../../../../components/CippComponents/CippTablePa
 import { Button } from "@mui/material";
 import Link from "next/link";
 import countryList from "../../../../data/countryList.json";
-import { useSettings } from "../../../../hooks/use-settings";
-import { isMultiTenant } from "../../../../utils/tenant-selection";
+import { useCippReportDB } from "../../../../components/CippComponents/CippReportDBControls";
 
 const Page = () => {
   const pageTitle = "Named Locations";
-  const multiTenant = isMultiTenant(useSettings().currentTenant);
+  // Single tenants read live; All Tenants and tenant groups read what the CA policy cache sync writes.
+  const reportDB = useCippReportDB({
+    apiUrl: "/api/ListNamedLocations",
+    queryKey: "ListNamedLocations",
+    cacheName: "ConditionalAccessPolicies",
+    syncTitle: "Sync Named Locations",
+    allowToggle: false,
+    defaultCached: false,
+  });
 
   const actions = [
     {
@@ -231,9 +238,12 @@ const Page = () => {
   ];
 
   return (
+    <>
     <CippTablePage
       title={pageTitle}
-      apiUrl="/api/ListNamedLocations"
+      apiUrl={reportDB.resolvedApiUrl}
+      queryKey={reportDB.resolvedQueryKey}
+      dataSourceControls={reportDB.isAllTenants ? reportDB.controls : undefined}
       actions={actions}
       filters={[{ filterName: "Unused", value: [{ id: "isUsed", value: "No" }], type: "column" }]}
       cardButton={
@@ -244,7 +254,7 @@ const Page = () => {
         </>
       }
       simpleColumns={[
-        ...(multiTenant ? ["Tenant"] : []),
+        ...reportDB.cacheColumns.filter((c) => c === "Tenant"),
         "displayName",
         "includeUnknownCountriesAndRegions",
         "isTrusted",
@@ -252,9 +262,11 @@ const Page = () => {
         "isUsed",
         "usedByPolicies",
         "modifiedDateTime",
-        ...(multiTenant ? ["CacheTimestamp"] : []),
+        ...reportDB.cacheColumns.filter((c) => c !== "Tenant"),
       ]}
     />
+    {reportDB.syncDialog}
+    </>
   );
 };
 

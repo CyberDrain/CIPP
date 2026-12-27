@@ -26,7 +26,6 @@ const Page = () => {
     syncData: { Types: 'OneDriveUsage' },
     allowToggle: true,
     defaultCached: false,
-    allowAllTenantSync: true,
     serverPagination: true,
   })
   const anonymized = useReportAnonymized({

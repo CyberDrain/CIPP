@@ -251,8 +251,9 @@ export const CippAudienceForm = ({
             type="textField"
             name="name"
             label="Name"
-            helperText="Also the group's name in each tenant."
+            helperText="Also the group's name in each tenant. Cannot be changed once saved."
             formControl={formControl}
+            disabled={editing}
             validators={{
               required: 'An audience needs a name',
               maxLength: { value: 256, message: 'At most 256 characters' },

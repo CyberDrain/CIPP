@@ -56,7 +56,7 @@ BeforeAll {
         @{ ById = $ById; Matches = $Matches; Failed = $script:LookupFailed }
     }
     function New-TestCurrent($GroupId, [string[]]$MemberIds, [hashtable]$Extra = @{}) {
-        $C = [PSCustomObject]@{ audienceId = $script:AudienceId; groupId = $GroupId; groupName = 'Sales'; newDescription = 'All sales'; mailEnabled = $false; roleAssignable = $false; removeMembers = $true; record = $false; rename = $false; describe = $false; dynamic = $false; groupTypes = @(); memberIds = $MemberIds; addresses = @{}; noMail = 0; present = @{} }
+        $C = [PSCustomObject]@{ audienceId = $script:AudienceId; groupId = $GroupId; groupName = 'Sales'; newDescription = 'All sales'; mailEnabled = $false; roleAssignable = $false; removeMembers = $true; record = $false; describe = $false; dynamic = $false; groupTypes = @(); memberIds = $MemberIds; addresses = @{}; noMail = 0; present = @{} }
         foreach ($Key in $Extra.Keys) { $C | Add-Member -NotePropertyName $Key -NotePropertyValue $Extra[$Key] -Force }
         $C
     }
@@ -144,18 +144,17 @@ Describe 'Get-CIPPBaselineAudienceTemplateState' {
         $State.Current.groupExists | Should -BeFalse
         $State.Current.record | Should -BeTrue
         @($State.Current.joining) | Should -Be @('u1@contoso.com', 'u2@contoso.com')
-        $State.Expected.displayName | Should -Be 'Sales'
     }
 
-    It 'follows the recorded group by id after it was renamed, planning the rename back and only user changes' {
+    It 'follows the recorded group by id after it was renamed in the tenant, planning only member changes' {
         $script:Stored = [PSCustomObject]@{ GroupId = 'g1' }
         $script:Groups = @(New-TestGroup 'g1' 'Old name')
         $script:Members = @((Member 'u1'), (Member 'u3'), (Member 'd1' 'device'))
         $State = Get-CIPPBaselineAudienceTemplateState -Item (New-TestItem) -TenantFilter 'contoso.com'
         $State.Current.managed | Should -BeTrue
         $State.Current.record | Should -BeFalse
-        $State.Current.displayName | Should -Be 'Old name'
-        $State.Current.rename | Should -BeTrue
+        $State.Current.PSObject.Properties['displayName'] | Should -BeNullOrEmpty
+        $State.Current.PSObject.Properties['rename'] | Should -BeNullOrEmpty
         @($State.Current.joining) | Should -Be @('u2@contoso.com')
         @($State.Current.leaving) | Should -Be @('u3@contoso.com')
     }
@@ -190,10 +189,10 @@ Describe 'Get-CIPPBaselineAudienceTemplateState' {
         @($State.Current.joining) | Should -Be @('u1@contoso.com', 'u2@contoso.com')
     }
 
-    It 'refuses to rename its group to a name another group has, but keeps managing when no rename is needed' {
+    It 'keeps managing its recorded group when another group has the audience''s name' {
         $script:Stored = [PSCustomObject]@{ GroupId = 'g1' }
         $script:Groups = @((New-TestGroup 'g1' 'Old name'), (New-TestGroup 'g2' 'Sales'))
-        (Get-CIPPBaselineAudienceTemplateState -Item (New-TestItem) -TenantFilter 'contoso.com').NoDataReason | Should -BeLike "*another group is already named 'Sales'*"
+        (Get-CIPPBaselineAudienceTemplateState -Item (New-TestItem) -TenantFilter 'contoso.com').Current.groupId | Should -Be 'g1'
         $script:Groups = @((New-TestGroup 'g1' 'Sales'), (New-TestGroup 'g2' 'Sales'))
         (Get-CIPPBaselineAudienceTemplateState -Item (New-TestItem) -TenantFilter 'contoso.com').Current.groupId | Should -Be 'g1'
     }
@@ -293,12 +292,17 @@ Describe 'Get-CIPPBaselineAudienceTemplateState' {
         $State = Get-CIPPBaselineAudienceTemplateState -Item (New-TestItem) -TenantFilter 'contoso.com'
         @($State.Current.leaving).Count | Should -Be 10
         $State.Current.present.Count | Should -Be 30
-        # Removing 5 or fewer is always allowed, whatever the share.
+        # The audience's share is the whole limit: 0% refuses any removal, and a small group gets no minimum.
         $script:Audience = New-TestAudience @{ maxRemovalPercent = 0 }
-        Set-Evaluation @(1..25 | ForEach-Object { "u$_" })
-        @((Get-CIPPBaselineAudienceTemplateState -Item (New-TestItem) -TenantFilter 'contoso.com').Current.leaving).Count | Should -Be 5
-        Set-Evaluation @(1..24 | ForEach-Object { "u$_" })
-        (Get-CIPPBaselineAudienceTemplateState -Item (New-TestItem) -TenantFilter 'contoso.com').NoDataReason | Should -BeLike '*remove 6 of the 30*'
+        Set-Evaluation @(1..29 | ForEach-Object { "u$_" })
+        (Get-CIPPBaselineAudienceTemplateState -Item (New-TestItem) -TenantFilter 'contoso.com').NoDataReason | Should -BeLike '*remove 1 of the 30*'
+        $script:Audience = New-TestAudience @{ maxRemovalPercent = 20 }
+        $script:Members = @(1..10 | ForEach-Object { Member "u$_" })
+        Set-Evaluation @(1..8 | ForEach-Object { "u$_" })
+        @((Get-CIPPBaselineAudienceTemplateState -Item (New-TestItem) -TenantFilter 'contoso.com').Current.leaving).Count | Should -Be 2
+        Set-Evaluation @(1..7 | ForEach-Object { "u$_" })
+        (Get-CIPPBaselineAudienceTemplateState -Item (New-TestItem) -TenantFilter 'contoso.com').NoDataReason | Should -BeLike '*remove 3 of the 10*'
+        $script:Members = @(1..30 | ForEach-Object { Member "u$_" })
         $script:Audience = New-TestAudience @{ maxRemovalPercent = 100 }
         Set-Evaluation @('u1')
         @((Get-CIPPBaselineAudienceTemplateState -Item (New-TestItem) -TenantFilter 'contoso.com').Current.leaving).Count | Should -Be 29
@@ -433,9 +437,9 @@ Describe 'Invoke-CIPPBaselineAudienceTemplate' {
         Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $message -like '*adopted and made assigned*' }
     }
 
-    It 'renames the group and updates its description when the audience changed' {
-        $null = Invoke-CIPPBaselineAudienceTemplate -Remediate @{} -TenantFilter 'contoso.com' -Current (New-TestCurrent 'g1' @('u1') @{ rename = $true; describe = $true; present = (Present 'u1') })
-        Should -Invoke New-GraphPOSTRequest -Times 1 -Exactly -ParameterFilter { $type -eq 'PATCH' -and ($body | ConvertFrom-Json).displayName -eq 'Sales' -and ($body | ConvertFrom-Json).description -eq 'All sales' -and $body -notlike '*groupTypes*' }
+    It 'updates the description when the audience changed, and never the name' {
+        $null = Invoke-CIPPBaselineAudienceTemplate -Remediate @{} -TenantFilter 'contoso.com' -Current (New-TestCurrent 'g1' @('u1') @{ describe = $true; present = (Present 'u1') })
+        Should -Invoke New-GraphPOSTRequest -Times 1 -Exactly -ParameterFilter { $type -eq 'PATCH' -and ($body | ConvertFrom-Json).description -eq 'All sales' -and $body -notlike '*displayName*' -and $body -notlike '*groupTypes*' }
         Should -Invoke Add-CIPPAzDataTableEntity -Times 0 -Exactly
     }
 
@@ -523,10 +527,10 @@ Describe 'Invoke-CIPPBaselineAudienceTemplate' {
         { Invoke-CIPPBaselineAudienceTemplate -Remediate @{} -TenantFilter 'contoso.com' -Current (New-TestCurrent 'mg1' @('u1') @{ mailEnabled = $true; present = (Present 'u1'); ownerIds = @('o2'); ownerUpns = @{ o2 = 'o2@contoso.com' }; presentOwners = @{} }) } | Should -Throw '*all 1 membership changes failed*'
     }
 
-    It 'renames a mail-enabled security group through Exchange' {
+    It 'updates a mail-enabled security group''s description through Exchange, and never its name' {
         Mock New-ExoRequest { }
-        $null = Invoke-CIPPBaselineAudienceTemplate -Remediate @{} -TenantFilter 'contoso.com' -Current (New-TestCurrent 'mg1' @('u1') @{ mailEnabled = $true; rename = $true; present = (Present 'u1') })
-        Should -Invoke New-ExoRequest -Times 1 -Exactly -ParameterFilter { $cmdlet -eq 'Set-DistributionGroup' -and $cmdParams.Identity -eq 'mg1' -and $cmdParams.DisplayName -eq 'Sales' -and -not $cmdParams.ContainsKey('Description') }
+        $null = Invoke-CIPPBaselineAudienceTemplate -Remediate @{} -TenantFilter 'contoso.com' -Current (New-TestCurrent 'mg1' @('u1') @{ mailEnabled = $true; describe = $true; present = (Present 'u1') })
+        Should -Invoke New-ExoRequest -Times 1 -Exactly -ParameterFilter { $cmdlet -eq 'Set-DistributionGroup' -and $cmdParams.Identity -eq 'mg1' -and $cmdParams.Description -eq 'All sales' -and -not $cmdParams.ContainsKey('DisplayName') }
         Should -Invoke New-GraphPOSTRequest -Times 0 -Exactly
     }
 }

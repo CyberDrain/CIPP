@@ -90,7 +90,9 @@ Describe 'Audience template endpoints' {
         Should -Invoke Add-CIPPAzDataTableEntity -Times 0 -Exactly
     }
 
-    It 'refuses to change the group kind or role-assignable setting of a saved audience' -ForEach @(
+    It 'refuses to change the name, group kind or role-assignable setting of a saved audience' -ForEach @(
+        @{ Change = @{ name = 'Sales Team' }; Message = '*name cannot change*' }
+        @{ Change = @{ name = 'sales' }; Message = '*name cannot change*' }
         @{ Change = @{ groupType = 'mailEnabledSecurity' }; Message = '*group kind cannot change*' }
         @{ Change = @{ roleAssignable = $true }; Message = '*role-assignable cannot change*' }
     ) {

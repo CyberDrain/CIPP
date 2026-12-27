@@ -5,7 +5,7 @@ function Invoke-AddAudienceTemplate {
     .ROLE
         Identity.Group.ReadWrite
     .DESCRIPTION
-        Creates or updates an audience template: rules for the users, devices and groups that belong in a group, which baselines deploy to a security group or a mail-enabled security group in each tenant. The group's name and description follow the audience's, so renaming the audience renames the group. adoptExisting takes over a group with the audience's name when exactly one exists (a dynamic security group becomes assigned); recreateIfMissing creates the group again if it is deleted. alwaysInclude adds named users whatever the rules say; ownerList and ownerRules set the group's owners. The rule is checked before it is saved, including the audiences it uses; an audience that leads back to itself is refused.
+        Creates or updates an audience template: rules for the users, devices and groups that belong in a group, which baselines deploy to a security group or a mail-enabled security group in each tenant. The group takes the audience's name, which cannot change once saved, and follows its description. adoptExisting takes over a group with the audience's name when exactly one exists (a dynamic security group becomes assigned); recreateIfMissing creates the group again if it is deleted. alwaysInclude adds named users whatever the rules say; ownerList and ownerRules set the group's owners. The rule is checked before it is saved, including the audiences it uses; an audience that leads back to itself is refused.
     #>
     [CmdletBinding()]
     param($Request, $TriggerMetadata)
@@ -75,6 +75,9 @@ function Invoke-AddAudienceTemplate {
 
     try {
         $Saved = Get-CIPPAudienceTemplate
+        if ($Saved[$GUID] -and "$($Saved[$GUID].name)".Trim() -cne $Name) {
+            throw [System.ArgumentException]::new("An audience's name cannot change once it is saved: templates and policies find its group in each tenant by that name. Create a new audience instead.")
+        }
         if ($Saved[$GUID] -and "$($Saved[$GUID].groupType ?? 'security')" -ne $GroupType) {
             throw [System.ArgumentException]::new("An audience's group kind cannot change once it is saved: its groups in every tenant are of the old kind. Create a new audience instead.")
         }

@@ -1,13 +1,13 @@
 function Invoke-CIPPBaselineAudienceTemplate {
     <#
     .SYNOPSIS
-        AudienceTemplate executor: makes a group's name, description and members (users, devices, groups) match an audience.
+        AudienceTemplate executor: makes a group's description and members (users, devices, groups) match an audience.
     .DESCRIPTION
         Works from what the prepare hook read: the group's members of the types the audience has rules for, as the Groups cache holds them (nothing is read
         live; the engine refreshes the Groups cache after a run that changed the group) and the change limits it
         already applied. For a group that exists it records the group's id for the audience in the AudienceTargets
-        table when adopting, turns a dynamic security group into an assigned one, and renames it or updates its
-        description when the audience's have changed. With no group it creates one through New-CIPPAudienceGroup,
+        table when adopting, turns a dynamic security group into an assigned one, and updates its description
+        when the audience's has changed. With no group it creates one through New-CIPPAudienceGroup,
         which claims the audience's row first, so a CA policy or enrollment restriction creating the same group at the
         same time ends up with this one.
 
@@ -52,20 +52,17 @@ function Invoke-CIPPBaselineAudienceTemplate {
         }
         $Done.Add($(if ($Current.dynamic -eq $true) { 'group adopted and made assigned' } else { 'group adopted' }))
     }
-    if ($Done -notcontains 'group created' -and $Done -notcontains 'group found' -and ($Current.rename -eq $true -or $Current.describe -eq $true -or $Current.dynamic -eq $true)) {
+    if ($Done -notcontains 'group created' -and $Done -notcontains 'group found' -and ($Current.describe -eq $true -or $Current.dynamic -eq $true)) {
         if ($Mail) {
             $Params = @{ Identity = $GroupId; BypassSecurityGroupManagerCheck = $true }
-            if ($Current.rename -eq $true) { $Params.DisplayName = $Name }
             if ($Current.describe -eq $true) { $Params.Description = "$($Current.newDescription)" }
             $null = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Set-DistributionGroup' -cmdParams $Params
         } else {
             $Patch = [ordered]@{}
-            if ($Current.rename -eq $true) { $Patch.displayName = $Name }
             if ($Current.describe -eq $true) { $Patch.description = "$($Current.newDescription)" }
             if ($Current.dynamic -eq $true) { $Patch.groupTypes = @($Current.groupTypes) }
             $null = New-GraphPOSTRequest -uri "https://graph.microsoft.com/v1.0/groups/$GroupId" -tenantid $TenantFilter -type PATCH -body ([CIPP.CippJson]::ToJson($Patch, 5))
         }
-        if ($Current.rename -eq $true) { $Done.Add("renamed to '$Name'") }
         if ($Current.describe -eq $true) { $Done.Add('description updated') }
     }
 

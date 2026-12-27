@@ -71,7 +71,7 @@ When adding an audience, **Start from** fills in a ready-made audience that you 
 
 ### Name and description
 
-The audience's name becomes the group's name in each tenant, and its description becomes the group's description. Renaming an audience renames its group in every tenant on the next run. A rename is skipped in a tenant where another group already has the new name.
+The audience's name becomes the group's name in each tenant, and its description becomes the group's description. The name is fixed once the audience is saved, because templates and policies find the audience's group in each tenant by that name. To use a different name, create a new audience. Renaming the group in a tenant does not lose it: the audience keeps managing it under its new name, but templates that name the group by the audience's name no longer find it.
 
 ### Who is in the audience
 

@@ -19,14 +19,13 @@ function Get-CIPPBaselineAudienceTemplateState {
         never adds the group itself or a group that contains it, and a mail-enabled group only takes users with a mail
         address. Also
         refused, with the reason: a missing audience or one that cannot be evaluated (licence, cache, rule); a synced,
-        role-assignable or Microsoft 365 group, or one of the other kind; a managed group that became dynamic; a rename
-        to a name another group has; and a change that would empty the group or remove more than a fifth of its members
-        and more than five. Refusals about settings or data carry ConfigError; an unexpected failure does not, so the
+        role-assignable or Microsoft 365 group, or one of the other kind; a managed group that became dynamic; and a change the audience's own limits refuse: emptying the group when allowEmptyGroup
+        is off, or removing more than maxRemovalPercent of its members when that is set. Refusals about settings or data carry ConfigError; an unexpected failure does not, so the
         engine collects again and retries once.
 
         Members come from the Groups cache, which the engine refreshes after every run that changed the group; nothing
         is read live, so members of a group created since the cache was collected are not known until it is collected again. The change limits are the audience's: when maxRemovalPercent is set (no limit by default), a run
-        that would remove more than that share of the members, and more than 5, changes nothing and reports why. allowEmptyGroup (default on)
+        that would remove more than that share of the members changes nothing and reports why. allowEmptyGroup (default on)
         lets a rule that matches nobody empty the group.
 
         alwaysInclude adds users whatever the rules say (a UPN, or a display name one member user has). Owners come
@@ -117,8 +116,6 @@ function Get-CIPPBaselineAudienceTemplateState {
             $Target = $Named[0]
             $Adopting = $true
         }
-    } elseif ("$($Target.displayName)" -cne $Name -and @($Named.Where({ "$($_.id)" -ne "$($Target.id)" })).Count -gt 0) {
-        return @{ Current = $null; NoDataReason = "another group is already named '$Name', so the group of audience '$Name' ('$($Target.displayName)') is not renamed to it; rename one of them"; ConfigError = $true }
     }
     if ($Target) {
         $Problem = if ($Target.onPremisesSyncEnabled -eq $true) { 'is synced from on-premises' }
@@ -211,15 +208,14 @@ function Get-CIPPBaselineAudienceTemplateState {
         return @{ Current = $null; NoDataReason = "audience '$Name' matches nobody, and its settings do not allow emptying group '$($Target.displayName)'"; ConfigError = $true }
     }
     $Percent = $null -ne $Audience.maxRemovalPercent ? [double]$Audience.maxRemovalPercent : 100
-    if ($Percent -lt 100 -and $Leaving.Count -gt [Math]::Max(5, [Math]::Floor($Present.PSBase.Count * $Percent / 100))) {
+    if ($Percent -lt 100 -and $Leaving.Count -gt [Math]::Floor($Present.PSBase.Count * $Percent / 100)) {
         return @{ Current = $null; NoDataReason = "audience '$Name' would remove $($Leaving.Count) of the $($Present.PSBase.Count) members of '$($Target.displayName)', more than its limit of $Percent% in one run; check the rule, or raise or turn off the limit"; ConfigError = $true }
     }
 
-    $Expected = [PSCustomObject]@{ groupExists = $true; managed = $true; displayName = $Name; joining = @(); leaving = @() }
+    $Expected = [PSCustomObject]@{ groupExists = $true; managed = $true; joining = @(); leaving = @() }
     $Current = [PSCustomObject]@{
         groupExists = $null -ne $Target
         managed     = $null -ne $Target -and -not $Adopting
-        displayName = if ($Target) { "$($Target.displayName)" } else { $null }
         joining     = @($Joining.GetRange(0, [Math]::Min(100, $Joining.Count)); if ($Joining.Count -gt 100) { "...and $($Joining.Count - 100) more" })
         leaving     = @($Leaving.GetRange(0, [Math]::Min(100, $Leaving.Count)); if ($Leaving.Count -gt 100) { "...and $($Leaving.Count - 100) more" })
     }
@@ -243,7 +239,6 @@ function Get-CIPPBaselineAudienceTemplateState {
         roleAssignable = $RoleAssignable
         removeMembers  = $RemoveMembers
         record         = -not $Target -or $Adopting -or $StoredId -ne "$($Target.id)"
-        rename         = $null -ne $Target -and "$($Target.displayName)" -cne $Name
         describe       = $null -ne $Target -and $Description -and "$($Target.description)" -cne $Description
         dynamic        = $Adopting -and @($Target.groupTypes) -contains 'DynamicMembership'
         groupTypes     = @(@($Target.groupTypes).Where({ $_ -and $_ -ne 'DynamicMembership' }))

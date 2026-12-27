@@ -1,3 +1,4 @@
+import { CippHead } from "../../../../components/CippComponents/CippHead";
 import { Box, Container } from "@mui/material";
 import { Layout as DashboardLayout } from "../../../../layouts/index";
 import { CippDomainCards } from "../../../../components/CippCards/CippDomainCards";
@@ -11,6 +12,7 @@ const Page = () => {
         flexGrow: 1,
       }}
     >
+      <CippHead title="Individual Domain Check" noTenant />
       <Container maxWidth={false}>
         <CippDomainCards />
       </Container>

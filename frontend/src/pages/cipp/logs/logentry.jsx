@@ -1,3 +1,4 @@
+import { CippHead } from "../../../components/CippComponents/CippHead";
 import { useRouter } from "next/router";
 import { Layout as DashboardLayout } from "../../../layouts/index";
 import { ApiGetCall } from "../../../api/ApiCall";
@@ -125,6 +126,7 @@ const Page = () => {
 
   return (
     <Box sx={{ flexGrow: 1 }}>
+      <CippHead title="Log Entry" noTenant />
       <Container maxWidth={false}>
         <Stack spacing={2}>
           {logRequest.isLoading && <CippFormSkeleton layout={[1, 1, 1]} />}

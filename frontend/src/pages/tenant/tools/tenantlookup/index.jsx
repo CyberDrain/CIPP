@@ -1,3 +1,4 @@
+import { CippHead } from "../../../../components/CippComponents/CippHead";
 import { Box, Container } from "@mui/material";
 import { Layout as DashboardLayout } from "../../../../layouts/index";
 import CippTenantLookup from "../../../../components/CippComponents/CippTenantLookup";
@@ -9,6 +10,7 @@ const Page = () => {
         flexGrow: 1,
       }}
     >
+      <CippHead title="Tenant Lookup" noTenant />
       <Container maxWidth={false}>
         <CippTenantLookup />
       </Container>

@@ -1,3 +1,4 @@
+import { CippHead } from '../../../../components/CippComponents/CippHead'
 import { Layout as DashboardLayout } from '../../../../layouts/index'
 import { CippIcons } from '../../../../utils/icon-registry'
 import {
@@ -218,6 +219,7 @@ const Page = () => {
 
   return (
     <Stack spacing={2} sx={{ px: 3 }}>
+      <CippHead title="Mail Flow Statistics" />
       {/* KPI tiles take the full width on phones; the period selector and export drop to their own row. */}
       <Stack
         direction={{ xs: 'column', md: 'row' }}

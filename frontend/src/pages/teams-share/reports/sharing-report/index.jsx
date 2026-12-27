@@ -1,3 +1,4 @@
+import { CippHead } from '../../../../components/CippComponents/CippHead'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CippIcons } from '../../../../utils/icon-registry'
 import { Layout as DashboardLayout } from '../../../../layouts/index'
@@ -380,6 +381,7 @@ const Page = () => {
 
   return (
     <Container maxWidth={false} sx={{ flexGrow: 1, py: 2 }}>
+      <CippHead title="Sharing Report" />
       <Grid container spacing={2}>
         {isMultiTenant(currentTenant) ? (
           <Grid size={{ md: 4, xs: 12 }}>

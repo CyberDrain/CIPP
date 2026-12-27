@@ -1,3 +1,4 @@
+import { CippHead } from '../../../../components/CippComponents/CippHead'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import {
@@ -198,6 +199,7 @@ const Page = () => {
 
   return (
     <Container maxWidth={false} sx={{ flexGrow: 1, py: 2 }}>
+      <CippHead title="Cyber Insurance Report" />
       <Grid container spacing={2}>
         {isMultiTenant(currentTenant) ? (
           <Grid size={{ md: 4, xs: 12 }}>

@@ -1,3 +1,4 @@
+import { CippHead } from "../../../../../components/CippComponents/CippHead";
 import { useState } from "react";
 import { CippIcons } from "../../../../../utils/icon-registry"
 import { Layout as DashboardLayout } from "../../../../../layouts/index";
@@ -105,6 +106,7 @@ const Page = () => {
       subtitle={subtitle}
       isFetching={userRequest.isLoading}
     >
+      <CippHead title={`${title} - Conditional Access`} />
       {userRequest.isLoading && <CippFormSkeleton layout={[2, 1, 2, 2]} />}
       {userRequest.isSuccess && (
         <Box

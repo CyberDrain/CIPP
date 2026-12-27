@@ -1,3 +1,4 @@
+import { CippHead } from '../../../components/CippComponents/CippHead';
 import {
   Box,
   Button,
@@ -50,6 +51,7 @@ const Page = () => {
         py: 4,
       }}
     >
+      <CippHead title="Breach Lookup" noTenant />
       <Container maxWidth={false}>
         <Grid container spacing={3}>
           <Grid container spacing={4}>

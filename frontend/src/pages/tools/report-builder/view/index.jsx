@@ -1,3 +1,4 @@
+import { CippHead } from '../../../../components/CippComponents/CippHead'
 import { useState, useEffect, useMemo } from 'react'
 import { CippIcons } from '../../../../utils/icon-registry'
 import {
@@ -69,6 +70,7 @@ const Page = () => {
   if (!isReady || reportApi.isFetching) {
     return (
       <Box sx={{ flexGrow: 1 }}>
+        <CippHead title="View Report" />
         <Container maxWidth={false}>
           <Stack spacing={2}>
             <Stack
@@ -108,6 +110,7 @@ const Page = () => {
 
   return (
     <Box sx={{ flexGrow: 1 }}>
+      <CippHead title="View Report" />
       <Container maxWidth={false}>
         <Stack spacing={2}>
           <Stack

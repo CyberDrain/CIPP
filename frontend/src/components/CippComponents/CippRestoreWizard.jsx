@@ -75,6 +75,7 @@ const TABLE_LABELS = {
   tenantDrift: "Standards Drift Deviations",
   tenantMode: "Partner Tenant Mode",
   trustedIps: "IP Allow/Block Lists",
+  "templates:AgentBlueprintTemplate": "Agent Blueprint Templates",
   "templates:AppApprovalTemplate": "App Approval Templates",
   "templates:AssignmentFilterTemplate": "Assignment Filter Templates",
   "templates:AudienceTemplate": "Audience Templates",

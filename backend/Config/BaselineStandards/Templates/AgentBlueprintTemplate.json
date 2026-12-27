@@ -1,0 +1,49 @@
+{
+  "name": "AgentBlueprintTemplate",
+  "label": "Agent Blueprint Template",
+  "cat": "Templates",
+  "tag": [],
+  "impact": "Medium Impact",
+  "helpText": "Deploys an Entra agent identity blueprint from a CIPP template, with its sponsors and the permissions its agents inherit. Permissions are granted with admin consent. No secrets or certificates are added.",
+  "executiveText": "Gives every tenant the same approved starting point for AI agents, with a named owner and only the access that was agreed.",
+  "docsDescription": "Deploys an agent identity blueprint from a CIPP template, found by its display name. Drift is reported when the description differs, a sponsor or permission from the template is missing, or agents inherit anything other than the template's permissions. Missing permissions are granted with admin consent. Sponsors and permissions added in the tenant are kept, and a disabled blueprint stays disabled.",
+  "impactColour": "warning",
+  "addedDate": "2026-12-26",
+  "powershellEquivalent": "Graph API: POST /applications/microsoft.graph.agentIdentityBlueprint",
+  "recommendedBy": [],
+  "requiredCapabilities": [],
+  "disabledFeatures": {
+    "report": false,
+    "warn": false,
+    "remediate": false
+  },
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "multiple": true,
+  "instanceIdentity": "agentBlueprintTemplate",
+  "identity": {
+    "partition": "AgentBlueprintTemplate",
+    "nameField": "displayName"
+  },
+  "variables": {
+    "agentBlueprintTemplate": {
+      "type": "autoComplete",
+      "creatable": false,
+      "label": "Select Agent Blueprint Template",
+      "required": true,
+      "api": {
+        "url": "/api/ListAgentBlueprintTemplates",
+        "labelField": "displayName",
+        "valueField": "GUID",
+        "queryKey": "ListAgentBlueprintTemplates"
+      }
+    }
+  },
+  "read": {
+    "cacheType": "AgentBlueprints"
+  },
+  "prepare": "Get-CIPPBaselineAgentBlueprintTemplateState",
+  "remediate": {
+    "executor": "AgentBlueprintTemplate"
+  }
+}

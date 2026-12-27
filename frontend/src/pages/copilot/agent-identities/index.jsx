@@ -1,5 +1,7 @@
 import { Alert, Card, CardContent, Chip, Skeleton, Stack, Typography } from '@mui/material'
 import { Layout as DashboardLayout } from '../../../layouts/index'
+import { TabbedLayout } from '../../../layouts/TabbedLayout'
+import tabOptions from './tabOptions.json'
 import { CippTablePage } from '../../../components/CippComponents/CippTablePage.jsx'
 import { ApiGetCall } from '../../../api/ApiCall'
 import { useSettings } from '../../../hooks/use-settings'
@@ -187,6 +189,10 @@ const Page = () => {
   )
 }
 
-Page.getLayout = (page) => <DashboardLayout>{page}</DashboardLayout>
+Page.getLayout = (page) => (
+  <DashboardLayout>
+    <TabbedLayout tabOptions={tabOptions}>{page}</TabbedLayout>
+  </DashboardLayout>
+)
 
 export default Page

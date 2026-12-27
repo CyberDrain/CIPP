@@ -453,6 +453,8 @@
     * [Shadow AI Discovery](user-documentation/copilot/shadow-ai.md)
     * [Agent365 Packages](user-documentation/copilot/agent365/packages.md)
     * [Agent Identities](user-documentation/copilot/agent-identities.md)
+      * [Agent Blueprints](user-documentation/copilot/agent-blueprints.md)
+      * [Agent Blueprint Templates](user-documentation/copilot/agent-blueprint-templates.md)
     * [Cost Management](user-documentation/copilot/cost-management/README.md)
       * [Credit Requests](user-documentation/copilot/cost-management/credit-requests.md)
       * [Usage](user-documentation/copilot/cost-management/usage.md)

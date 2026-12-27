@@ -28,6 +28,7 @@ function Get-CIPPDBCacheSchedule {
                 'ServicePrincipals'
                 'Apps'
                 'AppFederatedCredentials'
+                'AgentBlueprints'
                 'Devices'
                 'Organization'
                 'Roles'

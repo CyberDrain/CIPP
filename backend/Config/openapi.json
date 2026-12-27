@@ -359,6 +359,75 @@
         "x-cipp-role": "Identity.Role.ReadWrite"
       }
     },
+    "/api/AddAgentBlueprintTemplate": {
+      "post": {
+        "summary": "AddAgentBlueprintTemplate",
+        "operationId": "AddAgentBlueprintTemplate",
+        "tags": [
+          "Tenant > AI"
+        ],
+        "description": "Saves an agent blueprint template, which baselines deploy to tenants. Agents created from the blueprint inherit the\ntemplate's permissions, which are granted with admin consent. TemplateGUID overwrites that template.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "description": {
+                    "type": "string"
+                  },
+                  "displayName": {
+                    "type": "string",
+                    "description": "The blueprint's name in every tenant, which is also how a deployed blueprint is found again"
+                  },
+                  "permissions": {
+                    "type": "string",
+                    "description": "Permissions agents inherit from the blueprint, keyed by API app id: applicationPermissions and delegatedPermissions with id and value, as in a permission set"
+                  },
+                  "sponsors": {
+                    "type": "string",
+                    "description": "Users (UPN or display name) or groups (display name) accountable for the blueprint; %variables% allowed"
+                  },
+                  "TemplateGUID": {
+                    "type": "string",
+                    "description": "The template to overwrite; a new template gets its own GUID"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Tenant.ApplicationTemplates.ReadWrite",
+        "x-cipp-any-tenant": true
+      }
+    },
     "/api/AddAlert": {
       "post": {
         "summary": "AddAlert",
@@ -51453,6 +51522,253 @@
         "x-cipp-role": "Tenant.AI.Read"
       }
     },
+    "/api/ListAgentBlueprints": {
+      "get": {
+        "summary": "ListAgentBlueprints",
+        "operationId": "ListAgentBlueprints",
+        "tags": [
+          "Tenant > AI"
+        ],
+        "description": "Lists Entra agent identity blueprints with their agents, sponsors, credentials, permissions and last sign-in,\nincluding blueprints published by another tenant. AllTenants, or UseReportDB, reads the nightly cache.",
+        "parameters": [
+          {
+            "name": "tenantFilter",
+            "in": "query",
+            "description": "Target tenant: the tenant's default domain, its tenant ID, or 'AllTenants'. Required unless tenantGroup is sent instead; never send both.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/tenantGroup"
+          },
+          {
+            "name": "UseReportDB",
+            "in": "query",
+            "description": "Serve from the reporting database instead of live Graph. Always on for AllTenants.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Derived from the fields the endpoint selects onto each record, and the columns the CIPP UI renders. The response may carry more; these are the ones known to exist.",
+                    "properties": {
+                      "accountEnabled": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "agentCount": {
+                        "x-cipp-field-source": "backend,frontend"
+                      },
+                      "agents": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "appId": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "CacheTimestamp": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "createdDateTime": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "credentialEndDateTime": {
+                        "x-cipp-field-source": "backend,frontend"
+                      },
+                      "credentialStatus": {
+                        "x-cipp-field-source": "backend,frontend"
+                      },
+                      "description": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "displayName": {
+                        "x-cipp-field-source": "backend,frontend"
+                      },
+                      "federatedCredentials": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "inheritablePermissions": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "keyCredentials": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "lastSignInDateTime": {
+                        "x-cipp-field-source": "backend,frontend"
+                      },
+                      "owners": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "passwordCredentials": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "permissionRisk": {
+                        "x-cipp-field-source": "backend,frontend"
+                      },
+                      "permissions": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "principalId": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "publishedBy": {
+                        "x-cipp-field-source": "backend,frontend"
+                      },
+                      "registeredHere": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "sponsorNames": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "sponsors": {
+                        "x-cipp-field-source": "backend,frontend"
+                      },
+                      "status": {
+                        "x-cipp-field-source": "backend,frontend"
+                      },
+                      "Tenant": {
+                        "x-cipp-field-source": "backend,frontend"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Tenant.AI.Read",
+        "x-cipp-tenant-group": true
+      }
+    },
+    "/api/ListAgentBlueprintTemplates": {
+      "get": {
+        "summary": "ListAgentBlueprintTemplates",
+        "operationId": "ListAgentBlueprintTemplates",
+        "tags": [
+          "Tenant > AI"
+        ],
+        "description": "Lists the saved agent blueprint templates that baselines can deploy to tenants.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Derived from the fields written into the storage table it reads, and the columns the CIPP UI renders. Fields taken from the storage writers may be omitted by this endpoint, and the response may carry computed fields not listed here.",
+                    "properties": {
+                      "agentPermissions": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "CompleteSnapshotHash": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "ContentHash": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "description": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "displayName": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "ETag": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "GUID": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "JSON": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "ManualImport": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Package": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "PartitionKey": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Permissions": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "RowKey": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "SHA": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Source": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "SourcePath": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "sponsors": {
+                        "x-cipp-field-source": "frontend"
+                      },
+                      "TemplateName": {
+                        "x-cipp-field-source": "storage"
+                      },
+                      "Timestamp": {
+                        "type": "string",
+                        "x-cipp-field-source": "storage"
+                      },
+                      "UpdatedBy": {
+                        "x-cipp-field-source": "storage"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Tenant.ApplicationTemplates.Read",
+        "x-cipp-any-tenant": true
+      }
+    },
     "/api/ListAgentIdentities": {
       "get": {
         "summary": "ListAgentIdentities",
@@ -88299,6 +88615,63 @@
           }
         ],
         "x-cipp-role": "Identity.Role.ReadWrite"
+      }
+    },
+    "/api/RemoveAgentBlueprintTemplate": {
+      "post": {
+        "summary": "RemoveAgentBlueprintTemplate",
+        "operationId": "RemoveAgentBlueprintTemplate",
+        "tags": [
+          "Tenant > AI"
+        ],
+        "description": "Deletes a saved agent blueprint template. Blueprints already deployed from it are not changed.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ID": {
+                    "type": "string",
+                    "description": "GUID of the template to delete"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Tenant.ApplicationTemplates.ReadWrite",
+        "x-cipp-any-tenant": true
       }
     },
     "/api/RemoveAPDevice": {

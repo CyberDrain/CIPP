@@ -216,6 +216,11 @@
     "description": "Last sign-in of every app secret and certificate that signed in (Entra ID P1)"
   },
   {
+    "type": "AgentBlueprints",
+    "friendlyName": "Agent Blueprints",
+    "description": "Entra agent identity blueprints with their sponsors, owners, credentials, permissions and agents"
+  },
+  {
     "type": "AppFederatedCredentials",
     "friendlyName": "App Federated Credentials",
     "description": "Federated identity credentials on app registrations: the issuer and subject whose tokens sign in as the app"

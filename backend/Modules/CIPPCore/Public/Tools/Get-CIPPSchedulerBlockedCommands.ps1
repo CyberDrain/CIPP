@@ -13,6 +13,7 @@ function Get-CIPPSchedulerBlockedCommands {
     return @(
         # Token & authentication functions - would exfiltrate access/refresh tokens
         'Get-GraphToken'
+        'Get-GraphTokenRequest'
         'Get-GraphTokenFromCert'
         'New-CIPPCertificateAssertion'
         'Get-ClassicAPIToken'

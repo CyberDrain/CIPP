@@ -110,6 +110,10 @@ Individual mappings can be removed with the **Delete Mapping** row action.
 Automapping compares the tenant's display name with the Sherweb customer name, ignoring case, punctuation and trailing legal suffixes such as Ltd, Limited, LLC, Inc, GmbH or BV. Where more than one Sherweb customer normalises to the same name the match is ambiguous, so it is left for you to map manually. Always review the proposed matches before saving.
 {% endhint %}
 
+{% hint style="info" %}
+**Automap Companies** also starts a background run that saves matches without waiting for **Submit**. It pairs each unmapped tenant with the Sherweb customer of exactly the same name, then with the customer whose Sherweb record holds the tenant's Microsoft tenant ID. Existing mappings are never changed, and a tenant matching more than one customer is skipped. Reading tenant IDs takes a few minutes on a large Sherweb account, so check the logbook and refresh the page once it completes. The exact-name step also runs in the background every two hours.
+{% endhint %}
+
 ## Purchasing and Managing Licences
 
 With the integration enabled and the tenant mapped, licence actions become available in several places.

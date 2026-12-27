@@ -34,6 +34,7 @@ function Invoke-AddDefenderTemplate {
         if ($PolicySettings) {
             $GUID = (New-Guid).GUID
             $PolicyJson = Set-CIPPDefenderAVPolicy -PolicySettings $PolicySettings -TemplateOnly
+            $PolicyJson.name = '{0} - AV Policy' -f $TemplateName
             $Object = [PSCustomObject]@{
                 Displayname      = '{0} - AV Policy' -f $TemplateName
                 Description      = ''
@@ -56,6 +57,7 @@ function Invoke-AddDefenderTemplate {
         if ($ASR) {
             $GUID = (New-Guid).GUID
             $AsrJson = Set-CIPPDefenderASRPolicy -ASR $ASR -TemplateOnly
+            $AsrJson.name = '{0} - ASR Policy' -f $TemplateName
             $Object = [PSCustomObject]@{
                 Displayname      = '{0} - ASR Policy' -f $TemplateName
                 Description      = ''
@@ -79,6 +81,7 @@ function Invoke-AddDefenderTemplate {
             $GUID = (New-Guid).GUID
             $EdrJson = Set-CIPPDefenderEDRPolicy -EDR $EDR -TemplateOnly
             if ($EdrJson) {
+                $EdrJson.name = '{0} - EDR Policy' -f $TemplateName
                 $Object = [PSCustomObject]@{
                     Displayname      = '{0} - EDR Policy' -f $TemplateName
                     Description      = ''
@@ -103,6 +106,7 @@ function Invoke-AddDefenderTemplate {
             $GUID = (New-Guid).GUID
             $ExclusionJson = Set-CIPPDefenderExclusionPolicy -DefenderExclusions $DefenderExclusions -TemplateOnly
             if ($ExclusionJson) {
+                $ExclusionJson.name = $ExclusionJson.displayName = '{0} - AV Exclusion Policy' -f $TemplateName
                 $Object = [PSCustomObject]@{
                     Displayname      = '{0} - AV Exclusion Policy' -f $TemplateName
                     Description      = ''

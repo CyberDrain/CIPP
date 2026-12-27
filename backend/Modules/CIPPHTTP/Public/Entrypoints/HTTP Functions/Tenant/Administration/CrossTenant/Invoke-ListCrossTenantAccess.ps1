@@ -12,6 +12,12 @@ function Invoke-ListCrossTenantAccess {
     param($Request, $TriggerMetadata)
 
     $TenantFilter = $Request.Query.tenantFilter
+    if ($TenantFilter -isnot [string] -or [string]::IsNullOrWhiteSpace($TenantFilter)) {
+        return ([HttpResponseContext]@{
+                StatusCode = [HttpStatusCode]::BadRequest
+                Body       = @{ Results = 'Select a tenant to list cross-tenant access settings.' }
+            })
+    }
     # Serve from the reporting database cache instead of live Graph. AllTenants always reads the cache.
     $UseReportDB = $Request.Query.UseReportDB -eq $true -or $TenantFilter -eq 'AllTenants'
 
@@ -40,11 +46,26 @@ function Invoke-ListCrossTenantAccess {
             # Return one page per request as { Results, Metadata } with a continuation token in Metadata.nextLink.
             $Body = if ($Request.Query.manualPagination -eq $true) { $Page } else { @($Page.Results) }
         } else {
-            $Default = New-GraphGetRequest -uri 'https://graph.microsoft.com/v1.0/policies/crossTenantAccessPolicy/default' -tenantid $TenantFilter
+            # Match the details view's policy identity only for the primary partner.
+            # Pin domain selections to the same tenant ID for both authorised Graph reads.
+            $HomeId = $env:TenantID -as [guid]
+            $AsApp = $false
+            if ($HomeId -and $HomeId -ne [guid]::Empty) {
+                $AsApp = $TenantFilter.Equals($HomeId.ToString(), [StringComparison]::OrdinalIgnoreCase)
+                if ($TenantFilter.Contains('.')) {
+                    $Selected = @(Get-Tenants -TenantFilter $TenantFilter -IncludeErrors)
+                    if ($Selected.Count -gt 1) { throw [ArgumentException]::new('The selected domain matches multiple tenants.') }
+                    $AsApp = $Selected.Count -eq 1 -and $Selected[0].Excluded -eq $false -and
+                        $Selected[0].customerId -eq $HomeId.ToString()
+                }
+                if ($AsApp) { $TenantFilter = $HomeId.ToString() }
+            }
+            $Default = New-GraphGetRequest -uri 'https://graph.microsoft.com/v1.0/policies/crossTenantAccessPolicy/default' -tenantid $TenantFilter -AsApp $AsApp
+            if ($null -eq $Default) { throw 'Graph returned no default cross-tenant access policy.' }
             $Default.PSObject.Properties.Add([psnoteproperty]::new('isDefault', $true))
             $Body = @(
                 $Default
-                foreach ($Partner in @(Get-CIPPCrossTenantPartner -TenantFilter $TenantFilter)) {
+                foreach ($Partner in @(Get-CIPPCrossTenantPartner -TenantFilter $TenantFilter -AsApp:$AsApp)) {
                     $Partner.PSObject.Properties.Add([psnoteproperty]::new('isDefault', $false))
                     $Partner
                 }

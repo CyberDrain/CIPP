@@ -6,20 +6,30 @@ function Get-CIPPCrossTenantPartner {
         Each partner carries id (its tenant ID, so cache rows keep a stable key), partnerName and
         partnerDomain, looked up through the partner tenant. A failed name lookup leaves the names
         empty rather than failing the list.
+    .PARAMETER AsApp
+        Use the application identity for the live primary partner tenant list. Cache jobs keep delegated access.
     .FUNCTIONALITY
         Internal
     #>
     [CmdletBinding()]
     param(
         [Parameter(Mandatory = $true)]
-        [string]$TenantFilter
+        [string]$TenantFilter,
+        [switch]$AsApp
     )
 
-    $Partners = @(New-GraphGetRequest -uri 'https://graph.microsoft.com/v1.0/policies/crossTenantAccessPolicy/partners' -tenantid $TenantFilter)
+    if ($AsApp -and -not $TenantFilter.Equals($env:TenantID, [StringComparison]::OrdinalIgnoreCase)) {
+        throw [ArgumentException]::new('Application access to the partner list requires the primary partner tenant ID.')
+    }
+    $Partners = @(New-GraphGetRequest -uri 'https://graph.microsoft.com/v1.0/policies/crossTenantAccessPolicy/partners' -tenantid $TenantFilter -AsApp $AsApp.IsPresent)
     if ($Partners.Count -eq 0) { return }
 
     $Info = @{}
+    $ParsedId = [guid]::Empty
     $Requests = foreach ($Partner in $Partners) {
+        if ($AsApp -and (-not [guid]::TryParseExact($Partner.tenantId, 'D', [ref]$ParsedId) -or $ParsedId -eq [guid]::Empty)) {
+            throw 'Graph returned a cross-tenant access partner without a valid tenant ID.'
+        }
         @{ id = $Partner.tenantId; method = 'GET'; url = "tenantRelationships/findTenantInformationByTenantId(tenantId='$($Partner.tenantId)')" }
     }
     try {

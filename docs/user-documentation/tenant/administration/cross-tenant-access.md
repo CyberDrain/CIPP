@@ -4,6 +4,8 @@ Cross-tenant access decides how the tenant works with other Microsoft 365 organi
 
 This page shows the selected tenant's default settings, which apply to every organisation without its own settings, and each partner organisation that has its own. You can change the default settings, add partner organisations, change them, and remove them. With All Tenants selected you can see across customers which partners are trusted and how.
 
+For a live view of the primary partner tenant, CIPP reads the default policy and partner list with its application identity. The least privileged Microsoft Graph application permission for both reads is `Policy.Read.All`. Customer tenants continue to use delegated access. An empty partner list still shows the default settings.
+
 ## Action Buttons
 
 **Add partner organisation** adds an organisation by domain or tenant ID, with its own settings. It uses the same fields as **Edit partner**, described under [Partner settings](#partner-settings), and every setting starts on **Use the default settings**, so anything you leave alone follows the default. The button is not shown with All Tenants selected.

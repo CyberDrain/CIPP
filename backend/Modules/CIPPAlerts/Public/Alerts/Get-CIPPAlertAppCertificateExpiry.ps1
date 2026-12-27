@@ -29,6 +29,7 @@ function Get-CIPPAlertAppCertificateExpiry {
             foreach ($Credential in $App.keyCredentials) {
                 if ($Credential.endDateTime -lt $Now.AddDays(30) -and $Credential.endDateTime -gt $Now.AddDays(-7)) {
                     @{
+                        Id          = '{0}-{1}' -f $App.appId, $Credential.keyId
                         DisplayName = $App.displayName
                         Expires     = $Credential.endDateTime
                         AppId       = $App.appId
@@ -54,6 +55,7 @@ function Get-CIPPAlertAppCertificateExpiry {
         }
         if ($ExpiryDate -and $ExpiryDate -lt $Now.AddDays(30) -and $ExpiryDate -gt $Now.AddDays(-7)) {
             @{
+                Id                 = '{0}-{1}' -f $ServicePrincipal.appId, $ServicePrincipal.preferredTokenSigningKeyThumbprint
                 DisplayName        = $ServicePrincipal.displayName
                 Expires            = $ExpiryDate
                 AppId              = $ServicePrincipal.appId

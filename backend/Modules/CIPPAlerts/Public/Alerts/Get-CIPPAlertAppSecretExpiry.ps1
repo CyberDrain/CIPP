@@ -31,6 +31,7 @@ function Get-CIPPAlertAppSecretExpiry {
                     Write-Information ("Application '{0}' has secrets expiring on {1}" -f $App.displayName, $Credential.endDateTime)
 
                     $Message = [PSCustomObject]@{
+                        Id         = '{0}-{1}' -f $App.appId, $Credential.keyId
                         AppName    = $App.displayName
                         AppId      = $App.appId
                         Expires    = $Credential.endDateTime

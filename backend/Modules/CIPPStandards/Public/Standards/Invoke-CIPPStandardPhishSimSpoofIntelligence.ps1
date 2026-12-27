@@ -7,8 +7,8 @@ function Invoke-CIPPStandardPhishSimSpoofIntelligence {
     .SYNOPSIS
         (Label) Add allowed domains to Spoof Intelligence
     .DESCRIPTION
-        (Helptext) This adds allowed domains to the Spoof Intelligence Allow/Block List.
-        (DocsDescription) This adds allowed domains to the Spoof Intelligence Allow/Block List.
+        (Helptext) This adds allowed domains to the Spoof Intelligence Allow/Block List. With Remove extra domains on, it deletes every other allow pair, including pairs added on the Spoofed Senders page.
+        (DocsDescription) This adds allowed domains to the Spoof Intelligence Allow/Block List. With Remove extra domains on, it deletes every other allow pair, including pairs added on the Spoofed Senders page.
     .NOTES
         CAT
             Defender Standards

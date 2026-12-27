@@ -43,6 +43,12 @@ describe('PermissionButton', () => {
     expect(screen.getByRole('button', { name: 'Contain app' })).toBeEnabled()
   })
 
+  it('ignores case, since endpoints spell some permissions differently', () => {
+    renderButton(['Tenant.application.ReadWrite'])
+
+    expect(screen.getByRole('button', { name: 'Contain app' })).toBeEnabled()
+  })
+
   it('stays disabled without a tooltip while the user is still loading', () => {
     renderButton([], false)
 

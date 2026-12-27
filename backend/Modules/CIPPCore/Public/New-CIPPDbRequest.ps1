@@ -17,17 +17,26 @@ function New-CIPPDbRequest {
         Optional. The data type to filter by (e.g., Users, Groups, Devices)
 
     .PARAMETER Fields
-        Optional. Keep only these top-level fields on each returned record; everything else is
-        skipped without being materialized. A retained field keeps its ENTIRE subtree — projection
-        never reaches inside a kept value, so `$p.conditions.users.includeRoles` only requires
-        'conditions'. Omit to return every field. Matching is case-insensitive.
+        Optional. Keep only these fields on each returned record; everything else is skipped
+        without being materialized. A plain field keeps its ENTIRE value; a dotted path keeps only
+        that part of it ('assignedLicenses.skuId', 'conditions.users.includeRoles'), projecting
+        arrays per element. Omit to return every field. Matching is case-insensitive.
 
         This is the only memory lever, but its value depends entirely on which fields you keep: it
         pays where records are large and the read-set is small, and buys almost nothing where the
         retained subtrees are most of the payload. Measure before assuming a win.
 
+    .PARAMETER AsDictionary
+        Return each record as a case-insensitive Dictionary instead of a PSCustomObject: about 45% less memory
+        held for the same fields. `$row.field`, nested paths, `$rows.field`, foreach and .Where read the same.
+        Silently different: -Property on Select-, Sort-, Group-, Measure-, Compare-Object and Format-Table reads
+        nothing (use a scriptblock or foreach); `$row.PSObject.Properties` is empty (use `$row.ContainsKey('x')`);
+        `$x[0]` on a single record, `-is [pscustomobject]` and `"$row"` differ; fields named Count, Keys or Values
+        hide the dictionary's members; Add-Member fields are not serialised (assign `$row['x']`). Only for callers
+        that read named fields.
+
     .NOTES
-        Backed by CIPP.CippJson (System.Text.Json). Output is PSCustomObject with
+        Backed by CIPP.CippJson (System.Text.Json). Output is PSCustomObject (unless -AsDictionary) with
         ConvertFrom-Json's [DateTime] coercion and Int64 number semantics preserved deliberately,
         so this is a drop-in replacement for every existing caller. Matching those semantics costs
         nothing measurable — do not reintroduce divergence to save a branch.
@@ -63,6 +72,8 @@ function New-CIPPDbRequest {
 
         [Parameter(Mandatory = $false)]
         [string[]]$Fields,
+
+        [switch]$AsDictionary,
 
         # With -Type: read only the rows for these item ids (RowKey '<Type>-<id>') instead of the whole type
         [string[]]$Id,
@@ -131,7 +142,7 @@ function New-CIPPDbRequest {
                 foreach ($Row in $Page.Rows.Data) {
                     if ([string]::IsNullOrWhiteSpace($Row)) { continue }
                     try {
-                        [CIPP.CippJson]::ConvertFromJson($Row, $Fields)
+                        if ($AsDictionary) { [CIPP.CippJson]::ConvertFromJsonToDictionary($Row, $Fields) } else { [CIPP.CippJson]::ConvertFromJson($Row, $Fields) }
                     } catch {
                         if ($_.Exception.GetBaseException() -is [System.OutOfMemoryException]) { throw [System.OutOfMemoryException]::new("Out of memory reading CippReportingDB '$Type' rows for '$Tenant'", $_.Exception) }
                         Write-Information "Skipping unparseable CippReportingDB row for '$Tenant'/'$Type': $($_.Exception.Message)"
@@ -164,7 +175,7 @@ function New-CIPPDbRequest {
         $Output = foreach ($Row in $Results.Data) {
             if ([string]::IsNullOrWhiteSpace($Row)) { continue }
             try {
-                [CIPP.CippJson]::ConvertFromJson($Row, $Fields)
+                if ($AsDictionary) { [CIPP.CippJson]::ConvertFromJsonToDictionary($Row, $Fields) } else { [CIPP.CippJson]::ConvertFromJson($Row, $Fields) }
             } catch {
                 if ($_.Exception.GetBaseException() -is [System.OutOfMemoryException]) { throw [System.OutOfMemoryException]::new("Out of memory reading CippReportingDB '$Type' rows for '$Tenant'", $_.Exception) }
                 Write-Information "Skipping unparseable CippReportingDB row for '$Tenant'/'$Type': $($_.Exception.Message)"

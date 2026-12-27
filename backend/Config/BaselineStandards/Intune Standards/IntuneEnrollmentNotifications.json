@@ -1,0 +1,107 @@
+{
+  "name": "IntuneEnrollmentNotifications",
+  "label": "Notify users when a new device is enrolled",
+  "cat": "Intune Standards",
+  "tag": [],
+  "impact": "Low Impact",
+  "helpText": "Emails users whenever a device is enrolled in Intune with their account, so they can report an enrollment they did not make. Creates and assigns an enrollment notification to all licensed users for each chosen platform.",
+  "executiveText": "Tells employees straight away when a new device is enrolled with their account. An attacker who steals a password and enrolls their own device is spotted by the account owner instead of going unnoticed.",
+  "docsDescription": "For each chosen platform, checks that an Intune enrollment notification exists and is assigned. A missing one is created as an email notification with the subject and message below and assigned to all licensed users; an existing unassigned one is assigned to all licensed users. Existing assigned notifications are left as they are. Enrollment notifications only cover user-driven enrollment: they are not sent for Microsoft Entra hybrid joined devices, userless Autopilot or Windows 365 Cloud PCs.",
+  "impactColour": "info",
+  "addedDate": "2026-12-24",
+  "powershellEquivalent": "Graph API",
+  "recommendedBy": [
+    "Microsoft"
+  ],
+  "requiredCapabilities": [
+    "INTUNE_EDU",
+    "INTUNE_A",
+    "MDM_Services",
+    "EMS",
+    "SCCM",
+    "MICROSOFTINTUNEPLAN1"
+  ],
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "variables": {
+    "platforms": {
+      "type": "autoComplete",
+      "multiple": true,
+      "label": "Platforms",
+      "required": true,
+      "options": [
+        {
+          "label": "Windows",
+          "value": "windows"
+        },
+        {
+          "label": "iOS/iPadOS",
+          "value": "ios"
+        },
+        {
+          "label": "macOS",
+          "value": "mac"
+        },
+        {
+          "label": "Android Enterprise",
+          "value": "androidForWork"
+        },
+        {
+          "label": "Android device administrator",
+          "value": "android"
+        }
+      ],
+      "default": [
+        {
+          "label": "Windows",
+          "value": "windows"
+        },
+        {
+          "label": "iOS/iPadOS",
+          "value": "ios"
+        },
+        {
+          "label": "macOS",
+          "value": "mac"
+        },
+        {
+          "label": "Android Enterprise",
+          "value": "androidForWork"
+        }
+      ]
+    },
+    "subject": {
+      "type": "textField",
+      "label": "Email subject (up to 77 characters)",
+      "required": true,
+      "default": "A new device was enrolled with your account",
+      "validators": {
+        "maxLength": {
+          "value": 77,
+          "message": "Intune accepts a subject of up to 77 characters"
+        }
+      }
+    },
+    "message": {
+      "type": "textField",
+      "label": "Email message (up to 2000 characters)",
+      "required": true,
+      "default": "A new device was just enrolled in your organization's device management with your account. If this wasn't you, contact your IT support straight away.",
+      "validators": {
+        "maxLength": {
+          "value": 2000,
+          "message": "Intune accepts a message of up to 2000 characters"
+        }
+      }
+    }
+  },
+  "read": {
+    "cacheType": "IntuneEnrollmentNotifications"
+  },
+  "prepare": "Get-CIPPBaselineIntuneEnrollmentNotificationsState",
+  "remediate": {
+    "executor": "IntuneEnrollmentNotifications",
+    "subject": "%subject%",
+    "message": "%message%"
+  }
+}

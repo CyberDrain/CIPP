@@ -18,8 +18,9 @@ function Invoke-ExecDevicePasscodeAction {
     if (-not $TenantFilter) {
         return ([HttpResponseContext]@{ StatusCode = [HttpStatusCode]::BadRequest; Body = @{ Results = 'tenantFilter is required' } })
     }
-    if ("$Action" -cnotmatch '^(resetPasscode|removeDevicePasscode)\z') {
-        return ([HttpResponseContext]@{ StatusCode = [HttpStatusCode]::BadRequest; Body = @{ Results = 'Action must be resetPasscode or removeDevicePasscode' } })
+    # Graph's only passcode action; Intune's iOS "Remove passcode" uses it too.
+    if ("$Action" -cnotmatch '^resetPasscode\z') {
+        return ([HttpResponseContext]@{ StatusCode = [HttpStatusCode]::BadRequest; Body = @{ Results = 'Action must be resetPasscode' } })
     }
     if (-not $DeviceFilter -or -not (Test-IsGuid -String "$DeviceFilter")) {
         return ([HttpResponseContext]@{ StatusCode = [HttpStatusCode]::BadRequest; Body = @{ Results = 'GUID is required and must be a valid device ID' } })
@@ -28,17 +29,10 @@ function Invoke-ExecDevicePasscodeAction {
     try {
         $GraphResponse = New-GraphPOSTRequest -uri "https://graph.microsoft.com/beta/deviceManagement/managedDevices('$DeviceFilter')/$($Action)" -type POST -tenantid $TenantFilter -body '{}'
 
-        $Result = switch ($Action) {
-            'resetPasscode' {
-                if ($GraphResponse.value) {
-                    "Passcode reset successfully. New passcode: $($GraphResponse.value)"
-                } else {
-                    "Passcode reset queued for device $DeviceFilter. The new passcode will be generated and can be retrieved from the device details."
-                }
-            }
-            'removeDevicePasscode' {
-                "Successfully removed passcode requirement from device $DeviceFilter"
-            }
+        $Result = if ($GraphResponse.value) {
+            "Passcode reset successfully. New passcode: $($GraphResponse.value)"
+        } else {
+            "Passcode reset queued for device $DeviceFilter. On Android the new passcode is shown on the device in the Intune admin center; on iOS the passcode is removed."
         }
 
         Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message $Result -Sev Info

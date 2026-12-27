@@ -36,6 +36,7 @@ const CippCalendarPermissionsDialog = ({
   return (
     <Stack spacing={3} sx={{ mt: 1 }}>
       <FormControlLabel
+        sx={{ alignSelf: 'flex-start' }}
         control={
           <Switch
             checked={includeGroups}

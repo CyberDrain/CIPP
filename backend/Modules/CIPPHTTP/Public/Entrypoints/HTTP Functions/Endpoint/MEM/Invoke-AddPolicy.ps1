@@ -75,13 +75,6 @@ function Invoke-AddPolicy {
             } catch {}
         }
 
-        $reusableSettingsForSet = $reusableSettings
-        if ($Request.Body.TemplateType -eq 'Catalog') {
-            $syncResult = Sync-CIPPReusablePolicySettings -TemplateInfo ([pscustomobject]@{ RawJSON = $TenantJSON; ReusableSettings = $reusableSettings }) -Tenant $Tenant
-            if ($syncResult.RawJSON) { $TenantJSON = $syncResult.RawJSON }
-            $reusableSettingsForSet = $null # helper already created/updated reusable settings and rewrote JSON
-        }
-
         try {
             # Per tenant, because the replacemap above rewrites the payload.
             $Validation = Test-CIPPIntuneTemplate -RawJSON $TenantJSON -TemplateType $Request.Body.TemplateType -DisplayName $DisplayName
@@ -96,7 +89,7 @@ function Invoke-AddPolicy {
                 Description      = $description
                 DisplayName      = $DisplayName
                 RawJSON          = $TenantJSON
-                ReusableSettings = $reusableSettingsForSet
+                ReusableSettings = $reusableSettings
                 AssignTo         = $AssignTo
                 ExcludeGroup     = $ExcludeGroup
                 tenantFilter     = $Tenant
@@ -105,6 +98,8 @@ function Invoke-AddPolicy {
             }
             if ($GroupIds.Count -gt 0) { $params.GroupIds = $GroupIds }
             if ($ExcludeGroupIds.Count -gt 0) { $params.ExcludeGroupIds = $ExcludeGroupIds }
+            # Creates the named groups a tenant is missing. Group ids from the picker always exist.
+            if ($Request.Body.CreateGroups -eq $true) { $params.CreateGroups = $true }
 
             if (-not [string]::IsNullOrWhiteSpace($AssignmentFilterName)) {
                 $params.AssignmentFilterName = $AssignmentFilterName

@@ -1,3 +1,4 @@
+import { CippHead } from '../../../components/CippComponents/CippHead'
 import {
   Alert,
   Box,
@@ -152,6 +153,7 @@ const Page = () => {
 
   return (
     <Box sx={{ flexGrow: 1, py: 2 }}>
+      <CippHead title="Copilot Usage" />
       <Stack spacing={2} sx={{ px: 3 }}>
         <CippInfoBar
           isFetching={balance.isFetching}

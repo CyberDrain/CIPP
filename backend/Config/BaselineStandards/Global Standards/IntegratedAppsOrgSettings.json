@@ -2,7 +2,9 @@
   "name": "IntegratedAppsOrgSettings",
   "label": "Integrated Apps Org Settings",
   "cat": "Global Standards",
-  "tag": [],
+  "tag": [
+    "ASD Blueprint (teams/teams-apps/manage-apps)"
+  ],
   "impact": "Medium Impact",
   "helpText": "Sets who can install apps by default in Integrated apps: Microsoft apps, third-party apps (optionally only Microsoft certified ones) and custom apps built by your organization.",
   "executiveText": "Controls which kinds of apps staff can add to Teams, Outlook and Microsoft 365, so third-party and in-house apps are only available when the business allows them.",

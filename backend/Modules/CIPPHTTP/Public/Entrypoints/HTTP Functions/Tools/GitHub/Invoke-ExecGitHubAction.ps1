@@ -56,17 +56,17 @@ function Invoke-ExecGitHubAction {
         }
         'ImportTemplate' {
             try {
-                $Results = Import-CommunityTemplate @SplatParams
+                $Results = Import-CommunityTemplate -Template $SplatParams.Template -MigrationTable $SplatParams.MigrationTable -LocationData $SplatParams.LocationData -SHA $SplatParams.SHA -Source $SplatParams.Source -Path $SplatParams.Path -Force:([bool]$SplatParams.Force)
                 $ResultText = if ($Results -is [string]) { $Results } elseif ($Results.resultText) { $Results.resultText } else { 'Template imported' }
                 Write-LogMessage -headers $Headers -API $APIName -tenant 'Global' -message $ResultText -Sev 'Info'
             } catch {
-                $StatusCode = $_.Exception -is [System.UnauthorizedAccessException] ? [HttpStatusCode]::Forbidden : [HttpStatusCode]::InternalServerError
+                $StatusCode = Get-CippErrorStatusCode -ErrorRecord $_
                 $ErrorMessage = Get-CippException -Exception $_
                 $Results = @{
                     resultText = "Error importing template: $($ErrorMessage.NormalizedError)"
                     state      = 'error'
                 }
-                Write-LogMessage -headers $Headers -API $APIName -tenant 'Global' -message $Results.resultText -Sev 'Error' -LogData $ErrorMessage
+                Write-LogMessage -headers $Headers -API $APIName -tenant 'Global' -message $Results.resultText -Sev ([int]$StatusCode -ge 500 ? 'Error' : 'Warning') -LogData $ErrorMessage
             }
         }
         'CreateRepo' {

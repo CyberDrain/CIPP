@@ -2,7 +2,9 @@
   "name": "TeamsEnrollUser",
   "label": "Default voice and face enrollment",
   "cat": "Teams Standards",
-  "tag": [],
+  "tag": [
+    "ASD Blueprint (teams/setting-and-policies/global-settings/meetings-and-events/meetings)"
+  ],
   "impact": "Low Impact",
   "helpText": "Controls whether users with this policy can set the voice profile capture and enrollment through the Recognition tab in their Teams client settings.",
   "executiveText": "Determines whether employees can enroll their voice and face profiles for recognition features in Teams, enabling personalized experiences like voice identification. This setting balances convenience features with privacy considerations and organizational policies regarding biometric data collection.",

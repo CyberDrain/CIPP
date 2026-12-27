@@ -1,6 +1,6 @@
 {
   "DisplayName": "CIPP: Default Update Ring",
-  "Description": "Bezalu's curated Windows Update settings",
+  "Description": "Contoso's curated Windows Update settings",
   "Type": "Device",
   "Policy": {
     "@odata.type": "#microsoft.graph.windowsUpdateForBusinessConfiguration",
@@ -10,7 +10,7 @@
     "deviceManagementApplicabilityRuleOsEdition": null,
     "deviceManagementApplicabilityRuleOsVersion": null,
     "deviceManagementApplicabilityRuleDeviceMode": null,
-    "description": "Bezalu's curated Windows Update settings",
+    "description": "Contoso's curated Windows Update settings",
     "displayName": "CIPP: Default Update Ring",
     "version": 1440,
     "deliveryOptimizationMode": "userDefined",

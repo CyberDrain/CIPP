@@ -13,7 +13,8 @@
     "NIST CSF 2.0 (PR.AA-03)",
     "CMMC (IA.L2-3.5.3)",
     "FedRAMP A-D (KSI-IAM-APM)",
-    "NIST SP 800-171 (3.5.3)"
+    "NIST SP 800-171 (3.5.3)",
+    "ASD Blueprint (design/platform/identity/authentication)"
   ],
   "impact": "Low Impact",
   "helpText": "Enables the MS authenticator app to display information about the app that is requesting authentication. This displays the application name.",

@@ -2,7 +2,10 @@
   "name": "CopilotSettings",
   "label": "Configure Microsoft 365 Copilot policy settings",
   "cat": "Copilot (M365) Standards",
-  "tag": [],
+  "tag": [
+    "ASD Blueprint (microsoft-365/copilot/settings/copilot-actions)",
+    "ASD Blueprint (microsoft-365/copilot/settings/user-access)"
+  ],
   "impact": "Medium Impact",
   "helpText": "Configures Microsoft 365 Copilot tenant policy settings: Copilot Chat pinning, blocking Copilot access to open content, Designer image generation, web search, and admin-center Copilot. Each setting can be left unconfigured, enabled, or disabled. These settings are managed through the Copilot policy service (Cloud Policy / Intune) and are applied at the tenant level.",
   "executiveText": "Provides centralized governance of Microsoft 365 Copilot capabilities across the organization. Administrators can control whether Copilot Chat is pinned for users, whether Copilot can access open files, and whether features such as image generation and web search are available, helping balance employee productivity with data governance and compliance requirements.",

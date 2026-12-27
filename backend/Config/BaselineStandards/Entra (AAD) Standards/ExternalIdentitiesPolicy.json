@@ -1,0 +1,45 @@
+{
+  "name": "ExternalIdentitiesPolicy",
+  "label": "Allow external users to remove themselves from the organisation",
+  "cat": "Entra (AAD) Standards",
+  "tag": [
+    "ASD Blueprint (entra-id/external-identities/external-collaboration-settings)"
+  ],
+  "impact": "Low Impact",
+  "helpText": "Sets whether guests can leave the organisation themselves from their My Account page, removing their own guest account. This is Microsoft's default. Microsoft only allows turning it off once the tenant has both a privacy contact and a privacy statement URL (the Set contact e-mails standard sets both).",
+  "executiveText": "Lets external guests remove their own access when they no longer work with the organisation, so stale guest accounts clean themselves up instead of waiting for an administrator.",
+  "docsDescription": "Grades and sets allowExternalIdentitiesToLeave on the external identities policy (Entra ID > External Identities > External collaboration settings > Allow external users to remove themselves from your organization). On is Microsoft's default. Turning it off fails until the organization's privacy profile has both a contact email and a statement URL.",
+  "impactColour": "info",
+  "addedDate": "2026-12-25",
+  "powershellEquivalent": "Graph: PATCH beta/policies/externalIdentitiesPolicy",
+  "recommendedBy": [],
+  "requiredCapabilities": [],
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "variables": {
+    "allowExternalIdentitiesToLeave": {
+      "type": "switch",
+      "label": "Allow external users to remove themselves",
+      "default": true,
+      "recommended": true
+    }
+  },
+  "expected": {
+    "allowExternalIdentitiesToLeave": "%allowExternalIdentitiesToLeave%"
+  },
+  "read": {
+    "cacheType": "ExternalIdentitiesPolicy"
+  },
+  "remediate": {
+    "executor": "GraphRequest",
+    "requests": [
+      {
+        "method": "PATCH",
+        "uri": "policies/externalIdentitiesPolicy",
+        "body": {
+          "allowExternalIdentitiesToLeave": "%allowExternalIdentitiesToLeave%"
+        }
+      }
+    ]
+  }
+}

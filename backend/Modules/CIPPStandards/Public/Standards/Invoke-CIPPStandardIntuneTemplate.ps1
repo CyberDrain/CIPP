@@ -67,7 +67,8 @@ function Invoke-CIPPStandardIntuneTemplate {
 
     $rawJsonFromTemplate = $Template.RAWJson
     try {
-        $reusableSync = Sync-CIPPReusablePolicySettings -TemplateInfo $Template -Tenant $Tenant -ErrorAction Stop
+        # Only a remediation may change the tenant's reusable settings.
+        $reusableSync = Sync-CIPPReusablePolicySettings -TemplateInfo $Template -Tenant $Tenant -ReadOnly:(-not $Settings.remediate) -ErrorAction Stop
         if ($null -ne $reusableSync -and $reusableSync.PSObject.Properties.Name -contains 'RawJSON' -and $reusableSync.RawJSON) {
             $rawJsonFromTemplate = $reusableSync.RawJSON
         }

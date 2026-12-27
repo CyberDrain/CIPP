@@ -1,3 +1,4 @@
+import { CippHead } from "../../../components/CippComponents/CippHead";
 import { useState, useEffect } from "react";
 import { CippIcons } from "../../../utils/icon-registry"
 import {
@@ -147,6 +148,7 @@ const Page = () => {
       actionsData={{}}
       isFetching={logsData.isLoading}
     >
+      <CippHead title={title} />
       <Box sx={{ py: 2 }}>
         <Stack spacing={4}>
           <Typography variant="h6">Activity Timeline</Typography>

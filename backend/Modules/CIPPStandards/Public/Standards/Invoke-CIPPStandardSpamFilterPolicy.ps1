@@ -13,6 +13,7 @@ function Invoke-CIPPStandardSpamFilterPolicy {
         CAT
             Defender Standards
         TAG
+            "CIS M365 7.0.0 (2.1.14)"
             "mdo_spamaction"
             "mdo_highconfidencespamaction"
             "mdo_bulkspamaction"

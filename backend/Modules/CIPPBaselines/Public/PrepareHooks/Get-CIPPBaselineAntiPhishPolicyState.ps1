@@ -6,7 +6,8 @@ function Get-CIPPBaselineAntiPhishPolicyState {
         The graded property set depends on LICENSING, which is why this cannot be a static
         template. With Defender for Office 365 (ATP_ENTERPRISE) the classic standard grades 23
         properties including impersonation and mailbox-intelligence protection; without it,
-        only the 8 that exist on a plain Exchange tenant. Grading the full set on an
+        only the 8 that exist on a plain Exchange tenant. Either way, the DMARC settings the
+        baseline chooses are graded too. Grading the full set on an
         unlicensed tenant reports drift for settings that cannot be configured there.
 
         Note this is a per-tenant CAPABILITY check, not the standard's licence gate: the
@@ -247,6 +248,19 @@ function Get-CIPPBaselineAntiPhishPolicyState {
         spoofQuarantineTag           = "$($Policy.SpoofQuarantineTag)"
     }
 
+    $HonorDmarc = "$($V.HonorDmarcPolicy.value ?? $V.HonorDmarcPolicy)"
+    if ($HonorDmarc) {
+        $Expected.PSObject.Properties.Add([psnoteproperty]::new('honorDmarcPolicy', ($HonorDmarc -eq 'True')))
+        $Current.PSObject.Properties.Add([psnoteproperty]::new('honorDmarcPolicy', [bool]$Policy.HonorDmarcPolicy))
+    }
+    foreach ($Key in 'dmarcQuarantineAction', 'dmarcRejectAction') {
+        $Action = "$($V.$Key.value ?? $V.$Key)"
+        if ($Action) {
+            $Expected.PSObject.Properties.Add([psnoteproperty]::new($Key, $Action))
+            $Current.PSObject.Properties.Add([psnoteproperty]::new($Key, "$($Policy.$Key)"))
+        }
+    }
+
     $ListParams = @{}
     if ($MDOLicensed) {
         $MdoExpected = [ordered]@{
@@ -328,8 +342,15 @@ function Get-CIPPBaselineAntiPhishPolicyState {
         }
     }
 
+    $RulePriority = "$($V.RulePriority.value ?? $V.RulePriority)"
+    $LowestPriority = 0
+    if ($RulePriority -eq 'Lowest') {
+        foreach ($Row in $Rules) { if ([int]$Row.Priority -gt $LowestPriority) { $LowestPriority = [int]$Row.Priority } }
+    }
+    $ExpectedPriority = if ($RulePriority -ne 'Lowest') { 0 } elseif ($Rule) { $LowestPriority } else { $Rules.Count }
+
     $Expected.PSObject.Properties.Remove('rule'); $Expected.PSObject.Properties.Add([psnoteproperty]::new('rule', ([PSCustomObject]@{
-            name = $RuleName; policy = $PolicyName; priority = 0; recipientDomainIs = @($AcceptedDomains); sentTo = @(); sentToMemberOf = @()
+            name = $RuleName; policy = $PolicyName; priority = $ExpectedPriority; recipientDomainIs = @($AcceptedDomains); sentTo = @(); sentToMemberOf = @()
         })))
     $Current.PSObject.Properties.Remove('rule'); $Current.PSObject.Properties.Add([psnoteproperty]::new('rule', ([PSCustomObject]@{
             name              = "$($Rule.Name)"
@@ -339,6 +360,10 @@ function Get-CIPPBaselineAntiPhishPolicyState {
             sentTo            = @(@($Rule.SentTo) | Where-Object { $_ } | Sort-Object)
             sentToMemberOf    = @(@($Rule.SentToMemberOf) | Where-Object { $_ } | Sort-Object)
         })))
+    if ($RulePriority -eq 'Unmanaged') {
+        $Expected.rule.PSObject.Properties.Remove('priority')
+        $Current.rule.PSObject.Properties.Remove('priority')
+    }
 
     $Current.PSObject.Properties.Remove('policyName'); $Current.PSObject.Properties.Add([psnoteproperty]::new('policyName', $PolicyName))
     $Current.PSObject.Properties.Remove('ruleName'); $Current.PSObject.Properties.Add([psnoteproperty]::new('ruleName', $RuleName))
@@ -346,6 +371,9 @@ function Get-CIPPBaselineAntiPhishPolicyState {
     $Current.PSObject.Properties.Remove('ruleExists'); $Current.PSObject.Properties.Add([psnoteproperty]::new('ruleExists', ([bool]$Rule)))
     $Current.PSObject.Properties.Remove('ruleLinkedPolicy'); $Current.PSObject.Properties.Add([psnoteproperty]::new('ruleLinkedPolicy', "$($Rule.AntiPhishPolicy)"))
     $Current.PSObject.Properties.Add([psnoteproperty]::new('enableRule', ("$($Rule.State)" -eq 'Disabled')))
+    # A new rule without a Priority is added below every other rule.
+    $ExtraRuleParams = if ($RulePriority -eq 'Unmanaged' -or ($RulePriority -eq 'Lowest' -and -not $Rule)) { @{} } else { @{ Priority = $ExpectedPriority } }
+    $Current.PSObject.Properties.Add([psnoteproperty]::new('extraRuleParams', [PSCustomObject]$ExtraRuleParams))
     $Current.PSObject.Properties.Remove('acceptedDomains'); $Current.PSObject.Properties.Add([psnoteproperty]::new('acceptedDomains', @($AcceptedDomains)))
     $Current.PSObject.Properties.Remove('mdoLicensed'); $Current.PSObject.Properties.Add([psnoteproperty]::new('mdoLicensed', $MDOLicensed))
     # DERIVED write params the static remediate spec cannot express. Same derivations as

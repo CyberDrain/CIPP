@@ -187,7 +187,6 @@ The remaining application settings are grouped on their own tabs.
 | [branding.md](branding.md "mention")                 | Customises the logo and brand colour applied to generated reports and documents. |
 | [permissions.md](permissions.md "mention")           | Reviews and repairs the permissions held by the CIPP service principal.          |
 | [tenants.md](tenants.md "mention")                   | Manages which tenants CIPP sees, including exclusions and refresh.               |
-| [backend.md](backend.md "mention")                   | Provides direct links into the underlying Azure resources for your instance.     |
 | [notifications.md](notifications.md "mention")       | Configures where CIPP sends alerts, including email and webhook destinations.    |
 | [partner-webhooks.md](partner-webhooks.md "mention") | Sets up partner webhooks so new tenants are onboarded automatically.             |
 | [licenses.md](licenses.md "mention")                 | Manages licence exclusions used across reporting and alerting.                   |

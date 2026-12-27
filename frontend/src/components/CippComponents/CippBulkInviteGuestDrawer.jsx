@@ -16,6 +16,7 @@ export const CippBulkInviteGuestDrawer = ({
   buttonText = "Bulk Invite Guests",
   requiredPermissions = [],
   PermissionButton = Button,
+  relatedQueryKeys = [],
 }) => {
   const [drawerVisible, setDrawerVisible] = useState(false);
   const [addRowDialogOpen, setAddRowDialogOpen] = useState(false);
@@ -37,7 +38,7 @@ export const CippBulkInviteGuestDrawer = ({
 
   const inviteGuestsBulk = ApiPostCall({
     urlFromData: true,
-    relatedQueryKeys: [`Users-${initialState.currentTenant}`],
+    relatedQueryKeys: [`Users-${initialState.currentTenant}`, ...relatedQueryKeys],
   });
 
   formControl.register("bulkGuests", {
@@ -115,7 +116,7 @@ export const CippBulkInviteGuestDrawer = ({
       url: "/api/AddGuest",
       bulkRequest: true,
       data: payload,
-      relatedQueryKeys: [`Users-${initialState.currentTenant}`],
+      relatedQueryKeys: [`Users-${initialState.currentTenant}`, ...relatedQueryKeys],
     });
   };
 

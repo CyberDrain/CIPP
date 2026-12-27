@@ -7,7 +7,7 @@ BeforeAll {
     $RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
 
     function Get-StringHash { param($String) 'PKHASH' }
-    function New-GraphGetRequest { param($uri, $tenantid, $ComplexFilter, $noPagination, $Caller, [switch]$Stream, [switch]$SkipValueExtraction) }
+    function New-GraphGetRequest { param($uri, $tenantid, $ComplexFilter, $noPagination, $Caller, [switch]$Stream, [switch]$SkipValueExtraction, $extraHeaders) }
     function New-GraphBulkRequest { param($Requests, $tenantid, $NoAuthCheck, $asapp) }
     function Test-CIPPGraphEndpointBlocked { param($Uri, $Expand, [switch]$Throw) }
     Add-Type -Path (Join-Path $RepoRoot 'Shared/CIPPSharp/bin/CIPPSharp.dll')
@@ -26,6 +26,14 @@ Describe 'Get-GraphRequestList tenant tagging' {
         $Result.PSObject.Properties.Name | Should -Be @('id', 'Tenant', 'CippStatus')
         $Result.Tenant | Should -Be 'contoso.com'
         $Result.CippStatus | Should -Be 'Good'
+    }
+
+    It 'sends extra request headers with the Graph read' {
+        Mock -CommandName New-GraphGetRequest -MockWith { [PSCustomObject]@{ id = 'c1' } }
+
+        $null = Get-GraphRequestList -TenantFilter 'contoso.com' -Endpoint 'deviceManagement/virtualEndpoint/cloudPCs' -SkipCache -ExtraHeaders @{ Prefer = 'include-unknown-enum-members' }
+
+        Should -Invoke New-GraphGetRequest -Times 1 -Exactly -ParameterFilter { $extraHeaders.Prefer -eq 'include-unknown-enum-members' }
     }
 
     It 'keeps a Tenant value the record already has' {

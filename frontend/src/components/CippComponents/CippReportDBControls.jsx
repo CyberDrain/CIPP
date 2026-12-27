@@ -23,7 +23,7 @@ import { useTenantLabel } from "../../hooks/use-tenant-label";
  * @param {boolean} [config.allowToggle=true] - Whether the user can toggle between cached and live. False = always cached.
  * @param {boolean} [config.defaultCached=true] - Initial cached state (when toggle is allowed).
  * @param {boolean} [config.allowAllTenantsLive=false] - Allow switching to live when AllTenants is selected. Still opens cached; tenant groups stay cached.
- * @param {boolean} [config.allowAllTenantSync=false] - Allow syncing when AllTenants is selected (fans out to all tenants).
+ * @param {boolean} [config.allowAllTenantSync=true] - Allow syncing when AllTenants or a tenant group is selected (fans out to every tenant in scope).
  * @param {string[]} [config.cacheColumns=["CacheTimestamp"]] - Extra columns to show when in cached mode.
  * @param {string} [config.tenantColumn="Tenant"] - Column name for tenant (shown in AllTenants mode).
  * @param {Object} [config.apiData]       - Additional static API data to merge (e.g. extra params).
@@ -55,7 +55,7 @@ export function useCippReportDB(config) {
     allowToggle = true,
     defaultCached = true,
     allowAllTenantsLive = false,
-    allowAllTenantSync = false,
+    allowAllTenantSync = true,
     cacheColumns = ['CacheTimestamp'],
     tenantColumn = 'Tenant',
     apiData: extraApiData,

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { getIntuneDeviceActions } from '../../../src/components/CippComponents/CippIntuneDeviceActions'
+import {
+  getBecIntuneDeviceActions,
+  getIntuneDeviceActions,
+} from '../../../src/components/CippComponents/CippIntuneDeviceActions'
 
 const windowsRow = { id: 'device-1', deviceName: 'WIN-1', operatingSystem: 'Windows' }
 const macRow = { id: 'device-2', deviceName: 'MAC-1', operatingSystem: 'macOS' }
@@ -92,5 +95,56 @@ describe('getIntuneDeviceActions wipe/reset consolidation', () => {
     const actions = getActions()
     const pureOsConditionActions = actions.filter((action) => typeof action.condition === 'function')
     expect(pureOsConditionActions).toEqual([])
+  })
+})
+
+describe('getIntuneDeviceActions lock and key rotation', () => {
+  const find = (label) => getActions().find((action) => action.label === label)
+  const row = (operatingSystem, managedDeviceOwnerType) => ({ operatingSystem, managedDeviceOwnerType })
+
+  it('offers Remote Lock on Apple mobile devices and corporate Android only, never in bulk', () => {
+    const remoteLock = find('Remote Lock')
+    expect(remoteLock.data).toEqual({ GUID: 'id', Action: 'remoteLock' })
+    expect(remoteLock.hideBulk).toBe(true)
+    expect(remoteLock.hideCondition(row('iOS', 'personal'))).toBe(false)
+    expect(remoteLock.hideCondition(row('iPadOS', 'company'))).toBe(false)
+    expect(remoteLock.hideCondition(row('Android', 'company'))).toBe(false)
+    expect(remoteLock.hideCondition(row('Android', 'personal'))).toBe(true)
+    expect(remoteLock.hideCondition(row('Android', undefined))).toBe(true)
+    expect(remoteLock.hideCondition(row('macOS', 'company'))).toBe(true)
+    expect(remoteLock.hideCondition(row('Windows', 'company'))).toBe(true)
+  })
+
+  it('offers Rotate BitLocker Keys on Windows only', () => {
+    const rotate = find('Rotate BitLocker Keys')
+    expect(rotate.data).toEqual({ GUID: 'id', Action: 'rotateBitLockerKeys' })
+    expect(rotate.hideCondition(windowsRow)).toBe(false)
+    expect(rotate.hideCondition(macRow)).toBe(true)
+  })
+
+  it('offers Rotate FileVault Key on corporate Macs only', () => {
+    const rotate = find('Rotate FileVault Key')
+    expect(rotate.data).toEqual({ GUID: 'id', Action: 'rotateFileVaultKey' })
+    expect(rotate.hideCondition(row('macOS', 'company'))).toBe(false)
+    expect(rotate.hideCondition(row('macOS', 'personal'))).toBe(true)
+    expect(rotate.hideCondition(row('macOS', 'unknown'))).toBe(true)
+    expect(rotate.hideCondition(row('Windows', 'company'))).toBe(true)
+  })
+})
+
+describe('View in Intune link', () => {
+  const link = (tenantFilter) =>
+    getIntuneDeviceActions({ tenantFilter }).find((action) => action.label === 'View in Intune').link
+
+  it('takes the tenant from the row when the selection is not a single tenant', () => {
+    expect(link('AllTenants')).toContain('intune.microsoft.com/[Tenant]/')
+    expect(link('group:1234')).toContain('intune.microsoft.com/[Tenant]/')
+    expect(getBecIntuneDeviceActions({ tenantFilter: 'AllTenants' })[1].link).toContain(
+      'intune.microsoft.com/[Tenant]/'
+    )
+  })
+
+  it('uses the selected tenant otherwise', () => {
+    expect(link('contoso.onmicrosoft.com')).toContain('intune.microsoft.com/contoso.onmicrosoft.com/')
   })
 })

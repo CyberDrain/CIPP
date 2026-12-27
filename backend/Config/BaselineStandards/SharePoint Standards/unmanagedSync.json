@@ -9,7 +9,10 @@
     "CMMC (AC.L2-3.1.20)",
     "CMMC (AC.L3-3.1.2e)",
     "FedRAMP B-D (KSI-IAM-ELP)",
-    "NIST SP 800-171 (3.1.20)"
+    "NIST SP 800-171 (3.1.20)",
+    "ASD Blueprint (sharepoint-online/policies/access-control)",
+    "ASD Blueprint (design/shared-services/sharepoint-online/sharing)",
+    "ASD Blueprint (design/shared-services/sharepoint-online/sites)"
   ],
   "impact": "High Impact",
   "helpText": "Entra P1 required. Block or limit access to SharePoint and OneDrive content from unmanaged devices (those not hybrid AD joined or compliant in Intune). These controls rely on Microsoft Entra Conditional Access policies and can take up to 24 hours to take effect.",

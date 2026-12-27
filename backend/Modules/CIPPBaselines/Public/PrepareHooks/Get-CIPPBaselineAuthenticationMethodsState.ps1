@@ -71,10 +71,9 @@ function Get-CIPPBaselineAuthenticationMethodsState {
     $Configs = @{}
     foreach ($Config in @($Policy.authenticationMethodConfigurations)) { $Configs["$($Config.id)"] = $Config }
 
-    $Groups = $null
-    $NeedsGroups = @($Configured.Where({ $_.Enabled -and (-not [string]::IsNullOrWhiteSpace($_.GroupName) -or -not [string]::IsNullOrWhiteSpace($_.ExcludeGroupName)) })).Count -gt 0
-    if ($NeedsGroups) { $Groups = @(Get-CIPPBaselineCacheRows -TenantFilter $TenantFilter -Type 'Groups' -Fields 'displayName', 'Id') }
-    $GroupIdCache = @{}
+    $GroupNames = foreach ($Method in $Configured) { if ($Method.Enabled -and $Configs.ContainsKey($Method.Id)) { "$($Method.GroupName)".Split(','); "$($Method.ExcludeGroupName)".Split(',') } }
+    $GroupLookup = Resolve-CIPPBaselineDirectoryReference -TenantFilter $TenantFilter -Kind Group -Reference $GroupNames -NameMatch Prefix
+    if ($GroupLookup.Reason) { return @{ Current = $null; NoDataReason = $GroupLookup.Reason; ConfigError = $GroupLookup.Failed.Count -eq 0 } }
     # A field may hold several comma-separated group names. A name with no match leaves the whole field unresolved.
     $ResolveGroup = {
         param($Raw)
@@ -82,16 +81,9 @@ function Get-CIPPBaselineAuthenticationMethodsState {
         foreach ($Part in "$Raw".Split(',')) {
             $Name = $Part.Trim()
             if (-not $Name) { continue }
-            if (-not $GroupIdCache.ContainsKey($Name)) {
-                $Ids = [System.Collections.Generic.List[string]]::new()
-                foreach ($Group in $Groups) {
-                    if ("$($Group.displayName)".StartsWith($Name)) { $Ids.Add("$($Group.id)") }
-                }
-                $GroupIdCache[$Name] = $Ids
-            }
-            if ($GroupIdCache[$Name].Count -eq 0) { return $null }
-            foreach ($Id in $GroupIdCache[$Name]) {
-                if (-not $AllIds.Contains($Id)) { $AllIds.Add($Id) }
+            if ($GroupLookup.Matches[$Name].Count -eq 0) { return $null }
+            foreach ($Group in $GroupLookup.Matches[$Name]) {
+                if (-not $AllIds.Contains("$($Group.id)")) { $AllIds.Add("$($Group.id)") }
             }
         }
         if ($AllIds.Count -eq 0) { return $null }

@@ -1,3 +1,4 @@
+import { CippHead } from '../../../../components/CippComponents/CippHead'
 import { TabbedLayout } from '../../../../layouts/TabbedLayout'
 import { CippIcons } from '../../../../utils/icon-registry'
 import { Layout as DashboardLayout } from '../../../../layouts/index'
@@ -126,6 +127,7 @@ const Page = () => {
       }}
       maxWidth={false}
     >
+      <CippHead title="Secure Score" />
       <Grid container spacing={2}>
         {isMultiTenant(currentTenant) && (
           <Grid size={{ xs: 12 }}>

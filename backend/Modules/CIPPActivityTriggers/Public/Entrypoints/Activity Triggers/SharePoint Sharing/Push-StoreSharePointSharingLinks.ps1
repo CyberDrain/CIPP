@@ -86,13 +86,53 @@ function Push-StoreSharePointSharingLinks {
 
         # Recount from what is actually stored; incremental scans add and tombstone rows all
         # through the run, so a running total would drift where this cannot.
-        $LinkCount = @(Get-CIPPSharingLinksRowKeysByPrefix -TenantFilter $TenantFilter).Count
+        $LinkCount = 0
+        $Totals = @{ Anonymous = 0; Internal = 0; External = 0 }
+        $CountsBySite = [System.Collections.Generic.Dictionary[string, hashtable]]::new([System.StringComparer]::OrdinalIgnoreCase)
+        $LinksTable = Get-CippTable -tablename 'CippSharingLinks'
+        foreach ($Row in Get-CIPPAzDataTableEntity @LinksTable -Filter "PartitionKey eq '$SafeTenant' and RowKey ge '' and RowKey lt '~'" -Property @('PartitionKey', 'RowKey', 'siteId', 'classification')) {
+            $LinkCount++
+            $Class = [string]$Row.classification
+            if (-not $Totals.ContainsKey($Class)) { continue }
+            $Totals[$Class]++
+            # Graph site ids are 'host,siteGuid,webGuid'; the SharePoint site cache keys sites on the site GUID
+            $SiteKey = [string]$Row.siteId
+            if ($SiteKey.Contains(',')) { $SiteKey = $SiteKey.Split(',')[1] }
+            if (-not $SiteKey) { continue }
+            $SiteCounts = $null
+            if (-not $CountsBySite.TryGetValue($SiteKey, [ref]$SiteCounts)) {
+                $SiteCounts = @{ Anonymous = 0; Internal = 0; External = 0 }
+                $CountsBySite[$SiteKey] = $SiteCounts
+            }
+            $SiteCounts[$Class]++
+        }
         $null = Add-CIPPAzDataTableEntity @StateTable -Entity @{
-            PartitionKey = $TenantFilter
-            RowKey       = 'summary'
-            LinkCount    = [int]$LinkCount
-            CompletedUtc = [string]([DateTimeOffset]::UtcNow.ToString('o'))
+            PartitionKey       = $TenantFilter
+            RowKey             = 'summary'
+            LinkCount          = [int]$LinkCount
+            AnonymousLinkCount = [int]$Totals.Anonymous
+            InternalLinkCount  = [int]$Totals.Internal
+            ExternalLinkCount  = [int]$Totals.External
+            CompletedUtc       = [string]([DateTimeOffset]::UtcNow.ToString('o'))
         } -Force
+
+        # One count row per site with links, so the SharePoint site cache can show counts without reading the links
+        $SiteRows = @(foreach ($Site in $CountsBySite.GetEnumerator()) {
+                @{
+                    PartitionKey       = $TenantFilter
+                    RowKey             = "sitelinks-$(ConvertTo-CIPPTableKey -Value $Site.Key)"
+                    SiteId             = $Site.Key
+                    AnonymousLinkCount = [int]$Site.Value.Anonymous
+                    InternalLinkCount  = [int]$Site.Value.Internal
+                    ExternalLinkCount  = [int]$Site.Value.External
+                }
+            })
+        $Current = [System.Collections.Generic.HashSet[string]]::new([string[]]@($SiteRows.RowKey), [System.StringComparer]::Ordinal)
+        $StaleSiteRows = @(foreach ($Existing in Get-CIPPAzDataTableEntity @StateTable -Filter "PartitionKey eq '$SafeTenant' and RowKey ge 'sitelinks-' and RowKey lt 'sitelinks.'" -Property @('PartitionKey', 'RowKey', 'ETag')) {
+                if (-not $Current.Contains([string]$Existing.RowKey)) { $Existing }
+            })
+        if ($SiteRows.Count -gt 0) { $null = Add-CIPPAzDataTableEntity @StateTable -Entity $SiteRows -Force }
+        if ($StaleSiteRows.Count -gt 0) { Remove-CIPPAzDataTableEntity @StateTable -Entity $StaleSiteRows -Force }
 
         Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message "Sharing links sync finalised: $LinkCount links cached, $PrunedDrives stale drives pruned ($PrunedRows rows), $($FailedSites.Count) sites failed" -sev Info
         return

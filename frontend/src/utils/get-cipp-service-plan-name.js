@@ -3,6 +3,8 @@ import { getM365Licenses } from './m365-licenses-data'
 // Service plan names Microsoft's license export doesn't map to a friendly name,
 // or maps inconsistently. Keyed lowercase.
 const overrides = {
+  // A baseline's required plan ending in * stands for every plan with that prefix
+  'cpc_*': 'Windows 365',
   exchange_lite: 'Exchange Online Kiosk',
   atp_enabled: 'Microsoft Defender for Office 365 (Plan 1)',
   customerlockbox: 'Customer Lockbox',

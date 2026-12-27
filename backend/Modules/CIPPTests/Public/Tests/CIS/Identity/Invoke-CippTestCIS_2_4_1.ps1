@@ -10,8 +10,8 @@ function Invoke-CippTestCIS_2_4_1 {
     try {
         # Test-CIPPStandardLicense answers false when the lookup fails, so a failed lookup is surfaced here first
         $null = Get-CIPPTenantCapabilities -TenantFilter $Tenant -ErrorAction Stop
-        if (-not (Test-CIPPStandardLicense -StandardName 'CIS_2_4_1' -TenantFilter $Tenant -Preset DefenderForOffice365 -SkipLog)) {
-            Add-CippTestResult @Meta -Status 'Unlicensed' -ResultMarkdown 'This tenant is not licensed for Microsoft Defender for Office 365 (ATP). Required capabilities: ATP_ENTERPRISE, ATP_ENTERPRISE_GOV, THREAT_INTELLIGENCE, THREAT_INTELLIGENCE_GOV.'
+        if (-not (Test-CIPPStandardLicense -StandardName 'CIS_2_4_1' -TenantFilter $Tenant -RequiredCapabilities 'THREAT_INTELLIGENCE', 'THREAT_INTELLIGENCE_GOV' -SkipLog)) {
+            Add-CippTestResult @Meta -Status 'Unlicensed' -ResultMarkdown 'This tenant is not licensed for Microsoft Defender for Office 365 Plan 2. Required capabilities: THREAT_INTELLIGENCE, THREAT_INTELLIGENCE_GOV.'
             return
         }
 

@@ -42,7 +42,7 @@ function Get-CIPPGroupType {
 
     $GroupObject = $null
     try {
-        $GroupObject = New-GraphGetRequest -uri "https://graph.microsoft.com/v1.0/groups/$GroupId`?`$select=id,displayName,groupTypes,mailEnabled,securityEnabled" -tenantid $TenantFilter
+        $GroupObject = New-GraphGetRequest -uri "https://graph.microsoft.com/v1.0/groups/$GroupId`?`$select=id,displayName,groupTypes,mailEnabled,securityEnabled,isAssignableToRole" -tenantid $TenantFilter
     } catch {
         Write-Information "Get-CIPPGroupType: Graph lookup failed for '$GroupId': $($_.Exception.Message)"
     }

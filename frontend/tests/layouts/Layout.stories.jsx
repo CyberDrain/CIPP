@@ -112,7 +112,7 @@ export const Default = {
       await waitFor(() => {
         expect(sideNav.getByText('Dashboard')).toBeInTheDocument()
       })
-      await expect(sideNav.getByText('Identity Management')).toBeInTheDocument()
+      await expect(sideNav.getByText('Identity')).toBeInTheDocument()
     })
 
     await step('no maintenance banner when no notice is set', async () => {

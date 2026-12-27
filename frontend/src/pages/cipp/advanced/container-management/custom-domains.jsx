@@ -1,3 +1,4 @@
+import { CippHead } from '../../../../components/CippComponents/CippHead'
 import { Container } from '@mui/material'
 import { TabbedLayout } from '../../../../layouts/TabbedLayout'
 import { Layout as DashboardLayout } from '../../../../layouts/index'
@@ -7,6 +8,7 @@ import { CippAppServiceDomains } from '../../../../components/CippSettings/CippA
 const Page = () => {
   return (
     <Container maxWidth="xl">
+      <CippHead title="Custom Domains" noTenant />
       <CippAppServiceDomains />
     </Container>
   )

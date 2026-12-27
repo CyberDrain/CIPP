@@ -1,3 +1,4 @@
+import { CippHead } from "../../../components/CippComponents/CippHead";
 import { Alert, Container } from "@mui/material";
 import { Grid } from "@mui/system";
 import { TabbedLayout } from "../../../layouts/TabbedLayout";
@@ -63,6 +64,7 @@ const Page = () => {
 
   return (
     <Container sx={{ pt: 0, px: { xs: 1.5, md: 3 } }} maxWidth="xl">
+      <CippHead title="Permissions" noTenant />
       <Grid container spacing={2}>
         {/* Below lg the report renders as a fixed FAB (plus a portaled dialog), so this item
             is empty in flow — display: contents dissolves it, or grid spacing leaves a blank

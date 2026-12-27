@@ -14,6 +14,8 @@ const Page = () => {
     queryKey: 'ListMFAUsers',
     cacheName: 'MFAState',
     syncTitle: 'Sync MFA Report',
+    syncConfirmText:
+      "Sync the MFA report? On tenants without Entra ID P1 this also looks up each user's MFA methods one at a time, at most once every 7 days, so it can take a while on large tenants.",
     allowToggle: false,
     defaultCached: true,
     serverPagination: true,
@@ -29,6 +31,10 @@ const Page = () => {
     'CoveredBySD',
     'CoveredByCA',
     'MFAMethods',
+    'PhoneMFA',
+    'DefaultMethod',
+    'SmsVoiceProvider',
+    'MethodsCheckedAt',
     'CAPolicies',
     'IsAdmin',
     'UserType',
@@ -66,6 +72,27 @@ const Page = () => {
     {
       filterName: 'Admin Users',
       value: [{ id: 'IsAdmin', value: 'Yes' }],
+      type: 'column',
+    },
+    {
+      filterName: 'Phone-only MFA',
+      value: [{ id: 'PhoneMFA', value: 'Phone only' }],
+      type: 'column',
+    },
+    {
+      filterName: 'Phone-only admins',
+      value: [
+        { id: 'PhoneMFA', value: 'Phone only' },
+        { id: 'IsAdmin', value: 'Yes' },
+      ],
+      type: 'column',
+    },
+    {
+      filterName: 'Phone MFA, no SMS or voice provider',
+      value: [
+        { id: 'PhoneMFA', value: 'Phone' },
+        { id: 'SmsVoiceProvider', value: 'None' },
+      ],
       type: 'column',
     },
   ]

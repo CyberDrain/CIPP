@@ -10,7 +10,7 @@ To ensure we can assist you with any CIPP issue, complete details are essential.
 {% step %}
 ### **Perform Permissions & GDAP Check**
 
-* Navigate to CIPP -> Application Settings -> Permissions tab
+* Navigate to CIPP -> Settings -> Application Settings -> Permissions tab
 * CIPP will run both checks automatically.
 * **What to Share**: A screenshot of the page including both boxes, and an Export of the report by pressing the Export button. You can redact any sensitive info as long as it's still clearly usable to verify the checks (e.g. redact domain but leave username visible on UPN)
 

@@ -1,9 +1,12 @@
 import { Layout as DashboardLayout } from '../../../../layouts/index'
+import { TabbedLayout } from '../../../../layouts/TabbedLayout'
+import tabOptions from '../list-policies/tabOptions.json'
 import { CippIcons } from '../../../../utils/icon-registry'
 import { CippTablePage } from '../../../../components/CippComponents/CippTablePage.jsx'
 import CippJsonView from '../../../../components/CippFormPages/CippJSONView'
 import { ApiGetCall } from '../../../../api/ApiCall'
 import { CippPolicyImportDrawer } from '../../../../components/CippComponents/CippPolicyImportDrawer.jsx'
+import { CippGPOImportDrawer } from '../../../../components/CippComponents/CippGPOImportDrawer.jsx'
 import { PermissionButton } from '../../../../utils/permissions'
 import {
   Box,
@@ -335,6 +338,10 @@ const Page = () => {
               PermissionButton={PermissionButton}
               mode="Intune"
             />
+            <CippGPOImportDrawer
+              requiredPermissions={cardButtonPermissions}
+              PermissionButton={PermissionButton}
+            />
           </Stack>
         }
       />
@@ -342,5 +349,10 @@ const Page = () => {
   )
 }
 
-Page.getLayout = (page) => <DashboardLayout usesTenant={false}>{page}</DashboardLayout>
+Page.getLayout = (page) => (
+  <DashboardLayout usesTenant={false}>
+    <TabbedLayout tabOptions={tabOptions}>{page}</TabbedLayout>
+  </DashboardLayout>
+)
+
 export default Page

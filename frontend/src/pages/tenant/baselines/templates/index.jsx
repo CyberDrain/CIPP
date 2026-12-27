@@ -32,6 +32,10 @@ import { ApiGetCall, ApiPostCall } from '../../../../api/ApiCall'
 import { CippApiResults } from '../../../../components/CippComponents/CippApiResults'
 import { CippManagedBaselineSyncPreview } from '../../../../components/CippBaselines/CippManagedBaselineSyncPreview'
 import { CippManagedBaselineGuideTabs } from '../../../../components/CippBaselines/CippManagedBaselineGuide'
+import {
+  CippBaselineRunTracker,
+  baselineRunTracking,
+} from '../../../../components/CippBaselines/CippBaselineRunTracker'
 
 // The API serializes single-element arrays as a bare object; the selector needs a real array.
 const asOptionArray = (value) =>
@@ -112,6 +116,7 @@ const Page = () => {
       label: 'Run Baseline Now',
       type: 'POST',
       url: '/api/ExecBaselineRun',
+      ...baselineRunTracking,
       icon: <CippIcons.PlayArrow />,
       color: 'info',
       data: { mode: '!run', templateId: 'GUID' },
@@ -250,7 +255,9 @@ const Page = () => {
               { label: 'Remediation', value: row.remediationPosture },
               {
                 label: 'Scheduled Runs',
-                value: row.disableScheduledRuns ? 'Disabled' : 'Enabled',
+                value: row.disableScheduledRuns
+                  ? 'Off - runs only when started manually'
+                  : 'On',
               },
               {
                 label: 'Last Updated',
@@ -453,6 +460,7 @@ const Page = () => {
       offCanvasOnRowClick={true}
       cardButton={
         <>
+          <CippBaselineRunTracker />
           <Button
             component={Link}
             href="/tenant/baselines/template"
@@ -728,6 +736,7 @@ const Page = () => {
         'stageNames',
         'assignedTenants',
         'remediationPosture',
+        'disableScheduledRuns',
         'updatedAt',
         'updatedBy',
       ]}

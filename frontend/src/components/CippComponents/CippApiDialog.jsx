@@ -182,6 +182,8 @@ export const CippApiDialog = (props) => {
 
   const handleActionClick = (row, action, rawFormData) => {
     setIsFormSubmitted(true)
+    // Once per submit, before any request: onSuccess runs once per request when a bulk action sends several.
+    api?.onStart?.()
     // The typed-confirmation field only gates the submit button; it never reaches the API.
     const { __confirmPhrase, ...formData } = rawFormData ?? {}
     const resolvedFormData = mergeCsvFormFields(formData, fields)

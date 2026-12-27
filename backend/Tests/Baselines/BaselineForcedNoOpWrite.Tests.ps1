@@ -80,6 +80,7 @@ Describe 'Engine: a forced write the service rejects' {
         $Result.Status | Should -Be 'Error'
         $Result.Compliant | Should -BeFalse
         Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $Sev -eq 'Error' -and $message -like 'Failed to change*' }
+        Should -Invoke Set-CIPPBaselineResult -Times 1 -Exactly -ParameterFilter { $Detail -eq 'Error: Auto-expanding Archive is already enabled for organization.' }
     }
 
     It 'control: a forced write that succeeds on a compliant setting still records Remediated' {

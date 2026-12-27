@@ -8,7 +8,10 @@
     "mdo_safelinksforOfficeApps",
     "NIST CSF 2.0 (DE.CM-09)",
     "CMMC (SI.L2-3.14.6)",
-    "NIST SP 800-171 (3.14.6)"
+    "NIST SP 800-171 (3.14.6)",
+    "ASD Blueprint (defender/email-and-collaboration/policies-and-rules/threat-policies/safe-links/safe-links-policy)",
+    "ASD Blueprint (design/endpoints/applications/microsoft-teams-client)",
+    "ASD Blueprint (design/shared-services/defender/safe-links)"
   ],
   "impact": "Low Impact",
   "helpText": "This creates a SafeLinks policy. An existing policy carrying a legacy CIPP or Microsoft default name is adopted and updated rather than duplicated.",

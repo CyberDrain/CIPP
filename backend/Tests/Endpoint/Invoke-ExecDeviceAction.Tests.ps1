@@ -71,3 +71,20 @@ Describe 'Invoke-ExecDeviceAction - on-demand remediation' {
         Should -Invoke New-CIPPDeviceAction -Times 0 -Exactly
     }
 }
+
+Describe 'Invoke-ExecDeviceAction - actions without a Graph body' {
+    BeforeEach {
+        Mock -CommandName New-CIPPDeviceAction -MockWith { 'Queued' }
+    }
+
+    It 'sends an empty body for <_>' -ForEach @('remoteLock', 'rotateBitLockerKeys', 'rotateFileVaultKey') {
+        $Request = New-DeviceActionRequest -Body @{ Action = $_ }
+
+        $Response = Invoke-ExecDeviceAction -Request $Request -TriggerMetadata $null
+
+        $Response.StatusCode | Should -Be 200
+        Should -Invoke New-CIPPDeviceAction -Times 1 -Exactly -ParameterFilter {
+            $Action -eq $_ -and $DeviceFilter -eq 'device-guid' -and $TenantFilter -eq 'contoso.com' -and $ActionBody -eq '{}'
+        }
+    }
+}

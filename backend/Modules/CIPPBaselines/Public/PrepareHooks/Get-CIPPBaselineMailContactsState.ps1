@@ -7,7 +7,7 @@ function Get-CIPPBaselineMailContactsState {
         opinion and must not strip a tenant's existing contact, the classic's own rule.
         Marketing grades as CONTAINS (the tenant list may carry others); technical grades
         the security+tech pair as a SET against technicalNotificationMails; general grades
-        the privacy profile contact exactly.
+        the privacy profile contact and statement URL exactly.
     .FUNCTIONALITY
         Internal
     #>
@@ -37,7 +37,11 @@ function Get-CIPPBaselineMailContactsState {
         $Expected | Add-Member -NotePropertyName 'generalContact' -NotePropertyValue "$($V.GeneralContact)"
         $Current | Add-Member -NotePropertyName 'generalContact' -NotePropertyValue "$($Org.privacyProfile.contactEmail)"
     }
-    if (@($Expected.PSObject.Properties).Count -eq 0) { return @{ Current = $null; NoDataReason = 'no contact e-mails are configured on this standard - every field is blank, so there is nothing to grade'; ConfigError = $true } }
+    if (-not [string]::IsNullOrWhiteSpace("$($V.PrivacyStatementUrl)")) {
+        $Expected | Add-Member -NotePropertyName 'privacyStatementUrl' -NotePropertyValue "$($V.PrivacyStatementUrl)"
+        $Current | Add-Member -NotePropertyName 'privacyStatementUrl' -NotePropertyValue "$($Org.privacyProfile.statementUrl)"
+    }
+    if (@($Expected.PSObject.Properties).Count -eq 0) { return @{ Current = $null; NoDataReason = 'no contact e-mails or privacy statement URL are configured on this standard - every field is blank, so there is nothing to grade'; ConfigError = $true } }
 
     # Carried for the executor.
     $Current | Add-Member -NotePropertyName 'organizationId' -NotePropertyValue "$($Org.id)"

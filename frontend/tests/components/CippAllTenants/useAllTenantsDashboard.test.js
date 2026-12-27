@@ -1,4 +1,7 @@
-import { deriveCacheSummary } from '../../../src/components/CippAllTenants/useAllTenantsDashboard'
+import {
+  deriveCacheSummary,
+  deriveIdentitySourceSummary,
+} from '../../../src/components/CippAllTenants/useAllTenantsDashboard'
 
 const HOUR = 3600000
 
@@ -158,5 +161,105 @@ describe('deriveCacheSummary', () => {
       detail: 'No cached collections found',
       severity: 'critical',
     })
+  })
+})
+
+describe('deriveIdentitySourceSummary', () => {
+  const organization = (Tenant, enabled, syncHours) => ({
+    Tenant,
+    onPremisesSyncEnabled: enabled,
+    onPremisesLastSyncDateTime: syncHours === undefined ? null : hoursAgo(syncHours),
+  })
+
+  it('splits tenants into hybrid, cloud only and no data', () => {
+    const summary = deriveIdentitySourceSummary(
+      [organization('a.com', true, 1), organization('b.com', null)],
+      [],
+      [tenant('a.com', 'Alpha'), tenant('b.com', 'Beta'), tenant('c.com', 'Gamma')]
+    )
+
+    expect(summary).toMatchObject({ hybrid: 1, cloudOnly: 1, noData: 1, stale: 0 })
+    expect(summary.rows.map((r) => [r.TenantName, r.Identities, r.SyncStatus])).toEqual([
+      ['Alpha', 'Hybrid', 'Syncing'],
+      ['Beta', 'Cloud only', ''],
+      ['Gamma', 'No data', ''],
+    ])
+  })
+
+  it('judges the last sync against when the row was cached, not against now', () => {
+    // Synced half an hour before a cache run that is itself 30 hours old: healthy when collected.
+    const summary = deriveIdentitySourceSummary(
+      [organization('a.com', true, 30.5)],
+      [row('a.com', 'Organization', 30), row('a.com', 'Users', 1)],
+      [tenant('a.com')]
+    )
+
+    expect(summary.stale).toBe(0)
+  })
+
+  it('flags a hybrid tenant whose sync stopped more than a day before the cache run', () => {
+    const summary = deriveIdentitySourceSummary(
+      [organization('a.com', true, 24 * 26), organization('b.com', true)],
+      [row('a.com', 'Organization', 2)],
+      [tenant('a.com'), tenant('b.com')]
+    )
+
+    // A hybrid tenant that has never synced has no elapsed time to judge.
+    expect(summary).toMatchObject({ hybrid: 2, stale: 1 })
+    expect(summary.rows.map((r) => r.SyncStatus)).toEqual([
+      'No sync in over 24 hours',
+      'Never synced',
+    ])
+  })
+
+  it('flags a stalled password sync while directory sync is healthy', () => {
+    const summary = deriveIdentitySourceSummary(
+      [
+        { ...organization('a.com', true, 1), onPremisesLastPasswordSyncDateTime: hoursAgo(72) },
+        { ...organization('b.com', true, 1), onPremisesLastPasswordSyncDateTime: hoursAgo(1) },
+        // Pass-through and federated tenants have no password sync time at all.
+        organization('c.com', true, 1),
+      ],
+      [],
+      [tenant('a.com'), tenant('b.com'), tenant('c.com')]
+    )
+
+    expect(summary.stale).toBe(1)
+    expect(summary.rows.map((r) => r.SyncStatus)).toEqual([
+      'No password sync in over 24 hours',
+      'Syncing',
+      'Syncing',
+    ])
+  })
+
+  it('matches cached rows to tenants regardless of domain casing', () => {
+    const summary = deriveIdentitySourceSummary(
+      [organization('Contoso.com', true, 30.5)],
+      [row('CONTOSO.com', 'Organization', 30)],
+      [tenant('contoso.com')]
+    )
+
+    expect(summary).toMatchObject({ hybrid: 1, noData: 0, stale: 0 })
+  })
+
+  it('falls back to now when the tenant has no cache time', () => {
+    const summary = deriveIdentitySourceSummary(
+      [organization('a.com', true, 30)],
+      [],
+      [tenant('a.com')]
+    )
+
+    expect(summary.stale).toBe(1)
+  })
+
+  it('ignores cached rows for tenants outside the current scope', () => {
+    const summary = deriveIdentitySourceSummary(
+      [organization('a.com', true, 1), organization('gone.com', true, 1)],
+      [],
+      [tenant('a.com')]
+    )
+
+    expect(summary.hybrid).toBe(1)
+    expect(summary.rows).toHaveLength(1)
   })
 })

@@ -334,6 +334,26 @@ export const getCippFormatting = (
     return trustTypeMap[data.toLowerCase()] ?? data
   }
 
+  // Windows 365 Cloud PC disk encryption and connection check (cloudPC.diskEncryptionState, connectivityResult.status)
+  if (cellName === 'diskEncryptionState' && typeof data === 'string' && data) {
+    const diskEncryptionMap = {
+      encryptedusingplatformmanagedkey: 'Encrypted (Microsoft-managed key)',
+      encryptedusingcustomermanagedkey: 'Encrypted (customer-managed key)',
+      notencrypted: 'Not encrypted',
+      notavailable: 'Not available',
+    }
+    return diskEncryptionMap[data.toLowerCase()] ?? data
+  }
+  if (cellName === 'connectivityResult.status' && typeof data === 'string' && data) {
+    const connectivityMap = {
+      available: 'Healthy',
+      availablewithwarning: 'Healthy with warnings',
+      unavailable: 'Failing',
+      unknown: 'Not checked yet',
+    }
+    return connectivityMap[data.toLowerCase()] ?? data
+  }
+
   // Microsoft Entra device join type (Intune managedDevice.joinType)
   if (cellName === 'joinType' && typeof data === 'string' && data) {
     const joinTypeMap = {
@@ -884,6 +904,13 @@ export const getCippFormatting = (
     }
     const color = postureColors[String(data).toLowerCase()] ?? 'default'
     return <Chip variant="outlined" label={data} size="small" color={color} />
+  }
+
+  if (cellName === 'disableScheduledRuns') {
+    // Baseline template: whether it runs on the schedule or only when someone runs it
+    const label = data ? 'Manual only' : 'Scheduled'
+    if (isText) return label
+    return <Chip variant="outlined" label={label} size="small" color={data ? 'warning' : 'success'} />
   }
 
   if (cellName === 'complianceStatus') {

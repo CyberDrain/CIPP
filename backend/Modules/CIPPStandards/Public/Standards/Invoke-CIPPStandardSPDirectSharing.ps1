@@ -13,6 +13,9 @@ function Invoke-CIPPStandardSPDirectSharing {
         CAT
             SharePoint Standards
         TAG
+            "CIS M365 7.0.0 (7.2.7)"
+        APPLIESTOTEST
+            "CIS_7_2_7"
         EXECUTIVETEXT
             Configures SharePoint and OneDrive to share files directly with specific people rather than creating anonymous links, improving security by ensuring only intended recipients can access shared documents. This reduces the risk of accidental data exposure through link sharing.
         ADDEDCOMPONENT

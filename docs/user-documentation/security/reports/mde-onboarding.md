@@ -77,9 +77,9 @@ Under All Tenants the page becomes a table, one row per tenant.
 | ------------ | ------------------------------------------------------------------- |
 | `enabled`    | The connector is set up and active.                                 |
 | `available`  | The connector exists and is reachable but is not fully configured.   |
-| `unavailable`| The connector cannot be reached or is not responding.                |
+| `unavailable`| Intune reports the connector as deprovisioned, or CIPP could not read it. |
 | `unresponsive`| The connector was set up but has stopped communicating.             |
-| `notSetUp`   | No connector is configured.                                          |
+| `notSetUp`   | The tenant has never been connected, or setup is not complete.       |
 | `error`      | Something went wrong retrieving the state.                           |
 
 {% hint style="warning" %}

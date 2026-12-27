@@ -1,5 +1,5 @@
 ---
-description: Reports available within CIPP - Identity Management
+description: Reports available within CIPP - Identity
 ---
 
 # Reports

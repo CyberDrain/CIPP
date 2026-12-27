@@ -5,7 +5,7 @@
     "icon": "Domain"
   },
   {
-    "label": "Groups",
+    "label": "Tenant Groups",
     "path": "/tenant/administration/tenants/groups",
     "icon": "Groups"
   },

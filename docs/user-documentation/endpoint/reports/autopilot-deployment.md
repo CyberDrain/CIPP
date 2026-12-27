@@ -19,7 +19,7 @@ Deployment State is the overall outcome. Where a deployment failed, Enrollment F
 
 ## Table Actions
 
-<table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>View Device in Intune</td><td>Opens the device in the Microsoft Intune admin center in a new tab.</td><td>false</td></tr><tr><td>View Deployment Details</td><td>Opens the Autopilot deployment overview in the Microsoft Intune admin center in a new tab.</td><td>false</td></tr><tr><td>More Info</td><td>Opens the Extended Info flyout with the full details for the selected row.</td><td>false</td></tr></tbody></table>
+<table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>View Device</td><td>Opens the device's <a href="../mem/devices/device/README.md">View Device</a> page in CIPP.</td><td>false</td></tr><tr><td>View Device in Intune</td><td>Opens the device in the Microsoft Intune admin center in a new tab.</td><td>false</td></tr><tr><td>View Deployment Details</td><td>Opens the Autopilot deployment overview in the Microsoft Intune admin center in a new tab.</td><td>false</td></tr><tr><td>More Info</td><td>Opens the Extended Info flyout with the full details for the selected row.</td><td>false</td></tr></tbody></table>
 
 {% hint style="warning" %}
 Intune retains Autopilot deployment events for a limited period, so a deployment that ran some time ago may no longer appear here even though the device is still enrolled.

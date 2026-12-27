@@ -14,6 +14,7 @@ BeforeAll {
 
     $Endpoint = Get-ChildItem -Path (Join-Path $RepoRoot 'Modules') -Recurse -Filter 'Invoke-ExecGitHubAction.ps1' | Select-Object -First 1 -ExpandProperty FullName
     . ([ScriptBlock]::Create("using namespace System.Net`n" + (Get-Content -LiteralPath $Endpoint -Raw)))
+    . (Get-ChildItem -Path (Join-Path $RepoRoot 'Modules') -Recurse -Filter 'Get-CippErrorStatusCode.ps1' -File | Select-Object -First 1 -ExpandProperty FullName)
 
     function Invoke-Import {
         $Body = [pscustomobject]@{ Action = 'ImportTemplate'; Template = [pscustomobject]@{ PartitionKey = 'StandardsTemplateV2'; RowKey = 'r1'; JSON = '{}' }; SHA = 'x'; Source = 'test' }
@@ -24,9 +25,11 @@ BeforeAll {
 Describe 'ExecGitHubAction ImportTemplate' {
     It 'answers 403 when the import is refused for the caller' {
         Mock Import-CommunityTemplate { throw [System.UnauthorizedAccessException]::new("Your role can't update this template.") }
+        Mock Write-LogMessage { }
         $Response = Invoke-Import
         $Response.StatusCode | Should -Be 403
         $Response.Body.Results.resultText | Should -BeLike "*can't update this template*"
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $Sev -eq 'Warning' }
     }
 
     It 'answers 500 when the import fails for another reason' {

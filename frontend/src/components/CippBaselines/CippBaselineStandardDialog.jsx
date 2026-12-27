@@ -47,6 +47,7 @@ const extractTagFramework = (tag) => {
   if (tag.startsWith('CISA ')) return 'CISA'
   if (tag.startsWith('EIDSCA.')) return 'EIDSCA'
   if (tag.startsWith('Essential 8')) return 'Essential 8'
+  if (tag.startsWith('ASD Blueprint')) return 'ASD Blueprint'
   if (tag.startsWith('NIST CSF')) {
     const versionMatch = tag.match(/NIST CSF (\d+\.\d+)/)
     return versionMatch ? `NIST CSF ${versionMatch[1]}` : 'NIST CSF'
@@ -180,10 +181,10 @@ export const CippBaselineStandardDialog = ({
       .length
 
   const filtered = catalog.filter((standard) => {
-    // A disabled definition is not ready for use: it never appears in the catalog, but
-    // baselines that already contain it still render in the editor (catalogByName keeps
-    // the full list) so existing configuration never turns invisible.
-    if (standard.disabled === true) return false
+    // A disabled or retired definition never appears in the catalog, but baselines that
+    // already contain it still render in the editor (catalogByName keeps the full list) so
+    // existing configuration never turns invisible.
+    if (standard.disabled === true || standard.deprecated === true) return false
     const query = search.toLowerCase()
     const matchesSearch =
       !query ||

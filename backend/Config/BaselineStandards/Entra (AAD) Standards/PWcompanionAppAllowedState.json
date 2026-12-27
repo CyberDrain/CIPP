@@ -6,7 +6,8 @@
     "CIS M365 7.0.0 (5.2.3.10)",
     "EIDSCA.AM01",
     "CMMC (IA.L2-3.5.3)",
-    "NIST SP 800-171 (3.5.3)"
+    "NIST SP 800-171 (3.5.3)",
+    "ASD Blueprint (entra-id/protection/authentication-methods/policies)"
   ],
   "impact": "Low Impact",
   "helpText": "Sets the state of Authenticator Lite, Authenticator lite is a companion app for passwordless authentication.",

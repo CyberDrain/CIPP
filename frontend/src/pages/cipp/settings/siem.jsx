@@ -1,3 +1,4 @@
+import { CippHead } from '../../../components/CippComponents/CippHead';
 import {
   Alert,
   Card,
@@ -31,6 +32,7 @@ const filterExamples = [
 const Page = () => {
   return (
     <Container sx={{ pt: { xs: 0, md: 3 }, px: { xs: 1.5, md: 3 } }} maxWidth="xl">
+      <CippHead title="SIEM" noTenant />
       <Grid container spacing={2}>
         <Grid size={{ lg: 6, md: 8, sm: 12, xs: 12 }}>
           <CippSiemSettings />

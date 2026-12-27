@@ -10,7 +10,8 @@
     "CMMC (AC.L2-3.1.5)",
     "FedRAMP B-D (KSI-IAM-ELP)",
     "NIST SP 800-171 (3.1.2)",
-    "NIST SP 800-171 (3.1.5)"
+    "NIST SP 800-171 (3.1.5)",
+    "ASD Blueprint (design/shared-services/exchange-online/user-mailbox-configuration)"
   ],
   "impact": "Medium Impact",
   "helpText": "Disables Exchange Online PowerShell access for non-admin users by setting the RemotePowerShellEnabled property to false for each user. Users holding a directory role, directly or through a group, are automatically excluded.",

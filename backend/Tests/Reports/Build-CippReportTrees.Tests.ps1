@@ -80,6 +80,61 @@ Describe 'Report tree builders' {
         Test-Report $Over 'Storage Review'
     }
 
+    It 'Sharing: states the tenant sharing settings when the summary has them' {
+        $r = Build-CippSharingReportTree -Data @{ TenantName = 'Contoso'; summary = @{ tenantSharing = 'Anyone'; externalSharingSites = 4; unlabelledSites = 1; guestCount = 7 } }
+        @($r.Blocks.Where({ $_.title -eq 'Sharing settings' })).Count | Should -Be 1
+        ($r.Blocks.Where({ $_.title -eq 'Sharing settings' })[0] | ConvertTo-Json -Depth 5) | Should -Match "set to 'Anyone' for the tenant. 4 sites allow external sharing, 1 site has no sensitivity label, and the tenant has 7 guest accounts"
+        @((Build-CippSharingReportTree -Data @{ TenantName = 'Contoso'; summary = @{} }).Blocks.Where({ $_.title -eq 'Sharing settings' })).Count | Should -Be 0
+    }
+
+    It 'Storage: lists sites without an active owner and states growth since last month' {
+        $G = 1GB
+        $r = Build-CippStorageReportTree -Data @{
+            TenantName = 'Contoso'
+            sites      = @(
+                [pscustomobject]@{ displayName = 'Finance'; storageUsedInBytes = 10 * $G; ownerStatus = 'No active owner'; storageGrowthInBytes = 3 * $G; storageGrowthSince = '2026-11-01' }
+                [pscustomobject]@{ displayName = 'Projects'; storageUsedInBytes = 5 * $G; ownerStatus = 'Has owner'; storageGrowthInBytes = -1 * $G; storageGrowthSince = '2026-11-01' }
+                [pscustomobject]@{ displayName = 'Archive'; storageUsedInBytes = 1 * $G; ownerStatus = 'No owner' }
+            )
+        }
+        $Owners = $r.Blocks.Where({ $_.title -eq 'Sites without an active owner' })[0]
+        ($Owners | ConvertTo-Json -Depth 6) | Should -Match 'Finance'
+        ($Owners | ConvertTo-Json -Depth 6) | Should -Match 'Archive'
+        ($Owners | ConvertTo-Json -Depth 6) | Should -Not -Match 'Projects'
+        ($r.Blocks | ConvertTo-Json -Depth 6) | Should -Match 'grew by 2.00 GB since'
+        Test-Report $r 'Storage Review'
+    }
+
+    It 'Sharing: leaves out switched-off sections and renumbers the findings that remain' {
+        $Data = @{ TenantName = 'Contoso'; summary = @{}; topLibraries = @(@{ library = 'S / Docs'; links = 2 }) }
+        $All = Build-CippSharingReportTree -Data $Data
+        @($All.Blocks.Where({ $_.title -like 'Finding *' }).title) | Should -Be @('Finding 1: Anonymous Links That Allow Editing', 'Finding 2: Anonymous Links That Never Expire', 'Finding 3: Shared Folders', 'Finding 4: External Recipients')
+
+        $r = Build-CippSharingReportTree -Data $Data -Sections @{ anonymous = $false; recipients = $false; recommendations = $false }
+        @($r.Blocks.Where({ $_.title -like 'Finding *' }).title) | Should -Be @('Finding 1: Shared Folders')
+        @($r.Blocks.Where({ $_.type -eq 'page' }).title) | Should -Be @('Executive Summary', 'Findings')
+        @($r.Blocks.Where({ $_.title -eq 'Where Sharing Concentrates' })).Count | Should -Be 1
+        Test-Report $r 'Data Sharing Review'
+    }
+
+    It 'Permissions: leaves out switched-off sections and drops the appendix pointer with the appendix' {
+        $Data = @{ TenantName = 'Contoso'; summary = @{ uniquePermissionLibraries = 2; librariesScanned = 5 }; assignments = @() }
+        $r = Build-CippPermissionsReportTree -Data $Data -Sections @{ tenantWide = $false; external = $false; appendix = $false }
+        @($r.Blocks.Where({ $_.title -like 'Finding *' }).title) | Should -Be @('Finding 1: Directly Granted Full Control', 'Finding 2: Libraries With Their Own Permissions')
+        @($r.Blocks.Where({ $_.type -eq 'page' }).title) | Should -Be @('Executive Summary', 'Findings', 'Recommendations')
+        ($r.Blocks | ConvertTo-Json -Depth 6) | Should -Not -Match 'listed in the appendix'
+        ((Build-CippPermissionsReportTree -Data $Data).Blocks | ConvertTo-Json -Depth 6) | Should -Match 'listed in the appendix'
+        Test-Report $r 'Access Review'
+    }
+
+    It 'Storage: leaves out switched-off sections but always keeps the summary' {
+        $Sites = @([pscustomobject]@{ displayName = 'Finance'; storageUsedInBytes = 1GB; ownerStatus = 'No owner' })
+        @((Build-CippStorageReportTree -Data @{ TenantName = 'Contoso'; sites = $Sites }).Blocks.Where({ $_.type -eq 'page' }).title) | Should -Be @('Executive Summary', 'Where Storage Goes', 'Largest OneDrive Accounts', 'Other Cleanup Opportunities', 'Site Ownership', 'Recommendations')
+        $r = Build-CippStorageReportTree -Data @{ TenantName = 'Contoso'; sites = $Sites } -Sections @{ largest = $false; cleanup = $false; recommendations = $false }
+        @($r.Blocks.Where({ $_.type -eq 'page' }).title) | Should -Be @('Executive Summary', 'Site Ownership')
+        Test-Report $r 'Storage Review'
+    }
+
     It 'Storage: leaves the quota row out when no quota is known' {
         $r = Build-CippStorageReportTree -Data @{ TenantName = 'Contoso'; quota = $null }
         @($r.Blocks.Where({ $_.type -eq 'scorecard' -and $_.stats.label -contains 'SharePoint Quota' })).Count | Should -Be 0

@@ -71,6 +71,12 @@ Both properties offer a picker of the error codes and names Microsoft publishes,
 
 For what each code means, see Microsoft's [AADSTS error code reference](https://learn.microsoft.com/en-us/entra/identity-platform/reference-error-codes). The full list of sign-in record properties is in Microsoft's [Azure Active Directory STS logon schema](https://learn.microsoft.com/en-us/office/office-365-management-api/office-365-management-activity-api-schema#azure-active-directory-secure-token-service-sts-logon-schema).
 
+#### Alerting on changes to a specific user
+
+In Azure AD records, `UserKey` and `CIPPUserKey` name whoever made the change, not the account it was made to. To alert when something happens to a particular account, such as a break glass account being deleted or removed from a role, use `CIPPTargetUser`. It holds the UPN of the user the change was made to, including for deleted users. Use `CIPPTargetUser` `In` with one or more UPNs, for example `CIPPTargetUser` `In` `breakglass@contoso.com`.
+
+The presets that start with **A specific user** (added to or removed from a role, deleted, sessions revoked, MFA disabled, password reset, Temporary Access Pass created) include this condition. Enter the accounts to watch before saving.
+
 #### Leaving out Microsoft apps
 
 When a service principal is created, the record says which tenant owns the app. CIPP sets `CIPPMicrosoftApp` to `true` when that owner is Microsoft, so `CIPPMicrosoftApp` `Not Equals to` `true` leaves out the Microsoft apps that tenants add on their own as services are enabled. The **A service principal has been created** preset includes this condition, and `ResultStatus` `Not Equals to` `Failure` so attempts that failed and created nothing are left out too. Alerts created from the preset before these were added need the conditions added by hand.
@@ -184,12 +190,24 @@ The **Alert on Rogue Apps detected** alert checks tenants against a list of know
 The **Alert on presence of specific app ids** alert reports any service principal in the tenant whose application id is on the list you configure. It comes pre-filled with the ConnectWise Cloud Management application ids named in the ConnectWise breach disclosure, and you can add or remove any application (client) id. Pair it with **Alert on newly added service principal credentials**, which reports every secret or certificate added to a service principal in the last six days by default, so a credential planted on a vendor's multi-tenant app is caught even when the app itself is expected.
 {% endhint %}
 
+{% hint style="info" %}
+The **Alert on expiring application secrets** and **Alert on expiring application certificates** alerts take an optional list of apps to skip, by display name or application (client) id. Use it for apps that renew their own secrets or certificates, so they stop raising an alert for every credential they create.
+{% endhint %}
+
+{% hint style="info" %}
+The **Alert on users who rely on SMS or voice MFA with no telephony provider** alert reports enabled member accounts whose only second factor is SMS or voice, in tenants where no SMS or voice provider is live. Microsoft stops delivering these codes itself on 1 February 2027. Turn on the switch to also include users who have other methods but still default to SMS or voice. It reads the [MFA Report](../../../identity/reports/mfa-report.md "mention") cache, so sync that report first.
+{% endhint %}
+
 {% hint style="warning" %}
 The **Alert on OneDrive accounts with over-long paths** alert reads from a cache that CIPP does not refresh on a schedule, unlike most alert data. Run **Refresh CIPPDB Cache** for the **OneDrive Long Paths** cache type on the tenant from [tenants.md](../../../cipp/settings/tenants.md "mention") before relying on this alert, and again whenever you want it to reflect current data. It stores each affected user's UPN and a count of long paths only, never file or folder names.
 {% endhint %}
 
 {% hint style="info" %}
 The **Alert on pending license requests from users** alert reports requests that users send with the **Ask for a license** button in Microsoft 365 apps, which Microsoft otherwise shows only under **Billing > License requests** in the admin center. Each request alerts once and resolves when it is approved or denied. A tenant that has a license request policy with its own instructions (**Billing > License requests > License request policies**) shows users those instructions instead and keeps no pending requests, so the alert finds nothing there.
+{% endhint %}
+
+{% hint style="info" %}
+The **Alert on Windows 365 Cloud PCs in their grace period, failed to provision or failing their connection check** alert raises one alert per Cloud PC and problem. A Cloud PC enters its grace period when its licence or provisioning policy assignment is removed, and is deprovisioned with everything on it deleted when the grace period ends, so the alert gives the date. Tenants without Windows 365 are skipped. It needs the **CloudPC.ReadWrite.All** permission, so refresh the tenant's permissions (CPV) after updating CIPP.
 {% endhint %}
 
 {% @cipp-external-webpage-block/cyberdrain url="https://resources.cipp.app/?tab=alerts" fullWidth="true" %}

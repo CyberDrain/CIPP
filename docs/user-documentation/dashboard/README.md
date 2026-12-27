@@ -43,6 +43,8 @@ The portfolio average, how many tenants it covers, and the movement since the pr
 
 How many of your tenants are failing at least one identity check, followed by the checks failing across the most tenants. Counts are of tenants rather than users. **View** opens the [identity.md](identity.md "mention") tab.
 
+Beside it, how many tenants are hybrid (identities synced from on-premises Active Directory) and how many are cloud only, with a warning when a hybrid tenant's directory sync or password sync has not run in over 24 hours. Select the hybrid count for the full list of tenants with each one's last sync and last password sync. These figures come from the nightly collection, so the 24 hours are counted back from when each tenant was last collected, and a tenant that has not been collected yet is listed as No data.
+
 </details>
 
 <details>
@@ -216,7 +218,7 @@ Deletes the selected custom test suite. Built-in suites cannot be deleted, and t
 
 <summary>Tenant</summary>
 
-The tenant's name, tenant ID, and primary domain. The tenant ID can be copied to the clipboard. The card's **Tenant** heading opens the [edit.md](../tenant/manage/edit.md "mention") page for the tenant.
+The tenant's name, tenant ID, and primary domain. The tenant ID can be copied to the clipboard. **Identities** shows whether users are managed in the cloud only or synced from on-premises Active Directory (hybrid), with the time of the last directory sync and, where the tenant uses password hash sync, the last password sync. Either time turns orange when it is over 24 hours old. The card's **Tenant** heading opens the [edit.md](../tenant/manage/edit.md "mention") page for the tenant.
 
 </details>
 

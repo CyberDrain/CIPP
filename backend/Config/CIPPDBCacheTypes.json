@@ -85,6 +85,16 @@
     "description": "Cross-tenant access policy configuration"
   },
   {
+    "type": "ExternalIdentitiesPolicy",
+    "friendlyName": "External Identities Policy",
+    "description": "External collaboration settings (external users can remove themselves)"
+  },
+  {
+    "type": "EntitlementManagementSettings",
+    "friendlyName": "Entitlement Management Settings",
+    "description": "Entitlement management external user lifecycle settings"
+  },
+  {
     "type": "CrossTenantPartners",
     "friendlyName": "Cross-Tenant Partner Organisations",
     "description": "Cross-tenant access settings for each partner organisation"
@@ -103,11 +113,6 @@
     "type": "GroupLifecyclePolicy",
     "friendlyName": "Group Lifecycle Policy",
     "description": "Microsoft 365 group expiration policy"
-  },
-  {
-    "type": "EntraUxSettings",
-    "friendlyName": "Entra Admin Center Settings",
-    "description": "Entra admin center user experience settings (restrict access for non-admins)"
   },
   {
     "type": "Settings",
@@ -149,6 +154,11 @@
     "type": "RoleManagementPolicies",
     "friendlyName": "Role Management Policies",
     "description": "Role management policies"
+  },
+  {
+    "type": "AccessReviewDefinitions",
+    "friendlyName": "Access Review Definitions",
+    "description": "Access review schedules for guests, groups and privileged roles"
   },
   {
     "type": "RoleAssignmentScheduleInstances",
@@ -206,6 +216,11 @@
     "description": "Last sign-in of every app secret and certificate that signed in (Entra ID P1)"
   },
   {
+    "type": "AgentBlueprints",
+    "friendlyName": "Agent Blueprints",
+    "description": "Entra agent identity blueprints with their sponsors, owners, credentials, permissions and agents"
+  },
+  {
     "type": "AppFederatedCredentials",
     "friendlyName": "App Federated Credentials",
     "description": "Federated identity credentials on app registrations: the issuer and subject whose tokens sign in as the app"
@@ -259,6 +274,11 @@
     "type": "MFAState",
     "friendlyName": "MFA State",
     "description": "Multi-factor authentication state"
+  },
+  {
+    "type": "MFASignInMethods",
+    "friendlyName": "MFA Sign-in Methods",
+    "description": "Registered MFA method types and default sign-in method per user on tenants without Entra ID P1, looked up one user at a time by a manual MFA report sync (at most once every 7 days)"
   },
   {
     "type": "ExoAntiPhishPolicies",
@@ -471,6 +491,12 @@
     "type": "SharePointUsageReport",
     "friendlyName": "SharePoint Usage Report (Tenant-level)",
     "description": "Aggregated SharePoint storage usage across all sites in the tenant"
+  },
+  {
+    "type": "SharePointStorageTrend",
+    "collectedBy": "SharePointUsageReport",
+    "friendlyName": "SharePoint Storage Trend",
+    "description": "Daily SharePoint and OneDrive storage totals for the tenant over the last 180 days"
   },
   {
     "type": "SiteActivity",
@@ -698,6 +724,16 @@
     "description": "Permission grant policies with their includes/excludes condition sets for OAuth app consent"
   },
   {
+    "type": "Windows365ProvisioningPolicies",
+    "friendlyName": "Windows 365 Provisioning Policies",
+    "description": "Windows 365 provisioning policies with their group assignments"
+  },
+  {
+    "type": "Windows365UserSettings",
+    "friendlyName": "Windows 365 User Settings",
+    "description": "Windows 365 user settings with their group assignments"
+  },
+  {
     "type": "AutopilotDeploymentProfiles",
     "friendlyName": "Autopilot Deployment Profiles",
     "description": "Windows Autopilot deployment profiles with assignments"
@@ -711,6 +747,11 @@
     "type": "IntuneDeviceEnrollmentConfigurations",
     "friendlyName": "Intune Device Enrollment Configurations",
     "description": "Device enrollment configurations with assignments (legacy IntunePolicies cache type)"
+  },
+  {
+    "type": "IntuneEnrollmentNotifications",
+    "friendlyName": "Intune Enrollment Notifications",
+    "description": "Intune enrollment notifications with their assignments"
   },
   {
     "type": "IntuneDeviceManagementSettings",
@@ -799,6 +840,11 @@
     "description": "Mailbox plans with recipient limits and send/receive sizes normalized to MB"
   },
   {
+    "type": "ExoCASMailboxPlans",
+    "friendlyName": "Exchange CAS Mailbox Plans",
+    "description": "Client access settings (POP, IMAP, ActiveSync) that new mailboxes get from each mailbox plan"
+  },
+  {
     "type": "ExoRetentionPolicyTags",
     "friendlyName": "Exchange Retention Policy Tags",
     "description": "Retention policy tags with retention action, age limit and derived day count"
@@ -878,6 +924,17 @@
     "collectedBy": "ExoLabels",
     "friendlyName": "Compliance Sensitivity Label Policies",
     "description": "Microsoft Purview sensitivity label policies from the Security & Compliance endpoint"
+  },
+  {
+    "type": "ExoAutoLabelPolicies",
+    "friendlyName": "Compliance Auto-labeling Policies",
+    "description": "Microsoft Purview auto-labeling policies from the Security & Compliance endpoint"
+  },
+  {
+    "type": "ExoAutoLabelRules",
+    "collectedBy": "ExoAutoLabelPolicies",
+    "friendlyName": "Compliance Auto-labeling Rules",
+    "description": "Microsoft Purview auto-labeling rules from the Security & Compliance endpoint"
   },
   {
     "type": "DlpComplianceRules",
@@ -973,5 +1030,35 @@
     "type": "CsTeamsGuestMessagingConfiguration",
     "friendlyName": "Teams Guest Messaging Configuration",
     "description": "What guest users can do in Teams chats: chatting, editing and deleting messages, Giphy, memes and stickers"
+  },
+  {
+    "type": "CsTeamsChannelsPolicy",
+    "friendlyName": "Teams Channels Policy",
+    "description": "Global Teams channels policy: private team discovery, private and shared channel creation, and sharing channels with people outside the organisation"
+  },
+  {
+    "type": "CsTeamsMeetingConfiguration",
+    "friendlyName": "Teams Meeting Configuration",
+    "description": "Tenant-wide Teams meeting configuration: anonymous join, anonymous app interaction, invitation links and media ports"
+  },
+  {
+    "type": "CsTeamsEnhancedEncryptionPolicy",
+    "friendlyName": "Teams Enhanced Encryption Policy",
+    "description": "Global Teams enhanced encryption policy: end-to-end encryption for calls and meetings"
+  },
+  {
+    "type": "CsOnlineVoicemailPolicy",
+    "friendlyName": "Teams Voicemail Policy",
+    "description": "Global Teams voicemail policy: transcription, translation, profanity masking, data sharing and recording length"
+  },
+  {
+    "type": "CompliancePolicyConfig",
+    "friendlyName": "Compliance Policy Configuration",
+    "description": "Microsoft Purview tenant policy settings from the Security & Compliance endpoint, including co-authoring for files with sensitivity labels"
+  },
+  {
+    "type": "ComplianceAuditLogRetentionPolicies",
+    "friendlyName": "Audit Log Retention Policies",
+    "description": "Microsoft Purview audit log retention policies: name, duration, priority and the record types, activities and users they cover"
   }
 ]

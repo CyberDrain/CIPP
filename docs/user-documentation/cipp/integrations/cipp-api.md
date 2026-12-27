@@ -2,14 +2,14 @@
 
 ## **Creating an API Client (App Registration)**
 
-1. Navigate to CIPP > Integrations and click on CIPP-API.
+1. Navigate to CIPP > Settings > Integrations and click on CIPP-API.
 2. Creating an API client:
    1. If you need to create an API Client
       1. Click on Actions > Create New Client.
       2. Fill out the form with the App Name.
    2. If you've already created an App Registration and would like to import it:
       1. Click on Actions > Add Existing Client.
-      2. Select the API Client from the list. The CIPP-SAM and CIPP-SSO applications are never offered here and cannot be added, reset or deleted as API clients; manage them from [credentials.md](../advanced/authentication/credentials.md "mention") instead.
+      2. Select the API Client from the list. The CIPP-SAM and CIPP-SSO applications are never offered here and cannot be added, reset, or deleted as API clients; manage them from [credentials.md](../advanced/authentication/credentials.md "mention") instead.
    3. Ensure that you Enable the client in order to save it to the CIPP web app's authentication settings.
    4. Optionally set the [#custom-roles](../../../setup/setting-up-cipp/roles.md#custom-roles "mention") and Allowed IP Ranges for additional security.
    5. Select if you want MCP Access Allowed for this client. Enabling MCP Access sets this client up as an MCP connector app (the app your AI signs in as); CIPP automatically creates and manages a separate shared **CIPP-MCP** resource app that the tokens are issued for. You can enable MCP Access on more than one client. Connectors that sign a user in run with that user's own CIPP role; the client's role and IP range only apply when the client calls with its own secret and no user. Turning MCP Access on needs a role that holds the `CIPP.AppSettings.ReadWrite` permission for all tenants, as the **admin** and **superadmin** roles do. For other roles the switch is greyed out on a client that does not have MCP Access yet, but they can still edit a client that already has it. MCP Access is only supported on the latest CIPP infrastructure. See [#enable-the-mcp-feature](cipp-api.md#enable-the-mcp-feature "mention") for more information.
@@ -25,11 +25,11 @@ Custom Roles will limit which API endpoints each API Client can access. This can
 {% endhint %}
 
 {% hint style="info" %}
-You can give an API client any role that stays within your own permissions, as long as none of your custom roles limits tenants, blocks endpoints, or blocks the All Tenants view or tenant groups. If one of them does, you can only give a client one of your own custom roles, and that role must block every endpoint your other roles block. The same applies when you change, reset the secret of or delete an existing client. Ask a CIPP admin if a client needs a different role.
+You can give an API client any role that stays within your own permissions, as long as none of your custom roles limits tenants, blocks endpoints, or blocks the All Tenants view or tenant groups. If one of them does, you can only give a client one of your own custom roles, and that role must block every endpoint your other roles block. The same applies when you change, reset the secret of, or delete an existing client. Ask a CIPP admin if a client needs a different role.
 {% endhint %}
 
 {% hint style="info" %}
-API client app registrations and the **CIPP-MCP** app are managed from this page. The application pages under Tenant Administration will not change or delete them.
+API client app registrations and the **CIPP-MCP** app are managed from this page. The application pages under Tenant will not change or delete them.
 {% endhint %}
 
 ## API Usage
@@ -38,7 +38,7 @@ API client app registrations and the **CIPP-MCP** app are managed from this page
 The usage figures need the SuperAdmin role. On instances where egress accounting isn't enabled, such as most self-hosted deployments, the tab shows "API egress accounting is not enabled on this instance." instead.
 {% endhint %}
 
-The **API Usage** tab on the CIPP-API page holds the **API Egress** card, which shows how much data this instance has served and which endpoints served it. Use the **24h**, **3d** and **7d** toggle in the card header to set the trend window.
+The **API Usage** tab on the CIPP-API page holds the **API Egress** card, which shows how much data this instance has served and which endpoints served it. Use the **24h**, **3d**, and **7d** toggle in the card header to set the trend window.
 
 **Daily total**
 
@@ -91,14 +91,14 @@ After creating your first API client, the page will update to include additional
 
 ## **Disabling an API Client**
 
-1. Navigate to CIPP > Integrations and click on CIPP-API.
+1. Navigate to CIPP > Settings > Integrations and click on CIPP-API.
 2. Find the API client in the table and click on the 3 dots in the Actions column > Edit.
 3. Flip the Enabled switch off and click Submit.
 4. At the top of the page, go to Actions and click Save to Azure.
 
 ## **Rotating Secrets**
 
-1. Navigate to CIPP > Integrations and click on CIPP-API.
+1. Navigate to CIPP > Settings > Integrations and click on CIPP-API.
 2. Find the API client in the table and click on the 3 dots in the Actions column > Reset Application Secret.
 3. Copy the new Secret to a secure location.
 
@@ -128,7 +128,10 @@ If the MCP tab reports that setup is blocked, an app registration left over from
 {% endhint %}
 
 {% hint style="info" %}
-**No client ID or secret needed.** CIPP publishes its OAuth details at a standard discovery address, so supported AI clients configure themselves from the MCP URL alone.
+**Most AI clients need no client ID or secret.** CIPP publishes its OAuth details at a standard discovery address, so supported AI clients configure themselves from the MCP URL alone. There are two exceptions:
+
+- **ChatGPT** needs a client ID and its own callback URL, but no secret. See [#connecting-chatgpt](cipp-api.md#connecting-chatgpt "mention").
+- **Copilot Studio and Microsoft 365 Copilot agents** need a client ID and a secret. See [#copilot-studio-and-microsoft-365-copilot-agents](cipp-api.md#copilot-studio-and-microsoft-365-copilot-agents "mention").
 {% endhint %}
 
 {% stepper %}
@@ -136,7 +139,7 @@ If the MCP tab reports that setup is blocked, an app registration left over from
 
 ### Enable the MCP Feature
 
-In CIPP: **CIPP → Application Settings → Features** → turn on **MCP Server**.
+In CIPP: **CIPP → Settings → Application Settings → Features** → turn on **MCP Server**.
 {% endstep %}
 
 {% step %}
@@ -165,7 +168,7 @@ Open the [cipp-api.md](cipp-api.md "mention") page and **Create New Client** (or
 Click **Actions → Save to Azure**. This does all the Entra/Azure configuration for you automatically, including the callback URLs of the AI providers CIPP supports out of the box:
 
 - **Claude** (`claude.ai` and `claude.com` for legacy purposes)
-- **ChatGPT** connectors
+- **ChatGPT** connections that use the older shared callback. A new ChatGPT connection has a callback URL of its own, which you add yourself: see [#connecting-chatgpt](cipp-api.md#connecting-chatgpt "mention")
 - **Visual Studio Code** / GitHub Copilot Chat
 - **Copilot Studio** and Microsoft 365 Copilot agents
 - Local desktop and CLI clients, via a loopback callback
@@ -178,14 +181,19 @@ The instance restarts. Give it up to \~60 seconds before connecting. For AI prov
 
 ### Add the Connector in Your LLM
 
-Add CIPP as a custom connector in your AI and give it the MCP URL. That's all you need: no client ID and no secret. The URL is `https://<your-cipp-api-url>/api/ExecMCP` and can be found on the API page.
+Add CIPP as a custom connector in your AI and give it the MCP URL. Apart from ChatGPT and Copilot, that's all you need: no client ID and no secret. The URL is `https://<your-cipp-api-url>/api/ExecMCP` and can be found on the API page.
 
 Click **Connect**. You'll be redirected to your normal Microsoft / CIPP sign-in, so log in and approve. Your LLM completes the connection and CIPP's read tools appear. The connector acts as you: every call runs with your own CIPP role, so each person who connects needs a CIPP role that covers the tools they use.
 
 If you have **more than one** MCP client enabled, add `?client=<client-id>` to the URL (for example `https://<your-cipp-api-url>/api/ExecMCP?client=<client-id>`) so the connector signs in as that specific client. With a single MCP client the bare URL is fine. CIPP shows the exact per-client URL on the **MCP** tab of the CIPP-API integration.
 
 {% hint style="info" %}
-**Copilot Studio / Microsoft 365 Copilot agents are the exception.** They sign in as a confidential client with a secret, so follow [#copilot-studio-and-microsoft-365-copilot-agents](cipp-api.md#copilot-studio-and-microsoft-365-copilot-agents "mention") instead of this step. If your connection drops or the AI asks for a client ID, see the troubleshooting section below.
+**ChatGPT and Copilot are the exceptions.** Follow their own sections instead of this step:
+
+- **ChatGPT** gives each new connection its own callback URL, which has to be added in CIPP: [#connecting-chatgpt](cipp-api.md#connecting-chatgpt "mention").
+- **Copilot Studio and Microsoft 365 Copilot agents** sign in as a confidential client with a secret: [#copilot-studio-and-microsoft-365-copilot-agents](cipp-api.md#copilot-studio-and-microsoft-365-copilot-agents "mention").
+
+If your connection drops or the AI asks for a client ID, see the troubleshooting section below.
 {% endhint %}
 {% endstep %}
 
@@ -211,7 +219,7 @@ If tools show up and return data, you're done.
 
 | How the connector signs in | Runs with |
 | --- | --- |
-| A user signs in (PKCE, as Claude, ChatGPT and VS Code do, or a client secret, as Copilot Studio does) | **That user's own CIPP role** and its IP restrictions. The client's role is ignored. |
+| A user signs in (PKCE, as Claude, ChatGPT, and VS Code do, or a client secret, as Copilot Studio does) | **That user's own CIPP role** and its IP restrictions. The client's role is ignored. |
 | The client's ID and secret only, no user (client credentials) | **The API client's role** and IP range. |
 
 **Conditional Access.** Entra evaluates CA "cloud apps" against the _resource_ a sign-in is for, so scope any MCP Conditional Access to the **CIPP-MCP** resource app. One policy covers every connector, whichever client it uses. Scoping CA to the client app does **not** govern MCP sign-ins. Avoid **device-compliance** or **named-location** controls on CIPP-MCP: MCP tokens come from the AI provider's cloud IPs on an unmanaged device, so those will block the connector (MFA is already satisfied at the interactive sign-in and carried in the refresh). Device-compliance CA on your portal-login app is unaffected, because MCP is a separate resource.
@@ -241,15 +249,57 @@ In Azure instead: **Entra ID → App registrations →** your MCP client app **�
 
 **Asked to sign in again roughly every hour?** The AI needs the `offline_access` permission to receive a refresh token; current CIPP adds it automatically. After updating, disconnect and reconnect the connector once.
 
+**ChatGPT says "Some app settings were rejected"?** The connection's callback URL isn't registered in CIPP. Set the connection up with a user-defined OAuth client and add the callback URL ChatGPT shows you, as described in [#connecting-chatgpt](cipp-api.md#connecting-chatgpt "mention").
+
 **AI asks for a client ID?** It doesn't support automatic registration. Enter the Application (Client) ID of the API client you flagged _MCP Access Allowed_ (the client, not the CIPP-MCP resource) and leave the secret blank.
 
 **Every AI is a little different.** Check your provider's connector docs, or ask your AI directly: `Read the CIPP MCP setup instructions at https://docs.cipp.app/user-documentation/cipp/integrations/cipp-api#cipp-mcp and walk me through setting up the CIPP MCP integration. Give me the steps in order, the exact field values, the redirect/callback URL, and the ExecMCP endpoint URL.`
 
 </details>
 
+## Connecting ChatGPT
+
+ChatGPT gives each new connection its own callback URL, in the form `https://chatgpt.com/connector/oauth/<callback-id>`. CIPP can't register that address in advance, so you add it to your MCP client and give ChatGPT the client ID yourself. A ChatGPT connection that already works needs no change.
+
+{% hint style="info" %}
+Do the [#cipp-mcp](cipp-api.md#cipp-mcp "mention") steps first, up to and including **Save to Azure**. Adding the callback needs a role that holds the `CIPP.AppSettings.ReadWrite` permission for all tenants, as the **admin** and **superadmin** roles do.
+{% endhint %}
+
+{% stepper %}
+{% step %}
+
+### Start the Connection in ChatGPT
+
+In ChatGPT, add CIPP as a custom MCP server. For the server URL, use the **Connector URL** shown for your client on the **MCP** tab of the CIPP-API integration. For authentication, choose **User-Defined OAuth Client**, then copy the callback URL ChatGPT shows. Leave ChatGPT open, because you come back to it in the last step.
+
+{% endstep %}
+
+{% step %}
+
+### Add the Callback in CIPP
+
+On the **MCP** tab, find the section for the same client. Paste the callback URL into the **Mobile & desktop callbacks** box, press Enter, and click **Save Redirect URIs**. Keep any callbacks already in the box, because other connections may use them.
+
+{% endstep %}
+
+{% step %}
+
+### Enter the Client ID and Connect
+
+Back in ChatGPT, enter the MCP client's **Application (Client) ID** and leave the secret blank. Finish creating the connection, then sign in with your Microsoft account and approve.
+
+{% hint style="warning" %}
+Use the ID of the API client you turned **MCP Access Allowed** on for. It is the value after `?client=` in the **Connector URL**. The **Application (Client) ID** on the **MCP Resource App** card belongs to the shared CIPP-MCP app and does not work here.
+{% endhint %}
+
+{% endstep %}
+{% endstepper %}
+
+Each ChatGPT connection has its own callback URL. If you delete the connection and create it again, add the new URL and remove the old one.
+
 ## Copilot Studio and Microsoft 365 Copilot Agents
 
-Copilot Studio (and Microsoft 365 Copilot agents) is the one supported client that **can't** use the automatic, no-client-ID/no-secret flow above. The Power Platform connector behind Copilot Studio signs in as a confidential client with a **client secret**, which Microsoft Entra requires you to wire up by hand. It signs in as the **MCP client app** (the API client you flagged MCP Access), and CIPP pre-registers the callback for you when you run **Save to Azure**. You just supply the client ID, secret, and scopes in Copilot Studio's wizard.
+Copilot Studio (and Microsoft 365 Copilot agents) **can't** use the automatic, no-client-ID/no-secret flow above, and unlike ChatGPT it also needs a secret. The Power Platform connector behind Copilot Studio signs in as a confidential client with a **client secret**, which Microsoft Entra requires you to wire up by hand. It signs in as the **MCP client app** (the API client you flagged MCP Access), and CIPP pre-registers the callback for you when you run **Save to Azure**. You just supply the client ID, secret, and scopes in Copilot Studio's wizard.
 
 {% hint style="info" %}
 Do the [#cipp-mcp](cipp-api.md#cipp-mcp "mention") steps first (Enable MCP → create the MCP client → **Save to Azure**). Keep the **MCP client's Application (Client) ID** and its **secret** handy. If you didn't save the secret, reset it with **Actions → Reset Application Secret**.

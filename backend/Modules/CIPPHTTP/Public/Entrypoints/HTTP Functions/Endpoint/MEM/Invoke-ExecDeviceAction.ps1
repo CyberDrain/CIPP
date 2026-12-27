@@ -71,6 +71,11 @@ function Invoke-ExecDeviceAction {
                 $ActionBody = @{ scriptPolicyId = "$ScriptPolicyId" } | ConvertTo-Json -Compress
                 break
             }
+            { $_ -in 'remoteLock', 'rotateBitLockerKeys', 'rotateFileVaultKey' } {
+                # Graph takes no request body for these actions
+                $ActionBody = '{}'
+                break
+            }
             default { $ActionBody = $Request.Body | ConvertTo-Json -Compress }
         }
 

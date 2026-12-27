@@ -2,7 +2,9 @@
   "name": "TeamsGlobalCallingPolicy",
   "label": "Define Global Calling Policy for Teams",
   "cat": "Teams Standards",
-  "tag": [],
+  "tag": [
+    "ASD Blueprint (teams/setting-and-policies/global-settings/voice/calling)"
+  ],
   "impact": "Low Impact",
   "helpText": "Sets recording, transcription, recording consent, Copilot, external call forwarding, spam filtering, busy on busy and voicemail for Teams calls on the Global calling policy. Each setting can be left blank to keep the tenant's current value.",
   "executiveText": "Decides how one-to-one and phone calls in Teams are handled across the organisation: whether calls can be recorded and transcribed, whether the other party is asked for consent first, how long recordings are kept, whether calls can be forwarded to outside phone numbers whether suspected spam calls are flagged, and what happens to a call that arrives while someone is busy or does not answer. This keeps call privacy and fraud protection consistent instead of depending on each tenant's defaults.",
@@ -210,6 +212,27 @@
         }
       ],
       "default": ""
+    },
+    "AllowWebPSTNCalling": {
+      "type": "autoComplete",
+      "label": "Web PSTN calling",
+      "helperText": "Whether users can make and receive phone (PSTN) calls from Teams in a web browser. Leave blank to keep the tenant's current value.",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Keep the tenant's current value",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
     }
   },
   "expected": {
@@ -221,7 +244,8 @@
     "AllowCallForwardingToPhone": "%AllowCallForwardingToPhone%",
     "SpamFilteringEnabledType": "%SpamFilteringEnabledType%",
     "BusyOnBusyEnabledType": "%BusyOnBusyEnabledType%",
-    "AllowVoicemail": "%AllowVoicemail%"
+    "AllowVoicemail": "%AllowVoicemail%",
+    "AllowWebPSTNCalling": "%AllowWebPSTNCalling%"
   },
   "read": {
     "cacheType": "CsTeamsCallingPolicy"
@@ -240,7 +264,8 @@
           "AllowCallForwardingToPhone": "%AllowCallForwardingToPhone%",
           "SpamFilteringEnabledType": "%SpamFilteringEnabledType%",
           "BusyOnBusyEnabledType": "%BusyOnBusyEnabledType%",
-          "AllowVoicemail": "%AllowVoicemail%"
+          "AllowVoicemail": "%AllowVoicemail%",
+          "AllowWebPSTNCalling": "%AllowWebPSTNCalling%"
         }
       }
     ]

@@ -2,5 +2,5 @@
 icon: shield
 ---
 
-# Security & Compliance
+# Security
 

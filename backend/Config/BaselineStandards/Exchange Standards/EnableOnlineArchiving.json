@@ -3,9 +3,9 @@
   "label": "Enable Online Archive for all users",
   "cat": "Exchange Standards",
   "tag": [
-    "Essential 8 (1511)",
     "NIST CSF 2.0 (PR.DS-11)",
-    "SMB1001 (3.1)"
+    "SMB1001 (3.1)",
+    "ASD Blueprint (design/shared-services/exchange-online/mailbox-archive)"
   ],
   "impact": "Low Impact",
   "helpText": "Enables the In-Place Online Archive for all UserMailboxes with a valid license.",

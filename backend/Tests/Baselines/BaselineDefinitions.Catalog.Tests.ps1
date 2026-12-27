@@ -53,6 +53,14 @@ Describe 'Baseline definition catalog' {
         $Missing | Should -BeNullOrEmpty
     }
 
+    It 'accepts the government SharePoint plan wherever it accepts SharePoint Plan 2' {
+        $Missing = @($script:Definitions | Where-Object {
+                $Plans = @($_.Definition.requiredCapabilities | ForEach-Object { $_ })
+                $Plans -contains 'SHAREPOINTENTERPRISE' -and $Plans -notcontains 'SHAREPOINTENTERPRISE_GOV'
+            } | ForEach-Object { $_.Name })
+        $Missing | Should -BeNullOrEmpty
+    }
+
     It 'resolves every prepare hook to a function, under the name guard the engine enforces' {
         $Broken = @($script:Definitions | Where-Object { $_.Definition.prepare } | Where-Object {
                 $_.Definition.prepare -notmatch '^Get-CIPPBaseline[A-Za-z0-9]+$' -or
@@ -74,6 +82,21 @@ Describe 'Baseline definition catalog' {
                 $_.Definition.delete.executor -notmatch '^[A-Za-z0-9]+$' -or
                 $script:BaselineFunctions -notcontains "Invoke-CIPPBaselineDelete$($_.Definition.delete.executor)"
             } | ForEach-Object { "$($_.Name) -> Invoke-CIPPBaselineDelete$($_.Definition.delete.executor)" })
+        $Broken | Should -BeNullOrEmpty
+    }
+
+    It 'points every replacedBy at a live, non-deprecated standard' {
+        # The editor offers to add the replacement beside the retired standard, so a broken
+        # pointer leaves operators with a warning they can't act on.
+        $ByName = @{}
+        foreach ($Entry in $script:Definitions) { $ByName[$Entry.Name] = $Entry.Definition }
+        $Broken = @(foreach ($Entry in $script:Definitions) {
+                $Pointer = $Entry.Definition.replacedBy
+                if (-not $Pointer) { continue }
+                if ($Entry.Definition.deprecated -ne $true) { "$($Entry.Name) has replacedBy but is not deprecated"; continue }
+                $Target = $ByName["$Pointer"]
+                if (-not $Target -or $Target.disabled -eq $true -or $Target.deprecated -eq $true) { "$($Entry.Name) -> $Pointer is not a live standard" }
+            })
         $Broken | Should -BeNullOrEmpty
     }
 
@@ -149,6 +172,25 @@ Describe 'Baseline definition catalog' {
             }
         }
         @($Fixed) | Should -BeNullOrEmpty
+    }
+
+    It 'recommends only values a fixed picker offers' {
+        # Apply recommended saves the recommended value as is when no option matches it, and the
+        # write then sends a value the API rejects on every run.
+        $Broken = foreach ($Entry in $script:Definitions) {
+            foreach ($Property in @(($Entry.Definition.variables ?? [PSCustomObject]@{}).PSObject.Properties)) {
+                $Variable = $Property.Value
+                if ($Variable.type -ne 'autoComplete' -or $Variable.creatable -eq $true -or -not $Variable.options -or -not $Variable.PSObject.Properties['recommended']) { continue }
+                foreach ($Recommended in @($Variable.recommended)) {
+                    # Typed match: PowerShell's -contains treats $false and '' as equal.
+                    $Offered = foreach ($Value in @($Variable.options.value)) {
+                        if ($null -ne $Value -and $null -ne $Recommended -and $Value.GetType() -eq $Recommended.GetType() -and $Value -eq $Recommended) { $true; break }
+                    }
+                    if (-not $Offered) { "$($Entry.Definition.name).$($Property.Name) recommends '$Recommended'" }
+                }
+            }
+        }
+        @($Broken) | Should -BeNullOrEmpty
     }
 
     It 'requires a value for every variable that has no default' {

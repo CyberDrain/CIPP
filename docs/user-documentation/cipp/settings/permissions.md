@@ -74,7 +74,7 @@ The check also compares the Microsoft Graph permissions CIPP needs with the ones
 CIPP grants these permissions itself during its nightly permission update, signed in as the CIPP service account. The usual cause is that the service account does not hold a role that is allowed to grant them. To fix it:
 
 1. In Entra, assign the **Privileged Role Administrator** role to the CIPP service account. **Global Administrator** also works. If you use Privileged Identity Management, make the assignment active rather than eligible.
-2. Wait for the next nightly permission update. A failed update is retried a day after the last attempt, so this can take up to two nights. To apply it straight away, run **Refresh CPV Permissions** on the \*Partner Tenant row under CIPP > Application Settings > [Tenants](tenants.md). That row is listed only when the partner tenant is included in the tenant list, and the action needs a role with access to it.
+2. Wait for the next nightly permission update. A failed update is retried a day after the last attempt, so this can take up to two nights. To apply it straight away, run **Refresh CPV Permissions** on the \*Partner Tenant row under CIPP > Settings > Application Settings > [Tenants](tenants.md). That row is listed only when the partner tenant is included in the tenant list, and the action needs a role with access to it.
 3. Select **Refresh** on the Permissions check and confirm the warnings have cleared.
 
 If you would rather not give the service account that role, a Global Administrator can grant the permissions manually:
@@ -92,7 +92,7 @@ CIPP grants its own permissions, in your tenant and in your clients' tenants, si
 2. Go to **API permissions** and select **Add a permission**, then **Microsoft Graph** and **Delegated permissions**. Add each permission the card lists.
 3. Select **Grant admin consent** for your tenant, signed in as a Global Administrator.
 4. Refresh your token in the [SAM Setup Wizard](../sam-setup-wizard.md). For an additional partner tenant, reconnect it on the Partner Tenants page instead.
-5. Run **Refresh CPV Permissions** on the \*Partner Tenant row under CIPP > Application Settings > [Tenants](tenants.md) to restore the rest of CIPP's permissions in your tenant, then select **Refresh** on the Permissions check.
+5. Run **Refresh CPV Permissions** on the \*Partner Tenant row under CIPP > Settings > Application Settings > [Tenants](tenants.md) to restore the rest of CIPP's permissions in your tenant, then select **Refresh** on the Permissions check.
 
 ### Application secret
 

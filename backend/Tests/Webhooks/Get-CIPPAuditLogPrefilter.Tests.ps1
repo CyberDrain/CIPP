@@ -140,7 +140,7 @@ Describe 'Get-CIPPAuditLogPrefilter against the engine: every preset on its own'
         }
     }
 
-    It 'matches its own positive record for <Name> when every condition can be shaped from the raw record' -ForEach @($script:Presets.Where({ -not @($_.Conditions.Property.label -match '^(CIPPGeoLocation|CIPPBadRepIP|CIPPHostedIP)$').Count })) {
+    It 'matches its own positive record for <Name> when every condition can be shaped from the raw record' -ForEach @($script:Presets.Where({ -not @($_.Conditions.Property.label -match '^(CIPPGeoLocation|CIPPBadRepIP|CIPPHostedIP|CIPPTargetUser)$').Count })) {
         $Comparison = Compare-Prefilter -Rules (, @($Conditions)) -Records $script:PresetCorpus
         $Comparison.Matched | Should -Contain "$Name-hit"
         $Comparison.Kept | Should -Contain "$Name-hit"

@@ -74,7 +74,20 @@ function Set-CIPPDefenderEDRPolicy {
         if ($CheckExistingEDR) {
             "$($TenantFilter): EDR Policy already exists. Skipping"
         } else {
-            $EDRRequest = New-GraphPOSTRequest -uri 'https://graph.microsoft.com/beta/deviceManagement/configurationPolicies' -tenantid $TenantFilter -type POST -body $EDRbody
+            try {
+                $EDRRequest = New-GraphPOSTRequest -uri 'https://graph.microsoft.com/beta/deviceManagement/configurationPolicies' -tenantid $TenantFilter -type POST -body $EDRbody
+            } catch {
+                $Refusal = $_
+                $Connector = if ($EDR.Config) {
+                    try { @(New-CIPPDbRequest -TenantFilter $TenantFilter -Type 'MDEOnboarding') | Select-Object -First 1 } catch { $null }
+                }
+                if ($Connector.partnerState -eq 'notSetUp' -or ($Connector.id -and $Connector.partnerState -eq 'unavailable')) {
+                    $Explained = [System.Exception]::new("Intune refused the EDR policy. At the last check this tenant was not connected to Microsoft Defender for Endpoint, which 'Auto-configure from MDE connector' needs. Connect it with the 'Defender for Endpoint - Intune Compliance Connector' baseline, or turn that setting off. If you connected it just now, try again in a few minutes.", $Refusal.Exception)
+                    $Explained.Data['RawErrorBody'] = $Refusal.Exception.Data['RawErrorBody'] ?? $Refusal.Exception.Message
+                    throw $Explained
+                }
+                throw $Refusal
+            }
             if ($EDR.AssignTo -and $EDR.AssignTo -ne 'none') {
                 $AssignBody = if ($EDR.AssignTo -ne 'AllDevicesAndUsers') { '{"assignments":[{"id":"","target":{"@odata.type":"#microsoft.graph.' + $($EDR.AssignTo) + 'AssignmentTarget"}}]}' } else { '{"assignments":[{"id":"","target":{"@odata.type":"#microsoft.graph.allDevicesAssignmentTarget"}},{"id":"","target":{"@odata.type":"#microsoft.graph.allLicensedUsersAssignmentTarget"}}]}' }
                 $null = New-GraphPOSTRequest -uri "https://graph.microsoft.com/beta/deviceManagement/configurationPolicies('$($EDRRequest.id)')/assign" -tenantid $TenantFilter -type POST -body $AssignBody

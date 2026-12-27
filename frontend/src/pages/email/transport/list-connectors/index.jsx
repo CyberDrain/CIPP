@@ -18,7 +18,6 @@ const Page = () => {
     syncTitle: "Sync Connectors",
     allowToggle: true,
     defaultCached: false,
-    allowAllTenantSync: true,
     serverPagination: true,
     cacheColumns: [],
   });

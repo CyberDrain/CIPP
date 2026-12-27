@@ -1,3 +1,4 @@
+import { CippHead } from "../../../../../components/CippComponents/CippHead";
 import { Layout as DashboardLayout } from "../../../../../layouts/index";
 import { CippIcons } from "../../../../../utils/icon-registry"
 import { useRouter } from "next/router";
@@ -143,6 +144,7 @@ const Page = () => {
       actionsData={relationshipData}
       backUrl="/tenant/gdap-management/relationships"
     >
+      <CippHead title={title} />
       {relationshipRequest.isLoading && <CippFormSkeleton layout={[2, 1, 2, 2]} />}
       {relationshipRequest.isSuccess && (
         <Box

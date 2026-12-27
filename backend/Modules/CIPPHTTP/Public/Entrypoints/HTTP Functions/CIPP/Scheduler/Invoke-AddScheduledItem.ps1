@@ -10,7 +10,7 @@ function Invoke-AddScheduledItem {
 
     $DisallowDuplicateName = $Request.Query.DisallowDuplicateName ?? $Request.Body.DisallowDuplicateName
 
-    $HeaderProperties = @('x-ms-client-principal', 'x-ms-client-principal-id', 'x-ms-client-principal-name', 'x-forwarded-for')
+    $HeaderProperties = @('x-ms-client-principal', 'x-ms-client-principal-id', 'x-ms-client-principal-name', 'x-ms-client-principal-idp', 'x-forwarded-for')
     $Headers = $Request.Headers | Select-Object -Property $HeaderProperties -ErrorAction SilentlyContinue
 
     $Table = Get-CIPPTable -TableName 'ScheduledTasks'
@@ -83,6 +83,13 @@ function Invoke-AddScheduledItem {
             }
             # Community repository a template library imports from, as picked on the Template Library page
             $TemplateRepo = $Request.Body.Parameters.TemplateSettings.templateRepo
+            # A repository library can overwrite any shared template when it runs, outside this request's template access check
+            if ($TemplateRepo -and -not (Test-CippTemplateWriteAccess)) {
+                return ([HttpResponseContext]@{
+                        StatusCode = [HttpStatusCode]::Forbidden
+                        Body       = @{ Results = 'A repository template library changes shared templates, so it needs a role that is not limited to specific tenants.' }
+                    })
+            }
             if ($TemplateRepo -and ($TemplateRepo.value -isnot [string] -or -not (Test-CIPPCommunityRepo -FullName $TemplateRepo.value))) {
                 return ([HttpResponseContext]@{
                         StatusCode = [HttpStatusCode]::BadRequest

@@ -1,16 +1,14 @@
 function Invoke-CIPPBaselineM365GroupGuestSettings {
     <#
     .SYNOPSIS
-        M365GroupGuestSettings executor: writes the guest values on the Group.Unified
-        directory setting.
+        M365GroupGuestSettings executor: writes the guest and sensitivity label values on the
+        Group.Unified directory setting.
     .DESCRIPTION
-        Instantiates Group.Unified from its template (live fetch with the same offline
-        fallback DisableM365GroupUsers carries) when the tenant has none, then PATCHes the
-        FULL values array - Graph rejects a partial values array - with every live value
-        resent and only the two guest values overridden, so group creation and naming
-        settings owned by other standards are untouched. The object is always read LIVE
-        because a cached id can be stale. App-only, like DisableM365GroupUsers: this object
-        demands the Groups Administrator right the delegated identity rarely holds.
+        Writes through Set-CIPPBaselineGroupUnifiedSetting, which keeps every other value, so
+        group creation and naming settings owned by other standards are untouched. When this
+        run turns EnableMIPLabels on, the tenant's labels are then synced to Entra ID through
+        the Security & Compliance endpoint (Execute-AzureAdLabelSync), so they can be chosen
+        for groups and sites straight away.
     .FUNCTIONALITY
         Internal
     #>
@@ -26,30 +24,19 @@ function Invoke-CIPPBaselineM365GroupGuestSettings {
         AllowGuestsToBeGroupOwner = & $AsFlag $Remediate.allowGuestsToBeGroupOwner
         AllowGuestsToAccessGroups = & $AsFlag $Remediate.allowGuestsToAccessGroups
     }
-    $TemplateId = '62375ab9-6b52-47ed-826b-58e47e0e304b'
+    $AllowToAddGuests = "$($Remediate.allowToAddGuests.value ?? $Remediate.allowToAddGuests)"
+    if ($AllowToAddGuests) { $Desired['AllowToAddGuests'] = $AllowToAddGuests.ToLower() }
+    $EnableMIPLabels = "$($Remediate.enableMIPLabels.value ?? $Remediate.enableMIPLabels)"
+    if ($EnableMIPLabels) { $Desired['EnableMIPLabels'] = $EnableMIPLabels.ToLower() }
 
-    $Live = @(New-GraphGetRequest -uri 'https://graph.microsoft.com/beta/settings' -tenantid $TenantFilter) | Where-Object { "$($_.displayName)" -eq 'Group.Unified' } | Select-Object -First 1
-    $SettingId = "$($Live.id)"
-    if ([string]::IsNullOrWhiteSpace($SettingId)) {
-        $Template = try {
-            (New-GraphGetRequest -uri "https://graph.microsoft.com/beta/directorySettingTemplates/$TemplateId" -tenantid $TenantFilter).values
+    Set-CIPPBaselineGroupUnifiedSetting -TenantFilter $TenantFilter -Values $Desired
+    Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "Applied M365 group guest settings: guests as owners $($Desired.AllowGuestsToBeGroupOwner), guest access to groups $($Desired.AllowGuestsToAccessGroups)$(if ($Desired.AllowToAddGuests) { ", owners adding guests $($Desired.AllowToAddGuests)" })$(if ($Desired.EnableMIPLabels) { ", sensitivity labels for groups and sites $($Desired.EnableMIPLabels)" })." -Sev 'Info'
+
+    if ($Desired.EnableMIPLabels -eq 'true' -and "$($Current.enableMIPLabels)" -ne 'true') {
+        try {
+            $null = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Execute-AzureAdLabelSync' -Compliance -ErrorAction Stop
         } catch {
-            '[{"name":"NewUnifiedGroupWritebackDefault","defaultValue":"true"},{"name":"EnableMIPLabels","defaultValue":"false"},{"name":"CustomBlockedWordsList","defaultValue":""},{"name":"EnableMSStandardBlockedWords","defaultValue":"false"},{"name":"ClassificationDescriptions","defaultValue":""},{"name":"DefaultClassification","defaultValue":""},{"name":"PrefixSuffixNamingRequirement","defaultValue":""},{"name":"AllowGuestsToBeGroupOwner","defaultValue":"false"},{"name":"AllowGuestsToAccessGroups","defaultValue":"true"},{"name":"GuestUsageGuidelinesUrl","defaultValue":""},{"name":"GroupCreationAllowedGroupId","defaultValue":""},{"name":"AllowToAddGuests","defaultValue":"true"},{"name":"UsageGuidelinesUrl","defaultValue":""},{"name":"ClassificationList","defaultValue":""},{"name":"EnableGroupCreation","defaultValue":"true"}]' | ConvertFrom-Json
+            throw "Sensitivity labels for groups and sites were turned on, but syncing the labels to Entra ID failed: $($_.Exception.Message)"
         }
-        $Values = @($Template | ForEach-Object { @{ name = "$($_.name)"; value = "$($_.defaultValue)" } })
-        $Body = @{ templateId = $TemplateId; values = $Values } | ConvertTo-Json -Depth 10 -Compress
-        $Created = New-GraphPostRequest -tenantid $TenantFilter -uri 'https://graph.microsoft.com/beta/settings' -type POST -body $Body -AsApp $true
-        $SettingId = "$($Created.id)"
-        $Live = $Created
     }
-
-    $PatchValues = @(@($Live.values) | ForEach-Object {
-            $Name = "$($_.name)"
-            $Value = "$($_.value)"
-            if ($Desired.ContainsKey($Name)) { $Value = $Desired[$Name] }
-            @{ name = $Name; value = $Value }
-        })
-    $Body = @{ values = $PatchValues } | ConvertTo-Json -Depth 10 -Compress
-    $null = New-GraphPostRequest -tenantid $TenantFilter -uri "https://graph.microsoft.com/beta/settings/$SettingId" -type PATCH -body $Body -AsApp $true
-    Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "Applied M365 group guest settings: guests as owners $($Desired.AllowGuestsToBeGroupOwner), guest access to groups $($Desired.AllowGuestsToAccessGroups)." -Sev 'Info'
 }

@@ -48,9 +48,38 @@ function Test-CustomScriptSecurity {
             throw "Security violation at line $lineNumber`: Access to internal variable 'CIPPLockedTenant' is not allowed."
         }
 
+        # Splatting and default parameter values hide parameter names from the -Parallel check below
+        if ($variableExpr.Splatted) {
+            $lineNumber = $variableExpr.Extent.StartLineNumber
+            throw "Security violation at line $lineNumber`: Splatting ('@$userPath') is not allowed in custom tests. Pass the parameters by name."
+        }
+        if ($userPath -match '(^|:)PSDefaultParameterValues$') {
+            $lineNumber = $variableExpr.Extent.StartLineNumber
+            throw "Security violation at line $lineNumber`: `$PSDefaultParameterValues is not allowed in custom tests."
+        }
+
         if ($userPath -match '^[^:]+:') {
             $lineNumber = $variableExpr.Extent.StartLineNumber
             throw "Security violation at line $lineNumber`: Scoped/namespace-qualified variable access is not allowed ('$userPath'). Avoid variables such as `$env:, `$global:, and `$script:."
+        }
+    }
+
+    # ForEach-Object -Parallel runs in a new FullLanguage runspace outside the sandbox, and -PipelineVariable
+    # can set $PSDefaultParameterValues. Checked on every command, as names can be dynamic.
+    $CommandParameters = $Ast.FindAll({
+        param($node)
+        $node -is [System.Management.Automation.Language.CommandParameterAst]
+    }, $true)
+
+    foreach ($parameter in $CommandParameters) {
+        $parameterName = $parameter.ParameterName
+        if ($parameterName -eq 'pv') { $parameterName = 'PipelineVariable' }
+        if ($parameterName.Length -lt 2) { continue }
+        foreach ($blockedParameter in 'Parallel', 'PipelineVariable') {
+            if ($blockedParameter.StartsWith($parameterName, [System.StringComparison]::OrdinalIgnoreCase)) {
+                $lineNumber = $parameter.Extent.StartLineNumber
+                throw "Security violation at line $lineNumber`: The -$blockedParameter parameter is not allowed in custom tests."
+            }
         }
     }
 

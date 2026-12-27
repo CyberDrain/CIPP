@@ -10,6 +10,7 @@ BeforeAll {
     function New-CIPPDbRequest { param($TenantFilter, $Type, $Fields, $Id) }
     function Write-LogMessage { param($API, $tenant, $message, $Sev, $LogData) }
     function Get-CIPPDbItem { param($TenantFilter, $Type, [switch]$CountsOnly) }
+    function Get-CIPPAudienceTarget { param($TenantFilter, $AudienceId) }
     function Get-CippTable { param($tablename) @{ TableName = $tablename } }
     function ConvertTo-CIPPODataFilterValue { param($Value) "$Value" }
     function Get-CIPPAzDataTableEntity { param($TableName, $Filter) }
@@ -141,6 +142,7 @@ Describe 'Get-CIPPBaselineReusableSettingsTemplateState' {
 Describe 'Get-CIPPBaselineGroupTemplateState' {
     BeforeEach {
         Mock Get-CIPPDbItem { [PSCustomObject]@{ RowKey = 'Groups-Count'; DataCount = 1 } }
+        Mock Get-CIPPAudienceTarget { }
     }
 
     It 'does not grade a dynamic distribution template: DDLs are not supported by CIPP' {
@@ -160,6 +162,27 @@ Describe 'Get-CIPPBaselineGroupTemplateState' {
         }
         $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ groupTemplate = 'tpl-g' } }
         (Get-CIPPBaselineGroupTemplateState -Item $Item -TenantFilter $script:Tenant).Current.deployed | Should -BeTrue
+    }
+
+    It 'requires Entra ID P1 only for a group with a membership rule' {
+        Mock New-CIPPDbRequest { @() }
+        $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ groupTemplate = 'tpl-g' } }
+        Mock Get-CIPPAzDataTableEntity { [PSCustomObject]@{ RowKey = 'tpl-g'; JSON = '{"displayName":"Shared Mailboxes","groupType":"dynamic","membershipRules":"(user.mail -ne null)"}' } }
+        (Get-CIPPBaselineGroupTemplateState -Item $Item -TenantFilter $script:Tenant).RequiredCapabilities | Should -Be @('AAD_PREMIUM', 'AAD_PREMIUM_P2')
+        Mock Get-CIPPAzDataTableEntity { [PSCustomObject]@{ RowKey = 'tpl-g'; JSON = '{"displayName":"Sec Group","groupType":"security"}' } }
+        (Get-CIPPBaselineGroupTemplateState -Item $Item -TenantFilter $script:Tenant).RequiredCapabilities | Should -BeNullOrEmpty
+    }
+
+    It 'leaves a group an audience manages alone' {
+        Mock Get-CIPPAzDataTableEntity { [PSCustomObject]@{ RowKey = 'tpl-g'; JSON = '{"displayName":"Sec Group","groupType":"security"}' } }
+        Mock New-CIPPDbRequest {
+            if ($Type -eq 'Groups') { @(@{ id = 'g1'; displayName = 'Sec Group' } | ConvertTo-Cached) } else { @() }
+        }
+        Mock Get-CIPPAudienceTarget { [PSCustomObject]@{ RowKey = '11111111-1111-1111-1111-111111111111'; GroupId = 'g1' } }
+        $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ groupTemplate = 'tpl-g' } }
+        $Prepared = Get-CIPPBaselineGroupTemplateState -Item $Item -TenantFilter $script:Tenant
+        $Prepared.Current | Should -BeNullOrEmpty
+        $Prepared.NoDataReason | Should -BeLike '*managed by an audience*'
     }
 
     It 'finds the group from a projected read and hands the executor the full group' {
@@ -577,5 +600,27 @@ Describe 'Get-CIPPBaselineSafeLinksTemplatePolicyState' {
         $Current = [PSCustomObject]@{ policyDeployed = $true; ruleDeployed = $true; templateBody = $Template; policyName = 'CIPP SafeLinks'; ruleName = 'CIPP SafeLinks_Rule' }
         Invoke-CIPPBaselineSafeLinksTemplatePolicy -Remediate $null -TenantFilter $script:Tenant -Current $Current
         Should -Invoke New-ExoRequest -Times 1 -Exactly -ParameterFilter { $cmdlet -eq 'Enable-SafeLinksRule' }
+    }
+}
+
+Describe 'Get-CIPPBaselineIntuneTemplateState licensing' {
+    BeforeAll {
+        function Repair-CIPPIntuneTemplateNesting { param($Template, $Table) $Template }
+        function Get-CIPPIntuneTemplateType { param($Type, $RawJson) $Type }
+        function Get-CIPPIntunePolicyName { param($TemplateType, $RawJSON, $DisplayName) $DisplayName }
+        . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/PrepareHooks/Get-CIPPBaselineIntuneTemplateState.ps1')
+    }
+
+    It 'requires the Windows Update for Business deployment service only for update profiles' -ForEach @(
+        @{ Type = 'windowsDriverUpdateProfiles'; Expected = @('WINDOWSUPDATEFORBUSINESS_DEPLOYMENTSERVICE') }
+        @{ Type = 'windowsQualityUpdateProfiles'; Expected = @('WINDOWSUPDATEFORBUSINESS_DEPLOYMENTSERVICE') }
+        @{ Type = 'Admin'; Expected = $null }
+    ) {
+        Mock New-CIPPDbRequest { @() }
+        Mock Get-CIPPDbItem { }
+        $Json = [PSCustomObject]@{ Type = $Type; Displayname = 'Update policy'; RAWJson = '{"displayName":"Update policy"}' } | ConvertTo-Json -Compress
+        Mock Get-CIPPAzDataTableEntity { [PSCustomObject]@{ RowKey = 'tpl-i'; JSON = $Json } }
+        $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ intuneTemplate = 'tpl-i' } }
+        (Get-CIPPBaselineIntuneTemplateState -Item $Item -TenantFilter $script:Tenant).RequiredCapabilities | Should -Be $Expected
     }
 }

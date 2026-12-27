@@ -1,3 +1,4 @@
+import { CippHead } from '../../../../components/CippComponents/CippHead'
 import { Container } from '@mui/material'
 import { TabbedLayout } from '../../../../layouts/TabbedLayout'
 import { Layout as DashboardLayout } from '../../../../layouts/index'
@@ -7,6 +8,7 @@ import { CippContainerManagement } from '../../../../components/CippSettings/Cip
 const Page = () => {
   return (
     <Container maxWidth="xl">
+      <CippHead title="Status & Updates" noTenant />
       <CippContainerManagement />
     </Container>
   )

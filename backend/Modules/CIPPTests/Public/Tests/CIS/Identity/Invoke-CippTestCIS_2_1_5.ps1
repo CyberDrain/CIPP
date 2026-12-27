@@ -23,8 +23,10 @@ function Invoke-CippTestCIS_2_1_5 {
 
         $Required = @{
             EnableATPForSPOTeamsODB    = $true
-            EnableSafeDocs             = $true
-            AllowSafeDocsOpen          = $false
+        }
+        if (Test-CIPPStandardLicense -StandardName 'CIS_2_1_5' -TenantFilter $Tenant -RequiredCapabilities 'SAFEDOCS' -SkipLog) {
+            $Required.EnableSafeDocs = $true
+            $Required.AllowSafeDocsOpen = $false
         }
         $Failures = [System.Collections.Generic.List[string]]::new()
         foreach ($key in $Required.Keys) {

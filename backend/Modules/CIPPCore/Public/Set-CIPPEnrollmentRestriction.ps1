@@ -21,7 +21,8 @@ function Set-CIPPEnrollmentRestriction {
         'On' (do not assign) leaves the assignment as it is.
 
         -CreateGroups creates the customGroup names no tenant group matches with New-CIPPGroup,
-        from the group template of that name when there is one and otherwise as a security group,
+        as the audience's group when an audience has the name (New-CIPPAudienceGroup), else from the group template of
+        that name when there is one and otherwise as a security group,
         before any restriction object is written. When it creates one, the restriction is assigned by id, since a new group may not
         be listed by name yet. A wildcard name cannot be created and is left to match what exists.
     .FUNCTIONALITY
@@ -56,12 +57,20 @@ function Set-CIPPEnrollmentRestriction {
             $ResolvedIds = [System.Collections.Generic.List[string]]::new()
             $CreatedAny = $false
             $GroupTemplates = $null
+            $Audiences = $null
             foreach ($Name in @("$($Settings.customGroup)".Split(',').Trim() | Where-Object { $_ })) {
                 $Pattern = $Name -replace '\[', '`[' -replace '\]', '`]'
                 $Matched = @($TenantGroups | Where-Object { "$($_.displayName)" -like $Pattern })
                 if ($Matched.Count -gt 0) {
                     $Matched | ForEach-Object { $ResolvedIds.Add("$($_.id)") }
                 } elseif ($Name -notmatch '[*?]' -and $PSCmdlet.ShouldProcess($Name, 'Create group')) {
+                    if ($null -eq $Audiences) { $Audiences = @((Get-CIPPAudienceTemplate -TenantFilter $TenantFilter).Values) }
+                    $Audience = $Audiences.Where({ "$($_.name)".Trim() -eq $Name }, 'First')[0]
+                    if ($Audience) {
+                        $ResolvedIds.Add((New-CIPPAudienceGroup -TenantFilter $TenantFilter -Audience $Audience).GroupId)
+                        $CreatedAny = $true
+                        continue
+                    }
                     # A group template with the name is used when there is one, else a security group.
                     if ($null -eq $GroupTemplates) {
                         $TemplatesTable = Get-CippTable -tablename 'templates'

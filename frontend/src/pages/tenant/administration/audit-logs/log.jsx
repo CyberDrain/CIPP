@@ -1,3 +1,4 @@
+import { CippHead } from "../../../../components/CippComponents/CippHead";
 import { useRouter } from "next/router";
 import { CippIcons } from "../../../../utils/icon-registry";
 import { useEffect, useState } from "react";
@@ -96,6 +97,7 @@ const Page = () => {
 
   return (
     <Box sx={{ p: 3 }}>
+      <CippHead title="Audit Log" />
       <Button
         color="inherit"
         onClick={() => router.back()}

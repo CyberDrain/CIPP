@@ -24,7 +24,15 @@ Describe 'Set-CIPPDBCacheSharePointUsageReport' {
         Mock New-GraphGetRequest {
             [pscustomobject]@{ GeoLocation = 'EUR'; GeoUsedStorageMB = 250; TenantStorageMB = 1000 }
             [pscustomobject]@{ GeoLocation = 'NAM'; GeoUsedStorageMB = 150; TenantStorageMB = 1000 }
-        }
+        } -ParameterFilter { $uri -like '*StorageQuotas*' }
+        Mock New-GraphGetRequest {
+            [pscustomobject]@{ reportDate = '2026-12-02'; siteType = 'All'; storageUsedInBytes = 2GB }
+            [pscustomobject]@{ reportDate = '2026-12-01'; siteType = 'All'; storageUsedInBytes = 1GB }
+        } -ParameterFilter { $uri -like '*getSharePointSiteUsageStorage*' }
+        Mock New-GraphGetRequest {
+            [pscustomobject]@{ reportDate = '2026-12-01'; siteType = 'All'; storageUsedInBytes = 3GB }
+            [pscustomobject]@{ reportDate = '2026-12-01'; siteType = 'OneDrive'; storageUsedInBytes = 3GB }
+        } -ParameterFilter { $uri -like '*getOneDriveUsageStorage*' }
     }
 
     It 'writes the quota as one row with the same id on every run' {
@@ -40,7 +48,26 @@ Describe 'Set-CIPPDBCacheSharePointUsageReport' {
         Set-CIPPDBCacheSharePointUsageReport -TenantFilter 'contoso.com'
 
         Should -Invoke Add-CIPPDbItem -Times 1 -Exactly -ParameterFilter {
-            $Data.GeoUsedStorageMB -eq 400 -and $Data.TenantStorageMB -eq 1000 -and $Data.Percentage -eq 40 -and @($Data.GeoLocations).Count -eq 2
+            $Type -eq 'SharePointUsageReport' -and $Data.GeoUsedStorageMB -eq 400 -and $Data.TenantStorageMB -eq 1000 -and $Data.Percentage -eq 40 -and @($Data.GeoLocations).Count -eq 2
         }
+    }
+
+    It 'writes one storage trend row per day with SharePoint and OneDrive totals' {
+        Set-CIPPDBCacheSharePointUsageReport -TenantFilter 'contoso.com'
+
+        Should -Invoke Add-CIPPDbItem -Times 1 -Exactly -ParameterFilter {
+            $Rows = @($Data)
+            $Type -eq 'SharePointStorageTrend' -and $Rows.Count -eq 2 -and
+            $Rows[0].id -eq '2026-12-01' -and $Rows[0].sharePointStorageUsedInBytes -eq 1GB -and $Rows[0].oneDriveStorageUsedInBytes -eq 3GB -and
+            $Rows[0].oneDriveStorageUsedInGigabytes -eq 3 -and $Rows[1].id -eq '2026-12-02' -and $null -eq $Rows[1].oneDriveStorageUsedInBytes
+        }
+    }
+
+    It 'still writes the quota when the storage trend cannot be read' {
+        Mock New-GraphGetRequest { throw 'reports unavailable' } -ParameterFilter { $uri -like '*UsageStorage*' }
+        Set-CIPPDBCacheSharePointUsageReport -TenantFilter 'contoso.com'
+
+        Should -Invoke Add-CIPPDbItem -Times 0 -Exactly -ParameterFilter { $Type -eq 'SharePointStorageTrend' }
+        Should -Invoke Add-CIPPDbItem -Times 1 -Exactly -ParameterFilter { $Type -eq 'SharePointUsageReport' }
     }
 }

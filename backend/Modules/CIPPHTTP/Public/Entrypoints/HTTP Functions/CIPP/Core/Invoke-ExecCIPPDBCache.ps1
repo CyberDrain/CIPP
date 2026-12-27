@@ -80,6 +80,7 @@ function Invoke-ExecCIPPDBCache {
                     QueueName    = "$Name Cache - $($_.defaultDomainName)"
                     TenantFilter = $_.defaultDomainName
                     QueueId      = $Queue.RowKey
+                    OnDemand     = $true
                 }
                 # Add Types parameter if provided
                 if ($ParsedTypes.Count -gt 0) {
@@ -107,6 +108,7 @@ function Invoke-ExecCIPPDBCache {
                 QueueName    = "$Name Cache - $TenantFilter"
                 TenantFilter = $TenantFilter
                 QueueId      = $Queue.RowKey
+                OnDemand     = $true
             }
             # Add Types parameter if provided
             if ($ParsedTypes.Count -gt 0) {
@@ -130,6 +132,15 @@ function Invoke-ExecCIPPDBCache {
             "A $Name cache operation is already running $Scope, so this request was skipped"
         } else {
             "Successfully started cache operation for $Name $Scope"
+        }
+        # A manual MFA report sync may also start the per-user MFA methods lookup (Set-CIPPDBCacheMFAState -OnDemand): say whether it will
+        if ($Name -eq 'MFAState' -and -not $Skipped) {
+            $MethodsNote = if ($TenantFilter -eq 'AllTenants') {
+                "On tenants without Entra ID P1 it also looks up each user's MFA methods, except where they were looked up in the last 7 days."
+            } else {
+                try { (Get-CIPPMFASignInMethodStatus -TenantFilter $TenantFilter).Message } catch { Write-Information "MFA methods lookup status unavailable: $($_.Exception.Message)" }
+            }
+            if ($MethodsNote) { $ResultsMessage = "$ResultsMessage. $MethodsNote" }
         }
 
         $Body = [PSCustomObject]@{

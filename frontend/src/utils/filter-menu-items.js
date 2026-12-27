@@ -100,3 +100,30 @@ export const filterMenuItems = (
     })
     .filter(Boolean)
 }
+
+/**
+ * Whether a custom menu shows a page. A page added to CIPP after the menu was saved (not in
+ * `known`) follows the menu's `autoAdd` choice.
+ */
+export const isMenuPageShown = (path, customMenu) => {
+  if (!customMenu) return true
+  if ((customMenu.shown ?? []).includes(path)) return true
+  return customMenu.autoAdd === true && !(customMenu.known ?? []).includes(path)
+}
+
+/**
+ * Hide the pages a custom menu leaves out. Groups left empty are dropped. This only changes
+ * the sidebar: permissions still decide which pages a user can open.
+ */
+export const applyCustomMenu = (items, customMenu) => {
+  if (!customMenu) return items
+  return items
+    .map((item) => {
+      if (item.items && item.items.length > 0) {
+        const subItems = applyCustomMenu(item.items, customMenu)
+        return subItems.length > 0 ? { ...item, items: subItems } : null
+      }
+      return isMenuPageShown(item.path, customMenu) ? item : null
+    })
+    .filter(Boolean)
+}

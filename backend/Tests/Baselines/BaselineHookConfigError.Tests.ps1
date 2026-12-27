@@ -1,11 +1,13 @@
 # A hook that cannot grade because of the baseline's own settings returns ConfigError, so the engine does not re-collect.
 
 BeforeAll {
-    $script:RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
+    $script:RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
+    function New-GraphBulkRequest { param($tenantid, $Requests, $asapp, $Version, $scope) }
+    . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/Helpers/Resolve-CIPPBaselineDirectoryReference.ps1')
     $Hooks = Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/PrepareHooks'
 
     function New-CIPPDbRequest { param($TenantFilter, $Type, $Fields) }
-    function Get-CIPPBaselineCacheRows { param($TenantFilter, $Type) }
+    function Get-CIPPBaselineCacheRows { param($TenantFilter, $Type, $Fields) }
     function Test-CIPPBaselineCacheCollected { param($TenantFilter, $Type) $true }
 
     foreach ($Name in 'AuthenticationMethods', 'DefenderExclusionPolicy', 'SecureScoreRemediation', 'AutoAddProxy') {

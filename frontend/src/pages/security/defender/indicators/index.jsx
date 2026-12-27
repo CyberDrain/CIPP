@@ -21,7 +21,6 @@ const Page = () => {
     syncTitle: 'Sync Defender Indicators',
     allowToggle: true,
     defaultCached: false,
-    allowAllTenantSync: true,
     serverPagination: true,
   })
 

@@ -129,6 +129,17 @@ describe('describeStageConditions', () => {
     )
   })
 
+  it('names the tenant group a not-in-group condition excludes', () => {
+    expect(
+      describeStageConditions({
+        conditions: [
+          { type: 'notInGroup', group: 'grp-1', groupName: 'MFA opt-out' },
+        ],
+        logic: 'and',
+      })
+    ).toBe("the tenant is not in the 'MFA opt-out' group")
+  })
+
   it('offers each condition group as an alternative, skipping empty ones', () => {
     expect(
       describeStageConditions({

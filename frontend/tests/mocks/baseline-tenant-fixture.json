@@ -100,9 +100,9 @@
             "standard": "MailContacts",
             "instance": "MailContacts",
             "variables": {
-              "SecurityContact": "support@bezalu.com",
-              "TechContact": "support@bezalu.com",
-              "GeneralContact": "support@bezalu.com",
+              "SecurityContact": "support@contoso.com",
+              "TechContact": "support@contoso.com",
+              "GeneralContact": "support@contoso.com",
               "MarketingContact": ""
             },
             "remediateEnabled": false,

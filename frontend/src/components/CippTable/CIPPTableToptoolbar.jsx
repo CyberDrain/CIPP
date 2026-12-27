@@ -49,7 +49,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/router'
 import { CippOffCanvas } from '../CippComponents/CippOffCanvas'
 import { CippCodeBlock } from '../CippComponents/CippCodeBlock'
-import { ApiGetCall } from '../../api/ApiCall'
+import { ApiGetCall, resetQueryBypassingCache } from '../../api/ApiCall'
 import GraphExplorerPresets from '../../data/GraphExplorerPresets.json'
 import CippGraphExplorerFilter from './CippGraphExplorerFilter'
 import { Stack } from '@mui/system'
@@ -139,7 +139,7 @@ export const CIPPTableToptoolbar = React.memo(
     // Search suggestions: where the caret is, whether the list is open and which entry is highlighted
     const [searchCaret, setSearchCaret] = useState(0)
     const [suggestOpen, setSuggestOpen] = useState(false)
-    const [activeSuggestion, setActiveSuggestion] = useState(0)
+    const [activeSuggestion, setActiveSuggestion] = useState(-1)
     // bumped as a large column's values finish counting between keystrokes
     const [countedChunks, setCountedChunks] = useState(0)
     const searchContainerRef = useRef(null)
@@ -288,10 +288,7 @@ export const CIPPTableToptoolbar = React.memo(
         // one again and the table's auto-pager streams the rest in page by page, exactly like
         // the initial load. The key must be the effective one: an active graph filter preset
         // keys the query on `${queryKey}-${presetName}` rather than the base key.
-        queryClient.resetQueries({
-          queryKey: [currentEffectiveQueryKey],
-          exact: true,
-        })
+        resetQueryBypassingCache(queryClient, currentEffectiveQueryKey)
       }
     }
 
@@ -639,15 +636,16 @@ export const CIPPTableToptoolbar = React.memo(
       }, 0)
       return () => clearTimeout(timer)
     }, [suggestionResult, suggestionRows])
+    // -1: nothing highlighted until the user arrows into the list
     const highlighted = suggestions
       ? Math.min(activeSuggestion, suggestions.items.length - 1)
-      : 0
+      : -1
 
     const acceptSuggestion = (item) => {
       const next = applySearchSuggestion(searchValue, suggestions, item)
       handleSearchChange({ target: { value: next.query } })
       setSearchCaret(next.caret)
-      setActiveSuggestion(0)
+      setActiveSuggestion(-1)
       requestAnimationFrame(() =>
         searchInputRef.current?.setSelectionRange(next.caret, next.caret)
       )
@@ -659,11 +657,13 @@ export const CIPPTableToptoolbar = React.memo(
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault()
         const step = event.key === 'ArrowDown' ? 1 : -1
-        setActiveSuggestion((highlighted + step + count) % count)
-      } else if (event.key === 'Enter' || event.key === 'Tab') {
+        setActiveSuggestion(
+          highlighted < 0 ? (step > 0 ? 0 : count - 1) : (highlighted + step + count) % count
+        )
+      } else if ((event.key === 'Enter' || event.key === 'Tab') && highlighted >= 0) {
         event.preventDefault()
         acceptSuggestion(suggestions.items[highlighted])
-      } else if (event.key === 'Escape') {
+      } else if (event.key === 'Enter' || event.key === 'Escape') {
         event.preventDefault()
         setSuggestOpen(false)
       }
@@ -1425,7 +1425,7 @@ export const CIPPTableToptoolbar = React.memo(
                   handleSearchChange(event)
                   setSearchCaret(event.target.selectionStart ?? event.target.value.length)
                   setSuggestOpen(true)
-                  setActiveSuggestion(0)
+                  setActiveSuggestion(-1)
                 }}
                 onSelect={(event) => setSearchCaret(event.target.selectionStart ?? 0)}
                 onKeyDown={handleSearchKeyDown}
@@ -1438,9 +1438,10 @@ export const CIPPTableToptoolbar = React.memo(
                   'aria-autocomplete': 'list',
                   'aria-expanded': Boolean(suggestions),
                   'aria-controls': suggestions ? suggestionListId : undefined,
-                  'aria-activedescendant': suggestions
-                    ? `${suggestionListId}-${highlighted}`
-                    : undefined,
+                  'aria-activedescendant':
+                    highlighted >= 0
+                      ? `${suggestionListId}-${highlighted}`
+                      : undefined,
                 }}
               />
             </ModernSearchContainer>

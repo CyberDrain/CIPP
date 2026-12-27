@@ -2,9 +2,18 @@ import { Stack, Typography } from "@mui/material";
 import { Grid } from "@mui/system";
 import CippWizardStepButtons from "./CippWizardStepButtons";
 import CippFormComponent from "../CippComponents/CippFormComponent";
+import { CippFormCondition } from "../CippComponents/CippFormCondition";
+import { ApiGetCall } from "../../api/ApiCall";
 
 export const CippWizardVacationSchedule = (props) => {
   const { postUrl, formControl, onPreviousStep, onNextStep, currentStep, lastStep } = props;
+
+  const integrationSettings = ApiGetCall({
+    url: "/api/ListExtensionsConfig",
+    queryKey: "ListExtensionsConfig",
+    refetchOnMount: false,
+    refetchOnReconnect: false,
+  });
 
   return (
     <Stack spacing={3}>
@@ -85,6 +94,27 @@ export const CippWizardVacationSchedule = (props) => {
             placeholder="Optional note to help identify this vacation schedule, also added to notification titles."
           />
         </Grid>
+
+        {integrationSettings?.data?.HaloPSA?.Enabled === true && (
+          <CippFormCondition
+            formControl={formControl}
+            field="postExecution"
+            compareType="valueEq"
+            compareValue="PSA"
+          >
+            <Grid size={{ xs: 12 }}>
+              <CippFormComponent
+                type="number"
+                fullWidth
+                label="HaloPSA Ticket"
+                name="PsaTicketId"
+                placeholder="Enter the related HaloPSA Ticket ID"
+                helperText="The results of both the start and end of the vacation are added to this HaloPSA ticket as notes instead of raising new tickets."
+                formControl={formControl}
+              />
+            </Grid>
+          </CippFormCondition>
+        )}
       </Grid>
 
       <CippWizardStepButtons

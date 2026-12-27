@@ -71,12 +71,12 @@ function Get-CIPPBaselineGlobalSecureAccessTrafficProfileState {
             }
             'DoNotAssign' {}
             default {
-                $Groups = @(Get-CIPPBaselineCacheRows -TenantFilter $TenantFilter -Type 'Groups' -Fields 'displayName', 'id')
+                $GroupLookup = Resolve-CIPPBaselineDirectoryReference -TenantFilter $TenantFilter -Kind Group -Reference $GroupRefs -NameMatch Wildcard
+                if ($GroupLookup.Reason) { return @{ Current = $null; NoDataReason = $GroupLookup.Reason; ConfigError = $GroupLookup.Failed.Count -eq 0 } }
                 $Missing = [System.Collections.Generic.List[string]]::new()
                 $Resolved = [System.Collections.Generic.List[string]]::new()
                 foreach ($Ref in $GroupRefs) {
-                    $Pattern = $Ref -replace '\[', '`[' -replace '\]', '`]'
-                    $Matched = @($Groups.Where({ $_.displayName -like $Pattern }))
+                    $Matched = @($GroupLookup.Matches[$Ref])
                     if ($Matched.Count -eq 0) { $Missing.Add($Ref); continue }
                     foreach ($Group in $Matched) {
                         $Resolved.Add("$($Group.id)")

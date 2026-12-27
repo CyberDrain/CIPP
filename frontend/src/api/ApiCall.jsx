@@ -12,6 +12,40 @@ const wildcardToRegExp = (pattern) =>
   new RegExp(`^${pattern.split("*").map(escapeRegExp).join(".*")}$`);
 const matchesWildcardPattern = (queryKey, pattern) => wildcardToRegExp(pattern).test(queryKey);
 
+// A table reading the reporting database or an All Tenants Graph cache only changes when that cache is synced.
+const isCachedRead = (url, data) =>
+  /[?&]UseReportDB=true/i.test(url ?? "") ||
+  String(data?.UseReportDB).toLowerCase() === "true" ||
+  (url === "/api/ListGraphRequest" && isMultiTenantScope(data));
+
+// Endpoints that also update the cached rows they change, so cached tables do reload after them.
+const CACHE_WRITE_THROUGH_URLS = new Set([
+  "/api/ExecSetMailboxRule",
+  "/api/ExecRemoveMailboxRule",
+  "/api/ExecHVEUser",
+  "/api/ExecModifyMBPerms",
+  "/api/ExecModifyCalPerms",
+  "/api/EditRoomMailbox",
+]);
+
+// "*" reloads everything; keys containing * are wildcards; other keys match exactly.
+export function invalidateRelatedQueries(queryClient, relatedQueryKeys, url) {
+  if (!relatedQueryKeys) return;
+  const keys = Array.isArray(relatedQueryKeys) ? relatedQueryKeys : [relatedQueryKeys];
+  const includeCached = CACHE_WRITE_THROUGH_URLS.has(url);
+  setTimeout(() => {
+    queryClient.invalidateQueries({
+      predicate: (query) => {
+        if (query.meta?.cachedRead && !includeCached) return false;
+        const first = query.queryKey?.[0];
+        return keys.some((key) =>
+          key.includes("*") ? !!first && matchesWildcardPattern(String(first), key) : first === key,
+        );
+      },
+    });
+  }, 1000);
+}
+
 // A 4xx fails the same way on every attempt, except a timeout (408) or throttle (429).
 const isNoRetryStatus = (status) =>
   status === 302 || status === 500 || (status >= 400 && status < 500 && status !== 408 && status !== 429);
@@ -120,32 +154,7 @@ export function ApiGetCall(props) {
             }
           }
         }
-        if (relatedQueryKeys) {
-          const clearKeys = Array.isArray(relatedQueryKeys) ? relatedQueryKeys : [relatedQueryKeys];
-          setTimeout(() => {
-            // Separate wildcard patterns from exact keys
-            const wildcardPatterns = clearKeys.filter((key) => key.includes("*"));
-            const exactKeys = clearKeys.filter((key) => !key.includes("*"));
-
-            // Use single predicate call for all wildcard patterns
-            if (wildcardPatterns.length > 0) {
-              queryClient.invalidateQueries({
-                predicate: (query) => {
-                  if (!query.queryKey || !query.queryKey[0]) return false;
-                  const queryKeyStr = String(query.queryKey[0]);
-                  return wildcardPatterns.some((pattern) =>
-                    matchesWildcardPattern(queryKeyStr, pattern),
-                  );
-                },
-              });
-            }
-
-            // Handle exact keys
-            exactKeys.forEach((key) => {
-              queryClient.invalidateQueries({ queryKey: [key] });
-            });
-          }, 1000);
-        }
+        invalidateRelatedQueries(queryClient, relatedQueryKeys, url);
         return results;
       } else {
         const response = await axios.get(url, {
@@ -170,32 +179,7 @@ export function ApiGetCall(props) {
         if (onResult) {
           onResult(responseData); // Emit each result as it arrives
         }
-        if (relatedQueryKeys) {
-          const clearKeys = Array.isArray(relatedQueryKeys) ? relatedQueryKeys : [relatedQueryKeys];
-          setTimeout(() => {
-            // Separate wildcard patterns from exact keys
-            const wildcardPatterns = clearKeys.filter((key) => key.includes("*"));
-            const exactKeys = clearKeys.filter((key) => !key.includes("*"));
-
-            // Use single predicate call for all wildcard patterns
-            if (wildcardPatterns.length > 0) {
-              queryClient.invalidateQueries({
-                predicate: (query) => {
-                  if (!query.queryKey || !query.queryKey[0]) return false;
-                  const queryKeyStr = String(query.queryKey[0]);
-                  return wildcardPatterns.some((pattern) =>
-                    matchesWildcardPattern(queryKeyStr, pattern),
-                  );
-                },
-              });
-            }
-
-            // Handle exact keys
-            exactKeys.forEach((key) => {
-              queryClient.invalidateQueries({ queryKey: [key] });
-            });
-          }, 1000);
-        }
+        invalidateRelatedQueries(queryClient, relatedQueryKeys, url);
         return responseData;
       }
     },
@@ -274,55 +258,21 @@ export function ApiPostCall({ relatedQueryKeys, onResult }) {
         return response;
       }
     },
-    onSuccess: () => {
-      if (relatedQueryKeys) {
-        const clearKeys = Array.isArray(relatedQueryKeys) ? relatedQueryKeys : [relatedQueryKeys];
-        setTimeout(() => {
-          if (relatedQueryKeys === "*") {
-            console.log("Invalidating all queries");
-            queryClient.invalidateQueries();
-          } else {
-            // Separate wildcard patterns from exact keys
-            const wildcardPatterns = clearKeys.filter((key) => key.includes("*"));
-            const exactKeys = clearKeys.filter((key) => !key.includes("*"));
-
-            // Use single predicate call for all wildcard patterns
-            if (wildcardPatterns.length > 0) {
-              queryClient.invalidateQueries({
-                predicate: (query) => {
-                  if (!query.queryKey || !query.queryKey[0]) return false;
-                  const queryKeyStr = String(query.queryKey[0]);
-                  const matches = wildcardPatterns.some((pattern) =>
-                    matchesWildcardPattern(queryKeyStr, pattern),
-                  );
-
-                  // Debug logging for each query check
-                  if (matches) {
-                    console.log("Invalidating query:", {
-                      queryKey: query.queryKey,
-                      queryKeyStr,
-                      matchedPattern: wildcardPatterns.find((pattern) =>
-                        matchesWildcardPattern(queryKeyStr, pattern),
-                      ),
-                    });
-                  }
-
-                  return matches;
-                },
-              });
-            }
-
-            // Handle exact keys
-            exactKeys.forEach((key) => {
-              queryClient.invalidateQueries({ queryKey: [key] });
-            });
-          }
-        }, 1000);
-      }
+    onSuccess: (_result, variables) => {
+      invalidateRelatedQueries(queryClient, relatedQueryKeys, variables?.url);
     },
   });
 
   return mutation;
+}
+
+// Paginated query keys whose next first page skips the server's response cache. Cleared on use.
+const bypassResponseCache = new Set();
+
+// The table Refresh button: reload from page one and make the server fetch fresh data.
+export function resetQueryBypassingCache(queryClient, queryKey) {
+  bypassResponseCache.add(queryKey);
+  return queryClient.resetQueries({ queryKey: [queryKey], exact: true });
 }
 
 export function ApiGetCallWithPagination({
@@ -367,11 +317,18 @@ export function ApiGetCallWithPagination({
 
   const queryInfo = useInfiniteQuery({
     queryKey: [queryKey],
+    meta: { cachedRead: isCachedRead(url, data) },
     enabled: waiting,
     queryFn: async ({ pageParam = null, signal }) => {
+      const bypassCache = pageParam === null && bypassResponseCache.delete(queryKey);
       const response = await axios.get(url, {
         signal: signal,
-        params: { ...data, ...pageParam, ...impersonationCacheParams() },
+        params: {
+          ...data,
+          ...pageParam,
+          ...(bypassCache ? { InvalidateCIPPCache: true } : {}),
+          ...impersonationCacheParams(),
+        },
         headers: await buildVersionedHeaders(),
         cippQueryKey: queryKey,
       });

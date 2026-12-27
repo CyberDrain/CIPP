@@ -30,6 +30,7 @@ BeforeAll {
             startDate     = 1785000000
             endDate       = 1786000000
             reference     = 'Trip-42'
+            PsaTicketId   = 4821
             postExecution = @('Email')
             Users         = @(
                 [pscustomobject]@{ value = 'guid-1'; addedFields = [pscustomobject]@{ userPrincipalName = 'one@contoso.com' } }
@@ -81,6 +82,8 @@ Describe 'Invoke-ExecScheduleGroupMembershipVacation' {
         $AddTask.Name | Should -Be 'Add Group Membership Vacation Mode: Travel Exclusions - one@contoso.com, two@contoso.com'
         $RemoveTask.Name | Should -Be 'Remove Group Membership Vacation Mode: Travel Exclusions - one@contoso.com, two@contoso.com'
         $AddTask.Reference | Should -Be 'Trip-42'
+        $AddTask.PsaTicketId | Should -Be 4821
+        $RemoveTask.PsaTicketId | Should -Be 4821
     }
 
     It 'gives each group its own membership key' {

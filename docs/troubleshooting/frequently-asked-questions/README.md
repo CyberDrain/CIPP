@@ -163,17 +163,17 @@ Check the [#multi-factor-authentication-troubleshooting](../troubleshooting.md#m
 <summary>What if I get errors during management my tenants in CIPP?</summary>
 
 1. **Perform a CPV Permissions Refresh:**
-   1. Navigate to Settings -> CIPP -> Application Settings
+   1. Navigate to CIPP -> Settings -> Application Settings
    2. Click on the Tenants tab.
-   3. Click the blue refresh button in the "Actions" column for the relevant tenant.
+   3. Open the three-dot actions menu on the tenant's row and select **Refresh CPV Permissions**.
 2. **Perform Permissions Check:**
-   1. Navigate to Settings -> CIPP -> Application Settings
+   1. Navigate to CIPP -> Settings -> Application Settings
    2. Select "Perform Permissions Check"
 3. **Conduct GDAP Check**
-   1. Navigate to CIPP -> Application Settings -> GDAP Check.
+   1. Navigate to CIPP -> Settings -> Application Settings -> GDAP Check.
    2. After the Permissions Check, perform the GDAP check
 4. **Perform an Access Check:**
-   1. Navigate to CIPP -> Application Settings -> Access Check.
+   1. Navigate to CIPP -> Settings -> Application Settings -> Access Check.
    2. Select the relevant tenant and click "Run access check".
 
 Complete all checks for effective troubleshooting. If you still have issues or for detailed instructions, refer to the[refreshing-a-specific-tenants-permissions-via-cpv-api.md](../troubleshooting-instructions/refreshing-a-specific-tenants-permissions-via-cpv-api.md "mention") page, the [troubleshooting-instructions](../troubleshooting-instructions/ "mention") page, and the relevant sections on our [troubleshooting.md](../troubleshooting.md "mention") page.
@@ -202,7 +202,7 @@ This error occurs because the user who authorised the CSP or Graph API connectio
 
 **To resolve this, execute the Setup Wizard with Option 4:**
 
-* Go to CIPP → Application Settings → [sam-setup-wizard.md](../../user-documentation/cipp/sam-setup-wizard.md "mention").
+* Go to CIPP → Settings → [sam-setup-wizard.md](../../user-documentation/cipp/sam-setup-wizard.md "mention").
 * Select "Refresh Tokens for existing application registration"
 
 Occasionally this can happen if there is not a new application secret available to CIPP and the existing one is expired/revoked. In that case, you will first need to:
@@ -222,7 +222,7 @@ Occasionally this can happen if there is not a new application secret available 
 <summary>How do I resolve issues with the wrong CIPP-SAM user / Service Account?</summary>
 
 1. **Perform a Permissions Check:**
-   * Go to CIPP -> Settings -> [permissions.md](../../user-documentation/cipp/settings/permissions.md "mention")
+   * Go to CIPP -> Settings -> Application Settings -> [permissions.md](../../user-documentation/cipp/settings/permissions.md "mention")
    * A Permissions Check will automatically run on page load
 2. Confirm the UserPrincipalName matches the expected service account.
 3. If not, go to the [sam-setup-wizard.md](../../user-documentation/cipp/sam-setup-wizard.md "mention") and select the option to "Refresh Tokens for existing application registration.
@@ -250,7 +250,7 @@ If there are issues with the GDAP relationship, follow these steps:
    * If roles are not mapped, create the mapping by clicking the + icon.
    * Assign these groups to the CIPP service account.
 4. **Identify the CIPP Service Account:**
-   * Go to CIPP -> Application Settings -> [permissions.md](../../user-documentation/cipp/settings/permissions.md "mention") -> [#permissions-check](../../user-documentation/cipp/settings/permissions.md#permissions-check "mention").
+   * Go to CIPP -> Settings -> Application Settings -> [permissions.md](../../user-documentation/cipp/settings/permissions.md "mention") -> [#permissions-check](../../user-documentation/cipp/settings/permissions.md#permissions-check "mention").
    * Review the results for the UserPrincipalName to identify the CIPP service account.
 
 </details>
@@ -328,7 +328,7 @@ You can use our management portal to add or change a domain name. Follow these s
 To find the correct AppID for CIPP:
 
 1. **Run a Permissions Check:**
-   * Go to CIPP -> Application Settings -> [permissions.md](../../user-documentation/cipp/settings/permissions.md "mention") -> [#permissions-check](../../user-documentation/cipp/settings/permissions.md#permissions-check "mention").
+   * Go to CIPP -> Settings -> Application Settings -> [permissions.md](../../user-documentation/cipp/settings/permissions.md "mention") -> [#permissions-check](../../user-documentation/cipp/settings/permissions.md#permissions-check "mention").
 2. **Locate the Correct AppID:**
    * There will be a direct link to the application registration CIPP currently uses.
    * You can safely delete the other AppIDs.

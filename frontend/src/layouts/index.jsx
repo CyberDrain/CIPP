@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useState, useRef } from 'react'
+import {
+  cloneElement,
+  isValidElement,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useRef,
+} from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { Divider, Stack } from '@mui/material'
 import { styled } from '@mui/material/styles'
@@ -9,6 +17,7 @@ import { Footer } from './footer'
 import { MobileNav } from './mobile-nav'
 import { SideNav } from './side-nav'
 import { TopNav } from './top-nav'
+import { TabbedLayout } from './TabbedLayout'
 import { ApiGetCall } from '../api/ApiCall'
 import { useDispatch } from 'react-redux'
 import { showToast } from '../store/toasts'
@@ -27,7 +36,11 @@ import { FailedPaymentDialog } from '../components/CippComponents/FailedPaymentD
 import { LegacyInfrastructureDialog } from '../components/CippComponents/LegacyInfrastructureDialog'
 import { CippMaintenanceBanner } from '../components/CippComponents/CippMaintenanceBanner'
 import { CippImpersonationBanner } from '../components/CippComponents/CippImpersonationBanner'
-import { filterMenuItems, getHiddenPages } from '../utils/filter-menu-items'
+import {
+  applyCustomMenu,
+  filterMenuItems,
+  getHiddenPages,
+} from '../utils/filter-menu-items'
 
 import {
   CHROME_TOP_OFFSET,
@@ -170,6 +183,12 @@ export const Layout = (props) => {
   const urlTenantPending =
     urlTenantDiffers && appliedUrlSelection !== urlSelection
   const [hideSidebar, setHideSidebar] = useState(false)
+  // A tabbed page keeps its tab row on the pick-a-tenant screens: a tab that needs no tenant
+  // (templates) stays reachable.
+  const withTabs = (content) =>
+    isValidElement(children) && children.type === TabbedLayout
+      ? cloneElement(children, {}, content)
+      : content
 
   const swaStatus = ApiGetCall({
     url: '/.auth/me',
@@ -190,6 +209,11 @@ export const Layout = (props) => {
     staleTime: 600000, // Cache for 10 minutes
   })
 
+  const userSettingsAPI = ApiGetCall({
+    url: '/api/ListUserSettings',
+    queryKey: 'userSettings',
+  })
+
   useEffect(() => {
     if (currentRole.isSuccess && !currentRole.isFetching) {
       const userRoles = currentRole.data?.clientPrincipal?.userRoles
@@ -207,7 +231,9 @@ export const Layout = (props) => {
         permissions: userPermissions,
         hiddenPages,
       })
-      setMenuItems(filteredMenu)
+      setMenuItems(
+        applyCustomMenu(filteredMenu, userSettingsAPI.data?.CustomMenu)
+      )
     } else if (
       swaStatus.isLoading ||
       swaStatus.data?.clientPrincipal === null ||
@@ -225,6 +251,7 @@ export const Layout = (props) => {
     currentRole.isFetching,
     featureFlags.isSuccess,
     featureFlags.data,
+    userSettingsAPI.data?.CustomMenu,
   ])
 
   const handleNavPin = useCallback(() => {
@@ -236,11 +263,6 @@ export const Layout = (props) => {
   // Unpinned content offset must match the collapsed drawer's real width — the old 50px
   // constant left 23px of content underneath the 73px rail.
   const offset = settings.pinNav ? SIDE_NAV_WIDTH : SIDE_NAV_COLLAPSED_WIDTH
-
-  const userSettingsAPI = ApiGetCall({
-    url: '/api/ListUserSettings',
-    queryKey: 'userSettings',
-  })
 
   useEffect(() => {
     if (userSettingsAPI.isSuccess && !userSettingsAPI.isFetching) {
@@ -388,22 +410,26 @@ export const Layout = (props) => {
           !allTenantsSupport ? (
             <Stack>
               {showBreadcrumb && <CippBreadcrumbNav withRail />}
-              <CippErrorState
-                title="Pick a tenant"
-                description="This page works on one tenant at a time. Choose a tenant from the tenant selector to continue."
-                imageUrl="/cippy-404.png"
-              />
+              {withTabs(
+                <CippErrorState
+                  title="Pick a tenant"
+                  description="This page works on one tenant at a time. Choose a tenant from the tenant selector to continue."
+                  imageUrl="/cippy-404.png"
+                />
+              )}
             </Stack>
           ) : usesTenant &&
             (!!urlGroup || (!urlTenant && isTenantGroup(currentTenant))) &&
             !tenantGroupSupport ? (
             <Stack>
               {showBreadcrumb && <CippBreadcrumbNav withRail />}
-              <CippErrorState
-                title="Pick a tenant or All Tenants"
-                description="This page can't show a tenant group. Choose a tenant or All Tenants from the tenant selector to continue."
-                imageUrl="/cippy-404.png"
-              />
+              {withTabs(
+                <CippErrorState
+                  title="Pick a tenant or All Tenants"
+                  description="This page can't show a tenant group. Choose a tenant or All Tenants from the tenant selector to continue."
+                  imageUrl="/cippy-404.png"
+                />
+              )}
             </Stack>
           ) : urlTenantUnavailable ? (
             <Stack>

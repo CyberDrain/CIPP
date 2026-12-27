@@ -85,6 +85,16 @@
     "description": "Cross-tenant access policy configuration"
   },
   {
+    "type": "ExternalIdentitiesPolicy",
+    "friendlyName": "External Identities Policy",
+    "description": "External collaboration settings (external users can remove themselves)"
+  },
+  {
+    "type": "EntitlementManagementSettings",
+    "friendlyName": "Entitlement Management Settings",
+    "description": "Entitlement management external user lifecycle settings"
+  },
+  {
     "type": "DefaultAppManagementPolicy",
     "friendlyName": "Default App Management Policy",
     "description": "Default application management policy"
@@ -98,11 +108,6 @@
     "type": "GroupLifecyclePolicy",
     "friendlyName": "Group Lifecycle Policy",
     "description": "Microsoft 365 group expiration policy"
-  },
-  {
-    "type": "EntraUxSettings",
-    "friendlyName": "Entra Admin Center Settings",
-    "description": "Entra admin center user experience settings (restrict access for non-admins)"
   },
   {
     "type": "Settings",
@@ -151,6 +156,11 @@
     "description": "Role management policies"
   },
   {
+    "type": "AccessReviewDefinitions",
+    "friendlyName": "Access Review Definitions",
+    "description": "Access review schedules for guests, groups and privileged roles"
+  },
+  {
     "type": "RoleAssignmentScheduleInstances",
     "friendlyName": "Role Assignment Schedule Instances",
     "description": "Active role assignment instances"
@@ -184,6 +194,11 @@
     "type": "AppCredentialSignInActivities",
     "friendlyName": "App Credential Sign-In Activity",
     "description": "Last sign-in of every app secret and certificate that signed in (Entra ID P1)"
+  },
+  {
+    "type": "AgentBlueprints",
+    "friendlyName": "Agent Blueprints",
+    "description": "Entra agent identity blueprints with their sponsors, owners, credentials, permissions and agents"
   },
   {
     "type": "AppFederatedCredentials",
@@ -553,8 +568,53 @@
     "description": "What guest users can do in Teams chats: chatting, editing and deleting messages, Giphy, memes and stickers"
   },
   {
+    "type": "CsTeamsChannelsPolicy",
+    "friendlyName": "Teams Channels Policy",
+    "description": "Global Teams channels policy: private team discovery, private and shared channel creation, and sharing channels with people outside the organisation"
+  },
+  {
+    "type": "CsTeamsMeetingConfiguration",
+    "friendlyName": "Teams Meeting Configuration",
+    "description": "Tenant-wide Teams meeting configuration: anonymous join, anonymous app interaction, invitation links and media ports"
+  },
+  {
+    "type": "CsTeamsEnhancedEncryptionPolicy",
+    "friendlyName": "Teams Enhanced Encryption Policy",
+    "description": "Global Teams enhanced encryption policy: end-to-end encryption for calls and meetings"
+  },
+  {
+    "type": "CsOnlineVoicemailPolicy",
+    "friendlyName": "Teams Voicemail Policy",
+    "description": "Global Teams voicemail policy: transcription, translation, profanity masking, data sharing and recording length"
+  },
+  {
     "type": "CopilotAIProviders",
     "friendlyName": "Copilot AI Providers",
     "description": "Who can use Anthropic and OpenAI models in Copilot, where Anthropic models are hosted, and whether flex routing outside the EU is allowed"
+  },
+  {
+    "type": "CompliancePolicyConfig",
+    "friendlyName": "Compliance Policy Configuration",
+    "description": "Microsoft Purview tenant policy settings from the Security & Compliance endpoint, including co-authoring for files with sensitivity labels"
+  },
+  {
+    "type": "ComplianceAuditLogRetentionPolicies",
+    "friendlyName": "Audit Log Retention Policies",
+    "description": "Microsoft Purview audit log retention policies: name, duration, priority and the record types, activities and users they cover"
+  },
+  {
+    "type": "ExoCASMailboxPlans",
+    "friendlyName": "Exchange CAS Mailbox Plans",
+    "description": "Client access settings (POP, IMAP, ActiveSync) that new mailboxes get from each mailbox plan"
+  },
+  {
+    "type": "Windows365ProvisioningPolicies",
+    "friendlyName": "Windows 365 Provisioning Policies",
+    "description": "Windows 365 provisioning policies with their group assignments"
+  },
+  {
+    "type": "Windows365UserSettings",
+    "friendlyName": "Windows 365 User Settings",
+    "description": "Windows 365 user settings with their group assignments"
   }
 ]

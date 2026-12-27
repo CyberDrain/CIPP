@@ -49,12 +49,19 @@ function Get-CIPPBaselineGroupTemplateState {
         return @{ Current = $null; ConfigError = $true }
     }
 
+    # Dynamic membership needs Entra ID P1; without it Graph refuses the group, so the tenant is reported unlicensed.
+    $RequiredCapabilities = $(if ($Template.membershipRules) { @('AAD_PREMIUM', 'AAD_PREMIUM_P2') } else { $null })
+
     $Groups = @(Get-CIPPBaselineCacheRows -TenantFilter $TenantFilter -Type 'Groups' -Fields 'id', 'displayName')
     if ($Groups.Count -eq 0 -and -not (Test-CIPPBaselineCacheCollected -TenantFilter $TenantFilter -Type 'Groups')) {
-        return @{ Current = $null; NoDataReason = 'the groups cache could not be collected for this tenant' }
+        return @{ Current = $null; NoDataReason = 'the groups cache could not be collected for this tenant'; RequiredCapabilities = $RequiredCapabilities }
     }
     $Existing = $null
     foreach ($Group in $Groups) { if ("$($Group.displayName)" -eq $GroupName) { $Existing = $Group; break } }
+    # A group an audience manages belongs to the audience; the template must not rewrite it.
+    if ($Existing -and @(Get-CIPPAudienceTarget -TenantFilter $TenantFilter).Where({ "$($_.GroupId)" -eq "$($Existing.id)" }).Count -gt 0) {
+        return @{ Current = $null; NoDataReason = "group '$GroupName' is managed by an audience, so the group template does not change it"; ConfigError = $true }
+    }
     # The executor patches from the whole group, so only the match is read in full
     if ($Existing) { foreach ($Full in (New-CIPPDbRequest -TenantFilter $TenantFilter -Type 'Groups' -Id $Existing.id)) { $Existing = $Full; break } }
 
@@ -64,7 +71,8 @@ function Get-CIPPBaselineGroupTemplateState {
     $Current | Add-Member -NotePropertyName 'existingGroup' -NotePropertyValue $Existing
 
     @{
-        Expected = [PSCustomObject]@{ deployed = $true }
-        Current  = $Current
+        Expected             = [PSCustomObject]@{ deployed = $true }
+        Current              = $Current
+        RequiredCapabilities = $RequiredCapabilities
     }
 }

@@ -78,6 +78,10 @@ function Set-CIPPSharePointSiteMember {
             }
 
             if ($Role -eq 'Owners') {
+                # Owners of a role-assignable group can add themselves as members, so this needs the privileged user permission.
+                if ($Add -and (Test-CippPrivilegedUserRestricted) -and @(Get-CIPPRoleAssignableGroupId -GroupId $GroupId -TenantFilter $TenantFilter).Count -gt 0) {
+                    throw [System.UnauthorizedAccessException]::new('This group grants admin roles to its members, so adding owners needs the Identity.PrivilegedUser.ReadWrite permission.')
+                }
                 $Results = foreach ($UPN in $UPNs) {
                     $State = 'success'
                     try {
@@ -170,8 +174,9 @@ function Set-CIPPSharePointSiteMember {
     } catch {
         $ErrorMessage = Get-CippException -Exception $_
         $Message = "Failed to modify $Role for $($SiteUrl ?? $GroupId). Error: $($ErrorMessage.NormalizedError)"
-        Write-LogMessage -Headers $Headers -API $APIName -tenant $TenantFilter -message $Message -sev Error -LogData $ErrorMessage
+        Write-LogMessage -Headers $Headers -API $APIName -tenant $TenantFilter -message $Message -sev ($_.Exception -is [System.UnauthorizedAccessException] ? 'Warning' : 'Error') -LogData $ErrorMessage
         if ($_.Exception -is [System.ArgumentException]) { throw [System.ArgumentException]::new($Message) }
+        if ($_.Exception -is [System.UnauthorizedAccessException]) { throw [System.UnauthorizedAccessException]::new($Message) }
         throw $Message
     }
 

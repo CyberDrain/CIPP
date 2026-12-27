@@ -3,6 +3,7 @@
   "label": "Restrict B2B Collaboration to Allowed Domains",
   "cat": "Entra (AAD) Standards",
   "tag": [
+    "CIS M365 7.0.0 (5.1.6.1)",
     "CMMC (AC.L1-b.1.i)",
     "CMMC (AC.L2-3.1.1)",
     "FedRAMP B-D (KSI-IAM-ELP)",
@@ -15,7 +16,12 @@
   "impactColour": "error",
   "addedDate": "2026-08-16",
   "powershellEquivalent": "Graph: PATCH policies/b2bManagementPolicies",
-  "recommendedBy": [],
+  "appliesToTest": [
+    "CIS_5_1_6_1"
+  ],
+  "recommendedBy": [
+    "CIS"
+  ],
   "requiredCapabilities": [],
   "disabledFeatures": {
     "report": false,

@@ -155,6 +155,25 @@ Describe 'Baseline tenant identity (#941)' {
         $State.manualAdvance | Should -Be $Member
     }
 
+    It 'keeps members of an excluded group <Group> out of a manual move (blocked: <Blocked>)' -ForEach @(
+        @{ Group = 'g1'; Blocked = $true }
+        @{ Group = 'g2'; Blocked = $false }
+        @{ Group = 'deleted'; Blocked = $true }
+    ) {
+        $Stages = '[{"name":"One"},{"name":"Two","conditions":[{"type":"manual"},{"type":"notInGroup","group":{"value":"' + $Group + '"}}]}]'
+        $script:Rollouts = @((New-Rollout 'b-excluded' -Stages $Stages))
+        $script:Deltas = @((New-Delta 'b-excluded' 'group' 'g1' $false))
+        Mock Get-TenantGroups {
+            [pscustomobject]@{ Id = 'g1'; Name = 'Baselines'; Members = @([pscustomobject]@{ defaultDomainName = 'contoso.com' }) }
+            [pscustomobject]@{ Id = 'g2'; Name = 'Opt-out'; Members = @() }
+        }
+
+        $State = @((Get-CIPPBaseline -ID 'b-excluded').tenantStates)[0]
+
+        $State.groupBlocked | Should -Be $Blocked
+        $State.manualAdvance | Should -Be (-not $Blocked)
+    }
+
     It 'never blocks an OR stage on its group condition' {
         $Stages = '[{"name":"One"},{"name":"Two","logic":"or","conditions":[{"type":"manual"},{"type":"group","group":{"value":"other"}}]}]'
         $script:Rollouts = @((New-Rollout 'b-or' -Stages $Stages))

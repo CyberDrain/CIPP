@@ -19,7 +19,6 @@ function Invoke-CIPPStandardSmartLockout {
             "ZTNA21850"
             "EIDSCAPR01"
             "EIDSCAPR02"
-            "CIS_5_2_3_3"
             "aad_password_protection"
         ADDEDCOMPONENT
             {"type":"number","name":"standards.SmartLockout.LockoutDurationInSeconds","label":"Lockout Duration (seconds)","default":60,"required":true}

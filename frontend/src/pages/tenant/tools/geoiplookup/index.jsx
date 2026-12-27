@@ -1,3 +1,4 @@
+import { CippHead } from "../../../../components/CippComponents/CippHead";
 import { Box, Button, Container } from "@mui/material";
 import { CippIcons } from "../../../../utils/icon-registry"
 import { Grid, Stack } from "@mui/system";
@@ -100,6 +101,7 @@ const Page = () => {
         flexGrow: 1,
       }}
     >
+      <CippHead title="IP Database" noTenant />
       <Container maxWidth={false}>
         <Grid container spacing={1}>
           <Grid size={{ xs: 12, md: 4 }}>

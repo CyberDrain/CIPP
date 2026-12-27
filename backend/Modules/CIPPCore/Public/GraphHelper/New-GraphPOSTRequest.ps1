@@ -72,6 +72,8 @@ function New-GraphPOSTRequest {
                 } else {
                     $_.Exception.message
                 }
+                # An empty error body ('{}', as SharePoint sends) carries nothing; keep the status code instead
+                if ([string]::IsNullOrWhiteSpace($Message) -or $Message.Trim() -eq '{}') { $Message = $_.Exception.Message }
 
                 # A network failure has no response to read Retry-After from, and the header may be a date, not seconds
                 $RetryAfter = if ($_.Exception.Response) { $_.Exception.Response.Headers['Retry-After'] -as [int] }

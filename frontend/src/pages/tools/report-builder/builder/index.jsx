@@ -1,3 +1,4 @@
+import { CippHead } from '../../../../components/CippComponents/CippHead'
 import { useState, useCallback, useRef, useMemo, useEffect } from 'react'
 import { CippIcons } from '../../../../utils/icon-registry'
 import {
@@ -1725,6 +1726,7 @@ const Page = () => {
   if (isLoading) {
     return (
       <Box sx={{ flexGrow: 1 }}>
+        <CippHead title="Report Builder" />
         <Container maxWidth={false}>
           <Stack spacing={2}>
             {/* Header skeleton */}
@@ -1793,6 +1795,7 @@ const Page = () => {
   /* ── Builder view ── */
   return (
     <>
+      <CippHead title="Report Builder" />
       <Box sx={{ flexGrow: 1 }}>
         <Container maxWidth={false}>
           <Stack spacing={2}>

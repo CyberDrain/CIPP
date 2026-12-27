@@ -8,7 +8,7 @@ function Get-CIPPBaselinePhishSimSpoofIntelligenceState {
         from the spoof allow list, leaving operator-added entries alone. The
         RemoveExtraDomains switch turns on the strict mode the classic offered, where
         entries outside the configured set grade (and remediate) as removals - the operator
-        opts into ownership of the whole list.
+        opts into ownership of the allow list. Blocked pairs are never graded or removed.
     .FUNCTIONALITY
         Internal
     #>
@@ -22,6 +22,7 @@ function Get-CIPPBaselinePhishSimSpoofIntelligenceState {
     if ($SpoofItems.Count -eq 0 -and -not (Test-CIPPBaselineCacheCollected -TenantFilter $TenantFilter -Type 'ExoTenantAllowBlockListSpoofItems')) {
         return @{ Current = $null }
     }
+    $SpoofItems = @($SpoofItems.Where({ $_.Action -ne 'Block' }))
 
     $Allowed = @(@($Item.Variables.AllowedDomains) | ForEach-Object { "$($_.value ?? $_)" } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
     if ($Allowed.Count -eq 0) { return @{ Current = $null; ConfigError = $true } }

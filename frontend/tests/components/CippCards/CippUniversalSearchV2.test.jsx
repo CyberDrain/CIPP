@@ -219,12 +219,13 @@ describe('CippUniversalSearchV2 page matching', () => {
     return (await screen.findAllByRole('menuitem')).map((row) => row.textContent)
   }
 
-  // "management" is only in the breadcrumb, "inactive" only in the title and path
+  // "endpoint" is only in the breadcrumb (Endpoint > Devices), "entra" only in the title
   it('matches words spread across the breadcrumb and the title', async () => {
-    const rows = await search('management inactive')
+    permissionState.extra = ['Identity.Device.Read']
+    const rows = await search('endpoint entra')
 
     expect(rows).toHaveLength(1)
-    expect(rows[0]).toContain('Inactive Users')
+    expect(rows[0]).toContain('Entra Devices')
   })
 
   // Inactive Users matches on its path (inactive-users-report) and sits earlier in the menu
@@ -237,22 +238,22 @@ describe('CippUniversalSearchV2 page matching', () => {
     expect(pathOnly).toBeGreaterThan(titled)
   })
 
-  // DLP Policy Templates comes first in the menu and has both words in its title too
+  // Tenant Breach Lookup comes first in the menu and has both words in its title too
   it('puts an exact title match first', async () => {
-    permissionState.extra = ['Security.DlpCompliancePolicy.Read', 'Endpoint.MEM.Read']
-    const rows = await search('policy templates')
+    permissionState.extra = ['CIPP.BreachLookup.Read', 'Tenant.Administration.Read']
+    const rows = await search('tenant lookup')
 
-    expect(rows[0]).toMatch(/^Policy Templates/)
-    expect(rows.some((row) => row.startsWith('DLP Policy Templates'))).toBe(true)
+    expect(rows[0]).toMatch(/^Tenant Lookup/)
+    expect(rows.some((row) => row.startsWith('Tenant Breach Lookup'))).toBe(true)
   })
 
-  // Autopilot Devices comes first in the menu; "intune" is only a breadcrumb for all of them
+  // Intune Devices comes first in the menu; "endpoint" is only a breadcrumb or path for all of them
   it('puts the shortest title first when the same words match', async () => {
-    permissionState.extra = ['Endpoint.Autopilot.Read', 'Endpoint.Device.Read']
-    const rows = await search('intune devices')
+    permissionState.extra = ['Endpoint.Device.Read', 'Identity.Device.Read']
+    const rows = await search('endpoint devices')
 
-    expect(rows[0]).toMatch(/^Devices/)
-    expect(rows.some((row) => row.startsWith('Autopilot Devices'))).toBe(true)
+    expect(rows[0]).toMatch(/^Entra Devices/)
+    expect(rows.some((row) => row.startsWith('Intune Devices'))).toBe(true)
   })
 
   // "ten" is a substring of the scope word "tenant", which used to match every tenant page.

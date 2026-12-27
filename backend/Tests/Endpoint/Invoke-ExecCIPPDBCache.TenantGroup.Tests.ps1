@@ -18,6 +18,7 @@ BeforeAll {
     function Write-LogMessage { param($Headers, $API, $tenant, $message, $sev) }
     function Get-NormalizedError { param($Message) $Message }
     function Get-CippErrorStatusCode { param($ErrorRecord) [System.Net.HttpStatusCode]::InternalServerError }
+    function Get-CIPPMFASignInMethodStatus { param($TenantFilter) }
 
     . $FunctionPath
 }
@@ -39,6 +40,7 @@ Describe 'Invoke-ExecCIPPDBCache tenant group runs' {
         [int]$Response.StatusCode | Should -Be 200
         $script:Orchestration.OrchestratorName | Should -Be 'CIPPDBCache_Users_Group_g1'
         @($script:Orchestration.Batch.TenantFilter) | Should -Be @('a.com', 'b.com')
+        @($script:Orchestration.Batch.OnDemand) | Should -Be @($true, $true)
         $script:QueueName | Should -Be 'Users Cache Sync (VIP Clients)'
         $Response.Body.Results | Should -Match 'tenant group VIP Clients'
     }
@@ -48,5 +50,45 @@ Describe 'Invoke-ExecCIPPDBCache tenant group runs' {
 
         $script:Orchestration.OrchestratorName | Should -Be 'CIPPDBCache_Users_AllTenants'
         $script:QueueName | Should -Be 'Users Cache Sync (All Tenants)'
+    }
+}
+
+Describe 'Invoke-ExecCIPPDBCache MFA report sync' {
+    BeforeEach {
+        $env:CIPPRootPath = $TestDrive
+        Mock Write-LogMessage {}
+        Mock Get-Tenants { [pscustomobject]@{ defaultDomainName = 'a.com' } }
+        Mock New-CippQueueEntry { [pscustomobject]@{ RowKey = 'queue-1' } }
+        Mock Start-CIPPOrchestrator { 'instance-1' }
+        Mock Get-CIPPMFASignInMethodStatus { [pscustomobject]@{ Due = $false; Message = 'MFA methods were looked up on 2026-12-24 23:21 UTC and can be looked up again after 2026-12-31 23:21 UTC.' } }
+    }
+
+    It 'says whether the sync also looks up MFA methods for the tenant' {
+        $Response = Invoke-ExecCIPPDBCache -Request ([pscustomobject]@{ Params = @{ CIPPEndpoint = 'ExecCIPPDBCache' }; Headers = @{}; Query = @{ Name = 'MFAState'; TenantFilter = 'a.com' } }) -TriggerMetadata $null
+
+        $Response.Body.Results | Should -Be 'Successfully started cache operation for MFAState on tenant a.com. MFA methods were looked up on 2026-12-24 23:21 UTC and can be looked up again after 2026-12-31 23:21 UTC.'
+    }
+
+    It 'explains the rule for an all-tenants sync without checking each tenant' {
+        $Response = Invoke-ExecCIPPDBCache -Request ([pscustomobject]@{ Params = @{ CIPPEndpoint = 'ExecCIPPDBCache' }; Headers = @{}; Query = @{ Name = 'MFAState'; TenantFilter = 'AllTenants' } }) -TriggerMetadata $null
+
+        $Response.Body.Results | Should -BeLike "*for all tenants. On tenants without Entra ID P1 it also looks up each user's MFA methods, except where they were looked up in the last 7 days."
+        Should -Invoke Get-CIPPMFASignInMethodStatus -Times 0 -Exactly
+    }
+
+    It 'still reports the sync as started when the lookup status cannot be read' {
+        Mock Get-CIPPMFASignInMethodStatus { throw 'table unavailable' }
+
+        $Response = Invoke-ExecCIPPDBCache -Request ([pscustomobject]@{ Params = @{ CIPPEndpoint = 'ExecCIPPDBCache' }; Headers = @{}; Query = @{ Name = 'MFAState'; TenantFilter = 'a.com' } }) -TriggerMetadata $null
+
+        [int]$Response.StatusCode | Should -Be 200
+        $Response.Body.Results | Should -Be 'Successfully started cache operation for MFAState on tenant a.com'
+    }
+
+    It 'adds nothing to other cache types' {
+        $Response = Invoke-ExecCIPPDBCache -Request ([pscustomobject]@{ Params = @{ CIPPEndpoint = 'ExecCIPPDBCache' }; Headers = @{}; Query = @{ Name = 'Users'; TenantFilter = 'a.com' } }) -TriggerMetadata $null
+
+        $Response.Body.Results | Should -Be 'Successfully started cache operation for Users on tenant a.com'
+        Should -Invoke Get-CIPPMFASignInMethodStatus -Times 0 -Exactly
     }
 }

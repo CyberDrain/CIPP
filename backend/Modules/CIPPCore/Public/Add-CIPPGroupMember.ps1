@@ -35,10 +35,16 @@ function Add-CIPPGroupMember {
         [string]$TenantFilter,
         [string]$APIName = 'Add Group Member'
     )
+    $Group = Get-CIPPGroupType -GroupId $GroupId -TenantFilter $TenantFilter -FallbackGroupType $GroupType
+    $GroupName = $Group.DisplayName
+    # A group that grants admin roles, or one Graph could not read, is refused to a caller who cannot manage privileged users.
+    if (-not $Group.IsExchangeBacked -and ($null -eq $Group.GroupObject -or $Group.GroupObject.isAssignableToRole -eq $true) -and (Test-CippPrivilegedUserRestricted)) {
+        $Message = "Could not add members to $GroupName`: it grants admin roles to its members, which needs the Identity.PrivilegedUser.ReadWrite permission."
+        Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message $Message -Sev 'Warning'
+        throw [System.UnauthorizedAccessException]::new($Message)
+    }
     try {
         $ODataBindString = 'https://graph.microsoft.com/v1.0/directoryObjects/{0}'
-        $Group = Get-CIPPGroupType -GroupId $GroupId -TenantFilter $TenantFilter -FallbackGroupType $GroupType
-        $GroupName = $Group.DisplayName
         $ResolvedMembers = @(Resolve-CIPPDirectoryId -Identity $Member -TenantFilter $TenantFilter)
 
         $SuccessfulMembers = [System.Collections.Generic.List[string]]::new()

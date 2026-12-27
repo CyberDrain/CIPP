@@ -21,6 +21,10 @@ function Invoke-ExecBaselineStage {
             throw [System.ArgumentException]::new('Provide tenantFilter and templateId.')
         }
 
+        if ($Request.Body.action -notin 'previous', 'evaluate') {
+            # Fresh membership, so a tenant just added to an excluded group cannot be moved forward on a stale cache.
+            $null = Get-TenantGroups -SkipCache
+        }
         $Baseline = Get-CIPPBaseline -ID $TemplateId
         if (-not $Baseline) { throw [System.Management.Automation.ItemNotFoundException]::new("No baseline found with ID $TemplateId.") }
         $TotalStages = @($Baseline.stages).Count
@@ -42,7 +46,7 @@ function Invoke-ExecBaselineStage {
         }
         $TenantState = @($Baseline.tenantStates).Where({ $_.tenantFilter -eq $Tenant.defaultDomainName }, 'First')[0]
         if (-not $MovingBack -and $Request.Body.action -ne 'evaluate' -and $TenantState.groupBlocked) {
-            throw [System.ArgumentException]::new("Stage $($CurrentStage + 1) of $($Baseline.templateName) requires a tenant group $TenantFilter is not a member of.")
+            throw [System.ArgumentException]::new("The tenant group conditions on stage $($CurrentStage + 1) of $($Baseline.templateName) do not allow $TenantFilter.")
         }
 
         $User = ([System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($Request.Headers.'x-ms-client-principal')) | ConvertFrom-Json).userDetails

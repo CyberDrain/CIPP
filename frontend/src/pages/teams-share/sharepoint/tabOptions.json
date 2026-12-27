@@ -1,0 +1,12 @@
+[
+  {
+    "label": "SharePoint",
+    "path": "/teams-share/sharepoint",
+    "icon": "Share"
+  },
+  {
+    "label": "Templates",
+    "path": "/teams-share/sharepoint-templates",
+    "icon": "Description"
+  }
+]

@@ -1,0 +1,123 @@
+{
+  "name": "SPIdleSessionSignOut",
+  "label": "Sign out inactive users from SharePoint and OneDrive",
+  "cat": "SharePoint Standards",
+  "tag": [
+    "ASD Blueprint (sharepoint-online/policies/access-control)"
+  ],
+  "impact": "Medium Impact",
+  "helpText": "Requires SharePoint and Microsoft Entra ID P1 or P2, because SharePoint enforces the sign-out through Conditional Access. Turns on idle session sign-out in the SharePoint admin center (Policies > Access control): users who leave SharePoint or OneDrive open in a browser without using it are warned and then signed out. Both times count from when the user stopped being active, so \"warn after 55 minutes\" with \"sign out after 1 hour\" gives five minutes' notice. This is separate from the \"Enable Activity based Timeout\" baseline, which sets the Microsoft 365-wide idle session timeout covering Outlook on the web, Office for the web, SharePoint and the admin portals. When that Microsoft 365 timeout is on, Microsoft applies it instead of this SharePoint setting, so this one only takes effect in tenants that do not use the Microsoft 365-wide timeout.",
+  "executiveText": "Signs users out of SharePoint and OneDrive in the browser after a period of inactivity, so documents left open on a shared or unattended computer cannot be read or changed by the next person to sit down.",
+  "docsDescription": "Sets idleSessionSignOut (isEnabled, warnAfterInSeconds, signOutAfterInSeconds) on the SharePoint tenant settings (Graph admin/sharepoint/settings), the same setting as Set-SPOBrowserIdleSignOut. Both times are measured from the start of inactivity, and the warning must come before the sign-out: SharePoint accepts a warning time later than the sign-out time but silently ignores the whole change, so the choices offered here can never be combined that way. The Microsoft 365-wide idle session timeout (the Enable Activity based Timeout baseline) takes precedence over this setting when both are on. Users on a managed (compliant or domain-joined) device using single sign-on are not signed out.",
+  "impactColour": "warning",
+  "addedDate": "2026-12-25",
+  "powershellEquivalent": "Set-SPOBrowserIdleSignOut -Enabled $true -WarnAfter (New-TimeSpan -Minutes 55) -SignOutAfter (New-TimeSpan -Hours 1)",
+  "recommendedBy": [],
+  "requiredCapabilities": [
+    [
+      "SHAREPOINTWAC",
+      "SHAREPOINTSTANDARD",
+      "SHAREPOINTDESKLESS",
+      "SHAREPOINTENTERPRISE",
+      "SHAREPOINTENTERPRISE_EDU",
+      "SHAREPOINTENTERPRISE_GOV",
+      "ONEDRIVE_BASIC",
+      "ONEDRIVE_ENTERPRISE"
+    ],
+    [
+      "AAD_PREMIUM",
+      "AAD_PREMIUM_P2"
+    ]
+  ],
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "variables": {
+    "signOutAfterInSeconds": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Sign out users after this long without activity",
+      "options": [
+        {
+          "label": "1 hour",
+          "value": 3600
+        },
+        {
+          "label": "2 hours",
+          "value": 7200
+        },
+        {
+          "label": "4 hours",
+          "value": 14400
+        },
+        {
+          "label": "8 hours",
+          "value": 28800
+        },
+        {
+          "label": "12 hours",
+          "value": 43200
+        },
+        {
+          "label": "24 hours",
+          "value": 86400
+        }
+      ],
+      "default": 3600,
+      "recommended": 3600
+    },
+    "warnAfterInSeconds": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Warn users after this long without activity",
+      "helperText": "Must be shorter than the sign-out time.",
+      "options": [
+        {
+          "label": "15 minutes",
+          "value": 900
+        },
+        {
+          "label": "30 minutes",
+          "value": 1800
+        },
+        {
+          "label": "45 minutes",
+          "value": 2700
+        },
+        {
+          "label": "55 minutes",
+          "value": 3300
+        }
+      ],
+      "default": 3300,
+      "recommended": 3300
+    }
+  },
+  "expected": {
+    "idleSessionSignOut": {
+      "isEnabled": true,
+      "signOutAfterInSeconds": "%signOutAfterInSeconds%",
+      "warnAfterInSeconds": "%warnAfterInSeconds%"
+    }
+  },
+  "read": {
+    "cacheType": "SharePointAdminSettings"
+  },
+  "remediate": {
+    "executor": "GraphRequest",
+    "requests": [
+      {
+        "method": "PATCH",
+        "uri": "admin/sharepoint/settings",
+        "body": {
+          "idleSessionSignOut": {
+            "isEnabled": true,
+            "signOutAfterInSeconds": "%signOutAfterInSeconds%",
+            "warnAfterInSeconds": "%warnAfterInSeconds%"
+          }
+        }
+      }
+    ]
+  }
+}

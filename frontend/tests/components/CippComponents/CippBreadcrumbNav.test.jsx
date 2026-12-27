@@ -4,7 +4,7 @@ import { CippBreadcrumbNav } from '../../../src/components/CippComponents/CippBr
 
 // second require.context consumer, this one globs every pages/**/tabOptions.json. covers the
 // subdirectory + regex arms of the polyfill that the tutorial glob (flat, no subdirs) doesn't.
-// 'Groups' only reaches the trail through src/pages/tenant/administration/tenants/tabOptions.json
+// 'Tenant Groups' only reaches the trail through src/pages/tenant/administration/tenants/tabOptions.json
 const routerState = vi.hoisted(() => ({ pathname: '/tenant/administration/tenants/groups' }))
 const layoutState = vi.hoisted(() => ({ isMobile: false }))
 vi.mock('../../../src/hooks/use-breakpoint', async (importOriginal) => ({
@@ -64,25 +64,33 @@ describe('CippBreadcrumbNav', () => {
   it('keeps a multi-crumb rail on mobile', () => {
     layoutState.isMobile = true
     renderWithProviders(<CippBreadcrumbNav />)
-    expect(screen.getByText('Groups')).toBeInTheDocument()
+    expect(screen.getByText('Tenant Groups')).toBeInTheDocument()
   })
 
   // The browser copies each list item and separator onto its own line.
   it('copies the trail as a single line', () => {
     vi.spyOn(window, 'getSelection').mockReturnValue({
-      toString: () => '\n  Tenant Administration\n  >\n  Tenants\n  >\n  Groups\n',
+      toString: () => '\n  Tenant Administration\n  >\n  Tenants\n  >\n  Tenant Groups\n',
     })
     renderWithProviders(<CippBreadcrumbNav />)
     const setData = vi.fn()
     fireEvent.copy(screen.getByLabelText('page hierarchy'), { clipboardData: { setData } })
 
-    expect(setData).toHaveBeenCalledWith('text/plain', 'Tenant Administration > Tenants > Groups')
+    expect(setData).toHaveBeenCalledWith('text/plain', 'Tenant Administration > Tenants > Tenant Groups')
   })
 
   it('labels the tab crumb from the tabOptions require.context', () => {
     renderWithProviders(<CippBreadcrumbNav />)
 
     expect(screen.getByLabelText('page hierarchy')).toBeInTheDocument()
+    expect(screen.getByText('Tenant Groups')).toBeInTheDocument()
+  })
+  it('gives a page under a tab the trail of that tab', () => {
+    routerState.pathname = '/identity/administration/group-templates/edit'
+    renderWithProviders(<CippBreadcrumbNav />)
+
+    expect(screen.getByText('Groups and roles')).toBeInTheDocument()
     expect(screen.getByText('Groups')).toBeInTheDocument()
+    expect(screen.getByText('Templates')).toBeInTheDocument()
   })
 })

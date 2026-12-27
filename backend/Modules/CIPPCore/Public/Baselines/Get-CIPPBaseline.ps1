@@ -273,8 +273,8 @@ function Get-CIPPBaseline {
                     [int64]$EnteredStageAt
                 } else { $null }
                 $NextStageDef = if ($CurrentStage -lt $Stages.Count) { $Stages[$CurrentStage] } else { $null }
-                # A tenant outside the group an AND condition set requires cannot be moved into the
-                # stage until it joins - unless another set (say a lone manual approval) is open to it.
+                # A tenant outside the group an AND condition set requires (or inside one it excludes)
+                # cannot be moved into the stage - unless another set (say a lone manual approval) is open to it.
                 $Sets = @(@([PSCustomObject]@{ logic = $NextStageDef.logic; conditions = @($NextStageDef.conditions) }) + @($NextStageDef.conditionGroups)).Where({ $_ -and @($_.conditions).Where({ $_ }).Count -gt 0 })
                 $GroupBlocked = $Sets.Count -gt 0
                 # A stage saved before conditions were required can only be reached by a manual move.
@@ -282,10 +282,11 @@ function Get-CIPPBaseline {
                 foreach ($Set in $Sets) {
                     $SetBlocked = $false
                     if ($Set.logic -ne 'or') {
-                        foreach ($Condition in @($Set.conditions).Where({ $_.type -eq 'group' })) {
+                        foreach ($Condition in @($Set.conditions).Where({ $_.type -in 'group', 'notInGroup' })) {
                             $GroupKey = "$($Condition.group.value ?? $Condition.group)"
                             $Group = $Groups.Where({ $_.Id -eq $GroupKey -or $_.Name -eq $GroupKey }, 'First')[0]
-                            if (@($Group.Members.defaultDomainName) -notcontains $TenantDomain) { $SetBlocked = $true }
+                            $Member = @($Group.Members.defaultDomainName) -contains $TenantDomain
+                            if ($Member -ne ($Condition.type -eq 'group') -or -not $Group) { $SetBlocked = $true }
                         }
                     }
                     if ($SetBlocked) { continue }

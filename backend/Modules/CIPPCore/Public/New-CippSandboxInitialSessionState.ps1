@@ -34,6 +34,19 @@ function New-CippSandboxInitialSessionState {
     $InitialSessionState.Providers.Clear()
     $InitialSessionState.Variables.Add([System.Management.Automation.Runspaces.SessionStateVariableEntry]::new('PSModuleAutoLoadingPreference', 'None', ''))
 
+    # Default parameter values could add -Parallel to a call the validator has already passed.
+    $InitialSessionState.Variables.Remove('PSDefaultParameterValues', $null)
+    $InitialSessionState.Variables.Add([System.Management.Automation.Runspaces.SessionStateVariableEntry]::new('PSDefaultParameterValues', $null, '', [System.Management.Automation.ScopedItemOptions]'Constant, AllScope'))
+
+    # ConstrainedLanguage trusts [xml], whose Load and Save reach files and URLs directly.
+    $XmlType = [System.Management.Automation.Runspaces.TypeData]::new('System.Xml.XmlDocument')
+    # Created from text so the script cannot reach this module through the method's script block.
+    $XmlBlocked = [scriptblock]::Create("throw 'Loading and saving XML documents is not allowed in custom tests.'")
+    foreach ($Method in 'Load', 'Save') {
+        $XmlType.Members.Add($Method, [System.Management.Automation.Runspaces.ScriptMethodData]::new($Method, $XmlBlocked))
+    }
+    $InitialSessionState.Types.Add([System.Management.Automation.Runspaces.SessionStateTypeEntry]::new($XmlType, $false))
+
     # CLM-safe data proxy. No script-level .NET — indexes the injected hashtable only.
     $ProxyBody = @'
 param([string]$TenantFilter, [string]$Type, [string[]]$Fields)

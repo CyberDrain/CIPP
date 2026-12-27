@@ -2,5 +2,5 @@
 icon: sparkles
 ---
 
-# Copilot & AI
+# Copilot and AI
 

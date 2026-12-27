@@ -13,10 +13,19 @@ import { useTheme } from "@mui/material/styles";
 import { ActionsMenu } from "../actions-menu";
 import { Chart } from "../chart";
 
-const useChartOptions = (labels, chartType, colors, onSegmentClick, xaxisType) => {
+const useChartOptions = (
+  labels,
+  chartType,
+  colors,
+  onSegmentClick,
+  xaxisType,
+  horizontal,
+  maxValue
+) => {
   const theme = useTheme();
   const longBarLabels =
     chartType === "bar" &&
+    !horizontal &&
     (labels.length > 6 || labels.some((label) => String(label ?? "").length > 18));
 
   return {
@@ -43,15 +52,34 @@ const useChartOptions = (labels, chartType, colors, onSegmentClick, xaxisType) =
         },
       },
     },
-    colors: colors ?? [
-      theme.palette.success.main,
-      theme.palette.warning.main,
-      theme.palette.error.main,
-      theme.palette.neutral[200],
-    ],
-    dataLabels: {
-      enabled: false,
-    },
+    // A ranking is one measure, so its bars share one colour rather than implying a status each
+    colors: horizontal
+      ? [colors?.[0] ?? theme.palette.primary.main]
+      : colors ?? [
+          theme.palette.success.main,
+          theme.palette.warning.main,
+          theme.palette.error.main,
+          theme.palette.neutral[200],
+        ],
+    dataLabels: horizontal
+      ? {
+          enabled: true,
+          textAnchor: "start",
+          offsetX: 6,
+          formatter: (value) => Math.round(value * 100) / 100,
+          style: { colors: [theme.palette.text.secondary], fontWeight: 400 },
+        }
+      : {
+          enabled: false,
+        },
+    ...(horizontal && {
+      yaxis: {
+        labels: {
+          maxWidth: 160,
+          style: { fontSize: "12px", colors: theme.palette.text.secondary },
+        },
+      },
+    }),
     // ApexCharts' theme.mode does not touch the grid, so its #e0e0e0 default draws
     // near-white rules on a dark card. Both are the theme's own divider instead.
     grid: {
@@ -68,7 +96,8 @@ const useChartOptions = (labels, chartType, colors, onSegmentClick, xaxisType) =
         datetimeUTC: false,
         // Long SharePoint/site names overlap when forced upright under every bar. The card already
         // lists full names below; keep categories for tooltips and hide the crowded axis text.
-        show: !longBarLabels,
+        // Horizontal bars print each value at the bar's end, so the value axis would only repeat it.
+        show: !longBarLabels && !horizontal,
         rotate: 0,
         hideOverlappingLabels: true,
         trim: true,
@@ -80,9 +109,12 @@ const useChartOptions = (labels, chartType, colors, onSegmentClick, xaxisType) =
         color: theme.palette.divider,
       },
       axisTicks: {
+        show: !horizontal,
         color: theme.palette.divider,
       },
       tickPlacement: "on",
+      // Headroom so the largest bar's value is not cut off at the edge
+      ...(horizontal && maxValue > 0 && { max: maxValue * 1.2 }),
     },
     labels,
     legend: {
@@ -91,9 +123,14 @@ const useChartOptions = (labels, chartType, colors, onSegmentClick, xaxisType) =
     plotOptions: {
       // distributed colors each bar (data point) from the colors array so a single-series bar
       // chart keeps the per-item colors, and the tooltip shows the category name per bar.
-      bar: {
-        distributed: true,
-      },
+      bar: horizontal
+        ? {
+            horizontal: true,
+            barHeight: "65%",
+            borderRadius: 3,
+            dataLabels: { position: "top" },
+          }
+        : { distributed: true },
       pie: {
         expandOnClick: false,
       },
@@ -136,6 +173,8 @@ export const CippChartCard = ({
   customTotal,
   colors,
   xaxisType,
+  // Ranked lists: one bar per row, largest first, with the names on the axis instead of a legend
+  horizontal = false,
 }) => {
   const [range, setRange] = useState("Last 7 days");
   const [barSeries, setBarSeries] = useState([]);
@@ -150,7 +189,9 @@ export const CippChartCard = ({
     chartType,
     colors,
     onSegmentClick ? handleSegment : undefined,
-    xaxisType
+    xaxisType,
+    horizontal,
+    Math.max(0, ...chartSeries.filter((item) => item !== null))
   );
   chartSeries = chartSeries.filter((item) => item !== null);
   // Round to 2 decimals - summing fractional series values accumulates floating-point
@@ -222,7 +263,9 @@ export const CippChartCard = ({
             </Box>
           ) : (
             <Chart
-              height={280}
+              height={
+                horizontal ? Math.max(160, chartSeries.length * 32 + 50) : 280
+              }
               options={chartOptions}
               series={barSeries && chartType === "bar" ? barSeries : chartSeries}
               type={chartType}
@@ -237,7 +280,8 @@ export const CippChartCard = ({
             justifyContent: "space-between",
             py: 1
           }}>
-          {labels.length > 0 && (
+          {/* A ranking's top entries add up to nothing meaningful, so horizontal charts have no total */}
+          {labels.length > 0 && !horizontal && (
             <>
               <Typography variant="h5">{totalLabel}</Typography>
               <Typography variant="h5">{isFetching ? "0" : total}</Typography>
@@ -250,8 +294,9 @@ export const CippChartCard = ({
           ) : (
             <>
               {
-                //only show the labels if there are labels
+                //only show the labels if there are labels; horizontal bars carry them on the axis
                 labels.length > 0 &&
+                  !horizontal &&
                   chartSeries.map((item, index) => (
                     <Stack
                       direction="row"

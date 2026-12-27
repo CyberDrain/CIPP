@@ -49,6 +49,7 @@ function Get-CIPPBaselineDefenderAVPolicyState {
         "${DP}_cloudblocklevel"         = 'cloudBlockLevel'
         "${DP}_allowonaccessprotection" = 'allowOnAccessProtection'
         "${DP}_submitsamplesconsent"    = 'submitSamplesConsent'
+        "${DP}_puaprotection"           = 'puaProtection'
     }
     $IntegerDefIdMap = @{
         "${DP}_avgcpuloadfactor"        = 'avgCPULoadFactor'
@@ -131,10 +132,10 @@ function Get-CIPPBaselineDefenderAVPolicyState {
         signatureUpdateInterval  = [int]($Parsed.signatureUpdateInterval ?? 0)
         cloudExtendedTimeout     = [int]($Parsed.cloudExtendedTimeout ?? 0)
     }
-    # The four choice settings only write when the baseline configures them - the
+    # The choice settings only write when the baseline configures them - the
     # recreate omits blank ones entirely, so grading a default against a policy that
     # legitimately lacks the setting would be drift no write can ever clear.
-    foreach ($Pair in @(@('enableNetworkProtection', 'EnableNetworkProtection'), @('cloudBlockLevel', 'CloudBlockLevel'), @('allowOnAccessProtection', 'AllowOnAccessProtection'), @('submitSamplesConsent', 'SubmitSamplesConsent'))) {
+    foreach ($Pair in @(@('enableNetworkProtection', 'EnableNetworkProtection'), @('cloudBlockLevel', 'CloudBlockLevel'), @('allowOnAccessProtection', 'AllowOnAccessProtection'), @('submitSamplesConsent', 'SubmitSamplesConsent'), @('puaProtection', 'PUAProtection'))) {
         $Configured = & $Pick $V.($Pair[1]) ''
         if (-not [string]::IsNullOrEmpty($Configured)) {
             $Expected[$Pair[0]] = $Configured
@@ -150,7 +151,17 @@ function Get-CIPPBaselineDefenderAVPolicyState {
         }
     }
 
+    $IsAssigned = Test-CIPPBaselineDefenderAssignment -Policy $Policy -AssignTo $V.AssignTo -TenantFilter $TenantFilter
+    if ($null -ne $IsAssigned) {
+        $Expected['isAssigned'] = $true
+        $Current['isAssigned'] = $IsAssigned
+    }
+
     $CurrentObject = [PSCustomObject]$Current
+    if ($IsAssigned -eq $false -and $Policy) {
+        $SettingsDiff = Compare-CIPPIntuneObject -ReferenceObject ([PSCustomObject]$Expected) -DifferenceObject $CurrentObject -ExcludeProperties 'isAssigned'
+        $CurrentObject | Add-Member -NotePropertyName 'assignmentOnly' -NotePropertyValue (-not $SettingsDiff)
+    }
     # Carried for the executor.
     $CurrentObject | Add-Member -NotePropertyName 'policyId' -NotePropertyValue "$($Policy.id)"
 

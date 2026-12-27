@@ -116,6 +116,23 @@ describe('CippApiResults', () => {
     expect(screen.getByText('Third result success')).toBeInTheDocument()
   })
 
+  it('shows only the Results of each bulk response body, not its other fields', () => {
+    const apiObject = {
+      data: [
+        { Results: ['Created New User.'], User: { id: 'user-guid-1', usageLocation: 'AU' } },
+        { Results: ['Created New User.'], User: { id: 'user-guid-2', usageLocation: 'AU' } },
+      ],
+      isFetching: false,
+      isSuccess: true,
+      isError: false,
+      error: null,
+    }
+    renderWithProviders(<CippApiResults apiObject={apiObject} />)
+    expect(screen.getAllByText('Created New User.')).toHaveLength(2)
+    expect(screen.queryByText('user-guid-1')).not.toBeInTheDocument()
+    expect(screen.queryByText('AU')).not.toBeInTheDocument()
+  })
+
   it('renders results from array of objects with resultText', () => {
     const apiObject = {
       data: {

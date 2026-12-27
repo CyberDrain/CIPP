@@ -5,7 +5,7 @@ The External CSP integration connects CIPP to any CSP distributor that implement
 This page has two parts. The first is for MSPs configuring the integration. The second, [For CSP Providers](external-csp.md#for-csp-providers), is the specification a distributor implements so that CIPP can talk to it.
 
 {% hint style="warning" %}
-External CSP is in beta and is turned off by default. To use it, enable **External CSP Integration (Beta)** under **CIPP > Application Settings > Features**. The integration does not appear on the Integrations page until the feature is on, and turning the feature off stops CIPP making any calls to your distributor.
+External CSP is in beta and is turned off by default. To use it, enable **External CSP Integration (Beta)** under **CIPP > Settings > Application Settings > Features**. The integration does not appear on the Integrations page until the feature is on, and turning the feature off stops CIPP making any calls to your distributor.
 {% endhint %}
 
 {% hint style="info" %}

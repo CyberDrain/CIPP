@@ -1,13 +1,17 @@
 import { CippIcons } from '../../../../utils/icon-registry'
 import { CippTablePage } from '../../../../components/CippComponents/CippTablePage.jsx'
 import { Layout as DashboardLayout } from '../../../../layouts/index'
+import { TabbedLayout } from '../../../../layouts/TabbedLayout'
+import tabOptions from './tabOptions.json'
 import { CippDeployGroupTemplateDrawer } from '../../../../components/CippComponents/CippDeployGroupTemplateDrawer'
 import { Stack } from '@mui/system'
 import { useSettings } from '../../../../hooks/use-settings'
 import { useCippReportDB } from '../../../../components/CippComponents/CippReportDBControls'
 import { getRowTenant } from '../../../../utils/resolve-row-templates'
 import { CippAddGroupDrawer } from '../../../../components/CippComponents/CippAddGroupDrawer'
+import { CippCompareUserGroupsDrawer } from '../../../../components/CippComponents/CippCompareUserGroupsDrawer'
 import { isMultiTenant, tenantScope } from '../../../../utils/tenant-selection'
+import { useAudienceGroups } from '../../../../hooks/use-audience-groups'
 import {
   oneDriveShortcutDefaults,
   oneDriveShortcutFields,
@@ -17,6 +21,26 @@ const Page = () => {
   const pageTitle = 'Groups'
   // Microsoft retires memberOf in dynamic membership rules (Nov 3 2026, Mar 31 2027 with ID Governance)
   const filterList = [
+    {
+      filterName: 'Dynamic Membership',
+      value: [{ id: 'dynamicGroupBool', value: 'Yes' }],
+      type: 'column',
+    },
+    {
+      filterName: 'Synced from AD',
+      value: [{ id: 'onPremisesSyncEnabled', value: 'Yes' }],
+      type: 'column',
+    },
+    {
+      filterName: 'Teams Enabled',
+      value: [{ id: 'teamsEnabled', value: 'Yes' }],
+      type: 'column',
+    },
+    {
+      filterName: 'No Owner',
+      value: [{ id: 'hasOwner', value: 'No' }],
+      type: 'column',
+    },
     {
       filterName: 'MemberOf rules (retiring)',
       value: [{ id: 'membershipRule', value: 'memberOf', filterFn: 'contains' }],
@@ -29,6 +53,7 @@ const Page = () => {
     },
   ]
   const { currentTenant } = useSettings()
+  const audienceGroups = useAudienceGroups(currentTenant)
   const tenantQuery =
     isMultiTenant(currentTenant) ? '[Tenant]' : currentTenant
   const nestedTenantQuery =
@@ -41,7 +66,6 @@ const Page = () => {
     syncTitle: 'Sync Groups Report',
     allowToggle: true,
     defaultCached: false,
-    allowAllTenantSync: true,
     cacheColumns: ['CacheTimestamp'],
     serverPagination: true,
     // Adds hasOwner to the live list in a single Graph $expand, so the Has Owner
@@ -344,7 +368,6 @@ const Page = () => {
         description: 'description',
         groupType: 'calculatedGroupType',
         membershipRules: 'membershipRule',
-        allowExternal: 'allowExternal',
         username: 'mailNickname',
       },
       confirmText: 'Are you sure you want to create a template based on this group?',
@@ -485,6 +508,39 @@ const Page = () => {
       condition: (row) => row?.calculatedGroupType === 'm365',
     },
     {
+      label: 'Pause dynamic membership',
+      type: 'POST',
+      url: '/api/ExecGroupMembershipProcessing',
+      icon: <CippIcons.Pause />,
+      data: {
+        ID: 'id',
+        displayName: 'displayName',
+        membershipRuleProcessingState: '!Paused',
+      },
+      confirmText:
+        'Pause the membership rule of [displayName]? Members stay as they are until the rule is turned back on.',
+      condition: (row) =>
+        row?.groupTypes?.includes('DynamicMembership') &&
+        row?.membershipRuleProcessingState !== 'Paused',
+      multiPost: false,
+    },
+    {
+      label: 'Resume dynamic membership',
+      type: 'POST',
+      url: '/api/ExecGroupMembershipProcessing',
+      icon: <CippIcons.PlayArrow />,
+      data: {
+        ID: 'id',
+        displayName: 'displayName',
+        membershipRuleProcessingState: '!On',
+      },
+      confirmText: 'Turn the membership rule of [displayName] back on? Members are re-evaluated.',
+      condition: (row) =>
+        row?.groupTypes?.includes('DynamicMembership') &&
+        row?.membershipRuleProcessingState === 'Paused',
+      multiPost: false,
+    },
+    {
       label: 'Enable Hard Deletion Protection (Preview)',
       type: 'POST',
       url: '/api/ExecHardDeleteProtection',
@@ -556,6 +612,7 @@ const Page = () => {
           }}>
             <CippAddGroupDrawer />
             <CippDeployGroupTemplateDrawer requiredPermissions={['Identity.Group.ReadWrite']} />
+            <CippCompareUserGroupsDrawer />
           </Stack>
         }
         dataSourceControls={reportDB.controls}
@@ -568,6 +625,7 @@ const Page = () => {
           reportDB.useReportDB ? reportDB.resolvedQueryKey : `groups-${currentTenant}`
         }
         actions={actions}
+        dataTransform={audienceGroups.markGroups}
         filters={filterList}
         offCanvas={offCanvas}
         rowOpen={{
@@ -578,6 +636,7 @@ const Page = () => {
           ...reportDB.cacheColumns,
           ...(reportDB.isAllTenants && reportDB.useReportDB ? ['Tenant'] : []),
           'displayName',
+          'audience',
           'description',
           'mail',
           'mailEnabled',
@@ -742,6 +801,10 @@ const Page = () => {
   );
 }
 
-Page.getLayout = (page) => <DashboardLayout tenantGroupSupport={true}>{page}</DashboardLayout>
+Page.getLayout = (page) => (
+  <DashboardLayout tenantGroupSupport={true}>
+    <TabbedLayout tabOptions={tabOptions}>{page}</TabbedLayout>
+  </DashboardLayout>
+)
 
 export default Page

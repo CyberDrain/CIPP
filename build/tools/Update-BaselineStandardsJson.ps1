@@ -4,7 +4,7 @@
 .DESCRIPTION
     Each baseline lives in its own file under backend/Config/BaselineStandards. standards.cipp.app
     reads one flat array in the frontend/src/data/standards.json shape, so this projects every
-    enabled definition into that shape (variables become addedComponent fields named
+    enabled, non-retired definition into that shape (variables become addedComponent fields named
     standards.<Name>.<variable>) and writes them as one file, sorted by name.
 
     The output is deterministic: the same definitions always produce the same bytes (LF, UTF-8, no
@@ -36,7 +36,7 @@ foreach ($File in Get-ChildItem -LiteralPath $SourcePath -Recurse -File -Filter 
     $Definition = Get-Content -LiteralPath $File.FullName -Raw | ConvertFrom-Json
     if (-not $Definition.name) { throw "$($File.FullName) has no name." }
     if ($Definitions.ContainsKey($Definition.name)) { throw "Duplicate baseline name '$($Definition.name)' in $($File.FullName)." }
-    if ($Definition.disabled -ne $true) { $Definitions.Add($Definition.name, $Definition) }
+    if ($Definition.disabled -ne $true -and $Definition.deprecated -ne $true) { $Definitions.Add($Definition.name, $Definition) }
 }
 
 if ($Definitions.Count -lt 100) {

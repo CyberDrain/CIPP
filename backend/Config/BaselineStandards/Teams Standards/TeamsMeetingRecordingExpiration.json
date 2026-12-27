@@ -2,7 +2,9 @@
   "name": "TeamsMeetingRecordingExpiration",
   "label": "Set Teams Meeting Recording Expiration",
   "cat": "Teams Standards",
-  "tag": [],
+  "tag": [
+    "ASD Blueprint (teams/setting-and-policies/global-settings/meetings-and-events/meetings)"
+  ],
   "impact": "Medium Impact",
   "helpText": "Sets the default number of days after which Teams meeting recordings automatically expire. Valid values are -1 (Never Expire) or between 1 and 99999. The default value is 120 days.",
   "executiveText": "Automatically removes old Teams meeting recordings after a specified period to manage storage costs and comply with data retention policies. This helps organizations balance the need to preserve important meeting content with storage efficiency and regulatory compliance requirements.",

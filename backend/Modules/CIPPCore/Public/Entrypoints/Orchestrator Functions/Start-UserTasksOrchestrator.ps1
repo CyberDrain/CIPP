@@ -51,13 +51,16 @@ function Start-UserTasksOrchestrator {
                 # 'Running' = actual execution is happening (set by Push-ExecScheduledCommand)
                 # Use ETag for optimistic concurrency to prevent race conditions
                 try {
-                    $null = Update-AzDataTableEntity @Table -Entity @{
+                    $Claim = @{
                         PartitionKey = $task.PartitionKey
                         RowKey       = $task.RowKey
                         ExecutedTime = "$currentUnixTime"
                         TaskState    = 'Pending'
                         ETag         = $task.ETag
                     }
+                    # Run Now headers apply to this claim only
+                    if ($task.RunNowHeaders) { $Claim.RunNowHeaders = '' }
+                    $null = Update-AzDataTableEntity @Table -Entity $Claim
                 } catch {
                     # Task was already picked up by another orchestrator instance - skip it
                     Write-Information "Task $($task.Name) already being processed by another orchestrator instance. Skipping."
@@ -73,6 +76,7 @@ function Start-UserTasksOrchestrator {
                     TenantGroup  = $task.TenantGroup
                     TaskState    = $task.TaskState
                     ExecutedTime = "$currentUnixTime"
+                    RunNowHeaders = $task.RunNowHeaders
                 }
 
                 if ([string]::IsNullOrWhiteSpace($tenant)) {

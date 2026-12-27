@@ -35,10 +35,16 @@ function Add-CIPPGroupOwner {
         [string]$APIName = 'Add Group Owner'
     )
 
+    $Group = Get-CIPPGroupType -GroupId $GroupId -TenantFilter $TenantFilter
+    $GroupName = $Group.DisplayName
+    # A group that grants admin roles, or one Graph could not read, is refused to a caller who cannot manage privileged users.
+    if (-not $Group.IsExchangeBacked -and ($null -eq $Group.GroupObject -or $Group.GroupObject.isAssignableToRole -eq $true) -and (Test-CippPrivilegedUserRestricted)) {
+        $Message = "Could not add owners to $GroupName`: it grants admin roles to its members, which needs the Identity.PrivilegedUser.ReadWrite permission."
+        Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message $Message -Sev 'Warning'
+        throw [System.UnauthorizedAccessException]::new($Message)
+    }
     try {
         $ODataBindString = 'https://graph.microsoft.com/v1.0/directoryObjects/{0}'
-        $Group = Get-CIPPGroupType -GroupId $GroupId -TenantFilter $TenantFilter
-        $GroupName = $Group.DisplayName
         $ResolvedOwners = @(Resolve-CIPPDirectoryId -Identity $Owner -TenantFilter $TenantFilter)
 
         $SuccessfulUsers = [System.Collections.Generic.List[string]]::new()

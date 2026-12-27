@@ -11,7 +11,8 @@
     "SMB1001 (2.9)",
     "CMMC (IA.L2-3.5.3)",
     "FedRAMP A-D (KSI-IAM-APM)",
-    "NIST SP 800-171 (3.5.3)"
+    "NIST SP 800-171 (3.5.3)",
+    "ASD Blueprint (entra-id/protection/authentication-methods/policies)"
   ],
   "impact": "High Impact",
   "helpText": "This blocks users from using Voice call as an MFA method. If a user only has Voice as a MFA method, they will be unable to log in.",

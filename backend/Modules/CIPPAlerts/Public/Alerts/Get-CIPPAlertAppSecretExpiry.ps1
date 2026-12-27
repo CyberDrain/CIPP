@@ -20,10 +20,12 @@ function Get-CIPPAlertAppSecretExpiry {
         return
     }
 
+    $Excluded = @(([string](Get-CIPPTextReplacement -TenantFilter $TenantFilter -Text ([string]$InputValue))).Split(',').Trim().Where({ $_ }))
     $AlertData = [System.Collections.Generic.List[PSCustomObject]]::new()
 
     foreach ($App in $applist) {
         if ($App.displayName -match 'ConnectSyncProvisioning') { continue }
+        if ($Excluded -contains $App.appId -or $Excluded -contains $App.displayName) { continue }
         Write-Information "checking $($App.displayName)"
         if ($App.passwordCredentials) {
             foreach ($Credential in $App.passwordCredentials) {
@@ -31,6 +33,7 @@ function Get-CIPPAlertAppSecretExpiry {
                     Write-Information ("Application '{0}' has secrets expiring on {1}" -f $App.displayName, $Credential.endDateTime)
 
                     $Message = [PSCustomObject]@{
+                        Id         = '{0}-{1}' -f $App.appId, $Credential.keyId
                         AppName    = $App.displayName
                         AppId      = $App.appId
                         Expires    = $Credential.endDateTime

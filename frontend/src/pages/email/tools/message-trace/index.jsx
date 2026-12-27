@@ -1,3 +1,4 @@
+import { CippHead } from '../../../../components/CippComponents/CippHead'
 import { Layout as DashboardLayout } from '../../../../layouts/index'
 import { CippIcons } from '../../../../utils/icon-registry'
 import { TabbedLayout } from '../../../../layouts/TabbedLayout'
@@ -185,6 +186,7 @@ const Page = () => {
 
   return (
     <>
+      <CippHead title="Message Trace" />
       <Stack spacing={2} sx={{ px: 3 }}>
         <CippButtonCard
           component="accordion"

@@ -80,7 +80,7 @@ These settings control access to this tenant's data by the other organisation. F
 A sharing setting that was set up in Entra for particular users or groups shows **Specific users or groups** and is kept unless you pick another option. Picking another option replaces it for everyone, so change it in Entra instead if those users or groups must stay.
 
 {% hint style="info" %}
-To set the same partner organisation on many tenants, for example to trust MFA from your own tenant everywhere, use the **Cross-Tenant Access Partner Organisation** standard in a baseline. Enter `%partnertenantid%` as the partner to use your own tenant.
+To set the same partner organisation on many tenants, for example to trust MFA from your own tenant everywhere, use the **Cross-Tenant Access Partner Organisation** standard in a baseline. Enter `%partnertenantid%` as the partner to use your own tenant. To set the default B2B collaboration, B2B direct connect and tenant restrictions settings on many tenants, use the **Cross-tenant access default settings** standard.
 {% endhint %}
 
 {% include "../../../../.gitbook/includes/feature-request.md" %}

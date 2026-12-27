@@ -65,11 +65,11 @@ The CIPP Key Vault holds four secrets you'll need to enter into the hosted setup
 
 {% stepper %}
 {% step %}
-Return to your **self-hosted** instance → **Application Settings** → **Backend**.
+In the Azure portal, open the resource group that holds your **self-hosted** CIPP instance.
 {% endstep %}
 
 {% step %}
-Click **Go to Keyvault**. This opens the Azure portal on your Key Vault's **Overview** blade. Keep this tab open.
+Select the Key Vault in that resource group. This opens its **Overview** blade. Keep this tab open.
 {% endstep %}
 
 {% step %}

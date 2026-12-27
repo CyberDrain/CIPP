@@ -142,19 +142,14 @@ function New-CIPPGroup {
                 $BodyParams.mailEnabled = $true
             }
 
-            # Add owners
-            if ($GroupObject.owners -and $GroupObject.owners.Count -gt 0) {
-                $OwnerBindings = $GroupObject.owners | ForEach-Object {
-                    if ($_.value) {
-                        "https://graph.microsoft.com/v1.0/users/$($_.value)"
-                    } elseif ($_ -is [string]) {
-                        "https://graph.microsoft.com/v1.0/users/$_"
-                    }
-                } | Where-Object { $_ }
+            if ($NormalizedGroupType -eq 'AzureRole' -and ($GroupObject.owners -or $GroupObject.members) -and (Test-CippPrivilegedUserRestricted)) {
+                throw 'A role-assignable group can only be created with owners or members by a role with the Identity.PrivilegedUser.ReadWrite permission. Create it without them.'
+            }
 
-                if ($OwnerBindings) {
-                    $BodyParams | Add-Member -NotePropertyName 'owners@odata.bind' -NotePropertyValue @($OwnerBindings)
-                }
+            # Add owners
+            $OwnerIds = @(Resolve-CIPPGroupOwner -Owners $GroupObject.owners -TenantFilter $TenantFilter)
+            if ($OwnerIds.Count -gt 0) {
+                $BodyParams | Add-Member -NotePropertyName 'owners@odata.bind' -NotePropertyValue @(foreach ($OwnerId in $OwnerIds) { "https://graph.microsoft.com/v1.0/directoryObjects/$OwnerId" })
             }
 
             # Add members (only for non-dynamic groups)

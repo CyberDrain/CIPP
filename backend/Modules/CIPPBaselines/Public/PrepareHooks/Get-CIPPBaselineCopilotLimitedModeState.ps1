@@ -30,12 +30,9 @@ function Get-CIPPBaselineCopilotLimitedModeState {
 
     $GroupName = "$($Item.Variables.GroupName)"
     if ([string]::IsNullOrWhiteSpace($GroupName)) { return @{ Current = $null; ConfigError = $true } }
-    $Groups = @(Get-CIPPBaselineCacheRows -TenantFilter $TenantFilter -Type 'Groups' -Fields 'displayName', 'id')
-    $Resolved = @($Groups.Where({ "$($_.displayName)".StartsWith($GroupName) })) | Select-Object -First 1
-    if (-not $Resolved) {
-        Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "Copilot limited mode: the group '$GroupName' does not resolve in this tenant - nothing was compared." -Sev 'Error'
-        return @{ Current = $null }
-    }
+    $GroupLookup = Resolve-CIPPBaselineDirectoryReference -TenantFilter $TenantFilter -Kind Group -Reference $GroupName -NameMatch Prefix -PreferExact
+    if ($GroupLookup.Reason) { return @{ Current = $null; NoDataReason = $GroupLookup.Reason; ConfigError = $GroupLookup.Failed.Count -eq 0 } }
+    $Resolved = @($GroupLookup.Matches[$GroupName.Trim()])[0]
 
     $Current = [PSCustomObject]@{
         limitedModeEnabled = [bool]$State.isEnabledForGroup

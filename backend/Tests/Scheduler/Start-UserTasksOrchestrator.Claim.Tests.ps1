@@ -90,4 +90,21 @@ Describe 'Start-UserTasksOrchestrator claim' {
 
         $script:Started[0].TaskInfo.ExecutedTime | Should -Be $script:Claims[0].ExecutedTime
     }
+
+    It 'hands Run Now headers to this run only, clearing them in the claim' {
+        Mock Get-CIPPAzDataTableEntity { New-TaskRow -State 'Planned' | Add-Member -NotePropertyName RunNowHeaders -NotePropertyValue '{"x-ms-client-principal":"runner"}' -PassThru }
+
+        Start-UserTasksOrchestrator -TaskId 'task-1'
+
+        $script:Claims[0].RunNowHeaders | Should -Be ''
+        $script:Started[0].TaskInfo.RunNowHeaders | Should -Be '{"x-ms-client-principal":"runner"}'
+    }
+
+    It 'leaves the claim of a task without Run Now headers as it was' {
+        Mock Get-CIPPAzDataTableEntity { New-TaskRow -State 'Planned' }
+
+        Start-UserTasksOrchestrator
+
+        $script:Claims[0].ContainsKey('RunNowHeaders') | Should -BeFalse
+    }
 }

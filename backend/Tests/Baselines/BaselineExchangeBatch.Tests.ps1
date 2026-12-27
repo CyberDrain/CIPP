@@ -156,6 +156,30 @@ Describe 'Get-CIPPBaselineUserSubmissionsState' {
             $cmdlet -eq 'Set-ReportSubmissionPolicy' -and $cmdParams.EnableReportToMicrosoft -eq $false -and $cmdParams.ReportPhishAddresses -eq 'soc@contoso.com'
         }
     }
+
+    It 'grades and writes only the report options that are set, inverting quarantine reporting' {
+        Mock New-CIPPDbRequest {
+            if ($Type -eq 'ReportSubmissionPolicy') { @(@{ EnableReportToMicrosoft = $true; ReportChatMessageEnabled = $true; ReportChatMessageToCustomizedAddressEnabled = $true; PreSubmitMessageEnabled = $false; DisableQuarantineReportingOption = $false; EnableOrganizationBranding = $true; ReportJunkAddresses = @(); ReportNotJunkAddresses = @(); ReportPhishAddresses = @() } | ConvertTo-Cached) }
+        }
+        $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{
+                state = 'enable'; teamsReporting = [PSCustomObject]@{ label = 'Off'; value = $false }; confirmBeforeReporting = $true
+                quarantineReporting = [PSCustomObject]@{ label = 'Block'; value = $false }; organizationBranding = [PSCustomObject]@{ label = 'Do not change'; value = '' }
+            } }
+        $Prepared = Get-CIPPBaselineUserSubmissionsState -Item $Item -TenantFilter $script:Tenant
+        @(Get-Verdict -Expected $Prepared.Expected -Current $Prepared.Current).Count | Should -Be 4
+        @($Prepared.Current.extraPolicyParams.PSObject.Properties.Name | Sort-Object) | Should -Be @('DisableQuarantineReportingOption', 'PreSubmitMessageEnabled', 'ReportChatMessageEnabled', 'ReportChatMessageToCustomizedAddressEnabled')
+        $Prepared.Current.extraPolicyParams.DisableQuarantineReportingOption | Should -BeExactly $true
+
+        $On = [PSCustomObject]@{ Variables = [PSCustomObject]@{ state = 'enable'; teamsReporting = $true } }
+        $Prepared = Get-CIPPBaselineUserSubmissionsState -Item $On -TenantFilter $script:Tenant
+        @($Prepared.Current.extraPolicyParams.PSObject.Properties.Name) | Should -Be @('ReportChatMessageEnabled')
+        @(Get-Verdict -Expected $Prepared.Expected -Current $Prepared.Current).Count | Should -Be 0
+
+        Mock New-ExoRequest { }
+        $Current = [PSCustomObject]@{ policyExists = $true; ruleExists = $false; ruleEnabled = $false; resolvedEmail = ''; extraPolicyParams = [PSCustomObject]@{ PostSubmitMessageEnabled = $false } }
+        Invoke-CIPPBaselineUserSubmissions -Remediate ([PSCustomObject]@{ state = 'enable' }) -TenantFilter $script:Tenant -Current $Current
+        Should -Invoke New-ExoRequest -Times 1 -Exactly -ParameterFilter { $cmdlet -eq 'Set-ReportSubmissionPolicy' -and $cmdParams.PostSubmitMessageEnabled -eq $false -and $cmdParams.EnableReportToMicrosoft -eq $true }
+    }
 }
 
 Describe 'Get-CIPPBaselineRetentionPolicyTagState' {
@@ -256,6 +280,29 @@ Describe 'Get-CIPPBaselinePhishSimSpoofIntelligenceState' {
         $Prepared = Get-CIPPBaselinePhishSimSpoofIntelligenceState -Item $Item -TenantFilter $script:Tenant
         $Prepared.Current.extraDomains | Should -Contain 'operator-added.example'
         $Prepared.Current.extraItemIds | Should -Be @('id2')
+    }
+
+    It 'grades rows that carry the spoofed sender on the sending infrastructure alone' {
+        Mock New-CIPPDbRequest { @(
+                (@{ Identity = 'id1'; SpoofedUser = 'operator-added.example'; SendingInfrastructure = 'sim.knowbe4.com' } | ConvertTo-Cached),
+                (@{ Identity = 'id2'; SpoofedUser = 'sim.knowbe4.com'; SendingInfrastructure = 'operator-added.example' } | ConvertTo-Cached)
+            ) }
+        $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ AllowedDomains = @('sim.knowbe4.com'); RemoveExtraDomains = $true } }
+        $Prepared = Get-CIPPBaselinePhishSimSpoofIntelligenceState -Item $Item -TenantFilter $script:Tenant
+        @($Prepared.Current.missingDomains).Count | Should -Be 0
+        $Prepared.Current.extraItemIds | Should -Be @('id2')
+    }
+
+    It 'leaves blocked pairs alone and does not read one as an allowance' {
+        Mock New-CIPPDbRequest { @(
+                (@{ Identity = 'id1'; SendingInfrastructure = 'sim.knowbe4.com'; Action = 'Block' } | ConvertTo-Cached),
+                (@{ Identity = 'id2'; SendingInfrastructure = 'forger.example'; Action = 'Block' } | ConvertTo-Cached),
+                (@{ Identity = 'id3'; SendingInfrastructure = 'operator-added.example'; Action = 'Allow' } | ConvertTo-Cached)
+            ) }
+        $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ AllowedDomains = @('sim.knowbe4.com'); RemoveExtraDomains = $true } }
+        $Prepared = Get-CIPPBaselinePhishSimSpoofIntelligenceState -Item $Item -TenantFilter $script:Tenant
+        $Prepared.Current.missingDomains | Should -Be @('sim.knowbe4.com')
+        $Prepared.Current.extraItemIds | Should -Be @('id3')
     }
 
     It 'writes each missing domain as BOTH Internal and External spoof types' {

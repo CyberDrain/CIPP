@@ -27,7 +27,10 @@ function Invoke-ExecRestoreBackup {
         'IntegratedAppPackages', 'BaselineAlignment', 'tenantDrift', 'GDAPInvites', 'OffboardingSnapshots', 'Tenants',
         'AccessIPRanges', 'allowedUsers'
     )
-    $RestrictedTables = @('AccessRoleGroups', 'allowedAppRoles', 'AccessIPRanges', 'allowedUsers', 'ApiClients', 'CustomRoles', 'SAMRoles', 'tenantMode') # tables that require superadmin to restore
+    # Tables, and partitions of shared tables, whose own writers need CIPP.SuperAdmin.ReadWrite, so only a superadmin restores them
+    $RestrictedTables = @('AccessRoleGroups', 'allowedAppRoles', 'AccessIPRanges', 'allowedUsers', 'ApiClients', 'CustomRoles', 'SAMRoles', 'tenantMode', 'PartnerTenants', 'DiagnosticsPresets', 'ScheduledTasks')
+    # Scheduled tasks run with the headers stored on the row, and JIT role templates limit admin role grants
+    $RestrictedPartitions = @('AppPermissions|CIPP-SAM', 'Config|TimeSettings', 'templates|JITRoleTemplate')
     $SkippedTables = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
 
     # Request permissions follow role impersonation and API client roles.
@@ -85,6 +88,10 @@ function Invoke-ExecRestoreBackup {
                     if ($_.table -eq 'Config' -and $_.PartitionKey -eq 'OffloadFunctions') { return }
                     if ($RestorableTables -notcontains $_.table -or ($RestrictedTables -contains $_.table -and -not $IsSuperAdmin)) {
                         $null = $SkippedTables.Add([string]$_.table)
+                        return
+                    }
+                    if (-not $IsSuperAdmin -and $RestrictedPartitions -contains "$($_.table)|$($_.PartitionKey)") {
+                        $null = $SkippedTables.Add("$($_.table) ($($_.PartitionKey))")
                         return
                     }
                     $Entity = @{}

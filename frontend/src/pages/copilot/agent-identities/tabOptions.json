@@ -1,0 +1,14 @@
+[
+  {
+    "label": "Agent Identities",
+    "path": "/copilot/agent-identities"
+  },
+  {
+    "label": "Blueprints",
+    "path": "/copilot/agent-identities/blueprints"
+  },
+  {
+    "label": "Blueprint Templates",
+    "path": "/copilot/agent-identities/blueprint-templates"
+  }
+]

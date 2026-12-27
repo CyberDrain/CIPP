@@ -22,7 +22,9 @@ function Set-CIPPIntunePolicy {
         # 'replace' makes the policy's assignments exactly what was requested - used by callers that
         # own the assignment, so that a comparison demanding an exact set is actually satisfiable.
         [ValidateSet('append', 'replace')]
-        [string]$AssignmentMode = 'append'
+        [string]$AssignmentMode = 'append',
+        # Creates the AssignTo and ExcludeGroup names no tenant group matches.
+        [switch]$CreateGroups
     )
 
     $RawJSON = Get-CIPPTextReplacement -TenantFilter $TenantFilter -Text $RawJSON -EscapeForJson
@@ -47,6 +49,7 @@ function Set-CIPPIntunePolicy {
             # '@($null).Count' is 1, so test the value before counting it.
             if ($GroupIds -and @($GroupIds).Count -gt 0) { $AssignParams.GroupIds = @($GroupIds) }
             if ($ExcludeGroupIds -and @($ExcludeGroupIds).Count -gt 0) { $AssignParams.ExcludeGroupIds = @($ExcludeGroupIds) }
+            if ($CreateGroups) { $AssignParams.CreateGroups = $true }
 
             if ($AssignmentFilterName) {
                 $AssignParams.AssignmentFilterName = $AssignmentFilterName
@@ -97,7 +100,7 @@ function Set-CIPPIntunePolicy {
                 $Null = $PolicyFile | Add-Member -MemberType NoteProperty -Name 'description' -Value $Description -Force
                 $null = $PolicyFile | Add-Member -MemberType NoteProperty -Name 'displayName' -Value $DisplayName -Force
                 $CheckExististing = New-GraphGETRequest -uri "https://graph.microsoft.com/beta/$PlatformType/$TemplateTypeURL" -tenantid $TenantFilter
-                $FuzzyResult = Find-CIPPFuzzyPolicyMatch -DisplayName $DisplayName -ExistingPolicies $CheckExististing -MaxDistance $LevenshteinDistance
+                $FuzzyResult = Find-CIPPFuzzyPolicyMatch -DisplayName $DisplayName -ExistingPolicies $CheckExististing -MaxDistance $LevenshteinDistance -ODataType $PolicyFile.'@odata.type'
                 if ($FuzzyResult) {
                     $PostType = 'edited'
                     $ExistingID = $FuzzyResult.Policy
@@ -241,7 +244,7 @@ function Set-CIPPIntunePolicy {
                 if ($ReusableSettings) {
                     Write-Verbose "Catalog: ReusableSettings count $($ReusableSettings.Count)"
                     Write-Verbose ('Catalog: ReusableSettings detail ' + ($ReusableSettings | ConvertTo-Json -Depth 5 -Compress))
-                    $syncResult = Sync-CIPPReusablePolicySettings -TemplateInfo ([pscustomobject]@{ RawJSON = $RawJSON; ReusableSettings = $ReusableSettings }) -Tenant $TenantFilter
+                    $syncResult = Sync-CIPPReusablePolicySettings -TemplateInfo ([pscustomobject]@{ RawJSON = $RawJSON; ReusableSettings = $ReusableSettings }) -Tenant $TenantFilter -Headers $Headers -APIName $APIName
                     if ($syncResult.RawJSON) { $RawJSON = $syncResult.RawJSON }
                 } else {
                     Write-Verbose 'Catalog: No ReusableSettings provided'
@@ -278,7 +281,7 @@ function Set-CIPPIntunePolicy {
 
                 $CheckExististing = New-GraphGETRequest -uri "https://graph.microsoft.com/beta/$PlatformType/$TemplateTypeURL" -tenantid $TenantFilter
                 $CatalogTemplateId = $Template.templateReference.templateId
-                $FuzzyResult = Find-CIPPFuzzyPolicyMatch -DisplayName $DisplayName -ExistingPolicies $CheckExististing -MaxDistance $LevenshteinDistance -NameProperty 'name' -TemplateId $CatalogTemplateId
+                $FuzzyResult = Find-CIPPFuzzyPolicyMatch -DisplayName $DisplayName -ExistingPolicies $CheckExististing -MaxDistance $LevenshteinDistance -NameProperty 'name' -TemplateId $CatalogTemplateId -Platforms $Template.platforms
                 if ($FuzzyResult) {
                     # CreationSource is a read-only echo on ordinary Catalog policies, but on an
                     # enrollment policy it is the token binding and must survive the edit (PUT).

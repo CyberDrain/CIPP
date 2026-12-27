@@ -42,6 +42,9 @@ function Get-CIPPMFAStateReport {
         [string]$ContinuationToken
     )
 
+    # Without Entra ID P1 these come from the on-demand MFASignInMethods lookup instead of the registration report
+    $LookupFields = 'MFARegistration', 'MFAMethods', 'DefaultMethod', 'PhoneMFA', 'MethodsCheckedAt'
+
     try {
         if ($PageSize -gt 0) {
             $Page = Get-CIPPDbItemPage -TenantFilter $TenantFilter -Type 'MFAState' -PageSize $PageSize -ContinuationToken $ContinuationToken
@@ -50,6 +53,7 @@ function Get-CIPPMFAStateReport {
             }
             # Same memory discipline as the unpaged path below: hashtables, no Add-Member.
             $Results = [System.Collections.Generic.List[object]]::new()
+            $MethodIndexes = @{}
             foreach ($Item in $Page.Items) {
                 $MFAUser = $Item.Data | ConvertFrom-Json -AsHashtable
 
@@ -68,6 +72,12 @@ function Get-CIPPMFAStateReport {
                 # Tenant is already stored on every row by Get-CIPPMFAState; only fill it
                 # in for older rows that predate that.
                 if (-not $MFAUser['Tenant']) { $MFAUser['Tenant'] = $Item.PartitionKey }
+                if ($null -eq $MFAUser['MFARegistration']) {
+                    $Partition = [string]$Item.PartitionKey
+                    if (-not $MethodIndexes.ContainsKey($Partition)) { $MethodIndexes[$Partition] = Get-CIPPMFASignInMethodIndex -TenantFilter $Partition }
+                    $Lookup = $MethodIndexes[$Partition][[string]$MFAUser['ID']]
+                    if ($Lookup) { foreach ($Key in $LookupFields) { $MFAUser[$Key] = $Lookup[$Key] } }
+                }
                 $Results.Add($MFAUser)
             }
             return [PSCustomObject]@{
@@ -131,6 +141,7 @@ function Get-CIPPMFAStateReport {
             }
         }
 
+        $MethodIndex = $null
         $AllMFAState = [System.Collections.Generic.List[object]]::new($MFAItems.Count)
         for ($i = 0; $i -lt $MFAItems.Count; $i++) {
             $Item = $MFAItems[$i]
@@ -153,6 +164,11 @@ function Get-CIPPMFAStateReport {
             }
 
             $MFAUser['CacheTimestamp'] = $CacheTimestamp
+            if ($null -eq $MFAUser['MFARegistration']) {
+                if ($null -eq $MethodIndex) { $MethodIndex = Get-CIPPMFASignInMethodIndex -TenantFilter $TenantFilter }
+                $Lookup = $MethodIndex[[string]$MFAUser['ID']]
+                if ($Lookup) { foreach ($Key in $LookupFields) { $MFAUser[$Key] = $Lookup[$Key] } }
+            }
             $AllMFAState.Add($MFAUser)
         }
         $MFAItems = $null

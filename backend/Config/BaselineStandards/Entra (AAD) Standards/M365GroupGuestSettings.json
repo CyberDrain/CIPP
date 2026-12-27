@@ -7,12 +7,14 @@
     "EIDSCA.ST09",
     "CMMC (AC.L2-3.1.5)",
     "FedRAMP B-D (KSI-IAM-ELP)",
-    "NIST SP 800-171 (3.1.5)"
+    "NIST SP 800-171 (3.1.5)",
+    "ASD Blueprint (microsoft-365/settings/org-settings/services)",
+    "ASD Blueprint (purview)"
   ],
   "impact": "Low Impact",
-  "helpText": "Sets whether guests can become owners of Microsoft 365 groups and whether guests can access group content, on the tenant-wide Group.Unified directory setting. The EIDSCA recommendation is no guest owners, guest access allowed.",
+  "helpText": "Sets whether guests can become owners of Microsoft 365 groups, whether guests can access group content and, optionally, whether group owners can add guests and whether sensitivity labels can be applied to Microsoft 365 groups, Teams and SharePoint sites. All of these live on the tenant-wide Group.Unified directory setting. Turning sensitivity labels on also syncs the tenant's labels to Entra ID, and needs Microsoft Entra ID P1 and a plan that includes sensitivity labels: a tenant without them is skipped while that option is On.",
   "executiveText": "Keeps external guests from owning Teams and Microsoft 365 groups, which would let them add members and change settings, while still allowing invited guests to collaborate on the content they were given access to.",
-  "docsDescription": "Grades AllowGuestsToBeGroupOwner and AllowGuestsToAccessGroups on the Group.Unified directory setting (template 62375ab9-6b52-47ed-826b-58e47e0e304b). Values are strings on the wire and grade as strings; a tenant without the setting object grades as drift and remediation instantiates it from the template with Microsoft's defaults before writing. Every other Group.Unified value is resent from the live object, so group creation and naming settings managed by other standards are untouched. Maps to EIDSCA ST08 and ST09.",
+  "docsDescription": "Grades AllowGuestsToBeGroupOwner and AllowGuestsToAccessGroups, plus AllowToAddGuests (Let group owners add people outside your organization to Microsoft 365 Groups as guests) and EnableMIPLabels (sensitivity labels for groups and sites) when they are set, on the Group.Unified directory setting (template 62375ab9-6b52-47ed-826b-58e47e0e304b). Values are strings on the wire and grade as strings; a tenant without the setting object grades as drift and remediation instantiates it from the template with Microsoft's defaults before writing. Every other Group.Unified value is resent from the live object, so group creation and naming settings managed by other standards are untouched. When remediation turns EnableMIPLabels on, it then runs Execute-AzureAdLabelSync through the Security & Compliance endpoint so existing labels can be chosen for groups and sites. With EnableMIPLabels set to On the standard needs Entra ID P1 or P2 and a sensitivity label plan (RMS_S_PREMIUM, RMS_S_PREMIUM2, MIP_S_CLP1 or MIP_S_CLP2), and tenants without them are reported as skipped for licensing.",
   "impactColour": "info",
   "addedDate": "2026-10-10",
   "powershellEquivalent": "Graph: PATCH settings (Group.Unified)",
@@ -38,6 +40,39 @@
       "label": "Allow guests to access group content",
       "default": true,
       "recommended": true
+    },
+    "AllowToAddGuests": {
+      "type": "autoComplete",
+      "label": "Let group owners add people outside the organisation as guests",
+      "creatable": false,
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Allow",
+          "value": "true"
+        },
+        {
+          "label": "Block",
+          "value": "false"
+        }
+      ]
+    },
+    "EnableMIPLabels": {
+      "type": "autoComplete",
+      "label": "Sensitivity labels for groups and sites",
+      "helperText": "On lets sensitivity labels be applied to Microsoft 365 groups, Teams and SharePoint sites, and syncs the labels to Entra ID. Leave blank to leave the tenant as it is.",
+      "creatable": false,
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "On",
+          "value": "true"
+        },
+        {
+          "label": "Off",
+          "value": "false"
+        }
+      ]
     }
   },
   "read": {
@@ -47,6 +82,8 @@
   "remediate": {
     "executor": "M365GroupGuestSettings",
     "allowGuestsToBeGroupOwner": "%AllowGuestsToBeGroupOwner%",
-    "allowGuestsToAccessGroups": "%AllowGuestsToAccessGroups%"
+    "allowGuestsToAccessGroups": "%AllowGuestsToAccessGroups%",
+    "allowToAddGuests": "%AllowToAddGuests%",
+    "enableMIPLabels": "%EnableMIPLabels%"
   }
 }

@@ -1,9 +1,11 @@
 BeforeAll {
-    $script:RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
+    $script:RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
+    function New-GraphBulkRequest { param($tenantid, $Requests, $asapp, $Version, $scope) }
+    . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/Helpers/Resolve-CIPPBaselineDirectoryReference.ps1')
     $Baselines = Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public'
     $Pim = Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/PIM'
 
-    function Get-CIPPBaselineCacheRows { param($TenantFilter, $Type, $CollectorType, $CollectorArgs) }
+    function Get-CIPPBaselineCacheRows { param($TenantFilter, $Type, $CollectorType, $CollectorArgs, $Fields) }
     function Get-CippTable { param($tablename) @{ TableName = $tablename } }
     function ConvertTo-CIPPODataFilterValue { param($Value, $Type) "$Value" }
     function Get-CIPPAzDataTableEntity { param($TableName, $Filter) }
@@ -152,6 +154,15 @@ Describe 'Get-CIPPBaselinePIMRoleSettingsState' {
         $Prepared = Get-CIPPBaselinePIMRoleSettingsState -Item $script:Item -TenantFilter $script:Tenant
         $Prepared.Current | Should -BeNullOrEmpty
         $Prepared.NoDataReason | Should -Match 'approvers'
+    }
+
+    It 'refuses an approval template when any approver is missing, instead of silently narrowing who can approve' {
+        Mock Get-CIPPAzDataTableEntity { New-TemplateRow -Override @{ activationRequiresApproval = $true; approvers = 'boss@contoso.com; gone@contoso.com' } }
+        Mock Get-CIPPBaselineCacheRows { @([PSCustomObject]@{ id = 'u1'; userPrincipalName = 'boss@contoso.com' }) } -ParameterFilter { $Type -eq 'Users' }
+        $Prepared = Get-CIPPBaselinePIMRoleSettingsState -Item $script:Item -TenantFilter $script:Tenant
+        $Prepared.Current | Should -BeNullOrEmpty
+        $Prepared.ConfigError | Should -BeTrue
+        $Prepared.NoDataReason | Should -BeLike "*approvers: no user 'gone@contoso.com' exists in this tenant"
     }
 
     It 'resolves UPN approvers to users and names to groups before grading' {

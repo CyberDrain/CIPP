@@ -88,6 +88,13 @@ function New-CIPPCAPolicy {
             throw "Failed to fetch existing CA policies: $($ErrorMessage.NormalizedError)"
         }
     }
+    # Before any named location, group or Security Defaults change, so a refused deploy writes nothing.
+    try {
+        $CheckExisting = Get-CIPPCAPolicyByName -Policies $AllExistingPolicies -DisplayName $displayName
+    } catch {
+        Write-LogMessage -Headers $Headers -API $APIName -tenant $TenantFilter -message $_.Exception.Message -Sev 'Warning'
+        throw
+    }
 
     # Get named locations once if needed (skipped when a shared DependencyMap is supplied - deps were reconciled up front)
     $AllNamedLocations = $null
@@ -571,16 +578,6 @@ function New-CIPPCAPolicy {
     $RawJSON = ConvertTo-Json -InputObject $JSONobj -Depth 10 -Compress
     Write-Information $RawJSON
     try {
-        Write-Information 'Checking for existing policies'
-        # Use cached policies from the beginning
-        $CheckExisting = $AllExistingPolicies | Where-Object -Property displayName -EQ $displayName
-
-        # Handle multiple policies with the same name (should not happen but does)
-        if ($CheckExisting -is [Array] -and $CheckExisting.Count -gt 1) {
-            Write-Warning "Found $($CheckExisting.Count) policies with display name '$displayName'. IDs: $($CheckExisting.id -join ', '). Using the first one."
-            $CheckExisting = $CheckExisting[0]
-        }
-
         if ($CheckExisting) {
             Write-Information "Found existing policy: displayName=$($CheckExisting.displayName), id=$($CheckExisting.id)"
 

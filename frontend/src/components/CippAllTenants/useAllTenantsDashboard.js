@@ -214,6 +214,84 @@ export const deriveCacheSummary = (rows, tenants) => {
   }
 }
 
+// Entra Connect syncs every 30 minutes, so a day without one means the sync is broken.
+export const SYNC_STALE_HOURS = 24
+
+/**
+ * Hybrid versus cloud-only tenants from the cached Organization rows. The last sync is judged
+ * against when that tenant's row was cached (the countsOnly rows), not against now: the cache is
+ * nightly, so against now every healthy tenant would look hours behind.
+ */
+export const deriveIdentitySourceSummary = (organizationRows, countRows, tenants) => {
+  // The cache keeps whatever casing the domain was collected under.
+  const key = (domain) => String(domain ?? '').toLowerCase()
+  const organizationByTenant = new Map()
+  organizationRows.forEach((row) => {
+    if (row?.Tenant) organizationByTenant.set(key(row.Tenant), row)
+  })
+  const cachedAtByTenant = new Map()
+  countRows.forEach((row) => {
+    if (row?.Tenant && row.Type === 'Organization') {
+      cachedAtByTenant.set(key(row.Tenant), row.LastRefresh)
+    }
+  })
+
+  let hybrid = 0
+  let cloudOnly = 0
+  let noData = 0
+  let stale = 0
+
+  const rows = tenants.map((tenant) => {
+    const domain = tenant?.defaultDomainName
+    const organization = domain ? organizationByTenant.get(key(domain)) : undefined
+    const row = {
+      TenantName: tenant?.displayName || domain,
+      Tenant: domain,
+      Identities: 'No data',
+      lastSyncDateTime: null,
+      lastPasswordSyncDateTime: null,
+      SyncStatus: '',
+    }
+
+    if (!organization) {
+      noData += 1
+      return row
+    }
+    if (organization.onPremisesSyncEnabled !== true) {
+      cloudOnly += 1
+      return { ...row, Identities: 'Cloud only' }
+    }
+
+    hybrid += 1
+    const lastSync = new Date(organization.onPremisesLastSyncDateTime ?? NaN).getTime()
+    if (Number.isNaN(lastSync)) {
+      return { ...row, Identities: 'Hybrid', SyncStatus: 'Never synced' }
+    }
+
+    const cachedAt = new Date(cachedAtByTenant.get(key(domain)) ?? NaN).getTime()
+    const reference = Number.isNaN(cachedAt) ? Date.now() : cachedAt
+    const isOld = (time) => (reference - time) / 3600000 > SYNC_STALE_HOURS
+    // Password sync is empty on pass-through and federated tenants, so only a time that exists is judged.
+    const lastPasswordSync = new Date(organization.onPremisesLastPasswordSyncDateTime ?? NaN).getTime()
+    const status = isOld(lastSync)
+      ? `No sync in over ${SYNC_STALE_HOURS} hours`
+      : isOld(lastPasswordSync)
+        ? `No password sync in over ${SYNC_STALE_HOURS} hours`
+        : 'Syncing'
+    if (status !== 'Syncing') stale += 1
+
+    return {
+      ...row,
+      Identities: 'Hybrid',
+      lastSyncDateTime: organization.onPremisesLastSyncDateTime,
+      lastPasswordSyncDateTime: organization.onPremisesLastPasswordSyncDateTime ?? null,
+      SyncStatus: status,
+    }
+  })
+
+  return { hybrid, cloudOnly, noData, stale, rows }
+}
+
 /**
  * Every read the All Tenants dashboard performs, plus the derivations each card needs.
  *
@@ -271,6 +349,19 @@ export const useAllTenantsDashboard = () => {
     url: '/api/ListDBCache',
     data: { ...tenantScope(scope), countsOnly: 'true' },
     queryKey: `AllTenantsDashboard-Counts-${scope}`,
+    waiting: true,
+  })
+
+  // One cached organization record per tenant, trimmed to the sync fields.
+  const organizationApi = ApiGetCall({
+    url: '/api/ListDBCache',
+    data: {
+      ...tenantScope(scope),
+      type: 'Organization',
+      select:
+        'onPremisesSyncEnabled,onPremisesLastSyncDateTime,onPremisesLastPasswordSyncDateTime',
+    },
+    queryKey: `AllTenantsDashboard-Organization-${scope}`,
     waiting: true,
   })
 
@@ -446,6 +537,14 @@ export const useAllTenantsDashboard = () => {
     [countsApi.data, tenants]
   )
 
+  /* --------------------------------------------------------- identity source */
+
+  const identitySource = useMemo(
+    () =>
+      deriveIdentitySourceSummary(asArray(organizationApi.data), asArray(countsApi.data), tenants),
+    [organizationApi.data, countsApi.data, tenants]
+  )
+
   /* ------------------------------------------------------------ secure score */
 
   const secureScore = useMemo(
@@ -546,6 +645,7 @@ export const useAllTenantsDashboard = () => {
     countsApi,
     logsApi,
     secureScoreApi,
+    organizationApi,
     delegation,
     alignment,
     tests,
@@ -553,6 +653,7 @@ export const useAllTenantsDashboard = () => {
     cache,
     logs,
     secureScore,
+    identitySource,
     attention,
     isLoading,
   }

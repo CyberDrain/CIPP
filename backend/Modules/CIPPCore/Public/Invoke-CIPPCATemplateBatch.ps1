@@ -172,10 +172,12 @@ function Invoke-CIPPCATemplateBatch {
                 }
             }
 
-            $CheckExisting = $AllCAPolicies | Where-Object -Property displayName -EQ $Settings.TemplateList.label
-            if ($CheckExisting -is [array] -and $CheckExisting.Count -gt 1) {
-                Write-LogMessage -API 'Standards' -tenant $Tenant -message "Found $($CheckExisting.Count) Conditional Access policies named '$($Settings.TemplateList.label)' in $Tenant. Comparing against the first; duplicate policies should be cleaned up." -Sev 'Warning'
-                $CheckExisting = $CheckExisting[0]
+            try {
+                $CheckExisting = Get-CIPPCAPolicyByName -Policies $AllCAPolicies -DisplayName $Settings.TemplateList.label
+            } catch [System.ArgumentException] {
+                Write-LogMessage -API 'Standards' -tenant $Tenant -message $_.Exception.Message -Sev 'Error'
+                Set-CIPPStandardsCompareField -FieldName $FieldName -CurrentValue @{ Differences = $_.Exception.Message } -ExpectedValue @{ Differences = @() } -Tenant $Tenant
+                return 'Error'
             }
 
             if (!$CheckExisting) {

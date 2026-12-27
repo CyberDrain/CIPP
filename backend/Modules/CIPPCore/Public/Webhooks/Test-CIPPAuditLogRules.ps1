@@ -678,6 +678,19 @@ function Test-CIPPAuditLogRules {
                         $Flattened['CIPPDayUtc'] = $When.DayOfWeek.ToString()
                         $Flattened['CIPPDateUtc'] = $When.ToString('yyyy-MM-dd', [cultureinfo]::InvariantCulture)
                     }
+                    # The UPN of the user a directory change was made to (UserKey is whoever made it).
+                    $TargetUserId = $null
+                    $TargetUpn = $null
+                    foreach ($TargetEntry in $Data.Target) {
+                        $TargetId = [string]$TargetEntry.ID
+                        if ($TargetId.StartsWith('User_', [System.StringComparison]::Ordinal)) { $TargetUserId = $TargetId.Substring(5) }
+                        elseif ($TargetEntry.Type -eq 5) { $TargetUpn = $TargetId }
+                    }
+                    if ($TargetUserId -and $TargetUpn) {
+                        # A deleted user's UPN starts with its object id, without hyphens.
+                        $DeletedPrefix = $TargetUserId.Replace('-', '')
+                        $Flattened['CIPPTargetUser'] = if ($TargetUpn.StartsWith($DeletedPrefix, [System.StringComparison]::OrdinalIgnoreCase)) { $TargetUpn.Substring($DeletedPrefix.Length) } else { $TargetUpn }
+                    }
                     if ($Flattened.Count -gt 0) {
                         [CIPP.PSMembers]::AddNoteProperties($Data, $Flattened, $true)
                     }

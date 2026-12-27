@@ -2,7 +2,11 @@
   "name": "DisableSelfServiceLicenses",
   "label": "Disable Self Service Licensing",
   "cat": "Entra (AAD) Standards",
-  "tag": [],
+  "tag": [
+    "ASD Blueprint (microsoft-365/copilot/settings/user-access)",
+    "ASD Blueprint (microsoft-365/settings/org-settings/services)",
+    "ASD Blueprint (design/shared-services/microsoft-365/services-and-addins)"
+  ],
   "impact": "Medium Impact",
   "helpText": "Disables self-service purchasing for every product (with optional product-id exclusions), email-based subscription signup, and optionally trial autoclaim.",
   "executiveText": "Stops employees buying Microsoft licenses on personal cards outside procurement - keeping licensing centralized, supported and cost-controlled.",

@@ -2,6 +2,8 @@ import { Button } from "@mui/material";
 import { CippIcons } from "../../../../utils/icon-registry"
 import { CippTablePage } from "../../../../components/CippComponents/CippTablePage.jsx";
 import { Layout as DashboardLayout } from "../../../../layouts/index";
+import { TabbedLayout } from "../../../../layouts/TabbedLayout";
+import tabOptions from "../groups/tabOptions.json";
 import Link from "next/link";
 import { CippDeployGroupTemplateDrawer } from "../../../../components/CippComponents/CippDeployGroupTemplateDrawer";
 import { ApiGetCall } from "../../../../api/ApiCall";
@@ -128,6 +130,12 @@ const Page = () => {
   );
 };
 
-Page.getLayout = (page) => <DashboardLayout usesTenant={false}>{page}</DashboardLayout>;
+Page.getLayout = (page) => (
+  <DashboardLayout usesTenant={false}>
+    <TabbedLayout tabOptions={tabOptions}>{page}</TabbedLayout>
+  </DashboardLayout>
+)
+
+;
 
 export default Page;

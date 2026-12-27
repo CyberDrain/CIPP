@@ -1,0 +1,99 @@
+{
+  "name": "Windows365UserSetting",
+  "label": "Windows 365 user setting",
+  "cat": "Intune Standards",
+  "tag": [],
+  "impact": "Low Impact",
+  "helpText": "Creates or updates a named Windows 365 user setting and assigns it to the groups you choose: whether users are local administrators on their Cloud PC, whether they can reset it themselves, how often restore points are taken and whether users can restore their own Cloud PC.",
+  "executiveText": "Keeps Windows 365 Cloud PCs consistent: the same admin rights, self-service options and restore point schedule for every user.",
+  "docsDescription": "One instance per user setting name. Grades local admin, self-service reset, user restore and, when set, the restore point frequency and assigned groups, from the cached Windows 365 user settings. Remediation creates the setting when it is missing or updates it, then assigns it to exactly the configured groups, replacing other assignments.",
+  "impactColour": "info",
+  "addedDate": "2026-12-25",
+  "powershellEquivalent": "Graph API - deviceManagement/virtualEndpoint/userSettings",
+  "recommendedBy": [],
+  "requiredCapabilities": [
+    "CPC_*"
+  ],
+  "disabledFeatures": {
+    "report": false,
+    "warn": false,
+    "remediate": false
+  },
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "variables": {
+    "DisplayName": {
+      "type": "textField",
+      "label": "User setting name",
+      "required": true
+    },
+    "LocalAdminEnabled": {
+      "type": "switch",
+      "label": "Make users local administrators on their Cloud PC",
+      "default": false,
+      "omitWhenBlank": true
+    },
+    "ResetEnabled": {
+      "type": "switch",
+      "label": "Let users reset their Cloud PC",
+      "default": false,
+      "omitWhenBlank": true
+    },
+    "RestorePointFrequency": {
+      "type": "autoComplete",
+      "creatable": false,
+      "multiple": false,
+      "label": "Take a restore point every",
+      "omitWhenBlank": true,
+      "default": "twelveHours",
+      "options": [
+        {
+          "value": "fourHours",
+          "label": "4 hours"
+        },
+        {
+          "value": "sixHours",
+          "label": "6 hours"
+        },
+        {
+          "value": "twelveHours",
+          "label": "12 hours"
+        },
+        {
+          "value": "sixteenHours",
+          "label": "16 hours"
+        },
+        {
+          "value": "twentyFourHours",
+          "label": "24 hours"
+        }
+      ]
+    },
+    "UserRestoreEnabled": {
+      "type": "switch",
+      "label": "Let users restore their own Cloud PC",
+      "default": false,
+      "omitWhenBlank": true
+    },
+    "Groups": {
+      "type": "textField",
+      "label": "Assign to groups (group names or IDs, separated by commas; leave empty to leave assignments alone)",
+      "default": "",
+      "omitWhenBlank": true
+    }
+  },
+  "read": {
+    "cacheType": "Windows365UserSettings"
+  },
+  "prepare": "Get-CIPPBaselineWindows365UserSettingState",
+  "remediate": {
+    "executor": "Windows365UserSetting",
+    "displayName": "%DisplayName%",
+    "localAdminEnabled": "%LocalAdminEnabled%",
+    "resetEnabled": "%ResetEnabled%",
+    "restorePointFrequency": "%RestorePointFrequency%",
+    "userRestoreEnabled": "%UserRestoreEnabled%"
+  },
+  "multiple": true,
+  "instanceIdentity": "DisplayName"
+}

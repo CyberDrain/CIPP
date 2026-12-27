@@ -14,6 +14,7 @@ BeforeAll {
     function New-GraphGetRequest { param($uri, $tenantid, $scope, $noPagination, $AsApp, $extraHeaders) }
     function New-GraphPOSTRequest { param($uri, $tenantid, $body) }
     function New-ExoBulkRequest { param($TenantId, $CmdletArray, $returnWithCommand, [int]$BatchSize, [int]$MaxConcurrency) }
+    function New-ExoRequest { param($tenantid, $cmdlet, $cmdParams, $Select) }
     function Get-CIPPAutoExpandingArchiveState { param($MailboxAutoExpandingArchiveEnabled, $OrgAutoExpandingArchiveEnabled) }
     function Get-ExoOnlineStringBytes { param($SizeString) 0 }
     function Get-Tenants { param($TenantFilter) [pscustomobject]@{ customerId = 'tenant-guid' } }
@@ -45,16 +46,23 @@ BeforeAll {
 Describe 'Invoke-ListUserMailboxDetails - forwarding' {
     BeforeEach {
         Set-Mailbox
-        $script:Contacts = @()
+        # Exchange recipient names: a contact by display name, a user by alias, a group by alias_<id>
+        $script:Recipients = @{
+            'Ann Contact'                                 = [pscustomobject]@{ DisplayName = 'Ann Contact'; PrimarySmtpAddress = 'ann@gmail.com'; RecipientTypeDetails = 'MailContact'; ExternalDirectoryObjectId = 'contact-guid' }
+            'boss'                                        = [pscustomobject]@{ DisplayName = 'The Boss'; PrimarySmtpAddress = 'boss@contoso.com'; RecipientTypeDetails = 'UserMailbox'; ExternalDirectoryObjectId = '11111111-1111-1111-1111-111111111111' }
+            'Retail_4dc520f7-a756-4109-8a57-6d2cf06ea833' = [pscustomobject]@{ DisplayName = 'Retail'; PrimarySmtpAddress = 'retail@contoso.com'; RecipientTypeDetails = 'GroupMailbox'; ExternalDirectoryObjectId = '4dc520f7-a756-4109-8a57-6d2cf06ea833' }
+            'ed_c5c0fe2d15'                               = [pscustomobject]@{ DisplayName = 'Ed'; PrimarySmtpAddress = 'ed@contoso.com'; RecipientTypeDetails = 'UserMailbox'; ExternalDirectoryObjectId = '55555555-5555-5555-5555-555555555555' }
+        }
+        Mock -CommandName New-ExoRequest -MockWith {
+            $Found = $script:Recipients[$cmdParams.Identity]
+            if (-not $Found) { throw "The operation couldn't be performed because object '$($cmdParams.Identity)' couldn't be found." }
+            $Found
+        } -ParameterFilter { $cmdlet -eq 'Get-Recipient' }
         Mock -CommandName Get-CIPPTable -MockWith { @{} }
         Mock -CommandName Get-CIPPAzDataTableEntity -MockWith { $null }
         Mock -CommandName New-CIPPDbRequest -MockWith { $null }
         Mock -CommandName Get-CIPPAutoExpandingArchiveState -MockWith { @{ AutoExpandingArchive = $false; AutoExpandingArchiveScope = $null } }
         Mock -CommandName New-ExoBulkRequest -MockWith { [pscustomobject]@{ 'Get-Mailbox' = $script:Mailbox } }
-        Mock -CommandName New-GraphGetRequest -MockWith {
-            @([pscustomobject]@{ userPrincipalName = 'boss@contoso.com' })
-        } -ParameterFilter { $uri -like "*/v1.0/users?*mailNickname eq 'boss'*" }
-        Mock -CommandName New-GraphGetRequest -MockWith { @() } -ParameterFilter { $uri -like '*/v1.0/users?*' -and $uri -notlike "*mailNickname eq 'boss'*" }
         Mock -CommandName New-GraphPOSTRequest -MockWith {
             $Ids = ($body | ConvertFrom-Json).ids
             [pscustomobject]@{ value = @(@(
@@ -62,13 +70,11 @@ Describe 'Invoke-ListUserMailboxDetails - forwarding' {
                         [pscustomobject]@{ id = '22222222-2222-2222-2222-222222222222'; userPrincipalName = 'delegate@contoso.com' }
                     ).Where({ $_.id -in $Ids })) }
         } -ParameterFilter { $uri -like '*/directoryObjects/getByIds*' }
-        Mock -CommandName New-GraphGetRequest -MockWith { $script:Contacts } -ParameterFilter { $uri -like '*/beta/contacts*' }
         Mock -CommandName New-GraphGetRequest -MockWith { [pscustomobject]@{ ItemCount = 0; TotalItemSize = '0 GB' } } -ParameterFilter { $uri -like '*GetMailboxStatistics*' }
     }
 
     It 'returns the contact with its object ID when the forward resolves to a contact' {
         Set-Mailbox -ForwardingAddress 'Ann Contact'
-        $script:Contacts = @([pscustomobject]@{ id = 'contact-guid'; displayName = 'Ann Contact'; mail = 'ann@gmail.com'; mailNickname = 'AnnContact' })
 
         $Body = (Invoke-ListUserMailboxDetails -Request (New-DetailsRequest)).Body[0]
 
@@ -77,7 +83,19 @@ Describe 'Invoke-ListUserMailboxDetails - forwarding' {
         $Body.ForwardingContact.displayName | Should -Be 'Ann Contact'
         $Body.ForwardingContact.mail | Should -Be 'ann@gmail.com'
         @($Body.ForwardingContact.PSObject.Properties.Name) | Should -Be @('id', 'displayName', 'mail')
-        Should -Invoke New-GraphGetRequest -Times 1 -Exactly -ParameterFilter { $uri -like '*/beta/contacts*' -and $uri -like '*$select=id,*' }
+        Should -Invoke New-ExoRequest -Times 1 -Exactly -ParameterFilter { $cmdlet -eq 'Get-Recipient' -and $cmdParams.Identity -eq 'Ann Contact' }
+    }
+
+    It 'returns the address of a recipient whose Exchange name is neither its alias nor a user id' -ForEach @(
+        @{ Name = 'Retail_4dc520f7-a756-4109-8a57-6d2cf06ea833'; Address = 'retail@contoso.com' }
+        @{ Name = 'ed_c5c0fe2d15'; Address = 'ed@contoso.com' }
+    ) {
+        Set-Mailbox -ForwardingAddress $Name
+
+        $Body = (Invoke-ListUserMailboxDetails -Request (New-DetailsRequest)).Body[0]
+
+        $Body.ForwardingAddress | Should -Be $Address
+        $Body.ForwardingContact | Should -BeNullOrEmpty
     }
 
     It 'sends every Exchange cmdlet in its own batch, all at once' {
@@ -109,7 +127,7 @@ Describe 'Invoke-ListUserMailboxDetails - forwarding' {
         $Body.ForwardingAddress | Should -Be 'boss@contoso.com'
         @($Body.Permissions.Where({ $_.AccessRights -eq 'SendOnBehalf' }).User) | Should -Be @('delegate@contoso.com', '33333333-3333-3333-3333-333333333333')
         Should -Invoke New-GraphPOSTRequest -Times 1 -Exactly -ParameterFilter { $uri -like '*/directoryObjects/getByIds*' }
-        Should -Invoke New-GraphGetRequest -Times 0 -Exactly -ParameterFilter { $uri -like '*/users?*' }
+        Should -Invoke New-ExoRequest -Times 0 -Exactly
     }
 
     It 'resolves cached users from the users cache and asks Graph only for the rest' {
@@ -143,7 +161,7 @@ Describe 'Invoke-ListUserMailboxDetails - forwarding' {
         $null = Invoke-ListUserMailboxDetails -Request (New-DetailsRequest)
 
         Should -Invoke New-GraphPOSTRequest -Times 0 -Exactly -ParameterFilter { $uri -like '*/directoryObjects/getByIds*' }
-        Should -Invoke New-GraphGetRequest -Times 0 -Exactly -ParameterFilter { $uri -like '*/users?*' }
+        Should -Invoke New-ExoRequest -Times 0 -Exactly
     }
 
     It 'returns the UPN and no contact when the forward resolves to a user' {
@@ -153,7 +171,6 @@ Describe 'Invoke-ListUserMailboxDetails - forwarding' {
 
         $Body.ForwardingAddress | Should -Be 'boss@contoso.com'
         $Body.ForwardingContact | Should -BeNullOrEmpty
-        Should -Invoke New-GraphGetRequest -Times 0 -Exactly -ParameterFilter { $uri -like '*/beta/contacts*' }
     }
 
     It 'passes an internal forward that is already an address through, with no contact' {
@@ -174,9 +191,9 @@ Describe 'Invoke-ListUserMailboxDetails - forwarding' {
         $Body.ForwardingContact | Should -BeNullOrEmpty
     }
 
-    It 'keeps the raw value and no contact when the contact lookup fails' {
+    It 'keeps the raw value and no contact when the recipient lookup fails' {
         Set-Mailbox -ForwardingAddress 'Ann Contact'
-        Mock -CommandName New-GraphGetRequest -MockWith { throw 'Graph down' } -ParameterFilter { $uri -like '*/beta/contacts*' }
+        Mock -CommandName New-ExoRequest -MockWith { throw 'Exchange down' } -ParameterFilter { $cmdlet -eq 'Get-Recipient' }
 
         $Body = (Invoke-ListUserMailboxDetails -Request (New-DetailsRequest)).Body[0]
 

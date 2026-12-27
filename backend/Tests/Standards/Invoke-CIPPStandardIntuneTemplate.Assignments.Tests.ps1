@@ -17,7 +17,7 @@ BeforeAll {
     function Get-CippTable { [CmdletBinding()] param($tablename) }
     function Get-CIPPAzDataTableEntity { [CmdletBinding()] param($Table, $Filter) }
     function Repair-CIPPIntuneTemplateNesting { [CmdletBinding()] param($Template, $Table) }
-    function Sync-CIPPReusablePolicySettings { [CmdletBinding()] param($TemplateInfo, $Tenant) }
+    function Sync-CIPPReusablePolicySettings { [CmdletBinding()] param($TemplateInfo, $Tenant, [switch]$ReadOnly) }
     function Get-CIPPTextReplacement { [CmdletBinding()] param($Text, $TenantFilter, [switch]$EscapeForJson) }
     function Get-CIPPIntunePolicyName { [CmdletBinding()] param($TemplateType, $RawJSON, $DisplayName) }
     function Get-CIPPIntunePolicy { [CmdletBinding()] param($TemplateType, $DisplayName, $PolicyId, $Headers, $APINAME, $tenantFilter) }

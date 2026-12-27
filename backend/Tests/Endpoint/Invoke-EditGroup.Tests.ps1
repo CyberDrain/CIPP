@@ -34,6 +34,7 @@ BeforeAll {
     function Get-CippException { param($Exception) @{ NormalizedError = "$Exception" } }
     function Set-CIPPGroupLicense { param($GroupId, $TenantFilter, $AddLicenses, $RemoveLicenses, $Headers, $APIName) }
     function Resolve-CIPPDirectoryId { param($Identity, $TenantFilter) }
+    function Test-CippPrivilegedUserRestricted { $false }
 
     # Real helper, not a stub: matching Exchange bulk results back to operations is exactly what
     # the reporting assertions below are checking.
@@ -686,6 +687,40 @@ Describe 'Invoke-EditGroup - membership' {
 
             Should -Invoke Set-CIPPGroupLicense -Times 1 -Exactly
         }
+    }
+}
+
+Describe 'Invoke-EditGroup - groups that grant admin roles' {
+    BeforeEach {
+        Mock -CommandName Write-LogMessage -MockWith { }
+        Mock -CommandName New-GraphBulkRequest -MockWith { @() }
+        Mock -CommandName New-ExoBulkRequest -MockWith { @() }
+        Mock -CommandName New-GraphGetRequest -MockWith {
+            [pscustomobject]@{ id = 'group-guid'; displayName = 'Admins'; groupTypes = @(); mailEnabled = $false; securityEnabled = $true; isAssignableToRole = $true }
+        }
+    }
+
+    It 'refuses to add a <Field> for a caller without the privileged user permission' -ForEach @(
+        @{ Field = 'AddMember' }
+        @{ Field = 'AddOwner' }
+    ) {
+        Mock -CommandName Test-CippPrivilegedUserRestricted -MockWith { $true }
+        $Request = New-GroupRequest -Body @{ $Field = @(New-Member -Upn 'boss@contoso.com' -Value 'boss-guid') }
+
+        $Response = Invoke-EditGroup -Request $Request
+
+        $Response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::Forbidden)
+        Should -Invoke New-GraphBulkRequest -Times 0 -Exactly
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $Sev -eq 'Warning' }
+    }
+
+    It 'adds members for a caller with the permission' {
+        $Request = New-GroupRequest -Body @{ AddMember = @(New-Member -Upn 'boss@contoso.com' -Value 'boss-guid') }
+
+        $Response = Invoke-EditGroup -Request $Request
+
+        $Response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::OK)
+        Should -Invoke New-GraphBulkRequest -Times 1 -Exactly
     }
 }
 

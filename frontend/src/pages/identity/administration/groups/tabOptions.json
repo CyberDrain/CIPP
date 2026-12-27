@@ -1,0 +1,17 @@
+[
+  {
+    "label": "Groups",
+    "path": "/identity/administration/groups",
+    "icon": "Group"
+  },
+  {
+    "label": "Templates",
+    "path": "/identity/administration/group-templates",
+    "icon": "Description"
+  },
+  {
+    "label": "Audiences",
+    "path": "/identity/administration/audiences",
+    "icon": "Group"
+  }
+]

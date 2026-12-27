@@ -31,6 +31,7 @@ function Get-CippSecuritySimulationContext {
         Standards = @{}
         Timings   = [System.Collections.Generic.List[object]]::new()
         Rules     = $null
+        CountryLocationIds = $null
     }
 
     $Directory = $null
@@ -51,7 +52,12 @@ function Get-CippSecuritySimulationContext {
                     Users    = @(Get-CIPPSimulationCache -TenantFilter $Tenant -Type 'Users' -Fields 'id', 'displayName', 'userPrincipalName', 'accountEnabled', 'userType', 'assignedLicenses')
                     Roles    = @(Get-CIPPSimulationCache -TenantFilter $Tenant -Type 'Roles')
                     Policies = @(Get-CIPPSimulationCache -TenantFilter $Tenant -Type 'ConditionalAccessPolicies')
+                    # Read after the policies: their collector also caches named locations.
+                    Countries = @(foreach ($Location in @(Get-CIPPSimulationCache -TenantFilter $Tenant -Type 'NamedLocations' -Fields 'id', '@odata.type')) {
+                            if ("$($Location.'@odata.type')" -eq '#microsoft.graph.countryNamedLocation') { "$($Location.id)" }
+                        })
                 }
+                $Context.CountryLocationIds = $Directory.Countries
                 $Identities[$Persona] = Resolve-CIPPSimulationIdentity -TenantFilter $Tenant -Persona $Persona -Users $Directory.Users -Roles $Directory.Roles -Policies $Directory.Policies
             }
             $Identity = $Identities[$Persona]

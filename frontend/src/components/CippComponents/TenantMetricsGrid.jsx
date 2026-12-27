@@ -65,7 +65,7 @@ export const TenantMetricsGrid = ({ data, isLoading }) => {
   }
 
   return (
-    <Grid container spacing={2}>
+    <Grid container spacing={2} sx={{ height: '100%' }}>
       {metrics.map((metric) => {
         const IconComponent = metric.icon
         // Two-up at every width on purpose, phones included: the tile is sized for a
@@ -81,6 +81,7 @@ export const TenantMetricsGrid = ({ data, isLoading }) => {
                 onClick={() => handleClick(metric)}
                 sx={{
                   display: 'flex',
+                  height: '100%',
                   alignItems: 'center',
                   gap: { xs: 1, sm: 1.5 },
                   p: { xs: 1, sm: 1.5, md: 2 },

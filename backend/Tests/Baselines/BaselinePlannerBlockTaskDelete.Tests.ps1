@@ -3,11 +3,12 @@
 # each offender behind the shared 24h rerun guard.
 
 BeforeAll {
-    $script:RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
+    $script:RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
+    . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/Helpers/Resolve-CIPPBaselineDirectoryReference.ps1')
 
     function New-CIPPDbRequest { param($TenantFilter, $Type, $Fields) }
     function Test-CIPPBaselineCacheCollected { param($TenantFilter, $Type) }
-    function Get-CIPPBaselineCacheRows { param($TenantFilter, $Type, $CollectorType, $CollectorArgs) }
+    function Get-CIPPBaselineCacheRows { param($TenantFilter, $Type, $CollectorType, $CollectorArgs, $Fields) }
     function New-GraphBulkRequest { param($tenantid, $Requests, $asapp, $Version, $scope) }
     function New-GraphGetRequest { param($uri, $tenantid, $scope, $AsApp) }
     function New-GraphPOSTRequest { param($uri, $tenantid, $body, $type, $scope, $AsApp) }
@@ -144,7 +145,7 @@ Describe 'Get-CIPPBaselinePlannerBlockTaskDeleteState' {
 
     It 'returns No Data for an unresolvable group name' {
         (Invoke-Hook ([PSCustomObject]@{ excludeGroups = @('Missing') })).Current | Should -BeNullOrEmpty
-        Should -Invoke New-GraphBulkRequest -Times 0
+        Should -Invoke New-GraphBulkRequest -Times 0 -ParameterFilter { $Requests.url -like '*transitiveMembers*' }
     }
 
     It 'returns No Data when a membership lookup fails' {

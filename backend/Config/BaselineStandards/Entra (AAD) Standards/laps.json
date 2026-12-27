@@ -5,7 +5,10 @@
   "tag": [
     "CIS M365 7.0.0 (5.1.4.5)",
     "SMB1001 (2.2)",
-    "FedRAMP B-D (KSI-SVC-ASM)"
+    "FedRAMP B-D (KSI-SVC-ASM)",
+    "ASD Blueprint (entra-id/devices/device-settings)",
+    "ASD Blueprint (design/platform/identity/devices)",
+    "Essential 8 (1685)"
   ],
   "impact": "Low Impact",
   "helpText": "Enables the tenant to use LAPS. You must still create a policy for LAPS to be active on all devices. Use the template standards to deploy this by default.",

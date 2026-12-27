@@ -126,7 +126,8 @@ function Invoke-CippSecuritySimulationTest {
                     $WhatIf = [PSCustomObject]@{ verdict = 'unknown'; detail = 'error'; error = "$($Evaluation.Error)"; gaps = @(); policies = @() }
                     $WhatIfSkipped = $true
                 } else {
-                    $Verdict = Get-CIPPCAWhatIfVerdict -Policies $Evaluation.Policies -AttackerCanSatisfy $AttackerCanSatisfy
+                    # Only a scenario that tests a location control counts location-based policies.
+                    $Verdict = Get-CIPPCAWhatIfVerdict -Policies $Evaluation.Policies -AttackerCanSatisfy $AttackerCanSatisfy -AttackerPicksLocation:($Step.locationIsControl -ne $true) -CountryLocationIds $Context.CountryLocationIds
                     $Gaps = foreach ($Gap in @($Step.gaps.Where({ $_ }))) {
                         $GapLicensed = -not $Gap.licensePresets -or (Test-CIPPStandardLicense -StandardName $TestId -TenantFilter $Tenant -Preset $Gap.licensePresets -SkipLog)
                         $When = @($Gap.when.Where({ $_ }) | ForEach-Object { "$_".ToLower() })
@@ -172,7 +173,7 @@ function Invoke-CippSecuritySimulationTest {
 
         $VerdictLabel = switch ($StepVerdict) {
             'blocked' { $(if (@($WhatIf.blockedBy).Count -gt 0) { 'Blocked by policy' } else { 'Stopped - the attacker cannot satisfy the required controls' }) }
-            'allowed' { $(if ($WhatIf.detail -eq 'grantSatisfied') { 'Allowed - the required controls are satisfied by the attacker' } else { 'Allowed - no enforced policy applies' }) }
+            'allowed' { $(if ($WhatIf.detail -eq 'grantSatisfied') { 'Allowed - the required controls are satisfied by the attacker' } else { 'Allowed - no enforced policy stops this sign-in' }) }
             'pass' { 'Protected' }
             'partial' { 'Partly protected' }
             'fail' { 'Unprotected' }

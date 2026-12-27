@@ -102,6 +102,8 @@ export const CippBaselineStandardItem = ({
   otherBaseline,
   instanceId,
   savedConfig,
+  // The baseline's scheduled runs are off, so a fix only happens when someone runs it.
+  manualRunsOnly = false,
 }) => {
   const [moveAnchor, setMoveAnchor] = useState(null)
   // Multi-instance standards use 'Name#<id>' keys so each instance keeps its own config.
@@ -166,7 +168,9 @@ export const CippBaselineStandardItem = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fieldBase, savedConfig])
 
-  const remediateEnabled = watched?.remediateEnabled ?? false
+  // A saved flag on a standard with nothing to run is ignored, as the engine ignores it.
+  const canRemediate = Boolean(standard.remediate || standard.package)
+  const remediateEnabled = canRemediate && (watched?.remediateEnabled ?? false)
   const alertEnabled = watched?.alertEnabled ?? true
   const alertOnRemediate = watched?.alertOnRemediate ?? false
   // A blank value previews as its default, as the engine runs it.
@@ -249,15 +253,23 @@ export const CippBaselineStandardItem = ({
             <Tooltip
               title={
                 remediateEnabled
-                  ? 'Drift is corrected automatically on every run'
+                  ? manualRunsOnly
+                    ? 'Scheduled runs are off: drift is corrected only when someone runs this baseline'
+                    : 'Drift is corrected automatically on every run'
                   : 'Drift is only reported, never corrected automatically'
               }
             >
               <Chip
                 variant="outlined"
                 size="small"
-                color={remediateEnabled ? 'success' : 'default'}
-                label={remediateEnabled ? 'Auto-remediate' : 'Report only'}
+                color={remediateEnabled ? (manualRunsOnly ? 'warning' : 'success') : 'default'}
+                label={
+                  remediateEnabled
+                    ? manualRunsOnly
+                      ? 'Auto-remediate (manual runs)'
+                      : 'Auto-remediate'
+                    : 'Report only'
+                }
               />
             </Tooltip>
             <Tooltip
@@ -482,12 +494,18 @@ export const CippBaselineStandardItem = ({
           </Typography>
           <Grid container spacing={2}>
             <Grid size={{ xs: 12, md: 4 }}>
-              <CippFormComponent
-                type="switch"
-                name={`${fieldBase}.remediateEnabled`}
-                label="Automatically fix this when the setting drifts"
-                formControl={formControl}
-              />
+              {canRemediate ? (
+                <CippFormComponent
+                  type="switch"
+                  name={`${fieldBase}.remediateEnabled`}
+                  label="Automatically fix this when the setting drifts"
+                  formControl={formControl}
+                />
+              ) : (
+                <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                  CIPP can't change this setting for you, so it only reports when the tenant drifts.
+                </Typography>
+              )}
             </Grid>
             <Grid size={{ xs: 12, md: 4 }}>
               <CippFormComponent

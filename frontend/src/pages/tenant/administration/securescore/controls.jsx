@@ -1,3 +1,4 @@
+import { CippHead } from '../../../../components/CippComponents/CippHead'
 import { TabbedLayout } from '../../../../layouts/TabbedLayout'
 import { Layout as DashboardLayout } from '../../../../layouts/index'
 import tabOptions from './tabOptions'
@@ -13,6 +14,7 @@ const Page = () => {
 
   return (
     <Container sx={{ flexGrow: 1, py: 2 }} maxWidth={false}>
+      <CippHead title="Secure Score Controls" />
       {isMultiTenant(currentTenant) ? (
         <AllTenantsSecureScoreControlRollup />
       ) : (

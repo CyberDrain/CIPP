@@ -73,6 +73,40 @@ Describe 'Invoke-CIPPBaselineGraduation' {
         $script:Baseline.stages[1].PSObject.Properties.Remove('conditionGroups')
     }
 
+    Context 'not in tenant group' {
+        BeforeEach {
+            $script:Baseline.stages[1].conditions[0].type = 'notInGroup'
+        }
+        AfterEach {
+            $script:Baseline.stages[1].conditions[0].type = 'group'
+        }
+
+        It 'advances only tenants outside the group and holds its members' {
+            $Results = @(Invoke-CIPPBaselineGraduation)
+            ($Results | Where-Object TenantFilter -EQ 'out.onmicrosoft.com').Advanced | Should -BeTrue
+            $In = $Results | Where-Object TenantFilter -EQ 'in.onmicrosoft.com'
+            $In.Advanced | Should -BeFalse
+            $In.Unmet | Should -Be @('notInGroup')
+            Should -Invoke Add-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { $Entity.RowKey -eq 'out.onmicrosoft.com' -and $Entity.currentStage -eq 2 }
+        }
+
+        It 'holds every tenant when the group <Case>' -ForEach @(
+            @{ Case = 'was deleted'; Groups = { [pscustomobject]@{ Id = 'other'; Name = 'Other'; Members = @() } } }
+            @{ Case = 'lookup fails'; Groups = { throw 'table unavailable' } }
+        ) {
+            Mock Get-TenantGroups $Groups
+            $Results = @(Invoke-CIPPBaselineGraduation)
+            $Results.Count | Should -Be 2
+            $Results.Advanced | Should -Not -Contain $true
+            Should -Invoke Add-CIPPAzDataTableEntity -Times 0 -Exactly
+        }
+
+        It 'advances every tenant when the group exists but is empty' {
+            Mock Get-TenantGroups { [pscustomobject]@{ Id = 'g1'; Name = 'Intune'; Members = @() } }
+            @(Invoke-CIPPBaselineGraduation).Advanced | Should -Be @($true, $true)
+        }
+    }
+
     Context 'tenant without a stored state' {
         BeforeEach {
             $script:Baseline = [pscustomobject]@{

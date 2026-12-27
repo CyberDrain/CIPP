@@ -70,6 +70,24 @@ function Invoke-ListUserSettings {
         }
         $UserSettings | Add-Member -MemberType NoteProperty -Name 'OrgBookmarks' -Value $OrgBookmarks.ToArray() -Force
 
+        # The first custom menu assigned to one of the caller's roles; without one the full menu is shown
+        $CustomMenu = $null
+        try {
+            $MenuRow = Get-CIPPAzDataTableEntity @Table -Filter "PartitionKey eq 'CustomMenus' and RowKey eq 'menus'"
+            if ($MenuRow.JSON) {
+                $CallerRoles = @(Get-CIPPAccessRole -Request $Request)
+                foreach ($Menu in @($MenuRow.JSON | ConvertFrom-Json -Depth 10)) {
+                    if (@($Menu.roles).Where({ $_ -in $CallerRoles }).Count -gt 0) {
+                        $CustomMenu = [pscustomobject]@{ name = $Menu.name; autoAdd = [bool]$Menu.autoAdd; shown = @($Menu.shown); known = @($Menu.known) }
+                        break
+                    }
+                }
+            }
+        } catch {
+            Write-Warning "Failed to read custom menus: $($_.Exception.Message)"
+        }
+        $UserSettings | Add-Member -MemberType NoteProperty -Name 'CustomMenu' -Value $CustomMenu -Force
+
         $StatusCode = [HttpStatusCode]::OK
         $Results = $UserSettings
     } catch {

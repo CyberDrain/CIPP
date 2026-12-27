@@ -182,6 +182,6 @@ Attributes that already have a value show as rows. Use **Add attribute** to set 
 
 If the mailbox is synced from on-premises and Exchange attributes are still managed there, CIPP shows the current values but does not allow editing. Cloud-only mailboxes can always be edited. For synced mailboxes, editing becomes available once Exchange cloud management is turned on for that mailbox (for example with the Enable Exchange Cloud Management standard).
 
-The same editor is available from **Actions → Set Custom Attributes**, and as a bulk action under Email → Administration → Mailboxes.
+The same editor is available from **Actions → Set Custom Attributes**, and as a bulk action under Email → Mailboxes → Mailboxes.
 
 {% include "../../../../../../.gitbook/includes/feature-request.md" %}

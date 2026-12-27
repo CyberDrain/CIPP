@@ -3,7 +3,7 @@ import { CippIcons } from "../../utils/icon-registry";
 import { CippSankey } from "./CippSankey";
 import { useRouter } from "next/router";
 
-export const AuthMethodCard = ({ data, isLoading }) => {
+export const AuthMethodCard = ({ data, isLoading, secureScore }) => {
   const router = useRouter();
 
   const processData = () => {
@@ -35,9 +35,9 @@ export const AuthMethodCard = ({ data, isLoading }) => {
     const phishResistantMethods = [...passkeyMethods, "windowsHelloForBusiness"];
 
     let singleFactor = 0;
+    let notReported = 0;
     let phishableCount = 0;
     let phishResistantCount = 0;
-    let perUserMFA = 0;
     let phoneCount = 0;
     let authenticatorCount = 0;
     let passkeyCount = 0;
@@ -45,13 +45,12 @@ export const AuthMethodCard = ({ data, isLoading }) => {
 
     enabledUsers.forEach((user) => {
       const methods = Array.isArray(user.MFAMethods) ? user.MFAMethods : user.MFAMethods ? [user.MFAMethods] : [];
-      const perUser = user.PerUser === "enforced" || user.PerUser === "enabled";
       const hasRegistered = user.MFARegistration === true;
 
-      // Per-user MFA only counts as MFA when the registration report could not be read; a user
-      // reported as not registered has no second factor yet, whatever the per-user state.
-      if (perUser && user.MFARegistration == null && methods.length === 0) {
-        perUserMFA++;
+      // Per-user MFA forces registration at sign-in, it is not a method. Without Entra ID P1 the
+      // registration report is not available, so these users' methods are unknown.
+      if (user.MFARegistration == null && methods.length === 0) {
+        notReported++;
         return;
       }
 
@@ -94,18 +93,28 @@ export const AuthMethodCard = ({ data, isLoading }) => {
       }
     });
 
+    if (notReported === enabledUsers.length) {
+      if (!secureScore?.usersTotal) return { message: "Needs Microsoft Entra ID P1" };
+      const admins = secureScore.adminsTotal
+        ? ` and ${secureScore.adminsRegistered ?? 0} of ${secureScore.adminsTotal} admins`
+        : "";
+      return {
+        message: `${secureScore.usersRegistered ?? 0} of ${secureScore.usersTotal} users${admins} registered (Secure Score). Method details need Entra ID P1.`,
+      };
+    }
+
     const mfaPercentage = (
-      ((phishableCount + phishResistantCount + perUserMFA) / enabledUsers.length) *
+      ((phishableCount + phishResistantCount) / enabledUsers.length) *
       100
     ).toFixed(1);
     const phishResistantPercentage = ((phishResistantCount / enabledUsers.length) * 100).toFixed(1);
 
     const links = [
       { source: "Users", target: "Single factor", value: singleFactor },
-      { source: "Users", target: "Multi factor", value: perUserMFA },
       { source: "Users", target: "Phishable", value: phishableCount },
       { source: "Users", target: "Phish resistant", value: phishResistantCount },
     ];
+    if (notReported > 0) links.push({ source: "Users", target: "Not reported", value: notReported });
 
     if (phoneCount > 0) links.push({ source: "Phishable", target: "Phone", value: phoneCount });
     if (authenticatorCount > 0)
@@ -121,7 +130,7 @@ export const AuthMethodCard = ({ data, isLoading }) => {
       nodes: [
         { id: "Users", nodeColor: "hsl(28, 100%, 53%)" },
         { id: "Single factor", nodeColor: "hsl(0, 100%, 50%)" },
-        { id: "Multi factor", nodeColor: "hsl(200, 70%, 50%)" },
+        { id: "Not reported", nodeColor: "hsl(0, 0%, 60%)" },
         { id: "Phishable", nodeColor: "hsl(39, 100%, 50%)" },
         { id: "Phone", nodeColor: "hsl(39, 100%, 45%)" },
         { id: "Authenticator", nodeColor: "hsl(39, 100%, 55%)" },
@@ -148,10 +157,6 @@ export const AuthMethodCard = ({ data, isLoading }) => {
           { id: "AccountEnabled", value: "Yes" },
           { id: "MFARegistration", value: "No" },
         ];
-        break;
-      case "Multi factor":
-        // Per-user MFA enabled/enforced
-        filters = [{ id: "AccountEnabled", value: "Yes" }];
         break;
       case "Phishable":
         filters = [
@@ -183,8 +188,6 @@ export const AuthMethodCard = ({ data, isLoading }) => {
         { id: "AccountEnabled", value: "Yes" },
         { id: "MFARegistration", value: "No" },
       ];
-    } else if (link.source.id === "Users" && link.target.id === "Multi factor") {
-      filters = [{ id: "AccountEnabled", value: "Yes" }];
     } else if (link.source.id === "Users" && link.target.id === "Phishable") {
       filters = [
         { id: "AccountEnabled", value: "Yes" },
@@ -240,7 +243,7 @@ export const AuthMethodCard = ({ data, isLoading }) => {
         <Box sx={{ height: { xs: 360, md: 300 } }}>
           {isLoading ? (
             <Skeleton variant="rectangular" width="100%" height={300} />
-          ) : processedData ? (
+          ) : processedData?.links ? (
             <CippSankey
               data={{ nodes: processedData.nodes, links: processedData.links }}
               onNodeClick={handleNodeClick}
@@ -259,7 +262,7 @@ export const AuthMethodCard = ({ data, isLoading }) => {
               <Typography variant="body2" sx={{
                 color: "text.secondary"
               }}>
-                No authentication method data available
+                {processedData?.message ?? "No authentication method data available"}
               </Typography>
             </Box>
           )}

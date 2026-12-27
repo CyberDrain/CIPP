@@ -55,6 +55,10 @@ Conditional Access policies reference users, groups, and named locations by GUID
 Standards deploy Conditional Access templates using the display-name translation, which is why standards-driven deployments are portable across tenants without any extra configuration. Use a standard rather than this drawer when you want the policy re-applied automatically on drift. A standard reapplies the template the same way an overwrite does, so a policy edited in the tenant is put back the way the template describes it rather than keeping both sets of changes.
 {% endhint %}
 
+{% hint style="warning" %}
+Policies are matched to the template by display name. If two or more policies in the tenant share the template's name, the deployment, standard or baseline fails without changing anything until the duplicates are renamed or deleted. Microsoft-managed policies are ignored.
+{% endhint %}
+
 ## Table Details
 
 CIPP flattens each policy's nested conditions into single columns and resolves identifiers to display names, so these columns do not map one-to-one onto the Graph resource.

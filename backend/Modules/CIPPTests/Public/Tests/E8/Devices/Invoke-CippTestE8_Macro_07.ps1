@@ -4,6 +4,11 @@ function Invoke-CippTestE8_Macro_07 {
     ACSC Essential Eight (Configure Office Macros, ML3) - Macros are scanned by anti-virus software
     #>
     param($Tenant)
-
-    Add-CippTestResult -TenantFilter $Tenant -TestId 'E8_Macro_07' -TestType 'Devices' -Status 'Informational' -ResultMarkdown 'This is a task performed manually. Confirm the Office *Macro Runtime Scan Scope* policy is set to *Enable for all documents* and that Microsoft Defender Antivirus AMSI is enabled on all Windows endpoints. AMSI integration with Office macros is on by default on supported builds; this control is verified by inspecting Defender + Office configuration which is not exposed via Graph in a deterministic way.' -Risk 'High' -Name 'Macros are scanned by anti-virus software' -UserImpact 'Low' -ImplementationEffort 'Low' -Category 'E8 ML3 - Configure Office Macros'
+    Test-E8IntuneSetting -Tenant $Tenant -TestId 'E8_Macro_07' -Name 'Macros are scanned by anti-virus software' `
+        -Requirements @(
+            @{ Label = 'Macro Runtime Scan Scope'; SettingId = '~l_securitysettings_l_macroruntimescanscope$'; Value = '_1$' }
+            @{ Label = 'Macro Runtime Scan Scope: Enable for all documents'; SettingId = '~l_securitysettings_l_macroruntimescanscope_l_macroruntimescanscopeenum$'; Value = '_2$' }
+        ) `
+        -NotFoundMarkdown 'Office scans macros of low trust documents by default; if scanning of all documents is set through the Office cloud policy service or Group Policy, verify it there.' `
+        -Risk 'High' -UserImpact 'Low' -ImplementationEffort 'Low' -Category 'E8 ML3 - Configure Office Macros'
 }

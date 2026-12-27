@@ -4,6 +4,8 @@ BeforeAll {
     function Get-CIPPAzDataTableEntity { param($TableName, $Filter) }
     function Get-CIPPJITAdminApprovalRequirement { param($Roles, $TenantFilter) }
     function Write-LogMessage { param($headers, $API, $tenant, $message, $Sev, $LogData) }
+    function Get-CIPPJITAdminAllowedRoles { param($Headers) }
+    function Get-CIPPRoleAssignableGroupId { param($GroupId, $TenantFilter) }
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Functions/Test-IsGuid.ps1')
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Set-CIPPUserJITAdmin.ps1')
 
@@ -51,5 +53,37 @@ Describe 'Set-CIPPUserJITAdmin approval guard' {
         Mock Get-CIPPJITAdminApprovalRequirement { }
         $Groups = $Grant.Clone(); $Groups.Action = 'AddGroups'; $Groups.Roles = @(); $Groups.Groups = @("x/../../directoryRoles(roleTemplateId='$Role')")
         { Set-CIPPUserJITAdmin @Groups -WhatIf } | Should -Throw '*not a valid id*'
+    }
+}
+
+Describe 'Set-CIPPUserJITAdmin JIT role allow-list' {
+    BeforeEach {
+        Mock Get-CIPPJITAdminApprovalRequirement { }
+        Mock Write-LogMessage { }
+        Mock Get-CIPPJITAdminAllowedRoles { [pscustomobject]@{ Restricted = $true; AllowedRoleIds = @('729827e3-9c14-49f7-bb1b-9608f156bbb8') } }
+        $script:Headers = @{ 'x-ms-client-principal' = 'x' }
+    }
+
+    It 'refuses a role outside the caller''s allow-list when run with the caller''s headers' {
+        { Set-CIPPUserJITAdmin @Grant -Headers $script:Headers -WhatIf } | Should -Throw -ExceptionType ([System.UnauthorizedAccessException])
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $Sev -eq 'Warning' }
+    }
+
+    It 'refuses a role-assignable group for a restricted caller' {
+        Mock Get-CIPPRoleAssignableGroupId { '22222222-2222-2222-2222-222222222222' }
+        $Groups = $Grant.Clone(); $Groups.Action = 'AddGroups'; $Groups.Roles = @(); $Groups.Groups = @('22222222-2222-2222-2222-222222222222')
+        { Set-CIPPUserJITAdmin @Groups -Headers $script:Headers -WhatIf } | Should -Throw -ExceptionType ([System.UnauthorizedAccessException])
+    }
+
+    It 'allows a role on the allow-list' {
+        $Allowed = $Grant.Clone(); $Allowed.Roles = @('729827e3-9c14-49f7-bb1b-9608f156bbb8')
+        { Set-CIPPUserJITAdmin @Allowed -Headers $script:Headers -WhatIf } | Should -Not -Throw
+    }
+
+    It 'does not check removals or work queued without a caller' {
+        $Removal = $Grant.Clone(); $Removal.Action = 'RemoveRoles'
+        { Set-CIPPUserJITAdmin @Removal -Headers $script:Headers -WhatIf } | Should -Not -Throw
+        { Set-CIPPUserJITAdmin @Grant -WhatIf } | Should -Not -Throw
+        Should -Invoke Get-CIPPJITAdminAllowedRoles -Times 0 -Exactly
     }
 }

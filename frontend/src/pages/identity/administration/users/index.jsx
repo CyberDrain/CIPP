@@ -10,6 +10,7 @@ import { CippInviteGuestDrawer } from '../../../../components/CippComponents/Cip
 import { CippBulkInviteGuestDrawer } from '../../../../components/CippComponents/CippBulkInviteGuestDrawer.jsx'
 import { CippBulkUserDrawer } from '../../../../components/CippComponents/CippBulkUserDrawer.jsx'
 import { CippAddUserDrawer } from '../../../../components/CippComponents/CippAddUserDrawer.jsx'
+import { CippAddUserMultiTenantDrawer } from '../../../../components/CippComponents/CippAddUserMultiTenantDrawer.jsx'
 import { CippApiLogsDrawer } from '../../../../components/CippComponents/CippApiLogsDrawer.jsx'
 import { Box, Link } from '@mui/material'
 import NextLink from 'next/link'
@@ -84,7 +85,6 @@ const Page = () => {
     allowToggle: true,
     defaultCached: false,
     allowAllTenantsLive: true,
-    allowAllTenantSync: true,
     serverPagination: true,
     // Reporting-DB rows carry no per-row cache timestamp.
     cacheColumns: [],
@@ -104,6 +104,26 @@ const Page = () => {
     {
       filterName: 'Guest Accounts',
       value: [{ id: 'userType', value: 'Guest' }],
+      type: 'column',
+    },
+    {
+      filterName: 'Member Accounts',
+      value: [{ id: 'userType', value: 'Member' }],
+      type: 'column',
+    },
+    {
+      filterName: 'Unlicensed',
+      value: [{ id: 'assignedLicenses', value: ['__no_license__'] }],
+      type: 'column',
+    },
+    {
+      filterName: 'Synced from AD',
+      value: [{ id: 'onPremisesSyncEnabled', value: 'Yes' }],
+      type: 'column',
+    },
+    {
+      filterName: 'Cloud Only',
+      value: [{ id: 'onPremisesSyncEnabled', value: 'Yes', filterFn: 'notEquals' }],
       type: 'column',
     },
   ]
@@ -138,10 +158,17 @@ const Page = () => {
         title={pageTitle}
         cardButton={
           <Box sx={{ display: 'flex', gap: 1 }}>
-            <CippAddUserDrawer
-              requiredPermissions={cardButtonPermissions}
-              PermissionButton={PermissionButton}
-            />
+            {isMultiTenant(tenant) ? (
+              <CippAddUserMultiTenantDrawer
+                requiredPermissions={cardButtonPermissions}
+                PermissionButton={PermissionButton}
+              />
+            ) : (
+              <CippAddUserDrawer
+                requiredPermissions={cardButtonPermissions}
+                PermissionButton={PermissionButton}
+              />
+            )}
             <CippBulkUserDrawer
               requiredPermissions={cardButtonPermissions}
               PermissionButton={PermissionButton}

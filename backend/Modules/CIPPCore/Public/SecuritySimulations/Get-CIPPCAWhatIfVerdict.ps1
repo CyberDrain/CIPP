@@ -4,6 +4,9 @@ function Get-CIPPCAWhatIfVerdict {
         Turns a What If evaluation into an attacker's experience: blocked or allowed.
     .DESCRIPTION
         The API says which policies apply; it does not say whether the sign-in gets through.
+        With -AttackerPicksLocation, a policy that only applies because of where the sign-in comes from (it targets
+        specific locations, or excludes a country location) does not count: the attacker signs in from elsewhere.
+        Excluded IP ranges and trusted locations still count, as the attacker cannot sign in from them.
     .FUNCTIONALITY
         Internal
     #>
@@ -11,11 +14,14 @@ function Get-CIPPCAWhatIfVerdict {
     param(
         $Policies,
         $AttackerCanSatisfy,
-        [string]$Expected = 'blocked'
+        [string]$Expected = 'blocked',
+        [switch]$AttackerPicksLocation,
+        $CountryLocationIds
     )
 
     $Satisfiable = @($AttackerCanSatisfy | Where-Object { $_ } | ForEach-Object { "$_".ToLower() })
     $Policies = @($Policies | Where-Object { $_ })
+    $CountryLocations = [System.Collections.Generic.HashSet[string]]::new([string[]]@($CountryLocationIds | Where-Object { $_ }), [System.StringComparer]::OrdinalIgnoreCase)
 
     # A strength that allows any non-phishing-resistant combination (e.g. built-in "Multifactor authentication") is plain MFA.
     $PhishingResistantMethods = @('windowsHelloForBusiness', 'fido2', 'x509CertificateMultiFactor', 'x509CertificateSingleFactor')
@@ -50,9 +56,15 @@ function Get-CIPPCAWhatIfVerdict {
         $Satisfied = if ($Controls.Count -eq 0) { $true } elseif ($Operator -eq 'AND') { $Met.Count -eq $Controls.Count } else { $Met.Count -gt 0 }
         $Blocks = $Controls -contains 'block'
         $ControlText = $Controls -join (' {0} ' -f $Operator.ToLower())
+        $Locations = $Policy.conditions.locations
+        $LocationBased = $AttackerPicksLocation -and $null -ne $Locations -and (
+            @($Locations.includeLocations).Where({ $_ -and "$_" -ne 'All' }).Count -gt 0 -or
+            @($Locations.excludeLocations).Where({ $_ -and $CountryLocations.Contains("$_") }).Count -gt 0)
 
         $Result = if (-not $Applies) {
             $(if ($State -eq 'disabled') { 'Disabled - not evaluated' } else { 'Not applicable to this sign-in' })
+        } elseif ($LocationBased) {
+            'Location-based - not counted, as the attacker can sign in from another location'
         } elseif ($State -eq 'enabledForReportingButNotEnforced') {
             $(if ($Blocks -or -not $Satisfied) { 'Report-only - would have stopped this sign-in' } else { 'Report-only - would not have stopped this sign-in' })
         } elseif ($State -ne 'enabled') {
@@ -76,7 +88,7 @@ function Get-CIPPCAWhatIfVerdict {
                 result        = $Result
             })
 
-        if (-not $Applies) { continue }
+        if (-not $Applies -or $LocationBased) { continue }
         if ($State -eq 'enabledForReportingButNotEnforced') {
             if ($Blocks -or -not $Satisfied) { $ReportOnlyWouldStop.Add("$($Policy.displayName)") }
             continue

@@ -36,56 +36,39 @@ function Get-CippReportSankeyData {
         'mfaCoverage' {
             # MFACard.jsx: enabled users -> MFA registered / Not registered -> how it is enforced.
             $Enabled = @($Rows | Where-Object { $_.AccountEnabled -eq $true })
-            $RegisteredUsers = 0; $NotRegisteredUsers = 0
-            $RegCA = 0; $RegSD = 0; $RegPerUser = 0; $RegNone = 0
-            $NotCA = 0; $NotSD = 0; $NotPerUser = 0; $NotNone = 0
-            $RegUnknown = 0; $NotUnknown = 0
+            $Counts = [ordered]@{}
             foreach ($User in $Enabled) {
-                $HasRegistered = $User.MFARegistration -eq $true
                 $CoveredByCA = "$($User.CoveredByCA)".StartsWith('Enforced')
                 $CoveredBySD = $User.CoveredBySD -eq $true
                 $PerUser = "$($User.PerUser)"
                 $PerUserOn = $PerUser -eq 'enforced' -or $PerUser -eq 'enabled'
                 # CoveredByCA carries an error text when the policies could not be read, and CoveredBySD
                 # is null when security defaults could not be read. Neither means MFA is not enforced.
-                $EnforcementUnknown = (-not $CoveredByCA -and "$($User.CoveredByCA)" -ne 'Not Enforced') -or $null -eq $User.CoveredBySD
-                # Per-user MFA enforces registration, it is not one; it stands in only when registration could not be read.
-                if ($HasRegistered -or ($PerUserOn -and $null -eq $User.MFARegistration)) {
-                    $RegisteredUsers++
-                    if ($PerUserOn) { $RegPerUser++ }
-                    elseif ($CoveredByCA) { $RegCA++ }
-                    elseif ($CoveredBySD) { $RegSD++ }
-                    elseif ($EnforcementUnknown) { $RegUnknown++ }
-                    else { $RegNone++ }
-                } else {
-                    $NotRegisteredUsers++
-                    if ($PerUserOn) { $NotPerUser++ }
-                    elseif ($CoveredByCA) { $NotCA++ }
-                    elseif ($CoveredBySD) { $NotSD++ }
-                    elseif ($EnforcementUnknown) { $NotUnknown++ }
-                    else { $NotNone++ }
-                }
+                $EnforcementUnknown = (-not $CoveredByCA -and -not "$($User.CoveredByCA)".StartsWith('Not Enforced')) -or $null -eq $User.CoveredBySD
+                # Per-user MFA enforces registration, it is not one; without Entra ID P1 registration is unknown.
+                $Registration = if ($User.MFARegistration -eq $true) { 'MFA registered' }
+                elseif ($null -eq $User.MFARegistration) { 'Not reported' }
+                else { 'Not registered' }
+                $Enforcement = if ($PerUserOn) { 'Per-user MFA' }
+                elseif ($CoveredByCA) { 'CA policy' }
+                elseif ($CoveredBySD) { 'Security defaults' }
+                elseif ($EnforcementUnknown) { 'Unknown' }
+                else { 'No enforcement' }
+                foreach ($Key in "Enabled users|$Registration", "$Registration|$Enforcement") { $Counts[$Key] = 1 + [int]$Counts[$Key] }
             }
             & $AddNode 'Enabled users' 'Enabled users' 'hsl(28, 100%, 53%)'
             & $AddNode 'MFA registered' 'MFA registered' 'hsl(99, 70%, 50%)'
             & $AddNode 'Not registered' 'Not registered' 'hsl(39, 100%, 50%)'
+            & $AddNode 'Not reported' 'Not reported' 'hsl(0, 0%, 60%)'
             & $AddNode 'CA policy' 'CA policy' 'hsl(99, 70%, 50%)'
             & $AddNode 'Security defaults' 'Security defaults' 'hsl(140, 70%, 50%)'
             & $AddNode 'Per-user MFA' 'Per-user MFA' 'hsl(200, 70%, 50%)'
             & $AddNode 'No enforcement' 'No enforcement' 'hsl(0, 100%, 50%)'
             & $AddNode 'Unknown' 'Unknown' 'hsl(0, 0%, 60%)'
-            & $AddLink 'Enabled users' 'MFA registered' $RegisteredUsers
-            & $AddLink 'Enabled users' 'Not registered' $NotRegisteredUsers
-            & $AddLink 'MFA registered' 'CA policy' $RegCA
-            & $AddLink 'MFA registered' 'Security defaults' $RegSD
-            & $AddLink 'MFA registered' 'Per-user MFA' $RegPerUser
-            & $AddLink 'MFA registered' 'No enforcement' $RegNone
-            & $AddLink 'MFA registered' 'Unknown' $RegUnknown
-            & $AddLink 'Not registered' 'CA policy' $NotCA
-            & $AddLink 'Not registered' 'Security defaults' $NotSD
-            & $AddLink 'Not registered' 'Per-user MFA' $NotPerUser
-            & $AddLink 'Not registered' 'No enforcement' $NotNone
-            & $AddLink 'Not registered' 'Unknown' $NotUnknown
+            foreach ($Key in $Counts.Keys) {
+                $Source, $Target = $Key.Split('|')
+                & $AddLink $Source $Target $Counts[$Key]
+            }
         }
         'authMethods' {
             # AuthMethodCard.jsx: users -> single/multi factor, phishable vs phish-resistant, + breakdown.
@@ -93,14 +76,13 @@ function Get-CippReportSankeyData {
             $Phishable = @('mobilePhone', 'alternateMobilePhone', 'officePhone', 'email', 'microsoftAuthenticatorPush', 'softwareOneTimePasscode', 'hardwareOneTimePasscode')
             $Passkey = @('fido2SecurityKey', 'passKeyDeviceBound', 'passKeyDeviceBoundAuthenticator', 'passKeyDeviceBoundWindowsHello', 'x509Certificate')
             $PhishResistant = @($Passkey + 'windowsHelloForBusiness')
-            $SingleFactor = 0; $PhishableCount = 0; $PhishResistantCount = 0; $PerUserMFA = 0
+            $SingleFactor = 0; $NotReported = 0; $PhishableCount = 0; $PhishResistantCount = 0
             $PhoneCount = 0; $AuthenticatorCount = 0; $PasskeyCount = 0; $WhfbCount = 0
             foreach ($User in $Enabled) {
                 $Methods = @($User.MFAMethods | Where-Object { $null -ne $_ -and "$_" -ne '' })
-                $PerUser = "$($User.PerUser)"
-                $PerUserOn = $PerUser -eq 'enforced' -or $PerUser -eq 'enabled'
                 $HasRegistered = $User.MFARegistration -eq $true
-                if ($PerUserOn -and $null -eq $User.MFARegistration -and $Methods.Count -eq 0) { $PerUserMFA++; continue }
+                # Without Entra ID P1 the registration report is not available, so methods are unknown
+                if ($null -eq $User.MFARegistration -and $Methods.Count -eq 0) { $NotReported++; continue }
                 if (-not $HasRegistered -or $Methods.Count -eq 0) { $SingleFactor++; continue }
                 $HasPR = @($Methods | Where-Object { $PhishResistant -contains $_ }).Count -gt 0
                 $HasPh = @($Methods | Where-Object { $Phishable -contains $_ }).Count -gt 0
@@ -118,7 +100,7 @@ function Get-CippReportSankeyData {
             }
             & $AddNode 'Users' 'Users' 'hsl(28, 100%, 53%)'
             & $AddNode 'Single factor' 'Single factor' 'hsl(0, 100%, 50%)'
-            & $AddNode 'Multi factor' 'Multi factor' 'hsl(200, 70%, 50%)'
+            & $AddNode 'Not reported' 'Not reported' 'hsl(0, 0%, 60%)'
             & $AddNode 'Phishable' 'Phishable' 'hsl(39, 100%, 50%)'
             & $AddNode 'Phone' 'Phone' 'hsl(39, 100%, 45%)'
             & $AddNode 'Authenticator' 'Authenticator' 'hsl(39, 100%, 55%)'
@@ -126,9 +108,9 @@ function Get-CippReportSankeyData {
             & $AddNode 'Passkey' 'Passkey' 'hsl(140, 70%, 50%)'
             & $AddNode 'WHfB' 'WHfB' 'hsl(160, 70%, 50%)'
             & $AddLink 'Users' 'Single factor' $SingleFactor
-            & $AddLink 'Users' 'Multi factor' $PerUserMFA
             & $AddLink 'Users' 'Phishable' $PhishableCount
             & $AddLink 'Users' 'Phish resistant' $PhishResistantCount
+            & $AddLink 'Users' 'Not reported' $NotReported
             & $AddLink 'Phishable' 'Phone' $PhoneCount
             & $AddLink 'Phishable' 'Authenticator' $AuthenticatorCount
             & $AddLink 'Phish resistant' 'Passkey' $PasskeyCount

@@ -1,5 +1,6 @@
 import { Layout as DashboardLayout } from '../../../../../layouts/index'
 import { CippIcons } from '../../../../../utils/icon-registry'
+import { getGroupType } from '../../../../../utils/group-type'
 import { useSettings } from '../../../../../hooks/use-settings'
 import { useRouter } from 'next/router'
 import { ApiGetCall, ApiPostCall } from '../../../../../api/ApiCall'
@@ -859,8 +860,7 @@ const Page = () => {
         if (tapExpiry) {
           subtext = `${tapExpiry.getTime() < Date.now() ? 'Expired' : 'Expires'} ${tapExpiry.toLocaleString()}`
         } else if (device.lastUsedDateTime) {
-          // lastUsedDateTime is beta-only and optional — Graph nulls it for method
-          // types that don't populate it, so keep a fallback.
+          // lastUsedDateTime is best-effort: null does not mean the method was never used.
           subtext = `Last used ${new Date(device.lastUsedDateTime).toLocaleDateString()}`
         } else {
           subtext = 'Last used unknown'
@@ -1032,13 +1032,15 @@ const Page = () => {
               {
                 icon: <CippIcons.Edit />,
                 label: 'Edit Group',
-                link: '/identity/administration/groups/edit?groupId=[id]&groupType=[calculatedGroupType]',
+                link: '/identity/administration/groups/edit?groupId=[id]&groupType=[groupType]',
                 pinned: true,
               },
             ],
-            data: userMemberOf?.filter(
-              (item) => item?.['@odata.type'] === '#microsoft.graph.group'
-            ),
+            data: userMemberOf
+              ?.filter(
+                (item) => item?.['@odata.type'] === '#microsoft.graph.group'
+              )
+              .map((item) => ({ ...item, groupType: getGroupType(item) })),
             refreshFunction: refreshFunction,
             simpleColumns: [
               'displayName',

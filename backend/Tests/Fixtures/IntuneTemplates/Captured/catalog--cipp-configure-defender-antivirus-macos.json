@@ -1,10 +1,10 @@
 {
   "DisplayName": "CIPP: Configure Defender Antivirus - MacOS",
-  "Description": "Antivirus Policies curated by Bezalu for MacOS.\nIntune Endpoint security Antivirus policies can help security admins focus on managing the discrete group of antivirus settings for managed devices. Antivirus policy includes several profiles. Each profile contains only the settings that are relevant for Microsoft Defender for Endpoint antivirus for macOS devices.",
+  "Description": "Antivirus Policies curated by Contoso for MacOS.\nIntune Endpoint security Antivirus policies can help security admins focus on managing the discrete group of antivirus settings for managed devices. Antivirus policy includes several profiles. Each profile contains only the settings that are relevant for Microsoft Defender for Endpoint antivirus for macOS devices.",
   "Type": "Catalog",
   "Policy": {
     "name": "CIPP: Configure Defender Antivirus - MacOS",
-    "description": "Antivirus Policies curated by Bezalu for MacOS.\nIntune Endpoint security Antivirus policies can help security admins focus on managing the discrete group of antivirus settings for managed devices. Antivirus policy includes several profiles. Each profile contains only the settings that are relevant for Microsoft Defender for Endpoint antivirus for macOS devices.",
+    "description": "Antivirus Policies curated by Contoso for MacOS.\nIntune Endpoint security Antivirus policies can help security admins focus on managing the discrete group of antivirus settings for managed devices. Antivirus policy includes several profiles. Each profile contains only the settings that are relevant for Microsoft Defender for Endpoint antivirus for macOS devices.",
     "settings": [
       {
         "id": "0",

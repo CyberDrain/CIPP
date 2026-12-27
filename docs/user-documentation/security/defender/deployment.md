@@ -12,7 +12,7 @@ Opens a dialog that saves the settings currently on the form as Intune templates
 
 | Field | Description |
 | ----- | ----------- |
-| Template Name Prefix | Required. Every template produced is named with this prefix followed by the policy it holds, giving names like `Default Defender - AV Policy`. |
+| Template Name Prefix | Required. Every template produced is named with this prefix followed by the policy it holds, giving names like `Default Defender - AV Policy`. The policy a template deploys has the same name, so it is created beside the policies this form and the Defender baselines deploy. |
 | Package (optional) | Groups the templates produced under a package name, so they can be picked up together when building a Standards template. |
 
 {% hint style="info" %}

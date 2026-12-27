@@ -1,0 +1,539 @@
+[
+  {
+    "name": "adminRole",
+    "label": "Active admin roles",
+    "category": "Admin roles",
+    "kind": "array",
+    "operators": [
+      "containsAny",
+      "containsNone",
+      "containsAll",
+      "isEmpty",
+      "notEmpty"
+    ],
+    "picker": "roles",
+    "objectTypes": ["users"]
+  },
+  {
+    "name": "eligibleAdminRole",
+    "label": "Eligible admin roles (PIM)",
+    "category": "Admin roles",
+    "kind": "array",
+    "operators": [
+      "containsAny",
+      "containsNone",
+      "containsAll",
+      "isEmpty",
+      "notEmpty"
+    ],
+    "licence": "Entra ID P2 or ID Governance",
+    "picker": "roles",
+    "objectTypes": ["users"]
+  },
+  {
+    "name": "mfaRegistered",
+    "label": "Registered for MFA",
+    "category": "Authentication",
+    "kind": "bool",
+    "operators": ["eq"],
+    "licence": "Entra ID P1 or P2",
+    "objectTypes": ["users"]
+  },
+  {
+    "name": "mfaMethods",
+    "label": "Registered MFA methods",
+    "category": "Authentication",
+    "kind": "array",
+    "operators": [
+      "containsAny",
+      "containsNone",
+      "containsAll",
+      "isEmpty",
+      "notEmpty"
+    ],
+    "licence": "Entra ID P1 or P2",
+    "values": [
+      {
+        "label": "Microsoft Authenticator (push)",
+        "value": "microsoftAuthenticatorPush"
+      },
+      {
+        "label": "Microsoft Authenticator (passwordless)",
+        "value": "microsoftAuthenticatorPasswordless"
+      },
+      {
+        "label": "Authenticator app code",
+        "value": "softwareOneTimePasscode"
+      },
+      {
+        "label": "Hardware token",
+        "value": "hardwareOneTimePasscode"
+      },
+      {
+        "label": "FIDO2 security key",
+        "value": "fido2SecurityKey"
+      },
+      {
+        "label": "Passkey",
+        "value": "passKeyDeviceBound"
+      },
+      {
+        "label": "Passkey in Microsoft Authenticator",
+        "value": "passKeyDeviceBoundAuthenticator"
+      },
+      {
+        "label": "Passkey in Windows Hello",
+        "value": "passKeyDeviceBoundWindowsHello"
+      },
+      {
+        "label": "Windows Hello for Business",
+        "value": "windowsHelloForBusiness"
+      },
+      {
+        "label": "macOS platform credential",
+        "value": "macOsSecureEnclaveKey"
+      },
+      {
+        "label": "Temporary Access Pass",
+        "value": "temporaryAccessPass"
+      },
+      {
+        "label": "Mobile phone (SMS or call)",
+        "value": "mobilePhone"
+      },
+      {
+        "label": "Alternate mobile phone",
+        "value": "alternateMobilePhone"
+      },
+      {
+        "label": "Office phone",
+        "value": "officePhone"
+      },
+      {
+        "label": "Email",
+        "value": "email"
+      },
+      {
+        "label": "Security questions",
+        "value": "securityQuestion"
+      },
+      {
+        "label": "App password",
+        "value": "appPassword"
+      },
+      {
+        "label": "External authentication method",
+        "value": "externalAuthenticationMethod"
+      }
+    ],
+    "objectTypes": ["users"]
+  },
+  {
+    "name": "devices.trustType",
+    "label": "Join type",
+    "category": "Device",
+    "kind": "string",
+    "operators": [
+      "eq",
+      "ne",
+      "in",
+      "notIn",
+      "startsWith",
+      "notStartsWith",
+      "contains",
+      "notContains",
+      "exists",
+      "notExists"
+    ],
+    "values": [
+      {
+        "label": "Microsoft Entra joined",
+        "value": "AzureAd"
+      },
+      {
+        "label": "Microsoft Entra hybrid joined",
+        "value": "ServerAd"
+      },
+      {
+        "label": "Microsoft Entra registered",
+        "value": "Workplace"
+      }
+    ],
+    "objectTypes": ["devices"]
+  },
+  {
+    "name": "devices.lastSignIn",
+    "label": "Last sign-in",
+    "category": "Device",
+    "kind": "date",
+    "operators": ["olderThan", "newerThan", "exists", "notExists"],
+    "objectTypes": ["devices"]
+  },
+  {
+    "name": "devices.operatingSystem",
+    "label": "Operating system",
+    "category": "Device",
+    "kind": "string",
+    "operators": [
+      "eq",
+      "ne",
+      "in",
+      "notIn",
+      "startsWith",
+      "notStartsWith",
+      "contains",
+      "notContains",
+      "exists",
+      "notExists"
+    ],
+    "suggest": true,
+    "objectTypes": ["devices"]
+  },
+  {
+    "name": "deviceCompliance",
+    "label": "Device compliance states",
+    "category": "Devices",
+    "kind": "array",
+    "operators": [
+      "containsAny",
+      "containsNone",
+      "containsAll",
+      "isEmpty",
+      "notEmpty"
+    ],
+    "licence": "Intune",
+    "values": [
+      {
+        "label": "Compliant",
+        "value": "compliant"
+      },
+      {
+        "label": "Not compliant",
+        "value": "noncompliant"
+      },
+      {
+        "label": "In grace period",
+        "value": "inGracePeriod"
+      },
+      {
+        "label": "Conflict",
+        "value": "conflict"
+      },
+      {
+        "label": "Error",
+        "value": "error"
+      },
+      {
+        "label": "Managed by Configuration Manager",
+        "value": "configManager"
+      },
+      {
+        "label": "Unknown",
+        "value": "unknown"
+      }
+    ],
+    "objectTypes": ["users"]
+  },
+  {
+    "name": "groups.isAssignableToRole",
+    "label": "Role-assignable",
+    "category": "Groups",
+    "kind": "bool",
+    "operators": ["eq"],
+    "objectTypes": ["groups"]
+  },
+  {
+    "name": "groups.onPremisesSyncEnabled",
+    "label": "Synced from on-premises",
+    "category": "Groups",
+    "kind": "bool",
+    "operators": ["eq"],
+    "objectTypes": ["groups"]
+  },
+  {
+    "name": "devices.complianceState",
+    "label": "Intune compliance",
+    "category": "Intune",
+    "kind": "string",
+    "operators": [
+      "eq",
+      "ne",
+      "in",
+      "notIn",
+      "startsWith",
+      "notStartsWith",
+      "contains",
+      "notContains",
+      "exists",
+      "notExists"
+    ],
+    "licence": "Intune",
+    "values": [
+      {
+        "label": "Compliant",
+        "value": "compliant"
+      },
+      {
+        "label": "Not compliant",
+        "value": "noncompliant"
+      },
+      {
+        "label": "In grace period",
+        "value": "inGracePeriod"
+      },
+      {
+        "label": "Conflict",
+        "value": "conflict"
+      },
+      {
+        "label": "Error",
+        "value": "error"
+      },
+      {
+        "label": "Managed by Configuration Manager",
+        "value": "configManager"
+      },
+      {
+        "label": "Unknown",
+        "value": "unknown"
+      }
+    ],
+    "objectTypes": ["devices"]
+  },
+  {
+    "name": "devices.lastSyncDateTime",
+    "label": "Last Intune sync",
+    "category": "Intune",
+    "kind": "date",
+    "operators": ["olderThan", "newerThan", "exists", "notExists"],
+    "licence": "Intune",
+    "objectTypes": ["devices"]
+  },
+  {
+    "name": "mailboxForwardingSmtpAddress",
+    "label": "Forwards to an email address (SMTP forwarding)",
+    "category": "Mailbox",
+    "kind": "string",
+    "operators": [
+      "eq",
+      "ne",
+      "in",
+      "notIn",
+      "startsWith",
+      "notStartsWith",
+      "contains",
+      "notContains",
+      "exists",
+      "notExists"
+    ],
+    "licence": "Exchange Online",
+    "objectTypes": ["users"]
+  },
+  {
+    "name": "mailboxType",
+    "label": "Mailbox type",
+    "category": "Mailbox",
+    "kind": "string",
+    "operators": [
+      "eq",
+      "ne",
+      "in",
+      "notIn",
+      "startsWith",
+      "notStartsWith",
+      "contains",
+      "notContains",
+      "exists",
+      "notExists"
+    ],
+    "licence": "Exchange Online",
+    "values": [
+      {
+        "label": "User mailbox",
+        "value": "UserMailbox"
+      },
+      {
+        "label": "Shared mailbox",
+        "value": "SharedMailbox"
+      },
+      {
+        "label": "Room mailbox",
+        "value": "RoomMailbox"
+      },
+      {
+        "label": "Equipment mailbox",
+        "value": "EquipmentMailbox"
+      },
+      {
+        "label": "Scheduling mailbox",
+        "value": "SchedulingMailbox"
+      }
+    ],
+    "objectTypes": ["users"]
+  },
+  {
+    "name": "onPremisesSyncEnabled",
+    "label": "Synced from on-premises",
+    "category": "On-premises",
+    "kind": "bool",
+    "operators": ["eq"],
+    "objectTypes": ["users"]
+  },
+  {
+    "name": "riskLevel",
+    "label": "Risk level",
+    "category": "Risk",
+    "kind": "string",
+    "operators": [
+      "eq",
+      "ne",
+      "in",
+      "notIn",
+      "startsWith",
+      "notStartsWith",
+      "contains",
+      "notContains",
+      "exists",
+      "notExists"
+    ],
+    "licence": "Entra ID P2",
+    "values": [
+      {
+        "label": "None",
+        "value": "none"
+      },
+      {
+        "label": "Low",
+        "value": "low"
+      },
+      {
+        "label": "Medium",
+        "value": "medium"
+      },
+      {
+        "label": "High",
+        "value": "high"
+      },
+      {
+        "label": "Hidden",
+        "value": "hidden"
+      }
+    ],
+    "objectTypes": ["users"]
+  },
+  {
+    "name": "accountEnabled",
+    "label": "Account enabled",
+    "category": "User",
+    "kind": "bool",
+    "operators": ["eq"],
+    "objectTypes": ["users"]
+  },
+  {
+    "name": "createdDateTime",
+    "label": "Created",
+    "category": "User",
+    "kind": "date",
+    "operators": ["olderThan", "newerThan", "exists", "notExists"],
+    "objectTypes": ["users"]
+  },
+  {
+    "name": "externalUserState",
+    "label": "Guest invitation state",
+    "category": "User",
+    "kind": "string",
+    "operators": [
+      "eq",
+      "ne",
+      "in",
+      "notIn",
+      "startsWith",
+      "notStartsWith",
+      "contains",
+      "notContains",
+      "exists",
+      "notExists"
+    ],
+    "values": [
+      {
+        "label": "Invitation not yet accepted",
+        "value": "PendingAcceptance"
+      },
+      {
+        "label": "Invitation accepted",
+        "value": "Accepted"
+      }
+    ],
+    "objectTypes": ["users"]
+  },
+  {
+    "name": "lastSignIn",
+    "label": "Last sign-in",
+    "category": "User",
+    "kind": "date",
+    "operators": ["olderThan", "newerThan", "exists", "notExists"],
+    "licence": "Entra ID P1 or P2",
+    "objectTypes": ["users"]
+  },
+  {
+    "name": "lastSuccessfulSignIn",
+    "label": "Last successful sign-in",
+    "category": "User",
+    "kind": "date",
+    "operators": ["olderThan", "newerThan", "exists", "notExists"],
+    "licence": "Entra ID P1 or P2",
+    "objectTypes": ["users"]
+  },
+  {
+    "name": "license",
+    "label": "Licenses",
+    "category": "User",
+    "kind": "array",
+    "operators": [
+      "containsAny",
+      "containsNone",
+      "containsAll",
+      "isEmpty",
+      "notEmpty"
+    ],
+    "picker": "licenses",
+    "objectTypes": ["users"]
+  },
+  {
+    "name": "lastPasswordChangeDateTime",
+    "label": "Password last changed",
+    "category": "User",
+    "kind": "date",
+    "operators": ["olderThan", "newerThan", "exists", "notExists"],
+    "objectTypes": ["users"]
+  },
+  {
+    "name": "userType",
+    "label": "User type",
+    "category": "User",
+    "kind": "string",
+    "operators": [
+      "eq",
+      "ne",
+      "in",
+      "notIn",
+      "startsWith",
+      "notStartsWith",
+      "contains",
+      "notContains",
+      "exists",
+      "notExists"
+    ],
+    "values": [
+      {
+        "label": "Member",
+        "value": "Member"
+      },
+      {
+        "label": "Guest",
+        "value": "Guest"
+      }
+    ],
+    "objectTypes": ["users"]
+  }
+]

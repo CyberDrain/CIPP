@@ -28,6 +28,7 @@ function Get-CIPPDBCacheSchedule {
                 'ServicePrincipals'
                 'Apps'
                 'AppFederatedCredentials'
+                'AgentBlueprints'
                 'Devices'
                 'Organization'
                 'Roles'
@@ -42,11 +43,12 @@ function Get-CIPPDBCacheSchedule {
                 'DirectoryRecommendations'
                 'DirectoryRecommendationConfiguration'
                 'CrossTenantAccessPolicy'
+                'ExternalIdentitiesPolicy'
+                'EntitlementManagementSettings'
                 'CrossTenantPartners'
                 'DefaultAppManagementPolicy'
                 'ActivityBasedTimeoutPolicy'
                 'GroupLifecyclePolicy'
-                'EntraUxSettings'
                 'Settings'
                 'SecureScore'
                 'PIMSettings'
@@ -119,6 +121,7 @@ function Get-CIPPDBCacheSchedule {
                 'ExoOMEConfiguration'
                 'ExoIRMConfiguration'
                 'ExoMailboxPlans'
+                'ExoCASMailboxPlans'
                 'ExoRetentionPolicyTags'
                 'ExoRetentionPolicies'
                 'ExoDynamicDistributionGroup'
@@ -173,6 +176,7 @@ function Get-CIPPDBCacheSchedule {
                 'RoleAssignmentScheduleInstances'
                 'RoleManagementPolicies'
                 'PIMGroupEligibilitySchedules'
+                'AccessReviewDefinitions'
             )
         }
         Intune                          = @{
@@ -189,8 +193,11 @@ function Get-CIPPDBCacheSchedule {
                 'IntuneReusableSettings'
                 'MDEOnboarding'
                 'AutopilotDeploymentProfiles'
+                'Windows365ProvisioningPolicies'
+                'Windows365UserSettings'
                 'AutopilotDeviceModels'
                 'DeviceEnrollmentConfigurations'
+                'IntuneEnrollmentNotifications'
                 'IntuneDeviceManagementSettings'
                 'IntuneDataProcessorOnboarding'
                 'IntuneRemoteAssistanceSettings'
@@ -210,6 +217,8 @@ function Get-CIPPDBCacheSchedule {
                 'ComplianceRetentionRules'
                 'ExoDlpSensitiveInfoTypes'
                 'ExoLabels'
+                'CompliancePolicyConfig'
+                'ExoAutoLabelPolicies'
             )
         }
         Defender                         = @{
@@ -242,6 +251,7 @@ function Get-CIPPDBCacheSchedule {
                 'OneDriveUsage'
             )
         }
+        ComplianceAuditLogRetentionPolicies = @{ License = 'AuditPremium' }
         SPOSites                         = @{ License = 'SharePoint'; Service = 'SharePoint' }
         SharePointSiteUsage              = @{ License = 'SharePoint'; Service = 'SharePoint' }
         Teams                            = @{
@@ -258,6 +268,10 @@ function Get-CIPPDBCacheSchedule {
                 'CsTeamsGuestCallingConfiguration'
                 'CsTeamsGuestMeetingConfiguration'
                 'CsTeamsGuestMessagingConfiguration'
+                'CsTeamsChannelsPolicy'
+                'CsTeamsMeetingConfiguration'
+                'CsTeamsEnhancedEncryptionPolicy'
+                'CsOnlineVoicemailPolicy'
                 'CsTeamsAppPermissionPolicy'
                 'Teams'
                 'TeamsActivity'

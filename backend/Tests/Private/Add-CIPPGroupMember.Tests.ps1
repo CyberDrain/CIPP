@@ -25,6 +25,7 @@ BeforeAll {
     function Get-NormalizedError { param($message) $message }
     function Get-CippException { param($Exception) @{ NormalizedError = "$Exception" } }
     function Resolve-CIPPDirectoryId { param($Identity, $TenantFilter) }
+    function Test-CippPrivilegedUserRestricted { $false }
 
     # Real helper, not a stub: correlating Exchange bulk results back to operations is the thing
     # these tests are checking, so it has to be the production implementation.
@@ -424,6 +425,48 @@ Describe 'Add-CIPPGroupMember' {
             Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter {
                 $Sev -eq 'Error' -and $message -eq 'Failed to add member bad@contoso.com to group Contoso Group: boom'
             }
+        }
+    }
+
+    Context 'Groups that grant admin roles' {
+        It 'refuses a role-assignable group to a caller without the privileged user permission' {
+            Mock -CommandName Test-CippPrivilegedUserRestricted -MockWith { $true }
+            Mock -CommandName New-GraphGetRequest -MockWith {
+                [pscustomobject]@{ id = 'group-guid'; displayName = 'Admins'; groupTypes = @(); mailEnabled = $false; securityEnabled = $true; isAssignableToRole = $true }
+            }
+
+            { Add-CIPPGroupMember -GroupId 'group-guid' -Member @('sseck@contoso.com') -TenantFilter 'contoso.com' } | Should -Throw -ExceptionType ([System.UnauthorizedAccessException])
+            Should -Invoke New-GraphBulkRequest -Times 0 -Exactly
+            Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $Sev -eq 'Warning' }
+        }
+
+        It 'refuses a group Graph could not read to a restricted caller' {
+            Mock -CommandName Test-CippPrivilegedUserRestricted -MockWith { $true }
+            Mock -CommandName New-GraphGetRequest -MockWith { throw 'Request_ResourceNotFound' }
+
+            { Add-CIPPGroupMember -GroupId 'group-guid' -Member @('sseck@contoso.com') -TenantFilter 'contoso.com' } | Should -Throw -ExceptionType ([System.UnauthorizedAccessException])
+            Should -Invoke New-GraphBulkRequest -Times 0 -Exactly
+        }
+
+        It 'adds to a role-assignable group for a caller with the permission' {
+            Mock -CommandName New-GraphGetRequest -MockWith {
+                [pscustomobject]@{ id = 'group-guid'; displayName = 'Admins'; groupTypes = @(); mailEnabled = $false; securityEnabled = $true; isAssignableToRole = $true }
+            }
+            Mock -CommandName New-GraphBulkRequest -MockWith { New-AddResponse -Results @(@{ id = 'user-1'; status = 204 }) }
+
+            $null = Add-CIPPGroupMember -GroupId 'group-guid' -Member @('sseck@contoso.com') -TenantFilter 'contoso.com'
+            Should -Invoke New-GraphBulkRequest -Times 1 -Exactly
+        }
+
+        It 'adds to an ordinary group for a restricted caller' {
+            Mock -CommandName Test-CippPrivilegedUserRestricted -MockWith { $true }
+            Mock -CommandName New-GraphGetRequest -MockWith {
+                [pscustomobject]@{ id = 'group-guid'; displayName = 'Staff'; groupTypes = @(); mailEnabled = $false; securityEnabled = $true; isAssignableToRole = $null }
+            }
+            Mock -CommandName New-GraphBulkRequest -MockWith { New-AddResponse -Results @(@{ id = 'user-1'; status = 204 }) }
+
+            $null = Add-CIPPGroupMember -GroupId 'group-guid' -Member @('sseck@contoso.com') -TenantFilter 'contoso.com'
+            Should -Invoke New-GraphBulkRequest -Times 1 -Exactly
         }
     }
 }

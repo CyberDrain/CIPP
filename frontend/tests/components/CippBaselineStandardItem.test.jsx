@@ -62,3 +62,53 @@ describe('CippBaselineStandardItem copy menu', () => {
     expect(onCopy).toHaveBeenCalledWith('ExampleStandard#aaaa1111', 1)
   })
 })
+
+describe('CippBaselineStandardItem automatic fix', () => {
+  const Harness = ({ standard, saved, manualRunsOnly }) => {
+    const formControl = useForm({ defaultValues: saved })
+    return (
+      <CippBaselineStandardItem
+        standard={{ name: 'ExampleStandard', label: 'Example', variables: {}, ...standard }}
+        instanceId="ExampleStandard"
+        formControl={formControl}
+        expanded={true}
+        onToggle={() => {}}
+        onRemove={() => {}}
+        manualRunsOnly={manualRunsOnly}
+      />
+    )
+  }
+
+  it('offers the automatic fix only when the standard can change the setting', () => {
+    const { unmount } = renderWithProviders(<Harness standard={{ remediate: { executor: 'GraphRequest' } }} />)
+    expect(screen.getByLabelText('Automatically fix this when the setting drifts')).toBeInTheDocument()
+    unmount()
+
+    renderWithProviders(<Harness standard={{}} />)
+    expect(screen.queryByLabelText('Automatically fix this when the setting drifts')).not.toBeInTheDocument()
+    expect(screen.getByText(/only reports when the tenant drifts/)).toBeInTheDocument()
+  })
+
+  it('labels a saved automatic fix as report only when the standard cannot change the setting', async () => {
+    const { unmount } = renderWithProviders(
+      <Harness standard={{ remediate: { executor: 'GraphRequest' } }} saved={{ ExampleStandard: { remediateEnabled: true } }} />
+    )
+    expect(await screen.findByText('Auto-remediate')).toBeInTheDocument()
+    unmount()
+
+    renderWithProviders(<Harness standard={{}} saved={{ ExampleStandard: { remediateEnabled: true } }} />)
+    expect(await screen.findByText('Report only')).toBeInTheDocument()
+    expect(screen.queryByText('Auto-remediate')).not.toBeInTheDocument()
+  })
+
+  it('says an automatic fix waits for a manual run when scheduled runs are off', async () => {
+    renderWithProviders(
+      <Harness
+        standard={{ remediate: { executor: 'GraphRequest' } }}
+        saved={{ ExampleStandard: { remediateEnabled: true } }}
+        manualRunsOnly
+      />
+    )
+    expect(await screen.findByText('Auto-remediate (manual runs)')).toBeInTheDocument()
+  })
+})

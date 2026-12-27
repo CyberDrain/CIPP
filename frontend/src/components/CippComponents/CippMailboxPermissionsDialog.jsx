@@ -25,6 +25,7 @@ const CippMailboxPermissionsDialog = ({
   return (
     <Stack spacing={2} sx={{ mt: 1 }}>
       <FormControlLabel
+        sx={{ alignSelf: 'flex-start' }}
         control={
           <Switch
             checked={includeGroups}

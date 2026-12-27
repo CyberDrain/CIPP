@@ -3,12 +3,14 @@
   "label": "Global Messaging Policy for Microsoft Teams",
   "cat": "Teams Standards",
   "tag": [
-    "CIS M365 7.0.0 (8.6.1)"
+    "CIS M365 7.0.0 (8.6.1)",
+    "ASD Blueprint (teams/setting-and-policies/global-settings/messaging/messaging)",
+    "ASD Blueprint (design/shared-services/teams/policies-and-settings)"
   ],
   "impact": "Medium Impact",
   "helpText": "Sets the properties of the Global messaging policy.",
   "executiveText": "Defines what messaging capabilities employees have in Teams, including the ability to edit or delete messages, create custom emojis, and report inappropriate content. These policies help maintain professional communication standards while enabling necessary collaboration features.",
-  "docsDescription": "Sets the properties of the Global messaging policy. Messaging policies control which chat and channel messaging features are available to users in Teams.",
+  "docsDescription": "Sets the properties of the Global messaging policy. Messaging policies control which chat and channel messaging features are available to users in Teams. The Giphy, memes, stickers, URL previews, translation, suggested replies and chat permission settings start on Don't change, which leaves the tenant's current value alone and is not checked for drift.",
   "impactColour": "warning",
   "addedDate": "2025-01-10",
   "powershellEquivalent": "Set-CsTeamsMessagingPolicy",
@@ -107,6 +109,221 @@
         }
       ],
       "default": ""
+    },
+    "AllowGiphy": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Giphy in conversations",
+      "helperText": "Whether users can add animated GIFs from Giphy to chats and channel messages.",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Don't change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "GiphyRatingType": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Giphy content rating",
+      "helperText": "Which Giphy content users can choose from when Giphy is on.",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Don't change",
+          "value": ""
+        },
+        {
+          "label": "Strict",
+          "value": "Strict"
+        },
+        {
+          "label": "Moderate",
+          "value": "Moderate"
+        },
+        {
+          "label": "No restriction",
+          "value": "NoRestriction"
+        }
+      ],
+      "default": ""
+    },
+    "AllowMemes": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Memes in conversations",
+      "helperText": "Whether users can add memes to chats and channel messages.",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Don't change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "AllowStickers": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Stickers in conversations",
+      "helperText": "Whether users can add stickers to chats and channel messages.",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Don't change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "AllowUrlPreviews": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "URL previews",
+      "helperText": "Whether links in messages show a preview fetched from the linked site.",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Don't change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "AllowUserTranslation": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Translate messages",
+      "helperText": "Whether users can translate messages into their own language. Translation sends message text to Microsoft's translation service.",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Don't change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "AllowSmartReply": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Suggested replies",
+      "helperText": "Whether Teams suggests short replies to messages.",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Don't change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "ChatPermissionRole": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Chat permission role",
+      "helperText": "Which supervised chat role users get when supervised chat is turned on for the organisation.",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Don't change",
+          "value": ""
+        },
+        {
+          "label": "Restricted permissions",
+          "value": "Restricted"
+        },
+        {
+          "label": "Limited permissions",
+          "value": "Limited"
+        },
+        {
+          "label": "Full permissions",
+          "value": "Full"
+        }
+      ],
+      "default": ""
+    },
+    "AllowFullChatPermissionUserToDeleteAnyMessage": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Users with full chat permission can delete any message",
+      "helperText": "Applies to supervised chat.",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Don't change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
     }
   },
   "expected": {
@@ -119,7 +336,16 @@
     "DeleteCustomEmojis": "%DeleteCustomEmojis%",
     "AllowSecurityEndUserReporting": "%AllowSecurityEndUserReporting%",
     "AllowCommunicationComplianceEndUserReporting": "%AllowCommunicationComplianceEndUserReporting%",
-    "AutoShareFilesInExternalChats": "%AutoShareFilesInExternalChats%"
+    "AutoShareFilesInExternalChats": "%AutoShareFilesInExternalChats%",
+    "AllowGiphy": "%AllowGiphy%",
+    "GiphyRatingType": "%GiphyRatingType%",
+    "AllowMemes": "%AllowMemes%",
+    "AllowStickers": "%AllowStickers%",
+    "AllowUrlPreviews": "%AllowUrlPreviews%",
+    "AllowUserTranslation": "%AllowUserTranslation%",
+    "AllowSmartReply": "%AllowSmartReply%",
+    "ChatPermissionRole": "%ChatPermissionRole%",
+    "AllowFullChatPermissionUserToDeleteAnyMessage": "%AllowFullChatPermissionUserToDeleteAnyMessage%"
   },
   "read": {
     "cacheType": "CsTeamsMessagingPolicy"
@@ -139,7 +365,16 @@
           "DeleteCustomEmojis": "%DeleteCustomEmojis%",
           "AllowSecurityEndUserReporting": "%AllowSecurityEndUserReporting%",
           "AllowCommunicationComplianceEndUserReporting": "%AllowCommunicationComplianceEndUserReporting%",
-          "AutoShareFilesInExternalChats": "%AutoShareFilesInExternalChats%"
+          "AutoShareFilesInExternalChats": "%AutoShareFilesInExternalChats%",
+          "AllowGiphy": "%AllowGiphy%",
+          "GiphyRatingType": "%GiphyRatingType%",
+          "AllowMemes": "%AllowMemes%",
+          "AllowStickers": "%AllowStickers%",
+          "AllowUrlPreviews": "%AllowUrlPreviews%",
+          "AllowUserTranslation": "%AllowUserTranslation%",
+          "AllowSmartReply": "%AllowSmartReply%",
+          "ChatPermissionRole": "%ChatPermissionRole%",
+          "AllowFullChatPermissionUserToDeleteAnyMessage": "%AllowFullChatPermissionUserToDeleteAnyMessage%"
         }
       }
     ]

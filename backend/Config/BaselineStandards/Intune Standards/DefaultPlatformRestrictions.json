@@ -3,8 +3,11 @@
   "label": "Set Default Platform Restrictions",
   "cat": "Intune Standards",
   "tag": [
+    "CIS M365 7.0.0 (4.2)",
     "CMMC (AC.L2-3.1.18)",
-    "NIST SP 800-171 (3.1.18)"
+    "NIST SP 800-171 (3.1.18)",
+    "ASD Blueprint (design/platform/client/_index)",
+    "ASD Blueprint (design/endpoints/ios/configuration/ios-devices)"
   ],
   "impact": "High Impact",
   "helpText": "Sets the default enrollment platform restrictions, controlling which device platforms may enroll, whether personally-owned devices of each platform are allowed, and the minimum/maximum OS version each platform may enroll with.",
@@ -13,7 +16,12 @@
   "impactColour": "warning",
   "addedDate": "2024-07-15",
   "powershellEquivalent": "Graph API",
-  "recommendedBy": [],
+  "appliesToTest": [
+    "CIS_4_2"
+  ],
+  "recommendedBy": [
+    "CIS"
+  ],
   "requiredCapabilities": [
     "INTUNE_EDU",
     "INTUNE_A",

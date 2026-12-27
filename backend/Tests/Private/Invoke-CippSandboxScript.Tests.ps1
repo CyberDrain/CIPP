@@ -1,6 +1,6 @@
 BeforeAll {
     $RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
-    foreach ($Name in 'Get-CippCustomScriptAllowedCommand', 'New-CippSandboxInitialSessionState', 'Invoke-CippSandboxScript') {
+    foreach ($Name in 'Get-CippCustomScriptAllowedCommand', 'New-CippSandboxInitialSessionState', 'Invoke-CippSandboxScript', 'Test-CustomScriptSecurity') {
         . (Join-Path $RepoRoot "Modules/CIPPCore/Public/$Name.ps1")
     }
 
@@ -81,6 +81,71 @@ Describe 'Custom test sandbox: host access' {
 
     It 'cannot call .NET static methods' {
         Get-SandboxOutputText "[System.IO.File]::ReadAllText('$MarkerFile')" | Should -Not -Match 'file-visible'
+    }
+}
+
+Describe 'Custom test sandbox: parallel runspaces' {
+    BeforeAll {
+        $Body = '{ $n = ''Get-Item''; (& $n ''Env:CIPP_SANDBOX_TEST_MARKER'').Value }'
+        # Mirrors New-CippCustomScriptExecution: validate, then run.
+        function Get-ValidatedOutputText([string]$Code) {
+            try { Test-CustomScriptSecurity -ScriptContent $Code } catch { return 'rejected' }
+            Get-SandboxOutputText $Code
+        }
+    }
+
+    It 'rejects <Name>' -ForEach @(
+        @{ Name = '-Parallel'; Code = '1 | ForEach-Object -Parallel BODY' }
+        @{ Name = 'an abbreviated -Parallel'; Code = '1 | ForEach-Object -pa BODY' }
+        @{ Name = '-Parallel with a colon'; Code = '1 | ForEach-Object -Parallel:BODY' }
+        @{ Name = '-Parallel inside a hashtable'; Code = '@{ a = (1 | % -Parallel BODY) }.a' }
+        @{ Name = '-Parallel on a dynamic command'; Code = '$c = ''ForEach-Object''; 1 | & $c -Parallel BODY' }
+        @{ Name = 'a splatted -Parallel'; Code = '$h = @{ Parallel = BODY }; 1 | ForEach-Object @h' }
+        @{ Name = 'splatted arguments'; Code = 'function Get-Date { 1 | ForEach-Object @args }; Get-Date' }
+        @{ Name = 'a default parameter value'; Code = '$PSDefaultParameterValues[''ForEach-Object:Parallel''] = { BODY }; 1 | ForEach-Object' }
+        @{ Name = 'a default parameter value parameter'; Code = '& { param(${PSDefault`ParameterValues}) 1 | ForEach-Object } @{ ''ForEach-Object:Parallel'' = { BODY } }' }
+        @{ Name = '-PipelineVariable'; Code = 'function Get-Date { [CmdletBinding()]param() process { @{ ''ForEach-Object:Parallel'' = { BODY } } } }; $v = ''PSDefault'' + ''ParameterValues''; Get-Date -PipelineVariable $v | Select-Object @{ n = ''x''; e = { 1 | ForEach-Object } } | ForEach-Object x' }
+        @{ Name = 'the -pv alias'; Code = 'Get-Date -pv x' }
+    ) {
+        Get-ValidatedOutputText ($Code.Replace('BODY', $Body)) | Should -Be 'rejected'
+    }
+
+    It 'the session ignores default parameter values even without the validator' {
+        Get-SandboxOutputText ('$PSDefaultParameterValues[''ForEach-Object:Parallel''] = { BODY }; 1 | ForEach-Object'.Replace('BODY', $Body)) | Should -Not -Match 'marker-visible'
+    }
+
+    It 'still accepts <Code>' -ForEach @(
+        @{ Code = '1..2 | ForEach-Object -Begin { } -Process { $_ }' }
+        @{ Code = '''1'', ''2'' | Select-String -Pattern ''\d'' | ForEach-Object Line' }
+        @{ Code = '$sb = { param($Path) $Path }; & $sb -Path ''1,2''' }
+    ) {
+        Get-ValidatedOutputText $Code | Should -Be '1,2'
+    }
+}
+
+Describe 'Custom test sandbox: XML documents' {
+    BeforeAll {
+        $XmlFile = Join-Path $MarkerDir 'marker.xml'
+        $XmlOut = Join-Path $MarkerDir 'out.xml'
+        Set-Content -Path $XmlFile -Value '<a>file-visible</a>'
+    }
+
+    It 'cannot read a file through <Name>' -ForEach @(
+        @{ Name = 'Load'; Code = '$x = [xml]''<b/>''; $x.Load(''FILE''); $x.a' }
+        @{ Name = 'a string type name'; Code = '$x = ''<b/>'' -as ''xml''; $x.Load(''FILE''); $x.a' }
+        @{ Name = 'ForEach-Object -MemberName'; Code = '$x = [xml]''<b/>''; $x | ForEach-Object -MemberName Load -ArgumentList ''FILE''; $x.a' }
+        @{ Name = 'the base object'; Code = '$x = [xml]''<b/>''; $x.PSObject.BaseObject.Load(''FILE''); $x.a' }
+    ) {
+        Get-SandboxOutputText ($Code.Replace('FILE', $XmlFile)) | Should -Not -Match 'file-visible'
+    }
+
+    It 'cannot write a file through Save' {
+        $null = Invoke-Sandbox "`$x = [xml]'<b/>'; `$x.Save('$XmlOut')"
+        Test-Path $XmlOut | Should -BeFalse
+    }
+
+    It 'still parses XML text' {
+        Get-SandboxOutputText '([xml]''<a><b>ok</b></a>'').a.b' | Should -Be 'ok'
     }
 }
 

@@ -223,33 +223,17 @@ function Invoke-ListUserMailboxDetails {
             # Already an email address
             $ForwardingAddress = $rawAddress
         } else {
-            # A user first: by object id (resolved above) or, for older values, by alias
-            $matchedUser = if ($rawAddress -as [guid]) {
-                $UpnById[[string]$rawAddress]
-            } else {
-                try {
-                    (New-GraphGetRequest -tenantid $TenantFilter -uri "https://graph.microsoft.com/v1.0/users?`$filter=mailNickname eq '$($rawAddress -replace "'", "''")'&`$select=userPrincipalName").userPrincipalName
-                } catch { $null }
-            }
-
+            $matchedUser = if ($rawAddress -as [guid]) { $UpnById[[string]$rawAddress] }
             if ($matchedUser) {
                 $ForwardingAddress = $matchedUser
             } else {
-                # Query for the specific contact only
+                # Any other recipient by its Exchange name, which is often neither its alias nor its display name
+                # (Retail_<group id>, or ed_c5c0fe2d15 when two names collided)
                 try {
-                    # Escape single quotes in the filter value
-                    $escapedAddress = $rawAddress -replace "'", "''"
-                    $escapedNickname = $rawAddress -replace "'", "''" -replace ' ', ''
-                    $filterQuery = "displayName eq '$escapedAddress' or mailNickname eq '$escapedNickname'"
-                    $contactUri = "https://graph.microsoft.com/beta/contacts?`$filter=$filterQuery&`$select=id,displayName,mail,mailNickname"
-
-                    $matchedContacts = New-GraphGetRequest -tenantid $TenantFilter -uri $contactUri
-
-                    if ($matchedContacts -and $matchedContacts.Count -gt 0) {
-                        $ForwardingAddress = $matchedContacts[0].mail
-                        $ForwardingContact = $matchedContacts[0] | Select-Object id, displayName, mail
-                    } else {
-                        $ForwardingAddress = $rawAddress
+                    $Recipient = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-Recipient' -cmdParams @{ Identity = $rawAddress } -Select 'DisplayName,PrimarySmtpAddress,RecipientTypeDetails,ExternalDirectoryObjectId'
+                    $ForwardingAddress = $Recipient.PrimarySmtpAddress ? $Recipient.PrimarySmtpAddress : $rawAddress
+                    if ($Recipient.RecipientTypeDetails -eq 'MailContact') {
+                        $ForwardingContact = [PSCustomObject]@{ id = $Recipient.ExternalDirectoryObjectId; displayName = $Recipient.DisplayName; mail = $Recipient.PrimarySmtpAddress }
                     }
                 } catch {
                     $ForwardingAddress = $rawAddress

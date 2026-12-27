@@ -4,7 +4,7 @@ function Set-CIPPCrossTenantAccess {
         Updates the default cross-tenant access policy, or creates or updates a partner organisation
     .DESCRIPTION
         Settings holds only what changes:
-        - b2bCollaborationInbound/Outbound, b2bDirectConnectInbound/Outbound: allowed or blocked (all
+        - b2bCollaborationInbound/Outbound, b2bDirectConnectInbound/Outbound, tenantRestrictions: allowed or blocked (all
           users and all applications), or inherit (partners only) to fall back to the default policy.
         - isMfaAccepted, isCompliantDeviceAccepted, isHybridAzureADJoinedDeviceAccepted: inbound trust.
           Graph replaces the whole inboundTrust object, so unset flags keep their current value; a
@@ -48,7 +48,7 @@ function Set-CIPPCrossTenantAccess {
     }
 
     $Body = @{}
-    foreach ($Direction in 'b2bCollaborationInbound', 'b2bCollaborationOutbound', 'b2bDirectConnectInbound', 'b2bDirectConnectOutbound') {
+    foreach ($Direction in 'b2bCollaborationInbound', 'b2bCollaborationOutbound', 'b2bDirectConnectInbound', 'b2bDirectConnectOutbound', 'tenantRestrictions') {
         if (-not $Settings.ContainsKey($Direction)) { continue }
         $Access = "$($Settings[$Direction])"
         if ($Access -eq 'inherit' -and -not $IsDefault) {

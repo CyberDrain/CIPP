@@ -34,7 +34,7 @@ function Get-CIPPBaselineCATemplateState {
         - state: expected = the configured state (lowercase); 'donotchange' adopts the live
           state so state never drifts
         - the live policy is matched by the TEMPLATE's displayName (never a stale selector
-          label); duplicates warn and take the first
+          label), leaving out Microsoft-managed policies; two or more matches grade as an error, never one of them
         - policy present in cache data but absent from the tenant -> Current becomes a
           'Policy is missing from this tenant' marker so the row drifts and remediation
           deploys; an empty policies cache returns Current $null so the engine's
@@ -164,11 +164,11 @@ function Get-CIPPBaselineCATemplateState {
 
     # --- the live side, from the ConditionalAccessPolicies cache
     $Policies = @(@(New-CIPPDbRequest -TenantFilter $TenantFilter -Type 'ConditionalAccessPolicies').Where({ $_ }))
-    $Live = @($Policies.Where({ $_.displayName -eq $Template.displayName }))
-    if ($Live.Count -gt 1) {
-        Write-Information "Baselines: $($Live.Count) CA policies named '$($Template.displayName)' exist on $TenantFilter - comparing the first."
+    try {
+        $Live = Get-CIPPCAPolicyByName -Policies $Policies -DisplayName $Template.displayName
+    } catch [System.ArgumentException] {
+        return @{ Current = $null; NoDataReason = $_.Exception.Message; RequiredCapabilities = $RequiredCapabilities }
     }
-    $Live = $Live | Select-Object -First 1
 
     # Only ids the two policies reference are ever looked up, so read just those Users/Groups rows. The full user
     # list is needed only when the template names users, to drop the names that match no user in the tenant.

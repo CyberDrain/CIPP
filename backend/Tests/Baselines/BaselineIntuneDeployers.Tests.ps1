@@ -14,14 +14,15 @@ BeforeAll {
     function New-GraphGetRequest { param($uri, $tenantid, $AsApp) }
     function New-GraphPostRequest { param($uri, $tenantid, $type, $body, $AsApp, $ContentType) }
     function New-GraphBulkRequest { param($tenantid, $Requests) }
-    function Set-CIPPDefenderAVPolicy { param($TenantFilter, $PolicySettings, $APIName) }
-    function Set-CIPPDefenderASRPolicy { param($TenantFilter, $ASR, $APIName) }
-    function Set-CIPPDefenderEDRPolicy { param($TenantFilter, $EDR, $APIName) }
-    function Set-CIPPDefenderExclusionPolicy { param($TenantFilter, $DefenderExclusions, $APIName) }
+    function Set-CIPPDefenderAVPolicy { param($TenantFilter, $PolicySettings, $APIName, [switch]$TemplateOnly) }
+    function Set-CIPPDefenderASRPolicy { param($TenantFilter, $ASR, $APIName, [switch]$TemplateOnly) }
+    function Set-CIPPDefenderEDRPolicy { param($TenantFilter, $EDR, $APIName, [switch]$TemplateOnly) }
+    function Set-CIPPDefenderExclusionPolicy { param($TenantFilter, $DefenderExclusions, $APIName, [switch]$TemplateOnly) }
     function Enable-CIPPMDEConnector { param($TenantFilter) }
     function Set-CIPPDefaultAPDeploymentProfile { param($TenantFilter, $DisplayName, $Description, $UserType, $DeploymentMode, $AssignTo, $GroupIds, $ExcludeGroupIds, [switch]$Reconcile, $DeviceNameTemplate, $AllowWhiteGlove, $CollectHash, $HideChangeAccount, $HidePrivacy, $HideTerms, $AutoKeyboard, $Language) }
     function Get-CIPPIntuneAssignmentTarget { param($AssignTo, $PolicyType) }
     function Compare-CIPPIntuneAssignments { param($ExistingAssignments, $ExpectedAssignTo, $PolicyType, $TenantFilter) }
+    function Set-CIPPAssignedPolicy { param($PolicyId, $Type, $GroupName, $AssignmentMode, $TenantFilter, $APIName) }
     function Add-CIPPW32ScriptApplication { param($TenantFilter, $Properties) }
     function Set-CIPPAssignedApplication { param($ApplicationId, $TenantFilter, $GroupName, $ExcludeGroup, $Intent, $AppType, $APIName) }
     function New-CIPPApplicationCopy { param($App, $Tenant) }
@@ -34,6 +35,10 @@ BeforeAll {
     function Get-CIPPTenantLookup { @{} }
     function Get-CIPPTextReplacement { param($TenantFilter, $Text) $Text }
     function Get-NormalizedError { param($Message) "$Message" }
+    function Get-CIPPBaselineDefinition {
+        param($Name)
+        Get-Content -Raw (Join-Path $script:RepoRoot "Config/BaselineStandards/Defender Standards/$Name.json") | ConvertFrom-Json
+    }
 
     . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Get-CIPPIntuneCompareExclusions.ps1')
     . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Compare-CIPPIntuneObject.ps1')
@@ -45,6 +50,9 @@ BeforeAll {
     . (Join-Path $Baselines 'Helpers/Get-CIPPBaselineCacheRows.ps1')
     . (Join-Path $Baselines 'Helpers/Test-CIPPBaselineCacheCollected.ps1')
     . (Join-Path $Baselines 'Helpers/Get-CIPPBaselineDevicePrepGroup.ps1')
+    . (Join-Path $Baselines 'Helpers/Test-CIPPBaselineDefenderAssignment.ps1')
+    . (Join-Path $Baselines 'Helpers/Edit-CIPPBaselineDefenderPolicy.ps1')
+    . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Get-CIPPIntuneAssignTarget.ps1')
     foreach ($Name in @('DefenderAVPolicy', 'DefenderASRPolicy', 'DefenderEDRPolicy', 'DefenderExclusionPolicy',
             'DefenderCompliancePolicy', 'AutopilotProfile', 'DevicePrepProfile', 'DeployCheckChromeExtension', 'AppDeploy')) {
         . (Join-Path $Baselines "PrepareHooks/Get-CIPPBaseline${Name}State.ps1")
@@ -123,12 +131,33 @@ Describe 'Get-CIPPBaselineDefenderAVPolicyState' {
         $Prepared.Current.cloudBlockLevel | Should -Be '2'
     }
 
-    It 'deletes the drifted policy before the helper recreates it' {
+    It 'grades PUA protection only when configured, against the policy suffix' {
+        $Pua = @{ id = 'av-1'; name = 'Default AV Policy'; settings = @(New-ChoiceSetting "${DP}_puaprotection" "${DP}_puaprotection_2") }
+        Mock New-CIPPDbRequest { @($Pua | ConvertTo-Cached) }
+        $Blank = Get-CIPPBaselineDefenderAVPolicyState -Item ([PSCustomObject]@{ Variables = [PSCustomObject]@{ PUAProtection = '' } }) -TenantFilter $script:Tenant
+        $Blank.Expected.PSObject.Properties.Name | Should -Not -Contain 'puaProtection'
+        $Set = Get-CIPPBaselineDefenderAVPolicyState -Item ([PSCustomObject]@{ Variables = [PSCustomObject]@{ PUAProtection = [PSCustomObject]@{ value = '1' } } }) -TenantFilter $script:Tenant
+        $Set.Expected.puaProtection | Should -Be '1'
+        $Set.Current.puaProtection | Should -Be '2'
+    }
+
+    It 'passes PUA protection to the helper only when configured' {
         Mock New-GraphPostRequest { }
         Mock Set-CIPPDefenderAVPolicy { 'ok' }
-        Invoke-CIPPBaselineDefenderAVPolicy -Remediate ([PSCustomObject]@{ scanArchives = $true }) -TenantFilter $script:Tenant -Current ([PSCustomObject]@{ policyId = 'av-1' })
-        Should -Invoke New-GraphPostRequest -Times 1 -Exactly -ParameterFilter { $type -eq 'DELETE' -and $uri -like "*configurationPolicies('av-1')" }
-        Should -Invoke Set-CIPPDefenderAVPolicy -Times 1 -Exactly -ParameterFilter { $PolicySettings.ScanArchives -eq $true -and -not $PolicySettings.ContainsKey('Remediation') }
+        Invoke-CIPPBaselineDefenderAVPolicy -Remediate ([PSCustomObject]@{ puaProtection = '1' }) -TenantFilter $script:Tenant -Current ([PSCustomObject]@{ policyId = '' })
+        Should -Invoke Set-CIPPDefenderAVPolicy -Times 1 -Exactly -ParameterFilter { $PolicySettings.PUAProtection.value -eq '1' }
+        Invoke-CIPPBaselineDefenderAVPolicy -Remediate ([PSCustomObject]@{ scanArchives = $true }) -TenantFilter $script:Tenant -Current ([PSCustomObject]@{ policyId = '' })
+        Should -Invoke Set-CIPPDefenderAVPolicy -Times 1 -Exactly -ParameterFilter { -not $PolicySettings.ContainsKey('PUAProtection') }
+    }
+
+    It 'the helper writes the PUA choice with the antivirus template references' {
+        . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Set-CIPPDefenderAVPolicy.ps1')
+        $Body = Set-CIPPDefenderAVPolicy -PolicySettings @{ PUAProtection = @{ value = '1' } } -TemplateOnly
+        $Instance = @($Body.settings)[0].settingInstance
+        $Instance.settingDefinitionId | Should -Be "${DP}_puaprotection"
+        $Instance.choiceSettingValue.value | Should -Be "${DP}_puaprotection_1"
+        $Instance.settingInstanceTemplateReference.settingInstanceTemplateId | Should -Be 'c0135c2a-f802-44f4-9b71-b0b976411b8c'
+        $Instance.choiceSettingValue.settingValueTemplateReference.settingValueTemplateId | Should -Be '2d790211-18cb-4e32-b8cc-97407e2c0b45'
     }
 }
 
@@ -141,9 +170,20 @@ Describe 'Get-CIPPBaselineDefenderASRPolicyState' {
                                 @{ settingDefinitionId = "${ASR}_blockrebootingmachineinsafemode"; choiceSettingValue = @{ value = 'x_block' } }
                             ) }) } }
             ) }
+        # Two rules, the second one in the mode under test.
+        function Get-AsrState {
+            param($SecondMode, [bool]$SecondWanted = $true, $FirstMode = 'block')
+            $Policy = $script:AsrPolicy | ConvertTo-Cached
+            $Children = $Policy.settings[0].settingInstance.groupSettingCollectionValue[0].children
+            $Children[0].choiceSettingValue.value = "x_$FirstMode"
+            $Children[1].choiceSettingValue.value = "x_$SecondMode"
+            Mock New-CIPPDbRequest { @($Policy) }
+            $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ Mode = 'block'; BlockAdobeChild = $true; BlockSafeMode = $SecondWanted } }
+            Get-CIPPBaselineDefenderASRPolicyState -Item $Item -TenantFilter $script:Tenant
+        }
     }
 
-    It 'a rule PRESENT in the group is enabled; the mode comes from the first rule' {
+    It 'a rule PRESENT in the group is enabled, and agreeing rules read as one mode' {
         Mock New-CIPPDbRequest { @($script:AsrPolicy | ConvertTo-Cached) }
         $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ Mode = 'block'; BlockAdobeChild = $true; BlockSafeMode = $true } }
         $Prepared = Get-CIPPBaselineDefenderASRPolicyState -Item $Item -TenantFilter $script:Tenant
@@ -157,6 +197,205 @@ Describe 'Get-CIPPBaselineDefenderASRPolicyState' {
         $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ Mode = 'block'; BlockAdobeChild = $true; BlockSafeMode = $false } }
         $Prepared = Get-CIPPBaselineDefenderASRPolicyState -Item $Item -TenantFilter $script:Tenant
         (Get-Verdict -Expected $Prepared.Expected -Current $Prepared.Current).Count | Should -BeGreaterThan 0
+    }
+
+    It 'names a later rule that is in another mode' {
+        $Prepared = Get-AsrState -SecondMode 'audit'
+        $Prepared.Current.mode | Should -BeExactly 'Not in block mode: Block rebooting machine in safe mode (audit)'
+        $Prepared.Current.blockSafeMode | Should -BeTrue
+    }
+
+    It 'a rule set to off is not enabled, and is named when the baseline wants it on' {
+        $Prepared = Get-AsrState -SecondMode 'off'
+        $Prepared.Current.blockSafeMode | Should -BeFalse
+        $Prepared.Current.mode | Should -BeExactly 'Not in block mode: Block rebooting machine in safe mode (off)'
+    }
+
+    It 'a rule set to off that the baseline turns off is not drift' {
+        $Prepared = Get-AsrState -SecondMode 'off' -SecondWanted $false
+        $Prepared.Current.mode | Should -BeExactly 'block'
+        (Get-Verdict -Expected $Prepared.Expected -Current $Prepared.Current).Count | Should -Be 0
+    }
+
+    It 'rules that agree on another mode read as that mode alone' {
+        (Get-AsrState -FirstMode 'audit' -SecondMode 'audit').Current.mode | Should -BeExactly 'audit'
+    }
+}
+
+Describe 'Defender attack surface rule exclusions' {
+    BeforeAll {
+        . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Set-CIPPDefenderASRPolicy.ps1')
+        $script:Asr = 'device_vendor_msft_policy_config_defender_attacksurfacereductionrules'
+        function New-Rule {
+            param($Name, $Mode, [string]$Excluded)
+            $Id = "$($script:Asr)_$Name"
+            $Children = if ($Excluded) { @(@{ '@odata.type' = '#microsoft.graph.deviceManagementConfigurationSimpleSettingCollectionInstance'; settingDefinitionId = "${Id}_perruleexclusions"; simpleSettingCollectionValue = @(@{ value = $Excluded }) }) } else { @() }
+            @{ settingDefinitionId = $Id; choiceSettingValue = @{ value = "${Id}_$Mode"; children = @($Children) } }
+        }
+    }
+
+    It 'writes back the exclusions of the rules that stay on, and only those' {
+        Mock New-GraphPostRequest { }
+        $Rules = @(
+            New-Rule 'blockadobereaderfromcreatingchildprocesses' 'audit' 'C:\Adobe.exe'
+            New-Rule 'blockrebootingmachineinsafemode' 'block' 'C:\Safe.exe'
+            New-Rule 'blockwin32apicallsfromofficemacros' 'block'
+        )
+        $Policy = @{ id = 'asr-1'; name = 'ASR Default rules'; settings = @(@{ settingInstance = @{ settingDefinitionId = $script:Asr; groupSettingCollectionValue = @(@{ children = $Rules }) } }) } | ConvertTo-Cached
+        Mock New-CIPPDbRequest { @($Policy) }
+        $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ Mode = 'audit'; BlockAdobeChild = $true; BlockWin32Macro = $true } }
+        $Prepared = Get-CIPPBaselineDefenderASRPolicyState -Item $Item -TenantFilter $script:Tenant
+
+        Invoke-CIPPBaselineDefenderASRPolicy -Remediate ([PSCustomObject]@{ mode = 'audit'; blockAdobeChild = $true; blockWin32Macro = $true }) -TenantFilter $script:Tenant -Current $Prepared.Current
+
+        Should -Invoke New-GraphPostRequest -Times 1 -Exactly -ParameterFilter {
+            $Sent = @(($body | ConvertFrom-Json).settings[0].settingInstance.groupSettingCollectionValue[0].children)
+            $type -eq 'PUT' -and $Sent.Count -eq 2 -and $body -notlike '*Safe.exe*' -and
+            $Sent.Where({ $_.settingDefinitionId -like '*adobereader*' }).choiceSettingValue.children[0].simpleSettingCollectionValue[0].value -eq 'C:\Adobe.exe' -and
+            -not $Sent.Where({ $_.settingDefinitionId -like '*win32api*' }).choiceSettingValue.children
+        }
+    }
+
+    It 'sends the rules as a list when only one is on, on <Path>' -ForEach @(
+        @{ Path = 'create'; Current = $null; Method = 'POST' }
+        @{ Path = 'repair'; Current = [PSCustomObject]@{ policyId = 'asr-1' }; Method = 'PUT' }
+    ) {
+        Mock New-GraphGetRequest { }
+        Mock New-GraphPostRequest { @{ id = 'asr-1' } }
+        Invoke-CIPPBaselineDefenderASRPolicy -Remediate ([PSCustomObject]@{ blockAdobeChild = $true }) -TenantFilter $script:Tenant -Current $Current
+
+        Should -Invoke New-GraphPostRequest -Times 1 -Exactly -ParameterFilter { $type -eq $Method -and $body -match '"children":\[\{' }
+    }
+
+    It 'writes back the policy-wide exclusion list' {
+        Mock New-GraphPostRequest { }
+        $Only = 'device_vendor_msft_policy_config_defender_attacksurfacereductiononlyexclusions'
+        $Policy = @{ id = 'asr-1'; name = 'ASR Default rules'; settings = @(
+                @{ id = '0'; settingInstance = @{ settingDefinitionId = $script:Asr; groupSettingCollectionValue = @(@{ children = @(New-Rule 'blockadobereaderfromcreatingchildprocesses' 'audit') }) } }
+                @{ id = '1'; settingInstance = @{ '@odata.type' = '#microsoft.graph.deviceManagementConfigurationSimpleSettingCollectionInstance'; settingDefinitionId = $Only; simpleSettingCollectionValue = @(@{ value = 'C:\Line\app.exe' }) } }
+            ) } | ConvertTo-Cached
+        Mock New-CIPPDbRequest { @($Policy) }
+        $Prepared = Get-CIPPBaselineDefenderASRPolicyState -Item ([PSCustomObject]@{ Variables = [PSCustomObject]@{ BlockAdobeChild = $true } }) -TenantFilter $script:Tenant
+
+        Invoke-CIPPBaselineDefenderASRPolicy -Remediate ([PSCustomObject]@{ blockAdobeChild = $true }) -TenantFilter $script:Tenant -Current $Prepared.Current
+
+        Should -Invoke New-GraphPostRequest -Times 1 -Exactly -ParameterFilter {
+            $Sent = @(($body | ConvertFrom-Json).settings)
+            $type -eq 'PUT' -and $Sent.Count -eq 2 -and
+            $Sent[1].settingInstance.settingDefinitionId -eq $Only -and
+            $Sent[1].settingInstance.simpleSettingCollectionValue[0].value -eq 'C:\Line\app.exe'
+        }
+    }
+}
+
+Describe 'Defender Intune policy assignment' {
+    BeforeAll {
+        function New-GraphGetRequest { param($uri, $tenantid) }
+        . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Get-CIPPIntuneAssignmentTarget.ps1')
+        . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Compare-CIPPIntuneAssignments.ps1')
+        $script:Devices = @{ target = @{ '@odata.type' = '#microsoft.graph.allDevicesAssignmentTarget' } }
+        $script:Users = @{ target = @{ '@odata.type' = '#microsoft.graph.allLicensedUsersAssignmentTarget' } }
+        $script:Group = @{ target = @{ '@odata.type' = '#microsoft.graph.groupAssignmentTarget'; groupId = 'g-1' } }
+        function Get-State {
+            param($Standard, $Assignments, $AssignTo)
+            $Names = @{ DefenderAVPolicy = 'Default AV Policy'; DefenderASRPolicy = 'ASR Default rules'; DefenderEDRPolicy = 'EDR Configuration'; DefenderExclusionPolicy = 'Default AV Exclusion Policy' }
+            $Policy = @{ id = 'p-1'; name = $Names[$Standard]; settings = @(); assignments = @($Assignments) } | ConvertTo-Cached
+            Mock New-CIPPDbRequest { @($Policy) }
+            $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ excludedPaths = 'C:\Temp'; AssignTo = $AssignTo } }
+            & "Get-CIPPBaseline${Standard}State" -Item $Item -TenantFilter $script:Tenant
+        }
+    }
+
+    It '<_> grades the assignment only when the baseline names a target' -ForEach @('DefenderAVPolicy', 'DefenderASRPolicy', 'DefenderEDRPolicy', 'DefenderExclusionPolicy') {
+        $Named = Get-State -Standard $_ -Assignments @() -AssignTo 'AllDevices'
+        $Named.Expected.isAssigned | Should -BeTrue
+        $Named.Current.isAssigned | Should -BeFalse
+        (Get-State -Standard $_ -Assignments @($script:Devices) -AssignTo 'AllDevices').Current.isAssigned | Should -BeTrue
+        foreach ($Unnamed in 'none', $null) {
+            $Prepared = Get-State -Standard $_ -Assignments @($script:Group) -AssignTo $Unnamed
+            $Prepared.Expected.PSObject.Properties.Name | Should -Not -Contain 'isAssigned'
+            $Prepared.Current.PSObject.Properties.Name | Should -Not -Contain 'isAssigned'
+        }
+    }
+
+    It '<Name> repairs assignment drift without replacing settings unless they also differ' -ForEach @(
+        @{ Name = 'DefenderAVPolicy'; Params = @{ PolicySettings = @{ AllowRealTime = $true; AvgCPULoadFactor = 50; SignatureUpdateInterval = 8; EnableNetworkProtection = @{ value = '1' } } }; Variables = @{ AllowRealTime = $true } }
+        @{ Name = 'DefenderASRPolicy'; Params = @{ ASR = @{ BlockAdobeChild = $true; BlockWin32Macro = $true } }; Variables = @{ BlockAdobeChild = $true; BlockWin32Macro = $true } }
+        @{ Name = 'DefenderEDRPolicy'; Params = @{ EDR = @{ SampleSharing = $true } }; Variables = @{ SampleSharing = $true } }
+        @{ Name = 'DefenderExclusionPolicy'; Params = @{ DefenderExclusions = @{ excludedPaths = @('C:\Temp') } }; Variables = @{ excludedPaths = 'C:\Temp' } }
+    ) {
+        . (Join-Path $script:RepoRoot "Modules/CIPPCore/Public/Set-CIPP${Name}.ps1")
+        $Policy = & "Set-CIPP$Name" @Params -TemplateOnly
+        $Policy.id = 'p-1'
+        $Policy.assignments = @()
+        Mock New-CIPPDbRequest { @($Policy | ConvertTo-Cached) }
+        Mock New-GraphPostRequest { }
+        Mock Set-CIPPAssignedPolicy { }
+        $Variables.AssignTo = 'AllDevices'
+        $Item = [PSCustomObject]@{ Variables = [PSCustomObject]$Variables }
+
+        $Prepared = & "Get-CIPPBaseline${Name}State" -Item $Item -TenantFilter $script:Tenant
+        (Get-Verdict -Expected $Prepared.Expected -Current $Prepared.Current).Property | Should -Be 'isAssigned'
+        & "Invoke-CIPPBaseline$Name" -Remediate $Item.Variables -TenantFilter $script:Tenant -Current $Prepared.Current
+        Should -Invoke New-GraphPostRequest -Times 0 -Exactly
+        Should -Invoke Set-CIPPAssignedPolicy -Times 1 -Exactly -ParameterFilter { $PolicyId -eq 'p-1' -and $GroupName -eq 'AllDevices' -and $AssignmentMode -eq 'replace' }
+
+        $Policy.settings = @()
+        $Prepared = & "Get-CIPPBaseline${Name}State" -Item $Item -TenantFilter $script:Tenant
+        & "Invoke-CIPPBaseline$Name" -Remediate $Item.Variables -TenantFilter $script:Tenant -Current $Prepared.Current
+        Should -Invoke New-GraphPostRequest -Times 1 -Exactly -ParameterFilter { $type -eq 'PUT' }
+        Should -Invoke Set-CIPPAssignedPolicy -Times 2 -Exactly
+    }
+
+    It 'wants exactly the named target, and never reads the tenant to decide' {
+        Mock New-GraphGetRequest { }
+        (Get-State -Standard 'DefenderAVPolicy' -Assignments @($script:Group) -AssignTo 'AllDevices').Current.isAssigned | Should -BeFalse
+        (Get-State -Standard 'DefenderAVPolicy' -Assignments @($script:Devices, $script:Group) -AssignTo 'AllDevices').Current.isAssigned | Should -BeFalse
+        (Get-State -Standard 'DefenderAVPolicy' -Assignments @($script:Devices, $script:Users) -AssignTo 'AllDevices').Current.isAssigned | Should -BeFalse
+        $Filtered = @{ target = @{ '@odata.type' = '#microsoft.graph.allDevicesAssignmentTarget'; deviceAndAppManagementAssignmentFilterId = 'f-1'; deviceAndAppManagementAssignmentFilterType = 'include' } }
+        (Get-State -Standard 'DefenderAVPolicy' -Assignments @($Filtered) -AssignTo 'AllDevices').Current.isAssigned | Should -BeFalse
+        (Get-State -Standard 'DefenderAVPolicy' -Assignments @($script:Devices, $script:Users) -AssignTo 'AllDevicesAndUsers').Current.isAssigned | Should -BeTrue
+        Should -Invoke New-GraphGetRequest -Times 0 -Exactly
+    }
+
+    It 'does not read an unknown compare as drift' {
+        Mock Compare-CIPPIntuneAssignments { [PSCustomObject]@{ Matched = $null; Unknown = $true } }
+        (Get-State -Standard 'DefenderAVPolicy' -Assignments @() -AssignTo 'AllDevices').Current.isAssigned | Should -BeTrue
+    }
+}
+
+Describe 'Defender Intune policy repair' {
+    BeforeEach {
+        Mock New-GraphPostRequest { }
+        Mock Set-CIPPAssignedPolicy { }
+    }
+
+    It '<Name> updates the policy in place and assigns only when the target does not match' -ForEach @(
+        @{ Name = 'DefenderAVPolicy'; Remediate = @{ scanArchives = $true; assignTo = 'AllDevices' } }
+        @{ Name = 'DefenderASRPolicy'; Remediate = @{ blockAdobeChild = $true; assignTo = 'AllDevices' } }
+        @{ Name = 'DefenderEDRPolicy'; Remediate = @{ sampleSharing = $true; assignTo = 'AllDevices' } }
+        @{ Name = 'DefenderExclusionPolicy'; Remediate = @{ excludedPaths = 'C:\Temp'; assignTo = 'AllDevices' } }
+    ) {
+        Mock "Set-CIPP${Name}" { @{ name = 'Built by the helper' } }
+        $Spec = [PSCustomObject]$Remediate
+        & "Invoke-CIPPBaseline$Name" -Remediate $Spec -TenantFilter $script:Tenant -Current ([PSCustomObject]@{ policyId = 'p-1'; isAssigned = $true })
+        Should -Invoke New-GraphPostRequest -Times 1 -Exactly -ParameterFilter { $type -eq 'PUT' -and $uri -like "*configurationPolicies('p-1')" -and $body -eq '{"name":"Built by the helper"}' }
+        Should -Invoke "Set-CIPP${Name}" -Times 1 -Exactly -ParameterFilter { $TemplateOnly }
+        Should -Invoke Set-CIPPAssignedPolicy -Times 0 -Exactly
+
+        & "Invoke-CIPPBaseline$Name" -Remediate $Spec -TenantFilter $script:Tenant -Current ([PSCustomObject]@{ policyId = 'p-1'; isAssigned = $false })
+        Should -Invoke New-GraphPostRequest -Times 2 -Exactly -ParameterFilter { $type -eq 'PUT' }
+        Should -Invoke New-GraphPostRequest -Times 0 -Exactly -ParameterFilter { $type -ne 'PUT' }
+        Should -Invoke Set-CIPPAssignedPolicy -Times 1 -Exactly -ParameterFilter { $PolicyId -eq 'p-1' -and $Type -eq 'configurationPolicies' -and $GroupName -eq 'AllDevices' -and $AssignmentMode -eq 'replace' }
+    }
+
+    It '<Name> leaves the policy alone when the baseline switches everything off' -ForEach @(
+        @{ Name = 'DefenderASRPolicy'; Message = 'No attack surface rule is switched on*' }
+        @{ Name = 'DefenderEDRPolicy'; Message = 'Both EDR settings are switched off*' }
+    ) {
+        Mock "Set-CIPP${Name}" { }
+        { & "Invoke-CIPPBaseline$Name" -Remediate ([PSCustomObject]@{}) -TenantFilter $script:Tenant -Current ([PSCustomObject]@{ policyId = 'p-1' }) } | Should -Throw $Message
+        Should -Invoke New-GraphPostRequest -Times 0 -Exactly
     }
 }
 
@@ -205,14 +444,14 @@ Describe 'Get-CIPPBaselineDefenderExclusionPolicyState' {
 
 Describe 'Get-CIPPBaselineDefenderCompliancePolicyState' {
     It 'connecting Windows FORCES the Windows partner-data block on - Microsoft enforces it' {
-        Mock New-GraphGetRequest { [PSCustomObject]@{ windowsEnabled = $true; windowsDeviceBlockedOnMissingPartnerData = $true; microsoftDefenderForEndpointAttachEnabled = $true } }
+        Mock New-CIPPDbRequest { [PSCustomObject]@{ id = 'c'; partnerState = 'enabled'; windowsEnabled = $true; windowsDeviceBlockedOnMissingPartnerData = $true; microsoftDefenderForEndpointAttachEnabled = $true } }
         $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ ConnectWindows = $true; windowsDeviceBlockedOnMissingPartnerData = $false } }
         $Prepared = Get-CIPPBaselineDefenderCompliancePolicyState -Item $Item -TenantFilter $script:Tenant
         $Prepared.Expected.windowsDeviceBlockedOnMissingPartnerData | Should -BeTrue
     }
 
     It 'connecting macOS FORCES the macOS partner-data block on - Microsoft enforces it (issue 785)' {
-        Mock New-GraphGetRequest { [PSCustomObject]@{ macEnabled = $true; macDeviceBlockedOnMissingPartnerData = $true } }
+        Mock New-CIPPDbRequest { [PSCustomObject]@{ id = 'c'; partnerState = 'enabled'; macEnabled = $true; macDeviceBlockedOnMissingPartnerData = $true } }
         $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ ConnectMac = $true; macDeviceBlockedOnMissingPartnerData = $false } }
         $Prepared = Get-CIPPBaselineDefenderCompliancePolicyState -Item $Item -TenantFilter $script:Tenant
         $Prepared.Expected.macDeviceBlockedOnMissingPartnerData | Should -BeTrue
@@ -220,14 +459,14 @@ Describe 'Get-CIPPBaselineDefenderCompliancePolicyState' {
     }
 
     It 'leaves the macOS partner-data block alone when macOS is not connected' {
-        Mock New-GraphGetRequest { [PSCustomObject]@{ macEnabled = $false; macDeviceBlockedOnMissingPartnerData = $false; microsoftDefenderForEndpointAttachEnabled = $true } }
+        Mock New-CIPPDbRequest { [PSCustomObject]@{ id = 'c'; partnerState = 'enabled'; macEnabled = $false; macDeviceBlockedOnMissingPartnerData = $false; microsoftDefenderForEndpointAttachEnabled = $true } }
         $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ ConnectMac = $false; macDeviceBlockedOnMissingPartnerData = $false } }
         $Prepared = Get-CIPPBaselineDefenderCompliancePolicyState -Item $Item -TenantFilter $script:Tenant
         $Prepared.Expected.macDeviceBlockedOnMissingPartnerData | Should -BeFalse
     }
 
     It 'a missing connector grades every surface false, not an error' {
-        Mock New-GraphGetRequest { throw 'not found' }
+        Mock New-CIPPDbRequest { [PSCustomObject]@{ partnerState = 'notSetUp' } }
         $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ ConnectWindows = $true } }
         $Prepared = Get-CIPPBaselineDefenderCompliancePolicyState -Item $Item -TenantFilter $script:Tenant
         $Prepared.Current.windowsEnabled | Should -BeFalse
@@ -236,13 +475,48 @@ Describe 'Get-CIPPBaselineDefenderCompliancePolicyState' {
     }
 
     It 'a missing connector is non-compliant even when every switch is off, so it still gets created' {
-        Mock New-GraphGetRequest { throw 'not found' }
+        Mock New-CIPPDbRequest { [PSCustomObject]@{ partnerState = 'notSetUp' } }
         $Prepared = Get-CIPPBaselineDefenderCompliancePolicyState -Item ([PSCustomObject]@{ Variables = [PSCustomObject]@{} }) -TenantFilter $script:Tenant
         (Get-Verdict -Expected $Prepared.Expected -Current $Prepared.Current).Count | Should -BeGreaterThan 0
     }
 
+    It 'grades the connection from the cache and never asks Graph' {
+        Mock New-CIPPDbRequest { [PSCustomObject]@{ id = 'c'; partnerState = 'enabled'; windowsEnabled = $true; windowsDeviceBlockedOnMissingPartnerData = $true } }
+        Mock New-GraphGetRequest { }
+        $Prepared = Get-CIPPBaselineDefenderCompliancePolicyState -Item ([PSCustomObject]@{ Variables = [PSCustomObject]@{ ConnectWindows = $true } }) -TenantFilter $script:Tenant
+        (Get-Verdict -Expected $Prepared.Expected -Current $Prepared.Current).Count | Should -Be 0
+        Should -Invoke New-GraphGetRequest -Times 0 -Exactly
+    }
+
+    It 'a connection that reports <State> is drift that names the state' -ForEach @(
+        @{ State = 'unresponsive' }
+        @{ State = 'error' }
+        @{ State = 'unavailable' }
+        @{ State = 'notSetUp' }
+    ) {
+        Mock New-CIPPDbRequest { [PSCustomObject]@{ id = 'c'; partnerState = $State } }
+        $Prepared = Get-CIPPBaselineDefenderCompliancePolicyState -Item ([PSCustomObject]@{ Variables = [PSCustomObject]@{} }) -TenantFilter $script:Tenant
+        @(Get-Verdict -Expected $Prepared.Expected -Current $Prepared.Current).Property | Should -Be 'partnerState'
+        $Prepared.Current.partnerState | Should -Be $State
+    }
+
+    It 'a set up connector with no platform switched on reads available and is compliant' {
+        Mock New-CIPPDbRequest { [PSCustomObject]@{ id = 'c'; partnerState = 'available' } }
+        $Prepared = Get-CIPPBaselineDefenderCompliancePolicyState -Item ([PSCustomObject]@{ Variables = [PSCustomObject]@{} }) -TenantFilter $script:Tenant
+        (Get-Verdict -Expected $Prepared.Expected -Current $Prepared.Current).Count | Should -Be 0
+    }
+
+    It 'gives no current value when the cache holds <Name>' -ForEach @(
+        @{ Name = 'no row'; Row = $null }
+        @{ Name = 'a failed read'; Row = [PSCustomObject]@{ partnerState = 'unavailable' } }
+    ) {
+        Mock New-CIPPDbRequest { $Row }
+        $Prepared = Get-CIPPBaselineDefenderCompliancePolicyState -Item ([PSCustomObject]@{ Variables = [PSCustomObject]@{} }) -TenantFilter $script:Tenant
+        $Prepared.Current | Should -BeNullOrEmpty
+    }
+
     It 'the MDE attach flag follows the AllowMEMEnforceCompliance switch instead of always grading true (issue 1219)' {
-        Mock New-GraphGetRequest { [PSCustomObject]@{ microsoftDefenderForEndpointAttachEnabled = $true } }
+        Mock New-CIPPDbRequest { [PSCustomObject]@{ id = 'c'; partnerState = 'available'; microsoftDefenderForEndpointAttachEnabled = $true } }
         $Off = Get-CIPPBaselineDefenderCompliancePolicyState -Item ([PSCustomObject]@{ Variables = [PSCustomObject]@{ AllowMEMEnforceCompliance = $false } }) -TenantFilter $script:Tenant
         $Off.Expected.microsoftDefenderForEndpointAttachEnabled | Should -BeFalse
         (Get-Verdict -Expected $Off.Expected -Current $Off.Current).Count | Should -BeGreaterThan 0
@@ -262,6 +536,33 @@ Describe 'Get-CIPPBaselineDefenderCompliancePolicyState' {
         Should -Invoke New-GraphPostRequest -Times 1 -Exactly -ParameterFilter {
             $type -eq 'PATCH' -and ($body | ConvertFrom-Json).microsoftDefenderForEndpointAttachEnabled -eq $Switch
         }
+    }
+
+    It 'the executor updates the connector that provisioning has just created' {
+        Mock Enable-CIPPMDEConnector { [PSCustomObject]@{ Success = $true } }
+        Mock New-GraphPostRequest { }
+        Invoke-CIPPBaselineDefenderCompliancePolicy -Remediate ([PSCustomObject]@{ connectWindows = $true }) -TenantFilter $script:Tenant -Current ([PSCustomObject]@{ connectorExists = $false })
+        Should -Invoke New-GraphPostRequest -Times 1 -Exactly -ParameterFilter { $type -eq 'PATCH' -and $uri -like '*/fc780465-2017-40d4-a0c5-307022471b92' }
+        Should -Invoke New-GraphPostRequest -Times 0 -Exactly -ParameterFilter { $type -eq 'POST' }
+    }
+
+    It 'the executor leaves a <State> connection that already matches alone and says what to check' -ForEach @(
+        @{ State = 'unresponsive' }
+        @{ State = 'error' }
+    ) {
+        Mock Enable-CIPPMDEConnector { [PSCustomObject]@{ Success = $true } }
+        Mock New-GraphPostRequest { }
+        { Invoke-CIPPBaselineDefenderCompliancePolicy -Remediate ([PSCustomObject]@{}) -TenantFilter $script:Tenant -Current ([PSCustomObject]@{ partnerState = $State; settingsDiffer = $false }) } | Should -Throw "*'$State'*Defender portal*"
+        Should -Invoke Enable-CIPPMDEConnector -Times 0 -Exactly
+        Should -Invoke New-GraphPostRequest -Times 0 -Exactly
+    }
+
+    It 'the executor writes settings that differ to an unresponsive connector without provisioning it again' {
+        Mock Enable-CIPPMDEConnector { [PSCustomObject]@{ Success = $true } }
+        Mock New-GraphPostRequest { }
+        { Invoke-CIPPBaselineDefenderCompliancePolicy -Remediate ([PSCustomObject]@{ connectWindows = $true }) -TenantFilter $script:Tenant -Current ([PSCustomObject]@{ partnerState = 'unresponsive'; settingsDiffer = $true }) } | Should -Throw
+        Should -Invoke Enable-CIPPMDEConnector -Times 0 -Exactly
+        Should -Invoke New-GraphPostRequest -Times 1 -Exactly -ParameterFilter { $type -eq 'PATCH' }
     }
 
     It 'refuses to write when the MDE connector cannot be enabled' {

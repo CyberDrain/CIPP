@@ -1,5 +1,14 @@
 export const CippTranslations = {
+  CippStatus: 'Retrieval Status',
+  // Windows 365 Cloud PCs
+  'connectivityResult.status': 'Connection',
+  'lastRemoteActionResult.actionName': 'Last Action',
+  'lastRemoteActionResult.actionState': 'Last Action State',
+  diskEncryptionState: 'Disk Encryption',
+  provisioningPolicyName: 'Provisioning Policy',
+  gracePeriodEndDateTime: 'Grace Period Ends',
   PspdpuLastModifiedTimeUtc: 'Last Reported',
+  SmsVoiceProvider: 'SMS/Voice Provider',
   // Baselines
   status: 'Status',
   sourceTemplate: 'Configured By',
@@ -15,6 +24,7 @@ export const CippTranslations = {
   stageNames: 'Stages',
   stage: 'Stage',
   remediationPosture: 'Remediation',
+  disableScheduledRuns: 'Runs',
   deviationReason: 'Reason',
   deviationBy: 'Set By',
   deviationAt: 'Set At',
@@ -163,6 +173,8 @@ export const CippTranslations = {
   portal_security: 'Security',
   portal_compliance: 'Purview',
   portal_sharepoint: 'SharePoint',
+  SharePoint: 'SharePoint',
+  OneDrive: 'OneDrive',
   portal_platform: 'Power Platform',
   portal_bi: 'Power BI',
   '@odata.type': 'Type',

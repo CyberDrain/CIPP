@@ -214,8 +214,8 @@ export const getTenantGroupOperatorOptions = (propertyType) => {
     return [...numericOperators, ...baseOperators];
   }
 
-  // Delegated Access Status and Mail Provider only support equals/not equals
-  if (propertyType === "delegatedAccess" || propertyType === "mailProvider") {
+  // Mail Provider only supports equals/not equals
+  if (propertyType === "mailProvider") {
     return baseOperators;
   }
 
@@ -224,7 +224,7 @@ export const getTenantGroupOperatorOptions = (propertyType) => {
     return arrayOperators;
   }
 
-  // License and Service Plan support all operators
+  // License, Service Plan and Delegated Access Status support all operators
   return [...baseOperators, ...arrayOperators];
 };
 

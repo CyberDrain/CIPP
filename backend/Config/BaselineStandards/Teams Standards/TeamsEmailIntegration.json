@@ -3,12 +3,13 @@
   "label": "Disallow emails to be sent to channel email addresses",
   "cat": "Teams Standards",
   "tag": [
-    "CIS M365 7.0.0 (8.1.2)"
+    "CIS M365 7.0.0 (8.1.2)",
+    "ASD Blueprint (teams/setting-and-policies/global-settings/teams-and-channels/teams)"
   ],
   "impact": "Low Impact",
   "helpText": "Should users be allowed to send emails directly to a channel email addresses?",
   "executiveText": "Controls whether Teams channels can receive emails directly, enabling integration between email and team collaboration. This feature can improve workflow efficiency by allowing external communications to flow into team discussions, though it may need management for security or organizational reasons.",
-  "docsDescription": "Teams channel email addresses are an optional feature that allows users to email the Teams channel directly.",
+  "docsDescription": "Teams channel email addresses are an optional feature that allows users to email the Teams channel directly. **Accept channel email from these SMTP domains** limits which sender domains can email a channel when channel email is allowed; leave it blank to keep the tenant's current list.",
   "impactColour": "info",
   "addedDate": "2024-07-30",
   "powershellEquivalent": "Set-CsTeamsClientConfiguration -AllowEmailIntoChannel $false",
@@ -33,10 +34,17 @@
       "label": "Allow channel emails",
       "default": false,
       "recommended": false
+    },
+    "RestrictedSenderList": {
+      "type": "textField",
+      "label": "Accept channel email from these SMTP domains",
+      "helperText": "Semicolon-separated sender domains allowed to email channels, for example contoso.com;contoso.com.au. Only applies when channel email is allowed. Leave blank to keep the tenant's current list.",
+      "omitWhenBlank": true
     }
   },
   "expected": {
-    "AllowEmailIntoChannel": "%AllowEmailIntoChannel%"
+    "AllowEmailIntoChannel": "%AllowEmailIntoChannel%",
+    "RestrictedSenderList": "%RestrictedSenderList%"
   },
   "read": {
     "cacheType": "CsTeamsClientConfiguration"
@@ -47,7 +55,8 @@
       {
         "cmdlet": "Set-CsTeamsClientConfiguration",
         "params": {
-          "AllowEmailIntoChannel": "%AllowEmailIntoChannel%"
+          "AllowEmailIntoChannel": "%AllowEmailIntoChannel%",
+          "RestrictedSenderList": "%RestrictedSenderList%"
         }
       }
     ]

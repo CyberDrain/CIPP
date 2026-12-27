@@ -6,12 +6,14 @@
     "CIS M365 7.0.0 (2.4.4)",
     "CMMC (SI.L1-b.1.xiii)",
     "CMMC (SI.L2-3.14.2)",
-    "NIST SP 800-171 (3.14.2)"
+    "NIST SP 800-171 (3.14.2)",
+    "ASD Blueprint (defender/system/settings/email-and-collaboration/microsoft-teams-protection)",
+    "ASD Blueprint (design/endpoints/applications/microsoft-teams-client)"
   ],
   "impact": "Low Impact",
-  "helpText": "Ensures Zero-hour auto purge (ZAP) is enabled for Microsoft Teams, automatically removing malicious messages after delivery.",
+  "helpText": "Ensures Zero-hour auto purge (ZAP) is enabled for Microsoft Teams, automatically removing malicious messages after delivery. Optionally sets the quarantine policy used for Teams messages that ZAP quarantines for malware or high confidence phishing. Both start on Do not change, which leaves the tenant's current policy alone and out of the drift check.",
   "executiveText": "Enables Zero-hour auto purge for Microsoft Teams to automatically detect and remove malicious messages after delivery. This provides an additional layer of protection against phishing and malware that may bypass initial scanning, ensuring threats are neutralised even after they reach users.",
-  "docsDescription": "Zero-hour auto purge (ZAP) for Microsoft Teams retroactively detects and neutralises malicious messages that have already been delivered in Teams chats. Enabling ZAP ensures that phishing, malware, and high confidence phishing messages are automatically purged even after initial delivery, aligning with CIS M365 7.0.0 benchmark control 2.4.4.",
+  "docsDescription": "Zero-hour auto purge (ZAP) for Microsoft Teams retroactively detects and neutralises malicious messages that have already been delivered in Teams chats. Enabling ZAP ensures that phishing, malware, and high confidence phishing messages are automatically purged even after initial delivery, aligning with CIS M365 7.0.0 benchmark control 2.4.4. The optional quarantine policies map to MalwareQuarantineTag and HighConfidencePhishQuarantineTag on Set-TeamsProtectionPolicy. A custom quarantine policy must already exist in the tenant; deploy it with the Quarantine Policy standard first.",
   "impactColour": "info",
   "addedDate": "2026-05-06",
   "powershellEquivalent": "Set-TeamsProtectionPolicy -Identity 'Default Teams Protection Policy' -ZapEnabled $true",
@@ -39,8 +41,64 @@
   ],
   "secureScoreImpact": 0,
   "compare": "subset",
+  "variables": {
+    "malwareQuarantineTag": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": true,
+      "label": "Quarantine policy for Teams messages with malware (type a custom policy name if needed)",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Do not change",
+          "value": ""
+        },
+        {
+          "label": "AdminOnlyAccessPolicy",
+          "value": "AdminOnlyAccessPolicy"
+        },
+        {
+          "label": "DefaultFullAccessPolicy",
+          "value": "DefaultFullAccessPolicy"
+        },
+        {
+          "label": "DefaultFullAccessWithNotificationPolicy",
+          "value": "DefaultFullAccessWithNotificationPolicy"
+        }
+      ],
+      "default": ""
+    },
+    "highConfidencePhishQuarantineTag": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": true,
+      "label": "Quarantine policy for Teams messages with high confidence phishing (type a custom policy name if needed)",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Do not change",
+          "value": ""
+        },
+        {
+          "label": "AdminOnlyAccessPolicy",
+          "value": "AdminOnlyAccessPolicy"
+        },
+        {
+          "label": "DefaultFullAccessPolicy",
+          "value": "DefaultFullAccessPolicy"
+        },
+        {
+          "label": "DefaultFullAccessWithNotificationPolicy",
+          "value": "DefaultFullAccessWithNotificationPolicy"
+        }
+      ],
+      "default": ""
+    }
+  },
   "expected": {
-    "ZapEnabled": true
+    "ZapEnabled": true,
+    "MalwareQuarantineTag": "%malwareQuarantineTag%",
+    "HighConfidencePhishQuarantineTag": "%highConfidencePhishQuarantineTag%"
   },
   "read": {
     "cacheType": "ExoTeamsProtectionPolicy"
@@ -52,7 +110,9 @@
         "cmdlet": "Set-TeamsProtectionPolicy",
         "params": {
           "Identity": "%Name%",
-          "ZapEnabled": true
+          "ZapEnabled": true,
+          "MalwareQuarantineTag": "%malwareQuarantineTag%",
+          "HighConfidencePhishQuarantineTag": "%highConfidencePhishQuarantineTag%"
         }
       }
     ]

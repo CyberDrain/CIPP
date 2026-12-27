@@ -2,7 +2,9 @@
   "name": "ExternalComplianceTrusted",
   "label": "Sets the Cross-tenant Access Setting to Trust External Compliant Devices",
   "cat": "Entra (AAD) Standards",
-  "tag": [],
+  "tag": [
+    "ASD Blueprint (entra-id/external-identities/cross-tenant-access-settings)"
+  ],
   "impact": "Low Impact",
   "helpText": "Sets the default state for whether device compliance performed in an external tenant is trusted for inbound B2B access.",
   "executiveText": "Controls whether guests using compliant devices from their home organization can access this tenant without requiring device compliance to be evaluated again. Trusting external compliance reduces partner friction while preserving device-based access controls.",

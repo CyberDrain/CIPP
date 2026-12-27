@@ -55,7 +55,7 @@ function Get-CIPPDbItem {
 
         $Table = Get-CippTable -tablename $TableName
 
-        # $null = whole table; a scoped caller asking for allTenants reads only the tenants it may see
+        # $null = whole table (counts only); a scoped caller asking for allTenants reads only the tenants it may see
         $Partitions = $null
         if ($Partition) {
             $TenantFilter = $Partition
@@ -70,8 +70,8 @@ function Get-CIPPDbItem {
         } elseif (($script:CippAllowedTenantsStorage -and $null -ne $script:CippAllowedTenantsStorage.Value) -or ($CountsOnly -and $Type)) {
             # One count row per tenant is a key lookup each; a RowKey-only filter scans the whole table
             $Partitions = @((Get-Tenants -IncludeErrors).defaultDomainName | Where-Object { $_ })
-        } elseif ($ByTenant) {
-            # A RowKey-only filter scans the whole table; one range read per managed tenant uses the partition index
+        } elseif ($ByTenant -or -not $CountsOnly) {
+            # One range read per managed tenant: a RowKey-only filter scans the whole table and returns partitions no tenant owns any more
             $Partitions = [string[]]@((Get-Tenants -IncludeErrors).defaultDomainName | Where-Object { $_ })
             [Array]::Sort($Partitions, [StringComparer]::Ordinal)
         }

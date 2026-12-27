@@ -2,7 +2,9 @@
   "name": "TeamsMeetingCopilotDefaults",
   "label": "Set Teams meeting Copilot and recording defaults",
   "cat": "Teams Standards",
-  "tag": [],
+  "tag": [
+    "ASD Blueprint (teams/setting-and-policies/global-settings/meetings-and-events/meetings)"
+  ],
   "impact": "Low Impact",
   "helpText": "Sets how Microsoft 365 Copilot behaves in Teams meetings and whether organisers are offered automatic recording and whether participants must agree to being recorded and transcribed, on the Global meeting policy. Each setting can be left blank to keep the tenant's current value. Copilot with a saved transcript also needs transcription to be allowed in the meeting policy.",
   "executiveText": "Decides the default Copilot experience in Teams meetings for licensed users, including whether a transcript is saved by default so Copilot can be used after the meeting, and whether organisers are offered the option to record meetings automatically and whether participants are asked for consent before they are recorded or transcribed. This keeps meeting AI and recording behaviour consistent across the organisation instead of depending on each organiser's choices.",

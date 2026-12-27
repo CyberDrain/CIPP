@@ -1,3 +1,4 @@
+import { CippHead } from "../../../../components/CippComponents/CippHead";
 import { Container } from "@mui/material";
 import { Grid } from "@mui/system";
 import { TabbedLayout } from "../../../../layouts/TabbedLayout";
@@ -9,6 +10,7 @@ import { CippSAMCredentials } from "../../../../components/CippSettings/CippSAMC
 const Page = () => {
   return (
     <Container sx={{ pt: { xs: 0, md: 1 } }} maxWidth="xl">
+      <CippHead title="Credentials" noTenant />
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, lg: 6 }}>
           <CippSAMCredentials />

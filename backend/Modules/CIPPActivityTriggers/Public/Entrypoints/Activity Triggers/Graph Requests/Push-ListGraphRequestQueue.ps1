@@ -47,6 +47,7 @@ function Push-ListGraphRequestQueue {
             Caller                      = 'Push-ListGraphRequestQueue'
             SkipCache                   = $true
         }
+        if ($Item.ExtraHeaders) { $GraphRequestParams.ExtraHeaders = $Item.ExtraHeaders | ConvertTo-Json -Compress | ConvertFrom-Json -AsHashtable }
 
         # Each Graph page is stored as it arrives, so a task holds one page however large the tenant is
         $Pages = 0

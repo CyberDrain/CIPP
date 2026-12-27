@@ -34,6 +34,6 @@ function Invoke-CIPPBaselineAddDKIM {
     foreach ($ErrorResult in $Errors) {
         Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "DKIM write failed: $(Get-NormalizedError -Message $ErrorResult.error)" -Sev 'Error'
     }
-    if ($Errors.Count -ge $Requests.Count) { throw "Every DKIM write failed for $TenantFilter - see the log for the first error." }
+    if ($Errors.Count -ge $Requests.Count) { throw "Every DKIM write failed for $TenantFilter. First error: $(Get-NormalizedError -Message $Errors[0].error)" }
     Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "DKIM: created $($ToCreate.Count) config(s), enabled $($ToEnable.Count)." -Sev 'Info'
 }

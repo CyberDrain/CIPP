@@ -60,7 +60,7 @@ describe('Baseline template editor - migrated variable seeding', () => {
               ?.textContent?.includes('Security contact email')
         )
       expect(security).toBeTruthy()
-      expect(security.value).toBe('support@bezalu.com')
+      expect(security.value).toBe('support@contoso.com')
     })
   }, 30000)
 })

@@ -35,7 +35,8 @@ function Invoke-CIPPBaselineSPOTenant {
 
     # Fresh identity every run - the CSOM ObjectIdentity is connection-scoped and must
     # not come from a stale cache row.
-    $SPOTenant = Get-CIPPSPOTenant -TenantFilter $TenantFilter
+    # App-only with the SAM certificate, as the SPOTenant cache read: delegated SharePoint admin fails on GDAP tenants.
+    $SPOTenant = Get-CIPPSPOTenant -TenantFilter $TenantFilter -UseCertificate
     if (-not $SPOTenant) { throw "Could not resolve the SharePoint tenant object for $TenantFilter." }
 
     $Properties = @{}
@@ -43,7 +44,7 @@ function Invoke-CIPPBaselineSPOTenant {
         $Properties[$Property.Name] = & $Coerce $Property.Value
     }
     if ($Properties.Count -gt 0) {
-        $null = $SPOTenant | Set-CIPPSPOTenant -Properties $Properties
+        $null = $SPOTenant | Set-CIPPSPOTenant -Properties $Properties -UseCertificate
     }
 
     foreach ($Method in @($Remediate.methods)) {
@@ -51,6 +52,6 @@ function Invoke-CIPPBaselineSPOTenant {
         $MethodParameters = @(foreach ($Parameter in @($Method.parameters)) {
                 @{ Type = $Parameter.type; Value = (& $Coerce $Parameter.value) }
             })
-        $null = $SPOTenant | Set-CIPPSPOTenant -MethodName $Method.name -MethodParameters $MethodParameters
+        $null = $SPOTenant | Set-CIPPSPOTenant -MethodName $Method.name -MethodParameters $MethodParameters -UseCertificate
     }
 }

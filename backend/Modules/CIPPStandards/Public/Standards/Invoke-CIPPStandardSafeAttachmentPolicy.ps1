@@ -58,6 +58,10 @@ function Invoke-CIPPStandardSafeAttachmentPolicy {
         return $true
     } #tenant lacks Microsoft Defender for Office 365 — Test-CIPPStandardLicense logs and sets LicenseAvailable=false.
 
+    foreach ($Field in @('SafeAttachmentAction', 'QuarantineTag')) {
+        if ($null -ne $Settings.$Field.value) { $Settings.$Field = $Settings.$Field.value }
+    }
+
     # Cache all Safe Attachment Policies to avoid duplicate API calls
     try {
         $AllSafeAttachmentPolicies = New-ExoRequest -tenantid $Tenant -cmdlet 'Get-SafeAttachmentPolicy'

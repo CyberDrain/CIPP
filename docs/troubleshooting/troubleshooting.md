@@ -36,7 +36,7 @@ The relationship between this tenant and the partner has been dissolved from the
 
 Multiple Potential Causes:
 
-1. The user has not authorised the CIPP-SAM Application. Use the Settings -> Tenants -> Refresh button to refresh the permissions.
+1. The user has not authorised the CIPP-SAM Application. Go to **CIPP** > **Settings** > **Application Settings** > **Tenants**, open the three-dot actions menu on the tenant's row, and select **Refresh CPV Permissions**.
 2. The user that was used for the CIPP authorisation is a guest in this tenant
 3. You have not added the user to the correct group(s) for CIPP to function. See [recommended-roles.md](../setup/maintaining-cipp/recommended-roles.md "mention") for more information.
 
@@ -44,7 +44,7 @@ Multiple Potential Causes:
 
 Multiple Potential Causes:
 
-* The user has not authorised the CIPP-SAM Application. Use the Settings -> Tenants -> Refresh button to refresh the permissions.
+* The user has not authorised the CIPP-SAM Application. Go to **CIPP** > **Settings** > **Application Settings** > **Tenants**, open the three-dot actions menu on the tenant's row, and select **Refresh CPV Permissions**.
 * The user that was used for the CIPP authorisation is a guest in this tenant
 * A Conditional Access policy may be blocking your access. Add your CSP tenant as a serviceProvider exception.
 * You have not added the user to the correct group(s) for CIPP to function. See [recommended-roles.md](../setup/maintaining-cipp/recommended-roles.md "mention") for more information.

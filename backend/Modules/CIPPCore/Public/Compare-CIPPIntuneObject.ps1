@@ -350,7 +350,8 @@ function Compare-CIPPIntuneObject {
                     } elseif ($prop1Exists) {
                         try {
                             $val = $Object1.$propName
-                            $valIsEmpty = ($null -eq $val -or $val -eq '' -or ($val -is [Array] -and $val.Count -eq 0))
+                            # Intune adds some properties as 'notConfigured' on its own: on one side only that is no setting at all.
+                            $valIsEmpty = ($null -eq $val -or $val -eq '' -or ($val -is [Array] -and $val.Count -eq 0) -or ($val -is [string] -and $val -eq 'notConfigured'))
                             if (-not $valIsEmpty) {
                                 $result.Add([PSCustomObject]@{
                                         Property      = $newPath
@@ -364,7 +365,7 @@ function Compare-CIPPIntuneObject {
                     } else {
                         try {
                             $val = $Object2.$propName
-                            $valIsEmpty = ($null -eq $val -or $val -eq '' -or ($val -is [Array] -and $val.Count -eq 0))
+                            $valIsEmpty = ($null -eq $val -or $val -eq '' -or ($val -is [Array] -and $val.Count -eq 0) -or ($val -is [string] -and $val -eq 'notConfigured'))
                             if (-not $valIsEmpty) {
                                 $result.Add([PSCustomObject]@{
                                         Property      = $newPath
@@ -626,7 +627,8 @@ function Compare-CIPPIntuneObject {
                     }
                 }
                 default {
-                    if ($settingInstance.simpleSettingValue?.value) {
+                    # 0 and false are real values; a blank string counts as unset.
+                    if ("$($settingInstance.simpleSettingValue.value)" -ne '') {
                         $label = if (${intuneObj}?.displayName) {
                             $intuneObj.displayName
                         } else {
@@ -726,7 +728,7 @@ function Compare-CIPPIntuneObject {
                     }
                 }
                 default {
-                    if ($settingInstance.simpleSettingValue?.value) {
+                    if ("$($settingInstance.simpleSettingValue.value)" -ne '') {
                         $label = if (${intuneObj}?.displayName) {
                             $intuneObj.displayName
                         } else {

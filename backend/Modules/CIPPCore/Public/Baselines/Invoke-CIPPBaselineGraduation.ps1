@@ -14,6 +14,8 @@ function Invoke-CIPPBaselineGraduation {
         - group:    the tenant is a member of the selected tenant group, evaluated fresh
                     on every run - an 'All Tenants' baseline can gate a stage (say Intune
                     policies) on an 'Intune licensed' group
+        - notInGroup: the tenant is not a member of the selected tenant group; a group that
+                    cannot be found holds every tenant
         - success:  every standard rolled out by the stages reached so far is aligned
                     (Compliant or Accepted) on the tenant's resolved rows; a standard the
                     tenant cannot license counts as aligned rather than blocking the stage
@@ -87,13 +89,12 @@ function Invoke-CIPPBaselineGraduation {
                             }
                         }
                     }
-                    'group' {
-                        # Membership gate: only tenants in the selected group ever advance.
-                        # Accepts the stored group ID or a hand-authored name, the same way
-                        # scope resolution does. Missing group/empty selection never advances.
+                    { $_ -in 'group', 'notInGroup' } {
+                        # Group ID or hand-authored name. A missing group never advances: a deleted exclusion group must not release everyone.
                         $GroupKey = "$($Condition.group.value ?? $Condition.group)"
                         $Group = $Groups | Where-Object { $_.Id -eq $GroupKey -or $_.Name -eq $GroupKey } | Select-Object -First 1
-                        @($Group.Members.defaultDomainName) -contains $State.tenantFilter
+                        $Member = @($Group.Members.defaultDomainName) -contains $State.tenantFilter
+                        if ($Condition.type -eq 'group') { $Member } else { $null -ne $Group -and -not $Member }
                     }
                     'success' {
                         # Package standards never resolve under their own key - expand

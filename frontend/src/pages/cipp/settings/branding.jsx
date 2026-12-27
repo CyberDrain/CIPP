@@ -1,3 +1,4 @@
+import { CippHead } from "../../../components/CippComponents/CippHead";
 import { Container } from "@mui/material";
 import { TabbedLayout } from "../../../layouts/TabbedLayout";
 import { Layout as DashboardLayout } from "../../../layouts/index";
@@ -7,6 +8,7 @@ import CippBrandingSettings from "../../../components/CippSettings/CippBrandingS
 const Page = () => {
   return (
     <Container sx={{ pt: { xs: 0, md: 3 }, px: { xs: 1.5, md: 3 } }} maxWidth="xl">
+      <CippHead title="Branding" noTenant />
       <CippBrandingSettings />
     </Container>
   );

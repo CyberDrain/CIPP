@@ -9,14 +9,31 @@ function Invoke-ExecBreachSearch {
     #>
     [CmdletBinding()]
     param($Request, $TriggerMetadata)
-    # Interact with query parameters or the body of the request.
+    $Headers = $Request.Headers
+    # A single tenant; a breach search cannot run for All Tenants
     $TenantFilter = $Request.body.tenantFilter
 
-    #Move to background job
-    New-BreachTenantSearch -TenantFilter $TenantFilter
-    return ([HttpResponseContext]@{
-            StatusCode = [HttpStatusCode]::OK
-            Body       = @{ Results = "Executing Search for $TenantFilter. This may take up to 24 hours to complete." }
-        })
+    if (-not $TenantFilter -or $TenantFilter -eq 'AllTenants') {
+        return ([HttpResponseContext]@{
+                StatusCode = [HttpStatusCode]::BadRequest
+                Body       = @{ Results = 'Select a single tenant to run a breach check.' }
+            })
+    }
 
+    try {
+        $null = New-BreachTenantSearch -TenantFilter $TenantFilter
+        $Result = "Executing Search for $TenantFilter. This may take up to 24 hours to complete."
+        Write-LogMessage -headers $Headers -API 'ExecBreachSearch' -tenant $TenantFilter -message 'Ran a breach search' -Sev 'Info'
+        $StatusCode = [HttpStatusCode]::OK
+    } catch {
+        $ErrorMessage = Get-CippException -Exception $_
+        $Result = "Failed to run the breach search: $($ErrorMessage.NormalizedError)"
+        Write-LogMessage -headers $Headers -API 'ExecBreachSearch' -tenant $TenantFilter -message $Result -Sev 'Error' -LogData $ErrorMessage
+        $StatusCode = Get-CippErrorStatusCode -ErrorRecord $_
+    }
+
+    return ([HttpResponseContext]@{
+            StatusCode = $StatusCode
+            Body       = @{ Results = $Result }
+        })
 }

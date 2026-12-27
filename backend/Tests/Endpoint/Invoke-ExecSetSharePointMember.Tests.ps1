@@ -27,6 +27,8 @@ BeforeAll {
     function Remove-CIPPGroupMember { param($GroupType, $GroupID, $Member, $TenantFilter, $Headers) }
     function Resolve-CIPPSharePointRestContext { param($TenantFilter, $SiteUrl) }
     function Write-LogMessage { param($Headers, $API, $tenant, $message, $sev, $LogData) }
+    function Test-CippPrivilegedUserRestricted { $false }
+    function Get-CIPPRoleAssignableGroupId { param($GroupId, $TenantFilter) }
 
     . $FunctionPath
     . $HelperPath
@@ -155,6 +157,21 @@ Describe 'Invoke-ExecSetSharePointMember' {
         @($Response.Body.Results).Count | Should -Be 2
         Should -Invoke New-GraphPostRequest -Times 1 -Exactly -ParameterFilter { $uri -like '*/owners/$ref' -and $body -like '*id-of-a@contoso.com*' }
         Should -Invoke New-GraphPostRequest -Times 1 -Exactly -ParameterFilter { $uri -like '*/owners/$ref' -and $body -like '*id-of-b@contoso.com*' }
+    }
+
+    It 'refuses owners of a role-assignable group to a caller without the privileged user permission' {
+        Mock Test-CippPrivilegedUserRestricted { $true }
+        Mock Get-CIPPRoleAssignableGroupId { '11111111-2222-3333-4444-555555555555' }
+        $Request = New-TestRequest @{
+            tenantFilter = 'contoso.onmicrosoft.com'; Add = $true; Role = 'Owners'; SharePointType = 'Group'
+            GroupID = '11111111-2222-3333-4444-555555555555'
+            user = @((New-UserOption 'a@contoso.com'))
+        }
+
+        $Response = Invoke-ExecSetSharePointMember -Request $Request -TriggerMetadata $null
+
+        $Response.StatusCode | Should -Be ([int][System.Net.HttpStatusCode]::Forbidden)
+        Should -Invoke New-GraphPostRequest -Times 0 -Exactly -ParameterFilter { $uri -like '*/owners/$ref' }
     }
 
     It 'still removes a single directly-added user from the role group picked in the removal dialog' {

@@ -3,6 +3,7 @@ import { CippIcons } from "../../../../utils/icon-registry"
 import { Layout as DashboardLayout } from "../../../../layouts/index";
 import { CippTablePage } from "../../../../components/CippComponents/CippTablePage.jsx";
 import { useSettings } from "../../../../hooks/use-settings";
+import { isMultiTenant } from "../../../../utils/tenant-selection";
 
 const Page = () => {
   const pageTitle = "Autopilot Deployments";
@@ -11,8 +12,19 @@ const Page = () => {
   // Actions for viewing device in Intune and deployment details
   const actions = [
     {
+      label: "View Device",
+      link: isMultiTenant(tenantFilter)
+        ? "/endpoint/MEM/devices/device?deviceId=[deviceId]&tenantFilter=[Tenant]"
+        : `/endpoint/MEM/devices/device?deviceId=[deviceId]&tenantFilter=${tenantFilter}`,
+      pinned: true,
+      color: "info",
+      icon: <CippIcons.Laptop />,
+      multiPost: false,
+      hideCondition: (row) => !row.deviceId,
+    },
+    {
       label: "View Device in Intune",
-      link: `https://intune.microsoft.com/${tenantFilter}/#view/Microsoft_Intune_Devices/DeviceSettingsMenuBlade/~/overview/mdmDeviceId/[deviceId]`,
+      link: `https://intune.microsoft.com/${isMultiTenant(tenantFilter) ? "[Tenant]" : tenantFilter}/#view/Microsoft_Intune_Devices/DeviceSettingsMenuBlade/~/overview/mdmDeviceId/[deviceId]`,
       pinned: true,
       color: "info",
       icon: <CippIcons.EyeIcon />,
@@ -22,7 +34,7 @@ const Page = () => {
     },
     {
       label: "View Deployment Details",
-      link: `https://intune.microsoft.com/${tenantFilter}/#view/Microsoft_Intune_DeviceSettings/DeploymentOverviewMenuBlade/~/autopilotDeployment/deploymentProfileId/[windowsAutopilotDeploymentProfileDisplayName]`,
+      link: `https://intune.microsoft.com/${isMultiTenant(tenantFilter) ? "[Tenant]" : tenantFilter}/#view/Microsoft_Intune_DeviceSettings/DeploymentOverviewMenuBlade/~/autopilotDeployment/deploymentProfileId/[windowsAutopilotDeploymentProfileDisplayName]`,
       pinned: true,
       color: "info",
       icon: <CippIcons.DocumentTextIcon />,

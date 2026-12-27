@@ -165,7 +165,7 @@ const Page = () => {
       calculatedGroupType = "m365";
     } else if (!group.mailEnabled && group.securityEnabled) {
       groupType = "Security";
-      calculatedGroupType = "security";
+      calculatedGroupType = "generic"; // what ListGroups calls it; "security" means mail-enabled to the template backend
     } else if (group.mailEnabled && group.securityEnabled) {
       groupType = "Mail-Enabled Security";
       calculatedGroupType = "mailenabledsecurity";
@@ -382,7 +382,6 @@ const Page = () => {
           description: "description",
           groupType: "calculatedGroupType",
           membershipRules: "membershipRule",
-          allowExternal: "allowExternal",
           username: "mailNickname",
         },
         confirmText: "Are you sure you want to create a template based on this group?",
@@ -521,6 +520,47 @@ const Page = () => {
           },
         ],
         condition: (row) => row?.calculatedGroupType === "m365",
+      },
+      {
+        label: "Pause dynamic membership",
+        type: "POST",
+        url: "/api/ExecGroupMembershipProcessing",
+        icon: <CippIcons.Pause />,
+        data: {
+          ID: "id",
+          displayName: "displayName",
+          membershipRuleProcessingState: "!Paused",
+        },
+        confirmText:
+          "Pause the membership rule of [displayName]? Members stay as they are until the rule is turned back on.",
+        relatedQueryKeys: [
+          `Group-${groupId}`,
+          `groups-${router.query.tenantFilter ?? userSettingsDefaults.currentTenant}`,
+        ],
+        condition: (row) =>
+          row?.groupTypes?.includes("DynamicMembership") &&
+          row?.membershipRuleProcessingState !== "Paused",
+        multiPost: false,
+      },
+      {
+        label: "Resume dynamic membership",
+        type: "POST",
+        url: "/api/ExecGroupMembershipProcessing",
+        icon: <CippIcons.PlayArrow />,
+        data: {
+          ID: "id",
+          displayName: "displayName",
+          membershipRuleProcessingState: "!On",
+        },
+        confirmText: "Turn the membership rule of [displayName] back on? Members are re-evaluated.",
+        relatedQueryKeys: [
+          `Group-${groupId}`,
+          `groups-${router.query.tenantFilter ?? userSettingsDefaults.currentTenant}`,
+        ],
+        condition: (row) =>
+          row?.groupTypes?.includes("DynamicMembership") &&
+          row?.membershipRuleProcessingState === "Paused",
+        multiPost: false,
       },
       {
         label: "Delete Group",
@@ -679,12 +719,14 @@ const Page = () => {
                 {
                   icon: <CippIcons.Edit />,
                   label: "Edit Group",
-                  link: "/identity/administration/groups/edit?groupId=[id]&groupType=[calculatedGroupType]",
+                  link: "/identity/administration/groups/edit?groupId=[id]&groupType=[groupType]",
                   pinned: true,
                   condition: (row) => row["@odata.type"] === "#microsoft.graph.group",
                 },
               ],
-              data: groupMemberOf?.filter((item) => item?.["@odata.type"] === "#microsoft.graph.group"),
+              data: groupMemberOf
+                ?.filter((item) => item?.["@odata.type"] === "#microsoft.graph.group")
+                .map((item) => ({ ...item, ...calculateGroupType(item) })),
               refreshFunction: refreshFunction,
               simpleColumns: ["displayName", "groupTypes", "securityEnabled", "mailEnabled"],
             },

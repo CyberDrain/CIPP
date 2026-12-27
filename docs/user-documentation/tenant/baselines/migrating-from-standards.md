@@ -20,7 +20,7 @@ Your Standards templates are never changed or deleted by the migration. If you w
 
 1. Go to **CIPP Settings** and open the [Features](../../cipp/settings/features.md) tab.
 2. Open the actions menu on the **Baselines** row and choose **Enable Feature**.
-3. Reload the page. **Baselines** now appears in the menu under Tenant Administration, in place of Standards.
+3. Reload the page. **Baselines** now appears in the menu under Tenant > Baselines and alerts, in place of Standards & Drift.
 
 ## Step 2: Preview the Migration
 

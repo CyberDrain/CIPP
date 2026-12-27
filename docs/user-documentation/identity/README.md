@@ -2,5 +2,5 @@
 icon: user
 ---
 
-# Identity Management
+# Identity
 

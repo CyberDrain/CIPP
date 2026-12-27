@@ -4,9 +4,9 @@ function Enable-CIPPMDEConnector {
         Provisions the Microsoft Defender for Endpoint Intune connector for a tenant.
     .DESCRIPTION
         Checks whether the MDE mobile threat defense connector (partnerState) is already 'available' or 'enabled'.
-        If not, iterates through regional MDE API portal endpoints until one succeeds, then verifies
-        the connector state afterwards. Endpoints are ordered so that the tenant's likely region
-        (based on org countryLetterCode) is tried first.
+        If not, including when the tenant has no connector yet, iterates through regional MDE API portal
+        endpoints until one succeeds, then verifies the connector state afterwards. Endpoints are ordered so
+        that the tenant's likely region (based on org countryLetterCode) is tried first.
     .PARAMETER TenantFilter
         The tenant domain or ID to provision the connector for.
     .FUNCTIONALITY
@@ -17,10 +17,6 @@ function Enable-CIPPMDEConnector {
         [Parameter(Mandatory = $true)]
         [string]$TenantFilter
     )
-
-    # MDE connector ID is fixed across all tenants
-    $ConnectorId = 'fc780465-2017-40d4-a0c5-307022471b92'
-    $ConnectorUri = "https://graph.microsoft.com/beta/deviceManagement/mobileThreatDefenseConnectors/$ConnectorId"
 
     # All known regional provisioning endpoints
     $AllEndpoints = @(
@@ -66,7 +62,7 @@ function Enable-CIPPMDEConnector {
 
     # Check current connector state
     try {
-        $ConnectorState = New-GraphGetRequest -uri $ConnectorUri -tenantid $TenantFilter
+        $ConnectorState = Get-CIPPMDEConnector -TenantFilter $TenantFilter
     } catch {
         $ErrorMessage = Get-CippException -Exception $_
         Write-LogMessage -API 'MDEConnector' -tenant $TenantFilter -message "Failed to retrieve MDE connector state. Error: $($ErrorMessage.NormalizedError)" -Sev Error -LogData $ErrorMessage
@@ -115,7 +111,13 @@ function Enable-CIPPMDEConnector {
     $ProvisionScope = 'https://api.securitycenter.windows.com/.default'
     $SuccessfulEndpoint = $null
 
+    $LastError = $null
     foreach ($endpoint in $PrioritizedEndpoints) {
+        # Each host that does not answer would otherwise hold the run for 100 seconds, past the task limit.
+        if (-not (Test-Connection -TargetName $endpoint -TcpPort 443 -TimeoutSeconds 5 -Quiet)) {
+            Write-Information "Endpoint $endpoint did not accept a connection"
+            continue
+        }
         $ProvisionUri = "https://$endpoint/api/cloud/portal/onboarding/intune/provision"
         try {
             Write-Information "Attempting MDE provisioning for $TenantFilter via $endpoint"
@@ -126,26 +128,30 @@ function Enable-CIPPMDEConnector {
         } catch {
             $ErrorMessage = Get-CippException -Exception $_
             Write-Information "Endpoint $endpoint failed for $TenantFilter`: $($ErrorMessage.NormalizedError)"
+            $LastError = $ErrorMessage.NormalizedError
         }
     }
 
     if (-not $SuccessfulEndpoint) {
-        $Msg = "Failed to provision MDE Intune connector for $TenantFilter - all regional endpoints were unsuccessful."
+        $Reason = $LastError ? "The last error was: $LastError" : 'None of them accepted a connection from this CIPP server.'
+        $Msg = "Failed to provision MDE Intune connector for $TenantFilter - all regional endpoints were unsuccessful. $Reason You can turn on the Intune connection in the Microsoft Defender portal instead (Settings > Endpoints > Advanced features)."
         Write-LogMessage -API 'MDEConnector' -tenant $TenantFilter -message $Msg -Sev Error
         throw $Msg
     }
 
     # Verify the connector state after provisioning
     try {
-        $UpdatedState = New-GraphGetRequest -uri $ConnectorUri -tenantid $TenantFilter
+        $UpdatedState = Get-CIPPMDEConnector -TenantFilter $TenantFilter
     } catch {
         $UpdatedState = $null
     }
 
+    $Success = $UpdatedState.partnerState -in @('available', 'enabled')
     return [PSCustomObject]@{
-        Success      = $UpdatedState.partnerState -in @('available', 'enabled')
+        Success      = $Success
         AlreadyDone  = $false
         Endpoint     = $SuccessfulEndpoint
         PartnerState = $UpdatedState.partnerState
+        ErrorMessage = if (-not $Success) { "The connection was requested, but Intune does not report it as up yet (connector state: $($UpdatedState.partnerState ?? 'none yet')). A new connection can take up to 15 minutes to show, so run this again later. If it stays this way, check the Intune connection in the Microsoft Defender portal." }
     }
 }

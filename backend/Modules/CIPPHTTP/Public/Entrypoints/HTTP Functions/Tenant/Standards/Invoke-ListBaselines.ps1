@@ -13,7 +13,7 @@ function Invoke-ListBaselines {
 
     $APIName = $Request.Params.CIPPEndpoint
     try {
-        $Results = @(Get-CIPPBaseline -ResolveIdentityLabels)
+        $Results = @(Get-CIPPBaseline -ResolveIdentityLabels | Sort-Object -Property templateName)
         $StatusCode = [HttpStatusCode]::OK
     } catch {
         Write-LogMessage -headers $Request.Headers -API $APIName -message "Failed to list baselines: $($_.Exception.Message)" -Sev 'Error'

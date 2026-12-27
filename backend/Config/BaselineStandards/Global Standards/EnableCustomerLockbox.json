@@ -4,7 +4,9 @@
   "cat": "Global Standards",
   "tag": [
     "CIS M365 7.0.0 (1.3.6)",
-    "CustomerLockBoxEnabled"
+    "CustomerLockBoxEnabled",
+    "ASD Blueprint (microsoft-365/settings/org-settings/security-and-privacy)",
+    "ASD Blueprint (design/shared-services/microsoft-365/lockbox)"
   ],
   "impact": "Low Impact",
   "helpText": "**Requires CustomerLockbox (E5, E7, A5, Purview Addon for BP, EDU or FL)** Enables Customer Lockbox that offers an approval process for Microsoft support to access organization data",

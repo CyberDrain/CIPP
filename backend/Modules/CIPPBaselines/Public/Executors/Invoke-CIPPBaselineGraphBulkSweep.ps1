@@ -19,7 +19,8 @@ function Invoke-CIPPBaselineGraphBulkSweep {
                       down to the expected keys, so it never reaches the compare.
 
         Spec (fully rendered):
-          writes[]      - ordered write groups, each { from, method, uri, body, asApp, sequential }.
+          writes[]      - ordered write groups, each { from, method, uri, body, headers, asApp, sequential }.
+                          headers adds request headers (Prefer: create-if-missing).
                           sequential sends the group's requests one at a time, in order, for
                           services that lose concurrent writes to one parent object.
                           'from' names the property on -Current holding the objects (default
@@ -79,6 +80,10 @@ function Invoke-CIPPBaselineGraphBulkSweep {
             if ($Write.PSObject.Properties.Name -contains 'body' -and $null -ne $Write.body) {
                 $Request['body'] = Expand-CIPPBaselineToken -Template $Write.body -Values $Object
                 $Request['headers'] = @{ 'Content-Type' = 'application/json' }
+            }
+            if ($Write.headers) {
+                if (-not $Request['headers']) { $Request['headers'] = @{} }
+                foreach ($Header in $Write.headers.PSObject.Properties) { $Request['headers'][$Header.Name] = "$($Header.Value)" }
             }
             $Request
         }

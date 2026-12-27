@@ -23,6 +23,14 @@ function Invoke-ExecGetSharingReportPdf {
         $BrandingPresetId = [string]($Request.Body.brandingPresetId ?? $Request.Query.brandingPresetId)
         $TenantName = Get-CippReportTenantName -TenantFilter $TenantFilter -BrandingPresetId $BrandingPresetId
 
+        # Section switches from the export dialog; a section missing from the request stays in
+        $Sections = @{
+            anonymous       = $Request.Body.sections.anonymous -ne $false
+            folders         = $Request.Body.sections.folders -ne $false
+            recipients      = $Request.Body.sections.recipients -ne $false
+            concentration   = $Request.Body.sections.concentration -ne $false
+            recommendations = $Request.Body.sections.recommendations -ne $false
+        }
         # The same shaped data the Sharing page reads (from the reporting cache; no live Graph enumeration).
         $Raw = Get-CIPPSharePointSharingReport -TenantFilter $TenantFilter
         $Report = Build-CippSharingReportTree -Data @{
@@ -32,7 +40,7 @@ function Invoke-ExecGetSharingReportPdf {
             links         = $Raw.links
             topRecipients = $Raw.topRecipients
             topLibraries  = $Raw.topLibraries
-        }
+        } -Sections $Sections
 
         $Bytes = ConvertTo-CippReportPdf -Blocks $Report.Blocks -Variables $Report.Variables -TenantName $TenantName -TenantFilter $TenantFilter -ReportName 'Sharing Report' -BrandingPresetId $BrandingPresetId
         $FileName = ConvertTo-CippReportFileName -Name "Sharing_Report_$TenantFilter" -Extension 'pdf'

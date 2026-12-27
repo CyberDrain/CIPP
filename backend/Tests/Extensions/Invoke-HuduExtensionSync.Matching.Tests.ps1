@@ -104,7 +104,7 @@ Describe 'Invoke-HuduExtensionSync matching' {
         }
         $script:People = @(
             [PSCustomObject]@{ id = 101; name = 'Alice'; url = 'a'; fields = @([PSCustomObject]@{ label = 'Email Address'; value = 'ALICE@contoso.com' }); cards = @() }
-            [PSCustomObject]@{ id = 102; name = 'Bob'; url = 'b'; primary_mail = 'bob@contoso.com'; fields = @(); cards = @() }
+            [PSCustomObject]@{ id = 102; name = 'Bob'; url = 'b'; primary_mail = 'bob@contoso.com'; fields = @(); cards = @([PSCustomObject]@{ integrator_name = 'halo'; sync_id = 1091 }) }
             [PSCustomObject]@{ id = 103; name = 'Carol (Manage)'; url = 'c'; fields = @(); cards = @([PSCustomObject]@{ integrator_name = 'cw_manage'; data = [PSCustomObject]@{ communicationItems = @([PSCustomObject]@{ communicationType = 'Email'; value = 'carol@contoso.com' }) } }) }
             [PSCustomObject]@{ id = 104; name = 'Carol (Field)'; url = 'c2'; fields = @([PSCustomObject]@{ label = 'Email Address'; value = 'carol@contoso.com' }); cards = @() }
         )
@@ -115,7 +115,7 @@ Describe 'Invoke-HuduExtensionSync matching' {
         $script:Configuration = [PSCustomObject]@{ Hudu = [PSCustomObject]@{
                 CreateMissingUsers = $true; CreateMissingDevices = $true; IncludeLAPS = $false; IncludeBitLocker = $false
                 ImportDomains = $false; MonitorDomains = $false; HideEmptyRoles = $false
-            } }
+            }; HaloPSA = [PSCustomObject]@{ ResourceURL = 'https://contoso.halopsa.com/api/' } }
     }
 
     BeforeEach {
@@ -167,7 +167,7 @@ Describe 'Invoke-HuduExtensionSync matching' {
         # People assets: capture the matched data handed to the view model, keyed by UPN
         $script:UserInputs = @{}
         Mock Get-CippExtensionUserViewModel {
-            $script:UserInputs[$User.userPrincipalName] = @{ Groups = @($Groups); Policies = @($Policies); MailSettings = $MailSettings; OneDrive = $OneDrive }
+            $script:UserInputs[$User.userPrincipalName] = @{ Groups = @($Groups); Policies = @($Policies); MailSettings = $MailSettings; OneDrive = $OneDrive; PsaLinks = $PsaLinks }
             [ordered]@{ Upn = $User.userPrincipalName }
         }
         Mock Get-CippExtensionUserBody { "body-$($Model.Upn)" }
@@ -228,6 +228,15 @@ Describe 'Invoke-HuduExtensionSync matching' {
         @($script:SetAssets.Id) | Should -Not -Contain 103
         @($script:Result.Errors) -match 'carol@contoso.com: Multiple Users Matched' | Should -Not -BeNullOrEmpty
         @($script:NewAssets | Where-Object Layout -EQ 11).Name | Should -Be @('Dave')
+    }
+
+    It 'links a person with a Halo card to their Halo user page, on the host of the Halo API' {
+        $script:Bob.PsaLinks.Url | Should -Be 'https://contoso.halopsa.com/customers?mainview=user&inactive=false&userid=1091'
+        $script:Alice.PsaLinks | Should -BeNullOrEmpty
+
+        $NoHalo = [PSCustomObject]@{ Hudu = $script:Configuration.Hudu }
+        $null = Invoke-HuduSyncWithConfig -Configuration $NoHalo -TenantFilter 'contoso.onmicrosoft.com'
+        $script:UserInputs['bob@contoso.com'].PsaLinks | Should -BeNullOrEmpty
     }
 
     It 'matches compliance statuses by device name, id suffix, Entra id and missing names' {

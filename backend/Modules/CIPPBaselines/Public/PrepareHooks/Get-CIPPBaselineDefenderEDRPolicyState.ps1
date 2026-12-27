@@ -35,20 +35,30 @@ function Get-CIPPBaselineDefenderEDRPolicyState {
         }
     }
 
+    $Expected = [PSCustomObject]@{
+        policyExists  = $true
+        config        = [bool]$Item.Variables.Config
+        sampleSharing = [bool]$Item.Variables.SampleSharing
+    }
     $Current = [PSCustomObject]@{
         policyExists  = ($null -ne $Policy)
         config        = [bool]$CurrentConfig
         sampleSharing = [bool]$CurrentSampleSharing
     }
+    $IsAssigned = Test-CIPPBaselineDefenderAssignment -Policy $Policy -AssignTo $Item.Variables.AssignTo -TenantFilter $TenantFilter
+    if ($null -ne $IsAssigned) {
+        $Expected | Add-Member -NotePropertyName 'isAssigned' -NotePropertyValue $true
+        $Current | Add-Member -NotePropertyName 'isAssigned' -NotePropertyValue $IsAssigned
+    }
+    if ($IsAssigned -eq $false -and $Policy) {
+        $SettingsDiff = Compare-CIPPIntuneObject -ReferenceObject $Expected -DifferenceObject $Current -ExcludeProperties 'isAssigned'
+        $Current | Add-Member -NotePropertyName 'assignmentOnly' -NotePropertyValue (-not $SettingsDiff)
+    }
     # Carried for the executor.
     $Current | Add-Member -NotePropertyName 'policyId' -NotePropertyValue "$($Policy.id)"
 
     @{
-        Expected = [PSCustomObject]@{
-            policyExists  = $true
-            config        = [bool]$Item.Variables.Config
-            sampleSharing = [bool]$Item.Variables.SampleSharing
-        }
+        Expected = $Expected
         Current  = $Current
     }
 }

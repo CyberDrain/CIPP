@@ -109,7 +109,7 @@ describe('Per-report PDF branding defaults', () => {
 
       const [url, init] = fetchMock.mock.calls.at(-1)
       expect(url).toContain(endpoint)
-      if (endpoint === 'ExecGetShadowAIReportPdf') {
+      if (endpoint !== 'ExecGetMailFlowReportPdf') {
         expect(JSON.parse(init.body)).toMatchObject({
           tenantFilter: TENANT,
           brandingPresetId: preset,

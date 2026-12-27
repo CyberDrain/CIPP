@@ -1,0 +1,71 @@
+{
+  "displayName": "CIPP GPO Allow Inversion Test",
+  "groupPolicySettingMappings": [
+    {
+      "id": "nUmoWkKNOL4zvv9/nXzFvZuxDcCp0PknRAv5OLBgLS4=",
+      "settingName": "Do not sync",
+      "settingValue": "Enabled",
+      "settingValueType": "Boolean",
+      "settingCategory": "Windows Components/Sync your settings",
+      "settingScope": "device",
+      "mdmSettingUri": "./Device/Vendor/MSFT/Policy/Config/ADMX_SettingSync/DisableSettingSync",
+      "mdmSupportedState": "supported",
+      "intuneSettingDefinitionId": "device_vendor_msft_policy_config_admx_settingsync_disablesettingsync",
+      "parentId": null,
+      "childIdList": []
+    },
+    {
+      "id": "nyJFpkZJTs20NTUaAAly3T0Cwg6/yOdz/xrVbR6b8rI=",
+      "settingName": "Turn off location",
+      "settingValue": "Enabled",
+      "settingValueType": "Boolean",
+      "settingCategory": "Windows Components/Location and Sensors",
+      "settingScope": "device",
+      "mdmSettingUri": "./Device/Vendor/MSFT/Policy/Config/System/AllowLocation",
+      "mdmSupportedState": "supported",
+      "intuneSettingDefinitionId": null,
+      "parentId": null,
+      "childIdList": []
+    },
+    {
+      "id": "OhZzEY6owu4iPDQgE4rzVXK6TvMiCFrgy182st1HTVg=",
+      "settingName": "Turn off all Windows spotlight features",
+      "settingValue": "Enabled",
+      "settingValueType": "Boolean",
+      "settingCategory": "Windows Components/Cloud Content",
+      "settingScope": "user",
+      "mdmSettingUri": "./User/Vendor/MSFT/Policy/Config/Experience/AllowWindowsSpotlight",
+      "mdmSupportedState": "supported",
+      "intuneSettingDefinitionId": "user_vendor_msft_policy_config_experience_allowwindowsspotlight",
+      "parentId": null,
+      "childIdList": []
+    },
+    {
+      "id": "FbTQ6qgP0YL1MK1RKtioaXLK9wGYua3DG4llIdAyLrY=",
+      "settingName": "Do not suggest third-party content in Windows spotlight",
+      "settingValue": "Enabled",
+      "settingValueType": "Boolean",
+      "settingCategory": "Windows Components/Cloud Content",
+      "settingScope": "user",
+      "mdmSettingUri": "./User/Vendor/MSFT/Policy/Config/Experience/AllowThirdPartySuggestionsInWindowsSpotlight",
+      "mdmSupportedState": "supported",
+      "intuneSettingDefinitionId": "user_vendor_msft_policy_config_experience_allowthirdpartysuggestionsinwindowsspotlight",
+      "parentId": null,
+      "childIdList": []
+    },
+    {
+      "id": "neKorWtA65Cpr0wNbC+87u/8F2zhGnblgIUwqNiY0jo=",
+      "settingName": "Turn off Windows Copilot",
+      "settingValue": "Enabled",
+      "settingValueType": "Boolean",
+      "settingCategory": "Windows Components/Windows Copilot",
+      "settingScope": "user",
+      "mdmSettingUri": null,
+      "mdmSupportedState": "unsupported",
+      "intuneSettingDefinitionId": null,
+      "parentId": null,
+      "childIdList": []
+    }
+  ],
+  "unsupportedGroupPolicyExtensions": []
+}

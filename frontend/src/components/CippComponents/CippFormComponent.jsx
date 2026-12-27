@@ -532,7 +532,10 @@ export const CippFormComponent = (props) => {
                   <Switch
                     {...omitFullWidth(other)}
                     name={field.name}
-                    inputRef={field.ref}
+                    slotProps={{
+                      ...other.slotProps,
+                      input: { ...other.slotProps?.input, ref: field.ref },
+                    }}
                     checked={Boolean(field.value)}
                     onChange={(event) => field.onChange(event.target.checked)}
                     onBlur={field.onBlur}

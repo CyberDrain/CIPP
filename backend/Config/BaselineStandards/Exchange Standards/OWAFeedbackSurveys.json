@@ -2,7 +2,9 @@
   "name": "OWAFeedbackSurveys",
   "label": "Configure feedback surveys in Outlook on the web",
   "cat": "Exchange Standards",
-  "tag": [],
+  "tag": [
+    "ASD Blueprint (exchange-online/roles/outlook-web-app-policies)"
+  ],
   "impact": "Low Impact",
   "helpText": "Sets whether Outlook on the web and the new Outlook for Windows can ask users for feedback through three surveys: inline feedback surveys on individual features, the Net Promoter Score (NPS) survey that asks users to rate Outlook, and the satisfaction survey. All three are turned off unless you allow them here. Applies to the default OWA mailbox policy only, so exceptions can be made with a separate policy. Changes can take up to 60 minutes to apply.",
   "executiveText": "Controls whether Outlook prompts employees with Microsoft's feedback and rating surveys. Turning them off keeps the Outlook interface free of survey prompts and stops employees from sending survey responses about their mailbox experience directly to Microsoft. Other Microsoft 365 feedback options are not affected.",

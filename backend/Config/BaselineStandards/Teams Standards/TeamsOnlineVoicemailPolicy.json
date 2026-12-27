@@ -1,0 +1,94 @@
+{
+  "name": "TeamsOnlineVoicemailPolicy",
+  "label": "Voicemail transcription and data sharing for Teams",
+  "cat": "Teams Standards",
+  "tag": [
+    "ASD Blueprint (teams/setting-and-policies/global-settings/voice/voicemail)"
+  ],
+  "impact": "Low Impact",
+  "helpText": "Turns off voicemail transcription and stops voicemail data being shared with Microsoft for service improvement, on the Global voicemail policy. Fields left on Don't change keep the tenant's current value.",
+  "executiveText": "Keeps the content of voicemails out of written transcripts in email and out of Microsoft's service improvement programme. Voicemail itself keeps working; callers' messages are delivered as audio only.",
+  "docsDescription": "Sets the Global Teams voicemail policy, which applies to every user without a custom voicemail policy. **Voicemail transcription** starts Off and **Users can share data for service improvement** starts on Deny. With transcription off, voicemail is still delivered to the user's mailbox as an audio file, but without a text transcript.",
+  "impactColour": "info",
+  "addedDate": "2026-12-25",
+  "powershellEquivalent": "Set-CsOnlineVoicemailPolicy -Identity Global -EnableTranscription $false -ShareData Deny",
+  "recommendedBy": [],
+  "requiredCapabilities": [
+    "MCOSTANDARD",
+    "MCOEV",
+    "MCOIMP",
+    "TEAMS1",
+    "Teams_Room_Standard"
+  ],
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "variables": {
+    "EnableTranscription": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Voicemail transcription",
+      "helperText": "Whether voicemail messages are transcribed to text.",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Don't change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": false,
+      "recommended": false
+    },
+    "ShareData": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Users can share data for service improvement",
+      "helperText": "Whether voicemail and transcription data can be shared with Microsoft to improve transcription accuracy.",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Don't change",
+          "value": ""
+        },
+        {
+          "label": "Deny",
+          "value": "Deny"
+        },
+        {
+          "label": "Let the user decide",
+          "value": "Defer"
+        }
+      ],
+      "default": "Deny",
+      "recommended": "Deny"
+    }
+  },
+  "expected": {
+    "EnableTranscription": "%EnableTranscription%",
+    "ShareData": "%ShareData%"
+  },
+  "read": {
+    "cacheType": "CsOnlineVoicemailPolicy"
+  },
+  "remediate": {
+    "executor": "TeamsRequest",
+    "cmdlets": [
+      {
+        "cmdlet": "Set-CsOnlineVoicemailPolicy",
+        "params": {
+          "EnableTranscription": "%EnableTranscription%",
+          "ShareData": "%ShareData%"
+        }
+      }
+    ]
+  }
+}

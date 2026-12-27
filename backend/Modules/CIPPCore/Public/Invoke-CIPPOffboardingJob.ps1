@@ -477,11 +477,12 @@ function Invoke-CIPPOffboardingJob {
                 Condition  = { $Options.DeleteUser -eq $true }
                 Cmdlet     = 'Remove-CIPPUser'
                 Parameters = @{
-                    UserID       = $UserID
-                    Username     = $Username
-                    TenantFilter = $TenantFilter
-                    APIName      = $APIName
-                    Headers      = $Headers
+                    UserID                = $UserID
+                    Username              = $Username
+                    TenantFilter          = $TenantFilter
+                    OnPremisesSyncEnabled = $User.onPremisesSyncEnabled -eq $true
+                    APIName               = $APIName
+                    Headers               = $Headers
                 }
             }
         )

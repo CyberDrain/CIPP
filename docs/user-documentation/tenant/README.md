@@ -2,5 +2,5 @@
 icon: building-user
 ---
 
-# Tenant Administration
+# Tenant
 

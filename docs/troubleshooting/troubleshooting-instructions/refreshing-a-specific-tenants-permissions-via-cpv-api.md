@@ -22,11 +22,11 @@ Sometimes, a manual CPV refresh might be needed in the following scenarios:
 ## Steps to Perform a CPV Permissions Refresh
 
 1. **Navigate to the Tenants List:**
-   * Go to **Settings -> CIPP -> Application Settings**.
+   * Go to **CIPP -> Settings -> Application Settings**.
    * Click on the **Tenants** tab.
 2. **Select the Tenant:**
    * Locate the tenant for which you need to perform the refresh in the list.
-   * Click on the **blue refresh icon** in the "Actions" column next to the tenant's name.
+   * Open the three-dot actions menu on the tenant's row and select **Refresh CPV Permissions**.
 3. **Confirm Refresh:**
    * A confirmation modal will appear, asking if you are sure you want to refresh permissions for the specified tenant.
    * Confirm the action to initiate the permissions refresh process.

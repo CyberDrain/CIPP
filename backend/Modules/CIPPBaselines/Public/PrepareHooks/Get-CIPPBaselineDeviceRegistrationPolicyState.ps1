@@ -54,27 +54,18 @@ function Get-CIPPBaselineDeviceRegistrationPolicyState {
     $Carried = [ordered]@{}
     $Problems = [System.Collections.Generic.List[string]]::new()
 
+    $Groups = Resolve-CIPPBaselineDirectoryReference -TenantFilter $TenantFilter -Kind Group -Reference $WantedGroups
+    $Users = Resolve-CIPPBaselineDirectoryReference -TenantFilter $TenantFilter -Kind User -Reference $WantedUsers
+    foreach ($Lookup in @($Groups, $Users)) { if ($Lookup.Reason) { return @{ Current = $null; NoDataReason = "Selected users and groups: $($Lookup.Reason)"; ConfigError = $Lookup.Failed.Count -eq 0 } } }
+
     if ($WantedGroups.Count -gt 0) {
-        $Groups = @(Get-CIPPBaselineCacheRows -TenantFilter $TenantFilter -Type 'Groups' -Fields 'displayName', 'id')
-        if ($Groups.Count -eq 0 -and -not (Test-CIPPBaselineCacheCollected -TenantFilter $TenantFilter -Type 'Groups')) { return @{ Current = $null; NoDataReason = 'the groups cache could not be collected for this tenant' } }
-        $GroupById = @{}
-        $GroupIdsByName = @{}
-        foreach ($Group in $Groups) {
-            if (-not $Group.id) { continue }
-            $GroupById["$($Group.id)"] = $Group
-            $Name = "$($Group.displayName)".Trim()
-            if (-not $GroupIdsByName.ContainsKey($Name)) { $GroupIdsByName[$Name] = [System.Collections.Generic.List[string]]::new() }
-            $GroupIdsByName[$Name].Add("$($Group.id)")
-        }
         $Resolved = [System.Collections.Generic.List[string]]::new()
         foreach ($Entry in $WantedGroups) {
-            if ($GroupById.ContainsKey($Entry)) { $Resolved.Add("$($GroupById[$Entry].id)"); continue }
-            $Found = $GroupIdsByName[$Entry]
-            if (-not $Found) { $Problems.Add("group '$Entry' was not found") }
-            elseif ($Found.Count -gt 1) { $Problems.Add("group '$Entry' matches $($Found.Count) groups, use its ID instead") }
-            else { $Resolved.Add($Found[0]) }
+            $Found = $Groups.Matches[$Entry]
+            if ($Found.Count -gt 1) { $Problems.Add("group '$Entry' matches $($Found.Count) groups, use its ID instead") }
+            else { $Resolved.Add("$($Found[0].id)") }
         }
-        $FormatGroups = { param($Ids) (@($Ids) | Where-Object { $_ } | Sort-Object -Unique | ForEach-Object { '{0} ({1})' -f ($GroupById["$_"].displayName ?? 'unknown group'), $_ }) -join ', ' }
+        $FormatGroups = { param($Ids) (@($Ids) | Where-Object { $_ } | Sort-Object -Unique | ForEach-Object { '{0} ({1})' -f ($Groups.ById["$_"].displayName ?? 'unknown group'), $_ }) -join ', ' }
         $Expected.allowedToJoinGroups = & $FormatGroups $Resolved
         $Carried.allowedToJoinGroups = & $FormatGroups $Join.groups
         # Carried for the executor, which writes the ids the names resolved to
@@ -82,21 +73,13 @@ function Get-CIPPBaselineDeviceRegistrationPolicyState {
     }
 
     if ($WantedUsers.Count -gt 0) {
-        $Users = @(Get-CIPPBaselineCacheRows -TenantFilter $TenantFilter -Type 'Users' -Fields 'id', 'userPrincipalName')
-        if ($Users.Count -eq 0 -and -not (Test-CIPPBaselineCacheCollected -TenantFilter $TenantFilter -Type 'Users')) { return @{ Current = $null; NoDataReason = 'the users cache could not be collected for this tenant' } }
-        $UserById = @{}
-        $UserIdByUpn = @{}
-        foreach ($User in $Users) {
-            if (-not $User.id) { continue }
-            $UserById["$($User.id)"] = $User
-            if ($User.userPrincipalName) { $UserIdByUpn["$($User.userPrincipalName)"] = "$($User.id)" }
-        }
         $Resolved = [System.Collections.Generic.List[string]]::new()
         foreach ($Entry in $WantedUsers) {
-            $Id = if ($UserById.ContainsKey($Entry)) { "$($UserById[$Entry].id)" } else { $UserIdByUpn[$Entry] }
-            if ($Id) { $Resolved.Add($Id) } else { $Problems.Add("user '$Entry' was not found") }
+            $Found = $Users.Matches[$Entry]
+            if ($Found.Count -gt 1) { $Problems.Add("user '$Entry' matches $($Found.Count) users, use their user principal name instead") }
+            else { $Resolved.Add("$($Found[0].id)") }
         }
-        $FormatUsers = { param($Ids) (@($Ids) | Where-Object { $_ } | Sort-Object -Unique | ForEach-Object { '{0} ({1})' -f ($UserById["$_"].userPrincipalName ?? 'unknown user'), $_ }) -join ', ' }
+        $FormatUsers = { param($Ids) (@($Ids) | Where-Object { $_ } | Sort-Object -Unique | ForEach-Object { '{0} ({1})' -f ($Users.ById["$_"].userPrincipalName ?? 'unknown user'), $_ }) -join ', ' }
         $Expected.allowedToJoinUsers = & $FormatUsers $Resolved
         $Carried.allowedToJoinUsers = & $FormatUsers $Join.users
         $Carried.allowedToJoinUserIds = @($Resolved | Sort-Object -Unique)

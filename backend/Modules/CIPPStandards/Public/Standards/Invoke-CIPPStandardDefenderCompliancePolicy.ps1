@@ -172,13 +172,8 @@ function Invoke-CIPPStandardDefenderCompliancePolicy {
                 } + $ExpectedSettings
                 $Body = $SettingsObj | ConvertTo-Json -Compress
 
-                if ($ConnectorExists) {
-                    $null = New-GraphPOSTRequest -uri $ConnectorUri -tenantid $Tenant -type PATCH -body $Body -AsApp $true
-                    Write-LogMessage -API 'Standards' -tenant $Tenant -message 'Updated Defender Compliance connector settings' -sev Info
-                } else {
-                    $null = New-GraphPOSTRequest -uri 'https://graph.microsoft.com/beta/deviceManagement/mobileThreatDefenseConnectors/' -tenantid $Tenant -type POST -body $Body -AsApp $true
-                    Write-LogMessage -API 'Standards' -tenant $Tenant -message 'Created Defender Compliance connector settings' -sev Info
-                }
+                $null = New-GraphPOSTRequest -uri $ConnectorUri -tenantid $Tenant -type PATCH -body $Body -AsApp $true
+                Write-LogMessage -API 'Standards' -tenant $Tenant -message 'Updated Defender Compliance connector settings' -sev Info
             } catch {
                 $ErrorMessage = Get-NormalizedError -Message $_.Exception.Message
                 Write-LogMessage -API 'Standards' -tenant $Tenant -message "Failed to set Defender Compliance connector: $ErrorMessage" -sev Error

@@ -14,6 +14,7 @@ export const CippInviteGuestDrawer = ({
   buttonText = "Invite Guest",
   requiredPermissions = [],
   PermissionButton = Button,
+  relatedQueryKeys = [],
 }) => {
   const [drawerVisible, setDrawerVisible] = useState(false);
   const userSettingsDefaults = useSettings();
@@ -34,7 +35,7 @@ export const CippInviteGuestDrawer = ({
 
   const inviteGuest = ApiPostCall({
     urlFromData: true,
-    relatedQueryKeys: [`Users-${userSettingsDefaults.currentTenant}`],
+    relatedQueryKeys: [`Users-${userSettingsDefaults.currentTenant}`, ...relatedQueryKeys],
   });
 
   // Reset form fields on successful invitation
@@ -54,7 +55,7 @@ export const CippInviteGuestDrawer = ({
     inviteGuest.mutate({
       url: "/api/AddGuest",
       data: formData,
-      relatedQueryKeys: [`Users-${userSettingsDefaults.currentTenant}`],
+      relatedQueryKeys: [`Users-${userSettingsDefaults.currentTenant}`, ...relatedQueryKeys],
     });
   };
 

@@ -85,7 +85,10 @@ const extractAllResults = (data, extraIgnoreKeys = []) => {
       const ignoreKeys = ['metadata', 'Metadata', 'severity', ...extraIgnoreKeys]
 
       if (typeof obj === 'object') {
+        const resultKeys = ['Results', 'Result', 'results', 'result'].filter((key) => key in obj)
+        // Like a single response, a body that carries Results shows only those, not its other fields.
         Object.keys(obj).forEach((key) => {
+          if (resultKeys.length > 0 && !resultKeys.includes(key)) return
           const value = obj[key]
           if (ignoreKeys.includes(key)) return
           if (['Results', 'Result', 'results', 'result'].includes(key)) {

@@ -34,8 +34,7 @@ import {
   TimelineSeparator,
 } from '@mui/lab'
 import { Grid } from '@mui/system'
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
+import { useEffect, useMemo, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useRouter } from 'next/router'
 import NextLink from 'next/link'
@@ -44,7 +43,10 @@ import { TabbedLayout } from '../../../../layouts/TabbedLayout'
 import tabOptions from '../tabOptions.json'
 import { CippTablePage } from '../../../../components/CippComponents/CippTablePage.jsx'
 import { CippDataTable } from '../../../../components/CippTable/CippDataTable'
-import { CippQueueTracker } from '../../../../components/CippTable/CippQueueTracker'
+import {
+  CippBaselineRunTracker,
+  baselineRunTracking,
+} from '../../../../components/CippBaselines/CippBaselineRunTracker'
 import { CippHead } from '../../../../components/CippComponents/CippHead'
 import { CippInfoBar } from '../../../../components/CippCards/CippInfoBar'
 import { CippChartCard } from '../../../../components/CippCards/CippChartCard'
@@ -736,19 +738,6 @@ const jsonBox = (value, isCompliant) => (
 
 const VIEW_MODES = ['tenant', 'standard', 'template', 'history']
 
-// The baseline run the tracker follows. Kept outside the component because a tenant switch
-// remounts the page; released when the run ends.
-let trackedRun = null
-const trackedRunListeners = new Set()
-const setTrackedRun = (queueId) => {
-  trackedRun = queueId
-  trackedRunListeners.forEach((listener) => listener())
-}
-const subscribeTrackedRun = (listener) => {
-  trackedRunListeners.add(listener)
-  return () => trackedRunListeners.delete(listener)
-}
-
 const Page = () => {
   const pageTitle = 'Baseline Alignment'
   const router = useRouter()
@@ -823,30 +812,6 @@ const Page = () => {
   // keys the table instances register.
   const relatedQueryKeys = ['ListBaseline*']
 
-  // Live run progress: the tracker follows the run this page last started. After a
-  // reload it picks up a baseline run of the caller's that is still going (only those are
-  // Cancellable), found by the name Start-CIPPBaselineOrchestrator gives its queue entry.
-  const queryClient = useQueryClient()
-  const trackedQueueId = useSyncExternalStore(
-    subscribeTrackedRun,
-    () => trackedRun,
-    () => null
-  )
-  const trackRun = (result) => {
-    if (result?.Metadata?.QueueId) setTrackedRun(result.Metadata.QueueId)
-  }
-  const baselineQueues = ApiGetCall({
-    url: '/api/ListCippQueue',
-    queryKey: 'CippQueue-own',
-    staleTime: 0,
-  })
-  const ownRunningQueueId = [baselineQueues.data]
-    .flat()
-    .find((queue) => queue?.Cancellable && String(queue.Name).startsWith('Baseline '))?.QueueId
-  // Held until the tracker itself sees the run end, so a list refresh cannot withdraw it early.
-  useEffect(() => {
-    if (ownRunningQueueId && !trackedRun) setTrackedRun(ownRunningQueueId)
-  }, [ownRunningQueueId])
 
   // Deep link support: /tenant/baselines/alignment?status=Drift lands with the
   // table pre-filtered (the Fleet Overview tiles link here).
@@ -939,8 +904,22 @@ const Page = () => {
     catalog.find((entry) => entry.name === `${standardName}`.split('#')[0])
   const supportsPathDeletion = (standardName) =>
     !!findDefinition(standardName)?.delete
+  // Standards CIPP can only report on, such as a record that has to be added in the portal. Shown while the catalog loads.
+  const canRemediate = (standardName) => {
+    const definition = findDefinition(standardName)
+    return !definition || Boolean(definition.remediate)
+  }
   const baselines = baselinesApi.data ?? []
   const baselineList = Array.isArray(baselines) ? baselines : [baselines]
+  // Tiers carry the baseline name, rollout cards its id.
+  const manualOnlyBaselines = new Set(
+    baselineList.filter((b) => b?.disableScheduledRuns).flatMap((b) => [b.GUID, b.templateName])
+  )
+  const manualOnlyChip = (
+    <Tooltip title="Scheduled runs are off for this baseline: drift is only checked and fixed when someone runs it">
+      <Chip variant="outlined" size="small" color="warning" label="Manual runs only" />
+    </Tooltip>
+  )
   const baselineOptions = [
     { label: 'All baselines', value: 'all' },
     ...baselineList.map((baseline) => ({
@@ -1134,7 +1113,7 @@ const Page = () => {
       label: 'Compare Now',
       type: 'POST',
       url: '/api/ExecBaselineRun',
-      onSuccess: trackRun,
+      ...baselineRunTracking,
       icon: <CippIcons.Compare />,
       color: 'info',
       data: {
@@ -1155,7 +1134,7 @@ const Page = () => {
       label: 'Remediate Now',
       type: 'POST',
       url: '/api/ExecBaselineRun',
-      onSuccess: trackRun,
+      ...baselineRunTracking,
       icon: <CippIcons.PlayArrow />,
       color: 'success',
       // One request per tenant: the backend refuses a second CA deploy for a tenant while one runs.
@@ -1183,7 +1162,7 @@ const Page = () => {
       condition: (row) =>
         !isManualTaskRow(row) &&
         !['Conflict', 'Accepted', 'Partially Accepted', 'Denied - Delete Pending'].includes(row.status),
-      hideCondition: (row) => isManualTaskRow(row),
+      hideCondition: (row) => isManualTaskRow(row) || !canRemediate(row.standardName),
     },
     {
       label: 'Accept Deviation',
@@ -1235,7 +1214,9 @@ const Page = () => {
       relatedQueryKeys,
       condition: (row) =>
         ['Drift', 'Partially Accepted'].includes(row.status) && !isManualTaskRow(row),
-      hideCondition: (row) => isManualTaskRow(row),
+      hideCondition: (row) =>
+        isManualTaskRow(row) ||
+        (!canRemediate(row.standardName) && !supportsPathDeletion(row.standardName)),
     },
     {
       label: 'Undo Accept/Deny',
@@ -1331,7 +1312,7 @@ const Page = () => {
       label: 'Deploy To All Tenants',
       type: 'POST',
       url: '/api/ExecBaselineRun',
-      onSuccess: trackRun,
+      ...baselineRunTracking,
       icon: <CippIcons.PlayArrow />,
       color: 'success',
       data: {
@@ -1344,7 +1325,7 @@ const Page = () => {
       multiPost: false,
       relatedQueryKeys,
       // Manual tasks have nothing to deploy - operators complete them instead.
-      hideCondition: (row) => isManualTaskRow(row),
+      hideCondition: (row) => isManualTaskRow(row) || !canRemediate(row.standardName),
     },
     {
       label: 'Mark Task Complete (All Tenants)',
@@ -1367,7 +1348,7 @@ const Page = () => {
       label: 'Compare All Tenants',
       type: 'POST',
       url: '/api/ExecBaselineRun',
-      onSuccess: trackRun,
+      ...baselineRunTracking,
       icon: <CippIcons.Compare />,
       color: 'info',
       data: {
@@ -1665,6 +1646,7 @@ const Page = () => {
                         }
                       />
                     </Tooltip>
+                    {manualOnlyBaselines.has(tier.templateName) && manualOnlyChip}
                     {tier.alertOnRemediate && (
                       <Tooltip title="An alert fires whenever auto-remediation corrects this standard">
                         <Chip
@@ -2362,7 +2344,7 @@ const Page = () => {
       label: 'Run Baseline Now',
       type: 'POST',
       url: '/api/ExecBaselineRun',
-      onSuccess: trackRun,
+      ...baselineRunTracking,
       icon: <CippIcons.PlayArrow />,
       color: 'info',
       data: { mode: '!run', templateId: 'GUID' },
@@ -2440,6 +2422,10 @@ const Page = () => {
               value: (row.assignedTenants ?? []).join(', '),
             },
             { label: 'Remediation', value: row.remediationPosture },
+            {
+              label: 'Scheduled Runs',
+              value: row.disableScheduledRuns ? 'Off - runs only when started manually' : 'On',
+            },
           ])}
           <Stack spacing={1.5} sx={{ p: 2 }}>
             <Typography
@@ -2713,20 +2699,7 @@ const Page = () => {
       sx={{ alignItems: 'center', flexWrap: 'wrap', flex: '1 1 0', minWidth: 0 }}
     >
       {viewToggle}
-      <CippQueueTracker
-        queueId={trackedQueueId}
-        queryKey="BaselineRun"
-        title="Baseline Run"
-        onQueueComplete={() => {
-          if (trackedRun === trackedQueueId) setTrackedRun(null)
-          queryClient.invalidateQueries({
-            predicate: (query) =>
-              ['ListBaseline', 'CippQueue-own'].some((key) =>
-                String(query.queryKey?.[0]).startsWith(key)
-              ),
-          })
-        }}
-      />
+      <CippBaselineRunTracker />
       <CippBaselineNextRun />
     </Stack>
   )
@@ -2829,6 +2802,7 @@ const Page = () => {
                       label="Final stage"
                     />
                   )}
+                  {manualOnlyBaselines.has(state.templateId) && manualOnlyChip}
                   {state.manualAdvance && (
                     <Tooltip title="The next stage requires manual approval">
                       <Chip
@@ -3831,7 +3805,7 @@ const Page = () => {
               title="Run All Assigned Baselines"
               api={{
                 url: '/api/ExecBaselineRun',
-                onSuccess: trackRun,
+                ...baselineRunTracking,
                 type: 'POST',
                 data: { mode: '!run', tenantFilter: 'tenantFilter' },
                 confirmText:
@@ -3985,6 +3959,7 @@ const Page = () => {
               'stageNames',
               'assignedTenants',
               'remediationPosture',
+              'disableScheduledRuns',
               'updatedAt',
             ]
           : [

@@ -32,9 +32,9 @@ const savedConfig = {
   standard: 'MailContacts',
   instance: 'MailContacts',
   variables: {
-    SecurityContact: 'support@bezalu.com',
-    TechContact: 'support@bezalu.com',
-    GeneralContact: 'support@bezalu.com',
+    SecurityContact: 'support@contoso.com',
+    TechContact: 'support@contoso.com',
+    GeneralContact: 'support@contoso.com',
     MarketingContact: '',
   },
   remediateEnabled: false,
@@ -71,9 +71,9 @@ const fieldValues = () => {
 
 const expectSeeded = () => {
   const values = fieldValues()
-  expect(values['Security contact email']).toBe('support@bezalu.com')
-  expect(values['Technical contact email']).toBe('support@bezalu.com')
-  expect(values['General/privacy contact email']).toBe('support@bezalu.com')
+  expect(values['Security contact email']).toBe('support@contoso.com')
+  expect(values['Technical contact email']).toBe('support@contoso.com')
+  expect(values['General/privacy contact email']).toBe('support@contoso.com')
   expect(values['Marketing contact email']).toBe('')
 }
 

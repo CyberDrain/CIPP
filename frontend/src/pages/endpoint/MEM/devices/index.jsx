@@ -35,6 +35,37 @@ const Page = () => {
     'managedDeviceOwnerType',
     'deviceEnrollmentType',
     'joinType',
+    'lastSyncDateTime',
+    'serialNumber',
+    'isEncrypted',
+  ]
+
+  const filters = [
+    {
+      filterName: 'Non-compliant',
+      value: [{ id: 'complianceState', value: 'noncompliant' }],
+      type: 'column',
+    },
+    ...['Windows', 'macOS', 'iOS', 'Android'].map((os) => ({
+      filterName: os,
+      value: [{ id: 'operatingSystem', value: os, filterFn: 'equals' }],
+      type: 'column',
+    })),
+    {
+      filterName: 'Corporate Owned',
+      value: [{ id: 'managedDeviceOwnerType', value: 'company', filterFn: 'equals' }],
+      type: 'column',
+    },
+    {
+      filterName: 'Personally Owned',
+      value: [{ id: 'managedDeviceOwnerType', value: 'personal', filterFn: 'equals' }],
+      type: 'column',
+    },
+    {
+      filterName: 'Not Encrypted',
+      value: [{ id: 'isEncrypted', value: 'No' }],
+      type: 'column',
+    },
   ]
 
   return (
@@ -57,6 +88,7 @@ const Page = () => {
           condition: (row) => Boolean(row?.id),
         }}
         simpleColumns={simpleColumns}
+        filters={filters}
         cardButton={
           <Stack direction="row" spacing={1} sx={{
             alignItems: "center"

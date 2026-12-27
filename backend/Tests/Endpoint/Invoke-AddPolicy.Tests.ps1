@@ -60,6 +60,18 @@ Describe 'Invoke-AddPolicy per-tenant placeholders' {
         ($script:Deployed['b.onmicrosoft.com'] | ConvertFrom-Json).description | Should -Be 'site BBB'
     }
 
+    It 'leaves reusable settings to the per-tenant deployment, so one tenant failing does not stop the rest' {
+        $Request = New-DeployRequest $null
+        $Request.Body.TemplateType = 'Catalog'
+        $Request.Body | Add-Member -NotePropertyName ReusableSettings -NotePropertyValue @(@{ displayName = 'Remote hosts'; templateId = 'tpl-1' })
+        Mock Set-CIPPIntunePolicy { if ($tenantFilter -eq 'a.onmicrosoft.com') { throw 'Failed to deploy reusable setting' } }
+
+        $Response = Invoke-AddPolicy -Request $Request
+
+        Should -Invoke Set-CIPPIntunePolicy -Times 2 -Exactly -ParameterFilter { $ReusableSettings.templateId -eq 'tpl-1' }
+        $Response.Body.Results | Should -Contain 'Failed to deploy reusable setting'
+    }
+
     It 'writes a value as literal, JSON-escaped text and matches the placeholder exactly' {
         $null = Invoke-AddPolicy -Request (New-DeployRequest ([pscustomobject]@{
                     'a.onmicrosoft.com' = [pscustomobject]@{ '%sitecode%' = 'say "hi" $1' }

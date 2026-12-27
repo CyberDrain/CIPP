@@ -4,7 +4,8 @@
   "cat": "Intune Standards",
   "tag": [
     "CIS M365 7.0.0 (5.1.4.2)",
-    "CISA (MS.AAD.17.1v1)"
+    "CISA (MS.AAD.17.1v1)",
+    "ASD Blueprint (entra-id/devices/device-settings)"
   ],
   "impact": "Medium Impact",
   "helpText": "Sets the maximum number of devices that can be registered by a user. A value of 0 disables device registration by users",

@@ -3,7 +3,8 @@
 # engine; only the caches and the Graph batch call are mocked.
 
 BeforeAll {
-    $script:RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
+    $script:RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
+    . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/Helpers/Resolve-CIPPBaselineDirectoryReference.ps1')
 
     function Write-LogMessage { param($API, $tenant, $message, $Sev, $LogData) }
     function Set-CippBaselineRunContext { param($RunId) }
@@ -66,7 +67,7 @@ Describe 'GlobalSecureAccessInternetAccess' {
         Mock Set-CIPPDBCacheNetworkAccess {}
         Mock Get-CIPPTenantCapabilities { [pscustomobject]@{ AAD_PREMIUM = $true; Entra_Premium_Internet_Access = $true } }
         Mock New-CIPPDbRequest { $script:Row } -ParameterFilter { $Type -eq 'NetworkAccess' }
-        Mock New-GraphBulkRequest { foreach ($Request in $Requests) { $script:Requests.Add($Request); [pscustomobject]@{ id = $Request.id; status = 204 } } }
+        Mock New-GraphBulkRequest { foreach ($Request in $Requests) { if ($Request.method -eq 'GET') { [pscustomobject]@{ id = $Request.id; status = 200; body = [pscustomobject]@{ value = @($script:Groups) } } } else { $script:Requests.Add($Request); [pscustomobject]@{ id = $Request.id; status = 204 } } } }
     }
 
     It 'manages the Internet profile, not the Microsoft 365 one' {

@@ -175,6 +175,52 @@ Describe 'Invoke-CIPPBaselineStandard pending verification' {
     }
 }
 
+Describe 'Invoke-CIPPBaselineStandard remediate.refreshCaches' {
+    BeforeEach {
+        $script:Now = [int64]([datetimeoffset]::UtcNow.ToUnixTimeSeconds())
+        $script:Prior = $null
+        $script:Narrowed = [PSCustomObject]@{
+            name = 'TestStd'; label = 'Test Standard'; requiredCapabilities = @(); variables = [PSCustomObject]@{}
+            read      = [PSCustomObject]@{ cacheType = 'TestCache'; requiredCaches = @('OtherCache') }
+            expected  = [PSCustomObject]@{ enabled = $true }
+            remediate = [PSCustomObject]@{ executor = 'TestStd'; refreshCaches = @('Groups') }
+        }
+        Mock Get-CIPPBaselineDefinition { $script:Narrowed }
+        Mock Get-CIPPAzDataTableEntity { $script:Prior }
+        Mock New-CIPPDbRequest { [PSCustomObject]@{ enabled = $true } }
+        Mock Set-CIPPBaselineResult { }
+        Mock Add-CIPPBaselineHistoryEvent { }
+        Mock Send-CIPPBaselineAlert { }
+        Mock Remove-CIPPAzDataTableEntity { }
+        Mock Write-LogMessage { }
+    }
+
+    It 'refreshes only the declared caches after a write' {
+        (Invoke-CIPPBaselineStandard -Item $script:EngineItem -Mode 'compare').CacheType | Should -Be @('Groups')
+    }
+
+    It 'refreshes every read cache when none are declared' {
+        $script:Narrowed.PSObject.Properties.Remove('remediate')
+        (Invoke-CIPPBaselineStandard -Item $script:EngineItem -Mode 'compare').CacheType | Should -Be @('OtherCache', 'TestCache')
+    }
+
+    It '<Case>' -ForEach @(
+        @{ Case = 'keeps a pending row while the declared refresh cache predates the remediation'; StaleType = 'Groups'; Outcome = 'Skipped-NoCache' }
+        @{ Case = 'verifies once the declared refresh cache is newer, however old the read cache is'; StaleType = 'TestCache'; Outcome = 'Compliant' }
+    ) {
+        $script:Prior = [PSCustomObject]@{
+            PartitionKey = $script:Tenant; RowKey = 'TestStd'; StandardName = 'TestStd'; Status = 'Compliant'
+            PendingVerification = $true; LastRemediated = $script:Now - 60; LastRun = $script:Now - 60
+        }
+        $script:StaleType = $StaleType
+        Mock Get-CIPPDbItem {
+            $Age = if ($Type -eq $script:StaleType) { -10 } else { 0 }
+            [PSCustomObject]@{ DataCount = 1; Timestamp = [datetimeoffset]::UtcNow.AddMinutes($Age) }
+        }
+        (Invoke-CIPPBaselineStandard -Item $script:EngineItem -Mode 'compare').Outcome | Should -Be $Outcome
+    }
+}
+
 Describe 'Invoke-CIPPBaselineStandard render option-unwrap' {
     BeforeEach {
         Mock Get-CIPPAzDataTableEntity { @() }
@@ -629,9 +675,51 @@ Describe 'Invoke-CIPPBaselineStandard remediation alerting and write failures' {
         Should -Invoke Send-CIPPBaselineAlert -Times 1 -Exactly
     }
 
+    It 'alerts when a scheduled run finds and fixes drift on a setting that was Compliant last run' {
+        $CheckFirst = $script:WriteAlwaysDefinition.PSObject.Copy()
+        $CheckFirst.checkBeforeRun = $true
+        Mock Get-CIPPBaselineDefinition { $CheckFirst }
+        Mock Get-CIPPAzDataTableEntity { @(& $script:PriorRow 'Compliant') }
+        Mock New-CIPPDbRequest { [PSCustomObject]@{ enabled = $false } }
+        $Result = Invoke-CIPPBaselineStandard -Item $script:WriteAlwaysItem -Mode 'run'
+        $Result.Outcome | Should -Be 'Remediated'
+        $Result.AlertEvent | Should -Be 'Remediated'
+        Should -Invoke Send-CIPPBaselineAlert -Times 1 -Exactly
+    }
+
+    It 'a write-always standard alerts when its compare found real drift, even from Compliant' {
+        Mock Get-CIPPAzDataTableEntity { @(& $script:PriorRow 'Compliant') }
+        Mock New-CIPPDbRequest { [PSCustomObject]@{ enabled = $false } }
+        $Result = Invoke-CIPPBaselineStandard -Item $script:WriteAlwaysItem -Mode 'run'
+        $Result.AlertEvent | Should -Be 'Remediated'
+        Should -Invoke Send-CIPPBaselineAlert -Times 1 -Exactly
+    }
+
+    It 'drift right after an unverified write does not re-alert every run' {
+        Mock Get-CIPPAzDataTableEntity {
+            $Row = & $script:PriorRow 'Compliant'
+            $Row | Add-Member -NotePropertyName PendingVerification -NotePropertyValue $true
+            @($Row)
+        }
+        Mock New-CIPPDbRequest { [PSCustomObject]@{ enabled = $false } }
+        $Result = Invoke-CIPPBaselineStandard -Item $script:WriteAlwaysItem -Mode 'run'
+        $Result.Outcome | Should -Be 'Remediated'
+        $Result.AlertEvent | Should -BeNullOrEmpty
+        Should -Invoke Send-CIPPBaselineAlert -Times 0 -Exactly
+    }
+
     It 'an operator-triggered fix does not raise the "fixed automatically" alert' {
         Mock Get-CIPPAzDataTableEntity { @(& $script:PriorRow 'Drift') }
         $Result = Invoke-CIPPBaselineStandard -Item $script:WriteAlwaysItem -Mode 'oneoff' -TriggeredBy 'operator@contoso.com' -Force
+        $Result.Outcome | Should -Be 'Remediated'
+        $Result.AlertEvent | Should -BeNullOrEmpty
+        Should -Invoke Send-CIPPBaselineAlert -Times 0 -Exactly
+    }
+
+    It 'an operator-triggered run that finds and fixes drift on a Compliant setting does not alert' {
+        Mock Get-CIPPAzDataTableEntity { @(& $script:PriorRow 'Compliant') }
+        Mock New-CIPPDbRequest { [PSCustomObject]@{ enabled = $false } }
+        $Result = Invoke-CIPPBaselineStandard -Item $script:WriteAlwaysItem -Mode 'run' -TriggeredBy 'operator@contoso.com' -Force
         $Result.Outcome | Should -Be 'Remediated'
         $Result.AlertEvent | Should -BeNullOrEmpty
         Should -Invoke Send-CIPPBaselineAlert -Times 0 -Exactly
@@ -673,5 +761,36 @@ Describe 'Invoke-CIPPBaselineStandard remediation alerting and write failures' {
         $Result = Invoke-CIPPBaselineStandard -Item $script:WriteAlwaysItem -Mode 'run'
         $Result.Outcome | Should -Be 'Error'
         $Result.Status | Should -Be 'Denied - Remediate Pending'
+    }
+}
+
+Describe 'Invoke-CIPPBaselineStandard strict list compare from a prepare hook' {
+    BeforeEach {
+        function global:Get-CIPPBaselineTestListState { param($Item, $TenantFilter)
+            @{
+                Expected      = [PSCustomObject]@{ groupExists = $true; joining = @(); leaving = @() }
+                Current       = [PSCustomObject]@{ groupExists = $true; joining = @($script:Joining); leaving = @() }
+                StrictCompare = @('joining', 'leaving')
+            }
+        }
+        $script:ListDefinition = [PSCustomObject]@{
+            name = 'TestStd'; label = 'Test Standard'; requiredCapabilities = @(); variables = [PSCustomObject]@{}
+            read = [PSCustomObject]@{ cacheType = 'TestCache' }; prepare = 'Get-CIPPBaselineTestListState'; compare = 'subset'
+        }
+        Mock Get-CIPPBaselineDefinition { $script:ListDefinition }
+        Mock Get-CIPPAzDataTableEntity { }
+        Mock Set-CIPPBaselineResult { }
+        Mock Add-CIPPBaselineHistoryEvent { }
+        Mock Send-CIPPBaselineAlert { }
+        Mock Remove-CIPPAzDataTableEntity { }
+        Mock Write-LogMessage { }
+    }
+    AfterAll { Remove-Item function:global:Get-CIPPBaselineTestListState -ErrorAction SilentlyContinue }
+
+    It 'grades someone joining as drift and an empty list as compliant' {
+        $script:Joining = @('jane@contoso.com')
+        (Invoke-CIPPBaselineStandard -Item $script:EngineItem -Mode 'compare').Status | Should -Be 'Drift'
+        $script:Joining = @()
+        (Invoke-CIPPBaselineStandard -Item $script:EngineItem -Mode 'compare').Status | Should -Be 'Compliant'
     }
 }

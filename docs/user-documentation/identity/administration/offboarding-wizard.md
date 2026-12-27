@@ -103,6 +103,8 @@ A OneDrive copy needs the account blocked, so choosing a copy destination turns 
 {% endhint %}
 
 {% hint style="info" %}
+**Delete user** does not remove an account synced from on-premises Active Directory: the next sync restores it. Delete it in AD or remove it from the sync scope instead.
+
 Selecting **Delete user** greys out every other offboarding setting, including the licence, mailbox access, forwarding, out of office, and OneDrive copy settings, since they go with the account. **Grant OneDrive Full Access** stays available.
 {% endhint %}
 

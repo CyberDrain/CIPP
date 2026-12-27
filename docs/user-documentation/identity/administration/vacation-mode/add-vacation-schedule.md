@@ -110,6 +110,7 @@ Turning automatic replies off at the end date preserves whatever the message say
 | Scheduled End Date     | When they are reversed.                                                                                                 |
 | Post Execution Actions | Which channels are notified as the tasks run: Webhook, Email, PSA, or Push (a notification to your own registered devices). |
 | Reference              | Free text carried onto every task the vacation creates, which is what ties them together on the [.](./ "mention") page. |
+| HaloPSA Ticket         | An existing HaloPSA ticket to add the results of every task to as notes, at both the start and the end of the vacation, instead of raising new tickets. Only shown once PSA is selected and the HaloPSA integration is enabled. |
 {% endstep %}
 
 {% step %}

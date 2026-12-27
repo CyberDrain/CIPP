@@ -8,7 +8,9 @@
     "PhishingProtection",
     "forms_phishing_protection",
     "CMMC (SI.L2-3.14.6)",
-    "NIST SP 800-171 (3.14.6)"
+    "NIST SP 800-171 (3.14.6)",
+    "ASD Blueprint (microsoft-365/settings/org-settings/services)",
+    "ASD Blueprint (design/shared-services/forms/_index)"
   ],
   "impact": "Low Impact",
   "helpText": "Enables internal phishing protection for Microsoft Forms to help prevent malicious forms from being created and shared within the organization. This feature scans forms created by internal users for potential phishing content and suspicious patterns.",

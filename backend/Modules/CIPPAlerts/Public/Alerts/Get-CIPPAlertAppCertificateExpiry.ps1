@@ -15,6 +15,7 @@ function Get-CIPPAlertAppCertificateExpiry {
     $AlertData = @()
     # A cache read that fails is 'could not check', not 'nothing expiring': skip the reconcile so open items stay open.
     $ReadFailed = $false
+    $Excluded = @(([string](Get-CIPPTextReplacement -TenantFilter $TenantFilter -Text ([string]$InputValue))).Split(',').Trim().Where({ $_ }))
 
     try {
         $appList = New-CIPPDbRequest -TenantFilter $TenantFilter -Type 'Apps'
@@ -25,10 +26,12 @@ function Get-CIPPAlertAppCertificateExpiry {
 
     $AppAlertData = foreach ($App in $appList) {
         if ($App.displayName -match 'ConnectSyncProvisioning') { continue }
+        if ($Excluded -contains $App.appId -or $Excluded -contains $App.displayName) { continue }
         if ($App.keyCredentials) {
             foreach ($Credential in $App.keyCredentials) {
                 if ($Credential.endDateTime -lt $Now.AddDays(30) -and $Credential.endDateTime -gt $Now.AddDays(-7)) {
                     @{
+                        Id          = '{0}-{1}' -f $App.appId, $Credential.keyId
                         DisplayName = $App.displayName
                         Expires     = $Credential.endDateTime
                         AppId       = $App.appId
@@ -48,12 +51,14 @@ function Get-CIPPAlertAppCertificateExpiry {
 
     $SamlAlertData = foreach ($ServicePrincipal in $servicePrincipals) {
         if ($ServicePrincipal.displayName -match 'ConnectSyncProvisioning') { continue }
+        if ($Excluded -contains $ServicePrincipal.appId -or $Excluded -contains $ServicePrincipal.displayName) { continue }
         $ExpiryDate = $null
         if ($ServicePrincipal.preferredTokenSigningKeyEndDateTime) {
             $ExpiryDate = [datetime]$ServicePrincipal.preferredTokenSigningKeyEndDateTime
         }
         if ($ExpiryDate -and $ExpiryDate -lt $Now.AddDays(30) -and $ExpiryDate -gt $Now.AddDays(-7)) {
             @{
+                Id                 = '{0}-{1}' -f $ServicePrincipal.appId, $ServicePrincipal.preferredTokenSigningKeyThumbprint
                 DisplayName        = $ServicePrincipal.displayName
                 Expires            = $ExpiryDate
                 AppId              = $ServicePrincipal.appId

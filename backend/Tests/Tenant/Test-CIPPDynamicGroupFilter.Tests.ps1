@@ -93,6 +93,64 @@ Describe 'Test-CIPPDynamicGroupFilter' {
         (Invoke-Rule -Rule $Rule -Tenants $Tenants).customerId | Should -Be @('c2')
     }
 
+    Context 'Equals/Not Equals saved with several values' {
+        BeforeAll {
+            $Guid1 = '11111111-1111-1111-1111-111111111111'
+            $Guid2 = '22222222-2222-2222-2222-222222222222'
+            $PlanTenants = @(
+                [pscustomobject]@{ customerId = 'c1'; servicePlans = @('INTUNE_A'); skuId = @($Guid1) }
+                [pscustomobject]@{ customerId = 'c2'; servicePlans = @('AAD_PREMIUM', 'EXCHANGE_S_STANDARD'); skuId = @($Guid2) }
+                [pscustomobject]@{ customerId = 'c3'; servicePlans = @('EXCHANGE_S_STANDARD'); skuId = @() }
+            )
+        }
+
+        It 'availableServicePlan <Operator> with two values matches <Expected>' -ForEach @(
+            @{ Operator = 'eq'; Expected = @('c1', 'c2') }
+            @{ Operator = 'ne'; Expected = @('c3') }
+        ) {
+            $Rule = [pscustomobject]@{ property = 'availableServicePlan'; operator = $Operator; value = @([pscustomobject]@{ value = 'INTUNE_A' }, [pscustomobject]@{ value = 'AAD_PREMIUM' }) }
+            (Invoke-Rule -Rule $Rule -Tenants $PlanTenants).customerId | Should -Be $Expected
+        }
+
+        It 'availableLicense <Operator> with two values matches <Expected>' -ForEach @(
+            @{ Operator = 'eq'; Expected = @('c1', 'c2') }
+            @{ Operator = 'ne'; Expected = @('c3') }
+        ) {
+            $Rule = [pscustomobject]@{ property = 'availableLicense'; operator = $Operator; value = @([pscustomobject]@{ value = 'A'; guid = $Guid1 }, [pscustomobject]@{ value = 'B'; guid = $Guid2 }) }
+            (Invoke-Rule -Rule $Rule -Tenants $PlanTenants).customerId | Should -Be $Expected
+        }
+
+        It 'a single value in an array still compares as <Operator>' -ForEach @(
+            @{ Operator = 'eq'; Expected = @('c1') }
+            @{ Operator = 'ne'; Expected = @('c2', 'c3') }
+        ) {
+            $Rule = [pscustomobject]@{ property = 'availableLicense'; operator = $Operator; value = @([pscustomobject]@{ value = 'A'; guid = $Guid1 }) }
+            (Invoke-Rule -Rule $Rule -Tenants $PlanTenants).customerId | Should -Be $Expected
+        }
+
+        It 'delegatedAccessStatus <Operator> with <Case> matches <Expected>' -ForEach @(
+            @{ Case = 'two values'; Operator = 'eq'; Values = @('granularDelegatedAdminPrivileges', 'directTenant'); Expected = @('c1', 'c2') }
+            @{ Case = 'two values'; Operator = 'ne'; Values = @('granularDelegatedAdminPrivileges', 'directTenant'); Expected = @('c3') }
+            @{ Case = 'one value'; Operator = 'ne'; Values = @('directTenant'); Expected = @('c1', 'c3') }
+            @{ Case = 'two values'; Operator = 'notIn'; Values = @('granularDelegatedAdminPrivileges', 'directTenant'); Expected = @('c3') }
+        ) {
+            $Rule = [pscustomobject]@{ property = 'delegatedAccessStatus'; operator = $Operator; value = @($Values | ForEach-Object { [pscustomobject]@{ value = $_ } }) }
+            $Tenants = @((New-Tenant -Id 'c1'), (New-Tenant -Id 'c2' -Status 'directTenant'), (New-Tenant -Id 'c3' -Status 'none'))
+            (Invoke-Rule -Rule $Rule -Tenants $Tenants).customerId | Should -Be $Expected
+        }
+
+        It 'refuses a delegatedAccessStatus list with an unsafe value' {
+            $Rule = [pscustomobject]@{ property = 'delegatedAccessStatus'; operator = 'eq'; value = @([pscustomobject]@{ value = 'directTenant' }, [pscustomobject]@{ value = 'x$(1)' }) }
+            Test-CIPPDynamicGroupFilter -Rule $Rule -WarningAction SilentlyContinue | Should -BeNullOrEmpty
+        }
+
+        It 'tenantGroupMember eq with two groups matches members of either' {
+            $Rule = [pscustomobject]@{ property = 'tenantGroupMember'; operator = 'eq'; value = @([pscustomobject]@{ value = $Guid1 }, [pscustomobject]@{ value = $Guid2 }) }
+            $String = Test-CIPPDynamicGroupFilter -Rule $Rule -TenantGroupMembersCache @{ $Guid1 = @('c1'); $Guid2 = @('c2') }
+            (@($PlanTenants) | Where-Object ([ScriptBlock]::Create($String))).customerId | Should -Be @('c1', 'c2')
+        }
+    }
+
     It 'accepts every rule property the tenant groups API will save' {
         # The API validates rules on save; a property allowed there but not here (or the reverse) breaks the group
         $Pattern = "AllowedDynamicProperties = @\((.+?)\)"

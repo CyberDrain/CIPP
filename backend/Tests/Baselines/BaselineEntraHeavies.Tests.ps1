@@ -4,12 +4,15 @@
 
 BeforeAll {
     $script:RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
+    function New-GraphBulkRequest { param($tenantid, $Requests, $asapp, $Version, $scope) }
+    . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/Helpers/Resolve-CIPPBaselineDirectoryReference.ps1')
     $Baselines = Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public'
 
     function New-CIPPDbRequest { param($TenantFilter, $Type) }
     function Write-LogMessage { param($API, $tenant, $message, $Sev, $LogData) }
     function Get-CIPPDbItem { param($TenantFilter, $Type, [switch]$CountsOnly) }
     function New-GraphGetRequest { param($uri, $tenantid, $AsApp) }
+    function Get-Tenants { param($TenantFilter) }
     function New-GraphPostRequest { param($uri, $tenantid, $type, $body, $AsApp, $ContentType, $scope) }
     function Set-CIPPRegistrationCampaign { param($Tenant, $State, $TargetedAuthenticationMethod, $SnoozeDurationInDays, $EnforceRegistrationAfterAllowedSnoozes, $IncludeTargets, $ExcludeTargets, $APIName) }
     function Set-CIPPAuthenticationPolicy { param($Tenant, $APIName, $AuthenticationMethodId, [bool]$Enabled, $GroupIds, $MicrosoftAuthenticatorSoftwareOathEnabled, $MicrosoftAuthenticatorDisplayAppInfo, $MicrosoftAuthenticatorDisplayLocation, $MicrosoftAuthenticatorCompanionApp, $TAPisUsableOnce, $TAPDefaultLifeTime, $TAPMinimumLifetime, $TAPMaximumLifetime, $TAPDefaultLength, $QRCodeLifetimeInDays, $QRCodePinLength, $EmailAllowExternalIdToUseEmailOtp, $ExcludeGroupIds, $PasswordAllowChangeAfterSecureSignIn) }
@@ -70,7 +73,10 @@ Describe 'Get-CIPPBaselineNudgeMFAState' {
             if ($Type -eq 'AuthenticationMethodsPolicy') { @($script:Campaign | ConvertTo-Cached) } else { @(@{ id = 'g1'; displayName = 'Some Other Group' } | ConvertTo-Cached) }
         }
         $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ state = 'enabled'; snoozeDurationInDays = 1; enforceRegistrationAfterAllowedSnoozes = $true; includeTargets = 'Nonexistent Group' } }
-        (Get-CIPPBaselineNudgeMFAState -Item $Item -TenantFilter $script:Tenant).Current | Should -BeNullOrEmpty
+        $Prepared = Get-CIPPBaselineNudgeMFAState -Item $Item -TenantFilter $script:Tenant
+        $Prepared.Current | Should -BeNullOrEmpty
+        $Prepared.ConfigError | Should -BeTrue
+        $Prepared.NoDataReason | Should -Be "no group named 'Nonexistent Group' exists in this tenant"
     }
 
     It 'an exact group name match excludes groups that only share its prefix' {
@@ -173,7 +179,7 @@ Describe 'Get-CIPPBaselineAuthenticationMethodsState' {
         @($Prepared.Current.remediationSets[0].Params.ExcludeGroupIds | Sort-Object) | Should -Be @('g-admins', 'g-pilot')
     }
 
-    It 'leaves the include targets alone when the target group does not resolve' {
+    It 'refuses to grade when the target group does not exist, so its targeting is never left unchecked' {
         $PilotPolicy = @{ authenticationMethodConfigurations = @(
                 @{ id = 'Sms'; state = 'disabled'; includeTargets = @(@{ id = 'g-pilot'; targetType = 'group' }) }
             ) }
@@ -182,8 +188,9 @@ Describe 'Get-CIPPBaselineAuthenticationMethodsState' {
         }
         $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ SMSEnabled = $true; SMSGroup = 'CIPPTestMissing' } }
         $Prepared = Get-CIPPBaselineAuthenticationMethodsState -Item $Item -TenantFilter $script:Tenant
-        $Prepared.Current.remediationSets[0].Params.Enabled | Should -BeTrue
-        $Prepared.Current.remediationSets[0].Params.Keys | Should -Not -Contain 'GroupIds'
+        $Prepared.Current | Should -BeNullOrEmpty
+        $Prepared.ConfigError | Should -BeTrue
+        $Prepared.NoDataReason | Should -Be "no group named 'CIPPTestMissing' exists in this tenant"
     }
 
     It 'targets the resolved group, or all users when no group is set' {
@@ -199,6 +206,22 @@ Describe 'Get-CIPPBaselineAuthenticationMethodsState' {
         $Sets = $Prepared.Current.remediationSets
         $Sets.Where({ $_.Label -eq 'SMS' })[0].Params.GroupIds | Should -Be @('g-pilot')
         $Sets.Where({ $_.Label -eq 'Voice Call' })[0].Params.GroupIds | Should -Be @('all_users')
+    }
+
+    It 'targets every group whose name starts with the configured name, including one created since the cache was collected' {
+        $PilotPolicy = @{ authenticationMethodConfigurations = @(@{ id = 'Sms'; state = 'enabled'; includeTargets = @(@{ id = 'g-mfa'; targetType = 'group' }, @{ id = 'g-mfa-pilot'; targetType = 'group' }) }) }
+        Mock New-CIPPDbRequest {
+            if ($Type -eq 'AuthenticationMethodsPolicy') { @($PilotPolicy | ConvertTo-Cached) } else { @(@{ id = 'g-mfa'; displayName = 'MFA' } | ConvertTo-Cached) }
+        }
+        Mock New-GraphBulkRequest { @{ id = $Requests[0].id; status = 200; body = (@{ value = @(@{ id = 'g-mfa'; displayName = 'MFA' }, @{ id = 'g-mfa-pilot'; displayName = 'MFA-Pilot' }) } | ConvertTo-Cached) } }
+        $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ SMSEnabled = $true; SMSGroup = 'MFA'; VoiceEnabled = $true; VoiceGroup = 'Not In Policy' } }
+        $Prepared = Get-CIPPBaselineAuthenticationMethodsState -Item $Item -TenantFilter $script:Tenant
+        $Prepared.NoDataReason | Should -BeNullOrEmpty
+        # The policy already targets both groups the prefix matches, so SMS is compliant and nothing is removed
+        @($Prepared.Current.methodsOutOfPolicy) | Should -Not -Match '^SMS'
+        @($Prepared.Current.remediationSets.Label) | Should -Not -Contain 'SMS'
+        # Voice is not in the tenant's policy, so its group is never looked up or reported missing
+        Should -Invoke New-GraphBulkRequest -Times 1 -Exactly -ParameterFilter { @($Requests).Count -eq 1 }
     }
 
     It 'writes each drifted method through the shared policy helper, compliant ones untouched' {
@@ -459,6 +482,63 @@ Describe 'Get-CIPPBaselineOauthConsentState' {
         $Prepared = Get-CIPPBaselineOauthConsentState -Item $Item -TenantFilter $script:Tenant
         $Prepared.Current.missingIncludes | Should -Be @('application|app-1')
     }
+
+    Context 'low-risk consent' {
+        BeforeAll {
+            $script:TenantId = 'eda053f2-4add-41dc-9feb-78a5fc0934c9'
+            $script:LowItem = [PSCustomObject]@{ Variables = [PSCustomObject]@{ AllowLowRisk = $true } }
+            $script:O365Include = @{ permissionType = 'delegated'; permissionClassification = 'all'; clientApplicationIds = @('00b41c95-dab0-4487-9791-b9d2c32c80f2') }
+            $script:VerifiedInclude = @{ permissionType = 'delegated'; permissionClassification = 'low'; clientApplicationIds = @('all'); clientApplicationTenantIds = @('all'); clientApplicationsFromVerifiedPublisherOnly = $true }
+            $script:OwnInclude = @{ permissionType = 'delegated'; permissionClassification = 'low'; clientApplicationIds = @('all'); clientApplicationTenantIds = @($script:TenantId); clientApplicationsFromVerifiedPublisherOnly = $false }
+            $script:AllClassified = @('email', 'offline_access', 'openid', 'profile', 'User.Read') | ForEach-Object { @{ permissionName = $_; classification = 'low' } }
+        }
+        BeforeEach {
+            Mock Get-Tenants { [PSCustomObject]@{ customerId = $script:TenantId } }
+            Mock New-GraphPostRequest { }
+        }
+
+        It 'is in line when both low-risk includes and the classifications exist' {
+            Mock New-CIPPDbRequest { @(@{ permissionGrantPolicyIdsAssignedToDefaultUserRole = @('ManagePermissionGrantsForSelf.cipp-consent-policy') } | ConvertTo-Cached) }
+            Mock New-GraphGetRequest {
+                if ($uri -match 'delegatedPermissionClassifications') { @($script:AllClassified | ConvertTo-Cached) }
+                else { @(($script:O365Include, $script:VerifiedInclude, $script:OwnInclude) | ConvertTo-Cached) }
+            }
+            $Prepared = Get-CIPPBaselineOauthConsentState -Item $script:LowItem -TenantFilter $script:Tenant
+            (Get-Verdict -Expected $Prepared.Expected -Current $Prepared.Current).Count | Should -Be 0
+        }
+
+        It 'never grades low-risk parts while the option is off' {
+            Mock New-CIPPDbRequest { @(@{ permissionGrantPolicyIdsAssignedToDefaultUserRole = @('ManagePermissionGrantsForSelf.cipp-consent-policy') } | ConvertTo-Cached) }
+            Mock New-GraphGetRequest { @($script:O365Include | ConvertTo-Cached) }
+            $Prepared = Get-CIPPBaselineOauthConsentState -Item ([PSCustomObject]@{ Variables = [PSCustomObject]@{ AllowLowRisk = $false } }) -TenantFilter $script:Tenant
+            (Get-Verdict -Expected $Prepared.Expected -Current $Prepared.Current).Count | Should -Be 0
+            $Prepared.Expected.PSObject.Properties['missingClassifications'] | Should -BeNullOrEmpty
+            Should -Invoke Get-Tenants -Times 0
+        }
+
+        It 'moves a tenant off Microsoft''s low-risk policy, adds what is missing and keeps Teams consent entries' {
+            Mock New-CIPPDbRequest { @(@{ permissionGrantPolicyIdsAssignedToDefaultUserRole = @('ManagePermissionGrantsForSelf.microsoft-user-default-low', 'ManagePermissionGrantsForOwnedResource.microsoft-dynamically-managed-permissions-for-team') } | ConvertTo-Cached) }
+            Mock New-GraphGetRequest {
+                if ($uri -match 'delegatedPermissionClassifications') { @(@{ permissionName = 'openid'; classification = 'low' } | ConvertTo-Cached) }
+                else { @(($script:O365Include, $script:VerifiedInclude) | ConvertTo-Cached) }
+            }
+            $Prepared = Get-CIPPBaselineOauthConsentState -Item $script:LowItem -TenantFilter $script:Tenant
+            $Prepared.Current.consentPolicyAssigned | Should -BeFalse
+            $Prepared.Current.missingIncludes | Should -Be @('delegated|low|own')
+            $Prepared.Current.missingClassifications | Should -Be @('email', 'offline_access', 'profile', 'User.Read')
+
+            Invoke-CIPPBaselineOauthConsent -Remediate $null -TenantFilter $script:Tenant -Current $Prepared.Current
+            Should -Invoke New-GraphPostRequest -Times 1 -ParameterFilter {
+                $uri -match '/includes$' -and ($body | ConvertFrom-Json).permissionClassification -eq 'low' -and
+                @(($body | ConvertFrom-Json).clientApplicationTenantIds) -contains $script:TenantId
+            }
+            Should -Invoke New-GraphPostRequest -Times 4 -ParameterFilter { $uri -match 'delegatedPermissionClassifications' }
+            Should -Invoke New-GraphPostRequest -Times 1 -ParameterFilter {
+                $type -eq 'PATCH' -and
+                (@(($body | ConvertFrom-Json).permissionGrantPolicyIdsAssignedToDefaultUserRole) -join ',') -eq 'ManagePermissionGrantsForOwnedResource.microsoft-dynamically-managed-permissions-for-team,ManagePermissionGrantsForSelf.cipp-consent-policy'
+            }
+        }
+    }
 }
 
 Describe 'Get-CIPPBaselineDisableSelfServiceLicensesState' {
@@ -510,6 +590,9 @@ Describe 'Get-CIPPBaselineCopilotLimitedModeState' {
             if ($Type -eq 'CopilotAdminSettings') { @(@{ isEnabledForGroup = $false; groupId = $null } | ConvertTo-Cached) } else { @() }
         }
         $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ LimitedModeEnabled = $true; GroupName = 'Missing Group' } }
-        (Get-CIPPBaselineCopilotLimitedModeState -Item $Item -TenantFilter $script:Tenant).Current | Should -BeNullOrEmpty
+        $Prepared = Get-CIPPBaselineCopilotLimitedModeState -Item $Item -TenantFilter $script:Tenant
+        $Prepared.Current | Should -BeNullOrEmpty
+        $Prepared.ConfigError | Should -BeTrue
+        $Prepared.NoDataReason | Should -Be "no group named 'Missing Group' exists in this tenant"
     }
 }

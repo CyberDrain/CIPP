@@ -5,7 +5,7 @@ function Invoke-CIPPBaselineMailContacts {
     .DESCRIPTION
         One app-only PATCH carrying only the members the baseline configures - the
         classic's write: marketing and technical addresses replace their lists, and the
-        general contact lands on the privacy profile.
+        general contact and privacy statement URL land on the privacy profile together.
     .FUNCTIONALITY
         Internal
     #>
@@ -27,8 +27,18 @@ function Invoke-CIPPBaselineMailContacts {
     if ($TechSet.Count -gt 0) {
         $Body | Add-Member -NotePropertyName 'technicalNotificationMails' -NotePropertyValue @($TechSet)
     }
-    if (-not [string]::IsNullOrWhiteSpace("$($Remediate.generalContact)")) {
-        $Body | Add-Member -NotePropertyName 'privacyProfile' -NotePropertyValue @{ contactEmail = "$($Remediate.generalContact)" }
+    $Contact = "$($Remediate.generalContact)"
+    $StatementUrl = "$($Remediate.privacyStatementUrl)"
+    if ($Contact -or $StatementUrl) {
+        # Graph replaces the whole privacyProfile and ignores a body holding a null, so the half
+        # not configured is resent from the live value, or left out when it is empty.
+        $Live = (New-GraphGetRequest -uri "https://graph.microsoft.com/v1.0/organization/$OrgId`?`$select=privacyProfile" -tenantid $TenantFilter -AsApp $true).privacyProfile
+        $Privacy = @{}
+        if (-not $Contact) { $Contact = "$($Live.contactEmail)" }
+        if (-not $StatementUrl) { $StatementUrl = "$($Live.statementUrl)" }
+        if ($Contact) { $Privacy['contactEmail'] = $Contact }
+        if ($StatementUrl) { $Privacy['statementUrl'] = $StatementUrl }
+        $Body | Add-Member -NotePropertyName 'privacyProfile' -NotePropertyValue $Privacy
     }
     if (@($Body.PSObject.Properties).Count -eq 0) { return }
 

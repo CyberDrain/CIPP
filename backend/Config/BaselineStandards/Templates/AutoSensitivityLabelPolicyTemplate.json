@@ -1,0 +1,78 @@
+{
+  "name": "AutoSensitivityLabelPolicyTemplate",
+  "label": "Auto-labeling Policy Template",
+  "cat": "Templates",
+  "tag": [],
+  "impact": "Medium Impact",
+  "helpText": "Hold a Microsoft Purview auto-labeling policy to a CIPP auto-labeling policy template. A missing policy is created in simulation, and a new simulation starts whenever this standard creates or changes a policy that is in simulation. This standard never turns a policy on: that is a per-tenant action on the Auto-labeling Policies page, after the simulation has been reviewed. A change to a policy that is already on applies at once, without a new simulation. Remediation never removes a rule or a location. It creates the policy, adds the rules and locations the template states, sets the template's label and overwrite setting, and replaces the whole condition of a rule the template names when it differs, including a condition added by hand in Purview. SharePoint and OneDrive auto-labeling needs sensitivity labels turned on for SharePoint (see the standard Enable sensitivity labels for files in SharePoint and OneDrive). Auto-labeling skips every PDF file until that standard's option \"Sensitivity labels for PDF files\" is On, and it cannot label a PDF that is signed or password-protected. The tenant needs Microsoft Purview auto-labeling, included in Microsoft 365 E5, Microsoft 365 E5 Compliance, Microsoft 365 E5 Information Protection and Governance, Office 365 E5 and the Microsoft Purview suite. Tenants without it, such as Business Premium alone, are skipped.",
+  "executiveText": "Keeps automatic labelling of sensitive files consistent across tenants, so documents that hold regulated data are found and labelled the same way in every tenant, while each tenant's own review decides when automatic labelling starts.",
+  "docsDescription": "One instance per selected auto-labeling policy template. Each run grades the policy of the same name from CIPP's cache of the tenant's labels, auto-labeling policies and rules: missing, the label not created yet, a rule name already used by another policy, a policy limited to named sites or accounts that the template cannot widen, or which rules, locations and settings differ. The template's label name may hold a variable, which is filled with the tenant's own value. Rules and settings the policy has beyond the template are not graded. Remediation creates a missing policy in simulation with its rules, or adds the missing locations and rules, replaces the condition of a rule the template names when it differs, and sets the label and the overwrite setting, and turns a named rule on or off when the template says so. A policy that is on is repaired like any other, and the change applies at once. Nothing is written when the label does not exist yet, a rule name is taken, or the policy is being deleted or limited. A policy that is in simulation after a change gets a new simulation, which replaces the results of the last one. Policy mode: Leave as it is does not grade the mode; Keep in simulation sets a policy that is on or off back to simulation and starts a new one, the way to hold a policy out of labelling; Expect it on grades a policy that is not yet on as not in line and leaves the mode to a technician; other differences are still repaired. This standard never turns a policy on. Auto-labeling skips every PDF file until the SharePoint sensitivity labels standard's option \"Sensitivity labels for PDF files\" is On, and it cannot label a PDF that is signed or password-protected. Microsoft leaves a rule it cannot read out of its list of rules, so a policy can be graded with fewer rules than it has.",
+  "impactColour": "warning",
+  "addedDate": "2026-12-21",
+  "powershellEquivalent": "New-AutoSensitivityLabelPolicy / Set-AutoSensitivityLabelPolicy / New-AutoSensitivityLabelRule / Set-AutoSensitivityLabelRule",
+  "recommendedBy": [],
+  "requiredCapabilities": [
+    "MIP_S_CLP2"
+  ],
+  "disabledFeatures": {
+    "report": false,
+    "warn": false,
+    "remediate": false
+  },
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "multiple": true,
+  "instanceIdentity": "autoSensitivityLabelPolicyTemplate",
+  "identity": {
+    "partition": "AutoSensitivityLabelPolicyTemplate",
+    "nameField": "Name"
+  },
+  "variables": {
+    "autoSensitivityLabelPolicyTemplate": {
+      "type": "autoComplete",
+      "creatable": false,
+      "label": "Select Auto-labeling Policy Template",
+      "required": true,
+      "api": {
+        "url": "/api/ListAutoSensitivityLabelPolicyTemplates",
+        "labelField": "Name",
+        "valueField": "GUID",
+        "queryKey": "ListAutoSensitivityLabelPolicyTemplates-baseline-picker",
+        "excludeTenantFilter": true
+      }
+    },
+    "policyMode": {
+      "type": "autoComplete",
+      "creatable": false,
+      "label": "What should this standard do about the policy's mode?",
+      "options": [
+        {
+          "label": "Leave as it is",
+          "value": "leave"
+        },
+        {
+          "label": "Keep in simulation",
+          "value": "simulation"
+        },
+        {
+          "label": "Expect it on",
+          "value": "on"
+        }
+      ],
+      "default": "leave"
+    }
+  },
+  "read": {
+    "cacheType": "ExoAutoLabelPolicies",
+    "freshnessType": "ExoAutoLabelPolicies",
+    "requiredCaches": [
+      "ExoLabels",
+      "ExoAutoLabelPolicies",
+      "ExoAutoLabelRules"
+    ]
+  },
+  "prepare": "Get-CIPPBaselineAutoSensitivityLabelPolicyTemplateState",
+  "remediate": {
+    "executor": "AutoSensitivityLabelPolicyTemplate"
+  }
+}

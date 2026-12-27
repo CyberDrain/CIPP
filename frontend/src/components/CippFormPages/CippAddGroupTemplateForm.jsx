@@ -69,6 +69,27 @@ const CippAddGroupTemplateForm = (props) => {
       <CippFormCondition
         formControl={formControl}
         field="groupType"
+        compareType="isOneOf"
+        compareValue={["azurerole", "azureRole", "generic", "m365", "dynamic"]}
+      >
+        <Grid size={{ xs: 12 }}>
+          <CippFormComponent
+            type="autoComplete"
+            label="Owners (optional)"
+            name="owners"
+            formControl={formControl}
+            multiple={true}
+            creatable={true}
+            options={[
+              { label: "Intune Provisioning Client", value: "f1346770-5b25-470b-88bd-d5744ab7952c" },
+            ]}
+            helperText="Type a user's sign-in name (variables allowed, e.g. admin@%tenantfilter%) or an enterprise app's application ID. Owners missing from an existing group are added."
+          />
+        </Grid>
+      </CippFormCondition>
+      <CippFormCondition
+        formControl={formControl}
+        field="groupType"
         compareType="is"
         compareValue="generic"
       >

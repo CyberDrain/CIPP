@@ -22,6 +22,7 @@ BeforeAll {
     function Add-CIPPGroupOwner { param($Headers, $GroupId, $Owner, $TenantFilter, $APIName) }
     function Remove-CIPPGroupOwner { param($Headers, $GroupId, $Owner, $TenantFilter, $APIName) }
 
+    . (Get-ChildItem -Path (Join-Path $RepoRoot 'Modules/CIPPCore') -Recurse -Filter 'Get-CippErrorStatusCode.ps1' -File | Select-Object -First 1 -ExpandProperty FullName)
     . $FunctionPath
 
     function New-MembersRequest {
@@ -154,6 +155,14 @@ Describe 'Invoke-ExecGroupMembers' {
 
             $Response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::InternalServerError)
             $Response.Body.Results | Should -BeLike '*user not found*'
+        }
+
+        It 'returns Forbidden when the helper refuses a group that grants admin roles' {
+            Mock -CommandName Add-CIPPGroupMember -MockWith { throw [System.UnauthorizedAccessException]::new('Could not add members to Admins') }
+
+            $Response = Invoke-ExecGroupMembers -Request (New-MembersRequest -Action 'addMember')
+
+            $Response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::Forbidden)
         }
     }
 }

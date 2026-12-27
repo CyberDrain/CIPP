@@ -17,7 +17,9 @@
     "CMMC (IA.L2-3.5.4)",
     "FedRAMP A-D (KSI-IAM-APM)",
     "NIST SP 800-171 (3.5.3)",
-    "NIST SP 800-171 (3.5.4)"
+    "NIST SP 800-171 (3.5.4)",
+    "ASD Blueprint (entra-id/protection/authentication-methods/policies)",
+    "ASD Blueprint (design/platform/identity/authentication)"
   ],
   "impact": "Low Impact",
   "helpText": "Enables the FIDO2 authenticationMethod for the tenant",

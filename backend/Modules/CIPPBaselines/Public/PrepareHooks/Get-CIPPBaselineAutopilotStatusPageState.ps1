@@ -37,32 +37,34 @@ function Get-CIPPBaselineAutopilotStatusPageState {
     # the PATCH succeeds but reads back false, so expecting true would drift forever.
     $BlockDevice = [bool]($V.BlockDevice -eq $true)
     $Expected = [PSCustomObject]@{
-        installProgressTimeoutInMinutes      = [int]"$($V.TimeOutInMinutes)"
-        customErrorMessage                   = "$($V.ErrorMessage)"
-        showInstallationProgress             = [bool]($V.ShowProgress -eq $true)
-        allowLogCollectionOnInstallFailure   = [bool]($V.EnableLog -eq $true)
-        trackInstallProgressForAutopilotOnly = [bool]($V.OBEEOnly -eq $true)
-        blockDeviceSetupRetryByUser          = -not [bool]($V.BlockDevice -eq $true)
-        installQualityUpdates                = [bool]($V.InstallWindowsUpdates -eq $true)
-        allowDeviceResetOnInstallFailure     = $BlockDevice -and [bool]($V.AllowReset -eq $true)
-        allowDeviceUseOnInstallFailure       = $BlockDevice -and [bool]($V.AllowFail -eq $true)
+        installProgressTimeoutInMinutes         = [int]"$($V.TimeOutInMinutes)"
+        customErrorMessage                      = "$($V.ErrorMessage)"
+        showInstallationProgress                = [bool]($V.ShowProgress -eq $true)
+        allowLogCollectionOnInstallFailure      = [bool]($V.EnableLog -eq $true)
+        trackInstallProgressForAutopilotOnly    = [bool]($V.OBEEOnly -eq $true)
+        disableUserStatusTrackingAfterFirstUser = [bool]($V.OBEEOnly -eq $true)
+        blockDeviceSetupRetryByUser             = -not [bool]($V.BlockDevice -eq $true)
+        installQualityUpdates                   = [bool]($V.InstallWindowsUpdates -eq $true)
+        allowDeviceResetOnInstallFailure        = $BlockDevice -and [bool]($V.AllowReset -eq $true)
+        allowDeviceUseOnInstallFailure          = $BlockDevice -and [bool]($V.AllowFail -eq $true)
     }
     $Current = [PSCustomObject]@{
-        installProgressTimeoutInMinutes      = $(if ($null -eq $Config.installProgressTimeoutInMinutes) { -1 } else { [int]$Config.installProgressTimeoutInMinutes })
-        customErrorMessage                   = "$($Config.customErrorMessage)"
-        showInstallationProgress             = [bool]$Config.showInstallationProgress
-        allowLogCollectionOnInstallFailure   = [bool]$Config.allowLogCollectionOnInstallFailure
-        trackInstallProgressForAutopilotOnly = [bool]$Config.trackInstallProgressForAutopilotOnly
-        blockDeviceSetupRetryByUser          = [bool]$Config.blockDeviceSetupRetryByUser
-        installQualityUpdates                = [bool]$Config.installQualityUpdates
-        allowDeviceResetOnInstallFailure     = [bool]$Config.allowDeviceResetOnInstallFailure
-        allowDeviceUseOnInstallFailure       = [bool]$Config.allowDeviceUseOnInstallFailure
-        configurationId                      = "$($Config.id)"
+        installProgressTimeoutInMinutes         = $(if ($null -eq $Config.installProgressTimeoutInMinutes) { -1 } else { [int]$Config.installProgressTimeoutInMinutes })
+        customErrorMessage                      = "$($Config.customErrorMessage)"
+        showInstallationProgress                = [bool]$Config.showInstallationProgress
+        allowLogCollectionOnInstallFailure      = [bool]$Config.allowLogCollectionOnInstallFailure
+        trackInstallProgressForAutopilotOnly    = [bool]$Config.trackInstallProgressForAutopilotOnly
+        disableUserStatusTrackingAfterFirstUser = [bool]$Config.disableUserStatusTrackingAfterFirstUser
+        blockDeviceSetupRetryByUser             = [bool]$Config.blockDeviceSetupRetryByUser
+        installQualityUpdates                   = [bool]$Config.installQualityUpdates
+        allowDeviceResetOnInstallFailure        = [bool]$Config.allowDeviceResetOnInstallFailure
+        allowDeviceUseOnInstallFailure          = [bool]$Config.allowDeviceUseOnInstallFailure
+        configurationId                         = "$($Config.id)"
         # Executor carrier like configurationId: the DESIRED retry-block value. It is
         # the inverse of the BlockDevice switch and a %token% cannot negate, so the
         # remediate body cannot render it - without this the write would fix every
         # property except the one, and that drift would flap forever.
-        blockDeviceSetupRetryByUserDesired   = -not [bool]($V.BlockDevice -eq $true)
+        blockDeviceSetupRetryByUserDesired      = -not [bool]($V.BlockDevice -eq $true)
     }
 
     @{ Expected = $Expected; Current = $Current }

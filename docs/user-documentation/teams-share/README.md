@@ -2,5 +2,5 @@
 icon: cloud
 ---
 
-# Teams & SharePoint
+# Teams and SharePoint
 

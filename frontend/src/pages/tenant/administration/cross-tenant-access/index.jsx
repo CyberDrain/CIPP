@@ -730,7 +730,6 @@ const Page = () => {
     cacheName: ['CrossTenantAccessPolicy', 'CrossTenantPartners'],
     syncTitle: 'Sync cross-tenant access',
     defaultCached: false,
-    allowAllTenantSync: true,
     serverPagination: true,
     // Edits here are read straight back, so skip the response cache that would replay the pre-edit answer.
     apiData: liveReadData,

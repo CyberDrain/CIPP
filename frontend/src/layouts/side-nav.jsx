@@ -7,6 +7,7 @@ import { SideNavBookmarks } from './side-nav-bookmarks'
 import { ApiGetCall } from '../api/ApiCall.jsx'
 import { CippSponsor } from '../components/CippComponents/CippSponsor'
 import { useSettings } from '../hooks/use-settings'
+import { getMenuPathname } from '../utils/tab-menu-path'
 
 import {
   CHROME_TOP_OFFSET,
@@ -119,7 +120,7 @@ const reduceChildRoutes = ({ acc, collapse, depth, item, pathname, category }) =
 
 export const SideNav = (props) => {
   const { items, onPin, pinned = false } = props
-  const pathname = usePathname()
+  const pathname = getMenuPathname(usePathname(), items)
   const [hovered, setHovered] = useState(false)
   const collapse = !(pinned || hovered)
   const { data: profile } = ApiGetCall({ url: '/api/me', queryKey: 'authmecipp' })

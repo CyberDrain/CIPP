@@ -89,6 +89,8 @@ Below the verdict is a timeline of the attack steps. Steps after the one that st
 If a sign-in is only stopped by a policy in report-only mode, the step says so. The policy would have blocked the sign-in had it been enforced, so it still counts as a gap until it is switched on.
 {% endhint %}
 
+Policies that only apply based on location, such as a country block or a block on listed IP ranges, don't count towards a scenario being prevented, because an attacker can sign in from an allowed location. The Sign-in from outside allowed countries scenario is the exception. Policies that exclude your own IP ranges or trusted locations still count.
+
 ### Today and With fixes
 
 **Today** shows what happens in the tenant right now. **With fixes** replays the same timeline as if every control listed under What closes the gaps were in place, and shows which step would then stop the attack. Sign-in outcomes in this view are expected results, not a live evaluation. If no mapped control stops the attack even with every fix in place, the verdict says so.

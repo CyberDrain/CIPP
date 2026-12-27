@@ -3,6 +3,8 @@
   "label": "Configure Smart Lockout",
   "cat": "Entra (AAD) Standards",
   "tag": [
+    "CIS M365 7.0.0 (5.2.3.8)",
+    "CIS M365 7.0.0 (5.2.3.9)",
     "EIDSCA.PR01",
     "EIDSCA.PR02",
     "EIDSCA.PR03",
@@ -13,13 +15,18 @@
     "FedRAMP B-D (KSI-IAM-SUS)",
     "NIST SP 800-171 (3.1.8)",
     "NIST SP 800-171 (3.5.7)",
-    "aad_password_protection"
+    "aad_password_protection",
+    "ASD Blueprint (entra-id/protection/authentication-methods/password-protection)",
+    "ASD Blueprint (design/platform/identity/authentication)",
+    "ASD Blueprint (design/platform/identity/protection)"
   ],
   "impact": "Medium Impact",
   "helpText": "Sets the smart lockout threshold and duration, optionally on-premises password protection mode, and optionally enforces that the Microsoft global banned password check stays on.",
   "executiveText": "Tunes how quickly repeated failed sign-ins lock an account and for how long, balancing brute-force protection against helpdesk load from accidental lockouts.",
   "docsDescription": "Grades the four lockout values on the password-rule directory setting and, when 'Enforce the global banned password check' is on, that EnableBannedPasswordCheck is True (EIDSCA PR03). Remediation creates the setting with defaults when absent or patches only the values this standard manages, leaving the custom banned-password list to its own standard.",
   "appliesToTest": [
+    "CIS_5_2_3_8",
+    "CIS_5_2_3_9",
     "EIDSCAPR01",
     "EIDSCAPR02",
     "EIDSCAPR03",
@@ -29,7 +36,9 @@
   "impactColour": "warning",
   "addedDate": "2026-08-16",
   "powershellEquivalent": "Graph: PATCH settings (directory setting 5cf42378)",
-  "recommendedBy": [],
+  "recommendedBy": [
+    "CIS"
+  ],
   "requiredCapabilities": [
     "AAD_PREMIUM",
     "AAD_PREMIUM_P2"

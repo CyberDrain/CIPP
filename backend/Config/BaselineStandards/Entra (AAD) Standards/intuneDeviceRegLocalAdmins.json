@@ -8,7 +8,9 @@
     "SMB1001 (2.2)",
     "CMMC (AC.L2-3.1.5)",
     "FedRAMP B-D (KSI-IAM-ELP)",
-    "NIST SP 800-171 (3.1.5)"
+    "NIST SP 800-171 (3.1.5)",
+    "ASD Blueprint (entra-id/devices/device-settings)",
+    "ASD Blueprint (design/platform/identity/devices)"
   ],
   "impact": "Medium Impact",
   "helpText": "Controls whether users who register Microsoft Entra joined devices are granted local administrator rights on those devices and if Global Administrators are added as local admins.",

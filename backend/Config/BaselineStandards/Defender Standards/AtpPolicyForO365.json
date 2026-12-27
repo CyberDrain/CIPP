@@ -12,11 +12,14 @@
     "CMMC (SI.L2-3.14.2)",
     "CMMC (SI.L2-3.14.5)",
     "NIST SP 800-171 (3.14.2)",
-    "NIST SP 800-171 (3.14.5)"
+    "NIST SP 800-171 (3.14.5)",
+    "ASD Blueprint (defender/email-and-collaboration/policies-and-rules/threat-policies/safe-attachments/global-settings)",
+    "ASD Blueprint (design/endpoints/applications/microsoft-teams-client)",
+    "ASD Blueprint (design/shared-services/defender/safe-attachments)"
   ],
   "impact": "Low Impact",
   "helpText": "This creates a Atp policy that enables Defender for Office 365 for SharePoint, OneDrive and Microsoft Teams.",
-  "executiveText": "Extends Defender for Office 365 malware protection to files stored in SharePoint, OneDrive and Microsoft Teams, and enables Safe Documents so files are verified before users can open them.",
+  "executiveText": "Extends Defender for Office 365 malware protection to files stored in SharePoint, OneDrive and Microsoft Teams. Where licensed, also enables Safe Documents, so files are verified before users can open them.",
   "impactColour": "info",
   "addedDate": "2024-03-25",
   "powershellEquivalent": "Set-AtpPolicyForO365",
@@ -63,8 +66,9 @@
   "read": {
     "cacheType": "ExoAtpPolicyForO365"
   },
+  "prepare": "Get-CIPPBaselineAtpPolicyForO365State",
   "remediate": {
-    "executor": "ExoRequest",
+    "executor": "AtpPolicyForO365",
     "cmdlets": [
       {
         "cmdlet": "Set-AtpPolicyForO365",

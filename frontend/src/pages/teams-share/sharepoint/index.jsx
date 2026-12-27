@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Layout as DashboardLayout } from '../../../layouts/index'
+import { TabbedLayout } from '../../../layouts/TabbedLayout'
+import tabOptions from './tabOptions.json'
 import { CippIcons } from '../../../utils/icon-registry'
 import { CippTablePage } from '../../../components/CippComponents/CippTablePage.jsx'
 import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material'
@@ -167,7 +169,6 @@ const Page = () => {
     syncData: { Types: 'SharePointSiteUsage' },
     allowToggle: true,
     defaultCached: true,
-    allowAllTenantSync: true,
     serverPagination: true,
   })
 
@@ -468,6 +469,20 @@ const Page = () => {
       allowResubmit: true,
     },
     {
+      label: 'Block Copilot ingesting this site',
+      type: 'POST',
+      icon: <CippIcons.SearchOff />,
+      url: '/api/ExecSetSiteProperties',
+      data: {
+        SiteUrl: 'webUrl',
+        RestrictContentOrgWideSearch: true,
+      },
+      confirmText:
+        'Block Copilot from ingesting [displayName]? The site also stops showing in organisation-wide search for people who have not used it recently. This needs a Microsoft 365 Copilot or SharePoint Advanced Management licence in the tenant.',
+      condition: () => canWriteSite,
+      multiPost: false,
+    },
+    {
       label: 'Add Site Admin',
       type: 'POST',
       icon: <CippIcons.AdminPanelSettings />,
@@ -690,7 +705,26 @@ const Page = () => {
   ]
 
   const offCanvas = {
-    extendedInfoFields: ['displayName', 'description', 'webUrl'],
+    extendedInfoFields: [
+      'displayName',
+      'description',
+      'webUrl',
+      'ownerStatus',
+      'groupOwners',
+      'anonymousLinkCount',
+      'internalLinkCount',
+      'externalLinkCount',
+      'hubSiteName',
+      'teamsChannelType',
+      'externalSharing',
+      'sensitivityLabel',
+      'conditionalAccessPolicy',
+      'blockDownload',
+      'restrictedFromOrgSearch',
+      'pageViews',
+      'pagesVisited',
+      'storageGrowthSince',
+    ],
     actions: actions,
     children: (row) => (
       <CippDataTable
@@ -752,16 +786,27 @@ const Page = () => {
     },
   ]
 
+  const siteFilters = [
+    {
+      filterName: 'Without an active owner',
+      value: [{ id: 'ownerStatus', value: 'No ' }],
+      type: 'column',
+    },
+  ]
+
   const simpleColumns = [
     ...reportDB.cacheColumns.filter((c) => c === 'Tenant'),
     'libraries',
     'displayName',
     'createdDateTime',
     'ownerPrincipalName',
+    'ownerStatus',
     'lastActivityDate',
     'fileCount',
     'storageUsedInGigabytes',
     'storageAllocatedInGigabytes',
+    'storageGrowthInGigabytes',
+    'anonymousLinkCount',
     'reportRefreshDate',
     'webUrl',
     ...reportDB.cacheColumns.filter((c) => c !== 'Tenant'),
@@ -795,6 +840,7 @@ const Page = () => {
         actions={actions}
         offCanvas={offCanvas}
         simpleColumns={simpleColumns}
+        filters={siteFilters}
         subTables={librarySubTables}
         cardButton={pageActions}
         dataSourceControls={reportDB.controls}
@@ -822,6 +868,10 @@ const Page = () => {
   )
 }
 
-Page.getLayout = (page) => <DashboardLayout tenantGroupSupport={true} allTenantsSupport={true}>{page}</DashboardLayout>
+Page.getLayout = (page) => (
+  <DashboardLayout tenantGroupSupport={true} allTenantsSupport={true}>
+    <TabbedLayout tabOptions={tabOptions}>{page}</TabbedLayout>
+  </DashboardLayout>
+)
 
 export default Page

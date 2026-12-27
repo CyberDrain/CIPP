@@ -2,11 +2,14 @@
   "name": "UserSubmissions",
   "label": "Set the state of the built-in Report button in Outlook",
   "cat": "Exchange Standards",
-  "tag": [],
+  "tag": [
+    "ASD Blueprint (defender/system/settings/email-and-collaboration/user-reported-settings)",
+    "ASD Blueprint (design/endpoints/applications/microsoft-teams-client)"
+  ],
   "impact": "Medium Impact",
-  "helpText": "Enables or disables the built-in Report button in Outlook, optionally routing reported messages to a custom mailbox as well as, or instead of, Microsoft.",
+  "helpText": "Enables or disables the built-in Report button in Outlook, optionally routing reported messages to a custom mailbox as well as, or instead of, Microsoft. Optional settings for Teams reporting, the messages users see before and after reporting, your logo, result emails and reporting from quarantine start on Do not change, which leaves the tenant's current value alone and out of the drift check.",
   "executiveText": "Governs how employees report suspicious email: enabling the built-in report button routes phishing reports to Microsoft and optionally to the security team, turning users into a detection layer.",
-  "docsDescription": "Grades the report submission policy and rule against the chosen posture: enabled (reports to Microsoft), enabled with a custom address (all three report types route to it and the rule is enabled), or disabled. When a custom address is set, the 'Send reported items to' setting controls whether reports also go to Microsoft or to the reporting mailbox only (for third-party phishing report services). The configured address supports tenant %variable% replacement. Remediation creates or updates the default policy and rule, removing the rule when reporting is turned off.",
+  "docsDescription": "Grades the report submission policy and rule against the chosen posture: enabled (reports to Microsoft), enabled with a custom address (all three report types route to it and the rule is enabled), or disabled. When a custom address is set, the 'Send reported items to' setting controls whether reports also go to Microsoft or to the reporting mailbox only (for third-party phishing report services). The configured address supports tenant %variable% replacement. Remediation creates or updates the default policy and rule, removing the rule when reporting is turned off. The optional settings map to ReportChatMessageEnabled (turning Teams reporting off also clears ReportChatMessageToCustomizedAddressEnabled), PreSubmitMessageEnabled, PostSubmitMessageEnabled, EnableOrganizationBranding, EnableUserEmailNotification and DisableQuarantineReportingOption on the report submission policy. Exchange requires result emails to stay on when reports go to the reporting mailbox only.",
   "impactColour": "warning",
   "addedDate": "2026-08-16",
   "powershellEquivalent": "New-ReportSubmissionPolicy or Set-ReportSubmissionPolicy",
@@ -64,6 +67,138 @@
         }
       ],
       "label": "Send reported items to (when a destination email address is set)"
+    },
+    "teamsReporting": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Let users report messages and calls in Teams",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Do not change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "confirmBeforeReporting": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Ask users to confirm before they report a message",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Do not change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "successMessageAfterReporting": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Show users a message after they report a message",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Do not change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "organizationBranding": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Use your organization's logo in result emails",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Do not change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "userResultEmails": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Email users the result when an admin reviews their report",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Do not change",
+          "value": ""
+        },
+        {
+          "label": "On",
+          "value": true
+        },
+        {
+          "label": "Off",
+          "value": false
+        }
+      ],
+      "default": ""
+    },
+    "quarantineReporting": {
+      "type": "autoComplete",
+      "multiple": false,
+      "creatable": false,
+      "label": "Let users report messages from quarantine",
+      "omitWhenBlank": true,
+      "options": [
+        {
+          "label": "Do not change",
+          "value": ""
+        },
+        {
+          "label": "Allow",
+          "value": true
+        },
+        {
+          "label": "Block",
+          "value": false
+        }
+      ],
+      "default": ""
     }
   },
   "read": {

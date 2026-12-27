@@ -1,3 +1,4 @@
+import { CippHead } from "../../../components/CippComponents/CippHead";
 import { Container } from "@mui/material";
 import { Grid } from "@mui/system";
 import { TabbedLayout } from "../../../layouts/TabbedLayout";
@@ -15,12 +16,14 @@ import CippLogRetentionSettings from "../../../components/CippSettings/CippLogRe
 import CippJitAdminSettings from "../../../components/CippSettings/CippJitAdminSettings";
 import CippBecRemediationSettings from "../../../components/CippSettings/CippBecRemediationSettings";
 import CippUserDefaultsSettings from "../../../components/CippSettings/CippUserDefaultsSettings";
+import CippCustomMenuCard from "../../../components/CippSettings/CippCustomMenuCard";
 import CippMailProviderSettings from "../../../components/CippSettings/CippMailProviderSettings";
 import CippBaselineExpirySettings from "../../../components/CippSettings/CippBaselineExpirySettings";
 import CippAppPackageStorageSettings from "../../../components/CippSettings/CippAppPackageStorageSettings";
 const Page = () => {
   return (
     <Container sx={{ pt: { xs: 0, md: 3 }, px: { xs: 1.5, md: 3 } }} maxWidth="xl">
+      <CippHead title="Application Settings" noTenant />
       <Grid container spacing={2}>
         <Grid size={{ lg: 4, md: 6, sm: 12, xs: 12 }}>
           <CippVersionProperties />
@@ -75,6 +78,9 @@ const Page = () => {
         </Grid>
         <Grid size={{ lg: 4, md: 6, sm: 12, xs: 12 }}>
           <CippUserDefaultsSettings />
+        </Grid>
+        <Grid size={{ lg: 4, md: 6, sm: 12, xs: 12 }}>
+          <CippCustomMenuCard />
         </Grid>
         <Grid size={{ lg: 4, md: 6, sm: 12, xs: 12 }}>
           <CippBaselineExpirySettings />

@@ -11,7 +11,10 @@ function Invoke-HuduExtensionSync {
     try {
         # Stored config only: a caller must not be able to switch on LAPS or BitLocker sync.
         $ExtensionTable = Get-CIPPTable -TableName Extensionsconfig
-        $Configuration = ((Get-CIPPAzDataTableEntity @ExtensionTable).config | ConvertFrom-Json).Hudu
+        $ExtensionConfig = (Get-CIPPAzDataTableEntity @ExtensionTable).config | ConvertFrom-Json
+        $Configuration = $ExtensionConfig.Hudu
+        # Halo user pages are on the host that serves the configured Halo API (https://x.halopsa.com/api)
+        $PSAUserUrl = if ($ExtensionConfig.HaloPSA.ResourceURL) { '{0}/customers?mainview=user&inactive=false&userid=' -f (([string]$ExtensionConfig.HaloPSA.ResourceURL).TrimEnd('/') -replace '/api$') }
         Connect-HuduAPI | Out-Null
         $Culture = Get-CippExtensionCulture -Value $Configuration.Locale
         $TimeZone = try { [TimeZoneInfo]::FindSystemTimeZoneById([string]$env:CIPP_TIMEZONE) } catch { [TimeZoneInfo]::Utc }
@@ -650,7 +653,7 @@ function Invoke-HuduExtensionSync {
         if ($ExtensionCache.OneDriveUsage) {
             $OneDriveDetails = $ExtensionCache.OneDriveUsage
         } else {
-            $CompanyResult.Errors.add("Company: Unable to fetch One Drive Details $_")
+            $CompanyResult.Errors.add("Company: Unable to fetch OneDrive Details $_")
             $OneDriveDetails = $null
         }
 
@@ -816,7 +819,7 @@ function Invoke-HuduExtensionSync {
                     $PsaLinks = $null
                     if ($HuduUser) {
                         $HaloCard = $HuduUser.cards | Where-Object { $_.integrator_name -eq 'halo' }
-                        if ($HaloCard) {
+                        if ($HaloCard -and $PSAUserUrl) {
                             $PsaLinks = @{ Label = 'Halo PSA'; Tip = 'Open this user in Halo PSA'; Url = "$($PSAUserUrl)$($HaloCard.sync_id)" }
                         }
                     }

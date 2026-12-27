@@ -32,6 +32,9 @@ vi.mock(
     CippFormLicenseSelector: () => (
       <div data-testid="CippFormLicenseSelector" />
     ),
+    getLicenseOptionLabel: (sku) =>
+      `${sku.skuPartNumber} (${sku.availableUnits} available)`,
+    licenseRequestData: {},
     default: () => <div data-testid="CippFormLicenseSelector" />,
   })
 )
@@ -165,5 +168,72 @@ describe('CippAddEditUser - removing the last license', () => {
     await setLicenses([])
 
     expect(formApi.getValues('removeLicenses')).toBeFalsy()
+  })
+})
+
+describe('CippAddEditUser - licence counts from a template', () => {
+  const mockApis = (availableUnits) =>
+    ApiGetCall.mockImplementation(({ url }) => ({
+      isSuccess: true,
+      isFetching: false,
+      data:
+        url === '/api/ListLicenses'
+          ? [{ skuId: 'sku-e3', skuPartNumber: 'E3', availableUnits }]
+          : url === '/api/ListExtensionsConfig'
+            ? { Sherweb: { Enabled: true } }
+            : [],
+      refetch: vi.fn(),
+    }))
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    formApi = null
+  })
+
+  it('shows the current count and offers a purchase when none are left', async () => {
+    mockApis(0)
+    renderWithProviders(<Harness formType="add" />)
+    await waitFor(() => expect(formApi).not.toBeNull())
+
+    await setLicenses([{ label: 'E3 (12 available)', value: 'sku-e3' }])
+
+    await waitFor(() =>
+      expect(formApi.getValues('licenses')).toEqual([
+        { label: 'E3 (0 available)', value: 'sku-e3' },
+      ])
+    )
+    expect(
+      screen.getByText('0 Licences available. Purchase new licence?')
+    ).toBeInTheDocument()
+  })
+
+  it('offers no purchase on edit for a licence the user already holds', async () => {
+    mockApis(0)
+    renderWithProviders(
+      <Harness formType="edit" defaultValues={{ licenses: [E3] }} />
+    )
+    await waitFor(() => expect(formApi).not.toBeNull())
+
+    await waitFor(() =>
+      expect(formApi.getValues('licenses')[0].label).toBe('E3 (0 available)')
+    )
+    expect(
+      screen.queryByText('0 Licences available. Purchase new licence?')
+    ).not.toBeInTheDocument()
+  })
+
+  it('offers no purchase when the saved count was 0 but seats are free now', async () => {
+    mockApis(5)
+    renderWithProviders(<Harness formType="add" />)
+    await waitFor(() => expect(formApi).not.toBeNull())
+
+    await setLicenses([{ label: 'E3 (0 available)', value: 'sku-e3' }])
+
+    await waitFor(() =>
+      expect(formApi.getValues('licenses')[0].label).toBe('E3 (5 available)')
+    )
+    expect(
+      screen.queryByText('0 Licences available. Purchase new licence?')
+    ).not.toBeInTheDocument()
   })
 })

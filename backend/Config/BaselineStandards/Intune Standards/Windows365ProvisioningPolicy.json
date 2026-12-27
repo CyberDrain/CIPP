@@ -1,0 +1,174 @@
+{
+  "name": "Windows365ProvisioningPolicy",
+  "label": "Windows 365 provisioning policy",
+  "cat": "Intune Standards",
+  "tag": [],
+  "impact": "Medium Impact",
+  "helpText": "Creates or updates a named Windows 365 provisioning policy for Microsoft Entra joined Cloud PCs and assigns it to the groups you choose: the Windows image, the Cloud PC naming template, single sign-on, the geography Cloud PCs are created in and the Windows language.",
+  "executiveText": "New Cloud PCs are built the same way in every tenant: the same Windows image, naming, sign-in experience and location.",
+  "docsDescription": "One instance per policy name, for Microsoft Entra joined Cloud PCs in a geography (Windows 365 picks the region). Grades the gallery image, single sign-on, the geography and, when set, the language, description, naming template and assigned groups, from the cached Windows 365 provisioning policies. A policy with this name that is hybrid joined or uses an Azure network connection is reported as an error and never changed. Remediation creates the policy when it is missing or updates it, then assigns it to exactly the configured groups, replacing other assignments. A changed image or language applies to Cloud PCs provisioned or reprovisioned afterwards.",
+  "impactColour": "warning",
+  "addedDate": "2026-12-25",
+  "powershellEquivalent": "Graph API - deviceManagement/virtualEndpoint/provisioningPolicies",
+  "recommendedBy": [],
+  "requiredCapabilities": [
+    "CPC_*"
+  ],
+  "disabledFeatures": {
+    "report": false,
+    "warn": false,
+    "remediate": false
+  },
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "variables": {
+    "DisplayName": {
+      "type": "textField",
+      "label": "Provisioning policy name",
+      "required": true
+    },
+    "Description": {
+      "type": "textField",
+      "label": "Description",
+      "omitWhenBlank": true
+    },
+    "ImageId": {
+      "type": "autoComplete",
+      "creatable": false,
+      "multiple": false,
+      "label": "Windows image",
+      "required": true,
+      "default": "microsoftwindowsdesktop_windows-ent-cpc_win11-25h2-ent-cpc-m365",
+      "options": [
+        {
+          "value": "microsoftwindowsdesktop_windows-ent-cpc_win11-26h2-ent-cpc-m365",
+          "label": "Windows 11 Enterprise + Microsoft 365 Apps 26H2"
+        },
+        {
+          "value": "microsoftwindowsdesktop_windows-ent-cpc_win11-26h2-ent-cpc",
+          "label": "Windows 11 Enterprise 26H2"
+        },
+        {
+          "value": "microsoftwindowsdesktop_windows-ent-cpc_win11-26h2-ent-cpc-devready",
+          "label": "Windows 11 Enterprise Developer Configuration + Microsoft 365 Apps 26H2"
+        },
+        {
+          "value": "microsoftwindowsdesktop_windows-ent-cpc_win11-25h2-ent-cpc-m365",
+          "label": "Windows 11 Enterprise + Microsoft 365 Apps 25H2"
+        },
+        {
+          "value": "microsoftwindowsdesktop_windows-ent-cpc_win11-25h2-ent-cpc",
+          "label": "Windows 11 Enterprise 25H2"
+        },
+        {
+          "value": "microsoftwindowsdesktop_windows-ent-cpc_win11-25h2-ent-cpc-devready",
+          "label": "Windows 11 Enterprise Developer Configuration + Microsoft 365 Apps 25H2"
+        },
+        {
+          "value": "microsoftwindowsdesktop_windows-ent-cpc_win11-24H2-ent-cpc-m365",
+          "label": "Windows 11 Enterprise + Microsoft 365 Apps 24H2"
+        },
+        {
+          "value": "microsoftwindowsdesktop_windows-ent-cpc_win11-24H2-ent-cpc",
+          "label": "Windows 11 Enterprise 24H2"
+        }
+      ]
+    },
+    "Geography": {
+      "type": "autoComplete",
+      "creatable": false,
+      "multiple": false,
+      "label": "Create Cloud PCs in",
+      "required": true,
+      "options": [
+        {
+          "value": "africa",
+          "label": "Africa"
+        },
+        {
+          "value": "asia",
+          "label": "Asia"
+        },
+        {
+          "value": "australiaNewZealand",
+          "label": "Australia and New Zealand"
+        },
+        {
+          "value": "canada",
+          "label": "Canada"
+        },
+        {
+          "value": "europe",
+          "label": "Europe"
+        },
+        {
+          "value": "india",
+          "label": "India"
+        },
+        {
+          "value": "mexico",
+          "label": "Mexico"
+        },
+        {
+          "value": "middleEast",
+          "label": "Middle East"
+        },
+        {
+          "value": "southAmerica",
+          "label": "South America"
+        },
+        {
+          "value": "usCentral",
+          "label": "US Central"
+        },
+        {
+          "value": "usEast",
+          "label": "US East"
+        },
+        {
+          "value": "usWest",
+          "label": "US West"
+        }
+      ]
+    },
+    "Locale": {
+      "type": "textField",
+      "label": "Windows language (for example en-US)",
+      "default": "en-US",
+      "omitWhenBlank": true
+    },
+    "NamingTemplate": {
+      "type": "textField",
+      "label": "Cloud PC naming template (for example CPC-%USERNAME:4%-%RAND:5%, up to 15 characters)",
+      "omitWhenBlank": true
+    },
+    "EnableSingleSignOn": {
+      "type": "switch",
+      "label": "Use single sign-on",
+      "default": true,
+      "omitWhenBlank": true
+    },
+    "Groups": {
+      "type": "textField",
+      "label": "Assign to groups (group names or IDs, separated by commas; leave empty to leave assignments alone)",
+      "default": "",
+      "omitWhenBlank": true
+    }
+  },
+  "read": {
+    "cacheType": "Windows365ProvisioningPolicies"
+  },
+  "prepare": "Get-CIPPBaselineWindows365ProvisioningPolicyState",
+  "remediate": {
+    "executor": "Windows365ProvisioningPolicy",
+    "displayName": "%DisplayName%",
+    "description": "%Description%",
+    "imageId": "%ImageId%",
+    "geography": "%Geography%",
+    "locale": "%Locale%",
+    "namingTemplate": "%NamingTemplate%",
+    "enableSingleSignOn": "%EnableSingleSignOn%"
+  },
+  "multiple": true,
+  "instanceIdentity": "DisplayName"
+}

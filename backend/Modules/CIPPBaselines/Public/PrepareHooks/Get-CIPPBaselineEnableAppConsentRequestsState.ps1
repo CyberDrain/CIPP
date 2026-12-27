@@ -24,6 +24,8 @@ function Get-CIPPBaselineEnableAppConsentRequestsState {
         group's transitive user members (/v1.0/groups/{id}/transitiveMembers/microsoft.graph.user),
         so a group is graded present when any reviewer query carries its id.
 
+        With the Enabled switch off, only the policy being turned off is graded.
+
         No role configured defaults to Global Administrator, matching the classic in both
         the grade and the write.
     .FUNCTIONALITY
@@ -38,6 +40,14 @@ function Get-CIPPBaselineEnableAppConsentRequestsState {
     $Policy = @(Get-CIPPBaselineCacheRows -TenantFilter $TenantFilter -Type 'AdminConsentRequestPolicy')[0]
     if (-not $Policy) { return @{ Current = $null } }
 
+    # Only an explicit off disables: baselines saved before the switch existed keep enabling.
+    if ("$($Item.Variables.Enabled)" -eq 'false') {
+        return @{
+            Expected = [PSCustomObject]@{ appConsentRequestsEnabled = $false }
+            Current  = [PSCustomObject]@{ appConsentRequestsEnabled = [bool]$Policy.isEnabled }
+        }
+    }
+
     $Roles = @(@($Item.Variables.ReviewerRoles) | ForEach-Object { "$($_.value ?? $_)" } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
     if ($Roles.Count -eq 0) { $Roles = @('62e90394-69f5-4237-9190-012177145e10') }
 
@@ -51,10 +61,11 @@ function Get-CIPPBaselineEnableAppConsentRequestsState {
     $UserNames = @(@($Item.Variables.ReviewerUsers) | ForEach-Object { "$($_.value ?? $_)" } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
     $MissingUsers = @()
     if ($UserNames.Count -gt 0) {
-        $Users = @(Get-CIPPBaselineCacheRows -TenantFilter $TenantFilter -Type 'Users' -Fields 'displayName', 'id', 'userPrincipalName')
+        $UserLookup = Resolve-CIPPBaselineDirectoryReference -TenantFilter $TenantFilter -Kind User -Reference $UserNames
+        if ($UserLookup.Reason) { return @{ Current = $null; NoDataReason = $UserLookup.Reason; ConfigError = $UserLookup.Failed.Count -eq 0 } }
         $MissingUsers = @($UserNames.Where({
                 $Name = $_
-                $Covered = @($Users) | Where-Object { $_.displayName -eq $Name } | Where-Object {
+                $Covered = @($UserLookup.Matches[$Name.Trim()]) | Where-Object {
                     $User = $_
                     $ReviewerQueries | Where-Object { $_ -match [regex]::Escape("$($User.id)") -or (-not [string]::IsNullOrWhiteSpace($User.userPrincipalName) -and $_ -match [regex]::Escape("$($User.userPrincipalName)")) }
                 }
@@ -65,10 +76,11 @@ function Get-CIPPBaselineEnableAppConsentRequestsState {
     $GroupNames = @(@($Item.Variables.ReviewerGroups) | ForEach-Object { "$($_.value ?? $_)" } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
     $MissingGroups = @()
     if ($GroupNames.Count -gt 0) {
-        $Groups = @(Get-CIPPBaselineCacheRows -TenantFilter $TenantFilter -Type 'Groups' -Fields 'displayName', 'id')
+        $GroupLookup = Resolve-CIPPBaselineDirectoryReference -TenantFilter $TenantFilter -Kind Group -Reference $GroupNames
+        if ($GroupLookup.Reason) { return @{ Current = $null; NoDataReason = $GroupLookup.Reason; ConfigError = $GroupLookup.Failed.Count -eq 0 } }
         $MissingGroups = @($GroupNames.Where({
                 $Name = $_
-                $Covered = @($Groups) | Where-Object { $_.displayName -eq $Name } | Where-Object {
+                $Covered = @($GroupLookup.Matches[$Name.Trim()]) | Where-Object {
                     $Group = $_
                     $ReviewerQueries | Where-Object { $_ -match [regex]::Escape("$($Group.id)") }
                 }

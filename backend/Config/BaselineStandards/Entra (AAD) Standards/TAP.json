@@ -2,7 +2,10 @@
   "name": "TAP",
   "label": "Enable Temporary Access Passes (TAP)",
   "cat": "Entra (AAD) Standards",
-  "tag": [],
+  "tag": [
+    "ASD Blueprint (entra-id/protection/authentication-methods/policies)",
+    "ASD Blueprint (design/platform/identity/authentication)"
+  ],
   "impact": "Low Impact",
   "helpText": "Enables TAP and sets the default TAP lifetime to 1 hour. This configuration also allows you to select if a TAP is single use or multi-logon.",
   "executiveText": "Enables temporary access passes that IT administrators can generate for employees who are locked out or need emergency access to systems. These time-limited passs provide a secure way to restore access without compromising long-term security policies.",

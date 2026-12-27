@@ -10,7 +10,7 @@ The report reads from cached scans rather than querying SharePoint and OneDrive 
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Sync data     | Queues scans of the tenant's SharePoint sites and OneDrive accounts for sharing links, together with SharePoint and OneDrive usage data. Scanning every drive can take a while on large tenants, particularly the first time. Progress is shown next to the button, and the report refreshes itself once the scans finish. Greyed out unless you have SharePoint report write access; hovering over it shows the permission you need. |
 | Refresh       | The refresh icon reloads the report from the cached data without running a new scan. Use it when a scan has finished elsewhere, or when someone else has refreshed the cache.                                                                                                                |
-| Export Report | Opens a preview of the report as a PDF, which you can then download. Greyed out until the report has data.                                                                                                                                                                                   |
+| Export Report | Opens a preview of the report as a PDF, which you can then download. Switches beside the preview leave out sections you don't need: anonymous links, shared folders, external recipients (which names the people holding shares), where sharing concentrates, and the recommendations. The summary page is always included. Greyed out until the report has data.                                                                                                                                                                                   |
 
 The time of the last completed scan is shown as "Last data refresh."
 
@@ -24,7 +24,7 @@ Links belonging to sites or libraries that no longer exist in the tenant are rem
 
 ## Summary
 
-A row of headline counts sits above two cards that break the environment down further.
+A row of headline counts sits above three cards that break the environment down further.
 
 | Indicator               | Description                                                |
 | ----------------------- | ---------------------------------------------------------- |
@@ -41,6 +41,17 @@ A row of headline counts sits above two cards that break the environment down fu
 | Anonymous, No Expiry | Anonymous links with no expiry date set.                             |
 | Shared Folders       | Shares placed on a folder, which carry down to everything inside it. |
 | External Recipients  | The number of external recipients that items have been shared with.  |
+
+### Sharing Settings
+
+These figures come from the tenant's SharePoint settings and site collection, so they update with **Sync usage** on the [Storage Report](storage-report.md) rather than with the sharing scan.
+
+| Indicator                         | Description                                                                                                  |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Tenant Sharing Level              | The tenant's external sharing level: **Anyone**, **New and existing guests**, **Existing guests** or **Only people in the organisation**. |
+| Sites Open to External Sharing    | Sites that allow sharing with people outside the organisation.                                               |
+| Sites Without a Sensitivity Label | Sites with no sensitivity label applied.                                                                     |
+| Guests                            | The number of guest users in the tenant.                                                                     |
 
 ### Environment
 

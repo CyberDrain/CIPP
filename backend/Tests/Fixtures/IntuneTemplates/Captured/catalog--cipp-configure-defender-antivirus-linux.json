@@ -1,10 +1,10 @@
 {
   "DisplayName": "CIPP: Configure Defender Antivirus - Linux",
-  "Description": "Antivirus Policies curated by Bezalu for Linux.\nIntune Endpoint security Antivirus policies can help security admins focus on managing the discrete group of antivirus settings for managed devices. Antivirus policy includes several profiles. Each profile contains only the settings that are relevant for Microsoft Defender for Endpoint antivirus for Linux devices.",
+  "Description": "Antivirus Policies curated by Contoso for Linux.\nIntune Endpoint security Antivirus policies can help security admins focus on managing the discrete group of antivirus settings for managed devices. Antivirus policy includes several profiles. Each profile contains only the settings that are relevant for Microsoft Defender for Endpoint antivirus for Linux devices.",
   "Type": "Catalog",
   "Policy": {
     "name": "CIPP: Configure Defender Antivirus - Linux",
-    "description": "Antivirus Policies curated by Bezalu for Linux.\nIntune Endpoint security Antivirus policies can help security admins focus on managing the discrete group of antivirus settings for managed devices. Antivirus policy includes several profiles. Each profile contains only the settings that are relevant for Microsoft Defender for Endpoint antivirus for Linux devices.",
+    "description": "Antivirus Policies curated by Contoso for Linux.\nIntune Endpoint security Antivirus policies can help security admins focus on managing the discrete group of antivirus settings for managed devices. Antivirus policy includes several profiles. Each profile contains only the settings that are relevant for Microsoft Defender for Endpoint antivirus for Linux devices.",
     "settings": [
       {
         "id": "0",

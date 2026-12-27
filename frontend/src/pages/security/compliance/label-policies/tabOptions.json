@@ -1,0 +1,12 @@
+[
+  {
+    "label": "Sensitivity Label Policies",
+    "path": "/security/compliance/label-policies",
+    "icon": "Policy"
+  },
+  {
+    "label": "Templates",
+    "path": "/security/compliance/label-policy-templates",
+    "icon": "Description"
+  }
+]

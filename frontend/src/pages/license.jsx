@@ -1,3 +1,4 @@
+import { CippHead } from "../components/CippComponents/CippHead";
 import { Container } from "@mui/system";
 import { Layout as DashboardLayout } from "../layouts/index";
 import { Link } from "@mui/material";
@@ -7,6 +8,7 @@ const Page = () => {
 
   return (
     <Container sx={{ p: 3 }}>
+      <CippHead title="License" noTenant />
       <h3>GNU AFFERO GENERAL PUBLIC LICENSE</h3>
       <p>Version 3, 19 November 2007</p>
 

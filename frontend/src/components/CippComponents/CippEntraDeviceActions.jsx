@@ -1,6 +1,6 @@
 import { CippIcons } from '../../utils/icon-registry'
 import { useSettings } from '../../hooks/use-settings'
-import { tenantScope } from '../../utils/tenant-selection'
+import { isMultiTenant, tenantScope } from '../../utils/tenant-selection'
 
 const extensionAttributeOptions = Array.from({ length: 15 }, (_, i) => ({
   label: `Extension attribute ${i + 1}`,
@@ -21,7 +21,7 @@ export const useCippEntraDeviceActions = () => {
     },
     {
       label: 'View in Entra',
-      link: `https://entra.microsoft.com/${tenantFilter}/#view/Microsoft_AAD_Devices/DeviceDetailsMenuBlade/~/Properties/objectId/[id]/deviceId/`,
+      link: `https://entra.microsoft.com/${isMultiTenant(tenantFilter) ? '[Tenant]' : tenantFilter}/#view/Microsoft_AAD_Devices/DeviceDetailsMenuBlade/~/Properties/objectId/[id]/deviceId/`,
       icon: <CippIcons.Launch />,
       color: 'info',
       target: '_blank',

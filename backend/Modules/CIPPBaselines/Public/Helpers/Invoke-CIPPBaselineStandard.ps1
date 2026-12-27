@@ -233,8 +233,16 @@ function Invoke-CIPPBaselineStandard {
             } else {
                 $Groups.Add(@($Required))
             }
+            # A plan ending in * matches every plan with that prefix: Windows 365 plans are named per size (CPC_E_2C_8GB_128GB...)
+            $Held = if ($Capabilities) { @($Capabilities.PSObject.Properties.Name) } else { @() }
             foreach ($Group in $Groups) {
-                if (@(@($Group).Where({ $Capabilities.$_ -eq $true })).Count -eq 0) { return $false }
+                $Matched = foreach ($Plan in @($Group)) {
+                    if ("$Plan".EndsWith('*')) {
+                        $Prefix = "$Plan".TrimEnd('*')
+                        if ($Held.Where({ $_.StartsWith($Prefix) }, 'First').Count -gt 0) { $Plan }
+                    } elseif ($Capabilities.$Plan -eq $true) { $Plan }
+                }
+                if (@($Matched).Count -eq 0) { return $false }
             }
             $true
         }
@@ -350,7 +358,8 @@ function Invoke-CIPPBaselineStandard {
             # read.cacheType, a dynamic distro under Groups) would otherwise leave that
             # cache stale after remediation, and the stale cache re-detects the fixed
             # drift FOREVER - collect-on-miss never fires on collected-and-empty.
-            CacheType           = @(@($Definition.read.requiredCaches) + @($Definition.read.cacheType) | Where-Object { $_ } | Sort-Object -Unique)
+            # remediate.refreshCaches narrows this to the caches the write actually changes.
+            CacheType           = @(@($Definition.remediate.refreshCaches ?? (@($Definition.read.requiredCaches) + @($Definition.read.cacheType))) | Where-Object { $_ } | Sort-Object -Unique)
         }
 
         # Two baselines configure this identity at the same level with different settings, so
@@ -543,7 +552,8 @@ function Invoke-CIPPBaselineStandard {
 
         # A cache older than a pending remediation still holds the pre-write state and would report the
         # fixed drift again. Bounded to a day so a cache that never refreshes cannot hide drift forever.
-        $FreshnessType = $Definition.read.freshnessType ?? $Definition.read.cacheType
+        # With remediate.refreshCaches only those caches are refreshed after a write, so wait on the first of them.
+        $FreshnessType = @($Definition.remediate.refreshCaches)[0] ?? $Definition.read.freshnessType ?? $Definition.read.cacheType
         if ($Prior.PendingVerification -eq $true -and -not $Force -and -not $GradeOnly -and -not $JustRefreshed -and $FreshnessType -and
             "$($Prior.LastRemediated)" -match '^\d+$' -and [int64]$Prior.LastRemediated -gt ($Now - 86400)) {
             $CacheMeta = @($(try { Get-CIPPDbItem -TenantFilter $TenantFilter -Type $FreshnessType -CountsOnly } catch { $null }))[0]
@@ -859,7 +869,7 @@ function Invoke-CIPPBaselineStandard {
                 # A failed write is not tenant drift: the row must not show Drift with an
                 # empty diff. A pending deny is an operator order and survives the failure.
                 $Result.Status = if ("$PriorStatus".StartsWith('Denied')) { $PriorStatus } else { 'Error' }
-                Set-CIPPBaselineResult -Result $Result -Prior $Prior -RunId $RunId
+                Set-CIPPBaselineResult -Result $Result -Prior $Prior -RunId $RunId -Detail "Error: $($_.Exception.Message)"
                 return $Result
             }
             # A self-gating executor (checkBeforeRun:false, fingerprint-compared) returns
@@ -880,10 +890,12 @@ function Invoke-CIPPBaselineStandard {
                 $Result.Remediated = $true
                 $Result.Outcome = 'Remediated'
                 $Result.Status = 'Compliant'
-                # Edge-triggered like the Drift alert: checkBeforeRun:false standards write every
-                # run, so alerting on a steady-state rewrite would fire forever with nothing changed.
+                # Alert when this run's compare found the drift, or on the way out of a non-compliant
+                # status. checkBeforeRun:false standards rewrite every run, so a compliant compare stays
+                # quiet; drift right after an unverified write is that write not sticking, already alerted.
                 # An operator-triggered fix is not news to the operator, and the alert says "automatically".
-                if ($Item.AlertOnRemediate -and $PriorStatus -ne 'Compliant' -and $TriggeredBy -eq 'schedule') { $Result.AlertEvent = 'Remediated' }
+                $FoundDrift = $null -ne $Current -and -not $Compliant -and $Prior.PendingVerification -ne $true
+                if ($Item.AlertOnRemediate -and ($PriorStatus -ne 'Compliant' -or $FoundDrift) -and $TriggeredBy -eq 'schedule') { $Result.AlertEvent = 'Remediated' }
             }
         } elseif ($Compliant) {
             $Result.Compliant = $true

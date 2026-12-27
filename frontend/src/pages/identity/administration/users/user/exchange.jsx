@@ -1,3 +1,4 @@
+import { CippHead } from '../../../../../components/CippComponents/CippHead'
 import { Layout as DashboardLayout } from '../../../../../layouts/index'
 import { CippIcons } from '../../../../../utils/icon-registry'
 import { useSettings } from '../../../../../hooks/use-settings'
@@ -1782,6 +1783,7 @@ const Page = () => {
       queryKeys={[`Mailbox-${userId}`]}
       isFetching={graphUserRequest.isLoading}
     >
+      <CippHead title={`${title} - Exchange Settings`} />
       {userRequest.isError && (
         <CippApiResults apiObject={userRequest} errorsOnly={true} />
       )}

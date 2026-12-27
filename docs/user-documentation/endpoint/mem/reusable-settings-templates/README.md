@@ -1,6 +1,6 @@
 # Reusable Settings Templates
 
-Lists the reusable settings templates saved in CIPP. A template holds the configuration for a reusable setting so the same setting can be created across tenants, either by deploying it from reusable-settings or by applying it through a standard. Templates are stored in CIPP rather than in a tenant, so the list is the same whichever tenant is selected.
+Lists the reusable settings templates saved in CIPP. A template holds the configuration for a reusable setting so the same setting can be created across tenants, either by deploying it from reusable-settings or by applying it through a standard. Capturing an Intune policy that uses a reusable setting saves that setting here as well, and deploying the policy template to a tenant creates the setting where it is missing. Templates are stored in CIPP rather than in a tenant, so the list is the same whichever tenant is selected.
 
 ## Action Buttons
 

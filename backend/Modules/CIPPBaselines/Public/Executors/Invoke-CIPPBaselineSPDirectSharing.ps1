@@ -16,8 +16,8 @@ function Invoke-CIPPBaselineSPDirectSharing {
         $Current
     )
 
-    $State = Get-CIPPSPOTenant -TenantFilter $TenantFilter | Select-Object -Property _ObjectIdentity_, TenantFilter, DefaultSharingLinkType
+    $State = Get-CIPPSPOTenant -TenantFilter $TenantFilter -UseCertificate | Select-Object -Property _ObjectIdentity_, TenantFilter, DefaultSharingLinkType
     if (-not $State) { throw 'Could not read the SPO tenant configuration - refusing a blind write.' }
-    $State | Set-CIPPSPOTenant -Properties @{ DefaultSharingLinkType = 1 }
+    $State | Set-CIPPSPOTenant -Properties @{ DefaultSharingLinkType = 1 } -UseCertificate
     Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message 'Set the default sharing link type to Direct.' -Sev 'Info'
 }

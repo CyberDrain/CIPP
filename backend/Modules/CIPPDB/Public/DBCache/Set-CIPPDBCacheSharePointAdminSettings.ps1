@@ -19,6 +19,8 @@ function Set-CIPPDBCacheSharePointAdminSettings {
     try {
         Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message 'Caching SharePoint admin settings' -sev Debug
         $SharePointSettings = New-GraphGetRequest -uri 'https://graph.microsoft.com/beta/admin/sharepoint/settings' -tenantid $TenantFilter -AsApp $true
+        # A fixed id keeps one row per tenant, so a re-check right after a write never reads the previous one
+        $SharePointSettings.PSObject.Properties.Add([psnoteproperty]::new('id', 'SharePointAdminSettings'))
         Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'SharePointAdminSettings' -Data @($SharePointSettings) -AddCount
         $SharePointSettings = $null
 

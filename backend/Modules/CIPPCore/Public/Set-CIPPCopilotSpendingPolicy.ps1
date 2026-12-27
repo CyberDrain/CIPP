@@ -181,14 +181,31 @@ function Set-CIPPCopilotSpendingPolicy {
     $Id = $Current.id
     $Etag = $Current.etag
     foreach ($Write in $Writes) {
-        $Params = @{ uri = if ($null -eq $Write.Path) { $Base } else { "$Base/$Id$($Write.Path)" }; tenantid = $TenantFilter; type = $Write.Method; returnHeaders = $true; AddedHeaders = @{}; AsApp = $true }
+        # Graph refuses app-only pay-as-you-go billing provisioning, so those writes go with the GDAP token.
+        $Delegated = $null -ne $Write.Body.billingInstrument
+        $Params = @{ uri = if ($null -eq $Write.Path) { $Base } else { "$Base/$Id$($Write.Path)" }; tenantid = $TenantFilter; type = $Write.Method; returnHeaders = $true; AddedHeaders = @{}; AsApp = -not $Delegated }
         if ($Etag) { $Params.AddedHeaders['If-Match'] = $Etag }
         if ($null -ne $Write.Body) { $Params.body = [CIPP.CippJson]::ToJson($Write.Body, 10) ?? (ConvertTo-Json -InputObject $Write.Body -Depth 10 -Compress) }
         try {
             $ResponseHeaders = New-GraphPOSTRequest @Params
         } catch {
-            if ($Changes.Count) { throw "$($_.Exception.Message) (already applied: $($Changes -join '; '))" }
-            throw
+            $Message = $_.Exception.Message
+            $ErrorText = "$Message $($_.Exception.Data['RawErrorBody'])"
+            $NotFound = $false
+            if ($Delegated -and $ErrorText -match 'forbidden|access ?(is )?denied|Authorization_RequestDenied|insufficient privileges|"status":\s*403') {
+                $Role = if ($null -eq $Write.Path) { 'Billing Administrator' } else { 'AI Administrator or License Administrator' }
+                $Message = "Microsoft refused the pay-as-you-go billing change. It needs the $Role role: add it to the tenant's GDAP relationship, or to the account CIPP signs in with for a direct tenant, and try again. Microsoft said: $Message"
+            } elseif ($Delegated -and $ErrorText -match '"code":\s*"notFound"|requested resource does not exist') {
+                $NotFound = $true
+                # A PATCH also 404s when the policy itself was deleted since it was read.
+                $Missing = if ($null -eq $Write.Path) { 'The Azure subscription or resource group for pay-as-you-go was' } else { 'The spending policy, or the Azure subscription or resource group for pay-as-you-go, was' }
+                $Message = "$Missing not found. Check the subscription ID, resource group and billing region, then try again. Microsoft said: $Message"
+            } elseif (-not $Changes.Count) {
+                throw
+            }
+            if ($Changes.Count) { $Message = "$Message (already applied: $($Changes -join '; '))" }
+            if ($NotFound) { throw [System.Management.Automation.ItemNotFoundException]::new($Message) }
+            throw $Message
         }
         if ($null -eq $Write.Path) {
             $Id = [regex]::Match([string]@($ResponseHeaders.Location)[0], "spendingPolicies(?:/|\(')([^/'\)]+)").Groups[1].Value

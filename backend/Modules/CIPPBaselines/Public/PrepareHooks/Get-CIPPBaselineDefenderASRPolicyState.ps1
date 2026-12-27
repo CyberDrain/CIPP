@@ -3,10 +3,10 @@ function Get-CIPPBaselineDefenderASRPolicyState {
     .SYNOPSIS
         Prepare hook for DefenderASRPolicy: the 'ASR Default rules' settings catalog policy.
     .DESCRIPTION
-        Parses the attack surface reduction rules group from the cached policy exactly as the
-        classic did: a rule PRESENT in the group counts as enabled (its individual mode is not
-        graded per rule), and the policy mode is the FIRST rule's mode. Rules the baseline
-        turns off must be absent from the group or they grade as drift.
+        Parses the attack surface reduction rules group from the cached policy. A rule counts
+        as enabled when it is in the group and not set to off. Every rule that is on, or that
+        the baseline wants on, must be in the configured mode: the mode reads as one value when
+        they agree and names the rules in another mode when they do not.
     .FUNCTIONALITY
         Internal
     #>
@@ -55,18 +55,21 @@ function Get-CIPPBaselineDefenderASRPolicyState {
         blockUnsignedDrivers = 'BlockUnsignedDrivers'
     }
 
-    $CurrentRules = @{}
-    $CurrentMode = ''
+    $RuleModes = @{}
+    $RuleExclusions = @{}
+    $OnlyExclusions = $null
     foreach ($Setting in @($Policy.settings)) {
         $Instance = $Setting.settingInstance
         if ("$($Instance.settingDefinitionId)" -eq $ASRPrefix -and $Instance.groupSettingCollectionValue) {
             foreach ($Child in @(@($Instance.groupSettingCollectionValue)[0].children)) {
                 $RuleSuffix = "$($Child.settingDefinitionId)" -replace "^${ASRPrefix}_", ''
                 if ($ASRRuleDefMap.ContainsKey($RuleSuffix)) {
-                    $CurrentRules[$ASRRuleDefMap[$RuleSuffix]] = $true
-                    if (-not $CurrentMode) { $CurrentMode = ("$($Child.choiceSettingValue.value)" -split '_')[-1] }
+                    $RuleModes[$ASRRuleDefMap[$RuleSuffix]] = ("$($Child.choiceSettingValue.value)" -split '_')[-1]
+                    $RuleExclusions["$($Child.settingDefinitionId)"] = @($Child.choiceSettingValue.children).Where({ "$($_.settingDefinitionId)" -like '*_perruleexclusions' })
                 }
             }
+        } elseif ("$($Instance.settingDefinitionId)" -eq 'device_vendor_msft_policy_config_defender_attacksurfacereductiononlyexclusions') {
+            $OnlyExclusions = $Instance
         }
     }
 
@@ -77,16 +80,42 @@ function Get-CIPPBaselineDefenderASRPolicyState {
     }
     $Current = [ordered]@{
         policyExists = ($null -ne $Policy)
-        mode         = [string]$CurrentMode
+        mode         = ''
     }
+    $GradedRules = [System.Collections.Generic.List[string]]::new()
+    $Modes = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     foreach ($Rule in $VariableNameMap.Keys | Sort-Object) {
         $Expected[$Rule] = [bool]$V.($VariableNameMap[$Rule])
-        $Current[$Rule] = [bool]$CurrentRules[$Rule]
+        $Current[$Rule] = $RuleModes[$Rule] -and $RuleModes[$Rule] -ne 'off'
+        if ($RuleModes[$Rule] -and ($Current[$Rule] -or $Expected[$Rule])) {
+            $GradedRules.Add($Rule)
+            $null = $Modes.Add($RuleModes[$Rule])
+        }
+    }
+    if ($Modes.Count -le 1) {
+        $Current.mode = [string]@($Modes)[0]
+    } else {
+        $Variables = (Get-CIPPBaselineDefinition -Name 'DefenderASRPolicy').variables
+        $Others = foreach ($Rule in $GradedRules) {
+            if ($RuleModes[$Rule] -ne $Expected.mode) { '{0} ({1})' -f $Variables.($VariableNameMap[$Rule]).label, $RuleModes[$Rule] }
+        }
+        $Current.mode = "Not in $($Expected.mode) mode: $($Others -join '; ')"
+    }
+    $IsAssigned = Test-CIPPBaselineDefenderAssignment -Policy $Policy -AssignTo $V.AssignTo -TenantFilter $TenantFilter
+    if ($null -ne $IsAssigned) {
+        $Expected['isAssigned'] = $true
+        $Current['isAssigned'] = $IsAssigned
     }
 
     $CurrentObject = [PSCustomObject]$Current
+    if ($IsAssigned -eq $false -and $Policy) {
+        $SettingsDiff = Compare-CIPPIntuneObject -ReferenceObject ([PSCustomObject]$Expected) -DifferenceObject $CurrentObject -ExcludeProperties 'isAssigned'
+        $CurrentObject | Add-Member -NotePropertyName 'assignmentOnly' -NotePropertyValue (-not $SettingsDiff)
+    }
     # Carried for the executor.
     $CurrentObject | Add-Member -NotePropertyName 'policyId' -NotePropertyValue "$($Policy.id)"
+    $CurrentObject | Add-Member -NotePropertyName 'ruleExclusions' -NotePropertyValue $RuleExclusions
+    $CurrentObject | Add-Member -NotePropertyName 'onlyExclusions' -NotePropertyValue $OnlyExclusions
 
     @{
         Expected = [PSCustomObject]$Expected

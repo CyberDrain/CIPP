@@ -1,3 +1,4 @@
+import { CippHead } from '../../../../components/CippComponents/CippHead'
 import { useMemo, useState } from 'react'
 import { Alert, Chip, Container, Stack, ToggleButton, ToggleButtonGroup } from '@mui/material'
 import { Grid } from '@mui/system'
@@ -238,6 +239,7 @@ const Page = () => {
 
   return (
     <Container maxWidth={false} sx={{ flexGrow: 1, py: 2 }}>
+      <CippHead title="Non-Compliant Devices" />
       <Grid container spacing={2}>
         <Grid size={{ md: 12, xs: 12 }}>
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'flex-end' }}>

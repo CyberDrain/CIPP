@@ -12,7 +12,7 @@ function New-CIPPDeviceAction {
     $QueuedActions = @(
         'syncDevice', 'rebootNow', 'locateDevice', 'setDeviceName', 'RotateLocalAdminPassword', 'WindowsDefenderScan',
         'windowsDefenderUpdateSignatures', 'cleanWindowsDevice', 'wipe', 'retire', 'createDeviceLogCollectionRequest',
-        'initiateOnDemandProactiveRemediation'
+        'initiateOnDemandProactiveRemediation', 'remoteLock', 'rotateBitLockerKeys', 'rotateFileVaultKey'
     )
     try {
         if ($Action -eq 'delete') {

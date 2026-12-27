@@ -1,3 +1,4 @@
+import { CippHead } from "../../../../../components/CippComponents/CippHead";
 import { Layout as DashboardLayout } from "../../../../../layouts/index";
 import { CippIcons } from "../../../../../utils/icon-registry"
 import { useRouter } from "next/router";
@@ -51,6 +52,7 @@ const Page = () => {
       isFetching={relationshipRequest.isLoading}
       backUrl="/tenant/gdap-management/relationships"
     >
+      <CippHead title={`${title} - Mappings`} />
       {id && (
         <CippDataTable
           title="Role Mappings"

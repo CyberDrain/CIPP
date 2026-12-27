@@ -45,18 +45,14 @@ function Get-CIPPBaselineNudgeMFAState {
     $IncludeEntries = @(@($V.includeTargets) -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
     $ExcludeEntries = @(@($V.excludeTargets) -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 
-    $Groups = @()
-    if ($IncludeEntries.Count -gt 0 -or $ExcludeEntries.Count -gt 0) {
-        $Groups = @(Get-CIPPBaselineCacheRows -TenantFilter $TenantFilter -Type 'Groups' -Fields 'displayName', 'id')
-    }
+    $GroupLookup = Resolve-CIPPBaselineDirectoryReference -TenantFilter $TenantFilter -Kind Group -Reference (@(@($IncludeEntries) + @($ExcludeEntries)).Where({ $_ -notmatch '^(all_users|allusers|all users)$' })) -NameMatch Prefix -PreferExact
+    if ($GroupLookup.Reason) { return @{ Current = $null; NoDataReason = $GroupLookup.Reason; ConfigError = $GroupLookup.Failed.Count -eq 0 } }
     $Resolve = {
         param($Entries)
         $Resolved = [System.Collections.Generic.List[hashtable]]::new()
         foreach ($Entry in $Entries) {
             if ($Entry -match '^(all_users|allusers|all users)$') { $Resolved.Add(@{ id = 'all_users'; targetType = 'group' }); continue }
-            $Matched = @($Groups.Where({ "$($_.displayName)".StartsWith($Entry) }))
-            $Exact = $Matched.Where({ $_.displayName -eq $Entry })
-            if ($Exact.Count -gt 0) { $Matched = @($Exact) }
+            $Matched = @($GroupLookup.Matches[$Entry])
             if ($Matched.Count -eq 0) { return $null }
             foreach ($Group in $Matched) { $Resolved.Add(@{ id = "$($Group.id)"; targetType = 'group' }) }
         }

@@ -8,10 +8,10 @@ The report reads from cached usage data rather than querying SharePoint and OneD
 
 | Control      | Description                                                                                                                                                                     |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Sync usage   | Queues a refresh of SharePoint site usage (including file-level archive metrics, where SharePoint admin access is available) and OneDrive usage for this tenant. This is what feeds the charts, the tables, and the near-quota and inactive views. Progress is shown next to it as **Usage sync**, and the report refreshes itself once the sync finishes. Greyed out unless you have SharePoint report write access; hovering over it shows the permission you need. |
+| Sync usage   | Queues a refresh of SharePoint site usage (including file-level archive metrics, where SharePoint admin access is available), OneDrive usage, and the tenant's storage quota and storage trend for this tenant. This is what feeds the charts, the tables, and the near-quota and inactive views. Progress is shown next to it as **Usage sync**, and the report refreshes itself once the sync finishes. Greyed out unless you have SharePoint report write access; hovering over it shows the permission you need. |
 | Scan cleanup | Queues the cleanup scan described under [#finding-cleanup-opportunities](storage-report.md#finding-cleanup-opportunities "mention"). It fills the reclaim columns only, and does not refresh usage sizes. Unavailable until usage data has been synced, and reads **Rescan cleanup** once a scan has run. Greyed out unless you have SharePoint report write access; hovering over it shows the permission you need. |
 | Refresh      | Reloads the report from the cached data, including the Microsoft 365 Archive banner, without running a new sync.                                                                                                                                                       |
-| Export Report | Opens a preview of the report as a PDF, covering SharePoint and OneDrive storage use, version history and version policies per library, recycle bins, and inactive sites. Where CIPP has a figure for the tenant's SharePoint storage quota, the PDF also shows the quota, the storage used against it, and the storage still available, or how far the tenant is over quota with a warning that sites can become read-only. You can then download it. The PDF is built from the last usage sync and cleanup scan. Greyed out until usage data has been synced.
+| Export Report | Opens a preview of the report as a PDF, covering SharePoint and OneDrive storage use, version history and version policies per library, recycle bins, and inactive sites. Where CIPP has a figure for the tenant's SharePoint storage quota, the PDF also shows the quota, the storage used against it, and the storage still available, or how far the tenant is over quota with a warning that sites can become read-only. Switches beside the preview leave out sections you don't need: the largest sites and OneDrive accounts, version history, recycle bins and inactive sites, sites without an active owner, and the recommendations. The summary page is always included. You can then download it. The PDF is built from the last usage sync and cleanup scan. Greyed out until usage data has been synced.
 
 A **Last data refresh** line shows when the usage data and the cleanup scan were last refreshed, so you can tell how current the figures are before relying on them.
 
@@ -31,7 +31,11 @@ The fix is on the tenant, not in CIPP. Enabling the **Enable Usernames instead o
 
 ## Tenant Storage
 
-A storage bar above the summary shows how much of the tenant's overall SharePoint storage pool is used, with **Used**, **Free**, and **Quota** figures. When the tenant has used more than its quota, **Free** is replaced by an **Over quota by** figure, shown in red. On a tenant with more than one geo location, a chip is added for each geo showing its own usage. These figures reflect the quota as of CIPP's last collection of the tenant's data, and **Sync usage** does not refresh them. The bar needs SharePoint admin access; if it can't retrieve a quota figure for the tenant, it reads "Tenant storage usage is unavailable for this tenant" instead.
+A storage bar above the summary shows how much of the tenant's overall SharePoint storage pool is used, with **Used**, **Free**, and **Quota** figures. When the tenant has used more than its quota, **Free** is replaced by an **Over quota by** figure, shown in red. On a tenant with more than one geo location, a chip is added for each geo showing its own usage. These figures reflect the quota as of CIPP's last collection of the tenant's data; **Sync usage** refreshes them. The bar needs SharePoint admin access; if it can't retrieve a quota figure for the tenant, it reads "Tenant storage usage is unavailable for this tenant" instead.
+
+## Storage Trend
+
+Below the storage bar, a chart shows the tenant's total SharePoint and OneDrive storage used on each of the last 180 days, from Microsoft's storage usage reports. Microsoft's figures are usually two days behind. The chart needs SharePoint admin access, and it is empty until the tenant's data has been collected once; **Sync usage** collects it.
 
 ## Summary
 
@@ -44,6 +48,8 @@ A row of headline counts sits above the charts.
 | OneDrive Accounts               | The number of OneDrive accounts.                                                                                       |
 | Near quota (≥80%)               | Sites using 80% or more of their allocated storage.                                                                    |
 | Inactive (≥90d)                 | Sites with no recorded activity in the last 90 days, or with no activity date at all.                                  |
+| Without an active owner         | Sites with no owner, or whose Microsoft 365 group's owners all have disabled accounts.                                 |
+| Growth since (date)             | How much SharePoint and Teams storage has grown (or shrunk) since the start of the previous month. Only shown once sites have been collected in two different months. |
 | File-level archive (est.)       | Estimated storage held in file-level M365 Archive across all sites. Only shown once archive metrics have been synced. |
 | Sites with file archive         | The number of sites that have any file-level archive usage. Shown alongside File-level archive (est.).                |
 | Reclaimable (est.)              | Estimated storage a cleanup scan could reclaim across all scanned sites. Only shown after running **Scan cleanup**.    |
@@ -66,6 +72,7 @@ Buttons above the SharePoint Sites table apply common filters in one click:
 | Filter                    | Shows                                             |
 | --------------------------- | ---------------------------------------------------- |
 | Near quota (≥80%)           | Only sites using 80% or more of their allocated storage. |
+| Without an active owner     | Only sites with no owner, or whose group owners all have disabled accounts. |
 | Has cleanup opportunity     | Only sites a cleanup scan has flagged as reclaimable. |
 | Has file-level archive      | Only sites with file-level M365 Archive usage.        |
 | Teams-connected             | Only sites connected to a Team.                       |
@@ -143,11 +150,13 @@ The report is split into three tabs, **SharePoint Sites**, **OneDrive** and **Li
 | Root Web Template                | The site's underlying template, for example Group, Team Channel or Communication Site.                                 |
 | Storage Used In Gigabytes        | How much storage the site is using, rounded to two decimal places.                                                      |
 | Storage Allocated In Gigabytes   | The storage quota allocated to the site, rounded to two decimal places.                                                 |
+| Storage Growth In Gigabytes      | How much the site's storage has grown (or shrunk, when negative) since the start of the previous month, rounded to two decimal places. CIPP records each site's storage at its first collection of every month, so this stays blank until the site has been collected in two different months. |
 | % of Quota                       | Storage used as a percentage of the site's allocated storage.                                                           |
 | % of Tenant                      | Storage used as a percentage of the tenant's overall used storage.                                                      |
 | File Count                       | The number of files stored across the site.                                                                             |
 | Last Activity Date               | The last date any activity was recorded on the site. Treated as inactive when blank.                                    |
 | Owner Principal Name             | The user recorded as the site's owner.                                                                                  |
+| Owner Status                     | **Has owner**, **No active owner** (every owner of the site's group has a disabled account) or **No owner**.             |
 | Web Url                          | The address of the site.                                                                                                |
 | Report Refresh Date              | When the usage figures on this row were last synced.                                                                    |
 

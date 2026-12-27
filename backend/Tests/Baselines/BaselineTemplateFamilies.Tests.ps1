@@ -469,6 +469,18 @@ Describe 'Instance row labeling' {
         $Row.standardLabel | Should -Be 'Transport Rule Template - Block Autoforward'
     }
 
+    It 'labels a <Case> row, which has no ExpectedValue, from its raw tier variables' -ForEach @(
+        @{ Case = 'license-skip'; Inheritance = '[{"templateName":"Base","effective":true,"variables":{"caTemplate":"ca-guid"}}]' }
+        @{ Case = 'conflict'; Inheritance = '[{"templateName":"A","effective":false,"value":{"caTemplate":"ca-guid"}},{"templateName":"B","effective":false,"value":{"caTemplate":"ca-guid"}}]' }
+    ) {
+        $Entity = [PSCustomObject]@{
+            PartitionKey = 'contoso.onmicrosoft.com'; StandardName = 'ConditionalAccessTemplate#ab12cd34'
+            Inheritance = $Inheritance
+        }
+        $Row = Convert-CIPPBaselineResolvedEntity -Entity $Entity -DefinitionByName @{ ConditionalAccessTemplate = $script:CaDefinition } -ResolveTemplateName $script:Lookup
+        $Row.standardLabel | Should -Be 'Conditional Access Template - Block legacy auth'
+    }
+
     It 'falls back to the definition label when nothing identifies the instance' {
         $Entity = [PSCustomObject]@{
             PartitionKey = 'contoso.onmicrosoft.com'; StandardName = 'TransportRuleTemplate#ab12cd34'

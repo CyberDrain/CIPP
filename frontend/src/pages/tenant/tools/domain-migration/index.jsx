@@ -1,3 +1,4 @@
+import { CippHead } from '../../../../components/CippComponents/CippHead'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/router'
 import { Button, Stack } from '@mui/material'
@@ -143,6 +144,7 @@ const EmailDomainMigration = ({ tenantFilter }) => {
 
   return (
     <Stack spacing={2} sx={{ px: 3 }}>
+      <CippHead title="Domain Migration" />
       <CippButtonCard
         title="Move users and groups to another domain"
         CardButton={

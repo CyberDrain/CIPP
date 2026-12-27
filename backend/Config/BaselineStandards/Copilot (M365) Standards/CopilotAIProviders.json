@@ -2,7 +2,9 @@
   "name": "CopilotAIProviders",
   "label": "Set Copilot AI subprocessors (Anthropic and OpenAI)",
   "cat": "Copilot (M365) Standards",
-  "tag": [],
+  "tag": [
+    "ASD Blueprint (microsoft-365/copilot/settings/data-access)"
+  ],
   "impact": "Medium Impact",
   "helpText": "Controls who can use models run by Anthropic and OpenAI in Copilot, and whether EU tenants may use Anthropic models hosted outside the EU. Setting Anthropic to All users accepts Microsoft's terms for Anthropic models on behalf of the tenant. Settings left on Do not configure are not checked or changed.",
   "executiveText": "Keeps control over which outside AI companies process company data in Copilot, supporting privacy and data residency commitments.",

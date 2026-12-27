@@ -9,9 +9,15 @@ function Build-CippStorageReportTree {
         TenantName, sites[] (SharePoint usage rows), oneDrive[] (OneDrive usage rows) and scan[]
         (StorageCleanupScan cache rows, rowType Site or Library; empty when no cleanup scan has run).
         quota (optional) is @{ usedMB; totalMB }: the tenant SharePoint pool, which Teams sites share and OneDrive does not.
+    .PARAMETER Sections
+        Optional section switches: largest, versions, cleanup, owners, recommendations. Only an explicit
+        $false leaves a section out; the executive summary is always included.
     #>
     [CmdletBinding()]
-    param([Parameter(Mandatory)][hashtable]$Data)
+    param(
+        [Parameter(Mandatory)][hashtable]$Data,
+        [hashtable]$Sections = @{}
+    )
 
     $Sites = @($Data.sites ?? @())
     $OneDrive = @($Data.oneDrive ?? @())
@@ -48,11 +54,16 @@ function Build-CippStorageReportTree {
     $Warn = '#744210'
 
     $Cutoff = (Get-Date).AddDays(-90)
+    $Ownerless = @($Sites.Where({ $_.ownerStatus -in 'No owner', 'No active owner' }))
+    $Grown = @($Sites.Where({ $null -ne $_.storageGrowthInBytes -and $_.storageGrowthSince }))
     $Inactive = @($Sites.Where({ [double]($_.storageUsedInBytes ?? 0) -gt 0 -and (-not $_.lastActivityDate -or ($_.lastActivityDate -as [datetime]) -lt $Cutoff) }))
     # Count limit with no expiry: versions pile up to the limit on every file and are never trimmed by age.
     $Unbounded = @($Libraries.Where({ $_.versionTrimMode -eq 0 -and $_.versionPolicy -ne 'Versioning off' -and [double]($_.fileCount ?? 0) -gt 0 }))
     $LibRow = { param($L) @{ site = (& $SiteName $L.siteUrl); library = $L.libraryDisplayName; total = (& $Size $L.storageUsedInBytes); versions = (& $Size $L.versionEstimateBytes); share = (& $Pct ([double]($L.versionEstimateBytes ?? 0)) ([double]($L.storageUsedInBytes ?? 0))); policy = $L.versionPolicy } }
     $LibColumns = @(@{ header = 'Site'; key = 'site'; width = 1.8 }, @{ header = 'Library'; key = 'library'; width = 1.5 }, @{ header = 'Size'; key = 'total'; width = 0.9 }, @{ header = 'Versions'; key = 'versions'; width = 0.9 }, @{ header = 'Share'; key = 'share'; width = 0.7 }, @{ header = 'Version policy'; key = 'policy'; width = 1.8 })
+
+    $Show = @{}
+    foreach ($Key in 'largest', 'versions', 'cleanup', 'owners', 'recommendations') { $Show[$Key] = $Sections[$Key] -ne $false }
 
     $Blocks = [System.Collections.Generic.List[object]]::new()
 
@@ -86,25 +97,32 @@ function Build-CippStorageReportTree {
             $Blocks.Add((New-CippReportAlertBox -Title 'The tenant is over its SharePoint storage quota' -Colour '#9b2c2c' -Content 'SharePoint and Teams sites together use more than the tenant quota. Sites can become read-only until storage is freed or more is purchased.'))
         }
     }
+    if ($Grown.Count -gt 0) {
+        $GrowthBytes = & $Total $Grown 'storageGrowthInBytes'
+        $GrowthSince = Format-CippReportDate -Date (($Grown | Measure-Object -Property storageGrowthSince -Minimum).Minimum -as [datetime]) -Style Short -DateFormat ([string]$Data.DateFormat)
+        $Blocks.Add((New-CippReportParagraph -Text ('SharePoint and Teams sites {0} {1} since {2}.' -f $(if ($GrowthBytes -lt 0) { 'shrank by' } else { 'grew by' }), (& $Size ([math]::Abs($GrowthBytes))), $GrowthSince)))
+    }
     if ($Scanned) {
         $Blocks.Add((New-CippReportInfoBox -Title 'Version history' -Content ("Old file versions take up an estimated {0} of the {1} held in the {2} document libraries reviewed ({3}). {4}" -f (& $Size $VersionBytes), (& $Size $LibBytes), $Libraries.Count, $VersionPct, $(if ($Unbounded.Count -eq 1) { '1 of those libraries keeps versions with no time limit.' } elseif ($Unbounded.Count -gt 1) { "$($Unbounded.Count) of those libraries keep versions with no time limit." } else { 'Every library with version history trims it automatically or by age.' }))))
     }
 
-    # -- Where storage goes --
-    $Blocks.Add((New-CippReportPage -Title 'Where Storage Goes' -Subtitle 'The largest sites and OneDrive accounts'))
-    $Blocks.Add((New-CippReportTable -Title 'Largest SharePoint sites' -Limit 15 -EmptyText 'No SharePoint storage data is available.' -Columns @(@{ header = 'Site'; key = 'site'; width = 2.6 }, @{ header = 'Used'; key = 'used'; width = 1 }, @{ header = 'Of all storage'; key = 'share'; width = 1 }, @{ header = 'Last activity'; key = 'activity'; width = 1.1 }) -Rows @(
-                $Sites | Sort-Object { [double]($_.storageUsedInBytes ?? 0) } -Descending | Select-Object -First 15 | ForEach-Object {
-                    @{ site = $_.displayName; used = (& $Size $_.storageUsedInBytes); share = (& $Pct ([double]($_.storageUsedInBytes ?? 0)) $AllBytes); activity = (& $Activity $_) }
-                })))
-    # Its own page, so the table never splits across two.
-    $Blocks.Add((New-CippReportPage -Title 'Largest OneDrive Accounts' -Subtitle 'Personal storage, separate from the SharePoint quota'))
-    $Blocks.Add((New-CippReportTable -Title 'Largest OneDrive accounts' -Limit 10 -EmptyText 'No OneDrive storage data is available.' -Columns @(@{ header = 'Owner'; key = 'owner'; width = 2.6 }, @{ header = 'Used'; key = 'used'; width = 1 }, @{ header = 'Last activity'; key = 'activity'; width = 1.1 }) -Rows @(
-                $OneDrive | Sort-Object { [double]($_.storageUsedInBytes ?? 0) } -Descending | Select-Object -First 10 | ForEach-Object {
-                    @{ owner = $(if ($_.ownerPrincipalName) { $_.ownerPrincipalName } else { $_.displayName }); used = (& $Size $_.storageUsedInBytes); activity = (& $Activity $_) }
-                })))
+    if ($Show.largest) {
+        # -- Where storage goes --
+        $Blocks.Add((New-CippReportPage -Title 'Where Storage Goes' -Subtitle 'The largest sites and OneDrive accounts'))
+        $Blocks.Add((New-CippReportTable -Title 'Largest SharePoint sites' -Limit 15 -EmptyText 'No SharePoint storage data is available.' -Columns @(@{ header = 'Site'; key = 'site'; width = 2.6 }, @{ header = 'Used'; key = 'used'; width = 1 }, @{ header = 'Of all storage'; key = 'share'; width = 1 }, @{ header = 'Last activity'; key = 'activity'; width = 1.1 }) -Rows @(
+                    $Sites | Sort-Object { [double]($_.storageUsedInBytes ?? 0) } -Descending | Select-Object -First 15 | ForEach-Object {
+                        @{ site = $_.displayName; used = (& $Size $_.storageUsedInBytes); share = (& $Pct ([double]($_.storageUsedInBytes ?? 0)) $AllBytes); activity = (& $Activity $_) }
+                    })))
+        # Its own page, so the table never splits across two.
+        $Blocks.Add((New-CippReportPage -Title 'Largest OneDrive Accounts' -Subtitle 'Personal storage, separate from the SharePoint quota'))
+        $Blocks.Add((New-CippReportTable -Title 'Largest OneDrive accounts' -Limit 10 -EmptyText 'No OneDrive storage data is available.' -Columns @(@{ header = 'Owner'; key = 'owner'; width = 2.6 }, @{ header = 'Used'; key = 'used'; width = 1 }, @{ header = 'Last activity'; key = 'activity'; width = 1.1 }) -Rows @(
+                    $OneDrive | Sort-Object { [double]($_.storageUsedInBytes ?? 0) } -Descending | Select-Object -First 10 | ForEach-Object {
+                        @{ owner = $(if ($_.ownerPrincipalName) { $_.ownerPrincipalName } else { $_.displayName }); used = (& $Size $_.storageUsedInBytes); activity = (& $Activity $_) }
+                    })))
+    }
 
     # -- Version history --
-    if ($Scanned) {
+    if ($Show.versions -and $Scanned) {
         $Blocks.Add((New-CippReportPage -Title 'Version History' -Subtitle 'How much storage old file versions use, and the policy behind it'))
         $Blocks.Add((New-CippReportTable -Title 'Libraries with the most version history' -Limit 15 -EmptyText 'No library holds a measurable amount of version history.' -Columns $LibColumns -Rows @(
                     $Libraries.Where({ [double]($_.versionEstimateBytes ?? 0) -gt 0 }) | Sort-Object { [double]($_.versionEstimateBytes ?? 0) } -Descending | Select-Object -First 15 | ForEach-Object { & $LibRow $_ })))
@@ -119,30 +137,42 @@ function Build-CippStorageReportTree {
         }
     }
 
-    # -- Cleanup opportunities --
-    $Blocks.Add((New-CippReportPage -Title 'Other Cleanup Opportunities' -Subtitle 'Recycle bins and inactive sites'))
-    $RecycleRows = @($ScanSites.Where({ [double]($_.recycleTotalBytes ?? 0) -gt 0 }) | Sort-Object { [double]$_.recycleTotalBytes } -Descending | Select-Object -First 10 | ForEach-Object {
-            @{ site = $(if ($_.displayName) { $_.displayName } else { & $SiteName $_.siteUrl }); size = (& $Size $_.recycleTotalBytes); items = "$($_.recycleItemCount)" }
-        })
-    if ($ScanSites.Count -gt 0) {
-        $Blocks.Add((New-CippReportParagraph -Text 'Deleted files stay in the site recycle bins for 93 days and count towards storage until they are removed.'))
-        $Blocks.Add((New-CippReportTable -Title 'Largest recycle bins' -Limit 10 -EmptyText 'No recycle bin holds any data.' -Columns @(@{ header = 'Site'; key = 'site'; width = 2.6 }, @{ header = 'Size'; key = 'size'; width = 1 }, @{ header = 'Items'; key = 'items'; width = 0.8 }) -Rows $RecycleRows))
+    if ($Show.cleanup) {
+        # -- Cleanup opportunities --
+        $Blocks.Add((New-CippReportPage -Title 'Other Cleanup Opportunities' -Subtitle 'Recycle bins and inactive sites'))
+        $RecycleRows = @($ScanSites.Where({ [double]($_.recycleTotalBytes ?? 0) -gt 0 }) | Sort-Object { [double]$_.recycleTotalBytes } -Descending | Select-Object -First 10 | ForEach-Object {
+                @{ site = $(if ($_.displayName) { $_.displayName } else { & $SiteName $_.siteUrl }); size = (& $Size $_.recycleTotalBytes); items = "$($_.recycleItemCount)" }
+            })
+        if ($ScanSites.Count -gt 0) {
+            $Blocks.Add((New-CippReportParagraph -Text 'Deleted files stay in the site recycle bins for 93 days and count towards storage until they are removed.'))
+            $Blocks.Add((New-CippReportTable -Title 'Largest recycle bins' -Limit 10 -EmptyText 'No recycle bin holds any data.' -Columns @(@{ header = 'Site'; key = 'site'; width = 2.6 }, @{ header = 'Size'; key = 'size'; width = 1 }, @{ header = 'Items'; key = 'items'; width = 0.8 }) -Rows $RecycleRows))
+        }
+        if ($Inactive.Count -gt 0) {
+            $Blocks.Add((New-CippReportParagraph -Text ('{0} holding {1} had no activity in the last 90 days.' -f $(if ($Inactive.Count -eq 1) { '1 site' } else { "$($Inactive.Count) sites" }), (& $Size (& $Total $Inactive 'storageUsedInBytes')))))
+        }
+        $Blocks.Add((New-CippReportTable -Title 'Sites with no activity in 90 days' -Limit 10 -EmptyText 'Every site with stored data has been active in the last 90 days.' -Columns @(@{ header = 'Site'; key = 'site'; width = 2.6 }, @{ header = 'Used'; key = 'used'; width = 1 }, @{ header = 'Last activity'; key = 'activity'; width = 1.1 }) -Rows @(
+                    $Inactive | Sort-Object { [double]($_.storageUsedInBytes ?? 0) } -Descending | Select-Object -First 10 | ForEach-Object { @{ site = $_.displayName; used = (& $Size $_.storageUsedInBytes); activity = (& $Activity $_) } })))
     }
-    if ($Inactive.Count -gt 0) {
-        $Blocks.Add((New-CippReportParagraph -Text ('{0} holding {1} had no activity in the last 90 days.' -f $(if ($Inactive.Count -eq 1) { '1 site' } else { "$($Inactive.Count) sites" }), (& $Size (& $Total $Inactive 'storageUsedInBytes')))))
-    }
-    $Blocks.Add((New-CippReportTable -Title 'Sites with no activity in 90 days' -Limit 10 -EmptyText 'Every site with stored data has been active in the last 90 days.' -Columns @(@{ header = 'Site'; key = 'site'; width = 2.6 }, @{ header = 'Used'; key = 'used'; width = 1 }, @{ header = 'Last activity'; key = 'activity'; width = 1.1 }) -Rows @(
-                $Inactive | Sort-Object { [double]($_.storageUsedInBytes ?? 0) } -Descending | Select-Object -First 10 | ForEach-Object { @{ site = $_.displayName; used = (& $Size $_.storageUsedInBytes); activity = (& $Activity $_) } })))
 
-    # -- Recommendations --
-    $Blocks.Add((New-CippReportPage -Title 'Recommendations' -Subtitle 'What to do about the findings'))
-    $Blocks.Add((New-CippReportBullets -Items @(
-                @{ marker = '1.'; label = 'Turn on automatic version trimming.'; text = 'Set it as the tenant default and apply it to existing libraries. It keeps recent versions and removes old ones as they age, which stops version history growing without limit.' }
-                @{ marker = '2.'; label = 'Clean up existing version history.'; text = 'A version cleanup job on the largest libraries frees space now. Changing the policy alone only affects versions created from then on.' }
-                @{ marker = '3.'; label = 'Review inactive sites.'; text = 'Archive or delete sites nobody uses. Microsoft 365 Archive moves them to cheaper storage while keeping them recoverable.' }
-                @{ marker = '4.'; label = 'Empty large recycle bins.'; text = 'Where deleted content is not needed, emptying the second-stage recycle bin frees the space straight away.' }
-                @{ marker = '5.'; label = 'Re-run this report regularly.'; text = 'Storage grows steadily. Comparing reports over time shows whether the policies are working.' }
-            )))
+    if ($Show.owners) {
+        # -- Ownership --
+        $Blocks.Add((New-CippReportPage -Title 'Site Ownership' -Subtitle 'Sites nobody is responsible for'))
+        $Blocks.Add((New-CippReportTable -Title 'Sites without an active owner' -Limit 10 -EmptyText 'Every site has at least one active owner.' -Columns @(@{ header = 'Site'; key = 'site'; width = 2.6 }, @{ header = 'Owners'; key = 'status'; width = 1.2 }, @{ header = 'Used'; key = 'used'; width = 1 }) -Rows @(
+                    $Ownerless | Sort-Object { [double]($_.storageUsedInBytes ?? 0) } -Descending | Select-Object -First 10 | ForEach-Object { @{ site = $_.displayName; status = $_.ownerStatus; used = (& $Size $_.storageUsedInBytes) } })))
+    }
+
+    if ($Show.recommendations) {
+        # -- Recommendations --
+        $Blocks.Add((New-CippReportPage -Title 'Recommendations' -Subtitle 'What to do about the findings'))
+        $Blocks.Add((New-CippReportBullets -Items @(
+                    @{ marker = '1.'; label = 'Turn on automatic version trimming.'; text = 'Set it as the tenant default and apply it to existing libraries. It keeps recent versions and removes old ones as they age, which stops version history growing without limit.' }
+                    @{ marker = '2.'; label = 'Clean up existing version history.'; text = 'A version cleanup job on the largest libraries frees space now. Changing the policy alone only affects versions created from then on.' }
+                    @{ marker = '3.'; label = 'Review inactive sites.'; text = 'Archive or delete sites nobody uses. Microsoft 365 Archive moves them to cheaper storage while keeping them recoverable.' }
+                    @{ marker = '4.'; label = 'Empty large recycle bins.'; text = 'Where deleted content is not needed, emptying the second-stage recycle bin frees the space straight away.' }
+                    @{ marker = '5.'; label = 'Give every site an active owner.'; text = 'A site whose owners have all left has nobody to approve access requests, review sharing or decide when it can be archived.' }
+                    @{ marker = '6.'; label = 'Re-run this report regularly.'; text = 'Storage grows steadily. Comparing reports over time shows whether the policies are working.' }
+                )))
+    }
 
     @{
         Blocks    = @($Blocks)

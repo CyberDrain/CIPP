@@ -20,7 +20,7 @@ Function Invoke-RemoveDeletedObject {
 
     try {
         Assert-CippPrivilegedUserAccess -TenantFilter $TenantFilter -UserId $RequestID -Deleted
-        $null = New-GraphPostRequest -uri "https://graph.microsoft.com/v1.0/directory/deletedItems/$($RequestID)" -tenantid $TenantFilter -type DELETE -body '{}' -Verbose
+        $null = New-GraphPostRequest -uri "https://graph.microsoft.com/beta/directory/deletedItems/$($RequestID)" -tenantid $TenantFilter -type DELETE -body '{}' -Verbose
         $Result = "Successfully permanently deleted item with ID: '$($RequestID)'"
         if ($UserPrincipalName) { $Result += " User Principal Name: '$($UserPrincipalName)'" }
         if ($DisplayName) { $Result += " Display Name: '$($DisplayName)'" }

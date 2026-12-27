@@ -217,9 +217,10 @@ BeforeAll {
     }
 
     function Add-CacheRow {
-        param([string]$RowKey, [string]$ScanId = 'previous-scan')
+        param([string]$RowKey, [string]$ScanId = 'previous-scan', [string]$SiteId, [string]$Classification)
         Add-CIPPAzDataTableEntity -TableName 'CippSharingLinks' -Entity @{
             PartitionKey = 'contoso.com'; RowKey = $RowKey; ScanId = $ScanId; itemId = $RowKey.Split('_')[1]; id = $RowKey; ETag = '*'
+            siteId = $SiteId; classification = $Classification
         }
     }
 
@@ -1032,6 +1033,32 @@ Describe 'Per-drive sharing-links scan' {
 
             $CountRow = (Get-FakeTableRows -TableName 'CippSharingLinksState') | Where-Object { $_.RowKey -eq 'summary' }
             [int]$CountRow.LinkCount | Should -Be 2
+        }
+
+        It 'counts links by type for the tenant and for each site, and drops counts for sites with no links left' {
+            $ScanId = 'scan-final-counts'
+            Initialize-TestScan -ScanId $ScanId -TotalSites 2
+            Add-CacheRow -RowKey 'b!one_01ITEMA_p1' -ScanId $ScanId -SiteId 'contoso.sharepoint.com,aaaa,web1' -Classification 'Anonymous'
+            Add-CacheRow -RowKey 'b!one_01ITEMA_p2' -ScanId $ScanId -SiteId 'contoso.sharepoint.com,aaaa,web1' -Classification 'Internal'
+            Add-CacheRow -RowKey 'b!one_01ITEMB_p1' -ScanId $ScanId -SiteId 'contoso.sharepoint.com,aaaa,web1' -Classification 'Anonymous'
+            Add-CacheRow -RowKey 'b!two_01ITEMC_p1' -ScanId $ScanId -SiteId 'contoso.sharepoint.com,bbbb,web2' -Classification 'External'
+            Add-CIPPAzDataTableEntity -TableName 'CippSharingLinksState' -Entity @{ PartitionKey = 'contoso.com'; RowKey = 'sitelinks-gone'; SiteId = 'gone'; AnonymousLinkCount = 4 }
+
+            Push-StoreSharePointSharingLinks -TenantFilter 'contoso.com' -ScanId $ScanId
+
+            $State = Get-FakeTableRows -TableName 'CippSharingLinksState'
+            $Summary = $State | Where-Object { $_.RowKey -eq 'summary' }
+            [int]$Summary.LinkCount | Should -Be 4
+            [int]$Summary.AnonymousLinkCount | Should -Be 2
+            [int]$Summary.InternalLinkCount | Should -Be 1
+            [int]$Summary.ExternalLinkCount | Should -Be 1
+            $SiteA = $State | Where-Object { $_.RowKey -eq 'sitelinks-aaaa' }
+            $SiteA.SiteId | Should -Be 'aaaa'
+            [int]$SiteA.AnonymousLinkCount | Should -Be 2
+            [int]$SiteA.InternalLinkCount | Should -Be 1
+            [int]$SiteA.ExternalLinkCount | Should -Be 0
+            [int]($State | Where-Object { $_.RowKey -eq 'sitelinks-bbbb' }).ExternalLinkCount | Should -Be 1
+            @($State | Where-Object { $_.RowKey -eq 'sitelinks-gone' }) | Should -BeNullOrEmpty
         }
 
         It 'sweeps every row the scan did not write when the scan was a full sweep' {

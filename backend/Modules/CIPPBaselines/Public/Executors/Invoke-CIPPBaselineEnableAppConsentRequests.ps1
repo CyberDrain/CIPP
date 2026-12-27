@@ -21,7 +21,9 @@ function Invoke-CIPPBaselineEnableAppConsentRequests {
         Entra admin center's Groups option produces, so a group added by hand and the same
         group configured here are one reviewer, not two.
 
-        No role configured defaults to Global Administrator, matching the hook's grade.
+        No role configured defaults to Global Administrator, matching the hook's grade. With the
+        Enabled switch off the live policy is written back turned off; Entra then clears its
+        reviewers and notification settings itself.
     .FUNCTIONALITY
         Internal
     #>
@@ -34,6 +36,13 @@ function Invoke-CIPPBaselineEnableAppConsentRequests {
 
     $Policy = New-GraphGetRequest -uri 'https://graph.microsoft.com/beta/policies/adminConsentRequestPolicy' -tenantid $TenantFilter
     if (-not $Policy) { throw 'Could not read the admin consent request policy - refusing a blind write.' }
+
+    if ("$($Remediate.enabled)" -eq 'false') {
+        $Policy.isEnabled = $false
+        $null = New-GraphPostRequest -tenantid $TenantFilter -uri 'https://graph.microsoft.com/beta/policies/adminConsentRequestPolicy' -type PUT -body (ConvertTo-Json -Compress -Depth 10 -InputObject $Policy)
+        Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message 'Turned off app consent requests.' -Sev 'Info'
+        return
+    }
 
     $Roles = @(@($Remediate.reviewerRoles) | ForEach-Object { "$($_.value ?? $_)" } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
     if ($Roles.Count -eq 0) { $Roles = @('62e90394-69f5-4237-9190-012177145e10') }

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { CippIcons } from "../../utils/icon-registry";
 import { Box, Button, IconButton, Typography, Alert, Paper } from "@mui/material";
 import { Grid } from "@mui/system";
@@ -12,6 +12,10 @@ import {
   getTenantGroupsQuery,
 } from "../../utils/get-cipp-tenant-group-options";
 import { ApiGetCallWithPagination } from "../../api/ApiCall";
+
+// Equals/Not Equals compare against one value; In/Not In take a list
+const singleValueOperators = ["eq", "ne"];
+const listPickerTypes = ["license", "servicePlan", "delegatedAccess", "tenantGroup"];
 
 const CippTenantGroupRuleBuilder = ({ formControl, name = "dynamicRules" }) => {
   const [ruleCount, setRuleCount] = useState(1);
@@ -31,6 +35,20 @@ const CippTenantGroupRuleBuilder = ({ formControl, name = "dynamicRules" }) => {
   });
 
   const propertyOptions = getTenantGroupPropertyOptions();
+
+  // Reshape a picked value when the operator switches between one value and a list
+  useEffect(() => {
+    (watchedRules || []).forEach((rule, index) => {
+      if (!listPickerTypes.includes(rule?.property?.type) || !rule?.operator?.value) return;
+      if (rule.value === undefined || rule.value === null) return;
+      const single = singleValueOperators.includes(rule.operator.value);
+      if (single && Array.isArray(rule.value)) {
+        formControl.setValue(`${name}.${index}.value`, rule.value[0] ?? null);
+      } else if (!single && !Array.isArray(rule.value)) {
+        formControl.setValue(`${name}.${index}.value`, [rule.value]);
+      }
+    });
+  }, [watchedRules, formControl, name]);
 
   // Fetch tenant groups using ApiGetCallWithPagination
   const tenantGroupsQuery = ApiGetCallWithPagination(getTenantGroupsQuery());
@@ -86,6 +104,9 @@ const CippTenantGroupRuleBuilder = ({ formControl, name = "dynamicRules" }) => {
     const propertyType = rule?.property?.type;
     return getTenantGroupOperatorOptions(propertyType);
   };
+
+  const isSingleValue = (ruleIndex) =>
+    singleValueOperators.includes(watchedRules?.[ruleIndex]?.operator?.value);
 
   const renderRule = (ruleIndex) => {
     const isFirstRule = ruleIndex === 0;
@@ -221,9 +242,11 @@ const CippTenantGroupRuleBuilder = ({ formControl, name = "dynamicRules" }) => {
                 />
               ) : (
                 <CippFormComponent
+                  key={`${ruleIndex}-${isSingleValue(ruleIndex)}`}
                   type="autoComplete"
                   name={`${name}.${ruleIndex}.value`}
                   label="Value"
+                  multiple={!isSingleValue(ruleIndex)}
                   options={getValueOptions(ruleIndex)}
                   formControl={formControl}
                   required

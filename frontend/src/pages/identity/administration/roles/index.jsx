@@ -68,7 +68,6 @@ const Page = () => {
     syncTitle: 'Sync Roles & Assignments',
     allowToggle: true,
     defaultCached: false,
-    allowAllTenantSync: true,
     cacheColumns: ['CacheTimestamp'],
     apiData,
   })

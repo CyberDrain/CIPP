@@ -2,7 +2,9 @@
   "name": "MDMScope",
   "label": "Configure MDM user scope",
   "cat": "Intune Standards",
-  "tag": [],
+  "tag": [
+    "ASD Blueprint (design/platform/identity/tenant)"
+  ],
   "impact": "Low Impact",
   "helpText": "Sets the Intune MDM enrollment URLs to Microsoft defaults and the automatic enrollment user scope: everyone, no one, or a custom group.",
   "executiveText": "Controls which users devices auto-enroll into Intune management when they join Entra, keeping device management coverage deliberate.",

@@ -313,6 +313,17 @@ Describe 'Invoke-CIPPBaselineGraphBulkSweep' {
         }
     }
 
+    It 'adds a write group''s headers next to the content type' {
+        $Current = @{ targets = @(@{ appId = '11111111-2222-3333-4444-555555555555' }) } | ConvertTo-Spec
+        $Spec = @{ writes = @(@{ method = 'PATCH'; uri = "servicePrincipals(appId='%appId%')"; headers = @{ Prefer = 'create-if-missing' }; body = @{ accountEnabled = $false } }) } | ConvertTo-Spec
+        Invoke-CIPPBaselineGraphBulkSweep -Remediate $Spec -TenantFilter $script:Tenant -Current $Current
+        Should -Invoke New-GraphBulkRequest -Times 1 -ParameterFilter {
+            @($Requests)[0].url -eq "/servicePrincipals(appId='11111111-2222-3333-4444-555555555555')" -and
+            @($Requests)[0].headers.Prefer -eq 'create-if-missing' -and
+            @($Requests)[0].headers.'Content-Type' -eq 'application/json'
+        }
+    }
+
     It 'sends a sequential group one request per batch, in order' {
         # Global Secure Access loses concurrent rule writes to one forwarding policy.
         $Current = @{ targets = @(@{ id = 'a-1' }, @{ id = 'b-2' }, @{ id = 'c-3' }) } | ConvertTo-Spec

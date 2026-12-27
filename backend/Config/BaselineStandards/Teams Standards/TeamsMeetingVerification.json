@@ -2,7 +2,9 @@
   "name": "TeamsMeetingVerification",
   "label": "Teams Meeting Verification (CAPTCHA)",
   "cat": "Teams Standards",
-  "tag": [],
+  "tag": [
+    "ASD Blueprint (teams/setting-and-policies/global-settings/meetings-and-events/meetings)"
+  ],
   "impact": "Low Impact",
   "helpText": "Configures CAPTCHA verification for external users joining Teams meetings. This helps prevent unauthorized AI notetakers and bots from joining meetings.",
   "executiveText": "Requires external meeting participants to complete verification challenges before joining Teams meetings, preventing automated bots and unauthorized AI systems from accessing confidential discussions. This security measure protects against meeting infiltration while maintaining legitimate external collaboration.",

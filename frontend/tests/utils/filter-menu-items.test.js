@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { filterMenuItems } from '../../src/utils/filter-menu-items'
+import {
+  applyCustomMenu,
+  filterMenuItems,
+} from '../../src/utils/filter-menu-items'
 import { nativeMenuItems } from '../../src/layouts/config'
 
 // Flatten a menu tree into "Group > Sub > Page" strings so assertions read like the sidebar.
@@ -150,11 +153,9 @@ describe('filterMenuItems', () => {
         ],
       })
       const exchangePages = pagePaths(result).filter((path) =>
-        path.startsWith('Email & Exchange')
+        path.startsWith('Email >')
       )
-      expect(exchangePages).toEqual([
-        'Email & Exchange > Administration > Contacts',
-      ])
+      expect(exchangePages).toEqual(['Email > Mailboxes > Contacts'])
       // The sign-in permission alone opens nothing under Tools or CIPP (issue #652).
       const otherPages = pagePaths(result).filter(
         (path) => path.startsWith('Tools') || path.startsWith('CIPP')
@@ -170,23 +171,23 @@ describe('filterMenuItems', () => {
     })
 
     it.each([
-      ['Logbook', 'CIPP.Logs.Read', 'CIPP > Logbook'],
-      ['Report Builder', 'CIPP.ReportBuilder.Read', 'Tools > Report Builder'],
+      ['Logbook', 'CIPP.Logs.Read', 'CIPP > Settings > Logbook'],
+      ['Report Builder', 'CIPP.ReportBuilder.Read', 'Tools > General > Report Builder'],
       [
         'Template Library',
         'CIPP.TemplateLibrary.Read',
-        'Tools > Template Library',
+        'Tools > Template Tools > Template Library',
       ],
-      ['Catalog', 'CIPP.TemplateLibrary.Read', 'Tools > Catalog'],
+      ['Catalog', 'CIPP.TemplateLibrary.Read', 'Tools > Template Tools > Catalog'],
       [
         'IP Database',
         'CIPP.IPDatabase.Read',
-        'Tools > Tenant Tools > IP Database',
+        'Tools > Lookups > IP Database',
       ],
       [
         'Breach Lookup',
         'CIPP.BreachLookup.Read',
-        'Tools > Dark Web Tools > Breach Lookup',
+        'Tools > Lookups > Breach Lookup',
       ],
     ])(
       'opens %s with its own permission on top of sign-in',
@@ -197,5 +198,43 @@ describe('filterMenuItems', () => {
         expect(pagePaths(result)).toContain(path)
       }
     )
+  })
+})
+
+describe('applyCustomMenu', () => {
+  const tree = [
+    { title: 'Home', path: '/' },
+    {
+      title: 'Identity',
+      items: [
+        { title: 'Users', path: '/users' },
+        { title: 'Groups', path: '/groups' },
+      ],
+    },
+    { title: 'Email', items: [{ title: 'Mailboxes', path: '/mailboxes' }] },
+  ]
+  const known = ['/', '/users', '/mailboxes']
+
+  it('leaves the menu alone without a custom menu', () => {
+    expect(applyCustomMenu(tree, null)).toBe(tree)
+  })
+
+  it('keeps only the pages the menu shows and drops empty groups', () => {
+    const result = applyCustomMenu(tree, {
+      shown: ['/users'],
+      known,
+      autoAdd: false,
+    })
+    expect(pagePaths(result)).toEqual(['Identity > Users'])
+  })
+
+  it('shows a page added after the menu was saved only when the menu adds new items', () => {
+    const menu = { shown: ['/users'], known }
+    expect(
+      pagePaths(applyCustomMenu(tree, { ...menu, autoAdd: true }))
+    ).toEqual(['Identity > Users', 'Identity > Groups'])
+    expect(
+      pagePaths(applyCustomMenu(tree, { ...menu, autoAdd: false }))
+    ).toEqual(['Identity > Users'])
   })
 })

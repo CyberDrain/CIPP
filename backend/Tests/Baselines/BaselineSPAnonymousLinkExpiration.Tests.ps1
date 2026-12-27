@@ -28,7 +28,7 @@ BeforeAll {
     # resolution honest without touching SharePoint.
     function Set-CIPPDBCacheSPOTenant { param($TenantFilter) }
     function Invoke-CIPPBaselineSPOTenant { param($Remediate, $TenantFilter, $Current) }
-    function Get-CIPPSPOTenant { param($TenantFilter) }
+    function Get-CIPPSPOTenant { param($TenantFilter, [switch]$UseCertificate, [switch]$SkipCache) }
     function Set-CIPPSPOTenant { [CmdletBinding()] param([Parameter(ValueFromPipeline = $true)]$InputObject, $Properties, $MethodName, $MethodParameters, [switch]$UseCertificate) process { } }
 
     . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Get-CIPPIntuneCompareExclusions.ps1')

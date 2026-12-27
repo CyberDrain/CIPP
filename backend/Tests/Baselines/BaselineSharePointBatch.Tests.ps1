@@ -14,7 +14,7 @@ BeforeAll {
     function New-GraphPostRequest { param($tenantid, $uri, $type, $body, $AsApp, $ContentType) }
     function New-GraphGetRequest { param($uri, $tenantid, $AsApp) }
     function New-GraphBulkRequest { param($tenantid, $Requests) }
-    function Get-CIPPSPOTenant { param($TenantFilter) }
+    function Get-CIPPSPOTenant { param($TenantFilter, [switch]$UseCertificate, [switch]$SkipCache) }
     function Set-CIPPSPOTenant { [CmdletBinding()] param([Parameter(ValueFromPipeline = $true)]$InputObject, $Properties, $MethodName, $MethodParameters, [switch]$UseCertificate) process { } }
     function Set-CIPPSPOSite { param($TenantFilter, $SiteUrl, $Properties) }
     function Set-CIPPSPOSiteBulk { [CmdletBinding()] param($TenantFilter, $Sites, $MaxConcurrency, $MaxRetries, [switch]$UseCertificate) }
@@ -31,6 +31,7 @@ BeforeAll {
         . (Join-Path $Baselines "PrepareHooks/Get-CIPPBaseline${Name}State.ps1")
         . (Join-Path $Baselines "Executors/Invoke-CIPPBaseline${Name}.ps1")
     }
+    . (Join-Path $Baselines 'Executors/Invoke-CIPPBaselineSPOTenant.ps1')
 
     $script:Tenant = 'contoso.onmicrosoft.com'
     function ConvertTo-Cached { param([Parameter(ValueFromPipeline = $true)]$InputObject) process { $InputObject | ConvertTo-Json -Depth 20 | ConvertFrom-Json } }
@@ -122,8 +123,19 @@ Describe 'Get-CIPPBaselineSPDirectSharingState' {
         Mock Get-CIPPSPOTenant { [PSCustomObject]@{ _ObjectIdentity_ = 'fresh'; TenantFilter = $script:Tenant; DefaultSharingLinkType = 2 } }
         Mock Set-CIPPSPOTenant { }
         Invoke-CIPPBaselineSPDirectSharing -Remediate ([PSCustomObject]@{}) -TenantFilter $script:Tenant -Current $null
-        Should -Invoke Get-CIPPSPOTenant -Times 1 -Exactly
-        Should -Invoke Set-CIPPSPOTenant -Times 1 -Exactly -ParameterFilter { $Properties.DefaultSharingLinkType -eq 1 }
+        Should -Invoke Get-CIPPSPOTenant -Times 1 -Exactly -ParameterFilter { $UseCertificate }
+        Should -Invoke Set-CIPPSPOTenant -Times 1 -Exactly -ParameterFilter { $Properties.DefaultSharingLinkType -eq 1 -and $UseCertificate }
+    }
+}
+
+Describe 'Invoke-CIPPBaselineSPOTenant' {
+    It 'reads and writes app-only with the certificate - delegated SharePoint admin fails on GDAP tenants' {
+        Mock Get-CIPPSPOTenant { [PSCustomObject]@{ _ObjectIdentity_ = 'fresh'; TenantFilter = $script:Tenant } }
+        Mock Set-CIPPSPOTenant { }
+        $Spec = '{"properties":{"DisallowInfectedFileDownload":true},"methods":[{"name":"SetFileVersionPolicy","parameters":[{"type":"Boolean","value":true}]}]}' | ConvertFrom-Json
+        Invoke-CIPPBaselineSPOTenant -Remediate $Spec -TenantFilter $script:Tenant -Current $null
+        Should -Invoke Get-CIPPSPOTenant -Times 1 -Exactly -ParameterFilter { $UseCertificate }
+        Should -Invoke Set-CIPPSPOTenant -Times 2 -Exactly -ParameterFilter { $UseCertificate }
     }
 }
 

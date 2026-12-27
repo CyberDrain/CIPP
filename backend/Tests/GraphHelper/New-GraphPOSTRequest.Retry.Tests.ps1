@@ -52,3 +52,16 @@ Describe 'New-GraphPOSTRequest 503 handling' {
         Should -Invoke Start-Sleep -ParameterFilter { $Seconds -lt 4 } -Times 1 -Exactly
     }
 }
+
+Describe 'New-GraphPOSTRequest error message' {
+    It 'keeps the status code when the error body is an empty JSON object' {
+        Mock Invoke-CIPPRestMethod {
+            $Exception = [CIPP.CIPPHttpRequestException]::new('Response status code does not indicate success: 401', 401, [System.Collections.Generic.Dictionary[string, string[]]]::new(), '{}')
+            $ErrorRecord = [System.Management.Automation.ErrorRecord]::new($Exception, 'WebCmdletWebResponseException', 'InvalidOperation', $null)
+            $ErrorRecord.ErrorDetails = [System.Management.Automation.ErrorDetails]::new('{}')
+            throw $ErrorRecord
+        }
+
+        { New-GraphPOSTRequest -uri 'https://contoso-admin.sharepoint.com/_vti_bin/client.svc/ProcessQuery' -tenantid 'contoso.onmicrosoft.com' -body '<Request />' } | Should -Throw '*401*'
+    }
+}

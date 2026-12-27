@@ -191,6 +191,10 @@ The **Alert on presence of specific app ids** alert reports any service principa
 {% endhint %}
 
 {% hint style="info" %}
+The **Alert on expiring application secrets** and **Alert on expiring application certificates** alerts take an optional list of apps to skip, by display name or application (client) id. Use it for apps that renew their own secrets or certificates, so they stop raising an alert for every credential they create.
+{% endhint %}
+
+{% hint style="info" %}
 The **Alert on users who rely on SMS or voice MFA with no telephony provider** alert reports enabled member accounts whose only second factor is SMS or voice, in tenants where no SMS or voice provider is live. Microsoft stops delivering these codes itself on 1 February 2027. Turn on the switch to also include users who have other methods but still default to SMS or voice. It reads the [MFA Report](../../../identity/reports/mfa-report.md "mention") cache, so sync that report first.
 {% endhint %}
 

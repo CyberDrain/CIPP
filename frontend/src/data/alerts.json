@@ -208,7 +208,7 @@
       },
       {
         "inputType": "textField",
-        "inputLabel": "Excluded mailbox UPNs (comma-separated). Supports custom variables like %excludefrommailboxalert% defined under CIPP > Settings > Custom Variables at tenant or AllTenants scope.",
+        "inputLabel": "Excluded mailbox UPNs (comma-separated). Supports custom variables like %excludefrommailboxalert%, set under Tenants > Global Variables or on a tenant's Manage Tenant page.",
         "inputName": "QuotaUsedExcludedMailboxes"
       },
       {
@@ -240,7 +240,7 @@
       },
       {
         "inputType": "textField",
-        "inputLabel": "Excluded mailbox UPNs (comma-separated). Supports custom variables like %excludefromarchivealert% defined under CIPP > Settings > Custom Variables at tenant or AllTenants scope.",
+        "inputLabel": "Excluded mailbox UPNs (comma-separated). Supports custom variables like %excludefromarchivealert%, set under Tenants > Global Variables or on a tenant's Manage Tenant page.",
         "inputName": "ArchiveQuotaExcludedMailboxes"
       }
     ],
@@ -515,6 +515,10 @@
     "label": "Alert on expiring application secrets",
     "recommendedRunInterval": "1d",
     "minimumRunInterval": "1d",
+    "requiresInput": true,
+    "inputType": "textField",
+    "inputLabel": "Excluded apps: display names or application (client) ids, comma-separated. Supports custom variables like %excludedapps%, set under Tenants > Global Variables or on a tenant's Manage Tenant page.",
+    "inputName": "InputValue",
     "description": "Reports app registration client secrets expiring within the next 30 days, and keeps reporting them for 7 days after they expire. Secrets that expired more than 7 days ago are not reported."
   },
   {
@@ -527,7 +531,11 @@
     "name": "AppCertificateExpiry",
     "label": "Alert on expiring application certificates",
     "recommendedRunInterval": "1d",
-    "minimumRunInterval": "1d"
+    "minimumRunInterval": "1d",
+    "requiresInput": true,
+    "inputType": "textField",
+    "inputLabel": "Excluded apps: display names or application (client) ids, comma-separated. Supports custom variables like %excludedapps%, set under Tenants > Global Variables or on a tenant's Manage Tenant page.",
+    "inputName": "InputValue"
   },
   {
     "name": "LongLivedAppCredentials",

@@ -20,10 +20,12 @@ function Get-CIPPAlertAppSecretExpiry {
         return
     }
 
+    $Excluded = @(([string](Get-CIPPTextReplacement -TenantFilter $TenantFilter -Text ([string]$InputValue))).Split(',').Trim().Where({ $_ }))
     $AlertData = [System.Collections.Generic.List[PSCustomObject]]::new()
 
     foreach ($App in $applist) {
         if ($App.displayName -match 'ConnectSyncProvisioning') { continue }
+        if ($Excluded -contains $App.appId -or $Excluded -contains $App.displayName) { continue }
         Write-Information "checking $($App.displayName)"
         if ($App.passwordCredentials) {
             foreach ($Credential in $App.passwordCredentials) {

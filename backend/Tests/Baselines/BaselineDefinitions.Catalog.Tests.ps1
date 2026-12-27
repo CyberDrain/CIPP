@@ -85,6 +85,21 @@ Describe 'Baseline definition catalog' {
         $Broken | Should -BeNullOrEmpty
     }
 
+    It 'points every replacedBy at a live, non-deprecated standard' {
+        # The editor offers to add the replacement beside the retired standard, so a broken
+        # pointer leaves operators with a warning they can't act on.
+        $ByName = @{}
+        foreach ($Entry in $script:Definitions) { $ByName[$Entry.Name] = $Entry.Definition }
+        $Broken = @(foreach ($Entry in $script:Definitions) {
+                $Pointer = $Entry.Definition.replacedBy
+                if (-not $Pointer) { continue }
+                if ($Entry.Definition.deprecated -ne $true) { "$($Entry.Name) has replacedBy but is not deprecated"; continue }
+                $Target = $ByName["$Pointer"]
+                if (-not $Target -or $Target.disabled -eq $true -or $Target.deprecated -eq $true) { "$($Entry.Name) -> $Pointer is not a live standard" }
+            })
+        $Broken | Should -BeNullOrEmpty
+    }
+
     It 'backs every read.cacheType with a Set-CIPPDBCache collector' {
         # Without one the engine cannot collect on a cache miss, so the standard parks at
         # 'No Data' on its first pass instead of running.

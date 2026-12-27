@@ -1,0 +1,52 @@
+{
+  "name": "BlockEnterpriseApps",
+  "label": "Block applications by app ID",
+  "cat": "Entra (AAD) Standards",
+  "tag": [],
+  "impact": "High Impact",
+  "helpText": "Stops the listed applications from signing in to the tenant for every user, including apps users have already consented to. Enter app IDs (client IDs). An app that is not in the tenant yet is added turned off, so nobody can consent to it later. Removing an app from the list does not unblock it.",
+  "executiveText": "Blocks a known-bad application across every customer at once, so a phishing or rogue app cannot sign in or reach company data in any tenant.",
+  "docsDescription": "Grades that every listed app ID has a service principal in the tenant and that it is disabled, from the ServicePrincipals cache. Remediation PATCHes the appId-addressed upsert endpoint with Prefer: create-if-missing, which disables an existing service principal or creates it disabled. CIPP's own app cannot be listed. Removing an app from the list does not re-enable it.",
+  "impactColour": "danger",
+  "addedDate": "2026-12-27",
+  "powershellEquivalent": "Graph: PATCH servicePrincipals(appId='{appId}') with Prefer: create-if-missing",
+  "recommendedBy": [],
+  "requiredCapabilities": [],
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "variables": {
+    "apps": {
+      "type": "autoComplete",
+      "multiple": true,
+      "creatable": true,
+      "required": true,
+      "label": "App IDs to block"
+    }
+  },
+  "expected": {
+    "offenders": []
+  },
+  "read": {
+    "cacheType": "ServicePrincipals"
+  },
+  "prepare": "Get-CIPPBaselineBlockEnterpriseAppsState",
+  "remediate": {
+    "executor": "GraphBulkSweep",
+    "refreshCache": [
+      "ServicePrincipals"
+    ],
+    "writes": [
+      {
+        "method": "PATCH",
+        "asApp": false,
+        "uri": "servicePrincipals(appId='%appId%')",
+        "headers": {
+          "Prefer": "create-if-missing"
+        },
+        "body": {
+          "accountEnabled": false
+        }
+      }
+    ]
+  }
+}

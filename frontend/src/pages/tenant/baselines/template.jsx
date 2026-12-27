@@ -1,5 +1,6 @@
 import {
   Alert,
+  AlertTitle,
   Box,
   Button,
   ButtonGroup,
@@ -199,6 +200,10 @@ const buildEditorStages = (templateDefinition) =>
 
 // One panel per stage with its own form, so the same standard configured in two stages never
 // collides. Panels stay mounted (hidden) so switching tabs keeps configuration.
+// Kept outside the components: a random id generated during render is unstable.
+const newInstanceKey = (standardName) =>
+  `${standardName}#${globalThis.crypto?.randomUUID?.().slice(0, 8) ?? Math.random().toString(36).slice(2, 10)}`
+
 const StagePanel = ({
   stageIndex,
   stage,
@@ -1421,10 +1426,7 @@ const Page = () => {
   // to the given stage and returns its key so the panel can expand it straight away.
   const handleAddStandardInstance = (stageIndex, standardName) => {
     if (catalogByName[standardName]?.multiple !== true) return null
-    const instanceId =
-      globalThis.crypto?.randomUUID?.().slice(0, 8) ??
-      Math.random().toString(36).slice(2, 10)
-    const instanceKey = `${standardName}#${instanceId}`
+    const instanceKey = newInstanceKey(standardName)
     mutateStages((prev) =>
       prev.map((stage, index) =>
         index === stageIndex
@@ -1433,6 +1435,35 @@ const Page = () => {
       )
     )
     return instanceKey
+  }
+
+  // Retired standards still in a stage. The operator adds the replacement, sets it up and
+  // removes the retired one; nothing is swapped automatically.
+  const retiredStandards = stages.flatMap((stage, stageIndex) =>
+    stage.standards.flatMap((instanceKey) => {
+      const standard = catalogByName[instanceKey.split('#')[0]]
+      if (standard?.deprecated !== true) return []
+      const replacement = catalogByName[standard.replacedBy]
+      const added =
+        replacement?.multiple !== true &&
+        stage.standards.includes(replacement?.name)
+      return [{ stageIndex, instanceKey, standard, replacement, added }]
+    })
+  )
+
+  const handleAddReplacement = (stageIndex, standardName) => {
+    if (catalogByName[standardName]?.multiple === true) {
+      handleAddStandardInstance(stageIndex, standardName)
+    } else {
+      mutateStages((prev) =>
+        prev.map((stage, index) =>
+          index === stageIndex && !stage.standards.includes(standardName)
+            ? { ...stage, standards: [...stage.standards, standardName] }
+            : stage
+        )
+      )
+    }
+    setActiveStage(stageIndex)
   }
 
   const handleToggleStandard = (standardName) =>
@@ -1975,6 +2006,59 @@ const Page = () => {
           </Grid>
 
           <Grid size={{ xs: 12, lg: 8 }}>
+            {retiredStandards.length > 0 && (
+              <Alert severity="warning" sx={{ mb: 2 }}>
+                <AlertTitle>
+                  This baseline contains retired standards
+                </AlertTitle>
+                <Typography variant="body2" sx={{ mb: 1 }}>
+                  Retired standards keep running until you remove them. Add the
+                  replacement, set it up, then remove the retired standard and
+                  save the baseline.
+                </Typography>
+                <Stack spacing={1}>
+                  {retiredStandards.map(
+                    ({
+                      stageIndex,
+                      instanceKey,
+                      standard,
+                      replacement,
+                      added,
+                    }) => (
+                      <Stack
+                        key={`${stageIndex}-${instanceKey}`}
+                        direction="row"
+                        spacing={2}
+                        sx={{ alignItems: 'center' }}
+                      >
+                        <Typography variant="body2" sx={{ flexGrow: 1 }}>
+                          {`Stage ${stageIndex + 1}${stages[stageIndex].name === `Stage ${stageIndex + 1}` ? '' : ` (${stages[stageIndex].name})`}: "${standard.label}" `}
+                          {replacement
+                            ? `has been replaced by "${replacement.label}".`
+                            : 'has no replacement. Remove it from the stage.'}
+                        </Typography>
+                        {replacement && (
+                          <Button
+                            color="inherit"
+                            size="small"
+                            variant="outlined"
+                            disabled={added}
+                            onClick={() =>
+                              handleAddReplacement(stageIndex, replacement.name)
+                            }
+                            sx={{ flexShrink: 0 }}
+                          >
+                            {added
+                              ? `Already in Stage ${stageIndex + 1}`
+                              : `Add to Stage ${stageIndex + 1}`}
+                          </Button>
+                        )}
+                      </Stack>
+                    )
+                  )}
+                </Stack>
+              </Alert>
+            )}
             <Card>
               <Tabs
                 value={activeStage}

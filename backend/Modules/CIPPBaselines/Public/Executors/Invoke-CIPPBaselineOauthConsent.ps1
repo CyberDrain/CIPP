@@ -4,13 +4,12 @@ function Invoke-CIPPBaselineOauthConsent {
         OauthConsent executor: builds the CIPP consent policy and routes user consent
         through it.
     .DESCRIPTION
-        The classic's write, whole and in order: create the cipp-consent-policy when the
-        tenant has none, ensure the fixed Office 365 Management delegated include, ensure a
-        delegated AND an application include per allowed app (only the missing ones - the
-        POSTs are add-only), then PATCH the authorization policy to hand the default user
-        role ManagePermissionGrantsForSelf.cipp-consent-policy. Everything DELEGATED - the
-        authorization policy write returns 403 app-only, which is why the classic never
-        used -AsApp here.
+        Creates the cipp-consent-policy when the tenant has none, adds only the missing
+        includes (the POSTs are add-only), adds Microsoft Graph's missing low permission
+        classifications when low-risk consent is allowed, then hands the default user role
+        ManagePermissionGrantsForSelf.cipp-consent-policy. The role's other entries
+        (ManagePermissionGrantsForOwnedResource.*, Teams resource-specific consent) are kept.
+        Everything DELEGATED - the authorization policy write returns 403 app-only.
     .FUNCTIONALITY
         Internal
     #>
@@ -30,19 +29,30 @@ function Invoke-CIPPBaselineOauthConsent {
     }
 
     foreach ($Key in @($Current.missingIncludes)) {
-        $Type, $AppId = "$Key" -split '\|'
-        $Body = @{ permissionClassification = 'all'; permissionType = $Type; clientApplicationIds = @($AppId) } | ConvertTo-Json -Compress
+        $Body = switch ("$Key") {
+            'delegated|low|verified' { @{ permissionType = 'delegated'; permissionClassification = 'low'; clientApplicationsFromVerifiedPublisherOnly = $true } }
+            'delegated|low|own' { @{ permissionType = 'delegated'; permissionClassification = 'low'; clientApplicationTenantIds = @("$($Current.tenantId)") } }
+            default {
+                $Type, $AppId = "$Key" -split '\|'
+                @{ permissionClassification = 'all'; permissionType = $Type; clientApplicationIds = @($AppId) }
+            }
+        }
         try {
-            $null = New-GraphPostRequest -tenantid $TenantFilter -uri "$PolicyUri/cipp-consent-policy/includes" -type POST -body $Body -ContentType 'application/json'
+            $null = New-GraphPostRequest -tenantid $TenantFilter -uri "$PolicyUri/cipp-consent-policy/includes" -type POST -body (ConvertTo-Json -Compress -InputObject $Body) -ContentType 'application/json'
         } catch {
-            # An include that already exists fails the POST harmlessly - the classic
-            # continued past exactly this.
+            # An include that already exists fails the POST harmlessly.
             Write-Information "Baselines: consent include $Key on $TenantFilter continued past: $($_.Exception.Message)"
         }
     }
 
+    foreach ($Permission in @($Current.missingClassifications)) {
+        if (-not $Permission) { continue }
+        $null = New-GraphPostRequest -tenantid $TenantFilter -uri "https://graph.microsoft.com/beta/servicePrincipals(appId='00000003-0000-0000-c000-000000000000')/delegatedPermissionClassifications" -type POST -body (ConvertTo-Json -Compress -InputObject @{ permissionName = "$Permission"; classification = 'low' }) -ContentType 'application/json'
+    }
+
     if ($Current.consentPolicyAssigned -ne $true) {
-        $null = New-GraphPostRequest -tenantid $TenantFilter -uri 'https://graph.microsoft.com/beta/policies/authorizationPolicy/authorizationPolicy' -type PATCH -body '{"permissionGrantPolicyIdsAssignedToDefaultUserRole":["ManagePermissionGrantsForSelf.cipp-consent-policy"]}' -ContentType 'application/json'
+        $Policies = @(@($Current.otherAssignedPolicies).Where({ $_ })) + 'ManagePermissionGrantsForSelf.cipp-consent-policy'
+        $null = New-GraphPostRequest -tenantid $TenantFilter -uri 'https://graph.microsoft.com/beta/policies/authorizationPolicy/authorizationPolicy' -type PATCH -body (ConvertTo-Json -Compress -InputObject @{ permissionGrantPolicyIdsAssignedToDefaultUserRole = $Policies }) -ContentType 'application/json'
     }
     Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message 'Routed user app consent through the CIPP consent policy.' -Sev 'Info'
 }

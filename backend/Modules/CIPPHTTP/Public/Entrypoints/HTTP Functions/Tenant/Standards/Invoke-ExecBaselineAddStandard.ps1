@@ -35,6 +35,10 @@ function Invoke-ExecBaselineAddStandard {
 
         $Definition = Get-CIPPBaselineDefinition -Name $Standard | Select-Object -First 1
         if (-not $Definition) { throw [System.Management.Automation.ItemNotFoundException]::new("Unknown standard '$Standard'.") }
+        if ($Definition.deprecated -eq $true) {
+            $Replacement = if ($Definition.replacedBy) { Get-CIPPBaselineDefinition -Name $Definition.replacedBy | Select-Object -First 1 }
+            throw [System.ArgumentException]::new("$($Definition.label) is retired and can't be added.$(if ($Replacement) { " Add $($Replacement.label) instead." })")
+        }
         $Baseline = Get-CIPPBaseline -ID $BaselineId | Select-Object -First 1
         if (-not $Baseline) { throw [System.Management.Automation.ItemNotFoundException]::new("Baseline '$BaselineId' was not found.") }
         $OutOfScope = @(Get-CIPPBaselineOutOfScopeAssignment -Assignments $Baseline.assignments)
@@ -104,9 +108,9 @@ function Invoke-ExecBaselineAddStandard {
         $Results = [pscustomobject]@{ Results = $Message; Metadata = @{ id = $Saved.GUID; instance = $InstanceKey } }
         $StatusCode = [HttpStatusCode]::OK
     } catch {
-        Write-LogMessage -headers $Request.Headers -API $APIName -message "Failed to add the standard to the baseline: $($_.Exception.Message)" -Sev 'Error'
-        $Results = [pscustomobject]@{ Results = "Failed to add the standard to the baseline: $($_.Exception.Message)" }
         $StatusCode = Get-CippErrorStatusCode -ErrorRecord $_
+        Write-LogMessage -headers $Request.Headers -API $APIName -message "Failed to add the standard to the baseline: $($_.Exception.Message)" -Sev ([int]$StatusCode -lt 500 ? 'Warning' : 'Error') -LogData (Get-CippException -Exception $_)
+        $Results = [pscustomobject]@{ Results = "Failed to add the standard to the baseline: $($_.Exception.Message)" }
     }
 
     return ([HttpResponseContext]@{

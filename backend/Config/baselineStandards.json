@@ -2479,6 +2479,35 @@
     ]
   },
   {
+    "name": "standards.BlockEnterpriseApps",
+    "cat": "Entra (AAD) Standards",
+    "tag": [],
+    "helpText": "Stops the listed applications from signing in to the tenant for every user, including apps users have already consented to. Enter app IDs (client IDs). An app that is not in the tenant yet is added turned off, so nobody can consent to it later. Removing an app from the list does not unblock it.",
+    "docsDescription": "Grades that every listed app ID has a service principal in the tenant and that it is disabled, from the ServicePrincipals cache. Remediation PATCHes the appId-addressed upsert endpoint with Prefer: create-if-missing, which disables an existing service principal or creates it disabled. CIPP's own app cannot be listed. Removing an app from the list does not re-enable it.",
+    "executiveText": "Blocks a known-bad application across every customer at once, so a phishing or rogue app cannot sign in or reach company data in any tenant.",
+    "label": "Block applications by app ID",
+    "impact": "High Impact",
+    "impactColour": "danger",
+    "addedDate": "2026-12-27",
+    "powershellEquivalent": "Graph: PATCH servicePrincipals(appId='{appId}') with Prefer: create-if-missing",
+    "recommendedBy": [],
+    "requiredCapabilities": [],
+    "secureScoreImpact": 0,
+    "expected": {
+      "offenders": []
+    },
+    "addedComponent": [
+      {
+        "name": "standards.BlockEnterpriseApps.apps",
+        "type": "autoComplete",
+        "multiple": true,
+        "creatable": true,
+        "required": true,
+        "label": "App IDs to block"
+      }
+    ]
+  },
+  {
     "name": "standards.BlockMaliciousHosts",
     "cat": "Entra (AAD) Standards",
     "tag": [],
@@ -14661,8 +14690,8 @@
       "ASD Blueprint (entra-id/applications/enterprise-applications/consent-and-permissions/user-consent-settings)",
       "ASD Blueprint (design/shared-services/microsoft-365/services-and-addins)"
     ],
-    "helpText": "Routes user application consent through the CIPP consent policy so only allow-listed applications can be consented to without admin review.",
-    "docsDescription": "Grades that the default user role's permission grant policy is the CIPP consent policy and that every expected include exists - the fixed Office 365 Management delegated include plus delegated and application includes per allowed app. Includes added by hand are not graded; remediation only ever adds. All writes are delegated - the authorization policy rejects app-only tokens.",
+    "helpText": "Routes user application consent through the CIPP consent policy, so users can only consent to allow-listed applications, plus low-risk permissions for apps from verified publishers or this organization when that option is on. Everything else needs admin approval.",
+    "docsDescription": "Grades that the default user role's only user consent policy is the CIPP consent policy and that every expected include exists - the fixed Office 365 Management delegated include plus delegated and application includes per allowed app. With low-risk consent allowed, the policy also includes delegated low-classified permissions for apps from verified publishers and apps registered in the tenant (the same conditions as Microsoft's low-risk setting), and Microsoft Graph's email, offline_access, openid, profile and User.Read permissions are classified low. Includes added by hand are not graded; remediation only ever adds, so turning an option off later does not remove what it added. Teams resource-specific consent settings on the default user role are kept. All writes are delegated - the authorization policy rejects app-only tokens.",
     "executiveText": "Blocks the most common OAuth phishing path by requiring admin review before applications gain access to company data, while allow-listed business apps keep working frictionlessly.",
     "label": "Require admin consent for applications (Prevent OAuth phishing)",
     "impact": "Medium Impact",
@@ -14688,38 +14717,14 @@
         "label": "Allowed application IDs, comma separated (optional)",
         "omitWhenBlank": true,
         "type": "textField"
+      },
+      {
+        "name": "standards.OauthConsent.AllowLowRisk",
+        "type": "switch",
+        "label": "Also let users consent to low-risk permissions for apps from verified publishers or this organization",
+        "default": false
       }
     ]
-  },
-  {
-    "name": "standards.OauthConsentLowSec",
-    "cat": "Entra (AAD) Standards",
-    "tag": [
-      "IntegratedApps",
-      "CMMC (AC.L1-b.1.ii)",
-      "CMMC (AC.L2-3.1.2)",
-      "CMMC (CM.L2-3.4.9)",
-      "FedRAMP B-D (KSI-IAM-ELP)",
-      "NIST SP 800-171 (3.1.2)",
-      "NIST SP 800-171 (3.4.9)"
-    ],
-    "helpText": "Sets the default oauth consent level so users can consent to applications that have low risks. This standard conflicts with the \"Require admin consent for applications\" standard; only one of the two should be assigned per tenant.",
-    "docsDescription": "Allows users to consent to applications with low assigned risk. This standard conflicts with the \"Require admin consent for applications (Prevent OAuth phishing)\" (OauthConsent) standard. Enabling both on the same tenant causes a remediation conflict, so only assign one.",
-    "executiveText": "Allows employees to approve low-risk applications without administrative intervention, balancing security with productivity. This provides a middle ground between complete restriction and open access, enabling business agility while maintaining protection against high-risk applications.",
-    "label": "Allow users to consent to applications with low security risk (Prevent OAuth phishing. Lower impact, less secure)",
-    "impact": "Medium Impact",
-    "impactColour": "warning",
-    "addedDate": "2022-08-16",
-    "powershellEquivalent": "Update-MgPolicyAuthorizationPolicy",
-    "recommendedBy": [],
-    "requiredCapabilities": [],
-    "secureScoreImpact": 4,
-    "expected": {
-      "permissionGrantPolicyIdsAssignedToDefaultUserRole": [
-        "ManagePermissionGrantsForSelf.microsoft-user-default-low"
-      ]
-    },
-    "addedComponent": []
   },
   {
     "name": "standards.OneDriveDefaultStorage",

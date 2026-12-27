@@ -12,6 +12,7 @@ BeforeAll {
     function Write-LogMessage { param($API, $tenant, $message, $Sev, $LogData) }
     function Get-CIPPDbItem { param($TenantFilter, $Type, [switch]$CountsOnly) }
     function New-GraphGetRequest { param($uri, $tenantid, $AsApp) }
+    function Get-Tenants { param($TenantFilter) }
     function New-GraphPostRequest { param($uri, $tenantid, $type, $body, $AsApp, $ContentType, $scope) }
     function Set-CIPPRegistrationCampaign { param($Tenant, $State, $TargetedAuthenticationMethod, $SnoozeDurationInDays, $EnforceRegistrationAfterAllowedSnoozes, $IncludeTargets, $ExcludeTargets, $APIName) }
     function Set-CIPPAuthenticationPolicy { param($Tenant, $APIName, $AuthenticationMethodId, [bool]$Enabled, $GroupIds, $MicrosoftAuthenticatorSoftwareOathEnabled, $MicrosoftAuthenticatorDisplayAppInfo, $MicrosoftAuthenticatorDisplayLocation, $MicrosoftAuthenticatorCompanionApp, $TAPisUsableOnce, $TAPDefaultLifeTime, $TAPMinimumLifetime, $TAPMaximumLifetime, $TAPDefaultLength, $QRCodeLifetimeInDays, $QRCodePinLength, $EmailAllowExternalIdToUseEmailOtp, $ExcludeGroupIds, $PasswordAllowChangeAfterSecureSignIn) }
@@ -480,6 +481,63 @@ Describe 'Get-CIPPBaselineOauthConsentState' {
         $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ AllowedApps = 'app-1' } }
         $Prepared = Get-CIPPBaselineOauthConsentState -Item $Item -TenantFilter $script:Tenant
         $Prepared.Current.missingIncludes | Should -Be @('application|app-1')
+    }
+
+    Context 'low-risk consent' {
+        BeforeAll {
+            $script:TenantId = 'eda053f2-4add-41dc-9feb-78a5fc0934c9'
+            $script:LowItem = [PSCustomObject]@{ Variables = [PSCustomObject]@{ AllowLowRisk = $true } }
+            $script:O365Include = @{ permissionType = 'delegated'; permissionClassification = 'all'; clientApplicationIds = @('00b41c95-dab0-4487-9791-b9d2c32c80f2') }
+            $script:VerifiedInclude = @{ permissionType = 'delegated'; permissionClassification = 'low'; clientApplicationIds = @('all'); clientApplicationTenantIds = @('all'); clientApplicationsFromVerifiedPublisherOnly = $true }
+            $script:OwnInclude = @{ permissionType = 'delegated'; permissionClassification = 'low'; clientApplicationIds = @('all'); clientApplicationTenantIds = @($script:TenantId); clientApplicationsFromVerifiedPublisherOnly = $false }
+            $script:AllClassified = @('email', 'offline_access', 'openid', 'profile', 'User.Read') | ForEach-Object { @{ permissionName = $_; classification = 'low' } }
+        }
+        BeforeEach {
+            Mock Get-Tenants { [PSCustomObject]@{ customerId = $script:TenantId } }
+            Mock New-GraphPostRequest { }
+        }
+
+        It 'is in line when both low-risk includes and the classifications exist' {
+            Mock New-CIPPDbRequest { @(@{ permissionGrantPolicyIdsAssignedToDefaultUserRole = @('ManagePermissionGrantsForSelf.cipp-consent-policy') } | ConvertTo-Cached) }
+            Mock New-GraphGetRequest {
+                if ($uri -match 'delegatedPermissionClassifications') { @($script:AllClassified | ConvertTo-Cached) }
+                else { @(($script:O365Include, $script:VerifiedInclude, $script:OwnInclude) | ConvertTo-Cached) }
+            }
+            $Prepared = Get-CIPPBaselineOauthConsentState -Item $script:LowItem -TenantFilter $script:Tenant
+            (Get-Verdict -Expected $Prepared.Expected -Current $Prepared.Current).Count | Should -Be 0
+        }
+
+        It 'never grades low-risk parts while the option is off' {
+            Mock New-CIPPDbRequest { @(@{ permissionGrantPolicyIdsAssignedToDefaultUserRole = @('ManagePermissionGrantsForSelf.cipp-consent-policy') } | ConvertTo-Cached) }
+            Mock New-GraphGetRequest { @($script:O365Include | ConvertTo-Cached) }
+            $Prepared = Get-CIPPBaselineOauthConsentState -Item ([PSCustomObject]@{ Variables = [PSCustomObject]@{ AllowLowRisk = $false } }) -TenantFilter $script:Tenant
+            (Get-Verdict -Expected $Prepared.Expected -Current $Prepared.Current).Count | Should -Be 0
+            $Prepared.Expected.PSObject.Properties['missingClassifications'] | Should -BeNullOrEmpty
+            Should -Invoke Get-Tenants -Times 0
+        }
+
+        It 'moves a tenant off Microsoft''s low-risk policy, adds what is missing and keeps Teams consent entries' {
+            Mock New-CIPPDbRequest { @(@{ permissionGrantPolicyIdsAssignedToDefaultUserRole = @('ManagePermissionGrantsForSelf.microsoft-user-default-low', 'ManagePermissionGrantsForOwnedResource.microsoft-dynamically-managed-permissions-for-team') } | ConvertTo-Cached) }
+            Mock New-GraphGetRequest {
+                if ($uri -match 'delegatedPermissionClassifications') { @(@{ permissionName = 'openid'; classification = 'low' } | ConvertTo-Cached) }
+                else { @(($script:O365Include, $script:VerifiedInclude) | ConvertTo-Cached) }
+            }
+            $Prepared = Get-CIPPBaselineOauthConsentState -Item $script:LowItem -TenantFilter $script:Tenant
+            $Prepared.Current.consentPolicyAssigned | Should -BeFalse
+            $Prepared.Current.missingIncludes | Should -Be @('delegated|low|own')
+            $Prepared.Current.missingClassifications | Should -Be @('email', 'offline_access', 'profile', 'User.Read')
+
+            Invoke-CIPPBaselineOauthConsent -Remediate $null -TenantFilter $script:Tenant -Current $Prepared.Current
+            Should -Invoke New-GraphPostRequest -Times 1 -ParameterFilter {
+                $uri -match '/includes$' -and ($body | ConvertFrom-Json).permissionClassification -eq 'low' -and
+                @(($body | ConvertFrom-Json).clientApplicationTenantIds) -contains $script:TenantId
+            }
+            Should -Invoke New-GraphPostRequest -Times 4 -ParameterFilter { $uri -match 'delegatedPermissionClassifications' }
+            Should -Invoke New-GraphPostRequest -Times 1 -ParameterFilter {
+                $type -eq 'PATCH' -and
+                (@(($body | ConvertFrom-Json).permissionGrantPolicyIdsAssignedToDefaultUserRole) -join ',') -eq 'ManagePermissionGrantsForOwnedResource.microsoft-dynamically-managed-permissions-for-team,ManagePermissionGrantsForSelf.cipp-consent-policy'
+            }
+        }
     }
 }
 

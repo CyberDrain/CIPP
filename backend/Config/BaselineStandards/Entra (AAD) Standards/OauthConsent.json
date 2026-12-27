@@ -14,9 +14,9 @@
     "ASD Blueprint (design/shared-services/microsoft-365/services-and-addins)"
   ],
   "impact": "Medium Impact",
-  "helpText": "Routes user application consent through the CIPP consent policy so only allow-listed applications can be consented to without admin review.",
+  "helpText": "Routes user application consent through the CIPP consent policy, so users can only consent to allow-listed applications, plus low-risk permissions for apps from verified publishers or this organization when that option is on. Everything else needs admin approval.",
   "executiveText": "Blocks the most common OAuth phishing path by requiring admin review before applications gain access to company data, while allow-listed business apps keep working frictionlessly.",
-  "docsDescription": "Grades that the default user role's permission grant policy is the CIPP consent policy and that every expected include exists - the fixed Office 365 Management delegated include plus delegated and application includes per allowed app. Includes added by hand are not graded; remediation only ever adds. All writes are delegated - the authorization policy rejects app-only tokens.",
+  "docsDescription": "Grades that the default user role's only user consent policy is the CIPP consent policy and that every expected include exists - the fixed Office 365 Management delegated include plus delegated and application includes per allowed app. With low-risk consent allowed, the policy also includes delegated low-classified permissions for apps from verified publishers and apps registered in the tenant (the same conditions as Microsoft's low-risk setting), and Microsoft Graph's email, offline_access, openid, profile and User.Read permissions are classified low. Includes added by hand are not graded; remediation only ever adds, so turning an option off later does not remove what it added. Teams resource-specific consent settings on the default user role are kept. All writes are delegated - the authorization policy rejects app-only tokens.",
   "impactColour": "warning",
   "addedDate": "2026-08-16",
   "powershellEquivalent": "Graph: PATCH policies/authorizationPolicy",
@@ -39,6 +39,11 @@
       "label": "Allowed application IDs, comma separated (optional)",
       "omitWhenBlank": true,
       "type": "textField"
+    },
+    "AllowLowRisk": {
+      "type": "switch",
+      "label": "Also let users consent to low-risk permissions for apps from verified publishers or this organization",
+      "default": false
     }
   },
   "read": {

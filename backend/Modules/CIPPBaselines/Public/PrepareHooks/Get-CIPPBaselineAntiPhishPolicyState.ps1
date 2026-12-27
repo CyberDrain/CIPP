@@ -6,7 +6,8 @@ function Get-CIPPBaselineAntiPhishPolicyState {
         The graded property set depends on LICENSING, which is why this cannot be a static
         template. With Defender for Office 365 (ATP_ENTERPRISE) the classic standard grades 23
         properties including impersonation and mailbox-intelligence protection; without it,
-        only the 8 that exist on a plain Exchange tenant. Grading the full set on an
+        only the 8 that exist on a plain Exchange tenant. Either way, the DMARC settings the
+        baseline chooses are graded too. Grading the full set on an
         unlicensed tenant reports drift for settings that cannot be configured there.
 
         Note this is a per-tenant CAPABILITY check, not the standard's licence gate: the
@@ -245,6 +246,19 @@ function Get-CIPPBaselineAntiPhishPolicyState {
         enableViaTag                 = [bool]$Policy.EnableViaTag
         authenticationFailAction     = "$($Policy.AuthenticationFailAction)"
         spoofQuarantineTag           = "$($Policy.SpoofQuarantineTag)"
+    }
+
+    $HonorDmarc = "$($V.HonorDmarcPolicy.value ?? $V.HonorDmarcPolicy)"
+    if ($HonorDmarc) {
+        $Expected.PSObject.Properties.Add([psnoteproperty]::new('honorDmarcPolicy', ($HonorDmarc -eq 'True')))
+        $Current.PSObject.Properties.Add([psnoteproperty]::new('honorDmarcPolicy', [bool]$Policy.HonorDmarcPolicy))
+    }
+    foreach ($Key in 'dmarcQuarantineAction', 'dmarcRejectAction') {
+        $Action = "$($V.$Key.value ?? $V.$Key)"
+        if ($Action) {
+            $Expected.PSObject.Properties.Add([psnoteproperty]::new($Key, $Action))
+            $Current.PSObject.Properties.Add([psnoteproperty]::new($Key, "$($Policy.$Key)"))
+        }
     }
 
     $ListParams = @{}

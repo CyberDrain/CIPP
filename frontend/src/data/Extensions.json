@@ -1105,6 +1105,17 @@
       },
       {
         "type": "switch",
+        "name": "Hudu.ExcludeOnMicrosoftDomains",
+        "label": "Exclude .onmicrosoft.com domains from the domain import",
+        "condition": {
+          "field": "Hudu.Enabled",
+          "compareType": "is",
+          "compareValue": true,
+          "action": "disable"
+        }
+      },
+      {
+        "type": "switch",
         "name": "Hudu.HideEmptyRoles",
         "label": "Hide Empty Roles in Magic Dash",
         "condition": {

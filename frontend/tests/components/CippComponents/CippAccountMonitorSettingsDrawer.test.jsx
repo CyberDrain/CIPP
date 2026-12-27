@@ -37,6 +37,7 @@ const allTenants = {
   CaseLevel: 'High',
   RemediateLevel: '',
   ProtectedAccounts: ['svc-*@contoso.com'],
+  IgnoredAccounts: ['msp-admin@*'],
   AlertDestinations: ['PSA'],
   AlertWhenBehind: true,
   AlertOnAnyFlag: true,
@@ -99,6 +100,7 @@ describe('Account Monitoring settings drawer', () => {
         ProtectedAccounts: [
           { label: 'svc-*@contoso.com', value: 'svc-*@contoso.com' },
         ],
+        IgnoredAccounts: [{ label: 'msp-admin@*', value: 'msp-admin@*' }],
         AlertDestinations: [{ label: 'PSA', value: 'PSA' }],
         AlertWhenBehind: true,
         AlertOnAnyFlag: true,

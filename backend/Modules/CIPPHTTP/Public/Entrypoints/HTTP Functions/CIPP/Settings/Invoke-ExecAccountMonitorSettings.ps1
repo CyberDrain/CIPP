@@ -54,6 +54,8 @@ function Invoke-ExecAccountMonitorSettings {
             }
             # User principal names never remediated automatically; * is a wildcard
             $ProtectedAccounts = @(foreach ($Account in $Request.Body.ProtectedAccounts) { $Name = ([string]($Account.value ?? $Account)).Trim(); if ($Name) { $Name } })
+            # User principal names whose activity is not checked at all, such as your own admin and service accounts; * is a wildcard
+            $IgnoredAccounts = @(foreach ($Account in $Request.Body.IgnoredAccounts) { $Name = ([string]($Account.value ?? $Account)).Trim(); if ($Name) { $Name } })
             # Where alerts go: Email, Webhook, PSA
             $AlertDestinations = @(foreach ($Destination in $Request.Body.AlertDestinations) { $Name = [string]($Destination.value ?? $Destination); if ($Name -in $Destinations) { $Name } })
             # Rule ids that are switched off
@@ -75,6 +77,7 @@ function Invoke-ExecAccountMonitorSettings {
                     CaseLevel         = $CaseLevel
                     RemediateLevel    = $RemediateLevel
                     ProtectedAccounts = [string](ConvertTo-Json -InputObject $ProtectedAccounts -Compress)
+                    IgnoredAccounts   = [string](ConvertTo-Json -InputObject $IgnoredAccounts -Compress)
                     AlertDestinations = [string](ConvertTo-Json -InputObject $AlertDestinations -Compress)
                     # Send an alert when this tenant's logs are failing or more than an hour behind
                     AlertWhenBehind   = [bool]$Request.Body.AlertWhenBehind

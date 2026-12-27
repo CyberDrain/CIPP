@@ -23,6 +23,7 @@ A tenant's own settings replace those of its tenant group, and a tenant group's 
 | Start a BEC investigation from level                            | A flagged account that reaches this level gets a [Business Email Compromise](README.md) case. Leave empty to never start one automatically.                                              |
 | Also remediate automatically from level                         | A flagged account that reaches this level gets a case, and CIPP runs the containment actions on it. Leave empty to never remediate automatically.                                        |
 | Accounts excluded from automatic remediation                    | User principal names of break-glass and service accounts. `*` is a wildcard, so `svc-*@contoso.com` covers every account that starts with `svc-`. These accounts are still flagged.      |
+| Accounts that are not monitored                                 | User principal names of your own admin and service accounts in the tenant. `*` is a wildcard. Nothing these accounts do is checked or flagged, so keep the list short. |
 | Alert destinations                                              | Where alerts go: **Webhook**, **Email**, **PSA**, or any combination. With none chosen, no alerts are sent.                                                                              |
 | Send alert on any flagged account                               | Sends the alert as soon as an account is flagged, at any level. When off, the alert is only sent once a BEC case or automatic remediation starts for the account. |
 | Alert when logs ingestion is failing or behind more than 1 hour | Sends one alert when collecting the tenant's logs failed or is more than an hour behind.                                                                    |
@@ -58,7 +59,7 @@ A tenant in more than one tenant group with settings shows **Conflict** and is n
 
 ## Learning
 
-While a tenant is **Learning**, findings that depend on an account's sign-in history do not flag the account unless something else was found as well. The history comes from the Entra sign-in log where the tenant has Microsoft Entra ID P1 or P2, and from the audit log otherwise.
+While a tenant is **Learning**, findings that depend on an account's sign-in history are listed on the account but add no points to its score. The same goes for a sign-in from an app or browser that is new to the tenant during the tenant's first 7 days. The history comes from the Entra sign-in log where the tenant has Microsoft Entra ID P1 or P2, and from the audit log otherwise.
 
 An account created after the tenant is **Learned** has no history yet. For its first 14 days or 10 sign-ins, whichever comes first, the same rule applies to that account. Impossible travel and sign-ins from a risky address always count, also while learning.
 

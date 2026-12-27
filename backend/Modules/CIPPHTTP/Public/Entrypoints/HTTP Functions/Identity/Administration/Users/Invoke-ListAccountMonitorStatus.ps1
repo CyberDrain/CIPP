@@ -117,6 +117,7 @@ function Invoke-ListAccountMonitorStatus {
                     CaseLevel         = [string]$Entry.CaseLevel
                     RemediateLevel    = [string]$Entry.RemediateLevel
                     ProtectedAccounts = @(if ($Entry.ProtectedAccounts) { $Entry.ProtectedAccounts | ConvertFrom-Json })
+                    IgnoredAccounts   = @(if ($Entry.IgnoredAccounts) { $Entry.IgnoredAccounts | ConvertFrom-Json })
                     AlertDestinations = @(if ($Entry.AlertDestinations) { $Entry.AlertDestinations | ConvertFrom-Json })
                     AlertWhenBehind   = $Entry.AlertWhenBehind -eq $true
                     AlertOnAnyFlag    = $Entry.AlertOnAnyFlag -eq $true

@@ -59,12 +59,15 @@ function Get-CIPPAccountMonitorSignInHit {
         $NewCountry = $Country -and -not $Known.Data.Countries.ContainsKey($Country) -and -not $Known.Batch.Countries.Contains($Country)
         $Found = [System.Collections.Generic.List[object[]]]::new()
 
-        # people move one session between home, office and mobile data all day: only a network new to the account counts
+        $Reason = if ($BadAddresses[$IP]) { "On the $($BadAddresses[$IP]) block list" } elseif ([string]$Place.Proxy -eq 'True') { 'Proxy or VPN' } elseif ([string]$Place.Hosting -eq 'True') { 'Hosting provider' }
+
+        # people move one session between home, office and mobile data all day: only a network new to the account counts,
+        # and only when it is in another country or is a proxy, hosting or blocked network
         if ($SignIn.SessionId -and $(if ($MinDifference -le 1) { $NewIP } else { $NewAsn -or $NewCountry })) {
             foreach ($Prior in $History) {
                 if ($Prior.S -ne $SignIn.SessionId -or $Prior.IP -eq $IP) { continue }
                 $Level = if ($Country -and $Prior.C -and $Prior.C -ne $Country) { 'country' } elseif ($Asn -and $Prior.A -and $Prior.A -ne $Asn) { 'asn' } else { 'ip' }
-                if ($Difference[$Level] -ge $MinDifference) {
+                if ($Difference[$Level] -ge $MinDifference -and ($Level -eq 'country' -or $Reason)) {
                     $Found.Add(@('SessionReuse', $false, @{ OtherIP = $Prior.IP; OtherCountry = $Prior.C; OtherASN = $Prior.A; Differs = $Level }))
                     break
                 }
@@ -78,11 +81,12 @@ function Get-CIPPAccountMonitorSignInHit {
         }
 
         if ($NewIP) {
-            $Reason = if ($BadAddresses[$IP]) { "On the $($BadAddresses[$IP]) block list" } elseif ([string]$Place.Proxy -eq 'True') { 'Proxy or VPN' } elseif ([string]$Place.Hosting -eq 'True') { 'Hosting provider' }
-            if ($Reason) { $Found.Add(@('RiskyAddress', $false, @{ Reason = $Reason })) }
+            # relay and VPN services hand out a new address every time: a proxy network the account already uses is not new
+            if ($Reason -and ($BadAddresses[$IP] -or $NewAsn -or -not $Asn)) { $Found.Add(@('RiskyAddress', $false, @{ Reason = $Reason })) }
 
             $Last = if ($History.Count -gt 0) { $History[$History.Count - 1] }
-            if ($Last -and $null -ne $Last.La -and $null -ne $Place.Lat -and $Last.IP -ne $IP) {
+            # inside one country the distance is mostly a mobile network placed in the wrong city
+            if ($Last -and $null -ne $Last.La -and $null -ne $Place.Lat -and $Last.IP -ne $IP -and $Last.C -and $Country -and $Last.C -ne $Country) {
                 $Lat1 = [double]$Last.La * [math]::PI / 180
                 $Lat2 = [double]$Place.Lat * [math]::PI / 180
                 $DeltaLat = $Lat2 - $Lat1

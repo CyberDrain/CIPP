@@ -152,13 +152,14 @@ describe('Account Monitoring detection panel', () => {
     expect(screen.getByText(/No automatic remediation ran/)).toBeInTheDocument()
   })
 
-  it('warns when the sign-in findings rest on a baseline still being learned', () => {
+  it('shows a finding still being learned as adding no points, and says why', () => {
     const row = detection()
     row.Findings[1].Learning = true
     open(row)
 
+    expect(screen.getByText('+0')).toBeInTheDocument()
     expect(
-      screen.getByText(/still learning where this account normally signs in/)
+      screen.getByText(/still learning what is normal for this account/)
     ).toBeInTheDocument()
   })
 })

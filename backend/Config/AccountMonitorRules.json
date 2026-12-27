@@ -46,6 +46,7 @@
     "High": 9,
     "Critical": 13
   },
+  "strongRules": ["SprayThenSuccess", "SuspiciousInboxRule", "ExternalForwarding", "RiskyConsent", "RogueAppConsent", "AdminRoleAdded", "RiskyTransportRule"],
   "signInRules": ["SessionReuse", "RiskyAddress", "SprayThenSuccess", "NewCountryAndNetwork", "DeviceCodeNewNetwork", "ImpossibleTravel", "NewClient"],
   "weights": {
     "SessionReuse": 5,
@@ -68,7 +69,7 @@
     "MailboxChange": 0
   },
   "labels": {
-    "SessionReuse": "Session used from a network new to the account",
+    "SessionReuse": "Session moved to another country, or to a proxy or hosting network",
     "RiskyAddress": "Sign-in from a proxy, hosting provider or blocked address",
     "SprayThenSuccess": "Sign-in after a password spray from the same address",
     "NewCountryAndNetwork": "Sign-in from a new country and network",

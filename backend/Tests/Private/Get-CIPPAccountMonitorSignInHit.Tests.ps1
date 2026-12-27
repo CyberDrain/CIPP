@@ -62,7 +62,7 @@ Describe 'Get-CIPPAccountMonitorSignInHit' {
         $Travel = (& $script:Check 'sign-in from Dublin fifteen minutes after one from Rotterdam' $true).Hits
         $Travel.Where({ $_.Rule -eq 'NewCountryAndNetwork' }).Learning | Should -BeTrue
         $Travel.Where({ $_.Rule -in 'RiskyAddress', 'ImpossibleTravel' }).Learning | Should -Be @($false, $false)
-        (& $script:Check 'session used from a second network' $true).Hits[0].Learning | Should -BeFalse
+        (& $script:Check 'session used from a hosting network new to the account' $true).Hits.Where({ $_.Rule -eq 'SessionReuse' }).Learning | Should -BeFalse
         (& $script:Check 'success after failures for many users from one address' $true).Hits[0].Learning | Should -BeFalse
     }
 

@@ -46,6 +46,7 @@ export const CippAccountMonitorSettingsDrawer = ({
       CaseLevel: null,
       RemediateLevel: null,
       ProtectedAccounts: [],
+      IgnoredAccounts: [],
       AlertDestinations: destinationOptions,
       AlertWhenBehind: false,
       AlertOnAnyFlag: false,
@@ -61,6 +62,7 @@ export const CippAccountMonitorSettingsDrawer = ({
       CaseLevel: option(row?.CaseLevel),
       RemediateLevel: option(row?.RemediateLevel),
       ProtectedAccounts: (row?.ProtectedAccounts ?? []).map(option),
+      IgnoredAccounts: (row?.IgnoredAccounts ?? []).map(option),
       AlertDestinations: row
         ? (row.AlertDestinations ?? []).map(option)
         : destinationOptions,
@@ -216,6 +218,18 @@ export const CippAccountMonitorSettingsDrawer = ({
             name="ProtectedAccounts"
             label="Accounts excluded from automatic remediation"
             helperText="User principal names. Use * as a wildcard, for example svc-*@contoso.com."
+            options={[]}
+            creatable={true}
+            multiple={true}
+            formControl={formControl}
+          />
+        </Grid>
+        <Grid size={{ xs: 12 }}>
+          <CippFormComponent
+            type="autoComplete"
+            name="IgnoredAccounts"
+            label="Accounts that are not monitored"
+            helperText="Your own admin and service accounts, for example msp-admin@*. Nothing these accounts do is checked or flagged."
             options={[]}
             creatable={true}
             multiple={true}

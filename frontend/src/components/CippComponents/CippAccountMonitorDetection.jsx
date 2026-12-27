@@ -109,8 +109,14 @@ export const CippAccountMonitorDetection = ({ row }) => {
                 >
                   <Chip
                     size="small"
-                    color={finding.Weight >= 4 ? 'error' : 'warning'}
-                    label={`+${finding.Weight}`}
+                    color={
+                      finding.Learning
+                        ? 'default'
+                        : finding.Weight >= 4
+                          ? 'error'
+                          : 'warning'
+                    }
+                    label={finding.Learning ? '+0' : `+${finding.Weight}`}
                     sx={{ minWidth: 44 }}
                   />
                   <Typography variant="body2" sx={{ flex: 1 }}>
@@ -128,8 +134,8 @@ export const CippAccountMonitorDetection = ({ row }) => {
                 color="warning.main"
                 sx={{ display: 'block', mt: 1 }}
               >
-                CIPP is still learning where this account normally signs in
-                from, so the sign-in findings are less certain.
+                CIPP is still learning what is normal for this account, so the
+                findings marked +0 are listed without adding to the score.
               </Typography>
             )}
           </Grid>

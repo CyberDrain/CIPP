@@ -35,9 +35,13 @@ function Invoke-CIPPAccountMonitorCheck {
 
     # guests, GDAP technicians and other accounts from outside the tenant are not this tenant's to flag.
     # Without a domain list for the tenant only guests can be told apart.
+    $Ignored = @(if ($Settings.IgnoredAccounts) { $Settings.IgnoredAccounts | ConvertFrom-Json })
     $Records = @(foreach ($Record in $Records) {
             $Actor = [string]$Record.UserId
             if ($Actor -like '*#EXT#*') { continue }
+            $Skip = $false
+            foreach ($Pattern in $Ignored) { if ($Actor -like $Pattern) { $Skip = $true; break } }
+            if ($Skip) { continue }
             if ($InternalDomains.Count -gt 0 -and $Actor -match '@(?<Domain>[^@\s]+)$' -and -not $InternalDomains.Contains($Matches.Domain) -and $Matches.Domain -ne $TenantFilter) { continue }
             $Record
         })

@@ -3,8 +3,8 @@ function Update-CIPPAccountMonitorDetection {
     .SYNOPSIS
         Turns new Account Monitoring hits into detections, and starts a BEC case or remediation at the levels set.
     .DESCRIPTION
-        One detection per account per window. Each rule counts once; hits on a baseline still being learned only
-        count next to another rule.
+        One detection per account per window. Each rule counts once; hits on a baseline still being learned are
+        listed and add no points. An account is flagged on a strong rule, or on two different rules.
     .FUNCTIONALITY
         Internal
     #>
@@ -106,10 +106,17 @@ function Update-CIPPAccountMonitorDetection {
                 }
             }
 
-            $Solid = 0
-            $Soft = 0
-            foreach ($Entry in $ByRule.PSBase.Values) { if ($Entry.Learning) { $Soft += $Entry.Weight } else { $Solid += $Entry.Weight } }
-            $Score = if ($Solid -gt 0) { $Solid + $Soft } else { 0 }
+            $Score = 0
+            $Kinds = 0
+            $Strong = $false
+            foreach ($Entry in $ByRule.PSBase.Values) {
+                if ($Entry.Learning -or $Entry.Weight -le 0) { continue }
+                $Score += $Entry.Weight
+                $Kinds++
+                if ($Entry.Rule -in $Rules.strongRules) { $Strong = $true }
+            }
+            # one weak finding with nothing beside it flags no account
+            if (-not $Strong -and $Kinds -lt 2) { $Score = 0 }
             $LevelName = ''
             $LevelScore = 0
             foreach ($Name in $Levels.PSBase.Keys) { if ($Score -ge $Levels[$Name] -and $Levels[$Name] -gt $LevelScore) { $LevelName = $Name; $LevelScore = $Levels[$Name] } }

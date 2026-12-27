@@ -52,7 +52,7 @@ A score is a prompt to look, not a verdict. Use **Open BEC case** or **Start BEC
 
 | Finding                                                              | Uses the account's sign-in history |
 | -------------------------------------------------------------------- | ---------------------------------- |
-| Session used from a network new to the account                       | Yes                                |
+| Session moved to another country, or to a proxy or hosting network   | Yes                                |
 | Sign-in from a proxy, hosting provider or blocked address            | Yes                                |
 | Sign-in after a password spray from the same address                 | Yes                                |
 | Sign-in from a new country and network                               | Yes                                |
@@ -70,6 +70,12 @@ A score is a prompt to look, not a verdict. Use **Open BEC case** or **Start BEC
 
 "After a flagged sign-in" means within 24 hours of it.
 
+An account is flagged when one of these is found: a sign-in after a password spray, a suspicious inbox rule, mail forwarded to an outside address, consent to a risky or rogue app, a user added to an admin role, or a risky mail flow rule. Any other finding flags the account only together with a second, different finding within 24 hours.
+
+A proxy or hosting network counts the first time an account signs in from it. Services such as iCloud Private Relay or a VPN give out a new address for every sign-in, so later sign-ins from the same network are not found again. An address on a block list is always found.
+
+A session only counts when it moves to a network the account has not used before, and that network is in another country or is a proxy, hosting or blocked network. Impossible travel only counts between two countries.
+
 CIPP learns where each account normally signs in from when a tenant is added; see [Learning](monitoring.md#learning).
 
 A sign-in from a country covered by an approved trip in [Vacation Mode](../vacation-mode/README.md) is not flagged as a new country or as impossible travel.
@@ -77,6 +83,8 @@ A sign-in from a country covered by an approved trip in [Vacation Mode](../vacat
 ## Accounts That Are Not Checked
 
 Activity by accounts from outside the tenant is ignored: guests, and accounts whose domain is not one of the tenant's own, such as a partner's technicians working through GDAP.
+
+Accounts on the **Accounts that are not monitored** list in the [settings](monitoring.md) are ignored as well.
 
 ## Alerts
 

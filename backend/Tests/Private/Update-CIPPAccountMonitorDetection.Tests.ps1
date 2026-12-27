@@ -81,12 +81,28 @@ Describe 'Update-CIPPAccountMonitorDetection' {
         (@($script:Saved[0].Rules | ConvertFrom-Json).Where({ $_.Rule -eq 'RiskyAddress' })[0]).Count | Should -Be 2
     }
 
-    It 'does not let hits on a baseline still being learned flag an account alone' {
+    It 'lists hits on a baseline still being learned without adding their points' {
         & $script:Run @((& $script:Hit 'RiskyAddress' 20 $true), (& $script:Hit 'NewCountryAndNetwork' 10 $true))
         $script:Saved.Count | Should -Be 0
 
+        & $script:Run @((& $script:Hit 'RiskyAddress' 20 $true), (& $script:Hit 'SprayThenSuccess' 10))
+        $script:Saved[0].Score | Should -Be $script:Weights.SprayThenSuccess
+        @(($script:Saved[0].Rules | ConvertFrom-Json).Rule | Sort-Object) | Should -Be @('RiskyAddress', 'SprayThenSuccess')
+    }
+
+    It 'flags no account on one weak rule alone, however often it fires' {
+        & $script:Run @((& $script:Hit 'SessionReuse' 30), (& $script:Hit 'SessionReuse' 20))
+        $script:Saved.Count | Should -Be 0
+
         & $script:Run @((& $script:Hit 'RiskyAddress' 20 $true), (& $script:Hit 'SessionReuse' 10))
-        $script:Saved[0].Score | Should -Be ($script:Weights.RiskyAddress + $script:Weights.SessionReuse)
+        $script:Saved.Count | Should -Be 0
+    }
+
+    It 'flags an account on one strong rule alone: <_>' -ForEach 'SprayThenSuccess', 'SuspiciousInboxRule', 'ExternalForwarding', 'RiskyConsent', 'RogueAppConsent', 'AdminRoleAdded', 'RiskyTransportRule' {
+        & $script:Run @(& $script:Hit $_)
+
+        $script:Saved[0].Score | Should -Be $script:Weights.$_
+        $script:Saved[0].Level | Should -Not -BeNullOrEmpty
     }
 
     It 'adds <Rule> when <Signal> follows a flagged sign-in' -ForEach @(
@@ -100,9 +116,9 @@ Describe 'Update-CIPPAccountMonitorDetection' {
     }
 
     It 'ignores a sign-in method registered before the flagged sign-in' {
-        & $script:Run @(& $script:Hit 'SessionReuse' 10) @(& $script:Hit 'MfaRegistered' 60)
+        & $script:Run @(& $script:Hit 'SprayThenSuccess' 10) @(& $script:Hit 'MfaRegistered' 60)
 
-        $script:Saved[0].Score | Should -Be $script:Weights.SessionReuse
+        $script:Saved[0].Score | Should -Be $script:Weights.SprayThenSuccess
     }
 
     It 'scores an open detection again when a late event arrives, keeping its case' {
@@ -127,7 +143,7 @@ Describe 'Update-CIPPAccountMonitorDetection' {
     }
 
     It 'keeps accounts apart' {
-        & $script:Run @((& $script:Hit 'SessionReuse' 20), (& $script:Hit 'SprayThenSuccess' 10 $false 'megan@contoso.com' 'u2'))
+        & $script:Run @((& $script:Hit 'SuspiciousInboxRule' 20), (& $script:Hit 'SprayThenSuccess' 10 $false 'megan@contoso.com' 'u2'))
 
         @($script:Saved.UserPrincipalName | Sort-Object) | Should -Be @('adele@contoso.com', 'megan@contoso.com')
     }
@@ -266,9 +282,9 @@ Describe 'Update-CIPPAccountMonitorDetection' {
 
     It 'leaves out a follow-up rule that is switched off' {
         $script:Settings = [pscustomobject]@{ DisabledRules = '["MfaAfterFlaggedSignIn"]' }
-        & $script:Run @(& $script:Hit 'MfaRegistered' 10) @(& $script:Hit 'SessionReuse' 60)
+        & $script:Run @(& $script:Hit 'MfaRegistered' 10) @(& $script:Hit 'SprayThenSuccess' 60)
 
-        $script:Saved[0].Score | Should -Be $script:Weights.SessionReuse
+        $script:Saved[0].Score | Should -Be $script:Weights.SprayThenSuccess
     }
 
     It 'leaves old hits to the table cleanup instead of querying for them on every run' {

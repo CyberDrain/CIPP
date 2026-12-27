@@ -63,6 +63,22 @@
       "Lon": -6.2597,
       "Proxy": false,
       "Hosting": true
+    },
+    "198.51.100.9": {
+      "AS": "AS64540 Mobile ISP",
+      "CountryOrRegion": "NL",
+      "Lat": 52.37,
+      "Lon": 4.9,
+      "Proxy": true,
+      "Hosting": false
+    },
+    "198.51.100.10": {
+      "AS": "AS64500 Home ISP",
+      "CountryOrRegion": "NL",
+      "Lat": 40.0,
+      "Lon": -100.0,
+      "Proxy": false,
+      "Hosting": false
     }
   },
   "Baseline": {
@@ -121,10 +137,8 @@
       ]
     },
     {
-      "Name": "session used from a second network",
-      "Expect": [
-        "SessionReuse"
-      ],
+      "Name": "session that moved to another ordinary network in the same country",
+      "Expect": [],
       "Recent": [
         {
           "T": 999000,
@@ -141,6 +155,60 @@
           "Id": "s3",
           "Time": 1000000,
           "IP": "198.51.100.8",
+          "Success": true,
+          "SessionId": "A"
+        }
+      ]
+    },
+    {
+      "Name": "session used from a hosting network new to the account",
+      "Expect": [
+        "SessionReuse",
+        "RiskyAddress"
+      ],
+      "Recent": [
+        {
+          "T": 999000,
+          "IP": "203.0.113.5",
+          "A": "64500",
+          "C": "NL",
+          "La": 52.37,
+          "Lo": 4.9,
+          "S": "A"
+        }
+      ],
+      "SignIns": [
+        {
+          "Id": "s3c",
+          "Time": 1000000,
+          "IP": "198.51.100.7",
+          "Success": true,
+          "SessionId": "A"
+        }
+      ]
+    },
+    {
+      "Name": "session used from another country",
+      "Expect": [
+        "SessionReuse",
+        "NewCountryAndNetwork"
+      ],
+      "Recent": [
+        {
+          "T": 900000,
+          "IP": "203.0.113.5",
+          "A": "64500",
+          "C": "NL",
+          "La": 52.37,
+          "Lo": 4.9,
+          "S": "A"
+        }
+      ],
+      "SignIns": [
+        {
+          "Id": "s3d",
+          "Time": 1000000,
+          "IP": "192.0.2.9",
           "Success": true,
           "SessionId": "A"
         }
@@ -206,6 +274,19 @@
           "IP": "198.51.100.7",
           "Success": true,
           "SessionId": "C"
+        }
+      ]
+    },
+    {
+      "Name": "new address at a proxy network the account already uses",
+      "Expect": [],
+      "SignIns": [
+        {
+          "Id": "s5b",
+          "Time": 1000000,
+          "IP": "198.51.100.9",
+          "Success": true,
+          "SessionId": "C2"
         }
       ]
     },
@@ -546,6 +627,30 @@
           "IP": "198.51.100.8",
           "Success": true,
           "SessionId": "N"
+        }
+      ]
+    },
+    {
+      "Name": "new address placed far away inside the same country soon after the last sign-in",
+      "Expect": [],
+      "Recent": [
+        {
+          "T": 999000,
+          "IP": "203.0.113.5",
+          "A": "64500",
+          "C": "NL",
+          "La": 52.37,
+          "Lo": 4.9,
+          "S": "A"
+        }
+      ],
+      "SignIns": [
+        {
+          "Id": "s18",
+          "Time": 1000000,
+          "IP": "198.51.100.10",
+          "Success": true,
+          "SessionId": "O"
         }
       ]
     }

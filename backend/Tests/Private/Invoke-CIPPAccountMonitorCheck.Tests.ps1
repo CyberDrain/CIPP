@@ -212,6 +212,20 @@ Describe 'Invoke-CIPPAccountMonitorCheck' {
         Should -Invoke Set-CIPPAccountMonitorBaseline -Times 0 -Exactly
     }
 
+    It 'checks nothing an account on the not monitored list does, by name or wildcard' {
+        $script:Settings = @{ IgnoredAccounts = '["msp-*@contoso.com"]' }
+        $SignIn = & $script:SignIn '198.51.100.7'
+        $SignIn.UserId = 'MSP-admin@contoso.com'
+        $Forward = [pscustomobject]@{ Id = 'x4'; CreationTime = '2026-12-10T09:00:00'; Workload = 'Exchange'; Operation = 'Set-Mailbox'; UserId = 'msp-admin@contoso.com'; Parameters = @(@{ Name = 'ForwardingSmtpAddress'; Value = 'smtp:drop@evil.example' }) }
+        & $script:Run @($SignIn, $Forward)
+
+        Should -Invoke Add-CIPPAzDataTableEntity -Times 0 -Exactly
+        Should -Invoke Set-CIPPAccountMonitorBaseline -Times 0 -Exactly
+
+        & $script:Run @(& $script:SignIn '198.51.100.7')
+        @($script:Written).Where({ $_.Table -eq 'AccountMonitorHits' }).Row.Rule | Should -Contain 'RiskyAddress'
+    }
+
     It 'still checks the tenant''s own accounts when its domains are known' {
         $script:Stored["Domains|PartitionKey eq 'TenantDomains' and TenantGUID eq 'g1'"] = @([pscustomobject]@{ RowKey = 'contoso.com' })
         & $script:Run @(& $script:SignIn '198.51.100.7')

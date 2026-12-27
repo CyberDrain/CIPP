@@ -241,6 +241,7 @@ const Page = () => {
           'CaseLevel',
           'RemediateLevel',
           'ProtectedAccounts',
+          'IgnoredAccounts',
           'AlertDestinations',
           'AlertOnAnyFlag',
           'AlertWhenBehind',

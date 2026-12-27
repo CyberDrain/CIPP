@@ -134,7 +134,7 @@ function Get-CIPPAuditLogPrefilter {
                     }
                     if ($Skipped -or $Count -eq 0) { continue }
                     $Compiled.Branches.Add([pscustomobject]@{
-                            # The anchor is an Operation or UserId condition, which is always tested, so Terms is never empty here.
+                            # The anchor is an Operation, UserId or UserKey condition, which is always tested, so Terms is never empty here.
                             Block        = [scriptblock]::Create($Terms -join ' -and ')
                             Anchor       = $Anchor
                             # As the engine does, a location condition needs location data, which no reserved or unresolved address has.
@@ -163,8 +163,8 @@ function Get-CIPPAuditLogPrefilter {
                     }
                     if ($Group) { $Groups.Add($Group) }
                 }
-                $Entry = [pscustomobject]@{ Rule = $Branch.Block; Literals = $Branch.Anchor.Literals; Patterns = $Branch.Anchor.Patterns; Location = $Branch.Location; Groups = $Groups.ToArray() }
-                if ($Branch.Anchor.Field -eq 'UserId') { $UserIndex.Add($Entry) } else { $Index.Add($Entry) }
+                $Entry = [pscustomobject]@{ Rule = $Branch.Block; Field = $Branch.Anchor.Field; Literals = $Branch.Anchor.Literals; Patterns = $Branch.Anchor.Patterns; Location = $Branch.Location; Groups = $Groups.ToArray() }
+                if ($Branch.Anchor.Field -ne 'Operation') { $UserIndex.Add($Entry) } else { $Index.Add($Entry) }
             }
         }
         $AlertRules = $Rules.ToArray()
@@ -186,8 +186,8 @@ function Get-CIPPAuditLogPrefilter {
             Thresholds  = $Thresholds.ToArray()
             Index       = $Index.ToArray()
             UserIndex   = $UserIndex.ToArray()
-            # UserId -> the UserIndex entries a record with it can match; "<operation>`n<user>" -> the entries of both, filled by
-            # Select-CIPPAuditLogCandidate when the tenant has rules anchored on UserId.
+            # "<field>`n<value>" (UserId or UserKey) -> the UserIndex entries a record with it can match; "<operation>`n<user>`n<key>"
+            # -> the entries of all, filled by Select-CIPPAuditLogCandidate when the tenant has rules anchored on UserId or UserKey.
             ByUser      = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase)
             ByBoth      = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase)
             # Operation -> the Index entries a record with that Operation can match, and whether every one of them needs a

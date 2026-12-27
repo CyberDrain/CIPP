@@ -881,7 +881,7 @@ function Test-CIPPAuditLogRules {
                     RuleSet     = $script:AuditRuleSetCache
                     Lists       = $ListEntry
                     Clauses     = @($Clauses)
-                    UserClauses = @(foreach ($clause in $Clauses) { if ($clause.Anchor.Field -eq 'UserId' -and -not $clause.Excluded) { $clause } })
+                    UserClauses = @(foreach ($clause in $Clauses) { if ($clause.Anchor.Field -ne 'Operation' -and -not $clause.Excluded) { $clause } })
                     ByOperation = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase)
                 }
                 $script:AuditRuleClauseCache[$TenantFilter] = $Compiled
@@ -911,7 +911,7 @@ function Test-CIPPAuditLogRules {
                                         RuleKey    = $clause.RuleId
                                         Group      = $clause.Group
                                         Excluded   = [bool]$clause.Excluded
-                                        Anchored   = $(if ($clause.Anchor.Field -eq 'UserId') { $AnchorValue = [string]$item.UserId } else { $AnchorValue = $Operation }; $clause.Anchor.Literals.Contains($AnchorValue) -or $clause.Anchor.Patterns.Where({ $_.IsMatch($AnchorValue) }, 'First').Count -gt 0)
+                                        Anchored   = $(if ($clause.Anchor.Field -ne 'Operation') { $AnchorValue = [string]$item.($clause.Anchor.Field) } else { $AnchorValue = $Operation }; $clause.Anchor.Literals.Contains($AnchorValue) -or $clause.Anchor.Patterns.Where({ $_.IsMatch($AnchorValue) }, 'First').Count -gt 0)
                                         Matched    = $Checks.Where({ -not $_.Passed }, 'First').Count -eq 0
                                         Conditions = $Checks
                                     }
@@ -921,14 +921,15 @@ function Test-CIPPAuditLogRules {
                 $Candidates = $null
                 if (-not $Compiled.ByOperation.TryGetValue($Operation, [ref]$Candidates)) {
                     $Candidates = @(foreach ($clause in $Compiled.Clauses) {
-                            if ($clause.Excluded -or $clause.Anchor.Field -eq 'UserId') { continue }
+                            if ($clause.Excluded -or $clause.Anchor.Field -ne 'Operation') { continue }
                             if ($clause.Anchor.Literals.Contains($Operation) -or $clause.Anchor.Patterns.Where({ $_.IsMatch($Operation) }, 'First').Count -gt 0) { $clause }
                         })
                     $Compiled.ByOperation[$Operation] = $Candidates
                 }
-                if ($Compiled.UserClauses.Count -gt 0 -and $item.UserId) {
-                    $UserId = [string]$item.UserId
+                if ($Compiled.UserClauses.Count -gt 0) {
                     $ForUser = @(foreach ($clause in $Compiled.UserClauses) {
+                            $UserId = [string]$item.($clause.Anchor.Field)
+                            if (-not $UserId) { continue }
                             if ($clause.Anchor.Literals.Contains($UserId) -or $clause.Anchor.Patterns.Where({ $_.IsMatch($UserId) }, 'First').Count -gt 0) { $clause }
                         })
                     if ($ForUser.Count -gt 0) {

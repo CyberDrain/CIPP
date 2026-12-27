@@ -126,7 +126,7 @@ By default every condition must hold. Use **Add an OR group** to give an alert s
 
 Use **Add a condition for every group** for a condition that applies to all groups, such as an account to leave out. It is added to each group when the alert runs.
 
-Each group needs its own Operation condition, or a UserId condition (see the rules below).
+Each group needs its own Operation condition, or a UserId or UserKey condition (see the rules below).
 
 ### Variables
 
@@ -154,8 +154,8 @@ CIPP checks these when you save an alert. Each one exists because breaking it wo
 
 | Rule | Why |
 | --- | --- |
-| Each group has **one Operation condition**, using Equals, In or Like, or, to watch accounts whatever they do, a **UserId condition** instead. | The operation, or the account, is what lets CIPP skip batches and records no alert can match (step 3 above). A record has one operation, so a second Operation condition could only repeat or contradict the first. |
-| A **Like** on Operation needs at least three characters of plain text, such as `*InboxRule`. A **Like** on UserId must start with them, such as `helpdesk@*`. | Without text, every record would be a candidate. A UserId pattern that starts with a wildcard, such as `*@contoso.com`, covers every account of the tenant, so it would too. |
+| Each group has **one Operation condition**, using Equals, In or Like, or, to watch accounts whatever they do, a **UserId or UserKey condition** instead. | The operation, or the account, is what lets CIPP skip batches and records no alert can match (step 3 above). A record has one operation, so a second Operation condition could only repeat or contradict the first. |
+| A **Like** on Operation needs at least three characters of plain text, such as `*InboxRule`. A **Like** on UserId or UserKey must start with them, such as `helpdesk@*`. | Without text, every record would be a candidate. A UserId pattern that starts with a wildcard, such as `*@contoso.com`, covers every account of the tenant, so it would too. |
 | A **Like** on Operation cannot cover a busy operation (listed below). Name those with Equals or In. | A wildcard such as `*ser*` also covers every sign-in, so the alert would check, and likely match, nearly every record of the tenant. |
 | An alert on a **busy operation** needs at least one more condition, such as a user, a location or a time. | On its own it alerts on nearly every record of that operation. To be told when something busy happens many times, use a repeated activity alert. |
 | The Operation condition cannot use a **variable**. | The operation text is used before any tenant's variables are known. |
@@ -167,7 +167,7 @@ CIPP checks these when you save an alert. Each one exists because breaking it wo
 **Busy operations:** `UserLoggedIn`, `UserLoginFailed`, `MailItemsAccessed`, `MailboxLogin`, `Send`, `MessageSent`, `MessageRead`, `MessagesListed`, `ChatRetrieved`, `TeamsSessionStarted`, `CopilotInteraction`, `SearchQueryPerformed`, `FileAccessed`, `FileAccessedExtended`, `FileDownloaded`, `FileModified`, `FileModifiedExtended`, `FilePreviewed`, `FileUploaded`, `FileSyncDownloadedFull`, `FileSyncUploadedFull`, `PageViewed`, `PageViewedExtended`.
 
 {% hint style="info" %}
-These rules apply when an alert is saved. Alerts saved before them keep running as they are, and are checked against the rules the next time they are edited. The exception is a group with no valid Operation or UserId condition: that group never runs, and an alert without any runnable group is reported in the CIPP logbook once a day.
+These rules apply when an alert is saved. Alerts saved before them keep running as they are, and are checked against the rules the next time they are edited. The exception is a group with no valid Operation, UserId or UserKey condition: that group never runs, and an alert without any runnable group is reported in the CIPP logbook once a day.
 {% endhint %}
 
 ## Repeated activity alerts
@@ -204,7 +204,7 @@ Open any saved log to see **Would your alerts fire on this log?** It runs the lo
 | Close | Alerts on this operation that fail some conditions. The failing conditions are marked. |
 | Repeated activity alerts | Alerts that count this operation instead of matching it. |
 | Excluded for this tenant | Alerts that exclude the tenant, with what they would have done. |
-| Not checked | Alerts that cannot run for this tenant: none of their groups has a valid Operation or UserId condition, or the alert uses a variable the tenant has no usable value for. |
+| Not checked | Alerts that cannot run for this tenant: none of their groups has a valid Operation, UserId or UserKey condition, or the alert uses a variable the tenant has no usable value for. |
 | Other activity / other logs | Alerts on other operations of this log, and alerts on other logs, which cannot fire on this record. |
 
 Each alert has an **Edit alert** link, so you can adjust it and check again. A saved log also has an **Alert settings** button that opens the alert that raised it.

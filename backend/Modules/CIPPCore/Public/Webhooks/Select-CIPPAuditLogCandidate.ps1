@@ -58,15 +58,16 @@ function Select-CIPPAuditLogCandidate {
         $Prefilter.ByOperation[$Operation] = $Choice
         $Choice
     }
-    # UserId -> the UserIndex entries it can satisfy; memoised. Called for every user a blob holds, so plain loops, no script blocks.
+    # UserId or UserKey value -> the UserIndex entries anchored on that field it can satisfy; memoised.
     $ChooseUser = {
-        param($User)
+        param($Field, $User)
         $Entries = @(foreach ($Entry in $Prefilter.UserIndex) {
+                if ($Entry.Field -ne $Field) { continue }
                 $Hit = $Entry.Literals.Contains($User)
                 if (-not $Hit) { foreach ($Pattern in $Entry.Patterns) { if ($Pattern.IsMatch($User)) { $Hit = $true; break } } }
                 if ($Hit) { $Entry }
             })
-        $Prefilter.ByUser[$User] = $Entries
+        $Prefilter.ByUser["$Field`n$User"] = $Entries
         $Entries
     }
     $HasUsers = $null -ne $Prefilter.UserIndex -and $Prefilter.UserIndex.Count -gt 0
@@ -91,6 +92,9 @@ function Select-CIPPAuditLogCandidate {
         $Ops = $Index.Values[0]
         $Ips = $Index.Values[1]
         $Users = $Index.Values[2]
+        # Assigned, not emitted: an if would unroll a one-record column to its string.
+        $UserKeys = $null
+        if ($Index.Values.Length -gt 5) { $UserKeys = $Index.Values[5] }
         $Masks = $Index.Masks
         $Keys = [string[]]::new($Index.Count)
         $Keep = [bool[]]::new($Index.Count)
@@ -108,25 +112,32 @@ function Select-CIPPAuditLogCandidate {
         }
         $Candidates = $Index.IndicesWhere(0, $Wanted)
         if ($HasUsers) {
-            # And the records whose UserId a rule anchored on UserId reads, in record order.
-            $WantedUsers = [System.Collections.Generic.List[string]]::new()
-            foreach ($User in [System.Collections.Generic.HashSet[string]]::new([string[]]$Users, [System.StringComparer]::OrdinalIgnoreCase)) {
-                if (-not $User) { continue }
-                $UserEntries = $null
-                if (-not $Prefilter.ByUser.TryGetValue($User, [ref]$UserEntries)) {
-                    # $ChooseUser inline: a blob holds hundreds of users, and invoking a script block for each cost more than the rest of the pick.
-                    $UserEntries = @(foreach ($Entry in $Prefilter.UserIndex) {
-                            $Hit = $Entry.Literals.Contains($User)
-                            if (-not $Hit) { foreach ($Pattern in $Entry.Patterns) { if ($Pattern.IsMatch($User)) { $Hit = $true; break } } }
-                            if ($Hit) { $Entry }
-                        })
-                    $Prefilter.ByUser[$User] = $UserEntries
+            # And the records whose UserId or UserKey a rule anchored on that field reads, in record order.
+            $Union = $null
+            foreach ($Column in @{ Field = 'UserId'; At = 2 }, @{ Field = 'UserKey'; At = 5 }) {
+                if ($Index.Values.Length -le $Column.At) { continue }
+                $WantedUsers = [System.Collections.Generic.List[string]]::new()
+                foreach ($User in [System.Collections.Generic.HashSet[string]]::new([string[]]$Index.Values[$Column.At], [System.StringComparer]::OrdinalIgnoreCase)) {
+                    if (-not $User) { continue }
+                    $UserEntries = $null
+                    if (-not $Prefilter.ByUser.TryGetValue("$($Column.Field)`n$User", [ref]$UserEntries)) {
+                        # $ChooseUser inline: a blob holds hundreds of users, and invoking a script block for each cost more than the rest of the pick.
+                        $UserEntries = @(foreach ($Entry in $Prefilter.UserIndex) {
+                                if ($Entry.Field -ne $Column.Field) { continue }
+                                $Hit = $Entry.Literals.Contains($User)
+                                if (-not $Hit) { foreach ($Pattern in $Entry.Patterns) { if ($Pattern.IsMatch($User)) { $Hit = $true; break } } }
+                                if ($Hit) { $Entry }
+                            })
+                        $Prefilter.ByUser["$($Column.Field)`n$User"] = $UserEntries
+                    }
+                    if ($UserEntries.Count -gt 0) { $WantedUsers.Add($User) }
                 }
-                if ($UserEntries.Count -gt 0) { $WantedUsers.Add($User) }
+                if ($WantedUsers.Count -gt 0) {
+                    $Union ??= [System.Collections.Generic.SortedSet[int]]::new([int[]]$Candidates)
+                    $Union.UnionWith([int[]]$Index.IndicesWhere($Column.At, $WantedUsers))
+                }
             }
-            if ($WantedUsers.Count -gt 0) {
-                $Union = [System.Collections.Generic.SortedSet[int]]::new([int[]]$Candidates)
-                $Union.UnionWith([int[]]$Index.IndicesWhere(2, $WantedUsers))
+            if ($null -ne $Union) {
                 $Candidates = [int[]]::new($Union.Count)
                 $Union.CopyTo($Candidates)
             }
@@ -138,11 +149,15 @@ function Select-CIPPAuditLogCandidate {
             $ChoiceKey = $Operation
             if ($HasUsers) {
                 $User = [string]$Users[$i]
+                $UserKey = if ($null -ne $UserKeys) { [string]$UserKeys[$i] }
                 $UserEntries = $null
-                if ($User -and $Prefilter.ByUser.TryGetValue($User, [ref]$UserEntries) -and $UserEntries.Count -gt 0) {
-                    $ChoiceKey = "$Operation`n$User"
+                $KeyEntries = $null
+                if ($User) { $null = $Prefilter.ByUser.TryGetValue("UserId`n$User", [ref]$UserEntries) }
+                if ($UserKey) { $null = $Prefilter.ByUser.TryGetValue("UserKey`n$UserKey", [ref]$KeyEntries) }
+                if ($UserEntries.Count -gt 0 -or $KeyEntries.Count -gt 0) {
+                    $ChoiceKey = "$Operation`n$User`n$UserKey"
                     $Both = $null
-                    if (-not $Prefilter.ByBoth.TryGetValue($ChoiceKey, [ref]$Both)) { $Both = & $MakeChoice (@($Choice.Entries) + @($UserEntries)); $Prefilter.ByBoth[$ChoiceKey] = $Both }
+                    if (-not $Prefilter.ByBoth.TryGetValue($ChoiceKey, [ref]$Both)) { $Both = & $MakeChoice (@($Choice.Entries) + @(if ($UserEntries.Count -gt 0) { $UserEntries }) + @(if ($KeyEntries.Count -gt 0) { $KeyEntries })); $Prefilter.ByBoth[$ChoiceKey] = $Both }
                     $Choice = $Both
                 }
             }
@@ -233,18 +248,27 @@ function Select-CIPPAuditLogCandidate {
         # A rule can only match a record whose Operation (or UserId) its anchor allows, unless the engine's flattening of an
         # item of that name replaces the record's own.
         $Shadowed = $View.ExtendedProperties.Name -contains 'Operation' -or $View.DeviceProperties.Name -contains 'Operation' -or $View.parameters.Name -contains 'Operation' -or $View.ModifiedProperties.Name -contains 'Operation'
-        if ($HasUsers -and -not $Shadowed) { $Shadowed = $View.ExtendedProperties.Name -contains 'UserId' -or $View.DeviceProperties.Name -contains 'UserId' -or $View.parameters.Name -contains 'UserId' -or $View.ModifiedProperties.Name -contains 'UserId' }
+        if ($HasUsers -and -not $Shadowed) {
+            foreach ($Field in 'UserId', 'UserKey') {
+                if ($View.ExtendedProperties.Name -contains $Field -or $View.DeviceProperties.Name -contains $Field -or $View.parameters.Name -contains $Field -or $View.ModifiedProperties.Name -contains $Field) { $Shadowed = $true }
+            }
+        }
         if (($Prefilter.Index -or $HasUsers) -and -not $Shadowed) {
             $Operation = [string]$View.Operation
             $Choice = $null
             if (-not $Prefilter.ByOperation.TryGetValue($Operation, [ref]$Choice)) { $Choice = & $Choose $Operation }
-            if ($HasUsers -and $View.UserId) {
-                $User = [string]$View.UserId
-                $UserEntries = $null
-                if (-not $Prefilter.ByUser.TryGetValue($User, [ref]$UserEntries)) { $UserEntries = & $ChooseUser $User }
-                if ($UserEntries.Count -gt 0) {
+            if ($HasUsers) {
+                $ForUser = @(foreach ($Field in 'UserId', 'UserKey') {
+                        $User = [string]$View.$Field
+                        if (-not $User) { continue }
+                        $UserEntries = $null
+                        if (-not $Prefilter.ByUser.TryGetValue("$Field`n$User", [ref]$UserEntries)) { $UserEntries = & $ChooseUser $Field $User }
+                        if ($UserEntries.Count -gt 0) { $UserEntries }
+                    })
+                if ($ForUser.Count -gt 0) {
+                    $BothKey = "$Operation`n$($View.UserId)`n$($View.UserKey)"
                     $Both = $null
-                    if (-not $Prefilter.ByBoth.TryGetValue("$Operation`n$User", [ref]$Both)) { $Both = & $MakeChoice (@($Choice.Entries) + @($UserEntries)); $Prefilter.ByBoth["$Operation`n$User"] = $Both }
+                    if (-not $Prefilter.ByBoth.TryGetValue($BothKey, [ref]$Both)) { $Both = & $MakeChoice (@($Choice.Entries) + $ForUser); $Prefilter.ByBoth[$BothKey] = $Both }
                     $Choice = $Both
                 }
             }

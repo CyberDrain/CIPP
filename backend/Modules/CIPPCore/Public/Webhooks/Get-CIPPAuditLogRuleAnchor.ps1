@@ -1,16 +1,16 @@
 function Get-CIPPAuditLogRuleAnchor {
     <#
     .SYNOPSIS
-        The cheap filter an audit log rule's Operation or UserId condition gives the engine, or $null when the rule has none.
+        The cheap filter an audit log rule's Operation, UserId or UserKey condition gives the engine, or $null when the rule has none.
     .DESCRIPTION
         An anchor is an Operation condition using eq or in, or like with at least three characters of plain text; a rule
-        without one is anchored the same way by a UserId condition. Every audit log rule needs one: it lets
+        without one is anchored the same way by a UserId condition, or else a UserKey one (both called UserId below). Every audit log rule needs one: it lets
         Get-CIPPAuditLogContent skip a blob without parsing it, and the engine run a record only through the rules its
-        Operation or UserId can satisfy. A rule without one would have to be tested on every record of every blob, so the
+        Operation, UserId or UserKey can satisfy. A rule without one would have to be tested on every record of every blob, so the
         engine skips it. When a rule has several such conditions the first Operation one that anchors is used; a record the
         rule matches satisfies all of them.
 
-        Returns Field (Operation or UserId), Literals (the eq/in values, compared without case), Patterns (the like values
+        Returns Field (Operation, UserId or UserKey), Literals (the eq/in values, compared without case), Patterns (the like values
         as WildcardPatterns) and Needles: text, one of which a blob holds whenever a record in it can satisfy the anchor. A
         value gives '"<Field>":"' followed by its plain leading characters, or, when it starts with a wildcard or other
         text, its longest plain run on its own. Plain means printable ASCII without a quote or backslash, which Microsoft's
@@ -24,7 +24,7 @@ function Get-CIPPAuditLogRuleAnchor {
     param($Conditions)
 
     $Plain = [regex]'[\x20\x21\x23-\x5B\x5D-\x7E]+'
-    foreach ($Field in 'Operation', 'UserId') {
+    foreach ($Field in 'Operation', 'UserId', 'UserKey') {
         foreach ($Condition in @($Conditions)) {
             if ([string]$Condition.Property.label -ne $Field) { continue }
             $Operator = ([string]$Condition.Operator.value).ToLowerInvariant()
@@ -41,7 +41,7 @@ function Get-CIPPAuditLogRuleAnchor {
                 $LeadMatch = $Plain.Match($Lead)
                 $Needle = if ($LeadMatch.Success -and $LeadMatch.Index -eq 0 -and ($LeadMatch.Length -ge 3 -or $LeadMatch.Length -eq $Value.Length)) {
                     '"' + $Field + '":"' + $LeadMatch.Value
-                } elseif ($Field -ne 'UserId') {
+                } elseif ($Field -eq 'Operation') {
                     $Longest = ''
                     foreach ($Run in ($Value -split '[*?\[\]]')) {
                         foreach ($Part in $Plain.Matches($Run)) { if ($Part.Length -gt $Longest.Length) { $Longest = $Part.Value } }

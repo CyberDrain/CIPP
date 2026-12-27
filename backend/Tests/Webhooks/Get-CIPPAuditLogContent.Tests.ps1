@@ -191,6 +191,23 @@ Describe 'Get-CIPPAuditLogContent' {
         $Result.Records.Id | Should -Be @('users-0', 'users-2')
     }
 
+    It 'keeps the records of a rule anchored on UserKey, from the index and when an item of that name replaces it' {
+        $Prefilter = New-Prefilter @(, @(New-Condition 'UserKey' 'like' 'breakglass@*'))
+        $Result = Invoke-Download (New-Blob 'tid-1' 'keys' @(
+                @{ Operation = 'Update user.'; UserId = 'amy@contoso.com'; UserKey = 'BreakGlass@fabrikam.com' }
+                @{ Operation = 'Update user.'; UserId = 'breakglass@fabrikam.com'; UserKey = '10032000AAAA' }
+                @{ Operation = 'Set-Mailbox'; UserId = 'amy@contoso.com'; UserKey = 'breakglass@fabrikam.com' }
+            )) @{ 'tid-1' = $Prefilter }
+        $Result.Skipped | Should -BeFalse
+        $Result.Records.Id | Should -Be @('keys-0', 'keys-2')
+
+        $Shadowed = Invoke-Download (New-Blob 'tid-1' 'shadow' @(
+                @{ Operation = 'Update user.'; UserId = 'amy@contoso.com'; UserKey = 'amy@contoso.com'; ExtendedProperties = @(@{ Name = 'UserKey'; Value = 'breakglass@fabrikam.com' }) }
+                @{ Operation = 'Update user.'; UserId = 'amy@contoso.com'; UserKey = 'amy@contoso.com' }
+            )) @{ 'tid-1' = $Prefilter }
+        $Shadowed.Records.Id | Should -Be @('shadow-0')
+    }
+
     It 'reads a tenant''s seen ids once, when its first blob is parsed, and never for a tenant whose blobs are skipped unread' {
         $script:Rules = @()
         $script:Loaded = [System.Collections.Generic.List[string]]::new()

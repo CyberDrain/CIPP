@@ -103,7 +103,7 @@ function Invoke-AddAlert {
             if ($null -eq $Anchor) {
                 return ([HttpResponseContext]@{
                         StatusCode = [HttpStatusCode]::BadRequest
-                        Body       = @{ error = $(if ($Groups.Count -gt 1) { 'Each group of conditions needs an Operation or UserId condition using Equals, In, or Like with at least three characters of text.' } else { 'An audit log alert needs an Operation or UserId condition using Equals, In, or Like with at least three characters of text.' }) }
+                        Body       = @{ error = $(if ($Groups.Count -gt 1) { 'Each group of conditions needs an Operation, UserId or UserKey condition using Equals, In, or Like with at least three characters of text.' } else { 'An audit log alert needs an Operation, UserId or UserKey condition using Equals, In, or Like with at least three characters of text.' }) }
                     })
             }
             $Busy = @(if ($Anchor.Field -eq 'Operation') { $HighVolumeOperations.Where({ $Operation = $_; $Anchor.Patterns.Where({ $_.IsMatch($Operation) }, 'First').Count -gt 0 }) })

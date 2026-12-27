@@ -61,8 +61,17 @@ Describe 'Get-CIPPAuditLogRuleAnchor' {
         ($Anchor.Literals.Contains($Sample) -or $Anchor.Patterns.Where({ $_.IsMatch($Sample) }).Count -gt 0) | Should -BeTrue
     }
 
+    It 'anchors a group with neither on its UserKey condition, and prefers UserId over it' {
+        $Anchor = Get-CIPPAuditLogRuleAnchor -Conditions @((New-Condition 'ResultStatus' 'eq' 'Failed'), (New-Condition 'UserKey' 'like' 'breakglass@*'))
+        $Anchor.Field | Should -Be 'UserKey'
+        $Anchor.Needles | Should -Be @('"UserKey":"breakglass@')
+        $Anchor.Patterns[0].IsMatch('BreakGlass@contoso.com') | Should -BeTrue
+        (Get-CIPPAuditLogRuleAnchor -Conditions @((New-Condition 'UserKey' 'eq' 'a@contoso.com'), (New-Condition 'UserId' 'eq' 'b@contoso.com'))).Field | Should -Be 'UserId'
+        Get-CIPPAuditLogRuleAnchor -Conditions @(New-Condition 'UserKey' 'like' '*@contoso.com') | Should -BeNullOrEmpty
+    }
+
     It 'gives no anchor for <Case>' -ForEach @(
-        @{ Case = 'no Operation or UserId condition'; Conditions = @(@{ P = 'UserKey'; O = 'like'; V = 'ServicePrincipal_*' }) }
+        @{ Case = 'no Operation, UserId or UserKey condition'; Conditions = @(@{ P = 'ObjectId'; O = 'like'; V = 'ServicePrincipal_*' }) }
         @{ Case = 'a UserId like starting with a wildcard, which could cover every account'; Conditions = @(@{ P = 'UserId'; O = 'like'; V = '*@fabrikam.com' }) }
         @{ Case = 'a UserId like with under three characters before its wildcard'; Conditions = @(@{ P = 'UserId'; O = 'like'; V = 'ad*' }) }
         @{ Case = 'Operation ne'; Conditions = @(@{ P = 'Operation'; O = 'ne'; V = 'Send' }) }
@@ -117,9 +126,9 @@ Describe 'Invoke-AddAlert' {
     }
 
     It 'refuses a rule without an anchor, saving nothing' {
-        $Response = Invoke-AddAlert -Request ([pscustomobject]@{ Body = [pscustomobject]@{ conditions = @(New-Condition 'UserKey' 'like' 'ServicePrincipal_*') } })
+        $Response = Invoke-AddAlert -Request ([pscustomobject]@{ Body = [pscustomobject]@{ conditions = @(New-Condition 'ObjectId' 'like' 'ServicePrincipal_*') } })
         $Response.StatusCode | Should -Be 400
-        $Response.Body.error | Should -BeLike '*Operation or UserId condition*'
+        $Response.Body.error | Should -BeLike '*Operation, UserId or UserKey condition*'
         Should -Invoke Add-CIPPAzDataTableEntity -Times 0 -Exactly
     }
 
@@ -256,7 +265,7 @@ Describe 'Invoke-AddAlert' {
 
     It 'refuses <Case>' -ForEach @(
         @{ Case = 'two Operation conditions in one group'; Second = 'Operation'; Group = 0; Error = '*only one Operation condition*' }
-        @{ Case = 'a group without an Operation or UserId condition'; Second = 'UserKey'; Group = 1; Error = '*Each group of conditions needs an Operation or UserId condition*' }
+        @{ Case = 'a group without an Operation, UserId or UserKey condition'; Second = 'ObjectId'; Group = 1; Error = '*Each group of conditions needs an Operation, UserId or UserKey condition*' }
     ) {
         $Conditions = @(
             (New-Condition 'Operation' 'eq' 'New-InboxRule')

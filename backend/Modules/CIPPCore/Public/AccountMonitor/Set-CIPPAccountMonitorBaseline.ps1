@@ -75,6 +75,10 @@ function Set-CIPPAccountMonitorBaseline {
             if (-not $Place) { continue }
             $Data['IPs'][$SignIn[0]].Country = [string]$Place.CountryOrRegion
             $Data['IPs'][$SignIn[0]].ASN = if ([string]$Place.AS -match '^AS(\d+)') { $Matches[1] } else { '' }
+            if ($null -ne $Place.Lat -and $null -ne $Place.Lon) {
+                $Data['IPs'][$SignIn[0]].Lat = [double]$Place.Lat
+                $Data['IPs'][$SignIn[0]].Lon = [double]$Place.Lon
+            }
         }
         foreach ($Map in $Data['IPs'], $Data['ASNs'], $Data['Countries']) {
             foreach ($Key in @($Map.PSBase.Keys)) {

@@ -12,7 +12,7 @@ BeforeAll {
         param($IP, $MinutesAgo = 1, $Success = $true, $UserId = $script:User)
         [pscustomobject]@{ UserId = $UserId; UserPrincipalName = 'adele@contoso.com'; IP = $IP; Time = [datetimeoffset]::UtcNow.AddMinutes(-$MinutesAgo).ToUnixTimeSeconds(); Success = $Success }
     }
-    $script:Geo = @{ '203.0.113.5' = [pscustomobject]@{ AS = 'AS64500 Example Net'; CountryOrRegion = 'NL' } }
+    $script:Geo = @{ '203.0.113.5' = [pscustomobject]@{ AS = 'AS64500 Example Net'; CountryOrRegion = 'NL'; Lat = 52.37; Lon = 4.9 } }
     $script:Run = {
         param($SignIns)
         $Rows = @{}
@@ -44,6 +44,8 @@ Describe 'Set-CIPPAccountMonitorBaseline' {
         $Data.IPs.'203.0.113.5'.SignIns | Should -Be 1
         $Data.IPs.'203.0.113.5'.Country | Should -Be 'NL'
         $Data.IPs.'203.0.113.5'.ASN | Should -Be '64500'
+        $Data.IPs.'203.0.113.5'.Lat | Should -Be 52.37
+        $Data.IPs.'203.0.113.5'.Lon | Should -Be 4.9
         $script:Saved[0].UserPrincipalName | Should -Be 'adele@contoso.com'
         $Data.ASNs.'64500'.SignIns | Should -Be 1
         $Data.Countries.NL.FirstSeen | Should -Be $Data.Countries.NL.LastSeen

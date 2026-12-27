@@ -21,7 +21,7 @@ function Push-AccountMonitorLearn {
         $ByUser = @{}
         $Names = @{}
         $Clients = @{}
-        # each item: user id, address, time, network, country, user principal name, client
+        # each item: user id, address, time, network, country, user principal name, client, latitude, longitude
         $Fold = { process {
                 if ($_[0] -notmatch '^[0-9a-fA-F-]{36}$') { return }
                 $IP = [string](ConvertTo-CIPPBecHostAddress -Address ([string]$_[1]))
@@ -31,7 +31,7 @@ function Push-AccountMonitorLearn {
                 if (-not $ByUser[$UserId]) { $ByUser[$UserId] = @{} }
                 if (-not $Names[$UserId] -and ([string]$_[5]).Contains('@')) { $Names[$UserId] = [string]$_[5] }
                 $Seen = $ByUser[$UserId][$IP]
-                if (-not $Seen) { $ByUser[$UserId][$IP] = @{ First = $_[2]; Last = $_[2]; SignIns = 1; ASN = [string]$_[3]; Country = [string]$_[4] }; return }
+                if (-not $Seen) { $ByUser[$UserId][$IP] = @{ First = $_[2]; Last = $_[2]; SignIns = 1; ASN = [string]$_[3]; Country = [string]$_[4]; Lat = $_[7]; Lon = $_[8] }; return }
                 if ($_[2] -lt $Seen.First) { $Seen.First = $_[2] }
                 if ($_[2] -gt $Seen.Last) { $Seen.Last = $_[2] }
                 $Seen.SignIns++
@@ -40,7 +40,7 @@ function Push-AccountMonitorLearn {
         $Plans = Get-CIPPTenantCapabilities -TenantFilter $TenantFilter
         if ($Plans.AAD_PREMIUM -eq $true -or $Plans.AAD_PREMIUM_P2 -eq $true) {
             Search-CIPPBecSignIn -TenantFilter $TenantFilter -Filter 'status/errorCode eq 0' -StartDate $From -EndDate $Started -Select 'createdDateTime,userId,userPrincipalName,ipAddress,autonomousSystemNumber,location,deviceDetail,userAgent' -Stream | & { process {
-                    , @($_.userId, $_.ipAddress, ([datetimeoffset]$_.createdDateTime).ToUnixTimeSeconds(), $_.autonomousSystemNumber, $_.location.countryOrRegion, $_.userPrincipalName, (Get-CIPPAccountMonitorClient -OS $_.deviceDetail.operatingSystem -Browser $_.deviceDetail.browser -UserAgent $_.userAgent))
+                    , @($_.userId, $_.ipAddress, ([datetimeoffset]$_.createdDateTime).ToUnixTimeSeconds(), $_.autonomousSystemNumber, $_.location.countryOrRegion, $_.userPrincipalName, (Get-CIPPAccountMonitorClient -OS $_.deviceDetail.operatingSystem -Browser $_.deviceDetail.browser -UserAgent $_.userAgent), $_.location.geoCoordinates.latitude, $_.location.geoCoordinates.longitude)
                 } } | . $Fold
         } else {
             $Audit = Search-CIPPBecAuditLog -TenantFilter $TenantFilter -StartDate $From -EndDate $Started -Operations 'UserLoggedIn' -RecordType 'AzureActiveDirectoryStsLogon' -MaxPages 200
@@ -51,7 +51,7 @@ function Push-AccountMonitorLearn {
                     $UserAgent = ''
                     foreach ($Property in $_.AuditData.DeviceProperties) { if ($Property.Name -eq 'OS') { $OS = [string]$Property.Value } elseif ($Property.Name -eq 'BrowserType') { $Browser = [string]$Property.Value } }
                     foreach ($Property in $_.AuditData.ExtendedProperties) { if ($Property.Name -eq 'UserAgent') { $UserAgent = [string]$Property.Value; break } }
-                    , @($_.AuditData.UserKey, $_.AuditData.ClientIP, ([datetimeoffset][datetime]::SpecifyKind([datetime]$_.AuditData.CreationTime, 'Utc')).ToUnixTimeSeconds(), '', '', $_.AuditData.UserId, (Get-CIPPAccountMonitorClient -OS $OS -Browser $Browser -UserAgent $UserAgent))
+                    , @($_.AuditData.UserKey, $_.AuditData.ClientIP, ([datetimeoffset][datetime]::SpecifyKind([datetime]$_.AuditData.CreationTime, 'Utc')).ToUnixTimeSeconds(), '', '', $_.AuditData.UserId, (Get-CIPPAccountMonitorClient -OS $OS -Browser $Browser -UserAgent $UserAgent), $null, $null)
                 } } | . $Fold
             $Addresses = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
             foreach ($Known in $ByUser.Values) { foreach ($IP in $Known.Keys) { $null = $Addresses.Add($IP) } }
@@ -60,6 +60,8 @@ function Push-AccountMonitorLearn {
                 foreach ($IP in $Known.Keys) {
                     $Known[$IP].ASN = if ([string]$Geo[$IP].AS -match '^AS(\d+)') { $Matches[1] } else { '' }
                     $Known[$IP].Country = [string]$Geo[$IP].CountryOrRegion
+                    $Known[$IP].Lat = $Geo[$IP].Lat
+                    $Known[$IP].Lon = $Geo[$IP].Lon
                 }
             }
         }
@@ -83,6 +85,10 @@ function Push-AccountMonitorLearn {
                 }
                 $Data['IPs'][$IP].Country = $Seen.Country
                 $Data['IPs'][$IP].ASN = $Seen.ASN
+                if ($null -ne $Seen.Lat -and $null -ne $Seen.Lon) {
+                    $Data['IPs'][$IP].Lat = [double]$Seen.Lat
+                    $Data['IPs'][$IP].Lon = [double]$Seen.Lon
+                }
             }
             $Entities.Add(@{
                     PartitionKey  = $CustomerId

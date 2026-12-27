@@ -17,10 +17,11 @@ BeforeAll {
     function Get-CIPPTenantPartitionKey { param($TenantFilter) [pscustomobject]@{ Primary = 'g1' } }
     function Get-Tenants { param([switch]$IncludeErrors) }
     function Get-CIPPAccountMonitorTenant { }
+    function Get-CIPPGeoIPLocationBatch { param($IPs) }
     function Write-LogMessage { param($message, $API, $headers, $tenant, $sev, $LogData) }
     function Get-CippException { param($Exception) [pscustomobject]@{ NormalizedError = $Exception.Exception.Message } }
     $script:Rules = Get-Content -Raw (Join-Path $RepoRoot 'Config/AccountMonitorRules.json') | ConvertFrom-Json
-    foreach ($Name in 'Invoke-ExecAccountMonitorSettings', 'Invoke-ListAccountMonitorDetections', 'Invoke-ListAccountMonitorFindings', 'Invoke-ListAccountMonitorStatus', 'Invoke-ExecAccountMonitorCollection', 'Invoke-ListAccountMonitorKnownLocations') {
+    foreach ($Name in 'Invoke-ExecAccountMonitorSettings', 'Invoke-ListAccountMonitorDetections', 'Invoke-ListAccountMonitorFindings', 'Invoke-ListAccountMonitorStatus', 'Invoke-ExecAccountMonitorCollection', 'Invoke-ListAccountMonitorKnownLocations', 'Invoke-ListAccountMonitorSignInMap') {
         . (Get-ChildItem -Path (Join-Path $RepoRoot 'Modules') -Recurse -Filter "$Name.ps1" | Select-Object -First 1).FullName
     }
 
@@ -53,6 +54,7 @@ Describe 'Invoke-ExecAccountMonitorSettings' {
                 Action = 'Save'; Targets = $Targets
                 CaseLevel = [pscustomobject]@{ value = 'Medium'; label = 'Medium' }; RemediateLevel = ''
                 ProtectedAccounts = @([pscustomobject]@{ value = ' breakglass@contoso.com '; label = 'x' }, 'svc-*@contoso.com')
+                IgnoredAccounts = @([pscustomobject]@{ value = ' msp-admin@* '; label = 'x' }, '')
                 AlertDestinations = @([pscustomobject]@{ value = 'PSA'; label = 'PSA' }, [pscustomobject]@{ value = 'Fax'; label = 'Fax' })
                 AlertWhenBehind = $true; AlertOnAnyFlag = $true; DisabledRules = @('ImpossibleTravel', 'NotARule')
             }
@@ -88,6 +90,7 @@ Describe 'Invoke-ExecAccountMonitorSettings' {
         $script:Saved[2].CaseLevel | Should -Be 'Medium'
         $script:Saved[2].RemediateLevel | Should -Be ''
         $script:Saved[2].ProtectedAccounts | Should -Be '["breakglass@contoso.com","svc-*@contoso.com"]'
+        $script:Saved[2].IgnoredAccounts | Should -Be '["msp-admin@*"]'
         $script:Saved[2].AlertDestinations | Should -Be '["PSA"]'
         $script:Saved[2].AlertWhenBehind | Should -BeTrue
         $script:Saved[2].AlertOnAnyFlag | Should -BeTrue
@@ -228,7 +231,7 @@ Describe 'Invoke-ListAccountMonitorStatus' {
     BeforeEach {
         $script:All = [pscustomobject]@{ RowKey = 'AllTenants'; Type = 'AllTenants'; Label = 'All Tenants'; CaseLevel = 'High'; AlertDestinations = '["Email"]'; DisabledRules = '["ImpossibleTravel"]'; AlertWhenBehind = $true }
         $script:Gold = [pscustomobject]@{ RowKey = 'grp1'; Type = 'Group'; Label = 'Gold'; CaseLevel = 'Medium'; Paused = $true }
-        $script:Own = [pscustomobject]@{ RowKey = 'g2'; Type = 'Tenant'; Label = 'Fabrikam'; CaseLevel = 'Low'; ProtectedAccounts = '["svc-*@fabrikam.com"]' }
+        $script:Own = [pscustomobject]@{ RowKey = 'g2'; Type = 'Tenant'; Label = 'Fabrikam'; CaseLevel = 'Low'; ProtectedAccounts = '["svc-*@fabrikam.com"]'; IgnoredAccounts = '["msp-admin@*"]' }
         $Tenant = { param($Id, $Domain, $Name) [pscustomobject]@{ customerId = $Id; defaultDomainName = $Domain; displayName = $Name } }
         $script:Covered = @(
             [pscustomobject]@{ Tenant = (& $Tenant 'g1' 'contoso.com' 'Contoso'); Source = 'AllTenants'; Settings = $script:All; Groups = @() }
@@ -278,6 +281,7 @@ Describe 'Invoke-ListAccountMonitorStatus' {
         $Fabrikam.ExchangeError | Should -Be 'The service principal is disabled'
         $Fabrikam.Learning | Should -Be 'Learning'
         $Fabrikam.ProtectedAccounts | Should -Be @('svc-*@fabrikam.com')
+        $Fabrikam.IgnoredAccounts | Should -Be @('msp-admin@*')
 
         $Response.Body[4].Exchange | Should -Be 'Starting'
         $Response.Body[4].ActiveDirectory | Should -Be 'Starting'
@@ -404,5 +408,55 @@ Describe 'Invoke-ListAccountMonitorKnownLocations' {
     It 'returns 500 when the table cannot be read' {
         Mock Get-CIPPAzDataTableEntity { throw 'table unavailable' }
         (Invoke-ListAccountMonitorKnownLocations -Request (New-Request -Query @{ tenantFilter = 'contoso.com' }) -TriggerMetadata $null).StatusCode | Should -Be 500
+    }
+}
+
+Describe 'Invoke-ListAccountMonitorSignInMap' {
+    BeforeEach {
+        Mock Get-Tenants { [pscustomobject]@{ customerId = 'g1'; defaultDomainName = 'contoso.com' } }
+        Mock Get-CIPPGeoIPLocationBatch { @{ '198.51.100.1' = [pscustomobject]@{ Lat = 51.92; Lon = 4.48 } } }
+        Mock Get-CIPPAzDataTableEntity {
+            [pscustomobject]@{ PartitionKey = 'g1'; RowKey = 'u1'; UserPrincipalName = 'adele@contoso.com'; Data = '{"IPs":{"203.0.113.5":{"SignIns":10,"Country":"NL","Lat":52.37,"Lon":4.9},"203.0.113.6":{"SignIns":2,"Country":"NL","Lat":52.41,"Lon":4.88},"192.0.2.9":{"SignIns":1,"Country":"SG","Lat":1.35,"Lon":103.82}}}' }
+            [pscustomobject]@{ PartitionKey = 'g1'; RowKey = 'u2'; Data = '{"IPs":{"203.0.113.5":{"SignIns":4,"Country":"NL","Lat":52.37,"Lon":4.9},"198.51.100.1":{"SignIns":7,"Country":"NL"}}}' }
+            [pscustomobject]@{ PartitionKey = 'g1'; RowKey = 'u3' }
+            [pscustomobject]@{ PartitionKey = 'other'; RowKey = 'u9'; Data = '{"IPs":{"192.0.2.10":{"SignIns":3,"Country":"US","Lat":40.7,"Lon":-74.0}}}' }
+        }
+    }
+
+    It 'groups the learned locations of a tenant by place, adding up sign-ins and counting accounts' {
+        $Response = Invoke-ListAccountMonitorSignInMap -Request (New-Request -Query @{ tenantFilter = 'contoso.com' }) -TriggerMetadata $null
+
+        $Response.StatusCode | Should -Be 200
+        $Amsterdam = @($Response.Body).Where({ $_.Latitude -eq 52.4 })
+        $Amsterdam.Count | Should -Be 1
+        $Amsterdam[0].Latitude | Should -Be 52.4
+        $Amsterdam[0].Longitude | Should -Be 4.9
+        $Amsterdam[0].SignIns | Should -Be 16
+        $Amsterdam[0].Accounts | Should -Be 2
+        $Adele = @($Amsterdam[0].Users).Where({ $_.UserPrincipalName -eq 'adele@contoso.com' })[0]
+        $Adele.SignIns | Should -Be 12
+        @($Adele.Addresses | Sort-Object) | Should -Be @('203.0.113.5', '203.0.113.6')
+        @($Amsterdam[0].Users).Where({ $_.UserPrincipalName -eq 'u2' })[0].SignIns | Should -Be 4
+        Should -Invoke Get-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { $Filter -eq "PartitionKey eq 'g1'" -and 'RowKey' -in $Property }
+    }
+
+    It 'looks up the place of an address learned before coordinates were stored, and only those' {
+        $Response = Invoke-ListAccountMonitorSignInMap -Request (New-Request -Query @{ tenantFilter = 'contoso.com' }) -TriggerMetadata $null
+
+        $Rotterdam = @($Response.Body).Where({ $_.Latitude -eq 51.9 })[0]
+        $Rotterdam.SignIns | Should -Be 7
+        $Rotterdam.Accounts | Should -Be 1
+        Should -Invoke Get-CIPPGeoIPLocationBatch -Times 1 -Exactly -ParameterFilter { @($IPs) -join ',' -eq '198.51.100.1' }
+    }
+
+    It 'leaves out tenants the caller cannot see for All Tenants' {
+        $Response = Invoke-ListAccountMonitorSignInMap -Request (New-Request -Query @{ tenantFilter = 'AllTenants' }) -TriggerMetadata $null
+
+        @($Response.Body.Country | Sort-Object -Unique) | Should -Be @('NL', 'SG')
+    }
+
+    It 'returns 500 when the table cannot be read' {
+        Mock Get-CIPPAzDataTableEntity { throw 'table unavailable' }
+        (Invoke-ListAccountMonitorSignInMap -Request (New-Request -Query @{ tenantFilter = 'contoso.com' }) -TriggerMetadata $null).StatusCode | Should -Be 500
     }
 }

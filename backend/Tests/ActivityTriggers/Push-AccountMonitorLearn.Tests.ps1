@@ -41,7 +41,7 @@ Describe 'Push-AccountMonitorLearn' {
         }
         Mock Get-CIPPTenantCapabilities { [pscustomobject]@{ AAD_PREMIUM = $script:Premium } }
         Mock Search-CIPPBecSignIn {
-            [pscustomobject]@{ userId = $script:Adele; userPrincipalName = 'adele@contoso.com'; ipAddress = '203.0.113.5'; createdDateTime = '2026-12-01T08:00:00Z'; autonomousSystemNumber = 64500; location = [pscustomobject]@{ countryOrRegion = 'NL' }; deviceDetail = [pscustomobject]@{ operatingSystem = 'Windows10'; browser = 'Edge 143.0.0' } }
+            [pscustomobject]@{ userId = $script:Adele; userPrincipalName = 'adele@contoso.com'; ipAddress = '203.0.113.5'; createdDateTime = '2026-12-01T08:00:00Z'; autonomousSystemNumber = 64500; location = [pscustomobject]@{ countryOrRegion = 'NL'; geoCoordinates = [pscustomobject]@{ latitude = 52.37; longitude = 4.9 } }; deviceDetail = [pscustomobject]@{ operatingSystem = 'Windows10'; browser = 'Edge 143.0.0' } }
             [pscustomobject]@{ userId = $script:Adele; ipAddress = '203.0.113.5'; createdDateTime = '2026-12-05T08:00:00Z'; autonomousSystemNumber = 64500; location = [pscustomobject]@{ countryOrRegion = 'NL' } }
             [pscustomobject]@{ userId = $script:Megan; ipAddress = '198.51.100.8'; createdDateTime = '2026-12-03T08:00:00Z'; autonomousSystemNumber = 64511; location = [pscustomobject]@{ countryOrRegion = 'DE' } }
         }
@@ -51,7 +51,7 @@ Describe 'Push-AccountMonitorLearn' {
                     [pscustomobject]@{ AuditData = [pscustomobject]@{ UserKey = 'Not Available'; ClientIP = '203.0.113.5'; CreationTime = '2026-12-01T08:00:00' } }
                 ) }
         }
-        Mock Get-CIPPGeoIPLocationBatch { @{ '203.0.113.5' = [pscustomobject]@{ AS = 'AS64500 Home ISP'; CountryOrRegion = 'NL' } } }
+        Mock Get-CIPPGeoIPLocationBatch { @{ '203.0.113.5' = [pscustomobject]@{ AS = 'AS64500 Home ISP'; CountryOrRegion = 'NL'; Lat = 51.92; Lon = 4.48 } } }
         Mock Write-LogMessage { }
     }
 
@@ -66,6 +66,8 @@ Describe 'Push-AccountMonitorLearn' {
         $Data = $Row.Data | ConvertFrom-Json
         $Data.IPs.'203.0.113.5'.SignIns | Should -Be 2
         $Data.IPs.'203.0.113.5'.Country | Should -Be 'NL'
+        $Data.IPs.'203.0.113.5'.Lat | Should -Be 52.37
+        $Data.IPs.'203.0.113.5'.Lon | Should -Be 4.9
         $Row.UserPrincipalName | Should -Be 'adele@contoso.com'
         $Data.IPs.'203.0.113.5'.FirstSeen | Should -BeLessThan $Data.IPs.'203.0.113.5'.LastSeen
         $Data.ASNs.'64500'.SignIns | Should -Be 2
@@ -86,6 +88,7 @@ Describe 'Push-AccountMonitorLearn' {
         $Data = $script:Baselines[0].Data | ConvertFrom-Json
         $Data.IPs.'203.0.113.5'.SignIns | Should -Be 1
         $Data.IPs.'203.0.113.5'.ASN | Should -Be '64500'
+        $Data.IPs.'203.0.113.5'.Lat | Should -Be 51.92
         $script:Baselines[0].UserPrincipalName | Should -Be 'adele@contoso.com'
         $Data.ASNs.'64500'.SignIns | Should -Be 1
         $Data.Countries.NL.SignIns | Should -Be 1

@@ -1,7 +1,12 @@
 [
   {
-    "label": "Cases",
+    "label": "Overview",
     "path": "/identity/administration/bec",
+    "icon": "Dashboard"
+  },
+  {
+    "label": "Cases",
+    "path": "/identity/administration/bec/cases",
     "icon": "TravelExplore"
   },
   {

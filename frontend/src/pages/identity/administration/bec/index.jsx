@@ -1,510 +1,549 @@
-import { useMemo, useState } from 'react'
-import { useRouter } from 'next/router'
-import { useForm, useWatch } from 'react-hook-form'
+import dynamic from 'next/dynamic'
+import Link from 'next/link'
 import {
+  Box,
   Button,
+  Card,
+  CardContent,
+  CardHeader,
+  Chip,
+  Container,
+  Divider,
+  Link as MuiLink,
+  Skeleton,
   Stack,
-  ToggleButton,
-  ToggleButtonGroup,
-  Tooltip,
   Typography,
 } from '@mui/material'
+import { Grid } from '@mui/system'
 import { Layout as DashboardLayout } from '../../../../layouts/index'
 import { TabbedLayout } from '../../../../layouts/TabbedLayout'
-import tabOptions from './tabOptions'
-import { CippTablePage } from '../../../../components/CippComponents/CippTablePage.jsx'
-import { CippOffCanvas } from '../../../../components/CippComponents/CippOffCanvas'
-import { CippDataTable } from '../../../../components/CippTable/CippDataTable'
-import CippFormComponent from '../../../../components/CippComponents/CippFormComponent'
-import { CippApiResults } from '../../../../components/CippComponents/CippApiResults'
-import { useBecEvidenceDownload } from '../../../../components/CippComponents/CippBecEvidenceDownload'
-import { BECReportDialog } from '../../../../components/BECRemediationReportButton'
 import { CippIcons } from '../../../../utils/icon-registry'
-import { ApiGetCall, ApiPostCall } from '../../../../api/ApiCall'
+import { ApiGetCall } from '../../../../api/ApiCall'
 import { useSettings } from '../../../../hooks/use-settings'
-import { isMultiTenant, tenantScope } from '../../../../utils/tenant-selection'
-import { CippFormCondition } from '../../../../components/CippComponents/CippFormCondition'
-import {
-  BEC_WINDOW_CUSTOM,
-  BEC_WINDOW_LICENSE_NOTE,
-  BEC_WINDOW_OPTIONS,
-  becWindowRequest,
-} from '../../../../utils/bec-objectives'
+import { getCippError } from '../../../../utils/get-cipp-error'
+import { describeAge } from '../../../../utils/alert-lifecycle'
+import tabOptions from './tabOptions'
 
-// Columns shown for a single run — used both by the flat "All runs" table and inside a
-// user's run-history drawer, so the two never drift.
-const RUN_COLUMNS = [
-  'Level',
-  'Score',
-  'Status',
-  'ExtractedAt',
-  'RequestedBy',
-  'ContainmentRuns',
-  'CaseId',
-]
+const CippMap = dynamic(
+  () => import('../../../../components/CippComponents/CippMap'),
+  { ssr: false }
+)
 
-// The run history behind a per-user summary row: every run for that user, newest first,
-// with the same per-run actions as the flat view (open, download, delete a specific run).
-// Opened from the row's "View runs" action rather than the More-Info drawer, so a drawer
-// never stacks on top of another.
-const UserRunsDrawer = ({ row, actions, drawerVisible, setDrawerVisible }) => {
-  const runs = Array.isArray(row?.Runs) ? row.Runs : []
-  return (
-    <CippOffCanvas
-      title={`Runs for ${row?.UserPrincipalName ?? row?.DisplayName ?? 'user'}`}
-      size="xl"
-      visible={drawerVisible}
-      onClose={() => setDrawerVisible(false)}
-    >
-      <CippDataTable
-        noCard={true}
-        title={`${runs.length} ${runs.length === 1 ? 'run' : 'runs'}`}
-        data={runs}
-        actions={actions}
-        simpleColumns={RUN_COLUMNS}
-      />
-    </CippOffCanvas>
-  )
+const CASES = '/identity/administration/bec/cases'
+const FLAGGED = '/identity/administration/bec/flagged-accounts'
+const MONITORING = '/identity/administration/bec/monitoring'
+const MAP_HEIGHT = 460
+
+const levelColor = {
+  Critical: 'error',
+  High: 'error',
+  Medium: 'warning',
+  Low: 'info',
 }
-
-// Quick action: pick one or more users and queue a BEC investigation for each. Runs land in the
-// table below; each is its own case.
-const StartInvestigationDrawer = ({ tenant }) => {
-  const router = useRouter()
-  const [visible, setVisible] = useState(false)
-  const isAllTenants = isMultiTenant(tenant)
-  const formControl = useForm({
-    mode: 'onChange',
-    defaultValues: { users: [], windowDays: BEC_WINDOW_OPTIONS[0] },
-  })
-  const selectedUsers =
-    useWatch({ control: formControl.control, name: 'users' }) || []
-  const selectedCount = selectedUsers.length
-  const [pickedWindow, windowStart, windowEnd] = useWatch({
-    control: formControl.control,
-    name: ['windowDays', 'windowStart', 'windowEnd'],
-  })
-  // the request fields for the picked window; null while a custom range has no start
-  const windowFields = becWindowRequest(pickedWindow, windowStart, windowEnd)
-  const queue = ApiPostCall({
-    relatedQueryKeys: [
-      `ListBECReports-${tenant}`,
-      `ListBECReports-grouped-${tenant}`,
-    ],
-  })
-
-  const handleClose = () => {
-    setVisible(false)
-    queue.reset()
-    formControl.reset({ users: [], windowDays: BEC_WINDOW_OPTIONS[0] })
-  }
-
-  const handleStart = () => {
-    const users = formControl.getValues('users') || []
-    const ids = users.map((u) => u?.value ?? u).filter(Boolean)
-    if (ids.length === 0) return
-    if (!windowFields) return
-    // One user: open its case workspace and start the run there, so you watch it run.
-    if (ids.length === 1) {
-      handleClose()
-      const windowQuery = Object.entries(windowFields)
-        .map(([key, value]) => `&${key}=${encodeURIComponent(value)}`)
-        .join('')
-      router.push(
-        `/identity/administration/bec/case?userId=${encodeURIComponent(ids[0])}&tenantFilter=${encodeURIComponent(
-          tenant
-        )}&start=true${windowQuery}`
-      )
-      return
-    }
-    // Several users: queue one run each, then close — runs are long-lived and show up in
-    // the table via the related-query refresh.
-    queue.mutate(
-      {
-        url: '/api/ExecBECBulkCheck',
-        data: {
-          ...tenantScope(tenant),
-          UserIds: ids,
-          ...windowFields,
-        },
-      },
-      { onSuccess: () => handleClose() }
+const rows = (data) => (Array.isArray(data) ? data : [])
+const counted = (count, singular, plural) =>
+  `${count} ${count === 1 ? singular : plural}`
+const newest = (list, when) =>
+  [...list]
+    .sort(
+      (a, b) =>
+        (new Date(when(b) || 0).getTime() || 0) -
+        (new Date(when(a) || 0).getTime() || 0)
     )
-  }
+    .slice(0, 5)
+// the map zooms on the mouse wheel: keep the wheel inside a long list of accounts so it scrolls
+const keepWheel = (element) =>
+  element?.addEventListener('wheel', (event) => event.stopPropagation())
+const caseLink = (row) =>
+  `/identity/administration/bec/case?userId=${encodeURIComponent(
+    row.UserId ?? ''
+  )}&caseId=${encodeURIComponent(row.CaseId ?? '')}&tenantFilter=${encodeURIComponent(
+    row.Tenant ?? ''
+  )}`
 
-  return (
-    <>
-      <Tooltip
-        title={
-          isAllTenants ? 'Select a single tenant to start an investigation' : ''
-        }
-      >
-        <span>
-          <Button
-            variant="contained"
-            startIcon={<CippIcons.TravelExplore />}
-            onClick={() => setVisible(true)}
-            disabled={isAllTenants}
-          >
-            Start investigation
-          </Button>
-        </span>
-      </Tooltip>
-      <CippOffCanvas
-        title="Start a BEC investigation"
-        visible={visible}
-        onClose={handleClose}
-        size="md"
-        footer={
-          <Stack spacing={2}>
-            <CippApiResults apiObject={queue} />
-            <Stack
-              direction="row"
-              spacing={1}
-              sx={{ justifyContent: 'flex-end' }}
-            >
-              <Button variant="outlined" onClick={handleClose}>
-                Close
-              </Button>
-              <Button
-                variant="contained"
-                onClick={handleStart}
-                disabled={
-                  queue.isPending || selectedCount === 0 || !windowFields
-                }
-              >
-                {queue.isPending
-                  ? 'Queuing investigations...'
-                  : 'Start investigation'}
-              </Button>
-            </Stack>
-          </Stack>
-        }
-      >
-        <Stack spacing={2}>
-          <Typography variant="body2" color="text.secondary">
-            Pick one user to open its case workspace and watch the run, or
-            several to queue a run for each (they appear in the table as they
-            finish). Each run is kept as a case. Metadata only — no message
-            content is read.
-          </Typography>
-          <CippFormComponent
-            type="autoComplete"
-            name="users"
-            label="Users to investigate"
-            formControl={formControl}
-            multiple
-            creatable={false}
-            disabled={queue.isPending}
-            api={{
-              url: '/api/ListGraphRequest',
-              data: {
-                Endpoint: 'users',
-                $select: 'id,displayName,userPrincipalName',
-                $top: 999,
-                $count: true,
-              },
-              dataKey: 'Results',
-              labelField: (u) => `${u.displayName} (${u.userPrincipalName})`,
-              valueField: 'id',
-              queryKey: `BECUserPicker-${tenant}`,
-            }}
-          />
-          <CippFormComponent
-            type="autoComplete"
-            name="windowDays"
-            label="How far back to look"
-            formControl={formControl}
-            multiple={false}
-            creatable={false}
-            disableClearable
-            disabled={queue.isPending}
-            options={BEC_WINDOW_OPTIONS}
-            helperText={BEC_WINDOW_LICENSE_NOTE}
-          />
-          <CippFormCondition
-            field="windowDays"
-            compareType="valueEq"
-            compareValue={BEC_WINDOW_CUSTOM}
-            formControl={formControl}
-          >
-            <CippFormComponent
-              type="datePicker"
-              name="windowStart"
-              label="Start"
-              formControl={formControl}
-              minutesStep={5}
-              disableFuture
-              disabled={queue.isPending}
-            />
-            <CippFormComponent
-              type="datePicker"
-              name="windowEnd"
-              label="End (leave empty for now)"
-              formControl={formControl}
-              minutesStep={5}
-              disableFuture
-              disabled={queue.isPending}
-            />
-          </CippFormCondition>
+// One card of the overview: the same shell as the dashboard's Service health card, so every
+// card on the page has the same header, height and loading, error and empty states.
+const OverviewCard = ({ icon, title, href, query, chips, empty, children }) => (
+  <Card sx={{ height: '100%' }}>
+    <CardHeader
+      title={
+        <MuiLink
+          component={Link}
+          href={href}
+          color="inherit"
+          underline="hover"
+          sx={{ display: 'inline-flex', alignItems: 'center', gap: 1 }}
+        >
+          {icon}
+          <Typography variant="subtitle1">{title}</Typography>
+        </MuiLink>
+      }
+      action={
+        <Button
+          component={Link}
+          href={href}
+          size="small"
+          startIcon={<CippIcons.OpenInNew />}
+        >
+          View all
+        </Button>
+      }
+      sx={{ pb: 1 }}
+    />
+    <Divider />
+    <CardContent>
+      {query.isLoading ? (
+        <Stack spacing={1.5}>
+          <Skeleton variant="rounded" height={28} width="60%" />
+          <Skeleton variant="rounded" height={44} />
+          <Skeleton variant="rounded" height={44} />
+          <Skeleton variant="rounded" height={44} />
         </Stack>
-      </CippOffCanvas>
-    </>
-  )
-}
+      ) : query.isError ? (
+        <Typography
+          variant="body2"
+          color="error"
+          sx={{ py: 2, textAlign: 'center' }}
+        >
+          {getCippError(query.error)}
+        </Typography>
+      ) : (
+        <>
+          <Stack
+            useFlexGap
+            direction="row"
+            sx={{ mb: 1.5, flexWrap: 'wrap', gap: 1 }}
+          >
+            {chips}
+          </Stack>
+          {children ?? (
+            <Typography
+              variant="body2"
+              sx={{ color: 'text.secondary', py: 2, textAlign: 'center' }}
+            >
+              {empty}
+            </Typography>
+          )}
+        </>
+      )}
+    </CardContent>
+  </Card>
+)
+
+// One line of a card: what it is, a line of detail under it, and its state as a chip.
+const OverviewRow = ({ href, title, detail, chip, chipColor }) => (
+  <Box
+    component={Link}
+    href={href}
+    sx={{
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 1,
+      py: 1,
+      color: 'inherit',
+      textDecoration: 'none',
+      '&:hover': { backgroundColor: 'action.hover' },
+    }}
+  >
+    <Box sx={{ minWidth: 0, flex: 1 }}>
+      <Typography variant="body2" noWrap title={title} sx={{ fontWeight: 500 }}>
+        {title}
+      </Typography>
+      <Typography
+        variant="caption"
+        component="div"
+        noWrap
+        title={detail}
+        sx={{ color: 'text.secondary' }}
+      >
+        {detail}
+      </Typography>
+    </Box>
+    {chip && (
+      <Chip
+        size="small"
+        variant="outlined"
+        color={chipColor ?? 'default'}
+        label={chip}
+        sx={{ flexShrink: 0 }}
+      />
+    )}
+  </Box>
+)
+
+const rowList = (list) =>
+  list.length > 0 ? (
+    <Stack divider={<Divider flexItem />}>{list}</Stack>
+  ) : undefined
 
 const Page = () => {
-  const { currentTenant } = useSettings()
-  const [viewMode, setViewMode] = useState('flat')
-  const isByUser = viewMode === 'byUser'
-  // Renders the report PDFs in-memory and exports, without opening the case.
-  const { download } = useBecEvidenceDownload()
-  const reportDialog = (row, { drawerVisible, setDrawerVisible }) => (
-    <BECReportDialog
-      tenantFilter={row.Tenant}
-      caseId={row.CaseId}
-      userId={row.UserId}
-      userName={row.UserPrincipalName}
-      userDisplayName={row.DisplayName}
-      open={drawerVisible}
-      onClose={() => setDrawerVisible(false)}
-    />
-  )
+  const tenant = useSettings().currentTenant
+  const live = { tenantFilter: tenant, InvalidateCIPPCache: true }
 
-  // Grouped mode: the same runs reduced to one row per user (their worst recent level, run count and
-  // latest run) and fed to the table via `data` with no apiUrl — the Standards page's grouping pattern.
-  // Its own queryKey, separate from the flat table's: that one is an infinite-query cache ({pages}),
-  // and reading it here as a plain array yielded nothing, so the grouped view came up empty.
-  const groupedCall = ApiGetCall({
+  const cases = ApiGetCall({
     url: '/api/ListBECReports',
-    data: { ...tenantScope(currentTenant) },
-    queryKey: `ListBECReports-grouped-${currentTenant}`,
-    waiting: isByUser,
+    data: { tenantFilter: tenant },
+    queryKey: `ListBECReports-overview-${tenant}`,
   })
-  const groupedByUser = useMemo(() => {
-    const runs = Array.isArray(groupedCall.data) ? groupedCall.data : []
-    const rank = { High: 3, Medium: 2, Low: 1 }
-    const when = (row) =>
-      new Date(row?.ExtractedAt || row?.RequestedAt || 0).getTime() || 0
-    const byUser = new Map()
-    runs.forEach((run) => {
-      const key = run.UserPrincipalName || run.UserId || 'unknown'
-      if (!byUser.has(key)) byUser.set(key, [])
-      byUser.get(key).push(run)
-    })
-    return [...byUser.values()]
-      .map((list) => {
-        const runsNewestFirst = [...list].sort((a, b) => when(b) - when(a))
-        const latest = runsNewestFirst[0]
-        const worst = [...list].sort(
-          (a, b) => (rank[b.Level] || 0) - (rank[a.Level] || 0)
-        )[0]
-        return {
-          ...latest,
-          Level: worst?.Level ?? latest?.Level,
-          RunCount: list.length,
-          // Full run history for this user (newest first), powering the "View runs" drawer.
-          Runs: runsNewestFirst,
-        }
-      })
-      .sort(
-        (a, b) =>
-          (rank[b.Level] || 0) - (rank[a.Level] || 0) || when(b) - when(a)
-      )
-  }, [groupedCall.data])
+  const flagged = ApiGetCall({
+    url: '/api/ListAccountMonitorDetections',
+    data: live,
+    queryKey: `ListAccountMonitorDetections-overview-${tenant}`,
+  })
+  const status = ApiGetCall({
+    url: '/api/ListAccountMonitorStatus',
+    data: live,
+    queryKey: `ListAccountMonitorStatus-overview-${tenant}`,
+  })
+  const places = ApiGetCall({
+    url: '/api/ListAccountMonitorSignInMap',
+    data: live,
+    queryKey: `ListAccountMonitorSignInMap-${tenant}`,
+  })
 
-  const modeToggle = (
-    <ToggleButtonGroup
-      key="mode"
-      size="small"
-      exclusive
-      value={viewMode}
-      onChange={(event, value) => value && setViewMode(value)}
-    >
-      <ToggleButton value="flat">All runs</ToggleButton>
-      <ToggleButton value="byUser">By user</ToggleButton>
-    </ToggleButtonGroup>
+  const allCases = rows(cases.data)
+  const runningCases = allCases.filter(
+    (row) => !['Completed', 'Failed'].includes(row.Status)
+  ).length
+  const highCases = allCases.filter((row) => row.Level === 'High').length
+  const latestCases = newest(
+    allCases,
+    (row) => row.ExtractedAt || row.RequestedAt
   )
 
-  // Actions on a single run — the flat "All runs" rows, and every row inside a user's
-  // run-history drawer. Open in any state (a queued/running case shows live progress, a
-  // failed one its error); download bundles both report PDFs client-side; delete removes
-  // one run and refreshes both views.
-  const runActions = [
-    {
-      label: 'Open case',
-      icon: <CippIcons.Visibility />,
-      link: '/identity/administration/bec/case?userId=[UserId]&caseId=[CaseId]&tenantFilter=[Tenant]',
-      multiPost: false,
-    },
-    {
-      label: 'View PDF report',
-      icon: <CippIcons.PictureAsPdf />,
-      multiPost: false,
-      condition: (row) => row.Status === 'Completed',
-      customComponent: reportDialog,
-    },
-    {
-      // The server GET path cannot include the PDFs, so this is client-driven.
-      label: 'Download evidence (ZIP, with PDFs)',
-      icon: <CippIcons.Archive />,
-      noConfirm: true,
-      customFunction: (row) => download(row),
-      condition: (row) => row.Status === 'Completed',
-    },
-    {
-      label: 'Delete run',
-      icon: <CippIcons.DeleteForever />,
-      type: 'POST',
-      url: '/api/ExecBECReport',
-      data: {
-        Action: '!Delete',
-        caseId: 'CaseId',
-        tenantFilter: 'Tenant',
-      },
-      confirmText:
-        'Delete run [CaseId] for [UserPrincipalName] permanently, including its results and evidence package?',
-      // Refresh both the flat list and the grouped view's source fetch (its rows are a
-      // static snapshot, so it only updates when its own query is invalidated).
-      relatedQueryKeys: [
-        `ListBECReports-${currentTenant}`,
-        `ListBECReports-grouped-${currentTenant}`,
-      ],
-      multiPost: false,
-    },
-  ]
+  const allFlagged = rows(flagged.data).filter((row) => row.Level)
+  const seriousFlagged = allFlagged.filter((row) =>
+    ['Critical', 'High'].includes(row.Level)
+  ).length
+  const latestFlagged = newest(allFlagged, (row) => row.LastFlagged)
 
-  // Actions on a per-user summary row: drill into the whole run history, or act on the
-  // latest run directly.
-  const groupedRowActions = [
-    {
-      label: 'View runs',
-      icon: <CippIcons.History />,
-      multiPost: false,
-      customComponent: (row, { drawerVisible, setDrawerVisible }) => (
-        <UserRunsDrawer
-          row={row}
-          actions={runActions}
-          drawerVisible={drawerVisible}
-          setDrawerVisible={setDrawerVisible}
-        />
+  const tenants = rows(status.data).filter((row) => row.Type === 'Tenant')
+  const healthy = tenants.filter((row) => row.Health === '2 healthy')
+  const attention = tenants.filter(
+    (row) => !['2 healthy', 'Paused'].includes(row.Health)
+  )
+  const learning = tenants.filter((row) => row.Learning === 'Learning')
+
+  const allPlaces = rows(places.data)
+  const signIns = allPlaces.reduce(
+    (total, place) => total + (Number(place.SignIns) || 0),
+    0
+  )
+  const countries = new Set(
+    allPlaces.map((place) => place.Country).filter(Boolean)
+  ).size
+  const markers = allPlaces.map((place) => {
+    const users = [...rows(place.Users)].sort(
+      (x, y) => (Number(y.SignIns) || 0) - (Number(x.SignIns) || 0)
+    )
+    return {
+      position: [place.Latitude, place.Longitude],
+      // plain elements: the popup is always light, whatever the app's theme
+      popup: (
+        <div style={{ minWidth: 260 }}>
+          <div
+            style={{
+              fontWeight: 600,
+              fontSize: 14,
+              paddingBottom: 6,
+              borderBottom: '2px solid #d0d5dd',
+            }}
+          >
+            {counted(place.SignIns, 'sign-in', 'sign-ins')} from{' '}
+            {counted(place.Accounts, 'account', 'accounts')}
+            {place.Country ? ` (${place.Country})` : ''}
+          </div>
+          <ul
+            ref={keepWheel}
+            style={{
+              listStyle: 'none',
+              margin: 0,
+              padding: 0,
+              maxHeight: 240,
+              overflowY: 'auto',
+            }}
+          >
+            {users.map((user, index) => (
+              <li
+                key={user.UserPrincipalName}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 12,
+                  padding: '6px 4px 6px 0',
+                  borderTop: index > 0 ? '1px solid #e4e7ec' : 'none',
+                }}
+              >
+                <div style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                  <div style={{ fontWeight: 600 }}>
+                    {user.UserPrincipalName}
+                  </div>
+                  {rows(user.Addresses).map((address) => (
+                    <div
+                      key={address}
+                      style={{
+                        color: '#667085',
+                        fontSize: 12,
+                        fontFamily: 'monospace',
+                      }}
+                    >
+                      {address}
+                    </div>
+                  ))}
+                </div>
+                <div style={{ whiteSpace: 'nowrap', color: '#344054' }}>
+                  {counted(user.SignIns, 'sign-in', 'sign-ins')}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
       ),
-    },
-    {
-      label: 'Open latest case',
-      icon: <CippIcons.Visibility />,
-      link: '/identity/administration/bec/case?userId=[UserId]&caseId=[CaseId]&tenantFilter=[Tenant]',
-      multiPost: false,
-    },
-    {
-      label: 'View latest PDF report',
-      icon: <CippIcons.PictureAsPdf />,
-      multiPost: false,
-      condition: (row) => row.Status === 'Completed',
-      customComponent: reportDialog,
-    },
-    {
-      label: 'Download latest evidence (ZIP, with PDFs)',
-      icon: <CippIcons.Archive />,
-      noConfirm: true,
-      customFunction: (row) => download(row),
-      condition: (row) => row.Status === 'Completed',
-    },
-  ]
-
-  const actions = isByUser ? groupedRowActions : runActions
-
-  const offCanvas = {
-    extendedInfoFields: [
-      'CaseId',
-      'Tenant',
-      'UserPrincipalName',
-      'DisplayName',
-      'Status',
-      'Level',
-      'Score',
-      ...(isByUser ? ['RunCount'] : ['IncompleteCount']),
-      'ExtractedAt',
-      'RequestedAt',
-      'RequestedBy',
-      'ContainmentRuns',
-      'ErrorMessage',
-    ],
-    // The More-Info drawer offers the latest-run shortcuts; "View runs" opens its own
-    // drawer, so it is kept out of here to avoid stacking one drawer on another.
-    actions: isByUser
-      ? groupedRowActions.filter((a) => typeof a.customComponent !== 'function')
-      : runActions,
-  }
+    }
+  })
 
   return (
-    <CippTablePage
-      key={viewMode}
-      title="Business Email Compromise"
-      apiUrl={isByUser ? undefined : '/api/ListBECReports'}
-      data={isByUser ? groupedByUser : undefined}
-      // Distinct key for the grouped view: it feeds the table static (collapsed) rows via
-      // `data`, but CippDataTable's internal query still reads whatever is cached under its
-      // queryKey. Sharing the flat view's key let the cached per-run list overwrite the
-      // grouped rows, so nothing ever collapsed. The page still fetches (and invalidates)
-      // the runs under the plain key via `groupedCall`.
-      queryKey={
-        isByUser
-          ? `ListBECReports-byUser-${currentTenant}`
-          : `ListBECReports-${currentTenant}`
-      }
-      actions={actions}
-      offCanvas={offCanvas}
-      cardButton={[
-        modeToggle,
-        <StartInvestigationDrawer key="start" tenant={currentTenant} />,
-      ]}
-      simpleColumns={
-        isByUser
-          ? [
-              // A per-user summary: worst level seen, how many runs, and the latest run's
-              // score/status/date. The individual runs live behind "View runs".
-              'Tenant',
-              'UserPrincipalName',
-              'Level',
-              'RunCount',
-              'Score',
-              'Status',
-              'ExtractedAt',
-            ]
-          : [
-              'Tenant',
-              'UserPrincipalName',
-              'Level',
-              'Score',
-              'Status',
-              'ExtractedAt',
-              'RequestedBy',
-              'ContainmentRuns',
-              'CaseId',
-            ]
-      }
-      filters={[
-        // Both apply to either view: in "By user" the columns hold the worst level seen
-        // and the latest run's status, so "High threat level" surfaces any user with a
-        // High run.
-        {
-          filterName: 'High threat level',
-          value: [{ id: 'Level', value: 'High' }],
-          type: 'column',
-        },
-        {
-          filterName: 'Completed runs',
-          value: [{ id: 'Status', value: 'Completed' }],
-          type: 'column',
-        },
-      ]}
-    />
+    <Container maxWidth={false} sx={{ flexGrow: 1, py: 2 }}>
+      <Grid container spacing={2}>
+        <Grid size={{ xs: 12, lg: 8 }}>
+          <Card sx={{ height: '100%' }}>
+            <CardHeader
+              title={
+                <Box
+                  sx={{ display: 'inline-flex', alignItems: 'center', gap: 1 }}
+                >
+                  <CippIcons.Public sx={{ fontSize: 20 }} />
+                  <Typography variant="subtitle1">
+                    Where accounts sign in from
+                  </Typography>
+                </Box>
+              }
+              action={
+                !places.isLoading &&
+                !places.isError && (
+                  <Stack direction="row" spacing={1} sx={{ pt: 0.5, pr: 1 }}>
+                    <Chip
+                      size="small"
+                      variant="outlined"
+                      label={counted(allPlaces.length, 'place', 'places')}
+                    />
+                    <Chip
+                      size="small"
+                      variant="outlined"
+                      label={counted(countries, 'country', 'countries')}
+                    />
+                    <Chip
+                      size="small"
+                      variant="outlined"
+                      label={counted(signIns, 'sign-in', 'sign-ins')}
+                    />
+                  </Stack>
+                )
+              }
+              sx={{ pb: 1 }}
+            />
+            <Divider />
+            <CardContent>
+              {places.isLoading ? (
+                <Skeleton variant="rounded" height={MAP_HEIGHT} />
+              ) : places.isError ? (
+                <Typography
+                  variant="body2"
+                  color="error"
+                  sx={{ py: 2, textAlign: 'center' }}
+                >
+                  {getCippError(places.error)}
+                </Typography>
+              ) : (
+                <>
+                  <CippMap
+                    markers={markers}
+                    zoom={2}
+                    mapSx={{ height: `${MAP_HEIGHT}px`, width: '100%' }}
+                  />
+                  {markers.length === 0 && (
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        color: 'text.secondary',
+                        pt: 1.5,
+                        textAlign: 'center',
+                      }}
+                    >
+                      No sign-in locations are known yet. They show up once a
+                      monitored tenant has been learned.
+                    </Typography>
+                  )}
+                </>
+              )}
+            </CardContent>
+          </Card>
+        </Grid>
+
+        <Grid size={{ xs: 12, lg: 4 }}>
+          <OverviewCard
+            icon={<CippIcons.TravelExplore sx={{ fontSize: 20 }} />}
+            title="Latest cases"
+            href={CASES}
+            query={cases}
+            empty="No cases yet. Start an investigation from the Cases tab."
+            chips={
+              <>
+                <Chip
+                  size="small"
+                  variant="outlined"
+                  label={counted(allCases.length, 'case', 'cases')}
+                />
+                <Chip
+                  size="small"
+                  color={highCases ? 'error' : 'success'}
+                  variant={highCases ? 'filled' : 'outlined'}
+                  label={`${highCases} High`}
+                />
+                {runningCases > 0 && (
+                  <Chip
+                    size="small"
+                    color="info"
+                    variant="outlined"
+                    label={`${runningCases} running`}
+                  />
+                )}
+              </>
+            }
+          >
+            {rowList(
+              latestCases.map((row) => (
+                <OverviewRow
+                  key={row.CaseId}
+                  href={caseLink(row)}
+                  title={row.UserPrincipalName || row.DisplayName}
+                  detail={[
+                    row.Tenant,
+                    row.Status,
+                    describeAge(row.ExtractedAt || row.RequestedAt),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                  chip={row.Level}
+                  chipColor={levelColor[row.Level]}
+                />
+              ))
+            )}
+          </OverviewCard>
+        </Grid>
+
+        <Grid size={{ xs: 12, lg: 6 }}>
+          <OverviewCard
+            icon={<CippIcons.Flag sx={{ fontSize: 20 }} />}
+            title="Latest flagged accounts"
+            href={FLAGGED}
+            query={flagged}
+            empty="No accounts are flagged."
+            chips={
+              <>
+                <Chip
+                  size="small"
+                  variant="outlined"
+                  label={`${allFlagged.length} flagged`}
+                />
+                <Chip
+                  size="small"
+                  color={seriousFlagged ? 'error' : 'success'}
+                  variant={seriousFlagged ? 'filled' : 'outlined'}
+                  label={`${seriousFlagged} High or Critical`}
+                />
+              </>
+            }
+          >
+            {rowList(
+              latestFlagged.map((row) => (
+                <OverviewRow
+                  key={`${row.Tenant}-${row.UserPrincipalName}-${row.Start}`}
+                  href={row.CaseId && row.UserId ? caseLink(row) : FLAGGED}
+                  title={row.UserPrincipalName}
+                  detail={[
+                    row.Tenant,
+                    rows(row.Findings)
+                      .map((finding) => finding.Label)
+                      .join(', '),
+                    describeAge(row.LastFlagged),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                  chip={row.Level}
+                  chipColor={levelColor[row.Level]}
+                />
+              ))
+            )}
+          </OverviewCard>
+        </Grid>
+
+        <Grid size={{ xs: 12, lg: 6 }}>
+          <OverviewCard
+            icon={<CippIcons.FactCheck sx={{ fontSize: 20 }} />}
+            title="Monitored tenants"
+            href={MONITORING}
+            query={status}
+            empty={
+              tenants.length > 0
+                ? 'Logs are coming in for every monitored tenant.'
+                : 'No tenants are monitored yet. Add one on the Automated Monitoring tab.'
+            }
+            chips={
+              <>
+                <Chip
+                  size="small"
+                  color="success"
+                  variant="outlined"
+                  label={`${healthy.length} healthy`}
+                />
+                <Chip
+                  size="small"
+                  color={attention.length ? 'warning' : 'success'}
+                  variant={attention.length ? 'filled' : 'outlined'}
+                  label={`${attention.length} need attention`}
+                />
+                {learning.length > 0 && (
+                  <Chip
+                    size="small"
+                    color="info"
+                    variant="outlined"
+                    label={`${learning.length} learning`}
+                  />
+                )}
+              </>
+            }
+          >
+            {rowList(
+              attention
+                .slice(0, 5)
+                .map((row) => (
+                  <OverviewRow
+                    key={row.EntryId ?? row.Tenant}
+                    href={MONITORING}
+                    title={row.Tenant}
+                    detail={
+                      row.Conflict ||
+                      `Sign-in log: ${row.ActiveDirectory ?? 'unknown'} · Exchange log: ${
+                        row.Exchange ?? 'unknown'
+                      }`
+                    }
+                    chip={row.Health}
+                    chipColor="warning"
+                  />
+                ))
+            )}
+          </OverviewCard>
+        </Grid>
+      </Grid>
+    </Container>
   )
 }
 
 Page.getLayout = (page) => (
-  <DashboardLayout tenantGroupSupport={true} allTenantsSupport={true}>
+  <DashboardLayout allTenantsSupport={true}>
     <TabbedLayout tabOptions={tabOptions}>{page}</TabbedLayout>
   </DashboardLayout>
 )

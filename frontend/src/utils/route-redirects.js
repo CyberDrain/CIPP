@@ -38,7 +38,7 @@ export const routeRedirects = {
   // retired reports page, the old per-user BEC tab (in alert emails and PSA/documentation links written
   // before the move) and the earlier top-level /identity/bec location all forward here, query (userId,
   // caseId, tenantFilter) carried across.
-  '/identity/reports/bec-reports': '/identity/administration/bec',
+  '/identity/reports/bec-reports': '/identity/administration/bec/cases',
   '/identity/administration/users/user/bec':
     '/identity/administration/bec/case',
   '/identity/bec': '/identity/administration/bec',

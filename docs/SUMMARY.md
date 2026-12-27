@@ -121,6 +121,7 @@
     * [Onboarding Wizard](user-documentation/identity/administration/onboarding-wizard.md)
     * [Offboarding Wizard](user-documentation/identity/administration/offboarding-wizard.md)
     * [Business Email Compromise](user-documentation/identity/administration/bec/README.md)
+      * [Overview](user-documentation/identity/administration/bec/overview.md)
       * [Compromise Remediation](user-documentation/identity/administration/bec/case.md)
       * [Flagged Accounts](user-documentation/identity/administration/bec/flagged-accounts.md)
       * [Automated Monitoring](user-documentation/identity/administration/bec/monitoring.md)

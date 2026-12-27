@@ -4,7 +4,7 @@ description: Every Business Email Compromise run, for every user and every tenan
 
 # Business Email Compromise
 
-The Business Email Compromise page lists every [Compromise Remediation](case.md) run CIPP has kept, for every user in the selected tenant, or across all tenants when **All Tenants** is selected. Each run is a case. Use this page to start investigations, to go back to one after the fact, to pull the report or the evidence package for a run completed weeks ago, or to see which queued runs have finished.
+The **Cases** tab of the Business Email Compromise page lists every [Compromise Remediation](case.md) run CIPP has kept, for every user in the selected tenant, or across all tenants when **All Tenants** is selected. Each run is a case. Use this page to start investigations, to go back to one after the fact, to pull the report or the evidence package for a run completed weeks ago, or to see which queued runs have finished.
 
 Runs are never expired automatically. A run stays, with its results, until it is deleted here or from the user's run history.
 

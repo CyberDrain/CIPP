@@ -1,2 +1,4 @@
 # Hashed in manifest.json, so the bytes must match on every checkout
 backend/Config/MaliciousHostLists/*.txt text eol=lf
+# Packed as they are into IntunePackage.intunewin
+backend/AddChocoApp/IntunePackage/*.ps1 text eol=lf

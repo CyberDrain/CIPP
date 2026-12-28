@@ -139,6 +139,54 @@ Describe 'Extension key storage only accepts known extension names' {
     }
 }
 
+Describe 'The saved key marker matches what is stored' {
+    BeforeEach {
+        $script:SavedConfig = $null
+        $script:StoredConfig = $null
+        $script:ScheduleCalls = @()
+        $script:KeyWrites = [System.Collections.Generic.List[string]]::new()
+        $script:Save = {
+            param($CFZTNA)
+            Invoke-ExecExtensionsConfig -Request @{ Params = @{ CIPPEndpoint = 'ExecExtensionsConfig' }; Headers = @{}; Body = [PSCustomObject]@{ CFZTNA = [PSCustomObject]$CFZTNA } }
+        }
+    }
+
+    It 'saves "<Expected>" when the posted key is <Name> and <Stored>' -ForEach @(
+        @{ Name = 'missing'; Posted = @{ Enabled = $true }; Stored = 'nothing is stored'; Config = $null; Expected = '' }
+        @{ Name = 'null'; Posted = @{ Enabled = $true; APIKey = $null }; Stored = 'nothing is stored'; Config = $null; Expected = '' }
+        @{ Name = 'missing'; Posted = @{ Enabled = $true }; Stored = 'a blank key is stored'; Config = @{ CFZTNA = @{ APIKey = '' } }; Expected = '' }
+        @{ Name = 'null'; Posted = @{ Enabled = $true; APIKey = $null }; Stored = 'only another extension has a key'; Config = @{ Hudu = @{ APIKey = 'SentToKeyVault' } }; Expected = '' }
+        @{ Name = 'missing'; Posted = @{ Enabled = $true }; Stored = 'a key is stored'; Config = @{ CFZTNA = @{ APIKey = 'SentToKeyVault' } }; Expected = 'SentToKeyVault' }
+        @{ Name = 'null'; Posted = @{ Enabled = $true; APIKey = $null }; Stored = 'a key is stored'; Config = @{ CFZTNA = @{ APIKey = 'SentToKeyVault' } }; Expected = 'SentToKeyVault' }
+        @{ Name = 'blank'; Posted = @{ Enabled = $true; APIKey = '' }; Stored = 'nothing is stored'; Config = $null; Expected = '' }
+        @{ Name = 'blank'; Posted = @{ Enabled = $true; APIKey = '' }; Stored = 'a key is stored'; Config = @{ CFZTNA = @{ APIKey = 'SentToKeyVault' } }; Expected = '' }
+    ) {
+        $script:StoredConfig = $Config
+        $response = & $script:Save $Posted
+        $response.StatusCode | Should -Be 200
+        $script:SavedConfig.CFZTNA.APIKey | Should -BeExactly $Expected
+        $script:SavedConfig.CFZTNA.Enabled | Should -BeTrue
+        $script:KeyWrites.Count | Should -Be 0
+    }
+
+    It 'saves nothing when the stored settings cannot be read' {
+        $ErrorActionPreference = 'Continue'
+        function Get-CIPPAzDataTableEntity { [CmdletBinding()] param($Filter) Write-Error 'storage unavailable' }
+        $response = & $script:Save @{ Enabled = $true; APIKey = $null } 2>$null
+        $response.StatusCode | Should -Be 500
+        $response.Body.Results | Should -BeLike '*storage unavailable*'
+        $script:SavedConfig | Should -BeNullOrEmpty
+    }
+
+    It 'stores a posted key and saves only the marker' {
+        $response = & $script:Save @{ Enabled = $true; APIKey = 'real-key' }
+        $response.StatusCode | Should -Be 200
+        $script:KeyWrites | Should -Be @('CFZTNA')
+        $script:KeyValues.CFZTNA | Should -Be 'real-key'
+        $script:SavedConfig.CFZTNA.APIKey | Should -BeExactly 'SentToKeyVault'
+    }
+}
+
 Describe 'A stored secret does not follow a changed destination' {
     BeforeEach {
         $script:SavedConfig = $null

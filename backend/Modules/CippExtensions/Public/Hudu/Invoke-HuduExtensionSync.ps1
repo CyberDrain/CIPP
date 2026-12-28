@@ -909,8 +909,8 @@ function Invoke-HuduExtensionSync {
                         Devices           = @($DevicesByUpn.Find($user.userPrincipalName) | ForEach-Object { [PSCustomObject]@{ name = $_.deviceName; os = $_.operatingSystem } })
                     }
                 } catch {
-                    $CompanyResult.Errors.add("User $($User.userPrincipalName): A fatal error occured while processing user $_")
-                    Write-Warning "User $($User.userPrincipalName): A fatal error occured while processing user $_"
+                    $CompanyResult.Errors.add("User $($User.userPrincipalName): A fatal error occurred while processing user $_")
+                    Write-Warning "User $($User.userPrincipalName): A fatal error occurred while processing user $_"
                     Write-Information $_.InvocationInfo.PositionMessage
                 }
             }
@@ -1264,7 +1264,7 @@ function Invoke-HuduExtensionSync {
                         }
                     }
                 } catch {
-                    $CompanyResult.Errors.add("Device $($device.deviceName): A Fatal Error occured while processing the device $_")
+                    $CompanyResult.Errors.add("Device $($device.deviceName): A Fatal Error occurred while processing the device $_")
                 }
             }
             & $FlushAssetCache
@@ -1535,10 +1535,10 @@ function Invoke-HuduExtensionSync {
         Write-LogMessage -tenant $Tenant.defaultDomainName -tenantid $Tenant.customerId -API 'Hudu Sync' -message 'Company: Completed Sync' -sev 'Info'
         $CompanyResult.Logs.Add('Hudu Sync Completed')
     } catch {
-        Write-Warning "Company: A fatal error occured: $_"
+        Write-Warning "Company: A fatal error occurred: $_"
         Write-Information $_.InvocationInfo.PositionMessage
-        Write-LogMessage -tenant $Tenant.defaultDomainName -tenantid $Tenant.customerId -API 'Hudu Sync' -message "Company: A fatal error occured: $_" -sev 'Error'
-        $CompanyResult.Errors.add("Company: A fatal error occured: $_")
+        Write-LogMessage -tenant $Tenant.defaultDomainName -tenantid $Tenant.customerId -API 'Hudu Sync' -message "Company: A fatal error occurred: $_" -sev 'Error'
+        $CompanyResult.Errors.add("Company: A fatal error occurred: $_")
     }
     return $CompanyResult
 }

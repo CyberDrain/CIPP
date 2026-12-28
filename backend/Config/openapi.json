@@ -79953,7 +79953,7 @@
                       },
                       "Command": {
                         "type": "string",
-                        "x-cipp-field-source": "storage"
+                        "x-cipp-field-source": "storage,backend"
                       },
                       "CustomSubject": {
                         "type": "string",
@@ -79971,7 +79971,7 @@
                         "x-cipp-field-source": "storage"
                       },
                       "ExecutedTime": {
-                        "x-cipp-field-source": "storage"
+                        "x-cipp-field-source": "storage,backend"
                       },
                       "Hidden": {
                         "type": "boolean",
@@ -79982,11 +79982,11 @@
                       },
                       "Name": {
                         "type": "string",
-                        "x-cipp-field-source": "storage"
+                        "x-cipp-field-source": "storage,backend"
                       },
                       "Parameters": {
                         "type": "string",
-                        "x-cipp-field-source": "storage"
+                        "x-cipp-field-source": "storage,backend"
                       },
                       "PartitionKey": {
                         "type": "string",
@@ -80010,7 +80010,7 @@
                       },
                       "Recurrence": {
                         "type": "string",
-                        "x-cipp-field-source": "storage"
+                        "x-cipp-field-source": "storage,backend"
                       },
                       "Reference": {
                         "type": "string",
@@ -80028,18 +80028,18 @@
                       },
                       "ScheduledTime": {
                         "type": "string",
-                        "x-cipp-field-source": "storage"
+                        "x-cipp-field-source": "storage,backend"
                       },
                       "SyncType": {
                         "x-cipp-field-source": "storage"
                       },
                       "TaskState": {
                         "type": "string",
-                        "x-cipp-field-source": "storage"
+                        "x-cipp-field-source": "storage,backend"
                       },
                       "Tenant": {
                         "type": "string",
-                        "x-cipp-field-source": "storage"
+                        "x-cipp-field-source": "storage,backend"
                       },
                       "Timestamp": {
                         "type": "string",

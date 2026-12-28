@@ -97,15 +97,11 @@ function Invoke-ListScheduledItems {
     }
 
     $AllowedTenants = Test-CIPPAccess -Request $Request -TenantList
+    $IsRestricted = $AllowedTenants -notcontains 'AllTenants'
 
-    $TenantLookup = @{}
-    foreach ($Tenant in (Get-Tenants -IncludeErrors | Select-Object customerId, defaultDomainName, initialDomainName)) {
-        if ($Tenant.customerId) {
-            $TenantLookup[[string]$Tenant.customerId] = $Tenant
-        }
-    }
+    $TenantLookup = Get-CIPPTenantLookup
 
-    if ($AllowedTenants -notcontains 'AllTenants') {
+    if ($IsRestricted) {
         $AllowedTenantIdentifiers = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
         foreach ($AllowedTenant in $AllowedTenants) {
             $null = $AllowedTenantIdentifiers.Add([string]$AllowedTenant)
@@ -117,7 +113,13 @@ function Invoke-ListScheduledItems {
                 }
             }
         }
-        $Tasks = $Tasks | Where-Object { $AllowedTenantIdentifiers.Contains([string]$_.Tenant) }
+        # A tenant backup schedule for every tenant also covers the caller's own, so a request for backup
+        # schedules gets it, cut down below. A selection or exclusions would name other tenants.
+        $Tasks = $Tasks | Where-Object {
+            $AllowedTenantIdentifiers.Contains([string]$_.Tenant) -or (
+                $AllowedTenantIdentifiers.Count -gt 0 -and $Type -eq 'New-CIPPBackup' -and $_.Tenant -eq 'AllTenants' -and $_.Parameters -match '"backupType"\s*:\s*"Scheduled"' -and
+                -not ($_.Tenants -or $_.TenantGroup -or $_.excludedTenants -or $_.excludedTenantGroups))
+        }
     }
 
     Write-Information "Found $($Tasks.Count) scheduled tasks after filtering and access check."
@@ -197,6 +199,19 @@ function Invoke-ListScheduledItems {
             } catch {
                 Write-Warning "Failed to parse trigger information for task $($Task.RowKey): $($_.Exception.Message)"
                 # Fall back to keeping original trigger value
+            }
+        }
+
+        if ($IsRestricted -and $Task.Tenant.value -eq 'AllTenants') {
+            $Task = [pscustomobject]@{
+                Name          = $Task.Name
+                Tenant        = $Task.Tenant
+                Command       = $Task.Command
+                Parameters    = @{ ScheduledBackupValues = $Task.Parameters.ScheduledBackupValues }
+                Recurrence    = $Task.Recurrence
+                TaskState     = $Task.TaskState
+                ExecutedTime  = $Task.ExecutedTime
+                ScheduledTime = $Task.ScheduledTime
             }
         }
 

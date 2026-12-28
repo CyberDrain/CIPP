@@ -37,8 +37,8 @@ BeforeAll {
     function Set-HuduMagicDash { [CmdletBinding()] param($Title, [Alias('company_name')]$CompanyName, $Message, $Icon, $Content, $Shade) }
     function Get-HuduMagicDashes { param($CompanyId) }
     function Remove-HuduMagicDash { [CmdletBinding(SupportsShouldProcess)] param($Id) }
-    function Get-HuduWebsites { param($Name) }
-    function New-HuduWebsite { param($Name, $Notes, $Paused, $CompanyId, $DisableDNS, $DisableSSL, $DisableWhois) }
+    function Get-HuduWebsites { [CmdletBinding()] param($Name) }
+    function New-HuduWebsite { [CmdletBinding()] param($Name, $Notes, $Paused, $CompanyId, $DisableDNS, $DisableSSL, $DisableWhois) }
     function Write-LogMessage { param($Tenant, $TenantId, $API, $Message, $Level, $Sev) }
     function Get-CippException { param($Exception) return [PSCustomObject]@{ NormalizedError = $Exception.Exception.Message } }
     function Get-CippDbRoleMembers { param($TenantFilter, $RoleTemplateId) }
@@ -598,7 +598,7 @@ Describe 'Invoke-HuduExtensionSync Magic Dash' {
                 }
             }
             Mock Get-HuduWebsites { }
-            Mock New-HuduWebsite { }
+            Mock New-HuduWebsite { [PSCustomObject]@{ id = 1 } }
         }
 
         It 'imports every domain when the onmicrosoft exclusion is not set' {
@@ -614,6 +614,66 @@ Describe 'Invoke-HuduExtensionSync Magic Dash' {
             Should -Invoke New-HuduWebsite -Times 2 -Exactly
             Should -Invoke New-HuduWebsite -Times 1 -Exactly -ParameterFilter { $Name -eq 'https://contoso.com' }
             Should -Invoke New-HuduWebsite -Times 1 -Exactly -ParameterFilter { $Name -eq 'https://onmicrosoft.contoso.com' }
+        }
+    }
+
+    # The Hudu client reports a failed request with Write-Error and returns nothing, it does not throw
+    Context 'domain import failures' {
+        BeforeEach {
+            # The test runner sets Stop, which would hide a non-terminating Hudu error
+            $ErrorActionPreference = 'Continue'
+            $Configuration.Hudu.ImportDomains = $true
+            Mock Get-CippExtensionReportingData {
+                [PSCustomObject]@{
+                    Users = @(); Licenses = @(); Devices = @(); AllRoles = @()
+                    Domains = @('one.com', 'two.com', 'three.com').ForEach({ [PSCustomObject]@{ id = $_; isVerified = $true } })
+                    DeviceCompliancePolicies = @(); Groups = @(); ConditionalAccess = @()
+                    OneDriveUsage = @(); CASMailbox = @(); Mailboxes = @(); MailboxUsage = @(); MailboxPermissions = @()
+                }
+            }
+            Mock Get-HuduWebsites { }
+            Mock New-HuduWebsite { [PSCustomObject]@{ id = 1 } }
+        }
+
+        It 'creates only the domains Hudu does not hold yet' {
+            Mock Get-HuduWebsites { [PSCustomObject]@{ id = 7; name = $Name } } -ParameterFilter { $Name -eq 'https://one.com' }
+            $Result = Invoke-HuduSyncWithConfig -Configuration $Configuration -TenantFilter 'contoso.onmicrosoft.com' 2>$null
+
+            Should -Invoke New-HuduWebsite -Times 2 -Exactly
+            Should -Invoke New-HuduWebsite -Times 0 -Exactly -ParameterFilter { $Name -eq 'https://one.com' }
+            @($Result.Errors) -match 'import domain' | Should -BeNullOrEmpty
+        }
+
+        It 'does not create a website when its lookup fails, and still imports the other domains' {
+            Mock Get-HuduWebsites { Write-Error 'HTTP 500' } -ParameterFilter { $Name -eq 'https://one.com' }
+            $Result = Invoke-HuduSyncWithConfig -Configuration $Configuration -TenantFilter 'contoso.onmicrosoft.com' 2>$null
+
+            Should -Invoke New-HuduWebsite -Times 0 -Exactly -ParameterFilter { $Name -eq 'https://one.com' }
+            Should -Invoke New-HuduWebsite -Times 2 -Exactly
+            $Expected = 'Company: Failed to import domain one.com: HTTP 500'
+            @(@($Result.Errors) -match 'import domain') | Should -Be @($Expected)
+            Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $message -eq $Expected -and $sev -eq 'Error' }
+        }
+
+        It 'reports a website Hudu refuses to create, and still imports the other domains (MonitorDomains <Monitor>)' -TestCases @{ Monitor = $true }, @{ Monitor = $false } {
+            $Configuration.Hudu.MonitorDomains = $Monitor
+            Mock New-HuduWebsite { Write-Error "HTTP`n  422" } -ParameterFilter { $Name -eq 'https://one.com' }
+            $Result = Invoke-HuduSyncWithConfig -Configuration $Configuration -TenantFilter 'contoso.onmicrosoft.com' 2>$null
+
+            Should -Invoke New-HuduWebsite -Times 3 -Exactly
+            $Expected = 'Company: Failed to import domain one.com: HTTP 422'
+            @(@($Result.Errors) -match 'import domain') | Should -Be @($Expected)
+            Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $message -eq $Expected -and $sev -eq 'Error' }
+        }
+
+        # The client returns nothing for a 404, without an error
+        It 'reports a create that returns no website (MonitorDomains <Monitor>)' -TestCases @{ Monitor = $true }, @{ Monitor = $false } {
+            $Configuration.Hudu.MonitorDomains = $Monitor
+            Mock New-HuduWebsite { } -ParameterFilter { $Name -eq 'https://one.com' }
+            $Result = Invoke-HuduSyncWithConfig -Configuration $Configuration -TenantFilter 'contoso.onmicrosoft.com' 2>$null
+
+            Should -Invoke New-HuduWebsite -Times 3 -Exactly
+            @(@($Result.Errors) -match 'import domain') | Should -Be @('Company: Failed to import domain one.com: Hudu did not return the new website')
         }
     }
 }

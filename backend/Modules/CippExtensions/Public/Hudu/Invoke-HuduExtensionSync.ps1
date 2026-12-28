@@ -1516,6 +1516,7 @@ function Invoke-HuduExtensionSync {
                 $domainstoimport = $ExtensionCache.Domains
                 foreach ($imp in $domainstoimport) {
                     $impdomain = $imp.id
+                    if ($Configuration.ExcludeOnMicrosoftDomains -and $impdomain -match '\.onmicrosoft\.[a-z]+$') { continue }
                     $huduimpdomain = Get-HuduWebsites -Name "https://$impdomain"
                     if ($($huduimpdomain.id.count) -eq 0) {
                         if ($monitorDomains) {

@@ -585,6 +585,37 @@ Describe 'Invoke-HuduExtensionSync Magic Dash' {
         @($Result.Errors) -match 'Failed to add Magic Dash.*Company must exist' | Should -HaveCount 1
         $Result.Logs | Should -Not -Contain 'Updated Magic Dash for Contoso'
     }
+
+    Context 'domain import' {
+        BeforeEach {
+            $Configuration.Hudu.ImportDomains = $true
+            Mock Get-CippExtensionReportingData {
+                [PSCustomObject]@{
+                    Users = @(); Licenses = @(); Devices = @(); AllRoles = @()
+                    Domains = @('contoso.com', 'contoso.onmicrosoft.com', 'contoso.mail.onmicrosoft.com', 'contoso.onmicrosoft.us', 'onmicrosoft.contoso.com').ForEach({ [PSCustomObject]@{ id = $_; isVerified = $true } })
+                    DeviceCompliancePolicies = @(); Groups = @(); ConditionalAccess = @()
+                    OneDriveUsage = @(); CASMailbox = @(); Mailboxes = @(); MailboxUsage = @(); MailboxPermissions = @()
+                }
+            }
+            Mock Get-HuduWebsites { }
+            Mock New-HuduWebsite { }
+        }
+
+        It 'imports every domain when the onmicrosoft exclusion is not set' {
+            $null = Invoke-HuduSyncWithConfig -Configuration $Configuration -TenantFilter 'contoso.onmicrosoft.com'
+
+            Should -Invoke New-HuduWebsite -Times 5 -Exactly
+        }
+
+        It 'skips onmicrosoft domains when the exclusion is on' {
+            $Configuration.Hudu | Add-Member -NotePropertyName ExcludeOnMicrosoftDomains -NotePropertyValue $true
+            $null = Invoke-HuduSyncWithConfig -Configuration $Configuration -TenantFilter 'contoso.onmicrosoft.com'
+
+            Should -Invoke New-HuduWebsite -Times 2 -Exactly
+            Should -Invoke New-HuduWebsite -Times 1 -Exactly -ParameterFilter { $Name -eq 'https://contoso.com' }
+            Should -Invoke New-HuduWebsite -Times 1 -Exactly -ParameterFilter { $Name -eq 'https://onmicrosoft.contoso.com' }
+        }
+    }
 }
 
 Describe 'Invoke-HuduExtensionSync API pre-flight check' {

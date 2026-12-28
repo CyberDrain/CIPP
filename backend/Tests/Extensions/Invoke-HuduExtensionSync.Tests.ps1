@@ -18,7 +18,7 @@ BeforeAll {
     function Get-CIPPTable { param($TableName) }
     function Get-CIPPAzDataTableEntity { param($Filter, $Property) }
     function Get-CippExtensionReportingData { param($TenantFilter, [switch]$IncludeMailboxes, [string[]]$Exclude, [hashtable]$Properties) }
-    function Get-HuduCompanies { param($Id) }
+    function Get-HuduCompanies { [CmdletBinding()] param($Id) }
     function Add-HuduAssetLayoutField { param($AssetLayoutId, $Label, $FieldType, $Position, $ShowInList, $AssetLayout) }
     function Get-HuduAssetLayouts { param($Id, $LayoutId) }
     function Get-HuduAssets { [CmdletBinding()] param($CompanyId, $AssetLayoutId, $Name, [switch]$Archived, $PrimarySerial) }
@@ -31,7 +31,7 @@ BeforeAll {
     function Get-CIPPLapsPassword { param($Device, $TenantFilter) }
     function Get-CIPPBitLockerKey { param($Device, $TenantFilter) }
     function Get-StringHash { param($String) }
-    function Set-HuduAsset { param($AssetId, $Name, $CompanyId, $AssetLayoutId, $Fields, $PrimarySerial, $ExistingAsset) }
+    function Set-HuduAsset { [CmdletBinding()] param([Alias('asset_id')]$AssetId, $Name, [Alias('company_id')]$CompanyId, [Alias('asset_layout_id')]$AssetLayoutId, $Fields, $PrimarySerial, $ExistingAsset) }
     function New-HuduAsset { param($Name, [Alias('company_id')]$CompanyId, [Alias('asset_layout_id')]$AssetLayoutId, $Fields, $PrimarySerial) }
     function New-HuduRelation { param($FromableType, $FromableID, $ToableType, $ToableID) }
     function Set-HuduMagicDash { [CmdletBinding()] param($Title, [Alias('company_name')]$CompanyName, $Message, $Icon, $Content, $Shade) }
@@ -152,6 +152,7 @@ Describe 'Invoke-HuduExtensionSync credential integration' {
                 if ($Existing) { $Existing.value = $Fields[$Key] }
                 else { $script:HuduDevice.fields = @($script:HuduDevice.fields; [PSCustomObject]@{ label = $Labels[$Key]; slug = $Key; value = $Fields[$Key] }) }
             }
+            [PSCustomObject]@{ asset = $ExistingAsset }
         }
         Mock Set-HuduMagicDash { }
         Mock Write-LogMessage { }
@@ -181,7 +182,7 @@ Describe 'Invoke-HuduExtensionSync credential integration' {
 
     It 'hashes the device body without the sync timestamp and writes it with one' {
         Mock Get-StringHash { $script:HashedDevice = $String; 'device-hash' }
-        Mock Set-HuduAsset { $script:ObservedDeviceFields = $Fields }
+        Mock Set-HuduAsset { $script:ObservedDeviceFields = $Fields; [PSCustomObject]@{ asset = $ExistingAsset } }
         $null = Invoke-HuduSyncWithConfig -Configuration $Configuration -TenantFilter 'contoso.onmicrosoft.com'
 
         $script:HashedDevice | Should -Match '>DEVICE-01<'
@@ -221,7 +222,7 @@ Describe 'Invoke-HuduExtensionSync credential integration' {
 
     It 'updates the asset without credentials and skips the cache row when BitLocker retrieval fails' {
         Mock Get-HuduBitLockerSyncField { throw 'Key vault access denied' }
-        Mock Set-HuduAsset { $script:ObservedDeviceFields = $Fields }
+        Mock Set-HuduAsset { $script:ObservedDeviceFields = $Fields; [PSCustomObject]@{ asset = $ExistingAsset } }
 
         $Result = Invoke-HuduSyncWithConfig -Configuration $Configuration -TenantFilter 'contoso.onmicrosoft.com' 3>$null
 
@@ -316,7 +317,7 @@ Describe 'Invoke-HuduExtensionSync user license sync' {
         Mock Get-CIPPDbItem { @() }
         Mock Get-StringHash { $script:HashedUserBody = $String; 'user-hash' }
         Mock Add-CIPPAzDataTableEntity { }
-        Mock Set-HuduAsset { $script:ObservedUserFields = $Fields }
+        Mock Set-HuduAsset { $script:ObservedUserFields = $Fields; [PSCustomObject]@{ asset = $ExistingAsset } }
         Mock Set-HuduMagicDash { }
         Mock Write-LogMessage { }
     }
@@ -385,7 +386,7 @@ Describe 'Invoke-HuduExtensionSync user license sync' {
                 }
             }
         }
-        Mock Set-HuduAsset { $script:ObservedExisting = $ExistingAsset }
+        Mock Set-HuduAsset { $script:ObservedExisting = $ExistingAsset; [PSCustomObject]@{ asset = $ExistingAsset } }
 
         $Result = Invoke-HuduSyncWithConfig -Configuration $Configuration -TenantFilter 'contoso.onmicrosoft.com'
 
@@ -680,7 +681,7 @@ Describe 'Invoke-HuduExtensionSync device creation safeguards' {
             $Source | Where-Object { $_.archived -eq [bool]$Archived }
         }
         Mock New-HuduAsset { [PSCustomObject]@{ asset = (New-TestHuduAsset ($script:NextAssetId++) $Name $PrimarySerial) } }
-        Mock Set-HuduAsset { }
+        Mock Set-HuduAsset { [PSCustomObject]@{ asset = $ExistingAsset } }
         Mock Get-HuduRelations { @() }
         Mock Get-CIPPDbItem { @() }
         Mock Get-StringHash { 'device-hash' }
@@ -759,6 +760,49 @@ Describe 'Invoke-HuduExtensionSync device creation safeguards' {
         Should -Invoke Get-HuduAssets -Times 4 -Exactly -ParameterFilter { $AssetLayoutId -eq 10 }
         $Result.Errors | Where-Object { $_ -like 'Device *' -or $_ -like 'Company: Stopped*' } | Should -BeNullOrEmpty
     }
+
+    It 'reports a device update that <Case>, does not cache its hash and still updates the rest' -ForEach @(
+        @{ Case = 'Hudu rejects'; HuduError = 'Hudu returned 422'; Reason = 'Hudu returned 422' }
+        @{ Case = 'finds no asset (404, no error from the client)'; HuduError = $null; Reason = 'Hudu did not return the updated asset' }
+    ) {
+        # The test runner sets Stop, which would hide a non-terminating Hudu error
+        $ErrorActionPreference = 'Continue'
+        $script:HuduError = $HuduError
+        $script:IntuneDevices = @((New-TestIntuneDevice 'DEVICE-01' 'SERIAL-01'), (New-TestIntuneDevice 'DEVICE-02' 'SERIAL-02'))
+        $script:ListedDevices = @((New-TestHuduAsset 501 'DEVICE-01' 'SERIAL-01'), (New-TestHuduAsset 502 'DEVICE-02' 'SERIAL-02'))
+        Mock Set-HuduAsset {
+            if ($AssetId -eq 502) { return [PSCustomObject]@{ asset = $ExistingAsset } }
+            if ($script:HuduError) { Write-Error $script:HuduError }
+        }
+
+        $Result = Invoke-HuduSyncWithConfig -Configuration $Configuration -TenantFilter 'contoso.onmicrosoft.com' 2>$null
+
+        Should -Invoke Set-HuduAsset -Times 2 -Exactly
+        @($Result.Errors | Where-Object { $_ -like 'Device *' }) | Should -Be @("Device DEVICE-01: Unable to update device in Hudu: $Reason")
+        Should -Invoke Add-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { $Entity.PartitionKey -eq 'HuduDevice' }
+        Should -Invoke Add-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { $Entity.PartitionKey -eq 'HuduDevice' -and "$($Entity.RowKey)" -eq '502' }
+    }
+
+    It 'stops the sync before any write when the Hudu company <Case>' -ForEach @(
+        @{ Case = 'lookup fails'; HuduError = 'Hudu returned 500'; Expected = "*Unable to read Hudu company 'Contoso' (ID 20), sync skipped: Hudu returned 500" }
+        @{ Case = 'no longer exists (404, no error from the client)'; HuduError = $null; Expected = "*Hudu company 'Contoso' (ID 20) was not found, sync skipped.*" }
+    ) {
+        # The test runner sets Stop, which would hide a non-terminating Hudu error
+        $ErrorActionPreference = 'Continue'
+        $script:HuduError = $HuduError
+        $script:IntuneDevices = @((New-TestIntuneDevice 'DEVICE-01' 'SERIAL-01'), (New-TestIntuneDevice 'DEVICE-02' 'SERIAL-02'))
+        $script:ListedDevices = @(New-TestHuduAsset 501 'DEVICE-01' 'SERIAL-01')
+        Mock Get-HuduCompanies { if ($script:HuduError) { Write-Error $script:HuduError } }
+
+        $Result = Invoke-HuduSyncWithConfig -Configuration $Configuration -TenantFilter 'contoso.onmicrosoft.com' 2>$null 3>$null
+
+        Should -Invoke Set-HuduAsset -Times 0 -Exactly
+        Should -Invoke New-HuduAsset -Times 0 -Exactly
+        Should -Invoke Set-HuduMagicDash -Times 0 -Exactly
+        @($Result.Errors).Count | Should -Be 1
+        $Result.Errors[0] | Should -BeLike $Expected
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $Sev -eq 'Error' -and $Message -like $Expected }
+    }
 }
 
 Describe 'Invoke-HuduExtensionSync people creation safeguards' {
@@ -829,7 +873,7 @@ Describe 'Invoke-HuduExtensionSync people creation safeguards' {
             $Source | Where-Object { $_.archived -eq [bool]$Archived }
         }
         Mock New-HuduAsset { [PSCustomObject]@{ asset = (New-TestPerson ($script:NextAssetId++) $Name $Fields.email_address) } }
-        Mock Set-HuduAsset { }
+        Mock Set-HuduAsset { [PSCustomObject]@{ asset = $ExistingAsset } }
         Mock Get-HuduRelations { @() }
         Mock Get-CIPPDbItem { @() }
         Mock Get-StringHash { 'user-hash' }
@@ -956,5 +1000,31 @@ Describe 'Invoke-HuduExtensionSync people creation safeguards' {
         # Two calls for the initial list, two for the single refetch before the first create.
         Should -Invoke Get-HuduAssets -Times 4 -Exactly -ParameterFilter { $AssetLayoutId -eq 30 }
         $Result.Errors | Where-Object { $_ -like 'User *' -or $_ -like 'Company: Stopped*' } | Should -BeNullOrEmpty
+    }
+
+    It 'reports a user update that <Case>, does not cache its hash and still processes everyone' -ForEach @(
+        @{ Case = 'Hudu rejects'; HuduError = 'Hudu returned 422'; Reason = 'Hudu returned 422' }
+        @{ Case = 'finds no asset (404, no error from the client)'; HuduError = $null; Reason = 'Hudu did not return the updated asset' }
+    ) {
+        # The test runner sets Stop, which would hide a non-terminating Hudu error
+        $ErrorActionPreference = 'Continue'
+        $script:HuduError = $HuduError
+        $script:TenantUsers = @((New-TestUser 'Jane Doe' 'jane@contoso.onmicrosoft.com'), (New-TestUser 'Bob Hansen' 'bob@contoso.onmicrosoft.com'))
+        $script:ListedPeople = @((New-TestPerson 601 'Jane Doe' 'jane@contoso.onmicrosoft.com'), (New-TestPerson 602 'Bob Hansen' 'bob@contoso.onmicrosoft.com'))
+        Mock Set-HuduAsset {
+            if ($AssetId -eq 601) { return [PSCustomObject]@{ asset = $ExistingAsset } }
+            if ($script:HuduError) { Write-Error $script:HuduError }
+        }
+        Mock Set-HuduMagicDash { $script:MagicDash = $Content }
+
+        $Result = Invoke-HuduSyncWithConfig -Configuration $Configuration -TenantFilter 'contoso.onmicrosoft.com' 2>$null
+
+        Should -Invoke Set-HuduAsset -Times 2 -Exactly
+        @($Result.Errors | Where-Object { $_ -like 'User *' }) | Should -Be @("User bob@contoso.onmicrosoft.com: Unable to update user in Hudu: $Reason")
+        Should -Invoke Add-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { $Entity.PartitionKey -eq 'HuduUser' }
+        Should -Invoke Add-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { $Entity.PartitionKey -eq 'HuduUser' -and "$($Entity.RowKey)" -eq '601' }
+        # Bob is processed first and stays on the Magic Dash
+        $script:MagicDash | Should -Match 'Jane Doe'
+        $script:MagicDash | Should -Match 'Bob Hansen'
     }
 }

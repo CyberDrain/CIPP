@@ -210,7 +210,7 @@ The **Microsoft 365** field opens with a header showing the licence name, its st
 
 When a licence leaves the tenant its asset is kept, with its seats set to zero and its status shown as **Not reported**.
 
-Each tenant's synchronisation first checks that CIPP can reach Hudu with the saved API key. If it cannot, that tenant's run stops straight away and the Hudu error is recorded in the logbook. Select **Test** to confirm the connection.
+Each tenant's synchronisation first checks that CIPP can reach Hudu with the saved API key. If it cannot, that tenant's run stops straight away and the Hudu error is recorded in the logbook. Select **Test** to confirm the connection. The run also stops, with an error in the logbook, when the Hudu company the tenant is mapped to cannot be read or no longer exists. Map the tenant to an existing company to resume its synchronisation.
 
 Use **Reschedule next sync date** to push the next run to a specific date, which is the cleanest way to keep the initial full synchronisation out of business hours.
 

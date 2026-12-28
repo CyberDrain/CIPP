@@ -16,7 +16,7 @@ BeforeAll {
     function Get-CIPPTable { param($TableName) }
     function Get-CIPPAzDataTableEntity { param($Filter, $Property) }
     function Get-CippExtensionReportingData { param($TenantFilter, [switch]$IncludeMailboxes, [string[]]$Exclude, [hashtable]$Properties) }
-    function Get-HuduCompanies { param($Id) }
+    function Get-HuduCompanies { [CmdletBinding()] param($Id) }
     function Add-HuduAssetLayoutField { param($AssetLayoutId, $Label, $FieldType, $Position, $ShowInList, $AssetLayout) }
     function Get-HuduAssetLayouts { param($Id, $LayoutId) }
     function Get-HuduAssets { param($CompanyId, $AssetLayoutId) }
@@ -27,7 +27,7 @@ BeforeAll {
     function New-GraphGetRequest { param($Uri, $TenantId, [switch]$NoAuthCheck) }
     function Get-CIPPDbItem { param($TenantFilter, $Type) }
     function Get-StringHash { param($String) }
-    function Set-HuduAsset { param($asset_id, $Name, $company_id, $asset_layout_id, $Fields, $PrimarySerial, $ExistingAsset) }
+    function Set-HuduAsset { [CmdletBinding()] param($asset_id, $Name, $company_id, $asset_layout_id, $Fields, $PrimarySerial, $ExistingAsset) }
     function New-HuduAsset { param($Name, $company_id, $asset_layout_id, $Fields, $PrimarySerial) }
     function New-HuduRelation { param($FromableType, $FromableID, $ToableType, $ToableID) }
     function Set-HuduMagicDash { param($Title, $company_name, $Message, $Icon, $Content, $Shade) }
@@ -155,7 +155,7 @@ Describe 'Invoke-HuduExtensionSync matching' {
         }
         Mock Get-CippExtensionDeviceBody { "device-$($Model.Name)" }
         Mock Get-StringHash { [System.Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData([System.Text.Encoding]::UTF8.GetBytes($String))) }
-        Mock Set-HuduAsset { $script:SetAssets.Add([PSCustomObject]@{ Id = $asset_id; Body = $Fields.microsoft_365 }) }
+        Mock Set-HuduAsset { $script:SetAssets.Add([PSCustomObject]@{ Id = $asset_id; Body = $Fields.microsoft_365 }); [PSCustomObject]@{ asset = $ExistingAsset } }
         Mock New-HuduAsset {
             $script:NextId++
             $script:NewAssets.Add([PSCustomObject]@{ Id = $script:NextId; Name = $Name; Layout = $asset_layout_id; Body = $Fields.microsoft_365 })
@@ -288,6 +288,14 @@ Describe 'Invoke-HuduExtensionSync matching' {
         } finally {
             $script:Cache.Devices = $Devices
         }
+    }
+
+    It 'still creates the relation when the device update fails' {
+        $script:NewRelations.Clear()
+        Mock Set-HuduAsset { }
+        $Result = Invoke-HuduSyncWithConfig -Configuration $script:Configuration -TenantFilter 'contoso.onmicrosoft.com'
+        $Result.Errors | Should -Contain 'Device PC-2: Unable to update device in Hudu: Hudu did not return the updated asset'
+        @($script:NewRelations) | Should -Contain '102->202'
     }
 
     It 'creates only the user to device relations that do not already exist' {

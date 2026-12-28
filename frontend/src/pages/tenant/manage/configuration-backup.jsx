@@ -36,6 +36,7 @@ import { CippHead } from "../../../components/CippComponents/CippHead";
 import { isMultiTenant } from "../../../utils/tenant-selection";
 import { useTenantLabel } from "../../../hooks/use-tenant-label";
 import { isGzipBackup, readTenantBackup, saveBlob } from "../../../utils/backupValidation";
+import { getCippError } from "../../../utils/get-cipp-error";
 
 const Page = () => {
   const router = useRouter();
@@ -289,7 +290,7 @@ const Page = () => {
                       <CippIcons.Settings color="primary" />
                       Current Configuration
                     </Typography>
-                    {!hasExistingConfig || isInheritedConfig ? (
+                    {!existingBackupConfig.isSuccess ? null : !hasExistingConfig || isInheritedConfig ? (
                       <CippBackupScheduleDrawer buttonText="Add Backup Schedule" />
                     ) : (
                       <Button
@@ -310,12 +311,24 @@ const Page = () => {
                   <Skeleton variant="rectangular" width="100%" height={60} />
                   <Skeleton variant="rectangular" width="100%" height={200} />
                 </Stack>
+              ) : existingBackupConfig.isError ? (
+                <Alert
+                  severity="error"
+                  action={
+                    <Button color="inherit" size="small" onClick={() => existingBackupConfig.refetch()}>
+                      Retry
+                    </Button>
+                  }
+                >
+                  Could not load the backup schedule: {getCippError(existingBackupConfig.error)}
+                </Alert>
               ) : hasExistingConfig ? (
                 <Stack spacing={3}>
                   {isInheritedConfig && (
                     <Alert severity="info">
-                      This is the All Tenants schedule, which other tenants use too. Select All
-                      Tenants to remove it. A schedule added for a single tenant runs alongside it.
+                      This is the All Tenants schedule, which other tenants use too. Only a user
+                      with access to all tenants can remove it, with All Tenants selected. A schedule
+                      added for a single tenant runs alongside it.
                     </Alert>
                   )}
                   <CippPropertyListCard
@@ -364,7 +377,7 @@ const Page = () => {
                   <AlertTitle>No Backup Configuration</AlertTitle>
                   No backup schedule is currently configured for{" "}
                   {tenantLabel}.
-                  Click "Add Backup Schedule" to create an automated backup configuration that will apply to all tenants.
+                  Click "Add Backup Schedule" to create one.
                   A tenant specific backup can exist alongside a global backup, and will run according to its own schedule.
                 </Alert>
               )}
@@ -430,17 +443,28 @@ const Page = () => {
                       : `Viewing backups for ${settings.currentTenant} and global backups.`}
                   </Typography>
 
-                  {filteredBackupData.length === 0 && !backupList.isFetching ? (
+                  {backupList.isFetching ? (
+                    <Stack spacing={2}>
+                      <Skeleton variant="rectangular" width="100%" height={200} />
+                    </Stack>
+                  ) : backupList.isError ? (
+                    <Alert
+                      severity="error"
+                      action={
+                        <Button color="inherit" size="small" onClick={() => backupList.refetch()}>
+                          Retry
+                        </Button>
+                      }
+                    >
+                      Could not load the backup history: {getCippError(backupList.error)}
+                    </Alert>
+                  ) : filteredBackupData.length === 0 ? (
                     <Alert severity="info">
                       <AlertTitle>No Backup History</AlertTitle>
                       {isMultiTenant(settings.currentTenant)
                         ? `No backups found for ${tenantLabel}.`
                         : `No backups found for ${settings.currentTenant}.`}
                     </Alert>
-                  ) : backupList.isFetching ? (
-                    <Stack spacing={2}>
-                      <Skeleton variant="rectangular" width="100%" height={200} />
-                    </Stack>
                   ) : (
                     <Box sx={{ maxHeight: "calc(100vh - 525px)", overflowY: "auto" }}>
                       <Stack spacing={2}>

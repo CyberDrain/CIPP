@@ -15,7 +15,7 @@ BeforeAll {
     $ConfigDir = Join-Path $TestDrive 'Config'
     New-Item -ItemType Directory -Path $ConfigDir -Force | Out-Null
     @(
-        @{ Id = 'SystemManagedFlag'; Name = 'System Managed'; Description = ''; Enabled = $false; AllowUserToggle = $false; Timers = @(); Endpoints = @(); Pages = @(); Hidden = $true }
+        @{ Id = 'SystemManagedFlag'; Name = 'System Managed'; Description = ''; Enabled = $false; AllowUserToggle = $false; Endpoints = @(); Pages = @(); Hidden = $true }
     ) | ConvertTo-Json -Depth 5 -AsArray | Set-Content -Path (Join-Path $ConfigDir 'FeatureFlags.json')
     $env:CIPPRootPath = $TestDrive
 }

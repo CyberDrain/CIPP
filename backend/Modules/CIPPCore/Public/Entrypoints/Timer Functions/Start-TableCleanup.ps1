@@ -96,16 +96,6 @@ function Start-TableCleanup {
         @{
             FunctionName   = 'TableCleanupTask'
             Type           = 'CleanupRule'
-            TableName      = 'CippFunctionStats'
-            DataTableProps = @{
-                Filter   = "PartitionKey eq 'Durable' and Timestamp lt datetime'$((Get-Date).AddDays(-7).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'))'"
-                First    = 10000
-                Property = @('PartitionKey', 'RowKey', 'ETag')
-            }
-        }
-        @{
-            FunctionName   = 'TableCleanupTask'
-            Type           = 'CleanupRule'
             TableName      = 'AuditLogFeedCycles'
             DataTableProps = @{
                 Filter   = "PartitionKey eq 'Feed' and Timestamp lt datetime'$((Get-Date).AddDays(-7).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'))'"

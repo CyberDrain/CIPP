@@ -9,9 +9,7 @@ BeforeAll {
 
 Describe 'Get-CIPPTimerFunctions on Craft' {
     BeforeEach {
-        $script:OriginalNG = $env:CIPPNG
         $script:OriginalRoot = $env:CIPPRootPath
-        $env:CIPPNG = 'true'
         $env:CIPPRootPath = $BackendRoot
         $script:Fired = [DateTimeOffset]::new(2026, 10, 30, 0, 40, 0, [TimeSpan]::Zero)
         $script:Next = [DateTimeOffset]::new(2026, 10, 30, 12, 37, 30, [TimeSpan]::Zero)
@@ -21,10 +19,10 @@ Describe 'Get-CIPPTimerFunctions on Craft' {
         Mock Add-CIPPAzDataTableEntity { }
         Mock Remove-CIPPAzDataTableEntity { }
     }
-    AfterEach { $env:CIPPNG = $script:OriginalNG; $env:CIPPRootPath = $script:OriginalRoot }
+    AfterEach { $env:CIPPRootPath = $script:OriginalRoot }
 
     It 'lists every timer with the state Craft recorded, jitter included' {
-        $Timers = @(Get-CIPPTimerFunctions -ListAllTasks)
+        $Timers = @(Get-CIPPTimerFunctions)
         $Timers.Count | Should -Be @(Get-Content -Raw (Join-Path $BackendRoot 'Config/CIPPTimers.json') | ConvertFrom-Json).Count
 
         $Standards = $Timers.Where({ $_.Command -eq 'Start-StandardsOrchestrator' })[0]
@@ -40,7 +38,7 @@ Describe 'Get-CIPPTimerFunctions on Craft' {
     }
 
     It 'never writes the rows Craft owns' {
-        $null = Get-CIPPTimerFunctions -ResetToDefault
+        $null = Get-CIPPTimerFunctions
         Should -Invoke Add-CIPPAzDataTableEntity -Times 0
         Should -Invoke Remove-CIPPAzDataTableEntity -Times 0
     }

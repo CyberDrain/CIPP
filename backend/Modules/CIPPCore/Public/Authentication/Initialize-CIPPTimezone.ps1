@@ -10,9 +10,7 @@ function Initialize-CIPPTimezone {
     Get-CIPPRegionTimezone) and persists it, instead of silently leaving everything on UTC.
 
     Persisting matters because the consumers are split: Write-LogMessage and Invoke-ListLogs
-    read $env:CIPP_TIMEZONE, while Get-CIPPTimerFunctions and Start-ContainerUpdateCheck read
-    the Config table directly. Setting only the environment variable would put log
-    partitioning on local time while every cron kept firing on UTC.
+    read $env:CIPP_TIMEZONE, while Start-ContainerUpdateCheck reads the Config table directly.
 
     The timezone is computed first and applied once at the end, so CIPP_TIMEZONE, CraftTZ and
     the scheduler always agree no matter which branch was taken.

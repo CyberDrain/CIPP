@@ -19,7 +19,6 @@ const flagsResult = (enabled) =>
         Name: 'MCP Server',
         Description: 'Model Context Protocol (MCP) server endpoint.',
         AllowUserToggle: true,
-        Timers: [],
         Endpoints: ['ExecMcp'],
         Pages: [],
         HidesPages: null,

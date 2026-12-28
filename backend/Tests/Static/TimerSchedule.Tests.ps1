@@ -38,7 +38,7 @@ Describe 'Timer schedule' {
 
     It '<Command> fires when it is due, without jitter' -ForEach @(
         @{ Command = 'Start-UserTasksOrchestrator' }, @{ Command = 'Start-SchedulerOrchestrator' }, @{ Command = 'Start-AuditLogIngestionV2' }, @{ Command = 'Start-AuditLogFeedV3' },
-        @{ Command = 'Start-InstanceHealthSample' }, @{ Command = 'Start-DurableCleanup' }, @{ Command = 'Get-Tenants' }
+        @{ Command = 'Start-InstanceHealthSample' }, @{ Command = 'Get-Tenants' }
     ) {
         foreach ($T in @($script:Timers).Where({ $_.Command -eq $Command })) { & $script:Jitter $T | Should -Be 0 }
     }

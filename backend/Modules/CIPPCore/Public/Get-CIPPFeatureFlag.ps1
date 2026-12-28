@@ -91,7 +91,6 @@ function Get-CIPPFeatureFlag {
                 Name            = $FeatureFlag.Name
                 Description     = $FeatureFlag.Description
                 AllowUserToggle = $FeatureFlag.AllowUserToggle
-                Timers          = $FeatureFlag.Timers
                 Endpoints       = $FeatureFlag.Endpoints
                 Pages           = $FeatureFlag.Pages
                 HidesPages      = $FeatureFlag.HidesPages

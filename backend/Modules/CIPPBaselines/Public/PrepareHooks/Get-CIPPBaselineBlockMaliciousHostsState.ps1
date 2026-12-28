@@ -12,6 +12,7 @@ function Get-CIPPBaselineBlockMaliciousHostsState {
     $V = $Item.Variables
     $Lists = @($V.blockLists | ForEach-Object { "$($_.value ?? $_)".Trim() } | Where-Object { $_ })
     $ExcludeIPs = @($V.excludeIPs | ForEach-Object { "$($_.value ?? $_)".Trim() } | Where-Object { $_ })
+    $UserRefs = @($V.excludeUsers | ForEach-Object { "$($_.value ?? $_)".Trim() } | Where-Object { $_ })
     if ($Lists.Count -eq 0) {
         return @{ Current = $null; NoDataReason = 'BlockMaliciousHosts: no block list is selected, so there is nothing to block.'; ConfigError = $true }
     }
@@ -56,6 +57,19 @@ function Get-CIPPBaselineBlockMaliciousHostsState {
         $Included.Count -eq $Block.Count -and @($Block.Where({ -not $_.Id -or -not $Included.Contains($_.Id) })).Count -eq 0 -and
         $Excluded.Count -eq $Exclude.Count -and ($Exclude.Count -eq 0 -or $Excluded[0] -eq $Exclude[0].Id)
         if ($PolicyMatches) { $Expected.policy } else { 'Deployed with different settings or locations' }
+    }
+
+    if ($UserRefs.Count -gt 0) {
+        $Users = @(Get-CIPPBaselineCacheRows -TenantFilter $TenantFilter -Type 'Users' -Fields 'displayName', 'id', 'userPrincipalName')
+        $ExcludedUsers = @($Policy.conditions.users.excludeUsers)
+        $Missing = 0
+        foreach ($Ref in $UserRefs) {
+            $Id = $null
+            foreach ($User in $Users) { if ($User.id -eq $Ref -or $User.userPrincipalName -eq $Ref -or $User.displayName -eq $Ref) { $Id = $User.id; break } }
+            if (-not $Id -or $ExcludedUsers -notcontains $Id) { $Missing++ }
+        }
+        $Expected.breakGlassAccounts = "$($UserRefs.Count) of $($UserRefs.Count) excluded"
+        $Current.breakGlassAccounts = "$($UserRefs.Count - $Missing) of $($UserRefs.Count) excluded"
     }
 
     @{

@@ -12,6 +12,7 @@ function Invoke-CIPPBaselineBlockMaliciousHosts {
 
     $Lists = @($Remediate.blockLists | ForEach-Object { "$($_.value ?? $_)".Trim() } | Where-Object { $_ })
     $ExcludeIPs = @($Remediate.excludeIPs | ForEach-Object { "$($_.value ?? $_)".Trim() } | Where-Object { $_ })
+    $UserRefs = @($Remediate.excludeUsers | ForEach-Object { "$($_.value ?? $_)".Trim() } | Where-Object { $_ })
     if ($Lists.Count -eq 0) { throw 'No block list is selected, so there is nothing to block.' }
 
     $Uri = 'https://graph.microsoft.com/beta/identity/conditionalAccess/namedLocations'
@@ -57,19 +58,41 @@ function Invoke-CIPPBaselineBlockMaliciousHosts {
     $Block = @($State.Locations.Where({ -not $_.Exclude }))
     $Exclude = @($State.Locations.Where({ $_.Exclude }))
     if (@($State.Locations.Where({ -not $_.Id })).Count -gt 0) { throw 'A named location has no id, so the policy was not changed. Run the standard again.' }
+
+    $Graph = 'https://graph.microsoft.com/beta'
+    $ExcludeUsers = [System.Collections.Generic.List[string]]::new()
+    $ExcludeGroups = [System.Collections.Generic.List[string]]::new()
+    if ($UserRefs.Count -gt 0) {
+        $Users = @(New-GraphGetRequest -uri "$Graph/users?`$select=id,displayName,userPrincipalName&`$top=999" -tenantid $TenantFilter -AsApp $true)
+        foreach ($Ref in $UserRefs) {
+            $Match = $null
+            foreach ($User in $Users) { if ($User.id -eq $Ref -or $User.userPrincipalName -eq $Ref -or $User.displayName -eq $Ref) { $Match = $User; break } }
+            if ($Match) { $ExcludeUsers.Add($Match.id) } else { Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "Break-glass account '$Ref' was not found and could not be excluded." -Sev 'Warning' }
+        }
+    }
+    if ($Remediate.useDetectedBreakGlass -ne $false) {
+        $Others = @(@(New-GraphGetRequest -uri "$Graph/identity/conditionalAccess/policies?`$top=999" -tenantid $TenantFilter -AsApp $true).Where({ $_.displayName -ne 'CIPP: Block known malicious hosts' }))
+        $Candidate = Get-CIPPCABreakGlassCandidate -Policies $Others
+        if ($Candidate.id) {
+            if ($Candidate.type -eq 'group') { $ExcludeGroups.Add($Candidate.id) } elseif (-not $ExcludeUsers.Contains($Candidate.id)) { $ExcludeUsers.Add($Candidate.id) }
+        }
+    }
+    # Entra refuses a policy that blocks all users from all apps with nobody excluded (1032 BlockEveryonePolicy), whatever its locations.
+    if ($ExcludeUsers.Count -eq 0 -and $ExcludeGroups.Count -eq 0) {
+        throw 'Microsoft Entra does not accept a policy that blocks all users with nobody excluded. Add a break-glass account to the standard, or exclude one in another Conditional Access policy so CIPP can detect it.'
+    }
     $Policy = @{
         displayName   = 'CIPP: Block known malicious hosts'
         state         = 'enabled'
         conditions    = @{
-            users          = @{ includeUsers = @('All'); excludeUsers = @(); includeGroups = @(); excludeGroups = @(); includeRoles = @(); excludeRoles = @() }
+            users          = @{ includeUsers = @('All'); excludeUsers = @($ExcludeUsers); includeGroups = @(); excludeGroups = @($ExcludeGroups); includeRoles = @(); excludeRoles = @() }
             applications   = @{ includeApplications = @('All'); excludeApplications = @(); includeUserActions = @() }
             locations      = @{ includeLocations = @(foreach ($Location in $Block) { $Location.Id }); excludeLocations = @(foreach ($Location in $Exclude) { $Location.Id }) }
             clientAppTypes = @('all')
         }
         grantControls = @{ operator = 'OR'; builtInControls = @('block') }
     } | ConvertTo-Json -Depth 10
-    # Conditional Access can take longer than the read above to accept a new location (1040), and
-    # treats a policy whose locations it cannot see yet as blocking everyone (1032).
+    # Conditional Access can take longer than the read above to accept a new location (1040).
     $Attempts = 0
     while ($true) {
         try {
@@ -77,11 +100,11 @@ function Invoke-CIPPBaselineBlockMaliciousHosts {
             break
         } catch {
             $Attempts++
-            if ($Attempts -ge 3 -or "$($_.Exception.Message)" -notmatch '\b10(32|40)\b') { throw }
+            if ($Attempts -ge 3 -or "$($_.Exception.Message)" -notmatch '\b1040\b') { throw }
             Start-Sleep -Seconds 20
         }
     }
-    Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "Deployed 'CIPP: Block known malicious hosts' blocking $($Block.Count) named location(s), with $($ExcludeIPs.Count) excluded IP range(s)." -Sev 'Info'
+    Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "Deployed 'CIPP: Block known malicious hosts' blocking $($Block.Count) named location(s), with $($ExcludeIPs.Count) excluded IP range(s), $($ExcludeUsers.Count) excluded user(s) and $($ExcludeGroups.Count) excluded group(s)." -Sev 'Info'
 
     foreach ($Old in $State.Leftover) {
         try {

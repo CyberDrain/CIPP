@@ -70,7 +70,6 @@
     "driver.js": "^1.8.0",
     "eml-parse-js": "^1.2.0-beta.0",
     "export-to-csv": "^1.5.0",
-    "gray-matter": "4.0.3",
     "hash-wasm": "4.13.0",
     "javascript-time-ago": "^2.6.2",
     "jspdf": "^4.2.0",

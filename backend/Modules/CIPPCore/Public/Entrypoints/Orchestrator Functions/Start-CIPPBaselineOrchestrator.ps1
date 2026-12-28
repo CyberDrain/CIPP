@@ -7,7 +7,11 @@ function Start-CIPPBaselineOrchestrator {
         on-demand run/compare/oneoff (manual runs carry -Force, so remediation writes even
         when the pre-check shows no drift). Evaluates stage graduations first, then resolves
         the effective (tenant, standard instance) work items from the deltas and fans them
-        out as ONE durable wave, each item its own activity (Push-CIPPBaselineStandard).
+        out, each item its own activity (Push-CIPPBaselineStandard).
+        A run that can write deploys the prerequisites other standards look up by name
+        (groups, audiences, assignment filters) first. The cache refresh after them starts
+        everything else by calling back here with -AfterPrerequisites. Compares write
+        nothing and run as one wave.
         The per-tenant license gate lives in the engine (parallel, off the HTTP path), not
         here. No deltas = no-op; scheduled runs are skipped while the Baselines flag is off.
     .FUNCTIONALITY
@@ -22,7 +26,12 @@ function Start-CIPPBaselineOrchestrator {
         $TriggeredBy = 'schedule',
         [switch]$Force,
         # Return the queued count together with the QueueId, so the caller can follow the run.
-        [switch]$PassThru
+        [switch]$PassThru,
+        # Set only by the refresh after the prerequisites, with the run it continues
+        [switch]$AfterPrerequisites,
+        $RunId,
+        $QueueId,
+        $RunName
     )
 
     # The host scheduler fires every CIPPTimers.json entry regardless of feature flags, so the
@@ -37,14 +46,14 @@ function Start-CIPPBaselineOrchestrator {
     }
 
     # A scoped on-demand run should not advance rollouts; the scheduled run does.
-    if ($TriggeredBy -eq 'schedule') {
+    if ($TriggeredBy -eq 'schedule' -and -not $AfterPrerequisites) {
         try { $null = Invoke-CIPPBaselineGraduation } catch { Write-LogMessage -API 'Baselines' -message "Baseline graduation evaluation failed: $($_.Exception.Message)" -Sev 'Error' }
     }
 
     # The run scope may arrive as a tenant group (the selector sends the group ID) -
     # expand it to the member domains. 'AllTenants'/'allTenants' means no filter at all.
     if ($TenantFilter -in @('AllTenants', 'allTenants')) { $TenantFilter = $null }
-    if ($TenantFilter) {
+    if ($TenantFilter -and -not $AfterPrerequisites) {
         try {
             $ScopeGroup = Get-TenantGroups | Where-Object { $_.Id -eq $TenantFilter -or $_.Name -eq $TenantFilter } | Select-Object -First 1
             if ($ScopeGroup) { $TenantFilter = @($ScopeGroup.Members.defaultDomainName) }
@@ -54,21 +63,23 @@ function Start-CIPPBaselineOrchestrator {
     }
 
     # Expired tenant overrides are removed before resolving, so the baselines they replaced apply again.
-    try {
-        $DeltaTable = Get-CippTable -tablename 'Baselines'
-        $Now = [datetimeoffset]::UtcNow.ToUnixTimeSeconds()
-        $ExpiredOverrides = @(Get-CIPPAzDataTableEntity @DeltaTable -Filter "PartitionKey eq 'standardItem' and templateId eq '' and scope eq 'tenant'").Where({ "$($_.expires)" -match '^\d+$' -and [int64]$_.expires -le $Now })
-        if ($ExpiredOverrides.Count -gt 0) {
-            Remove-CIPPAzDataTableEntity -Force @DeltaTable -Entity @($ExpiredOverrides)
-            $TenantLookup = Get-CIPPTenantLookup
-            foreach ($Override in $ExpiredOverrides) {
-                $OverrideTenant = $TenantLookup["$($Override.scopeId)"].defaultDomainName ?? "$($Override.scopeId)"
-                $null = Add-CIPPBaselineHistoryEvent -TenantFilter $OverrideTenant -Standard $Override.standardName -Mode 'triage' -TriggeredBy 'CIPP' -Outcome 'Override Expired' -Detail "The tenant override expired - the standard falls back to the inherited configuration. It was set by $($Override.updatedBy): $($Override.reason)"
-                Write-LogMessage -API 'Baselines' -tenant $OverrideTenant -message "The tenant override of $($Override.standardName) expired and was removed." -Sev 'Info'
+    if (-not $AfterPrerequisites) {
+        try {
+            $DeltaTable = Get-CippTable -tablename 'Baselines'
+            $Now = [datetimeoffset]::UtcNow.ToUnixTimeSeconds()
+            $ExpiredOverrides = @(Get-CIPPAzDataTableEntity @DeltaTable -Filter "PartitionKey eq 'standardItem' and templateId eq '' and scope eq 'tenant'").Where({ "$($_.expires)" -match '^\d+$' -and [int64]$_.expires -le $Now })
+            if ($ExpiredOverrides.Count -gt 0) {
+                Remove-CIPPAzDataTableEntity -Force @DeltaTable -Entity @($ExpiredOverrides)
+                $TenantLookup = Get-CIPPTenantLookup
+                foreach ($Override in $ExpiredOverrides) {
+                    $OverrideTenant = $TenantLookup["$($Override.scopeId)"].defaultDomainName ?? "$($Override.scopeId)"
+                    $null = Add-CIPPBaselineHistoryEvent -TenantFilter $OverrideTenant -Standard $Override.standardName -Mode 'triage' -TriggeredBy 'CIPP' -Outcome 'Override Expired' -Detail "The tenant override expired - the standard falls back to the inherited configuration. It was set by $($Override.updatedBy): $($Override.reason)"
+                    Write-LogMessage -API 'Baselines' -tenant $OverrideTenant -message "The tenant override of $($Override.standardName) expired and was removed." -Sev 'Info'
+                }
             }
+        } catch {
+            Write-LogMessage -API 'Baselines' -message "Failed to remove expired tenant overrides: $($_.Exception.Message)" -Sev 'Error'
         }
-    } catch {
-        Write-LogMessage -API 'Baselines' -message "Failed to remove expired tenant overrides: $($_.Exception.Message)" -Sev 'Error'
     }
 
     # A manual run by a tenant-restricted role only reaches the tenants that role allows.
@@ -77,7 +88,7 @@ function Start-CIPPBaselineOrchestrator {
     # Scheduled full runs reconcile the resolved store: rows for pairs nothing resolves
     # anymore (standard removed from its baseline, tenant unassigned, override deleted)
     # are cleared so the alignment view never shows stale standards.
-    if ($TriggeredBy -eq 'schedule' -and -not ($TenantFilter -or $StandardName -or $TemplateId)) {
+    if ($TriggeredBy -eq 'schedule' -and -not ($TenantFilter -or $StandardName -or $TemplateId -or $AfterPrerequisites)) {
         try {
             $ResolvedTable = Get-CippTable -tablename 'BaselineAlignment'
             $ResolvedKeys = @{}
@@ -133,14 +144,21 @@ function Start-CIPPBaselineOrchestrator {
         }
     }
 
-    if ($WorkItems.Count -eq 0) {
+    # What other standards look up by name is deployed before everything else
+    $Prerequisites = if ($Mode -ne 'compare') { @('GroupTemplate', 'AudienceTemplate', 'AssignmentFilterTemplate') } else { @() }
+    $Later = @($WorkItems.Where({ $_.BaseName -notin $Prerequisites }))
+    $RunItems = if ($AfterPrerequisites) { $Later } else { @($WorkItems.Where({ $_.BaseName -in $Prerequisites })) }
+    $HasLater = -not $AfterPrerequisites -and $RunItems.Count -gt 0 -and $Later.Count -gt 0
+    if ($RunItems.Count -eq 0) { $RunItems = $Later }
+    $Total = $AfterPrerequisites ? $Later.Count : $WorkItems.Count
+    if ($RunItems.Count -eq 0) {
         Write-Information 'Start-CIPPBaselineOrchestrator: no baseline work items resolved - nothing to do.'
         return ($PassThru ? [pscustomobject]@{ Queued = 0; QueueId = $null } : 0)
     }
 
     # A manual run is named after the checks it covers, so clicking the same fix again while it runs is refused instead of queuing it twice.
-    $ManualRunName = $null
-    if ($TriggeredBy -notin @('schedule', 'verification') -and $env:CIPPNG -eq 'true') {
+    $ManualRunName = $RunName
+    if (-not $AfterPrerequisites -and $TriggeredBy -notin @('schedule', 'verification') -and $env:CIPPNG -eq 'true') {
         $ScopeKeys = [System.Collections.Generic.List[string]]::new()
         foreach ($Item in $WorkItems) {
             if ($Item.BaseName -ne $CAStandard) { $ScopeKeys.Add(('{0}|{1}' -f $Item.TenantFilter, $Item.Standard)) }
@@ -149,7 +167,7 @@ function Start-CIPPBaselineOrchestrator {
             $ScopeKeys.Sort([System.StringComparer]::OrdinalIgnoreCase)
             $ScopeHash = [System.Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData([System.Text.Encoding]::UTF8.GetBytes(($ScopeKeys -join ';'))))
             $ManualRunName = 'BaselineRun_{0}_{1}' -f $Mode, $ScopeHash.Substring(0, 16)
-            if ([Craft.Services.OrchestratorBridge]::IsRunActive($ManualRunName)) {
+            if (@('', '_Prerequisites').Where({ [Craft.Services.OrchestratorBridge]::IsRunActive("$ManualRunName$_") }).Count -gt 0) {
                 throw [System.ArgumentException]::new('This baseline run is already in progress. Follow it in the run tracker and try again once it finishes.')
             }
         }
@@ -158,7 +176,7 @@ function Start-CIPPBaselineOrchestrator {
     # One RunId for the whole orchestration: every log line, history row and queue entry
     # carries it, so a run is traceable end to end. The ambient context stamps the
     # BaselineRunId column onto every log row this invocation writes.
-    $RunId = [string](New-Guid).Guid
+    if (-not $RunId) { $RunId = [string](New-Guid).Guid }
     Set-CippBaselineRunContext -RunId $RunId
 
     # Licensing is NOT checked here: the engine gates each (tenant, standard) itself,
@@ -167,12 +185,13 @@ function Start-CIPPBaselineOrchestrator {
     # large fleet with a cold capability cache, Run Baseline Now took minutes to respond.
     # Reference tags the queue entry so the frontend run tracker can discover the
     # latest baseline run without knowing its id.
-    $Queue = New-CippQueueEntry -Name "Baseline $Mode ($($WorkItems.Count) checks) - Run $RunId" -Reference 'BaselineRun' -TotalTasks $WorkItems.Count
+    if (-not $QueueId) { $QueueId = (New-CippQueueEntry -Name "Baseline $Mode ($Total checks) - Run $RunId" -Reference 'BaselineRun' -TotalTasks $Total).RowKey }
     # The first item of each tenant carries the tenant's check count, so its worker writes the
-    # one "started" line for that tenant.
+    # one "started" line for that tenant; after the prerequisites, only tenants that had none still owe it.
     $TenantChecks = @{}
     foreach ($Item in $WorkItems) { $TenantChecks[$Item.TenantFilter] = 1 + [int]$TenantChecks[$Item.TenantFilter] }
-    $Batch = foreach ($Item in $WorkItems) {
+    if ($AfterPrerequisites) { foreach ($Item in $WorkItems) { if ($Item.BaseName -in $Prerequisites) { $TenantChecks[$Item.TenantFilter] = $null } } }
+    $Batch = foreach ($Item in $RunItems) {
         [PSCustomObject]@{
             FunctionName  = 'CIPPBaselineStandard'
             Item          = $Item
@@ -180,11 +199,28 @@ function Start-CIPPBaselineOrchestrator {
             TriggeredBy   = $TriggeredBy
             Force         = [bool]$Force
             RunId         = $RunId
-            QueueId       = $Queue.RowKey
+            QueueId       = $QueueId
             QueueName     = ('{0} - {1}' -f $Item.Standard, $Item.TenantFilter)
             RunCheckCount = $TenantChecks[$Item.TenantFilter]
         }
         $TenantChecks[$Item.TenantFilter] = $null
+    }
+
+    $PostParameters = @{ RunId = $RunId }
+    if ($HasLater) {
+        # The refresh after the prerequisites calls back with these. It runs with no signed-in user
+        # to narrow tenants by, so it gets the tenants this caller's later checks are for.
+        $PostParameters.Next = @{
+            TenantFilter = @($Later.TenantFilter | Select-Object -Unique)
+            StandardName = $StandardName
+            TemplateId   = $TemplateId
+            Mode         = $Mode
+            TriggeredBy  = $TriggeredBy
+            Force        = [bool]$Force
+            RunId        = $RunId
+            QueueId      = $QueueId
+            RunName      = $ManualRunName
+        }
     }
 
     # One run for everything else (empty group key), one per tenant for its CA templates.
@@ -192,7 +228,7 @@ function Start-CIPPBaselineOrchestrator {
         $IsCA = [bool]$Group.Name
         $null = Start-CIPPOrchestrator -InputObject ([PSCustomObject]@{
                 Batch            = @($Group.Group)
-                OrchestratorName = $IsCA ? "BaselineCA_$($Group.Name)" : ($ManualRunName ?? "BaselineRun_$Mode")
+                OrchestratorName = $IsCA ? "BaselineCA_$($Group.Name)" : ('{0}{1}' -f ($ManualRunName ?? "BaselineRun_$Mode"), ($HasLater ? '_Prerequisites' : ''))
                 SkipLog          = $false
                 # Right under the audit log pipeline (P2) and ahead of the default 4: a drift
                 # check racing a fleet-wide report sweep must not sit behind it for hours, and
@@ -204,13 +240,15 @@ function Start-CIPPBaselineOrchestrator {
                 # otherwise the next run re-reads stale data and re-detects fixed drift.
                 PostExecution    = @{
                     FunctionName = 'CIPPBaselineCacheRefresh'
-                    Parameters   = @{ RunId = $RunId }
+                    Parameters   = $PostParameters
                 }
             })
     }
-    Write-LogMessage -API 'Baselines' -message "Baseline $Mode started by ${TriggeredBy}: $($WorkItems.Count) (tenant, standard) checks queued - Run $RunId" -Sev 'Info'
+    if (-not $AfterPrerequisites) {
+        Write-LogMessage -API 'Baselines' -message "Baseline $Mode started by ${TriggeredBy}: $Total (tenant, standard) checks queued - Run $RunId" -Sev 'Info'
+    }
 
     Set-CippBaselineRunContext -RunId $null
-    if ($PassThru) { return [pscustomobject]@{ Queued = $WorkItems.Count; QueueId = $Queue.RowKey } }
-    return $WorkItems.Count
+    if ($PassThru) { return [pscustomobject]@{ Queued = $Total; QueueId = $QueueId } }
+    return $Total
 }

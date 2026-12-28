@@ -14,7 +14,7 @@ BeforeAll {
     function Start-CIPPOrchestrator { param($InputObject) }
     function Write-LogMessage { param($API, $tenant, $message, $Sev) }
     function Get-CIPPBaselineCommand { param($Name) }
-    function Start-CIPPBaselineOrchestrator { param($TenantFilter, $StandardName, $Mode, $TriggeredBy) }
+    function Start-CIPPBaselineOrchestrator { param($TenantFilter, $StandardName, $TemplateId, $Mode, $TriggeredBy, [switch]$Force, [switch]$AfterPrerequisites, $RunId, $QueueId, $RunName) }
 
     . $FunctionPath
 }
@@ -145,5 +145,84 @@ Describe 'Push-CIPPBaselineCacheRefresh verification' {
         }
         Should -Invoke Start-CIPPOrchestrator -Times 0 -Exactly
         Should -Invoke Set-CIPPBaselineTrendPoint -Times 0 -Exactly
+    }
+}
+
+Describe 'Push-CIPPBaselineCacheRefresh after prerequisites' {
+    BeforeEach {
+        Mock Start-CIPPOrchestrator { }
+        Mock Start-CIPPBaselineOrchestrator { }
+        Mock New-CippQueueEntry { [pscustomobject]@{ RowKey = 'refresh-queue' } }
+        Mock Set-CIPPBaselineTrendPoint { }
+        Mock Write-LogMessage { }
+        Mock Get-CIPPBaselineCommand { if ($Name -eq 'Set-CIPPDBCacheGroups') { $Name } }
+        $script:Next = [pscustomobject]@{
+            TenantFilter = @('contoso.com'); StandardName = $null; TemplateId = $null; Mode = 'run'
+            TriggeredBy = 'schedule'; Force = $false; RunId = 'run-1'; QueueId = 'queue-1'; RunName = $null
+        }
+    }
+
+    It 'starts the rest right away when nothing needs refreshing' {
+        Push-CIPPBaselineCacheRefresh -Item ([pscustomobject]@{ Parameters = @{ RunId = 'run-1'; Next = $script:Next }; Results = @() })
+
+        Should -Invoke Start-CIPPOrchestrator -Times 0 -Exactly
+        Should -Invoke Start-CIPPBaselineOrchestrator -Times 1 -Exactly -ParameterFilter {
+            $AfterPrerequisites -and $RunId -eq 'run-1' -and $QueueId -eq 'queue-1' -and $Mode -eq 'run' -and $TriggeredBy -eq 'schedule' -and (@($TenantFilter) -join ',') -eq 'contoso.com'
+        }
+    }
+
+    It 'refreshes in the run''s own queue first and leaves the rest to the refresh' {
+        $Item = [pscustomobject]@{
+            Parameters = @{ RunId = 'run-1'; Next = $script:Next }
+            Results    = @([pscustomobject]@{ TenantFilter = 'contoso.com'; CacheType = 'Groups'; Standard = 'GroupTemplate#a' })
+        }
+
+        Push-CIPPBaselineCacheRefresh -Item $Item
+
+        Should -Invoke Start-CIPPBaselineOrchestrator -Times 0 -Exactly
+        Should -Invoke New-CippQueueEntry -Times 0 -Exactly
+        Should -Invoke Start-CIPPOrchestrator -Times 1 -Exactly -ParameterFilter {
+            $InputObject.Batch[0].QueueId -eq 'queue-1' -and $InputObject.PostExecution.Parameters.AfterRefresh -and
+            $InputObject.PostExecution.Parameters.Next.QueueId -eq 'queue-1' -and @($InputObject.PostExecution.Parameters.Verify).Count -eq 1
+        }
+    }
+
+    It 'starts the rest if the refresh cannot start' {
+        Mock Start-CIPPOrchestrator { throw 'queue unavailable' }
+        $Item = [pscustomobject]@{
+            Parameters = @{ RunId = 'run-1'; Next = $script:Next }
+            Results    = @([pscustomobject]@{ TenantFilter = 'contoso.com'; CacheType = 'Groups' })
+        }
+
+        Push-CIPPBaselineCacheRefresh -Item $Item
+
+        Should -Invoke Start-CIPPBaselineOrchestrator -Times 1 -Exactly -ParameterFilter { $AfterPrerequisites }
+    }
+
+    It 'after the refresh, verifies and starts the rest without a second trend point' {
+        $Item = [pscustomobject]@{
+            Parameters = @{
+                RunId        = 'run-1'
+                AfterRefresh = $true
+                Verify       = @(@{ TenantFilter = 'contoso.com'; Standards = @('GroupTemplate#a') })
+                Next         = $script:Next
+            }
+            Results    = @()
+        }
+
+        Push-CIPPBaselineCacheRefresh -Item $Item
+
+        Should -Invoke Start-CIPPBaselineOrchestrator -Times 1 -Exactly -ParameterFilter { $Mode -eq 'compare' -and $TriggeredBy -eq 'verification' }
+        Should -Invoke Start-CIPPBaselineOrchestrator -Times 1 -Exactly -ParameterFilter { $AfterPrerequisites }
+        Should -Invoke Set-CIPPBaselineTrendPoint -Times 0 -Exactly
+    }
+
+    It 'after a refresh with nothing to verify, only starts the rest' {
+        Push-CIPPBaselineCacheRefresh -Item ([pscustomobject]@{ Parameters = @{ RunId = 'run-1'; AfterRefresh = $true; Verify = @(); Next = $script:Next }; Results = @() })
+
+        Should -Invoke Start-CIPPBaselineOrchestrator -Times 1 -Exactly
+        Should -Invoke Start-CIPPBaselineOrchestrator -Times 1 -Exactly -ParameterFilter { $AfterPrerequisites }
+        Should -Invoke Set-CIPPBaselineTrendPoint -Times 0 -Exactly
+        Should -Invoke Start-CIPPOrchestrator -Times 0 -Exactly
     }
 }

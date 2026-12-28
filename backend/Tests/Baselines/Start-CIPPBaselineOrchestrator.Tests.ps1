@@ -80,6 +80,73 @@ Describe 'Start-CIPPBaselineOrchestrator' {
     }
 }
 
+Describe 'Start-CIPPBaselineOrchestrator prerequisites first' {
+    BeforeEach {
+        $script:Runs = [System.Collections.Generic.List[object]]::new()
+        Mock Start-CIPPOrchestrator { $script:Runs.Add($InputObject) }
+        Mock New-CippQueueEntry { [pscustomobject]@{ RowKey = 'queue-1' } }
+        Mock Write-LogMessage { }
+        Mock Get-CIPPBaselineWorkItems {
+            New-WorkItem 'contoso.com' 'GroupTemplate#a'
+            New-WorkItem 'contoso.com' 'DisableGuests'
+            New-WorkItem 'contoso.com' 'ConditionalAccessTemplate#a'
+            New-WorkItem 'fabrikam.com' 'IntuneTemplate#a'
+            New-WorkItem 'fabrikam.com' 'AudienceTemplate#a'
+            New-WorkItem 'fabrikam.com' 'AssignmentFilterTemplate#a'
+            New-WorkItem 'northwind.com' 'DisableGuests'
+        }
+    }
+
+    It 'deploys groups, audiences and assignment filters first and hands the rest only its tenants' {
+        Start-CIPPBaselineOrchestrator -Mode 'run' -TriggeredBy 'tester' | Should -Be 7
+
+        $script:Runs.Count | Should -Be 1
+        $script:Runs[0].OrchestratorName | Should -Be 'BaselineRun_run_Prerequisites'
+        @($script:Runs[0].Batch.ForEach({ $_.Item.Standard })) | Should -Be @('GroupTemplate#a', 'AudienceTemplate#a', 'AssignmentFilterTemplate#a')
+        @($script:Runs[0].Batch.ForEach({ "$($_.RunCheckCount)" })) | Should -Be @('3', '3', '')
+        $Next = $script:Runs[0].PostExecution.Parameters.Next
+        $Next.QueueId | Should -Be 'queue-1'
+        $Next.RunId | Should -Be $script:Runs[0].PostExecution.Parameters.RunId
+        @($Next.TenantFilter) | Should -Be @('contoso.com', 'fabrikam.com', 'northwind.com')
+    }
+
+    It 'runs everything else in the same run and queue afterwards' {
+        Start-CIPPBaselineOrchestrator -Mode 'run' -TriggeredBy 'tester' -AfterPrerequisites -RunId 'run-1' -QueueId 'queue-1' | Should -Be 4
+
+        @($script:Runs.OrchestratorName | Sort-Object) | Should -Be @('BaselineCA_contoso.com', 'BaselineRun_run')
+        $Main = $script:Runs.Where({ $_.OrchestratorName -eq 'BaselineRun_run' })[0]
+        @($Main.Batch.ForEach({ $_.Item.Standard })) | Should -Be @('DisableGuests', 'IntuneTemplate#a', 'DisableGuests')
+        @($Main.Batch.ForEach({ "$($_.RunCheckCount)" })) | Should -Be @('', '', '1')
+        foreach ($Run in $script:Runs) {
+            $Run.Batch[0].RunId | Should -Be 'run-1'
+            $Run.Batch[0].QueueId | Should -Be 'queue-1'
+            $Run.PostExecution.Parameters.Next | Should -BeNullOrEmpty
+        }
+        Should -Invoke New-CippQueueEntry -Times 0 -Exactly
+        Should -Invoke Write-LogMessage -Times 0 -Exactly
+    }
+
+    It 'runs only prerequisites as one ordinary run' {
+        Mock Get-CIPPBaselineWorkItems { New-WorkItem 'contoso.com' 'GroupTemplate#a' }
+        $null = Start-CIPPBaselineOrchestrator -Mode 'run' -TriggeredBy 'tester'
+        $script:Runs[0].OrchestratorName | Should -Be 'BaselineRun_run'
+        $script:Runs[0].PostExecution.Parameters.Next | Should -BeNullOrEmpty
+    }
+
+    It 'keeps a compare in one wave' {
+        Start-CIPPBaselineOrchestrator -Mode 'compare' -TriggeredBy 'tester' | Should -Be 7
+        $script:Runs.Count | Should -Be 1
+        $script:Runs[0].OrchestratorName | Should -Be 'BaselineRun_compare'
+        $script:Runs[0].PostExecution.Parameters.Next | Should -BeNullOrEmpty
+    }
+
+    It 'does nothing when the rest no longer resolves' {
+        Mock Get-CIPPBaselineWorkItems { New-WorkItem 'contoso.com' 'GroupTemplate#a' }
+        Start-CIPPBaselineOrchestrator -Mode 'run' -TriggeredBy 'tester' -AfterPrerequisites -RunId 'run-1' -QueueId 'queue-1' | Should -Be 0
+        $script:Runs.Count | Should -Be 0
+    }
+}
+
 Describe 'Start-CIPPBaselineOrchestrator repeated manual runs' {
     BeforeAll {
         # Same stand-in for Craft's bridge as Start-TimerRuns.Collision.Tests.ps1.
@@ -123,6 +190,20 @@ namespace Craft.Services {
         Mock Get-CIPPBaselineWorkItems { New-WorkItem 'contoso.com' 'DisableGuests' }
         $null = Start-CIPPBaselineOrchestrator -Mode 'oneoff' -TenantFilter 'contoso.com' -StandardName 'DisableGuests' -TriggeredBy 'tester' -Force
         $script:Names[-1].OrchestratorName | Should -Not -Be $RunName
+    }
+
+    It 'refuses the same manual run while its prerequisites are still going, and keeps the name for the rest' {
+        Mock Get-CIPPBaselineWorkItems { New-WorkItem 'contoso.com' 'DisableGuests'; New-WorkItem 'contoso.com' 'GroupTemplate#a' }
+        $null = Start-CIPPBaselineOrchestrator -Mode 'oneoff' -TriggeredBy 'tester' -Force
+        $RunName = $script:Names[0].PostExecution.Parameters.Next.RunName
+        $script:Names[0].OrchestratorName | Should -Be "${RunName}_Prerequisites"
+
+        $null = Start-CIPPBaselineOrchestrator -Mode 'oneoff' -TriggeredBy 'tester' -Force -AfterPrerequisites -RunId 'run-1' -QueueId 'queue-1' -RunName $RunName
+        $script:Names[1].OrchestratorName | Should -Be $RunName
+        $script:Names[1].AllowCollision | Should -BeFalse
+
+        [void][Craft.Services.OrchestratorBridge]::ActiveNames.Add("${RunName}_Prerequisites")
+        { Start-CIPPBaselineOrchestrator -Mode 'oneoff' -TriggeredBy 'tester' -Force } | Should -Throw -ExceptionType ([System.ArgumentException])
     }
 
     It 'keeps scheduled and verification runs on the shared run name' {

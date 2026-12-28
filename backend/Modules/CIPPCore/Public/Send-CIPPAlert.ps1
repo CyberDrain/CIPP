@@ -330,6 +330,8 @@ function Send-CIPPAlert {
         try {
             if (![string]::IsNullOrWhiteSpace($Config.webhook) -or ![string]::IsNullOrWhiteSpace($AltWebhook)) {
                 $webhook = if ($AltWebhook) { $AltWebhook } else { $Config.webhook }
+                # The URL is the secret of a Teams, Slack or similar webhook, so logs and results only name the host.
+                $WebhookHost = ($webhook -as [uri]).Host
                 Assert-CIPPWebhookDestination -Uri $webhook
                 # Configured headers must not be able to pose as a signed-in user or a proxy to the receiver.
                 foreach ($HeaderName in @($RequestHeaders.Keys)) {
@@ -338,7 +340,7 @@ function Send-CIPPAlert {
                         Write-LogMessage -API 'Webhook Alerts' -message "Webhook header '$HeaderName' is not allowed and was not sent." -tenant $TenantFilter -sev Warning
                     }
                 }
-                if ($PSCmdlet.ShouldProcess($webhook, 'Sending webhook')) {
+                if ($PSCmdlet.ShouldProcess($WebhookHost, 'Sending webhook')) {
                     $RestMethod = @{
                         Uri                = $webhook
                         Method             = 'POST'
@@ -430,7 +432,7 @@ function Send-CIPPAlert {
                             $RetryCount++
                             if ($RetryCount -le $MaxRetries) {
                                 $WaitSeconds = Get-Random -Minimum 2 -Maximum 5
-                                Write-LogMessage -API 'Webhook Alerts' -message "Webhook to $webhook failed with $($WebhookStatusCode ?? 'no response'), retrying in $WaitSeconds seconds (attempt $RetryCount/$MaxRetries)" -tenant $TenantFilter -sev Warning
+                                Write-LogMessage -API 'Webhook Alerts' -message "Webhook to $WebhookHost failed with $($WebhookStatusCode ?? 'no response'), retrying in $WaitSeconds seconds (attempt $RetryCount/$MaxRetries)" -tenant $TenantFilter -sev Warning
                                 Start-Sleep -Seconds $WaitSeconds
                             }
                         } else {
@@ -439,16 +441,16 @@ function Send-CIPPAlert {
                     } while (-not $RequestSuccessful -and $RetryCount -le $MaxRetries)
                 }
                 $LogData = @{
-                    WebhookUrl = $webhook
+                    WebhookUrl = $WebhookHost
                     StatusCode = $WebhookStatusCode
                     Response   = $WebhookResponse
                 }
                 if ($WebhookStatusCode -ge 200 -and $WebhookStatusCode -lt 300) {
                     Write-LogMessage -API 'Webhook Alerts' -message "Sent Webhook alert $title to External webhook. Status code: $WebhookStatusCode" -tenant $TenantFilter -sev Info -LogData $LogData
-                    return "Sent webhook to $webhook with status code: $WebhookStatusCode"
+                    return "Sent webhook to $WebhookHost with status code: $WebhookStatusCode"
                 } else {
                     Write-LogMessage -API 'Webhook Alerts' -message "Webhook alert $title failed. $WebhookResponse" -tenant $TenantFilter -sev Error -LogData $LogData
-                    return "Error: Webhook returned status code $WebhookStatusCode for $webhook - Response: $WebhookResponse"
+                    return "Error: Webhook returned status code $WebhookStatusCode for $WebhookHost - Response: $WebhookResponse"
                 }
             } else {
                 Write-LogMessage -API 'Webhook Alerts' -message 'No webhook URL configured' -sev Warning
@@ -456,10 +458,16 @@ function Send-CIPPAlert {
 
         } catch {
             $ErrorObject = Get-CippException -Exception $_
-            $ErrorObject | Add-Member -NotePropertyName WebhookUrl -NotePropertyValue ($Config.webhook ?? $AltWebhook) -Force
-            Write-Information "Could not send alerts to webhook: $($_.Exception.Message)"
-            Write-LogMessage -API 'Webhook Alerts' -message "Could not send alerts to webhook: $($_.Exception.Message)" -tenant $TenantFilter -sev Error -LogData $ErrorObject
-            return "Error: Could not send alerts to webhook $($_.Exception.Message)"
+            $ErrorText = $_.Exception.Message
+            # A timeout message quotes the called URL, and the category text holds a shortened form of it.
+            if ($CalledUrl = $RestMethod.Uri -as [uri]) {
+                $ErrorText = $ErrorText.Replace("$CalledUrl", $CalledUrl.Host)
+                $ErrorObject.NormalizedError = "$($ErrorObject.NormalizedError)".Replace("$CalledUrl", $CalledUrl.Host)
+            }
+            $ErrorObject | Add-Member -NotePropertyMembers @{ Message = $ErrorText; Category = "$($_.CategoryInfo.Category)"; WebhookUrl = $WebhookHost } -Force
+            Write-Information "Could not send alerts to webhook: $ErrorText"
+            Write-LogMessage -API 'Webhook Alerts' -message "Could not send alerts to webhook: $ErrorText" -tenant $TenantFilter -sev Error -LogData $ErrorObject
+            return "Error: Could not send alerts to webhook $ErrorText"
         }
     }
 

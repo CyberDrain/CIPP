@@ -93,4 +93,16 @@ Describe 'Push-SchedulerCIPPNotifications day boundary' {
         Invoke-NotificationRun -At $Run | Should -Be @('pending')
         Invoke-NotificationRun -At $Run | Should -BeNullOrEmpty
     }
+
+    It 'keeps the webhook URL out of the log when sending fails' {
+        $env:CIPP_TIMEZONE = 'UTC'
+        $script:NotificationConfig = [pscustomobject]@{ webhook = 'https://hooks.contoso.test/placeholder-secret-path'; Severity = 'Alert' }
+        Add-LogRow -Written '2026-11-11T00:01:00Z' -Message 'pending'
+        $script:Clock = ([DateTimeOffset]'2026-11-11T00:05:00Z').LocalDateTime
+        Mock Send-CIPPAlert { throw 'send failed' }
+        Mock Write-LogMessage { }
+
+        Push-SchedulerCIPPNotifications 6>&1 | Out-String | Should -Not -Match 'placeholder-secret-path'
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $message -like '*send failed*' -and $message -notlike '*placeholder-secret-path*' }
+    }
 }

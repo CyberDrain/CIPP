@@ -116,7 +116,6 @@ function Push-SchedulerCIPPNotifications {
     }
 
     try {
-        Write-Information $config.webhook
         if (![string]::IsNullOrEmpty($config.webhook)) {
             $ChunkSize = 500
             if ($Currentlog.Count -gt 0) {
@@ -144,8 +143,8 @@ function Push-SchedulerCIPPNotifications {
             }
         }
     } catch {
-        Write-Information "Could not send alerts to webhook $($config.webhook): $($_.Exception.message)"
-        Write-LogMessage -API 'Alerts' -message "Could not send alerts to webhook $($config.webhook): $($_.Exception.message)" -tenant 'AllTenants' -sev Error -LogData (Get-CippException -Exception $_)
+        Write-Information "Could not send alerts to webhook: $($_.Exception.message)"
+        Write-LogMessage -API 'Alerts' -message "Could not send alerts to webhook: $($_.Exception.message)" -tenant 'AllTenants' -sev Error -LogData (Get-CippException -Exception $_)
     }
 
     if ($config.sendtoIntegration) {

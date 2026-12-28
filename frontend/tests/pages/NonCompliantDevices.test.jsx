@@ -224,8 +224,15 @@ describe('Non-Compliant Devices page', () => {
 
   it('bypasses the API response cache, so a reload after a sync is not the pre-sync answer', async () => {
     const { ApiGetCall } = await import('../../src/api/ApiCall')
+    ApiGetCall.mockClear()
     renderWithProviders(<Page />)
-    expect(ApiGetCall.mock.lastCall[0].data).toMatchObject({ InvalidateCIPPCache: true })
+    // By URL, not lastCall: child components such as CippHead make their own ApiGetCall
+    expect(ApiGetCall).toHaveBeenCalledWith(
+      expect.objectContaining({
+        url: '/api/ListDeviceNonCompliance?UseReportDB=true',
+        data: expect.objectContaining({ InvalidateCIPPCache: true }),
+      })
+    )
   })
 
   it('keeps a chart filter when the view changes', async () => {

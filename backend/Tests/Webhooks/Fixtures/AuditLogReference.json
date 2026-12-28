@@ -1486,6 +1486,18 @@
       "recordType": 2
     },
     {
+      "operation": "AlertEntityGenerated",
+      "recordType": 40
+    },
+    {
+      "operation": "AlertTriggered",
+      "recordType": 40
+    },
+    {
+      "operation": "AlertUpdated",
+      "recordType": 40
+    },
+    {
       "operation": "Change user license.",
       "recordType": 8
     },
@@ -1805,6 +1817,21 @@
       "operation": "AccessRequestUpdated",
       "name": "Updated access request",
       "section": "Sharing and access request activities"
+    },
+    {
+      "operation": "ActionApproved",
+      "name": "Approved an action",
+      "section": "Microsoft Defender XDR automation activities"
+    },
+    {
+      "operation": "ActionRejected",
+      "name": "Rejected an action",
+      "section": "Microsoft Defender XDR automation activities"
+    },
+    {
+      "operation": "ActionTriggered",
+      "name": "Triggered an action or a playbook",
+      "section": "Microsoft Defender XDR automation activities"
     },
     {
       "operation": "ActivatedSubscription",
@@ -5255,6 +5282,21 @@
       "operation": "InstalledEHRConnector",
       "name": "Installed EHR Connector",
       "section": "Dragon Copilot admin activities"
+    },
+    {
+      "operation": "IntegrationCreated",
+      "name": "Created an integration",
+      "section": "Microsoft Defender XDR automation activities"
+    },
+    {
+      "operation": "IntegrationEdited",
+      "name": "Edited an integration",
+      "section": "Microsoft Defender XDR automation activities"
+    },
+    {
+      "operation": "IntegrationRemoved",
+      "name": "Removed an integration",
+      "section": "Microsoft Defender XDR automation activities"
     },
     {
       "operation": "InviteeResponded",

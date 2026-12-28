@@ -51,6 +51,18 @@ Describe 'Invoke-ExecSetMdoAlert assignment' {
         Should -Invoke New-GraphPOSTRequest -Times 1 -ParameterFilter { ($body | ConvertFrom-Json).assignedTo -eq 'tech@msp.com' }
     }
 
+    It 'answers a classification without a determination with a 400 sentence' {
+        $Response = Invoke-ExecSetMdoAlert -Request (New-MdoRequest @{ Classification = 'falsePositive' }) -TriggerMetadata $null
+        $Response.StatusCode | Should -Be 400
+        $Response.Body.Results | Should -Match '^Choose a determination'
+        Should -Invoke New-GraphPOSTRequest -Times 0 -Exactly
+    }
+
+    It 'names the status and the classification as two sentences' {
+        $Response = Invoke-ExecSetMdoAlert -Request (New-MdoRequest @{ Status = 'resolved'; Classification = 'falsePositive'; Determination = 'other' }) -TriggerMetadata $null
+        $Response.Body.Results | Should -Be 'Set status for incident alert-1 to resolved. Set classification & determination for incident alert-1 to falsePositive other'
+    }
+
     It 'still assigns an explicit Assigned value' {
         $null = Invoke-ExecSetMdoAlert -Request (New-MdoRequest @{ Assigned = 'other@msp.com' }) -TriggerMetadata $null
         Should -Invoke New-GraphPOSTRequest -Times 1 -ParameterFilter { ($body | ConvertFrom-Json).assignedTo -eq 'other@msp.com' }

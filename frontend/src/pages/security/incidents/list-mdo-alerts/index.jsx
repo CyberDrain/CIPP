@@ -1,6 +1,7 @@
 import { Layout as DashboardLayout } from "../../../../layouts/index";
 import { CippIcons } from "../../../../utils/icon-registry"
 import { CippTablePage } from "../../../../components/CippComponents/CippTablePage.jsx";
+import { classificationFields } from "../../../../components/CippComponents/CippClassificationFields";
 
 const Page = () => {
   const pageTitle = "Defender Alerts";
@@ -19,15 +20,15 @@ const Page = () => {
       confirmText: "Are you sure you want to assign this incident to yourself?",
     },
     {
-      label: "Set status to active",
+      label: "Set status to new",
       type: "POST",
       icon: <CippIcons.PlayArrow />,
       url: "/api/ExecSetMdoAlert",
       data: {
         GUID: "id",
-        Status: "!active",
+        Status: "!new",
       },
-      confirmText: "Are you sure you want to set the status to active?",
+      confirmText: "Are you sure you want to set the status to new?",
     },
     {
       label: "Set status to in progress",
@@ -49,7 +50,19 @@ const Page = () => {
         GUID: "id",
         Status: "!resolved",
       },
+      fields: classificationFields({ optional: true }),
       confirmText: "Are you sure you want to set the status to resolved?",
+    },
+    {
+      label: "Set classification",
+      type: "POST",
+      icon: <CippIcons.FactCheck />,
+      url: "/api/ExecSetMdoAlert",
+      data: {
+        GUID: "id",
+      },
+      fields: classificationFields(),
+      confirmText: "Select what this alert turned out to be.",
     },
   ];
 

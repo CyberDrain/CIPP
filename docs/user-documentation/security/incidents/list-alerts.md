@@ -16,7 +16,7 @@ Security alerts raised across the selected tenant's Microsoft 365 security produ
 | Severity         | The severity assigned to the alert by the product that raised it.                                  |
 | Category         | The category the alert was raised under.                                                           |
 
-The Extended Info flyout adds **Involved Users**, the user accounts recorded as evidence on the alert, so you can see who it concerns without opening the security portal.
+The Extended Info flyout adds the **Classification** and **Determination** recorded on the alert, and **Involved Users**, the user accounts recorded as evidence on the alert, so you can see who it concerns without opening the security portal.
 
 {% hint style="info" %}
 Selecting All Tenants queues a background job that collects alerts from every tenant, and the page tells you it is still loading. Come back in a few minutes for a complete list.
@@ -24,6 +24,6 @@ Selecting All Tenants queues a background job that collects alerts from every te
 
 ## Table Actions
 
-<table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>Set status to in progress</td><td>Marks the alert as being worked on.</td><td>true</td></tr><tr><td>Set status to resolved</td><td>Closes the alert.</td><td>true</td></tr><tr><td>More Info</td><td>Opens the Extended Info flyout with the full details for the selected row.</td><td>false</td></tr></tbody></table>
+<table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>Set status to in progress</td><td>Marks the alert as being worked on.</td><td>true</td></tr><tr><td>Set status to resolved</td><td>Closes the alert, with an optional classification.</td><td>true</td></tr><tr><td>Set classification</td><td>Records what the alert turned out to be: a <strong>Classification</strong> and a <strong>Determination</strong>. The choices are listed under <a href="list-incidents.md#classification">Incidents</a>.</td><td>true</td></tr><tr><td>More Info</td><td>Opens the Extended Info flyout with the full details for the selected row.</td><td>false</td></tr></tbody></table>
 
 {% include "../../../../.gitbook/includes/feature-request.md" %}

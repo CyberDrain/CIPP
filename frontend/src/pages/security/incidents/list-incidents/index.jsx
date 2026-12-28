@@ -15,6 +15,7 @@ import {
 import { Grid } from '@mui/system'
 import { useForm } from 'react-hook-form'
 import CippFormComponent from '../../../../components/CippComponents/CippFormComponent'
+import { classificationFields } from '../../../../components/CippComponents/CippClassificationFields'
 import { useSettings } from '../../../../hooks/use-settings'
 
 const defaultStartDate = (() => {
@@ -187,6 +188,7 @@ const Page = () => {
         Status: '!resolved',
       },
       fields: [
+        ...classificationFields({ optional: true }),
         {
           type: 'textField',
           name: 'Comment',
@@ -196,6 +198,17 @@ const Page = () => {
         },
       ],
       confirmText: 'Are you sure you want to set the status to resolved?',
+    },
+    {
+      label: 'Set classification',
+      type: 'POST',
+      icon: <CippIcons.FactCheck />,
+      url: '/api/ExecSetSecurityIncident',
+      data: {
+        GUID: 'Id',
+      },
+      fields: classificationFields(),
+      confirmText: 'Select what this incident turned out to be.',
     },
     {
       label: 'Set severity',

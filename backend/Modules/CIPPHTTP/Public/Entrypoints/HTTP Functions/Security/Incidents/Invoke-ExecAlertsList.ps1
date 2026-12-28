@@ -28,16 +28,18 @@ function Invoke-ExecAlertsList {
         $DisplayableAlerts = @(foreach ($Alert in $Alerts) {
                 if ($null -eq $Alert.id) { continue }
                 @{
-                    Tenant        = $Alert.Tenant ?? $TenantFilter
-                    GUID          = (New-Guid).Guid
-                    Id            = $Alert.id
-                    Title         = $Alert.title
-                    Category      = $Alert.category
-                    EventDateTime = $Alert.firstActivityDateTime
-                    Severity      = $Alert.severity
-                    Status        = $Alert.status
-                    RawResult     = $Alert
-                    InvolvedUsers = @($Alert.evidence | Where-Object { $_.'@odata.type' -eq '#microsoft.graph.security.userEvidence' }).userAccount
+                    Tenant         = $Alert.Tenant ?? $TenantFilter
+                    GUID           = (New-Guid).Guid
+                    Id             = $Alert.id
+                    Title          = $Alert.title
+                    Category       = $Alert.category
+                    EventDateTime  = $Alert.firstActivityDateTime
+                    Severity       = $Alert.severity
+                    Status         = $Alert.status
+                    Classification = $Alert.classification
+                    Determination  = $Alert.determination
+                    RawResult      = $Alert
+                    InvolvedUsers  = @($Alert.evidence | Where-Object { $_.'@odata.type' -eq '#microsoft.graph.security.userEvidence' }).userAccount
                 }
             }) | Sort-Object -Property EventDateTime -Descending
         $Open = @($DisplayableAlerts | Where-Object { $_.Status -in 'new', 'inProgress' })

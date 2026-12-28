@@ -37,7 +37,8 @@ function Get-CIPPBackup {
 
         if ($TenantFilter -and $TenantFilter -ne 'AllTenants') {
             $TenantFilterValue = ConvertTo-CIPPODataFilterValue -Value $TenantFilter -Type 'String'
-            $Conditions.Add("RowKey gt '$($TenantFilterValue)' and RowKey lt '$($TenantFilterValue)~'")
+            # Keyed '<tenant>_<date>': without the '_', example.com also matches example.com.au
+            $Conditions.Add("RowKey gt '$($TenantFilterValue)_' and RowKey lt '$($TenantFilterValue)_~'")
         }
 
         $Filter = $Conditions -join ' and '

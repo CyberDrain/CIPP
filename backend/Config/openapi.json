@@ -13839,7 +13839,8 @@
                           "description": "Extract value from object"
                         }
                       }
-                    }
+                    },
+                    "description": "At least one domain, group or recipient must remain"
                   },
                   "RuleName": {
                     "type": "string"
@@ -13882,7 +13883,8 @@
                           "description": "Extract value from object"
                         }
                       }
-                    }
+                    },
+                    "description": "At least one domain, group or recipient must remain"
                   },
                   "State": {
                     "type": "string"
@@ -13933,6 +13935,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
           },
           "401": {
             "description": "Unauthorized - invalid or missing bearer token"

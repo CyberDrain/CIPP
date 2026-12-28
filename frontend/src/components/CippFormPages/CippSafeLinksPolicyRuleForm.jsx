@@ -122,7 +122,7 @@ export const safeLinksDataUtils = {
             TemplateName: values.TemplateName,
             TemplateDescription: values.TemplateDescription,
             // If no policy description provided, use template description as fallback
-            AdminDisplayName: values.AdminDisplayName || values.Description,
+            AdminDisplayName: values.AdminDisplayName || values.TemplateDescription,
             State: ruleValues.State,
           };
 
@@ -153,7 +153,8 @@ export const safeLinksDataUtils = {
       RuleName: data.RuleName,
       Priority: data.Priority,
       Comments: data.Comments,
-      State: data.State,
+      // Exchange and templates give the state as text, the switch needs a boolean
+      State: data.State === true || data.State === "Enabled",
       SentTo: data.SentTo || [],
       ExceptIfSentTo: data.ExceptIfSentTo || [],
       SentToMemberOf: data.SentToMemberOf || [],

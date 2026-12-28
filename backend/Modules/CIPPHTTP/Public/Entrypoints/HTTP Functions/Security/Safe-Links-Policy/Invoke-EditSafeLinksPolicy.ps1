@@ -82,7 +82,7 @@ function Invoke-EditSafeLinksPolicy {
     $EnableForInternalSenders = $Request.Body.EnableForInternalSenders
     $DeliverMessageAfterScan = $Request.Body.DeliverMessageAfterScan
     $DisableUrlRewrite = $Request.Body.DisableUrlRewrite
-    $DoNotRewriteUrls = ConvertTo-FieldArray -Field $Request.Body.DoNotRewriteUrls
+    $DoNotRewriteUrls = @(ConvertTo-FieldArray -Field $Request.Body.DoNotRewriteUrls)
     $AdminDisplayName = $Request.Body.AdminDisplayName
     $CustomNotificationText = $Request.Body.CustomNotificationText
     $EnableOrganizationBranding = $Request.Body.EnableOrganizationBranding
@@ -93,12 +93,18 @@ function Invoke-EditSafeLinksPolicy {
     $State = $Request.Body.State
 
     # Process recipient-related parameters
-    $SentTo = ConvertTo-FieldArray -Field $Request.Body.SentTo
-    $SentToMemberOf = ConvertTo-FieldArray -Field $Request.Body.SentToMemberOf
-    $RecipientDomainIs = ConvertTo-FieldArray -Field $Request.Body.RecipientDomainIs
-    $ExceptIfSentTo = ConvertTo-FieldArray -Field $Request.Body.ExceptIfSentTo
-    $ExceptIfSentToMemberOf = ConvertTo-FieldArray -Field $Request.Body.ExceptIfSentToMemberOf
-    $ExceptIfRecipientDomainIs = ConvertTo-FieldArray -Field $Request.Body.ExceptIfRecipientDomainIs
+    $SentTo = @(ConvertTo-FieldArray -Field $Request.Body.SentTo)
+    $SentToMemberOf = @(ConvertTo-FieldArray -Field $Request.Body.SentToMemberOf)
+    $RecipientDomainIs = @(ConvertTo-FieldArray -Field $Request.Body.RecipientDomainIs)
+    $ExceptIfSentTo = @(ConvertTo-FieldArray -Field $Request.Body.ExceptIfSentTo)
+    $ExceptIfSentToMemberOf = @(ConvertTo-FieldArray -Field $Request.Body.ExceptIfSentToMemberOf)
+    $ExceptIfRecipientDomainIs = @(ConvertTo-FieldArray -Field $Request.Body.ExceptIfRecipientDomainIs)
+
+    # At least one domain, group or recipient must remain
+    if ($null -ne $Request.Body.SentTo -and $null -ne $Request.Body.SentToMemberOf -and $null -ne $Request.Body.RecipientDomainIs -and
+        ($SentTo.Count + $SentToMemberOf.Count + $RecipientDomainIs.Count) -eq 0) {
+        return ([HttpResponseContext]@{ StatusCode = [HttpStatusCode]::BadRequest; Body = @{ Results = 'Select at least one domain, group or recipient the policy applies to' } })
+    }
 
     $Results = [System.Collections.ArrayList]@()
     $hasPolicyParams = $false
@@ -113,7 +119,7 @@ function Invoke-EditSafeLinksPolicy {
             Identity = $PolicyName
         }
 
-        # Only add parameters that are explicitly provided
+        # Only add parameters that are explicitly provided. An empty list clears the field, a missing one leaves it unchanged
         if ($null -ne $EnableSafeLinksForEmail) { $policyParams.Add('EnableSafeLinksForEmail', $EnableSafeLinksForEmail); $hasPolicyParams = $true }
         if ($null -ne $EnableSafeLinksForTeams) { $policyParams.Add('EnableSafeLinksForTeams', $EnableSafeLinksForTeams); $hasPolicyParams = $true }
         if ($null -ne $EnableSafeLinksForOffice) { $policyParams.Add('EnableSafeLinksForOffice', $EnableSafeLinksForOffice); $hasPolicyParams = $true }
@@ -123,7 +129,11 @@ function Invoke-EditSafeLinksPolicy {
         if ($null -ne $EnableForInternalSenders) { $policyParams.Add('EnableForInternalSenders', $EnableForInternalSenders); $hasPolicyParams = $true }
         if ($null -ne $DeliverMessageAfterScan) { $policyParams.Add('DeliverMessageAfterScan', $DeliverMessageAfterScan); $hasPolicyParams = $true }
         if ($null -ne $DisableUrlRewrite) { $policyParams.Add('DisableUrlRewrite', $DisableUrlRewrite); $hasPolicyParams = $true }
-        if ($null -ne $DoNotRewriteUrls -and $DoNotRewriteUrls.Count -gt 0) { $policyParams.Add('DoNotRewriteUrls', $DoNotRewriteUrls); $hasPolicyParams = $true }
+        if ($null -ne $Request.Body.DoNotRewriteUrls) {
+            # Exchange ignores an empty array here, an empty hashtable clears the list
+            $policyParams.Add('DoNotRewriteUrls', ($DoNotRewriteUrls.Count -gt 0 ? $DoNotRewriteUrls : @{ '@odata.type' = '#Exchange.GenericHashTable' }))
+            $hasPolicyParams = $true
+        }
         if ($null -ne $AdminDisplayName) { $policyParams.Add('AdminDisplayName', $AdminDisplayName); $hasPolicyParams = $true }
         if ($null -ne $CustomNotificationText) { $policyParams.Add('CustomNotificationText', $CustomNotificationText); $hasPolicyParams = $true }
         if ($null -ne $EnableOrganizationBranding) { $policyParams.Add('EnableOrganizationBranding', $EnableOrganizationBranding); $hasPolicyParams = $true }
@@ -136,12 +146,12 @@ function Invoke-EditSafeLinksPolicy {
         # Add parameters that are explicitly provided
         if ($null -ne $Comments) { $ruleParams.Add('Comments', $Comments); $hasRuleParams = $true }
         if ($null -ne $Priority) { $ruleParams.Add('Priority', $Priority); $hasRuleParams = $true }
-        if ($SentTo.Count -gt 0) { $ruleParams.Add('SentTo', $SentTo); $hasRuleParams = $true }
-        if ($SentToMemberOf.Count -gt 0) { $ruleParams.Add('SentToMemberOf', $SentToMemberOf); $hasRuleParams = $true }
-        if ($RecipientDomainIs.Count -gt 0) { $ruleParams.Add('RecipientDomainIs', $RecipientDomainIs); $hasRuleParams = $true }
-        if ($ExceptIfSentTo.Count -gt 0) { $ruleParams.Add('ExceptIfSentTo', $ExceptIfSentTo); $hasRuleParams = $true }
-        if ($ExceptIfSentToMemberOf.Count -gt 0) { $ruleParams.Add('ExceptIfSentToMemberOf', $ExceptIfSentToMemberOf); $hasRuleParams = $true }
-        if ($ExceptIfRecipientDomainIs.Count -gt 0) { $ruleParams.Add('ExceptIfRecipientDomainIs', $ExceptIfRecipientDomainIs); $hasRuleParams = $true }
+        if ($null -ne $Request.Body.SentTo) { $ruleParams.Add('SentTo', $SentTo); $hasRuleParams = $true }
+        if ($null -ne $Request.Body.SentToMemberOf) { $ruleParams.Add('SentToMemberOf', $SentToMemberOf); $hasRuleParams = $true }
+        if ($null -ne $Request.Body.RecipientDomainIs) { $ruleParams.Add('RecipientDomainIs', $RecipientDomainIs); $hasRuleParams = $true }
+        if ($null -ne $Request.Body.ExceptIfSentTo) { $ruleParams.Add('ExceptIfSentTo', $ExceptIfSentTo); $hasRuleParams = $true }
+        if ($null -ne $Request.Body.ExceptIfSentToMemberOf) { $ruleParams.Add('ExceptIfSentToMemberOf', $ExceptIfSentToMemberOf); $hasRuleParams = $true }
+        if ($null -ne $Request.Body.ExceptIfRecipientDomainIs) { $ruleParams.Add('ExceptIfRecipientDomainIs', $ExceptIfRecipientDomainIs); $hasRuleParams = $true }
 
         # Now perform only the necessary operations
 

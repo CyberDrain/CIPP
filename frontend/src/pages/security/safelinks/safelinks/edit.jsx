@@ -1,5 +1,6 @@
 import { Box, Alert } from "@mui/material";
 import CippFormPage from "../../../../components/CippFormPages/CippFormPage";
+import CippFormSkeleton from "../../../../components/CippFormPages/CippFormSkeleton";
 import { Layout as DashboardLayout } from "../../../../layouts/index";
 import { useForm } from "react-hook-form";
 import { useSettings } from "../../../../hooks/use-settings";
@@ -23,32 +24,34 @@ const Page = () => {
   });
 
   // Get existing policy and rule data
+  const queryKey = `SafeLinksPolicy-${userSettingsDefaults.currentTenant}-${PolicyName}-${RuleName}`;
   const policyData = ApiGetCall({
     url: `/api/ListSafeLinksPolicyDetails?PolicyName=${PolicyName}&RuleName=${RuleName}&tenantFilter=${userSettingsDefaults.currentTenant}`,
-    queryKey: `SafeLinksPolicy-${PolicyName}`,
+    queryKey: queryKey,
     waiting: !!PolicyName,
+    // The row actions change the rule too, so never start from cached values
+    staleTime: 0,
+    refetchOnReconnect: false,
   });
+  // The form saves every field it shows, so it is only usable once both halves have loaded
+  const { Policy: policy, Rule: rule } = policyData.data?.Results ?? {};
+  const isLoaded = policyData.isSuccess && !policyData.isFetching && !!policy && !!rule;
 
   // Populate forms with existing data when available
   useEffect(() => {
-    if (policyData.isSuccess && policyData.data?.Results) {
-      const results = policyData.data.Results;
-      const policy = results.Policy || {};
-      const rule = results.Rule || {};
-
+    if (isLoaded) {
       // Combine policy and rule data
       const combinedData = {
         ...policy,
         ...rule,
-        RuleName: rule.RuleName || RuleName,
-        SafeLinksPolicy: policy.PolicyName || PolicyName,
-        State: rule.State,
+        PolicyName: PolicyName,
+        RuleName: RuleName,
       };
 
       // Use utility to populate form
       safeLinksDataUtils.populateFormData(formControl, combinedData, userSettingsDefaults, 'edit');
     }
-  }, [policyData.isSuccess, policyData.data, PolicyName, RuleName, formControl, userSettingsDefaults]);
+  }, [isLoaded, policy, rule, PolicyName, RuleName, formControl, userSettingsDefaults]);
 
   // Use the utility to create the data formatter
   const customDataFormatter = safeLinksDataUtils.createDataFormatter(formControl, 'edit');
@@ -61,17 +64,23 @@ const Page = () => {
         formControl={formControl}
         customDataformatter={customDataFormatter}
         postUrl="/api/EditSafeLinkspolicy"
-        queryKey={`SafeLinks-${userSettingsDefaults.currentTenant}-${PolicyName}`}
+        queryKey={queryKey}
         isLoading={policyData.isFetching}
         allowResubmit={true}
-        hideSubmit={!PolicyName}
+        hideSubmit={!isLoaded}
       >
         {!PolicyName && (
           <Alert severity="info" sx={{ m: 2 }}>
             No policy selected. Open this page from the Safe Links Overview list to edit a policy.
           </Alert>
         )}
-        {PolicyName && (
+        {policyData.isFetching && <CippFormSkeleton layout={[2, 3, 3, 3, 2, 1]} />}
+        {PolicyName && !isLoaded && !policyData.isFetching && (
+          <Alert severity="error" sx={{ m: 2 }}>
+            Could not load this policy and its rule from the selected tenant.
+          </Alert>
+        )}
+        {isLoaded && (
           <Box sx={{ my: 2 }}>
             <Box sx={{ mb: 4 }}>
               <SafeLinksForm

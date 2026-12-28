@@ -146,12 +146,15 @@ function New-CIPPBackupTask {
         }
 
         'CippWebhookAlerts' {
+            # Alerts can be stored under the tenant's initial domain or its customerId
+            $TenantKeys = (Get-CIPPTenantPartitionKey -TenantFilter $TenantFilter).All
             $WebhookTable = Get-CIPPTable -TableName 'WebhookRules'
-            Get-CIPPAzDataTableEntity @WebhookTable | Where-Object { $TenantFilter -in ($_.Tenants | ConvertFrom-Json).value }
+            Get-CIPPAzDataTableEntity @WebhookTable | Where-Object { @(($_.Tenants | ConvertFrom-Json).value).Where({ $_ -in $TenantKeys }) }
         }
         'CippScriptedAlerts' {
+            $TenantKeys = (Get-CIPPTenantPartitionKey -TenantFilter $TenantFilter).All
             $ScheduledTasks = Get-CIPPTable -TableName 'ScheduledTasks'
-            Get-CIPPAzDataTableEntity @ScheduledTasks -Filter "PartitionKey eq 'ScheduledTask' and (Hidden eq true or Hidden eq 'True')" | Where-Object { $_.command -like 'Get-CippAlert*' -and $TenantFilter -in $_.Tenant }
+            Get-CIPPAzDataTableEntity @ScheduledTasks -Filter "PartitionKey eq 'ScheduledTask' and (Hidden eq true or Hidden eq 'True')" | Where-Object { $_.command -like 'Get-CippAlert*' -and $_.Tenant -in $TenantKeys }
         }
     }
 }

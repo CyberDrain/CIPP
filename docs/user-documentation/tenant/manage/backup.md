@@ -61,7 +61,7 @@ Lists the components included in the current schedule as a set of tags. Where a 
 
 ## Backup History
 
-Each backup is shown as a card, most recent first. Use the refresh button to pull the latest backups from storage. With All Tenants selected, each card also shows which tenant the backup came from, and the tenant selector filters the list.
+Each backup is shown as a card, most recent first. Use the refresh button to pull the latest backups from storage. With All Tenants selected, each card also shows which tenant the backup came from, and the tenant selector filters the list. A tenant's backups stay in its history when its default domain changes.
 
 | Item              | Description                                                               |
 | ----------------- | ------------------------------------------------------------------------- |

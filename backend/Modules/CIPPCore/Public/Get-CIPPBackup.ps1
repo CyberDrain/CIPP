@@ -28,29 +28,38 @@ function Get-CIPPBackup {
 
         if ($Name) {
             $Name = ConvertTo-CIPPODataFilterValue -Value $Name -Type 'String'
-            $Conditions.Add("RowKey eq '$($Name)' or OriginalEntityId eq '$($Name)'")
+            $Conditions.Add("(RowKey eq '$($Name)' or OriginalEntityId eq '$($Name)')")
         }
 
         if ($NameOnly.IsPresent) {
-            $Table.Property = @('PartitionKey', 'RowKey', 'Timestamp', 'BackupIsBlob', 'BackupItems')
+            $Table.Property = @('PartitionKey', 'RowKey', 'Timestamp', 'BackupIsBlob', 'BackupItems', 'customerId')
         }
 
         if ($TenantFilter -and $TenantFilter -ne 'AllTenants') {
-            $TenantFilterValue = ConvertTo-CIPPODataFilterValue -Value $TenantFilter -Type 'String'
-            # Keyed '<tenant>_<date>': without the '_', example.com also matches example.com.au
-            $Conditions.Add("RowKey gt '$($TenantFilterValue)_' and RowKey lt '$($TenantFilterValue)_~'")
+            # Keyed '<domain>_<date>' with the domain of that day: only the customerId finds a backup from before a domain change
+            $TenantKeys = Get-CIPPTenantPartitionKey -TenantFilter $TenantFilter
+            $TenantConditions = @(
+                foreach ($Key in $TenantKeys.All) {
+                    $SafeKey = ConvertTo-CIPPODataFilterValue -Value $Key -Type 'String'
+                    # Without the '_', example.com also matches example.com.au
+                    "(RowKey gt '$($SafeKey)_' and RowKey lt '$($SafeKey)_~')"
+                }
+                "customerId eq '$(ConvertTo-CIPPODataFilterValue -Value $TenantKeys.Primary -Type 'String')'"
+            )
+            $Conditions.Add("($($TenantConditions -join ' or '))")
         }
 
         $Filter = $Conditions -join ' and '
         $Table.Filter = $Filter
         Write-Information "Constructed filter: $Filter"
         $Info = Get-CIPPAzDataTableEntity @Table
+        if ($TenantKeys.Tenant) {
+            # A domain can move between tenants, so a customerId on the backup outranks the domain in its key
+            $Info = $Info | Where-Object { -not $_.customerId -or $_.customerId -eq $TenantKeys.Primary }
+        }
 
         if ($NameOnly.IsPresent) {
             return @($Info | Where-Object { $_.RowKey -notmatch '-part[0-9]+$' })
-        }
-        if ($TenantFilter -and $TenantFilter -ne 'AllTenants') {
-            $Info = $Info | Where-Object { $_.TenantFilter -eq $TenantFilter }
         }
 
         foreach ($item in $Info) {

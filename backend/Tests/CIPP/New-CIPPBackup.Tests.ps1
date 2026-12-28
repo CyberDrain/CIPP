@@ -46,6 +46,7 @@ BeforeAll {
     function Add-CIPPAzDataTableEntity { param($TableName, $Entity, [switch]$Force) $script:Row = $Entity }
     function New-CIPPBackupTask {
         param($Task, $TenantFilter)
+        $script:TaskTenant = $TenantFilter
         switch ($Task) {
             'users' { [pscustomobject]@{ id = 'u1' }; [pscustomobject]@{ id = 'u2' } }
             'ca' { '{"displayName":"Block legacy"}' }
@@ -55,7 +56,7 @@ BeforeAll {
     function Get-Tenants {
         param($TenantFilter)
         switch ($TenantFilter) {
-            'contoso.com' { [pscustomobject]@{ customerId = 'contoso-id'; defaultDomainName = 'contoso.com' } }
+            { $_ -in 'contoso.com', 'contoso-id' } { [pscustomobject]@{ customerId = 'contoso-id'; defaultDomainName = 'contoso.com' } }
             'shared.com' { [pscustomobject]@{ customerId = 'first-id' }, [pscustomobject]@{ customerId = 'second-id' } }
         }
     }
@@ -169,6 +170,15 @@ Describe 'New-CIPPBackup tenant backup' {
         $Written[0].item | Should -Be 'users'
         $Written[1].data.id | Should -Be 'u2'
         ($Row.BackupItems | ConvertFrom-Json).users | Should -Be 2
+    }
+
+    It 'backs up a schedule stored by customerId under the current default domain' {
+        $null = New-CIPPBackup -backupType 'Scheduled' -TenantFilter 'contoso-id' -ScheduledBackupValues @{ users = $true }
+
+        $Row.TenantFilter | Should -Be 'contoso.com'
+        $Row.customerId | Should -Be 'contoso-id'
+        $Row.RowKey | Should -Match '^contoso\.com_'
+        $script:TaskTenant | Should -Be 'contoso.com'
     }
 
     It 'keeps string entries as they are' {

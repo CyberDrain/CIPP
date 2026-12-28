@@ -117,5 +117,3 @@ export const CippGSADeployTemplateDrawer = ({
     </CippOffCanvas>
   )
 }
-
-export default CippGSADeployTemplateDrawer

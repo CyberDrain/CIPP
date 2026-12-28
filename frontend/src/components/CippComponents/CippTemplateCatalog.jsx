@@ -434,7 +434,6 @@ export const CippTemplateCatalog = ({
   })
 
   const importMutation = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: [...relatedQueryKeys, 'CommunityRepoTemplates'],
   })
 

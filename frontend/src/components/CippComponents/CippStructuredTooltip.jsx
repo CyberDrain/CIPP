@@ -99,5 +99,3 @@ export const CippStructuredTooltip = ({
     </Tooltip>
   )
 }
-
-export default CippStructuredTooltip

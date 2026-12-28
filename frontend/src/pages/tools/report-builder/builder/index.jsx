@@ -1189,13 +1189,6 @@ const Page = () => {
     waiting: !!currentTenant,
   })
 
-  const organizationApi = ApiGetCall({
-    url: '/api/ListGraphRequest',
-    data: { tenantFilter: currentTenant, Endpoint: 'organization' },
-    queryKey: `${currentTenant}-ListGraphRequest-organization-reportbuilder`,
-    waiting: !!currentTenant,
-  })
-
   // Image data is needed here, not just names — the preview renders the preset's logo and cover.
   const brandingPresetsApi = ApiGetCall({
     url: '/api/ListBrandingPresets',
@@ -1245,23 +1238,11 @@ const Page = () => {
       (preset) => preset.id === reportSettings.brandingPresetId
     )
 
-  const tenantDisplayName =
-    organizationApi.data?.Results?.[0]?.displayName ||
-    currentTenant ||
-    'Organization'
-
   const saveTemplateCall = ApiPostCall({
-    urlFromData: true,
-    relatedQueryKeys: ['ListReportBuilderTemplates'],
-  })
-
-  const deleteTemplateCall = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: ['ListReportBuilderTemplates'],
   })
 
   const scheduleCall = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: ['ScheduledTasks'],
   })
 

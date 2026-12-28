@@ -98,7 +98,6 @@ const Page = () => {
         queryKey={["ListOffboardTenants", "TenantSelector"]}
         formControl={formControl}
         title="Tenant Offboarding"
-        hideBackButton={true}
         hidePageType={true}
         postUrl="/api/ExecOffboardTenant"
         resetForm={true}

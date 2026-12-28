@@ -70,7 +70,6 @@ export const CippSankey = ({ data, onNodeClick, onLinkClick }) => {
 
   return (
     <div
-      className={`h-full w-full ${isDark ? "sankey-dark-mode" : "sankey-light-mode"}`}
       style={{
         height: "100%",
         width: "100%",

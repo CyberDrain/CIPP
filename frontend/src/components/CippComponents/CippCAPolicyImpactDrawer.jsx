@@ -499,5 +499,3 @@ export const CippCAPolicyImpactDrawer = ({
     </>
   )
 }
-
-export default CippCAPolicyImpactDrawer

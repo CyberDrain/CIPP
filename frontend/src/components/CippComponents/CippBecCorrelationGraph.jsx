@@ -502,5 +502,3 @@ export const CippBecCorrelationGraph = ({
     </Box>
   )
 }
-
-export default CippBecCorrelationGraph

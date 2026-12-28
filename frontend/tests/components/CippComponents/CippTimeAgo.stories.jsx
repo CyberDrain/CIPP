@@ -9,10 +9,6 @@ export default {
       control: { type: 'select' },
       options: ['text', 'chip'],
     },
-    timeStyle: {
-      control: { type: 'select' },
-      options: ['round-minute', 'round', 'mini', 'short', 'long'],
-    },
   },
 }
 

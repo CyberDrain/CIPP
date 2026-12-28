@@ -103,58 +103,6 @@ export const hasAccess = ({
 }
 
 /**
- * Hook for checking permissions in React components
- * @param {string[]} requiredPermissions - Array of required permissions (can include wildcards)
- * @param {string[]} requiredRoles - Array of required roles
- * @returns {boolean} - True if user has access
- */
-export const useHasAccess = (requiredPermissions = [], requiredRoles = []) => {
-  // This would typically use a context or hook to get current user permissions
-  // For now, we'll return a function that can be called with user data
-  return (userPermissions, userRoles) => {
-    return hasAccess({
-      userPermissions,
-      userRoles,
-      requiredPermissions,
-      requiredRoles,
-    })
-  }
-}
-
-/**
- * Higher-order component to conditionally render based on permissions
- * @param {Object} config - Configuration object
- * @param {React.Component} config.component - Component to render if user has access
- * @param {string[]} config.requiredPermissions - Array of required permissions
- * @param {string[]} config.requiredRoles - Array of required roles
- * @param {React.Component} config.fallback - Component to render if user doesn't have access
- * @returns {React.Component} - Conditional component
- */
-export const withPermissions = ({
-  component: Component,
-  requiredPermissions = [],
-  requiredRoles = [],
-  fallback = null,
-}) => {
-  return (props) => {
-    const { userPermissions, userRoles, ...restProps } = props
-
-    const hasRequiredAccess = hasAccess({
-      userPermissions,
-      userRoles,
-      requiredPermissions,
-      requiredRoles,
-    })
-
-    if (hasRequiredAccess) {
-      return <Component {...restProps} />
-    }
-
-    return fallback
-  }
-}
-
-/**
  * Permission-aware Button component
  * @param {Object} props - Button props
  * @param {string[]} props.requiredPermissions - Array of required permissions
@@ -206,37 +154,4 @@ export const PermissionButton = ({
       {children}
     </Button>
   )
-}
-
-/**
- * Permission-aware conditional rendering component
- * @param {Object} props - Component props
- * @param {string[]} props.requiredPermissions - Array of required permissions
- * @param {string[]} props.requiredRoles - Array of required roles
- * @param {React.ReactNode} props.children - Content to render if user has access
- * @param {React.ReactNode} props.fallback - Content to render if user doesn't have access
- * @returns {React.Component} - Conditional component
- */
-export const PermissionCheck = ({
-  requiredPermissions = [],
-  requiredRoles = [],
-  children,
-  fallback = null,
-}) => {
-  const { userPermissions, userRoles, isAuthenticated } = usePermissions()
-
-  const hasRequiredAccess =
-    isAuthenticated &&
-    hasAccess({
-      userPermissions,
-      userRoles,
-      requiredPermissions,
-      requiredRoles,
-    })
-
-  if (hasRequiredAccess) {
-    return children
-  }
-
-  return fallback
 }

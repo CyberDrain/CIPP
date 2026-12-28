@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { CippIcons } from "../../utils/icon-registry";
 import { Stack, Typography, CircularProgress, SvgIcon, Box, Chip, Skeleton } from "@mui/material";
 import CippButtonCard from "../CippCards/CippButtonCard";
@@ -7,20 +6,13 @@ import { CippApiResults } from "../CippComponents/CippApiResults";
 import { CIPPM365OAuthButton } from "../CippComponents/CIPPM365OAuthButton";
 import { getCippTranslation } from "../../utils/get-cipp-translation";
 
-export const CIPPDeploymentUpdateTokens = ({ formControl }) => {
-  const [tokens, setTokens] = useState(null);
-
+export const CIPPDeploymentUpdateTokens = () => {
   // Get application ID information for the card header
   const appId = ApiGetCall({
     url: `/api/ExecListAppId`,
     queryKey: "listAppId",
     waiting: true,
   });
-
-  // Handle successful authentication
-  const handleAuthSuccess = (tokenData) => {
-    setTokens(tokenData);
-  };
 
   return (
     <Stack spacing={2}>
@@ -44,7 +36,6 @@ export const CIPPDeploymentUpdateTokens = ({ formControl }) => {
         }
         CardButton={
           <CIPPM365OAuthButton
-            onAuthSuccess={handleAuthSuccess}
             buttonText="Refresh Graph Token (Popup)"
           />
         }
@@ -143,5 +134,3 @@ export const CIPPDeploymentUpdateTokens = ({ formControl }) => {
     </Stack>
   );
 };
-
-export default CIPPDeploymentUpdateTokens;

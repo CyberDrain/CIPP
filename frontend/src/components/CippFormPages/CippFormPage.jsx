@@ -1,12 +1,10 @@
 import { useRouter } from 'next/router'
-import { CippIcons } from '../../utils/icon-registry'
 import { useTabNavigation, useTitleClaimedByTabPicker } from '../../layouts/tab-navigation-context'
 import {
   Box,
   Container,
   Stack,
   Button,
-  SvgIcon,
   Typography,
   Card,
   CardContent,
@@ -26,7 +24,6 @@ export const useCippFormPageActions = () => useContext(CippFormPageContext)
 const CippFormPage = (props) => {
   const {
     title,
-    backButtonTitle,
     titleButton,
     formPageType = 'Add',
     children,
@@ -36,7 +33,6 @@ const CippFormPage = (props) => {
     customDataformatter,
     resetForm = false,
     preserveNullValues = false,
-    hideBackButton = false,
     hidePageType = false,
     hideTitle = false,
     hideSubmit = false,
@@ -46,7 +42,6 @@ const CippFormPage = (props) => {
     // (values) => [{ url, data }] posted after postUrl succeeds; their results render in the
     // same results section as the primary submission
     followUpRequests,
-    ...other
   } = props
   const router = useRouter()
   const ancestorHasGutters = useTabNavigation()?.providesGutters ?? false
@@ -58,7 +53,6 @@ const CippFormPage = (props) => {
   const titleClaimed = useTitleClaimedByTabPicker(renderedTitle) && !titleButton
   //check if there are
   const postCall = ApiPostCall({
-    datafromUrl: true,
     relatedQueryKeys: queryKey,
     onResult: (result) => {
       if (onSubmitResult) {
@@ -80,10 +74,6 @@ const CippFormPage = (props) => {
       formControl.reset(resetValues)
     }
   }, [router])
-
-  const handleBackClick = () => {
-    router.back() // Navigate to the previous page when the button is clicked
-  }
 
   useEffect(() => {
     if (postCall.isSuccess) {

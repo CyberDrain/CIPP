@@ -7,9 +7,7 @@ import CippFormComponent from "../CippComponents/CippFormComponent";
 import { useForm } from "react-hook-form";
 
 const CippSiemSettings = () => {
-  const generateSas = ApiPostCall({
-    datafromUrl: true,
-  });
+  const generateSas = ApiPostCall({});
 
   const formControl = useForm({
     mode: "onChange",
@@ -24,7 +22,6 @@ const CippSiemSettings = () => {
     generateSas.mutate({
       url: "/api/ExecCippLogsSas",
       data: { Days: parseInt(days, 10) },
-      queryKey: "ExecCippLogsSas",
     });
   };
 

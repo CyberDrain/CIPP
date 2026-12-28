@@ -145,5 +145,3 @@ export const CippTestMessageResults = ({ jobId }) => {
     </Stack>
   )
 }
-
-export default CippTestMessageResults

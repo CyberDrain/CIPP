@@ -270,5 +270,3 @@ export const CippBecRemediationHistory = ({
     </CippButtonCard>
   )
 }
-
-export default CippBecRemediationHistory

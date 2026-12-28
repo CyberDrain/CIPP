@@ -6,8 +6,7 @@
       "endpoint": "/users",
       "$select": "userPrincipalName,mail,proxyAddresses",
       "$filter": ""
-    },
-    "isBuiltin": true
+    }
   },
   {
     "name": "Licensed Users",
@@ -16,8 +15,7 @@
       "endpoint": "/users",
       "$filter": "assignedLicenses/$count ne 0",
       "$count": true
-    },
-    "isBuiltin": true
+    }
   },
   {
     "name": "Licensed and Enabled Users",
@@ -26,8 +24,7 @@
       "endpoint": "/users",
       "$filter": "assignedLicenses/$count ne 0 and accountEnabled eq true",
       "$count": true
-    },
-    "isBuiltin": true
+    }
   },
   {
     "name": "All Devices listing ID, Displayname, and registration status",
@@ -36,8 +33,7 @@
       "endpoint": "/devices",
       "$select": "deviceId,displayName,profileType,registrationDateTime,trustType",
       "$filter": ""
-    },
-    "isBuiltin": true
+    }
   },
   {
     "name": "All contacts and their mail addresses",
@@ -46,8 +42,7 @@
       "endpoint": "/contacts",
       "$select": "companyName,displayName,mail,proxyAddresses",
       "$filter": ""
-    },
-    "isBuiltin": true
+    }
   },
   {
     "name": "Outlook Agents used in last 90 days",
@@ -56,8 +51,7 @@
       "endpoint": "reports/getEmailAppUsageUserDetail(period='D90')",
       "$format": "application/json",
       "$filter": "",
-      "$select": "",
-      "isBuiltin": true
+      "$select": ""
     }
   },
   {
@@ -68,8 +62,7 @@
       "$format": "application/json",
       "$filter": null,
       "$select": ""
-    },
-    "isBuiltin": true
+    }
   },
   {
     "name": "All Enterprise Applications",
@@ -77,8 +70,7 @@
     "params": {
       "endpoint": "servicePrincipals",
       "$filter": "tags/any(t:t eq 'WindowsAzureActiveDirectoryIntegratedApp')"
-    },
-    "isBuiltin": true
+    }
   },
   {
     "name": "SAML Applications",
@@ -86,8 +78,7 @@
     "params": {
       "endpoint": "servicePrincipals",
       "$filter": "tags/any(t:t eq 'WindowsAzureActiveDirectoryGalleryApplicationPrimaryV1')"
-    },
-    "isBuiltin": true
+    }
   },
   {
     "name": "Connectwise Breached Apps",
@@ -95,8 +86,7 @@
     "params": {
       "endpoint": "servicePrincipals",
       "$filter": "appId in ('b78f6a77-d4e5-46fb-87e5-d1648bd02519','24205314-2b89-4e07-a2a4-579e898a5640','b2b55f5b-7758-4719-8d8f-88ae172e6bdb','506e08f9-6e9a-4da4-942b-a099a03644ae')"
-    },
-    "isBuiltin": true
+    }
   },
   {
     "name": "Applications signed in in last 30 days",
@@ -105,8 +95,7 @@
       "endpoint": "reports/getAzureADApplicationSignInSummary(period='D30')",
       "$filter": "",
       "$select": ""
-    },
-    "isBuiltin": true
+    }
   },
   {
     "name": "User Registration Report",
@@ -116,8 +105,7 @@
       "$filter": "",
       "$select": "",
       "AsApp": true
-    },
-    "isBuiltin": true
+    }
   },
   {
     "name": "All Global Admins",
@@ -126,8 +114,7 @@
       "endpoint": "directoryRoles/roleTemplateId=62e90394-69f5-4237-9190-012177145e10/members",
       "$filter": "",
       "$select": ""
-    },
-    "isBuiltin": true
+    }
   },
   {
     "name": "Multifactor Authentication Report for Admins",
@@ -137,8 +124,7 @@
       "$filter": "IsAdmin eq true",
       "$select": "",
       "AsApp": true
-    },
-    "isBuiltin": true
+    }
   },
   {
     "name": "Secure Score with Current Score and Max Score",
@@ -149,8 +135,7 @@
       "$select": "currentscore,maxscore,activeusercount,enabledservices",
       "$filter": "",
       "NoPagination": true
-    },
-    "isBuiltin": true
+    }
   },
   {
     "name": "Organization Branding",
@@ -158,8 +143,7 @@
     "params": {
       "endpoint": "organization/%tenantid%/branding",
       "NoPagination": true
-    },
-    "isBuiltin": true
+    }
   },
   {
     "name": "User Report with Sign in Activity (Entra ID P1+)",
@@ -167,8 +151,7 @@
     "params": {
       "endpoint": "users",
       "$select": "id,displayName,userPrincipalName,accountEnabled,mail,proxyAddresses,createdDateTime,signInActivity.lastSuccessfulSignInDateTime"
-    },
-    "isBuiltin": true
+    }
   },
   {
     "name": "Users with Mailbox Type (Custom Data)",
@@ -176,8 +159,7 @@
     "params": {
       "endpoint": "users",
       "$select": "id,displayName,userPrincipalName,accountEnabled,mail,proxyAddresses,createdDateTime,%cippuserschema%.mailboxType"
-    },
-    "isBuiltin": true
+    }
   },
   {
     "name": "Users with Hard Deletion Protection",
@@ -185,8 +167,7 @@
     "params": {
       "endpoint": "/users",
       "$filter": "isHardDeleteProtectionEnabled eq true"
-    },
-    "isBuiltin": true
+    }
   },
   {
     "name": "Enterprise Applications with Hard Deletion Protection",
@@ -194,8 +175,7 @@
     "params": {
       "endpoint": "servicePrincipals",
       "$filter": "isHardDeleteProtectionEnabled eq true"
-    },
-    "isBuiltin": true
+    }
   },
   {
     "name": "App Registrations with Hard Deletion Protection",
@@ -203,7 +183,6 @@
     "params": {
       "endpoint": "applications",
       "$filter": "isHardDeleteProtectionEnabled eq true"
-    },
-    "isBuiltin": true
+    }
   }
 ]

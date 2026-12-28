@@ -9,7 +9,7 @@ import CippTenantGroupRuleBuilder from "./CippTenantGroupRuleBuilder";
 const reservedGroupNames = ["alltenants", "exported template", "template tenant", "excluded onboarded tenants"];
 
 // membersOnly: tenant onboarding owns the group, so only its members can change
-const CippAddEditTenantGroups = ({ formControl, initialValues, title, backButtonTitle, hideSubmitButton = false, membersOnly = false }) => {
+const CippAddEditTenantGroups = ({ formControl, membersOnly = false }) => {
   return (
     <>
       <Typography variant="h6">Properties</Typography>

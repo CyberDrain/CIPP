@@ -7,7 +7,6 @@ import { ApiGetCall, ApiPostCall } from '../../api/ApiCall'
 import CippFormComponent from './CippFormComponent'
 import CippJsonView from '../CippFormPages/CippJSONView'
 import { CippApiResults } from './CippApiResults'
-import { useSettings } from '../../hooks/use-settings'
 import { CippFormTenantSelector } from './CippFormTenantSelector'
 import { CippFormCondition } from './CippFormCondition'
 
@@ -22,7 +21,6 @@ export const CippCADeployDrawer = ({
   const [internalDrawerVisible, setInternalDrawerVisible] = useState(false)
   // Replace by display name is the only option that deploys a name-based template.
   const formControl = useForm({ defaultValues: { replacename: 'displayName' } })
-  const tenantFilter = useSettings()?.tenantFilter
   const CATemplates = ApiGetCall({ url: '/api/ListCATemplates', queryKey: 'CATemplates' })
   const [JSONData, setJSONData] = useState()
   const watcher = useWatch({ control: formControl.control, name: 'TemplateList' })
@@ -66,7 +64,6 @@ export const CippCADeployDrawer = ({
   }, [updateTemplate, watcher?.value])
 
   const deployPolicy = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: ['CATemplates', 'Conditional Access Policies*'],
   })
 
@@ -75,7 +72,6 @@ export const CippCADeployDrawer = ({
     console.log('Submitting CA form data:', formData)
     deployPolicy.mutate({
       url: '/api/AddCAPolicy',
-      relatedQueryKeys: ['CATemplates', 'Conditional Access Policies*'],
       data: { ...formData },
     })
   }

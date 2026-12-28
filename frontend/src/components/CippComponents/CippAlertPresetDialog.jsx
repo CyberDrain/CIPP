@@ -131,5 +131,3 @@ export const CippAlertPresetDialog = ({
     />
   )
 }
-
-export default CippAlertPresetDialog

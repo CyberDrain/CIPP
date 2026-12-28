@@ -1,11 +1,10 @@
-import PropTypes from "prop-types";
 import { CippIcons } from "../utils/icon-registry";
 import { Button, ListItemText, Menu, MenuItem, SvgIcon } from "@mui/material";
 import { usePopover } from "../hooks/use-popover";
 import { useActionsDispatch } from "../hooks/use-actions-dispatch";
 
 export const ActionsMenu = (props) => {
-  const { actions = [], label = "Actions", data, queryKeys, ...other } = props;
+  const { actions = [], label = "Actions", data, queryKeys } = props;
   const popover = usePopover();
   const { visibleActions, isDisabled, dispatch, dialog } = useActionsDispatch({
     actions,
@@ -69,9 +68,4 @@ export const ActionsMenu = (props) => {
       {dialog}
     </>
   );
-};
-
-ActionsMenu.propTypes = {
-  actions: PropTypes.array,
-  label: PropTypes.string,
 };

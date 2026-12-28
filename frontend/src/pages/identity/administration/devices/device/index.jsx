@@ -270,7 +270,6 @@ const Page = () => {
       actions={device ? deviceActions : []}
       actionsData={actionsData}
       queryKeys={[deviceKey, groupsKey]}
-      backUrl="/identity/administration/devices"
       isFetching={deviceRequest.isLoading}
     >
       <CippHead title={title} />

@@ -149,5 +149,3 @@ export const CippBecPhishingSpreadDialog = ({
     </Dialog>
   )
 }
-
-export default CippBecPhishingSpreadDialog

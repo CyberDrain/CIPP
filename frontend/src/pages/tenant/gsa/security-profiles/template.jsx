@@ -36,7 +36,6 @@ const Page = () => {
     <CippFormPage
       title="Security Profile Template"
       formPageType={GUID ? 'Edit' : 'Add'}
-      backButtonTitle="Security Profile Templates"
       formControl={formControl}
       postUrl="/api/AddGSASecurityProfileTemplate"
       queryKey={[

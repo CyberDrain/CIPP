@@ -1,5 +1,4 @@
 import {
-  Alert,
   Button,
   Card,
   CardContent,
@@ -10,7 +9,6 @@ import {
   Typography,
 } from '@mui/material'
 import { Grid } from '@mui/system'
-import { CippWizardStepButtons } from './CippWizardStepButtons'
 import { CippApiResults } from '../CippComponents/CippApiResults'
 import { ApiPostCall } from '../../api/ApiCall'
 import { useWatch } from 'react-hook-form'
@@ -18,7 +16,7 @@ import Link from 'next/link'
 import { CippWizardActionsRow } from "./CippWizardActionsRow";
 
 export const CippWizardVacationConfirmation = (props) => {
-  const { formControl, onPreviousStep, currentStep, lastStep } = props
+  const { formControl, onPreviousStep, currentStep } = props
 
   const values = useWatch({ control: formControl.control })
 

@@ -2,7 +2,6 @@ import {
   Alert,
   Box,
   Button,
-  Card,
   CardContent,
   Skeleton,
   Stack,
@@ -149,7 +148,7 @@ const Page = () => {
   return (
     <>
       {integrations.isLoading && (
-        <CippPageCard title="Integrations" headerText={extension.headerText} hideTitleText={true}>
+        <CippPageCard title="Integrations" hideTitleText={true}>
           <CardContent>
             <Stack spacing={2}>
               <Skeleton variant="rectangular" height={150} />
@@ -162,8 +161,6 @@ const Page = () => {
       {integrations.isSuccess && extension && (
         <CippPageCard
           title={extension.name}
-          backButtonTitle="Integrations"
-          headerText={extension.headerText}
           hideTitleText={true}
           noTenantInHead={true}
         >

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CippIcons } from '../../utils/icon-registry'
-import PropTypes from 'prop-types'
 import {
   Alert,
   Badge,
@@ -239,7 +238,6 @@ export const CippSharePointFolderView = ({
   error,
   path = [],
   onNavigate,
-  onSelect,
   checkedIds = [],
   onCheckedChange,
   onOpen,
@@ -392,10 +390,7 @@ export const CippSharePointFolderView = ({
 
   // Row click selects that row only; click again clears; Ctrl/Cmd+click toggles multi-select.
   const handleRowActivate = (event, item) => {
-    if (!onCheckedChange) {
-      onSelect?.(item)
-      return
-    }
+    if (!onCheckedChange) return
     if (event.ctrlKey || event.metaKey) {
       handleToggleOne(item.id)
     } else if (checkedIds.length === 1 && checkedIds[0] === item.id) {
@@ -403,7 +398,6 @@ export const CippSharePointFolderView = ({
     } else {
       onCheckedChange([item.id])
     }
-    onSelect?.(item)
   }
 
   const handleRowContextMenu = (event, item) => {
@@ -415,7 +409,6 @@ export const CippSharePointFolderView = ({
     event.stopPropagation()
     // Focus the row for properties / bulk context (explorer-style).
     onCheckedChange?.([item.id])
-    onSelect?.(item)
     setRowContextMenu({
       mouseX: event.clientX + 2,
       mouseY: event.clientY - 6,
@@ -1160,27 +1153,4 @@ export const CippSharePointFolderView = ({
       />
     </>
   );
-}
-
-CippSharePointFolderView.propTypes = {
-  items: PropTypes.array,
-  isFetching: PropTypes.bool,
-  error: PropTypes.any,
-  path: PropTypes.array,
-  onNavigate: PropTypes.func,
-  /** @deprecated Selection is driven by checkedIds; kept for optional side-effects. */
-  selectedId: PropTypes.string,
-  onSelect: PropTypes.func,
-  checkedIds: PropTypes.arrayOf(PropTypes.string),
-  onCheckedChange: PropTypes.func,
-  onOpen: PropTypes.func,
-  rowActions: PropTypes.array,
-  emptyMessage: PropTypes.string,
-  mode: PropTypes.oneOf(['browse', 'recycle']),
-  modeSwitch: PropTypes.node,
-  infoMessage: PropTypes.node,
-  recycleView: PropTypes.oneOf(['folders', 'list']),
-  recycleStage: PropTypes.oneOf(['all', 'first', 'second']),
-  onRecycleStageChange: PropTypes.func,
-  showBreadcrumbs: PropTypes.bool,
 }

@@ -418,5 +418,3 @@ export const CippTenantAllowBlockListTemplateDrawer = ({
     </>
   )
 }
-
-export default CippTenantAllowBlockListTemplateDrawer

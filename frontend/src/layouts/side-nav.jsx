@@ -1,6 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
 import { usePathname } from 'next/navigation'
-import PropTypes from 'prop-types'
 import { Box, Divider, Drawer, Stack } from '@mui/material'
 import { SideNavItem } from './side-nav-item'
 import { SideNavBookmarks } from './side-nav-bookmarks'
@@ -76,7 +75,6 @@ const reduceChildRoutes = ({ acc, collapse, depth, item, pathname, category }) =
         path={item.path}
         scope={item.scope}
         title={item.title}
-        type={item.type}
         category={currentCategory}
       >
         <Stack
@@ -274,9 +272,4 @@ export const SideNav = (props) => {
       )}
     </>
   );
-}
-
-SideNav.propTypes = {
-  onPin: PropTypes.func,
-  pinned: PropTypes.bool,
 }

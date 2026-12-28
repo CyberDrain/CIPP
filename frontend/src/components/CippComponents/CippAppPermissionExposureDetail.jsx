@@ -461,5 +461,3 @@ export const CippAppPermissionExposureDetail = ({ row, embedded = false }) => {
     </Stack>
   )
 }
-
-export default CippAppPermissionExposureDetail

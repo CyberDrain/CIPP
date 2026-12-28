@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { CippIcons } from '../../utils/icon-registry'
 import {
   Button,
@@ -332,11 +332,10 @@ export const CippRestoreBackupDrawer = ({
   })
 
   const restoreBackup = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: [`BackupTasks-${tenantFilter}`],
   })
 
-  const { isValid, isDirty } = useFormState({ control: formControl.control })
+  const { isValid } = useFormState({ control: formControl.control })
 
   const watched = useWatch({ control: formControl.control })
   const selectedBackupName = watched.backup?.value || watched.backup

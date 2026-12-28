@@ -141,5 +141,3 @@ export const CippWizardOnboardingAddUser = (props) => {
     </Stack>
   )
 }
-
-export default CippWizardOnboardingAddUser

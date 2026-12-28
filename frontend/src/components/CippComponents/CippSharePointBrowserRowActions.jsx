@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { CippIcons } from '../../utils/icon-registry'
-import PropTypes from 'prop-types'
 import {
   IconButton,
   ListItemIcon,
@@ -38,12 +37,6 @@ const ActionMenuItems = ({ actions, item, onPick }) =>
       <ListItemText>{action.label}</ListItemText>
     </MenuItem>
   ))
-
-ActionMenuItems.propTypes = {
-  actions: PropTypes.array.isRequired,
-  item: PropTypes.object.isRequired,
-  onPick: PropTypes.func,
-}
 
 /**
  * Row ⋮ menu for the SharePoint site browser FolderView.
@@ -87,11 +80,6 @@ export const CippSharePointBrowserRowActions = ({ item, actions = [] }) => {
   )
 }
 
-CippSharePointBrowserRowActions.propTypes = {
-  item: PropTypes.object.isRequired,
-  actions: PropTypes.array,
-}
-
 /**
  * Cursor-positioned context menu — same action list as the row ⋮ menu.
  * Mirrors CippDataTable right-click behavior for the SharePoint explorer.
@@ -123,15 +111,4 @@ export const CippSharePointBrowserContextMenu = ({
       ) : null}
     </Menu>
   )
-}
-
-CippSharePointBrowserContextMenu.propTypes = {
-  open: PropTypes.bool,
-  position: PropTypes.shape({
-    mouseX: PropTypes.number,
-    mouseY: PropTypes.number,
-  }),
-  item: PropTypes.object,
-  actions: PropTypes.array,
-  onClose: PropTypes.func,
 }

@@ -31,7 +31,6 @@ export const CippSharedMailboxDrawer = ({
   const { isValid } = useFormState({ control: formControl.control });
 
   const createSharedMailbox = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: [`ListMailboxes-${tenantDomain}-true`, `ListMailboxes-${tenantDomain}-false`],
   });
 
@@ -47,7 +46,6 @@ export const CippSharedMailboxDrawer = ({
     createSharedMailbox.mutate({
       url: "/api/AddSharedMailbox",
       data: postData,
-      relatedQueryKeys: [`ListMailboxes-${tenantDomain}-true`, `ListMailboxes-${tenantDomain}-false`],
     });
   };
 

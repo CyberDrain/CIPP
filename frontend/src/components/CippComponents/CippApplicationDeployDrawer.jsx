@@ -1,6 +1,6 @@
-import React, { useEffect, useCallback, useState } from 'react'
+import { useEffect, useCallback, useState } from 'react'
 import { CippIcons } from '../../utils/icon-registry'
-import { Divider, Button, Alert, CircularProgress, InputAdornment, Stack } from '@mui/material'
+import { Divider, Button, Alert, InputAdornment, Stack } from '@mui/material'
 import { Grid } from '@mui/system'
 import { useForm, useWatch } from 'react-hook-form'
 import { CippOffCanvas } from './CippOffCanvas'
@@ -84,16 +84,11 @@ export const CippApplicationDeployDrawer = ({
 
   // Package apps carry an uploaded installer, so they are deployed from the application template that holds it.
   const isPackageApp = ['win32PackageApp', 'macOSPackageApp'].includes(applicationType?.value)
-  const ChocosearchResults = ApiPostCall({
-    urlFromData: true,
-  })
+  const ChocosearchResults = ApiPostCall({})
 
-  const winGetSearchResults = ApiPostCall({
-    urlFromData: true,
-  })
+  const winGetSearchResults = ApiPostCall({})
 
   const deployApplication = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: ['Queued Applications'],
   })
 
@@ -102,7 +97,6 @@ export const CippApplicationDeployDrawer = ({
       ChocosearchResults.mutate({
         url: `/api/ListAppsRepository`,
         data: { search: searchText },
-        queryKey: `SearchApp-${searchText}-${type}`,
       })
     }
 
@@ -110,7 +104,6 @@ export const CippApplicationDeployDrawer = ({
       winGetSearchResults.mutate({
         url: `/api/ListPotentialApps`,
         data: { searchString: searchText, type: 'WinGet' },
-        queryKey: `SearchApp-${searchText}-${type}`,
       })
     }
   }
@@ -168,7 +161,6 @@ export const CippApplicationDeployDrawer = ({
     deployApplication.mutate({
       url: isPackageApp ? '/api/ExecDeployAppTemplate' : postUrl[applicationType?.value],
       data: formattedData,
-      relatedQueryKeys: ['Queued Applications'],
     })
   }
 

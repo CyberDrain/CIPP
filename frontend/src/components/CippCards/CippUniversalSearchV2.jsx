@@ -105,7 +105,7 @@ function rankByTitle(items, tokens) {
     .map((ranked) => ranked.item);
 }
 
-function filterItemsByPermissionsAndRoles(items, userPermissions, userRoles) {
+function filterItemsByPermissionsAndRoles(items, userPermissions) {
   return items.filter((item) => {
     if (item.permissions && item.permissions.length > 0) {
       const hasPermission = userPermissions?.some((userPerm) => {
@@ -161,7 +161,7 @@ export const CippUniversalSearchV2 = React.forwardRef(
     const textFieldRef = useRef(null);
     const dropdownRef = useRef(null);
     const router = useRouter();
-    const { userPermissions, userRoles, checkPermissions } = usePermissions();
+    const { userPermissions } = usePermissions();
     const isMobile = useIsMobileLayout();
     const { bookmarks: ownBookmarks, orgBookmarkGroups } = useUserBookmarks();
     const bookmarks = [...(orgBookmarkGroups ?? []).flatMap((group) => group.bookmarks), ...ownBookmarks];
@@ -270,7 +270,6 @@ export const CippUniversalSearchV2 = React.forwardRef(
       const filteredMainMenu = filterItemsByPermissionsAndRoles(
         allLeafItems,
         userPermissions,
-        userRoles,
       ).map((item) => {
         const rawBreadcrumbs = buildBreadcrumbPath(nativeMenuItems, item.path) || [];
         const trimmedBreadcrumbs =
@@ -309,7 +308,7 @@ export const CippUniversalSearchV2 = React.forwardRef(
           if (!pageItem || isHidden(tab.path)) return null;
 
           const hasAccessToPage =
-            filterItemsByPermissionsAndRoles([pageItem], userPermissions, userRoles).length > 0;
+            filterItemsByPermissionsAndRoles([pageItem], userPermissions).length > 0;
           if (!hasAccessToPage) return null;
 
           const breadcrumbs = buildBreadcrumbPath(nativeMenuItems, pageItem.path) || [];
@@ -344,7 +343,7 @@ export const CippUniversalSearchV2 = React.forwardRef(
         : [];
 
       return [...filteredMainMenu, ...integrationItems, ...filteredTabOptions];
-    }, [userPermissions, userRoles, tabOptions, hiddenPages]);
+    }, [userPermissions, tabOptions, hiddenPages]);
 
     // Every *Actions.jsx module that exports `actionSearch` (see ACTION_SEARCH) — its actions,
     // as its detail page's Actions menu filters them. A page whose nearest menu entry this role

@@ -226,5 +226,3 @@ export const CippWizardOnboardingSetup = ({ formControl, tenant, note }) => {
     </Card>
   )
 }
-
-export default CippWizardOnboardingSetup

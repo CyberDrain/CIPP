@@ -93,9 +93,7 @@ const Page = () => {
     [isSaml, signingRequest.isSuccess, signingRequest.data]
   )
 
-  const spBulkRequest = ApiPostCall({
-    urlFromData: true,
-  })
+  const spBulkRequest = ApiPostCall({})
   const bulkFetchedForId = useRef(null)
 
   function refreshFunction() {

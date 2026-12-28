@@ -340,7 +340,6 @@ const Page = () => {
                 </Typography>
                 <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
                   <ShadowAIReportButton
-                    data={data}
                     tenantName={currentTenant}
                     disabled={shadowAi.isFetching || needsSync}
                   />

@@ -369,5 +369,3 @@ export const CippAddTenantAllowBlockListDrawer = ({
     </>
   );
 };
-
-export default CippAddTenantAllowBlockListDrawer;

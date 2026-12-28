@@ -131,5 +131,3 @@ export const CippDateRangeFilter = ({
     </Accordion>
   );
 };
-
-export default CippDateRangeFilter;

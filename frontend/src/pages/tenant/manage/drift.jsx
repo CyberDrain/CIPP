@@ -9,7 +9,6 @@ import {
   Menu,
   MenuItem,
   Chip,
-  SvgIcon,
   TextField,
   Divider,
 } from '@mui/material'
@@ -498,30 +497,6 @@ const ManageDriftPage = () => {
     } catch (e) {
       return null
     }
-  }
-
-  // Helper function to format policy objects for display
-  const formatPolicyValue = (value) => {
-    if (!value) return 'N/A'
-
-    // If it's already a string, return it
-    if (typeof value === 'string') {
-      // Check if it's a JSON string and try to parse it
-      try {
-        const parsed = JSON.parse(value)
-        return formatPolicyValue(parsed)
-      } catch {
-        return value
-      }
-    }
-
-    // If it's an object (policy object from API)
-    if (typeof value === 'object' && value !== null) {
-      // Pretty-print the object as JSON
-      return JSON.stringify(value, null, 2)
-    }
-
-    return String(value)
   }
 
   // Helper function to create deviation items
@@ -1209,56 +1184,6 @@ const ManageDriftPage = () => {
     setAnchorEl((prev) => ({ ...prev, [itemId]: null }))
   }
 
-  const handleAction = (action, itemId) => {
-    const deviation = processedDriftData.currentDeviations[itemId - 1]
-    if (!deviation) return
-
-    let status
-    let actionText
-    switch (action) {
-      case 'accept-customer-specific':
-        status = 'CustomerSpecific'
-        actionText = 'accept as customer specific'
-        break
-      case 'accept':
-        status = 'Accepted'
-        actionText = 'accept'
-        break
-      case 'deny-delete':
-        status = 'DeniedDelete'
-        actionText = 'deny and delete'
-        break
-      case 'deny-remediate':
-        status = 'DeniedRemediate'
-        actionText = 'deny and remediate to align with template'
-        break
-      default:
-        return
-    }
-
-    // Set action data for CippApiDialog
-    setActionData({
-      data: {
-        deviations: [
-          {
-            standardName: deviation.standardName,
-            status: status,
-            receivedValue: deviation.receivedValue,
-          },
-        ],
-        tenantFilter: tenantFilter,
-      },
-      action: {
-        text: actionText,
-        type: 'single',
-      },
-      ready: true,
-    })
-
-    createDialog.handleOpen()
-    handleMenuClose(itemId)
-  }
-
   const handleDeviationAction = (action, deviation) => {
     if (!deviation) return
 
@@ -1413,17 +1338,6 @@ const ManageDriftPage = () => {
     setBulkActionsAnchorEl(null)
   }
 
-  // Get current tenant info for report generation
-  const currentTenantInfo = ApiGetCall({
-    url: '/api/ListTenants',
-    queryKey: 'ListTenants',
-  })
-
-  // Find current tenant data
-  const currentTenantData = currentTenantInfo.data?.find(
-    (tenant) => tenant.defaultDomainName === tenantFilter
-  )
-
   // Actions for the ActionsMenu
   const currentDriftTemplate = standardsApi.data?.find((t) => t.GUID === templateId)
   const actions = createDriftManagementActions({
@@ -1438,7 +1352,6 @@ const ManageDriftPage = () => {
     onGenerateReport: () => {
       setTriggerReport(true)
     },
-    currentTenant: tenantFilter,
     templateTenants: Array.isArray(currentDriftTemplate?.tenantFilter)
       ? currentDriftTemplate.tenantFilter
       : [],

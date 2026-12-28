@@ -3,7 +3,7 @@ import { CippIcons } from "../../utils/icon-registry"
 import { useState, useEffect, useMemo } from "react";
 import isEqual from "lodash/isEqual";
 import { useRouter } from "next/router";
-import { useForm, useWatch } from "react-hook-form";
+import { useWatch } from "react-hook-form";
 import { ApiGetCall, ApiGetCallWithPagination, ApiPostCall } from "../../api/ApiCall";
 import { CippDataTable } from "../CippTable/CippDataTable";
 import { CippApiResults } from "../CippComponents/CippApiResults";
@@ -102,12 +102,7 @@ const CippApiClientManagement = () => {
   const [addClientRetryPayload, setAddClientRetryPayload] = useState(null);
   const [menuAnchorEl, setMenuAnchorEl] = useState(null);
 
-  const formControl = useForm({
-    mode: "onChange",
-  });
-
   const postCall = ApiPostCall({
-    datafromUrl: true,
     relatedQueryKeys: ["ApiClients", "AzureConfiguration"],
   });
 

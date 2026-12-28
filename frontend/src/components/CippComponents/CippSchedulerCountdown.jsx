@@ -246,5 +246,3 @@ export const CippSchedulerCountdown = ({ apiUrl, queryKey }) => {
     </Card>
   );
 }
-
-export default CippSchedulerCountdown

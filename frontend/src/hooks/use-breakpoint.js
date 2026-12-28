@@ -10,9 +10,6 @@ export const useIsMobileLayout = () => useMediaQuery((theme) => theme.breakpoint
 // Tables pivot narrower: a table still reads fine at 1100, cards that wide are mostly whitespace.
 export const useIsNarrowForTables = () => useMediaQuery((theme) => theme.breakpoints.down("md"));
 
-export const useIsTabletLayout = () =>
-  useMediaQuery((theme) => theme.breakpoints.between("sm", "md"));
-
 // Settings values can be raw strings or {value,label} autocomplete objects depending on
 // which control wrote them — accept both.
 const unwrap = (setting) => (typeof setting === "object" && setting !== null ? setting.value : setting);

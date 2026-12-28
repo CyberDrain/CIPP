@@ -50,7 +50,6 @@ const Page = () => {
   return (
     <>
       <CippWizardPage
-        backButton={false}
         steps={steps}
         wizardTitle="Add New Tenant"
         postUrl={"/api/AddTenant?Action=AddTenant"}

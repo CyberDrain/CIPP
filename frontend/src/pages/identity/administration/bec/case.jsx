@@ -361,7 +361,6 @@ const Page = () => {
             state={runState}
             caseId={activeCaseId}
             poll={poll}
-            becData={becData}
             onStart={() => startRun()}
             startPending={startRunCall.isPending}
             runWindow={nextWindow}

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CippIcons } from '../utils/icon-registry'
 import NextLink from 'next/link'
-import PropTypes from 'prop-types'
 import {
   Box,
   Divider,
@@ -800,9 +799,4 @@ export const TopNav = (props) => {
       </Stack>
     </Box>
   );
-}
-
-TopNav.propTypes = {
-  onNavOpen: PropTypes.func,
-  openNav: PropTypes.bool,
 }

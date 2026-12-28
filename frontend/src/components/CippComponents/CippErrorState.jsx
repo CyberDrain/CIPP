@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { CippIcons } from '../../utils/icon-registry'
 import NextLink from 'next/link'
-import PropTypes from 'prop-types'
 import { Box, Button, Card, Collapse, Stack, Typography } from '@mui/material'
 
 // Shared card for the in-app error routes (404, 401, 500). Unlike CippImageCard,
@@ -160,17 +159,4 @@ export const CippErrorState = ({
       </Card>
     </Box>
   );
-}
-
-CippErrorState.propTypes = {
-  code: PropTypes.string,
-  title: PropTypes.node.isRequired,
-  description: PropTypes.node,
-  detail: PropTypes.node,
-  imageUrl: PropTypes.string,
-  actionText: PropTypes.string,
-  actionHref: PropTypes.string,
-  onActionClick: PropTypes.func,
-  secondaryText: PropTypes.string,
-  onSecondaryClick: PropTypes.func,
 }

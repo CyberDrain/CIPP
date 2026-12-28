@@ -1,5 +1,4 @@
 import { useEffect, useMemo } from 'react'
-import PropTypes from 'prop-types'
 import { Card, CardHeader, Chip, Skeleton, Stack, Tooltip, Typography } from '@mui/material'
 import { CippPropertyList } from './CippPropertyList'
 import { CippCopyToClipBoard } from './CippCopyToClipboard'
@@ -80,15 +79,6 @@ const QuotaMeter = ({ usedMB, totalMB, usedTooltip, freeTooltip, caption, loadin
       ) : null}
     </Stack>
   );
-}
-
-QuotaMeter.propTypes = {
-  usedMB: PropTypes.number,
-  totalMB: PropTypes.number,
-  usedTooltip: PropTypes.string,
-  freeTooltip: PropTypes.string,
-  caption: PropTypes.node,
-  loading: PropTypes.bool,
 }
 
 const formatVersionPolicy = (props) => {
@@ -478,12 +468,4 @@ export const CippSharePointBrowserProperties = ({
       )}
     </Card>
   );
-}
-
-CippSharePointBrowserProperties.propTypes = {
-  item: PropTypes.object,
-  summaryItems: PropTypes.array,
-  tenantFilter: PropTypes.string,
-  isFetching: PropTypes.bool,
-  emptyMessage: PropTypes.string,
 }

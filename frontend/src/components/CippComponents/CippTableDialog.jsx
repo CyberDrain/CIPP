@@ -3,7 +3,7 @@ import { Stack } from "@mui/system";
 import { CippDataTable } from "../CippTable/CippDataTable";
 
 export const CippTableDialog = (props) => {
-  const { createDialog, title, fields, api, simpleColumns, ...other } = props;
+  const { createDialog, title, simpleColumns, ...other } = props;
   // Fullscreen on phones so the nested card list gets the viewport (CippApiDialog precedent)
   const mdDown = useMediaQuery((theme) => theme.breakpoints.down("md"));
 

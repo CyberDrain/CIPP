@@ -31,8 +31,6 @@ const Page = () => {
       queryKey="ListAudienceTemplates*"
       formControl={formControl}
       title="Audience"
-      backButtonTitle="Audiences"
-      backUrl="/identity/administration/audiences"
       postUrl="/api/AddAudienceTemplate"
       customDataformatter={(values) =>
         audienceFormToBody(values, properties.data ?? [])

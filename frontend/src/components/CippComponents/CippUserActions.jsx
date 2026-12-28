@@ -1279,8 +1279,6 @@ export const CippUserActions = () => {
   return useCippUserActions()
 }
 
-export default CippUserActions
-
 export const actionSearch = {
   page: '/identity/administration/users/user',
   idParam: 'userId',

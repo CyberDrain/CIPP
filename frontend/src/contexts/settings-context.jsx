@@ -1,5 +1,4 @@
 import { createContext, useCallback, useEffect, useMemo, useState } from "react";
-import PropTypes from "prop-types";
 import isEqual from "lodash.isequal";
 
 const STORAGE_KEY = "app.settings";
@@ -246,10 +245,6 @@ export const SettingsProvider = (props) => {
       {children}
     </SettingsContext.Provider>
   );
-};
-
-SettingsProvider.propTypes = {
-  children: PropTypes.node.isRequired,
 };
 
 export const SettingsConsumer = SettingsContext.Consumer;

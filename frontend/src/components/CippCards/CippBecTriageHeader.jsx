@@ -208,8 +208,6 @@ export const CippBecTriageHeader = ({
               tenantFilter={tenantFilter}
               caseId={caseId}
               userData={userData}
-              becData={becData}
-              tenantName={tenantFilter}
             />
           )}
         </CippBecWindowSelect>
@@ -337,5 +335,3 @@ export const CippBecTriageHeader = ({
     </CippButtonCard>
   )
 }
-
-export default CippBecTriageHeader

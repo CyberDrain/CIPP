@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { CippIcons } from "../utils/icon-registry";
 import { useCSVReader, lightenDarkenColor, formatFileSize } from "react-papaparse";
-import { Box, Typography, useTheme } from "@mui/material";
+import { Box, Typography } from "@mui/material";
 
 /*
  * These colors define our remove button states. The light version is
@@ -27,9 +27,7 @@ const REMOVE_HOVER_COLOR_LIGHT = lightenDarkenColor(DEFAULT_REMOVE_HOVER_COLOR, 
 export default function CSVReader({ config, onDrop, onRemove }) {
   const { CSVReader } = useCSVReader();
   const [zoneHover, setZoneHover] = useState(false);
-  const [removeHoverColor, setRemoveHoverColor] = useState(DEFAULT_REMOVE_HOVER_COLOR);
   const [storedFile, setStoredFile] = useState(null);
-  const theme = useTheme();
 
   /*
    * On mount, we check sessionStorage for file details. This lets us
@@ -119,7 +117,7 @@ export default function CSVReader({ config, onDrop, onRemove }) {
                   right: -8,
                   top: -8,
                   cursor: 'pointer',
-                  color: removeHoverColor,
+                  color: DEFAULT_REMOVE_HOVER_COLOR,
                   transition: 'color 0.2s ease-in-out',
                   '&:hover': { color: REMOVE_HOVER_COLOR_LIGHT },
                 }}

@@ -16,7 +16,7 @@ const Page = () => {
   ];
 
   return (
-    <CippPageCard backButtonTitle="Integrations" title="Integration Sync">
+    <CippPageCard title="Integration Sync">
       <Box sx={{ p: 2 }}>
         <CippDataTable
           title="Integration Sync"

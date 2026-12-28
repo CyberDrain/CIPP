@@ -304,7 +304,7 @@ const Page = () => {
   }, [results?.Results]);
 
   return (
-    <CippPageCard title="Compare Intune Policies" backButtonTitle="Back to Policies">
+    <CippPageCard title="Compare Intune Policies">
       <CardContent>
         <Stack spacing={3}>
           <Grid container spacing={3}>

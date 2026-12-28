@@ -52,7 +52,6 @@ const MailboxRestoreForm = () => {
       formControl={formControl}
       queryKey="MailboxRestore"
       title="Mailbox Restore"
-      backButtonTitle="Mailbox Overview"
       postUrl="/api/ExecMailboxRestore"
       customDataformatter={(values) => {
         const shippedValues = {

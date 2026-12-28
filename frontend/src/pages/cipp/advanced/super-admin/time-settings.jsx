@@ -8,7 +8,7 @@ import { useEffect } from 'react'
 import CippFormPage from '../../../../components/CippFormPages/CippFormPage'
 import { useTimezones } from '../../../../hooks/use-timezones'
 import tabOptions from './tabOptions'
-import { Alert, Typography } from '@mui/material'
+import { Alert } from '@mui/material'
 
 const Page = () => {
   const pageTitle = 'Time Settings'
@@ -44,7 +44,6 @@ const Page = () => {
   return (
     <CippFormPage
       title={pageTitle}
-      hideBackButton={true}
       hidePageType={true}
       formControl={formControl}
       resetForm={false}

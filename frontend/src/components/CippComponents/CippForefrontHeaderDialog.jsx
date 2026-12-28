@@ -1,4 +1,3 @@
-import React from "react";
 import { CippIcons } from "../../utils/icon-registry";
 import {
   Dialog,

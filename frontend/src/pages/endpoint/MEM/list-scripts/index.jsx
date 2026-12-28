@@ -24,7 +24,7 @@ import { useDispatch } from 'react-redux'
 import { useSettings } from '../../../../hooks/use-settings'
 import { Stack } from '@mui/system'
 import { CippIntuneDeploymentStatus } from '../../../../components/CippComponents/CippIntuneDeploymentStatus.jsx'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useCippReportDB } from '../../../../components/CippComponents/CippReportDBControls'
 import { isMultiTenant, tenantScope } from '../../../../utils/tenant-selection'
 
@@ -73,7 +73,6 @@ const Page = () => {
   const [scriptContents, setScriptContents] = useState({})
   const [activeContentTab, setActiveContentTab] = useState(0)
   const [scriptId, setScriptId] = useState(null)
-  const [saveScript, setSaveScript] = useState(false)
   const [codeContentChanged, setCodeContentChanged] = useState(false)
   const [warnOpen, setWarnOpen] = useState(false)
   const [currentScript, setCurrentScript] = useState(null)
@@ -107,7 +106,6 @@ const Page = () => {
     isLoading: scriptIsLoading,
     isRefetching: scriptIsFetching,
     refetch: scriptRefetch,
-    data,
   } = useQuery({
     queryKey: ['script', { scriptId, scriptTenant }],
     queryFn: async () => {
@@ -245,10 +243,8 @@ const Page = () => {
     refetchOnWindowFocus: false,
   })
 
-  const queryClient = useQueryClient()
-
   const saveCode = async () => {
-    const { data } = await saveScriptRefetch()
+    await saveScriptRefetch()
     setCodeOpen(false)
     resetScriptState()
     dispatch(

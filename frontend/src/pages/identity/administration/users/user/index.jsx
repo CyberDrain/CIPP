@@ -276,7 +276,6 @@ const Page = () => {
   const [auditLogDialogOpen, setAuditLogDialogOpen] = useState(false)
   const userActions = useCippUserActions()
   const { checkPermissions } = usePermissions()
-  const canWriteRole = checkPermissions(['Identity.Role.ReadWrite'])
   const canWriteUser = checkPermissions(['Identity.User.ReadWrite'])
   const removeMethodDialog = useDialog()
   const defaultMethodDialog = useDialog()
@@ -296,13 +295,9 @@ const Page = () => {
     waiting: waiting,
   })
 
-  const userBulkRequest = ApiPostCall({
-    urlFromData: true,
-  })
+  const userBulkRequest = ApiPostCall({})
   // The sign-in log query alone takes 2-25 s, so it gets its own call and the other cards do not wait for it
-  const signInRequest = ApiPostCall({
-    urlFromData: true,
-  })
+  const signInRequest = ApiPostCall({})
   const bulkFetchedForId = useRef(null)
 
   const roleAssignments = ApiGetCall({

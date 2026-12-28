@@ -1,4 +1,3 @@
-import { useState, useEffect } from "react";
 import { Alert, Divider, Typography } from "@mui/material";
 import { Grid } from "@mui/system";
 import { useForm } from "react-hook-form";
@@ -38,30 +37,6 @@ const RestoreBackupForm = () => {
       backup: null,
     },
   });
-
-  const [backups, setBackups] = useState([]);
-  const [backupsError, setBackupsError] = useState(null);
-  const [backupsLoading, setBackupsLoading] = useState(false);
-
-  // Since we cannot make API calls, we need to handle backups differently
-  // For the purpose of this example, let's assume that backups are passed as props or are hardcoded
-  // Here we'll use some mock data
-
-  useEffect(() => {
-    // Mock data for backups
-    const mockBackups = [{ RowKey: "Backup1" }, { RowKey: "Backup2" }, { RowKey: "Backup3" }];
-
-    if (tenantFilter) {
-      setBackupsLoading(true);
-      // Simulate loading
-      setTimeout(() => {
-        setBackups(mockBackups);
-        setBackupsLoading(false);
-      }, 500); // Simulate loading delay
-    } else {
-      setBackups([]);
-    }
-  }, [tenantFilter]);
 
   return (
     <CippFormPage
@@ -104,7 +79,6 @@ const RestoreBackupForm = () => {
         };
         return shippedValues;
       }}
-      backButtonTitle="Backup Tasks"
     >
       <Typography variant="body1" sx={{ mb: 2 }}>
         Use this form to restore a backup for a tenant. Please select the tenant, backup, and

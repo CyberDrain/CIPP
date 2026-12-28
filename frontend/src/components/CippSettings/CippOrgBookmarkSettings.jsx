@@ -185,5 +185,3 @@ export const CippOrgBookmarkSettings = () => {
     </CippButtonCard>
   )
 }
-
-export default CippOrgBookmarkSettings

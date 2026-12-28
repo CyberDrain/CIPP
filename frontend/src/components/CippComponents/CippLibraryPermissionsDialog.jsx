@@ -448,5 +448,3 @@ export const CippLibraryPermissionsDialog = ({
     </Dialog>
   );
 }
-
-export default CippLibraryPermissionsDialog

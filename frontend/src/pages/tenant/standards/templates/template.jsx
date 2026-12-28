@@ -1,4 +1,4 @@
-import { Box, Button, Chip, Container, Stack, Typography, SvgIcon, Skeleton } from '@mui/material'
+import { Box, Button, Chip, Stack, Typography, Skeleton } from '@mui/material'
 import { CippIcons } from '../../../../utils/icon-registry'
 import { Grid } from '@mui/system'
 import { Layout as DashboardLayout } from '../../../../layouts/index'
@@ -12,7 +12,6 @@ const CippStandardDialog = lazy(
   () => import('../../../../components/CippStandards/CippStandardDialog')
 )
 import CippStandardsSideBar from '../../../../components/CippStandards/CippStandardsSideBar'
-import { ArrowLeftIcon } from '@mui/x-date-pickers'
 import { useDialog } from '../../../../hooks/use-dialog'
 import { ApiGetCall } from '../../../../api/ApiCall'
 import { get } from 'lodash'
@@ -28,7 +27,6 @@ const Page = () => {
   const { formState } = formControl
   const [dialogOpen, setDialogOpen] = useState(false)
   const [expanded, setExpanded] = useState(null)
-  const [searchQuery, setSearchQuery] = useState('')
   const [selectedStandards, setSelectedStandards] = useState({})
   const [updatedAt, setUpdatedAt] = useState(false)
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
@@ -129,9 +127,6 @@ const Page = () => {
   // Track form changes
   useEffect(() => {
     // Compare the current form values with the initial values to check for real changes
-    const currentValues = formControl.getValues()
-    const initialValues = initialStandardsRef.current
-
     if (
       formState.isDirty ||
       JSON.stringify(selectedStandards) !== JSON.stringify(initialStandardsRef.current)
@@ -208,21 +203,7 @@ const Page = () => {
 
   const handleCloseDialog = useCallback(() => {
     setDialogOpen(false)
-    setSearchQuery('')
   }, [])
-
-  const filterStandards = (standardsList) =>
-    standardsList.filter(
-      (standard) =>
-        standard.label.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        standard.helpText.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (standard.tag &&
-          standard.tag.some((tag) => tag.toLowerCase().includes(searchQuery.toLowerCase()))) ||
-        (standard.appliesToTest &&
-          standard.appliesToTest.some((testId) =>
-            testId.toLowerCase().includes(searchQuery.toLowerCase())
-          ))
-    )
 
   const handleToggleStandard = (standardName) => {
     setSelectedStandards((prev) => ({
@@ -324,7 +305,6 @@ const Page = () => {
     const allActions = createDriftManagementActions({
       templateId: router.query.id,
       onRefresh: () => {},
-      currentTenant: currentTenant,
       templateTenants: Array.isArray(watchForm?.tenantFilter) ? watchForm.tenantFilter : [],
       excludedTenants: Array.isArray(watchForm?.excludedTenants) ? watchForm.excludedTenants : [],
     })
@@ -334,7 +314,6 @@ const Page = () => {
   }, [
     editMode,
     router.query.id,
-    currentTenant,
     watchForm?.tenantFilter,
     watchForm?.excludedTenants,
   ])
@@ -347,19 +326,6 @@ const Page = () => {
     'Added Standards to Template',
     'Configured all Standards',
   ]
-
-  const handleSafeNavigation = (url) => {
-    if (hasUnsavedChanges) {
-      const confirmLeave = window.confirm(
-        'You have unsaved changes. Are you sure you want to leave this page?'
-      )
-      if (confirmLeave) {
-        router.push(url)
-      }
-    } else {
-      router.push(url)
-    }
-  }
 
   return (
     <Box sx={{ flexGrow: 1, px: 3, maxWidth: '1900px' }}>
@@ -456,7 +422,6 @@ const Page = () => {
             <Grid size={{ xs: 12, lg: 4 }} sx={{ height: '100%', overflow: 'auto', pr: 1 }}>
               <CippStandardsSideBar
                 title={isDriftMode ? 'Drift Template Setup' : 'Standard Template Setup'}
-                subtitle="Follow the steps to configure the Standard"
                 createDialog={createDialog}
                 steps={steps}
                 actions={actions}
@@ -506,9 +471,7 @@ const Page = () => {
           <CippStandardDialog
             dialogOpen={dialogOpen}
             handleCloseDialog={handleCloseDialog}
-            setSearchQuery={setSearchQuery}
             categories={categories}
-            filterStandards={filterStandards}
             selectedStandards={selectedStandards}
             handleToggleSingleStandard={handleToggleStandard} // Single standard toggle handler
             handleAddMultipleStandard={handleAddMultipleStandard} // Pass the handler for adding multiple

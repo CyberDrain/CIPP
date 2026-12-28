@@ -13,7 +13,7 @@ import CippWizardStepButtons from './CippWizardStepButtons'
 import CippFormComponent from '../CippComponents/CippFormComponent'
 import { CippFormCondition } from '../CippComponents/CippFormCondition'
 import { useWatch } from 'react-hook-form'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo } from 'react'
 import { Grid } from '@mui/system'
 import { useSettings } from '../../hooks/use-settings'
 import { ApiGetCall } from '../../api/ApiCall'
@@ -30,7 +30,6 @@ export const CippWizardOffboarding = (props) => {
   const { postUrl, formControl, onPreviousStep, onNextStep, currentStep } = props
   const currentTenant = formControl.watch('tenantFilter')
   const selectedUsers = useWatch({ control: formControl.control, name: 'user' })
-  const [showAlert, setShowAlert] = useState(false)
   const settings = useSettings()
   const userOffboardingDefaults = settings?.offboardingDefaults
   const disableForwarding = useWatch({ control: formControl.control, name: 'disableForwarding' })
@@ -84,7 +83,6 @@ export const CippWizardOffboarding = (props) => {
 
   useEffect(() => {
     if (selectedUsers.length >= 3) {
-      setShowAlert(true)
       formControl.setValue('Scheduled.enabled', true)
     }
   }, [selectedUsers])

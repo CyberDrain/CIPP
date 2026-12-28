@@ -1,6 +1,5 @@
 import { useCallback } from "react";
 import { CippIcons } from "../utils/icon-registry";
-import PropTypes from "prop-types";
 import { useRouter } from "next/navigation";
 import {
   Avatar,
@@ -33,8 +32,6 @@ import { useSettings } from "../hooks/use-settings";
 
 export const AccountPopover = (props) => {
   const {
-    direction = "ltr",
-    language = "en",
     onThemeSwitch,
     onOpenSearch,
     paletteMode = "light",
@@ -339,9 +336,4 @@ export const AccountPopover = (props) => {
       )}
     </>
   );
-};
-
-AccountPopover.propTypes = {
-  onThemeSwitch: PropTypes.func,
-  paletteMode: PropTypes.oneOf(["dark", "light"]),
 };

@@ -46,7 +46,6 @@ const Page = () => {
     <CippFormPage
       title={profile ? `Security Profile: ${profile.name}` : 'Security Profile'}
       formPageType={id ? 'Edit' : 'Add'}
-      backButtonTitle="Security Profiles"
       formControl={formControl}
       postUrl="/api/EditGSASecurityProfile"
       queryKey={['ListGSASecurityProfiles*', 'ListGSAFilteringPolicies*']}

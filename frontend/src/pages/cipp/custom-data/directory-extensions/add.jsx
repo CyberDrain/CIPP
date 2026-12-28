@@ -38,7 +38,6 @@ const Page = () => {
   const formState = useFormState({ control: formControl.control });
 
   const addDirectoryExtensionApi = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: ["DirectoryExtensionsListPage"],
   });
 
@@ -104,7 +103,6 @@ const Page = () => {
   return (
     <CippPageCard
       title="Add Directory Extension"
-      backButtonTitle="Directory Extensions"
       noTenantInHead={true}
     >
       <CardContent>

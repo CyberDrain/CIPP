@@ -164,5 +164,3 @@ export const CippSharePointTemplateDeployDrawer = ({
     </>
   );
 };
-
-export default CippSharePointTemplateDeployDrawer;

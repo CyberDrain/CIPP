@@ -21,7 +21,6 @@ const Page = () => {
         queryKey={`AssignmentFilterTemplates-${userSettingsDefaults.currentTenant}`}
         formControl={formControl}
         title="Assignment Filter Template"
-        backButtonTitle="Assignment Filter Overview"
         postUrl="/api/AddAssignmentFilterTemplate"
       >
         <Box sx={{ my: 2 }}>

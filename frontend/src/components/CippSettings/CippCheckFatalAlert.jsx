@@ -99,5 +99,3 @@ export const CippCheckFatalAlert = ({ message, sx, isPrimaryPartner = false }) =
     />
   );
 };
-
-export default CippCheckFatalAlert;

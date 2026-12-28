@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from "react";
+import { useMemo, useEffect } from "react";
 import { CippIcons } from "../../utils/icon-registry";
 import { Box, Button, IconButton, Typography, Alert, Paper } from "@mui/material";
 import { Grid } from "@mui/system";
@@ -18,8 +18,6 @@ const singleValueOperators = ["eq", "ne"];
 const listPickerTypes = ["license", "servicePlan", "delegatedAccess", "tenantGroup"];
 
 const CippTenantGroupRuleBuilder = ({ formControl, name = "dynamicRules" }) => {
-  const [ruleCount, setRuleCount] = useState(1);
-
   // Watch the rules array to get current values
   const watchedRules = useWatch({
     control: formControl.control,
@@ -75,14 +73,12 @@ const CippTenantGroupRuleBuilder = ({ formControl, name = "dynamicRules" }) => {
     const currentRules = formControl.getValues(name) || [];
     const newRules = [...currentRules, {}];
     formControl.setValue(name, newRules);
-    setRuleCount(ruleCount + 1);
   };
 
   const removeRule = (index) => {
     const currentRules = formControl.getValues(name) || [];
     const newRules = currentRules.filter((_, i) => i !== index);
     formControl.setValue(name, newRules);
-    setRuleCount(Math.max(1, ruleCount - 1));
   };
 
   const getValueOptions = (ruleIndex) => {

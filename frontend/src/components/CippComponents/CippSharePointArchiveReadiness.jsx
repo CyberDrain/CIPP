@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types'
 import { Alert, AlertTitle, Link } from '@mui/material'
 import { ARCHIVE_WAIT_NOTE } from '../../utils/sharepoint-archive'
 import { getCippError } from '../../utils/get-cipp-error'
@@ -81,11 +80,4 @@ export const CippSharePointArchiveReadiness = ({
       {ARCHIVE_WAIT_NOTE}
     </Alert>
   )
-}
-
-CippSharePointArchiveReadiness.propTypes = {
-  settings: PropTypes.object,
-  sitesBlocked: PropTypes.number,
-  hasArchiveUsage: PropTypes.bool,
-  error: PropTypes.object,
 }

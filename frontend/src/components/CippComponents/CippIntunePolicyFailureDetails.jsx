@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import PropTypes from 'prop-types'
 import { Alert, Box, Skeleton, Stack, Typography } from '@mui/material'
 import { ApiGetCall } from '../../api/ApiCall'
 import { CippDataTable } from '../CippTable/CippDataTable'
@@ -135,12 +134,6 @@ export const CippIntunePolicyDeviceCheck = ({ row, device, tenant }) => {
       )}
     </Stack>
   )
-}
-
-CippIntunePolicyDeviceCheck.propTypes = {
-  row: PropTypes.object,
-  device: PropTypes.object,
-  tenant: PropTypes.string,
 }
 
 /**
@@ -352,10 +345,3 @@ export const CippIntunePolicyFailureDetails = ({ row, tenant }) => {
     </Stack>
   )
 }
-
-CippIntunePolicyFailureDetails.propTypes = {
-  row: PropTypes.object,
-  tenant: PropTypes.string,
-}
-
-export default CippIntunePolicyFailureDetails

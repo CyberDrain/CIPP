@@ -73,7 +73,6 @@ const Page = () => {
   })
 
   const messageTrace = ApiPostCall({
-    urlFromData: true,
     queryKey: 'MessageTrace',
     onResult: (result) => {
       setMetadata(result?.Metadata ?? null)
@@ -82,8 +81,6 @@ const Page = () => {
   })
 
   const messageTraceDetail = ApiPostCall({
-    urlFromData: true,
-    queryKey: `MessageTraceDetail-${selectedRow?.MessageTraceId}-${selectedRow?.RecipientAddress}`,
     onResult: (result) => {
       setTraceDetails(result?.Results ?? [])
     },

@@ -44,5 +44,3 @@ export const CippQueryRefreshButton = ({
     </Tooltip>
   )
 }
-
-export default CippQueryRefreshButton

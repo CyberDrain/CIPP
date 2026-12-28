@@ -36,7 +36,6 @@ const Page = () => {
   return (
     <CippFormPage
       title={pageTitle}
-      hideBackButton={true}
       hidePageType={true}
       formControl={formControl}
       resetForm={false}

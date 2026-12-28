@@ -301,5 +301,3 @@ export const CippJobProgress = ({ rows, onRerun, actions }) => {
     </Stack>
   )
 }
-
-export default CippJobProgress

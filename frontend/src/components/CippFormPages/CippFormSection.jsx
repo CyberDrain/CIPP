@@ -7,7 +7,6 @@ import { useFormState } from "react-hook-form";
 const CippFormSection = (props) => {
   const {
     children,
-    queryKey,
     formControl,
     postUrl,
     customDataformatter,
@@ -16,7 +15,6 @@ const CippFormSection = (props) => {
   } = props;
 
   const postCall = ApiPostCall({
-    datafromUrl: true,
     relatedQueryKeys: relatedQueryKeys,
   });
 
@@ -41,7 +39,6 @@ const CippFormSection = (props) => {
     postCall.mutate({
       url: postUrl,
       data: values,
-      queryKey: queryKey,
     });
   };
   return (

@@ -4,7 +4,7 @@ import { Layout as DashboardLayout } from "../../../../layouts/index";
 import { useForm, useWatch } from "react-hook-form";
 import CippFormComponent from "../../../../components/CippComponents/CippFormComponent";
 import { useSettings } from "../../../../hooks/use-settings";
-import { Grid, darken, lighten, styled } from "@mui/system";
+import { Grid } from "@mui/system";
 import { CippPropertyListCard } from "../../../../components/CippCards/CippPropertyListCard";
 import { getCippFormatting } from "../../../../utils/get-cipp-formatting";
 import { getCippTranslation } from "../../../../utils/get-cipp-translation";
@@ -37,28 +37,12 @@ const Page = () => {
     name: "sku",
   });
 
-  const GroupHeader = styled("div")(({ theme }) => ({
-    position: "sticky",
-    top: "-8px",
-    padding: "4px 10px",
-    color: theme.palette.primary.main,
-    backgroundColor: lighten(theme.palette.primary.light, 0.85),
-    ...theme.applyStyles("dark", {
-      backgroundColor: darken(theme.palette.primary.main, 0.8),
-    }),
-  }));
-
-  const GroupItems = styled("ul")({
-    padding: 0,
-  });
-
   return (
     <>
       <CippFormPage
         queryKey={"CippFormPage"}
         formControl={formControl}
         title="Subscription"
-        backButtonTitle="CSP License Management"
         postUrl="/api/ExecCSPLicense"
       >
         <Box sx={{ my: 2 }}>

@@ -20,7 +20,6 @@ export const CippGDAPResults = (props) => {
   const [results, setResults] = useState({});
 
   const repairRoleMappings = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: ["ExecAccessChecks-GDAP"],
   });
 
@@ -28,7 +27,6 @@ export const CippGDAPResults = (props) => {
     repairRoleMappings.mutate({
       url: "/api/ExecGDAPRepairRoleMappings",
       data: {},
-      queryKey: "RepairGDAPRoleMappings",
     });
   };
 
@@ -217,7 +215,6 @@ export const CippGDAPResults = (props) => {
             onClose={() => {
               setOffcanvasVisible(false);
             }}
-            extendedInfo={[]}
           >
             {results?.Results?.GDAPIssues?.filter((issue) => issue.Category !== "RoleMapping")
               .length > 0 && (

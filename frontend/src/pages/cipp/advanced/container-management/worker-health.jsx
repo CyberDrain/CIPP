@@ -3,7 +3,6 @@ import { CippIcons } from "../../../../utils/icon-registry"
 import Head from "next/head";
 import {
   Box,
-  Button,
   Card,
   CardContent,
   CardHeader,
@@ -621,7 +620,7 @@ const WrappedStat = ({ children }) => (
   </Box>
 );
 
-const HistoryChart = ({ data, rangeMinutes, title, icon, children }) => {
+const HistoryChart = ({ data, title, icon, children }) => {
   const theme = useTheme();
 
   if (!data || data.length === 0) {
@@ -661,7 +660,6 @@ const HistoryChart = ({ data, rangeMinutes, title, icon, children }) => {
 };
 
 const Page = () => {
-  const theme = useTheme();
   const titleClaimed = useTitleClaimedByTabPicker("Worker Health");
   const queryClient = useQueryClient();
   const fileInputRef = useRef(null);
@@ -1163,7 +1161,6 @@ const Page = () => {
               <Grid size={{ lg: 6, md: 12, sm: 12, xs: 12 }}>
                 <HistoryChart
                   data={historyData}
-                  rangeMinutes={historyRange}
                   title="Worker Utilization %"
                   icon={<CippIcons.Speed color="primary" />}
                 >
@@ -1189,7 +1186,6 @@ const Page = () => {
               <Grid size={{ lg: 6, md: 12, sm: 12, xs: 12 }}>
                 <HistoryChart
                   data={historyData}
-                  rangeMinutes={historyRange}
                   title="Invocations / Interval"
                   icon={<CippIcons.PlayArrow color="primary" />}
                 >
@@ -1218,7 +1214,6 @@ const Page = () => {
               <Grid size={{ lg: 6, md: 12, sm: 12, xs: 12 }}>
                 <HistoryChart
                   data={historyData}
-                  rangeMinutes={historyRange}
                   title="Memory Usage (MB)"
                   icon={<CippIcons.Memory color="primary" />}
                 >
@@ -1247,7 +1242,6 @@ const Page = () => {
               <Grid size={{ lg: 6, md: 12, sm: 12, xs: 12 }}>
                 <HistoryChart
                   data={historyData}
-                  rangeMinutes={historyRange}
                   title="CPU Usage %"
                   icon={<CippIcons.Speed color="primary" />}
                 >
@@ -1277,7 +1271,6 @@ const Page = () => {
               <Grid size={{ lg: 6, md: 12, sm: 12, xs: 12 }}>
                 <HistoryChart
                   data={historyData}
-                  rangeMinutes={historyRange}
                   title="Job Queue Depth"
                   icon={<CippIcons.HourglassEmpty color="primary" />}
                 >
@@ -1303,7 +1296,6 @@ const Page = () => {
               <Grid size={{ lg: 6, md: 12, sm: 12, xs: 12 }}>
                 <HistoryChart
                   data={historyData}
-                  rangeMinutes={historyRange}
                   title="Faults & Avg Duration"
                   icon={<CippIcons.Warning color="primary" />}
                 >

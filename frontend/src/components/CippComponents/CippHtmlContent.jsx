@@ -25,5 +25,3 @@ export const CippHtmlContent = ({ html, sx }) => {
     />
   )
 }
-
-export default CippHtmlContent

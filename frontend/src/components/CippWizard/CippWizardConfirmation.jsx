@@ -63,9 +63,6 @@ export const CippWizardConfirmation = (props) => {
       !key.startsWith('HIDDEN_')
   );
 
-  // Calculate total entries including special ones for even distribution
-  const totalEntries = filteredEntries.length + (tenantEntry ? 1 : 0) + (userEntry ? 1 : 0);
-
   // Dynamically split entries based on columns prop with special entries distributed
   const splitEntries = () => {
     const result = Array.from({ length: columns }, () => []);

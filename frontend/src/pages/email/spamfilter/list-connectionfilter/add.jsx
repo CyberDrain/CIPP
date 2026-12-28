@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 import { Divider } from "@mui/material";
 import { Grid } from "@mui/system";
 import { useForm, useWatch } from "react-hook-form";
@@ -30,7 +30,6 @@ const AddPolicy = () => {
       formControl={formControl}
       queryKey="AddConnectionFilter"
       title="Connection Filter"
-      backButtonTitle="Connection Filter Overview"
       postUrl="/api/AddConnectionFilter"
     >
       <Grid container spacing={2}>

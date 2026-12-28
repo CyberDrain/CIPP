@@ -81,7 +81,6 @@ const EditReusableSetting = () => {
       }
       formControl={formControl}
       queryKey={["ListIntuneReusableSettings", effectiveTenant, id]}
-      backButtonTitle="Reusable Settings"
       postUrl="/api/AddIntuneReusableSetting"
       customDataformatter={customDataformatter}
       formPageType="Edit"

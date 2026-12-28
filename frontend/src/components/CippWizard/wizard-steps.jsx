@@ -1,4 +1,3 @@
-import PropTypes from "prop-types";
 import { CippIcons } from "../../utils/icon-registry";
 import { useIsMobileLayout } from "../../hooks/use-breakpoint";
 import { CippWizardProgressHeader } from "./CippWizardProgressHeader";
@@ -178,10 +177,4 @@ export const WizardSteps = (props) => {
       </Stepper>
     </div>
   );
-};
-
-WizardSteps.propTypes = {
-  activeStep: PropTypes.number,
-  orientation: PropTypes.oneOf(["vertical", "horizontal"]),
-  steps: PropTypes.array,
 };

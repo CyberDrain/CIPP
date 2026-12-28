@@ -36,7 +36,6 @@ const AddPolicy = () => {
       formControl={formControl}
       queryKey="AddQuarantinePolicy"
       title="Quarantine Policy"
-      backButtonTitle="Overview"
       postUrl="/api/AddQuarantinePolicy"
     >
       <Grid container spacing={2} columnSpacing={{ xs: 1, sm: 2, md: 3 }}>

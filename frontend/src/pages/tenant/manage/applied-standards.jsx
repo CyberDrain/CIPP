@@ -26,11 +26,10 @@ import { CippApiDialog } from '../../../components/CippComponents/CippApiDialog'
 import { SvgIcon } from '@mui/material'
 import { useForm } from 'react-hook-form'
 import { useSettings } from '../../../hooks/use-settings'
-import { ApiGetCall, ApiPostCall } from '../../../api/ApiCall'
+import { ApiGetCall } from '../../../api/ApiCall'
 import { useRouter } from 'next/router'
 import { useDialog } from '../../../hooks/use-dialog'
 import { Grid } from '@mui/system'
-import DOMPurify from 'dompurify'
 import ReactMarkdown from 'react-markdown'
 import tabOptions from './tabOptions.json'
 import { createDriftManagementActions } from '../../../components/CippComponents/CippDriftManagementActions'
@@ -88,9 +87,6 @@ const Page = () => {
     () => templates.find((t) => t.GUID === templateId),
     [templates, templateId]
   )
-
-  // Run the report once
-  const runReport = ApiPostCall({ relatedQueryKeys: ['ListStandardsCompare'] })
 
   // Dialog configuration for Run Report Once
   const runReportApi = {
@@ -1038,7 +1034,6 @@ const Page = () => {
               )
 
               // Check if the standard is directly in the tenant object (like "standards.AuditLog": {...})
-              const standardIdWithoutPrefix = standardId.replace('standards.', '')
               const standardObject = currentTenantObj?.[standardId]
 
               console.log(
@@ -1361,7 +1356,6 @@ const Page = () => {
     driftApi.data,
     currentTenant,
   ])
-  const comparisonModeOptions = [{ label: 'Compare Tenant to Standard', value: 'standard' }]
 
   // Group standards by category
   const groupedStandards = useMemo(() => {
@@ -1562,7 +1556,6 @@ const Page = () => {
         comparisonApi.refetch()
         templateDetails.refetch()
       },
-      currentTenant,
       templateTenants: Array.isArray(selectedTemplate?.tenantFilter)
         ? selectedTemplate.tenantFilter
         : [],
@@ -1577,7 +1570,6 @@ const Page = () => {
       tabOptions={tabOptions}
       title={title}
       subtitle={subtitle}
-      backUrl="/tenant/standards"
       actions={actions}
       actionsData={{}}
       isFetching={comparisonApi.isFetching || templateDetails.isFetching || driftApi.isFetching}

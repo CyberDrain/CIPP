@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import { CippIcons } from "../utils/icon-registry";
 import NextLink from "next/link";
 import { usePathname } from "next/navigation";
-import PropTypes from "prop-types";
 import { Box, Divider, InputAdornment, OutlinedInput, Stack, SwipeableDrawer, Typography } from "@mui/material";
 import { Logo } from "../components/logo";
 import { CippSponsor } from "../components/CippComponents/CippSponsor";
@@ -257,10 +256,4 @@ export const MobileNav = (props) => {
       </Box>
     </SwipeableDrawer>
   );
-};
-
-MobileNav.propTypes = {
-  onClose: PropTypes.func,
-  onOpen: PropTypes.func,
-  open: PropTypes.bool,
 };

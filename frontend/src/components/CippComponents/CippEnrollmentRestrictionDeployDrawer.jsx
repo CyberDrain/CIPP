@@ -110,14 +110,12 @@ export const CippEnrollmentRestrictionDeployDrawer = ({
   ])
 
   const deployTemplate = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: ['EnrollmentRestrictions*'],
   })
 
   const handleSubmit = () => {
     deployTemplate.mutate({
       url: '/api/AddEnrollmentRestriction',
-      relatedQueryKeys: ['EnrollmentRestrictions*'],
       data: formControl.getValues(),
     })
   }

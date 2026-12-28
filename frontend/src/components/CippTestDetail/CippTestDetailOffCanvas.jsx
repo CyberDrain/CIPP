@@ -1,4 +1,3 @@
-import React from "react";
 import { CippIcons } from "../../utils/icon-registry";
 import { Card, CardContent, Box, Stack, Chip, Typography } from "@mui/material";
 import ReactMarkdown from "react-markdown";

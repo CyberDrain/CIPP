@@ -27,7 +27,6 @@ const DeployDefenderForm = () => {
             Save as Template
           </Button>
         }
-        backButtonTitle="Defender Deployment"
       >
         <Typography variant="body2" sx={{ mb: 2 }}>
           Run this wizard to setup the default defender policies for your tenants, or use the

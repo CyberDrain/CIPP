@@ -333,5 +333,3 @@ export const CippNhiContainmentDrawer = ({
     </>
   )
 }
-
-export default CippNhiContainmentDrawer

@@ -284,5 +284,3 @@ export const CippAccountMonitorSettingsDrawer = ({
     </CippOffCanvas>
   )
 }
-
-export default CippAccountMonitorSettingsDrawer

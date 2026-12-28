@@ -1,4 +1,3 @@
-import React from 'react'
 import { CippIcons } from '../../utils/icon-registry'
 import { CippFormTemplateTenantSelector } from './CippFormTemplateTenantSelector.jsx'
 
@@ -16,7 +15,6 @@ export const createDriftManagementActions = ({
   showEditTemplate = false,
   onRefresh,
   onGenerateReport,
-  currentTenant,
   templateTenants = [],
   excludedTenants = [],
 }) => {
@@ -92,8 +90,3 @@ export const createDriftManagementActions = ({
 
   return actions
 }
-
-/**
- * Default export for backward compatibility
- */
-export default createDriftManagementActions

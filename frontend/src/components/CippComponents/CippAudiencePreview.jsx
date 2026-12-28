@@ -248,5 +248,3 @@ export const CippAudiencePreview = ({
     </Paper>
   )
 }
-
-export default CippAudiencePreview

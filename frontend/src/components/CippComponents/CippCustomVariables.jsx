@@ -415,7 +415,6 @@ const CippCustomVariables = ({ id }) => {
   const allRelatedKeys = ['CustomVariables*']
 
   const updateCustomVariablesApi = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: allRelatedKeys,
   })
 

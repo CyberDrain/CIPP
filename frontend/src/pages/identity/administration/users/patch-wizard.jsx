@@ -1006,7 +1006,6 @@ const Page = () => {
 
   return (
     <CippWizardPage
-      backButton={true}
       steps={steps}
       wizardTitle="Update Users Wizard"
       postUrl="" // Empty since we handle submission manually

@@ -38,20 +38,6 @@ export const orange = withAlphas({
   contrastText: "#FFFFFF",
 });
 
-export const indigo = withAlphas({
-  light: "#EBEEFE",
-  main: "#635dff",
-  dark: "#4338CA",
-  contrastText: "#FFFFFF",
-});
-
-export const purple = withAlphas({
-  light: "#F4EBFF",
-  main: "#9E77ED",
-  dark: "#6941C6",
-  contrastText: "#FFFFFF",
-});
-
 export const success = withAlphas({
   light: "#3FC79A",
   main: "#10B981",

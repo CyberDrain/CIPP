@@ -63,7 +63,6 @@ const EmailDomainMigration = ({ tenantFilter }) => {
   }, [targetDomain, formControl])
 
   const preview = ApiPostCall({
-    queryKey: `EmailDomainMigrationPreview-${tenantFilter}`,
     onResult: (result) => setRows(result?.Results ?? []),
   })
 

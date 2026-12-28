@@ -88,9 +88,7 @@ const reports = [
   },
   {
     name: 'Shadow AI',
-    component: (
-      <ShadowAIReportButton data={{}} tenantName="Contoso" disabled={false} />
-    ),
+    component: <ShadowAIReportButton tenantName="Contoso" disabled={false} />,
     endpoint: 'ExecGetShadowAIReportPdf',
     preset: defaults.shadowAI,
     button: /executive shadow ai report/i,

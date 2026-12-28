@@ -26,7 +26,6 @@ const Page = () => {
   });
 
   const updatePermissions = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: ["ListAppApprovalTemplates", "ExecAppApprovalTemplate"],
   });
 
@@ -42,13 +41,9 @@ const Page = () => {
       {
         url: "/api/ExecAppApprovalTemplate?Action=Save",
         data: updatedPayload,
-        queryKey: "ExecAppApprovalTemplate",
       },
       {
-        onSuccess: (data) => {
-          // Check if we received a valid response
-          const newTemplateId = data?.[0]?.TemplateId || template;
-
+        onSuccess: () => {
           // Refresh the data
           setRefetchKey((prev) => prev + 1);
         },
@@ -59,7 +54,7 @@ const Page = () => {
   // Show error if template doesn't exist
   if (!template) {
     return (
-      <CippPageCard hideBackButton={false} title="Template Not Found">
+      <CippPageCard title="Template Not Found">
         <CardContent>
           <Alert severity="error" sx={{ mb: 2 }}>
             The requested app approval template does not exist or was not specified. Please select a
@@ -79,7 +74,6 @@ const Page = () => {
 
   return (
     <CippPageCard
-      hideBackButton={false}
       title={`Edit App Approval Template: ${templateData?.[0]?.TemplateName || name || ""}`}
     >
       <CardContent>
@@ -91,7 +85,6 @@ const Page = () => {
           isCopy={false}
           updatePermissions={updatePermissions}
           onSubmit={handleSubmit}
-          refetchKey={refetchKey}
         />
       </CardContent>
     </CippPageCard>

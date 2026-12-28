@@ -41,5 +41,3 @@ export const StorageReportButton = ({ tenantName, disabled = false }) => (
     errorText="The report could not be generated. Ensure the storage usage has been synced for this tenant."
   />
 )
-
-export default StorageReportButton

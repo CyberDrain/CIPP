@@ -12,9 +12,6 @@ import {
   TextField,
   Typography,
   Skeleton,
-  Input,
-  FormControl,
-  FormLabel,
 } from "@mui/material";
 import { CippIcons } from "../../../utils/icon-registry"
 import { Layout as DashboardLayout } from "../../../layouts/index";
@@ -136,13 +133,9 @@ const Page = () => {
     queryKey: "ScheduledBackup",
   });
 
-  const downloadAction = ApiPostCall({
-    urlFromData: true,
-  });
+  const downloadAction = ApiPostCall({});
 
-  const fetchForRestore = ApiPostCall({
-    urlFromData: true,
-  });
+  const fetchForRestore = ApiPostCall({});
 
   const NextBackupRun = (props) => {
     const date = new Date(props.date);
@@ -275,7 +268,6 @@ const Page = () => {
     <>
       <CippPageCard
         title="CIPP Backup"
-        backButtonTitle="Settings"
         infoBar={
           <Stack spacing={2}>
             <Alert severity="info" sx={{ mt: 2 }}>

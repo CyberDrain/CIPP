@@ -41,5 +41,3 @@ export const SharingReportButton = ({ sharingData, tenantName }) => (
     errorText="The report could not be generated. Ensure the sharing data has been synced for this tenant."
   />
 )
-
-export default SharingReportButton

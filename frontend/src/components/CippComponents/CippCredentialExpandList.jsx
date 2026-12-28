@@ -1,6 +1,5 @@
 import { useCallback, useState } from "react";
 import { CippIcons } from "../../utils/icon-registry";
-import PropTypes from "prop-types";
 import {
   Box,
   Button,
@@ -304,16 +303,4 @@ export const CippCredentialExpandList = ({
       {rotateSecretDialog}
     </Box>
   );
-};
-
-CippCredentialExpandList.propTypes = {
-  credentials: PropTypes.array,
-  credentialType: PropTypes.oneOf(["password", "key"]).isRequired,
-  appType: PropTypes.oneOf(["applications", "servicePrincipals"]).isRequired,
-  graphObjectId: PropTypes.string,
-  tenantFilter: PropTypes.string,
-  canRemove: PropTypes.bool,
-  onRemoved: PropTypes.func,
-  canAdd: PropTypes.bool,
-  onAdded: PropTypes.func,
 };

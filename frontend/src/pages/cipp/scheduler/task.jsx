@@ -9,7 +9,7 @@ const Page = () => {
   const { id } = router.query;
 
   return (
-    <CippPageCard title="Scheduled Task Details" backButtonTitle="Back to Scheduled Tasks">
+    <CippPageCard title="Scheduled Task Details">
       <CardContent>
         <ScheduledTaskDetails data={{ RowKey: id }} />
       </CardContent>

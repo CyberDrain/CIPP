@@ -34,7 +34,6 @@ export const CippInviteGuestDrawer = ({
   const { isValid } = useFormState({ control: formControl.control });
 
   const inviteGuest = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: [`Users-${userSettingsDefaults.currentTenant}`, ...relatedQueryKeys],
   });
 
@@ -55,7 +54,6 @@ export const CippInviteGuestDrawer = ({
     inviteGuest.mutate({
       url: "/api/AddGuest",
       data: formData,
-      relatedQueryKeys: [`Users-${userSettingsDefaults.currentTenant}`, ...relatedQueryKeys],
     });
   };
 

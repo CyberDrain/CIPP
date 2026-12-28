@@ -113,5 +113,3 @@ export const CippBaselineAddStandardDialog = ({
     />
   )
 }
-
-export default CippBaselineAddStandardDialog

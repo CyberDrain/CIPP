@@ -6,7 +6,7 @@ import { CippFormCondition } from "../CippComponents/CippFormCondition";
 import { ApiGetCall } from "../../api/ApiCall";
 
 export const CippWizardVacationSchedule = (props) => {
-  const { postUrl, formControl, onPreviousStep, onNextStep, currentStep, lastStep } = props;
+  const { formControl, onPreviousStep, onNextStep, currentStep, lastStep } = props;
 
   const integrationSettings = ApiGetCall({
     url: "/api/ListExtensionsConfig",

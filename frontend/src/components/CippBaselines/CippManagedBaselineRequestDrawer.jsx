@@ -225,5 +225,3 @@ export const CippManagedBaselineRequestDrawer = ({
     </>
   )
 }
-
-export default CippManagedBaselineRequestDrawer

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { CippIcons } from '../../utils/icon-registry'
 import { Divider, Button, Alert } from '@mui/material'
 import { Grid } from '@mui/system'
@@ -51,7 +51,6 @@ export const CippAutopilotProfileDrawer = ({
   })
 
   const createProfile = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: ['Autopilot Profiles*'],
   })
 
@@ -75,7 +74,7 @@ export const CippAutopilotProfileDrawer = ({
   const groupTenant = singleTenant ? selectedTenants[0]?.value : undefined
 
   // Watch form state for validation
-  const { isValid, isDirty } = useFormState({
+  const { isValid } = useFormState({
     control: formControl.control,
   })
 
@@ -106,7 +105,6 @@ export const CippAutopilotProfileDrawer = ({
     createProfile.mutate({
       url: '/api/AddAutopilotConfig',
       data: formData,
-      relatedQueryKeys: ['Autopilot Profiles*'],
     })
   }
 

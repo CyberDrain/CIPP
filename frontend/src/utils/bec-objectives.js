@@ -1041,7 +1041,6 @@ export const becSkippedChecks = (becData) =>
 // range. The empty value leaves the choice to the run: 7 days, or 30 for a tenant with Entra
 // ID P1/P2. The run reads the whole window and notes on the case which logs the tenant's
 // license cuts short.
-export const BEC_WINDOW_MAX_DAYS = 30
 export const BEC_WINDOW_CUSTOM = 'custom'
 export const BEC_WINDOW_LICENSE_NOTE =
   'Without Entra ID P1/P2, sign-in logs are unavailable and directory audit logs only go back 7 days (30 with).'

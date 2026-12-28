@@ -1,4 +1,4 @@
-import { Box, CircularProgress } from "@mui/material";
+import { Box } from "@mui/material";
 import CippFormPage from "../../../../components/CippFormPages/CippFormPage";
 import { Layout as DashboardLayout } from "../../../../layouts/index";
 import { useForm } from "react-hook-form";
@@ -57,10 +57,8 @@ const Page = () => {
         formControl={formControl}
         title="Assignment Filter Template"
         formPageType="Edit"
-        backButtonTitle="Assignment Filter Overview"
         postUrl="/api/AddAssignmentFilterTemplate"
         isFetching={isFetching}
-        backUrl="/endpoint/MEM/assignment-filter-templates"
       >
         {/* Add debugging output to check what values are set */}
         <pre style={{ display: "none" }}>{JSON.stringify(formControl.watch(), null, 2)}</pre>

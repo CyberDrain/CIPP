@@ -387,7 +387,6 @@ const Page = () => {
         queryKey={'JIT Admin Table'}
         formControl={formControl}
         title="JIT Admin"
-        backButtonTitle="JIT Admin"
         postUrl="/api/ExecJitAdmin"
         followUpRequests={buildVacationRequests}
       >

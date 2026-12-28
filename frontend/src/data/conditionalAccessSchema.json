@@ -151,44 +151,38 @@
           "title": "Include Users",
           "description": "User IDs in scope, or 'All', 'None', 'GuestsOrExternalUsers'.",
           "items": { "type": "string" },
-          "specialValues": ["All", "None", "GuestsOrExternalUsers"],
-          "graphLookup": "users"
+          "specialValues": ["All", "None", "GuestsOrExternalUsers"]
         },
         "excludeUsers": {
           "type": "array",
           "title": "Exclude Users",
           "description": "User IDs excluded from scope.",
           "items": { "type": "string" },
-          "specialValues": ["GuestsOrExternalUsers"],
-          "graphLookup": "users"
+          "specialValues": ["GuestsOrExternalUsers"]
         },
         "includeGroups": {
           "type": "array",
           "title": "Include Groups",
           "description": "Group IDs in scope of the policy.",
-          "items": { "type": "string" },
-          "graphLookup": "groups"
+          "items": { "type": "string" }
         },
         "excludeGroups": {
           "type": "array",
           "title": "Exclude Groups",
           "description": "Group IDs excluded from the policy.",
-          "items": { "type": "string" },
-          "graphLookup": "groups"
+          "items": { "type": "string" }
         },
         "includeRoles": {
           "type": "array",
           "title": "Include Roles",
           "description": "Directory role IDs in scope of the policy.",
-          "items": { "type": "string" },
-          "graphLookup": "directoryRoles"
+          "items": { "type": "string" }
         },
         "excludeRoles": {
           "type": "array",
           "title": "Exclude Roles",
           "description": "Directory role IDs excluded from the policy.",
-          "items": { "type": "string" },
-          "graphLookup": "directoryRoles"
+          "items": { "type": "string" }
         },
         "includeGuestsOrExternalUsers": {
           "$ref": "#/$defs/conditionalAccessGuestsOrExternalUsers"
@@ -268,15 +262,13 @@
             "All": "All cloud apps",
             "Office365": "Office 365",
             "MicrosoftAdminPortals": "Microsoft Admin Portals"
-          },
-          "graphLookup": "servicePrincipals"
+          }
         },
         "excludeApplications": {
           "type": "array",
           "title": "Exclude Applications",
           "description": "Application client IDs explicitly excluded.",
-          "items": { "type": "string" },
-          "graphLookup": "servicePrincipals"
+          "items": { "type": "string" }
         },
         "includeUserActions": {
           "type": "array",
@@ -360,8 +352,7 @@
           "specialValueLabels": {
             "All": "Any location",
             "AllTrusted": "All trusted locations"
-          },
-          "graphLookup": "namedLocations"
+          }
         },
         "excludeLocations": {
           "type": "array",
@@ -371,8 +362,7 @@
           "specialValues": ["AllTrusted"],
           "specialValueLabels": {
             "AllTrusted": "All trusted locations"
-          },
-          "graphLookup": "namedLocations"
+          }
         }
       }
     },
@@ -522,7 +512,6 @@
           "type": "string",
           "title": "Authentication Strength Policy",
           "description": "ID of the authentication strength policy.",
-          "graphLookup": "authenticationStrengthPolicies",
           "wellKnownValues": {
             "00000000-0000-0000-0000-000000000002": "Multifactor authentication",
             "00000000-0000-0000-0000-000000000003": "Passwordless MFA",

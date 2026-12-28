@@ -3,14 +3,6 @@
  * Validates and attempts to repair corrupted backup JSON files
  */
 
-export class BackupValidationError extends Error {
-  constructor(message, details = {}) {
-    super(message);
-    this.name = "BackupValidationError";
-    this.details = details;
-  }
-}
-
 export const BackupValidator = {
   /**
    * Validates a backup file before attempting to parse
@@ -484,5 +476,3 @@ export const saveBlob = (blob, fileName) => {
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
 };
-
-export default BackupValidator;

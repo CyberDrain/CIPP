@@ -162,5 +162,3 @@ export const CippCAPersonaMatrix = ({ matrix }) => {
     </Box>
   )
 }
-
-export default CippCAPersonaMatrix

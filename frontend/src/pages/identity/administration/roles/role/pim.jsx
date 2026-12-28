@@ -301,7 +301,6 @@ const Page = () => {
     <HeaderedTabbedLayout
       tabOptions={tabOptions}
       title={title}
-      backUrl="/identity/administration/roles"
       titleControl={
         roleTemplateId && !needsTenant ? (
           <CippEntitySwitcher

@@ -59,7 +59,6 @@ const Harness = (formPageProps) => {
     <TabbedLayout tabOptions={tabOptions}>
       <CippFormPage
         title="SAM App Roles"
-        hideBackButton
         hidePageType
         formControl={formControl}
         postUrl="/api/x"

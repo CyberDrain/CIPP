@@ -463,5 +463,3 @@ export const CippWizardOnboardingReentitle = (props) => {
     </Stack>
   )
 }
-
-export default CippWizardOnboardingReentitle

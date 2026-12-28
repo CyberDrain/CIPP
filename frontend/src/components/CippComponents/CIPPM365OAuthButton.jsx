@@ -369,20 +369,6 @@ export const CIPPM365OAuthButton = ({
     // Get the application ID to use
     const appId = applicationId || appIdInfo?.data?.applicationId
 
-    // Generate MSAL-like authentication parameters
-    const msalConfig = {
-      auth: {
-        clientId: appId,
-        authority: `https://login.microsoftonline.com/organizations`,
-        redirectUri: `${window.location.origin}/authredirect`,
-      },
-    }
-
-    // Define the request object similar to MSAL
-    const loginRequest = {
-      scopes: [scope],
-    }
-
     // crypto.subtle is only exposed in a secure context. Without this guard an instance
     // served over plain HTTP fails on the digest below with an opaque TypeError.
     if (!window.crypto?.subtle) {

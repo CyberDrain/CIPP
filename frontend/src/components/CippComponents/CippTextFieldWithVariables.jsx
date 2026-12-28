@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useMemo, useCallback } from "react";
+import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { TextField } from "@mui/material";
 import { CippVariableAutocomplete } from "./CippVariableAutocomplete";
 import { useSettings } from "../../hooks/use-settings.js";
@@ -27,18 +27,6 @@ export const CippTextFieldWithVariables = ({
   // Memoize tenant filter to prevent unnecessary re-renders
   const tenantFilter = useMemo(() => settings?.currentTenant || null, [settings?.currentTenant]);
 
-  const getInputElement = useCallback(() => {
-    if (!textFieldRef.current) {
-      return null;
-    }
-
-    return (
-      textFieldRef.current.querySelector("textarea") ||
-      textFieldRef.current.querySelector("input") ||
-      textFieldRef.current
-    );
-  }, []);
-
   // Safely close autocomplete
   const closeAutocomplete = useCallback(() => {
     setShowAutocomplete(false);
@@ -56,17 +44,6 @@ export const CippTextFieldWithVariables = ({
         textFieldRef.current;
       setCursorPosition(inputElement?.selectionStart || 0);
     }
-  };
-
-  // Get cursor position for floating autocomplete
-  const getCursorPosition = () => {
-    if (!textFieldRef.current) return { top: 0, left: 0 };
-
-    const rect = textFieldRef.current.getBoundingClientRect();
-    return {
-      top: rect.bottom + window.scrollY,
-      left: rect.left + window.scrollX + cursorPosition * 8, // Approximate character width
-    };
   };
 
   // Handle input changes and detect trigger sequence
@@ -188,7 +165,6 @@ export const CippTextFieldWithVariables = ({
       onChange,
       closeAutocomplete,
       autocompleteTrigger,
-      getInputElement,
     ]
   );
 
@@ -255,7 +231,6 @@ export const CippTextFieldWithVariables = ({
         searchQuery={searchQuery}
         tenantFilter={tenantFilter}
         includeSystemVariables={includeSystemVariables}
-        position={getCursorPosition()}
         customVariables={autocompleteOptions}
         extraVariables={extraAutocompleteOptions}
         excludeVariables={excludeAutocompleteOptions}

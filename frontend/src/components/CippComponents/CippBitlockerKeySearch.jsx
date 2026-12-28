@@ -334,5 +334,3 @@ export const CippBitlockerKeySearch = ({
   );
   return content;
 };
-
-export default CippBitlockerKeySearch;

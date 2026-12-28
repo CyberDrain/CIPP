@@ -27,9 +27,7 @@ const Page = () => {
     waiting: true,
   });
 
-  const updatePermissions = ApiPostCall({
-    urlFromData: true,
-  });
+  const updatePermissions = ApiPostCall({});
 
   const resetPermissions = ApiPostCall({
     relatedQueryKeys: ["execSamAppPermissions"],
@@ -56,7 +54,7 @@ const Page = () => {
   };
 
   return (
-    <CippPageCard hideBackButton={true} title={pageTitle}>
+    <CippPageCard title={pageTitle}>
       <CardContent>
         <Stack spacing={2}>
           <Typography variant="body2">
@@ -88,7 +86,6 @@ const Page = () => {
           {execSamAppPermissions.isSuccess && (
             <CippAppPermissionBuilder
               key={`sam-permission-builder-${resetKey}`}
-              postUrl={"/api/execSamAppPermissions"}
               formControl={formControl}
               currentPermissions={execSamAppPermissions?.data}
               onSubmit={handleUpdatePermissions}

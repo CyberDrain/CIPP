@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { CippIcons } from "../../utils/icon-registry"
 import {
   Box,

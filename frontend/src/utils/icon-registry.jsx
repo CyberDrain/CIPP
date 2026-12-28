@@ -840,12 +840,9 @@ export const CippIcons = {
   XMarkIcon,
 }
 
-// Back-compat alias + dynamic (by string name) lookup.
-export const iconRegistry = CippIcons
+// Dynamic (by string name) lookup.
 export const getIconComponentByName = (iconName) => CippIcons[iconName] ?? null
 export const getIconByName = (iconName, props = {}) => {
   const Icon = getIconComponentByName(iconName)
   return Icon ? <Icon {...props} /> : null
 }
-
-export default CippIcons

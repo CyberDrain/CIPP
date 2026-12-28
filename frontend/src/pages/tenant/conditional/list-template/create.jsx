@@ -1,4 +1,3 @@
-import React from 'react'
 import { Box } from '@mui/material'
 import { useForm } from 'react-hook-form'
 import { Layout as DashboardLayout } from '../../../../layouts/index'
@@ -39,7 +38,6 @@ const CreateCATemplate = () => {
       title="Create CA Template"
       formControl={formControl}
       queryKey={['CATemplates']}
-      backButtonTitle="Conditional Access Templates"
       postUrl="/api/ExecCreateCATemplate"
       customDataformatter={customDataFormatter}
       formPageType="Add"

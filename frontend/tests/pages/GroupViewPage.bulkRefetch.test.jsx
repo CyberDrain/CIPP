@@ -11,10 +11,8 @@ import { settingsWith } from '../test-utils'
 import router from '../mocks/next-router'
 
 const theme = createTheme({
-  colorPreset: 'orange',
   direction: 'ltr',
   paletteMode: 'light',
-  contrast: 'high',
 })
 const store = configureStore({ reducer: { toasts: (state = { toasts: [] }) => state } })
 const settings = settingsWith()

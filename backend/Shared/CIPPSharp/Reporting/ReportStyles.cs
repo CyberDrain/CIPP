@@ -4,8 +4,7 @@ using System.Collections.Generic;
 namespace CIPP.Reporting
 {
     /// <summary>
-    /// Layout constants ported from frontend/src/components/CippPdf/reportPdfStyles.js - page metrics,
-    /// paddings and the font sizes the components draw at, so server output matches the client's spacing.
+    /// Layout constants for the reports: page metrics, paddings and the font sizes the components draw at.
     /// </summary>
     public static class ReportStyles
     {

@@ -32,7 +32,6 @@ const AddContactTemplates = () => {
       formControl={formControl}
       queryKey="Contact Templates"
       title="Contact Template"
-      backButtonTitle="Contact Templates"
       postUrl="/api/AddContactTemplates"
       resetForm={true}
       customDataformatter={(values) => {

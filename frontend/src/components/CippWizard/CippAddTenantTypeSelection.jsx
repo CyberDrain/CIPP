@@ -174,5 +174,3 @@ export const CippAddTenantTypeSelection = (props) => {
     </Stack>
   );
 }
-
-export default CippAddTenantTypeSelection

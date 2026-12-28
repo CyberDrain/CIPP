@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types'
 import { CippIcons } from '../../utils/icon-registry'
 import {
   Card,
@@ -374,11 +373,4 @@ export const CippExchangeInfoCard = (props) => {
       </PropertyList>
     </Card>
   );
-}
-
-CippExchangeInfoCard.propTypes = {
-  exchangeData: PropTypes.object,
-  isLoading: PropTypes.bool,
-  isFetching: PropTypes.bool,
-  handleRefresh: PropTypes.func,
 }

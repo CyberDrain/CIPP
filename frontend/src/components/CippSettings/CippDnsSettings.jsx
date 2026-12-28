@@ -10,7 +10,6 @@ const CippDnsSettings = () => {
   });
 
   const resolverChange = ApiPostCall({
-    datafromUrl: true,
     relatedQueryKeys: "DNSSettings",
   });
 
@@ -18,7 +17,6 @@ const CippDnsSettings = () => {
     resolverChange.mutate({
       url: "/api/ExecDnsConfig?Action=SetConfig",
       data: { Resolver: resolver },
-      queryKey: "DNSResolverPost",
     });
   };
 

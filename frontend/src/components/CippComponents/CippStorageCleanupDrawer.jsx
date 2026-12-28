@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react'
-import PropTypes from 'prop-types'
 import {
   Alert,
   Box,
@@ -522,14 +521,3 @@ export const CippStorageCleanupDrawer = ({
     </>
   )
 }
-
-CippStorageCleanupDrawer.propTypes = {
-  open: PropTypes.bool,
-  onClose: PropTypes.func,
-  tenantFilter: PropTypes.string,
-  sites: PropTypes.array,
-  focusItem: PropTypes.object,
-  initialAction: PropTypes.string,
-}
-
-export default CippStorageCleanupDrawer

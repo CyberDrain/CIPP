@@ -1,4 +1,3 @@
-import PropTypes from "prop-types";
 import { CippIcons } from "../utils/icon-registry";
 import { Button, SvgIcon, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
@@ -45,10 +44,4 @@ export const ResourceError = (props) => {
       )}
     </ResourceErrorRoot>
   );
-};
-
-ResourceError.propTypes = {
-  message: PropTypes.string,
-  onReload: PropTypes.func,
-  sx: PropTypes.object,
 };

@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { CippIcons } from "../../utils/icon-registry"
 import {
   Box,
@@ -116,7 +116,6 @@ const CippAppPermissionBuilder = ({
   );
 
   const createServicePrincipal = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: ["execServicePrincipals"],
   });
 
@@ -131,7 +130,7 @@ const CippAppPermissionBuilder = ({
     }
   };
 
-  const handleSubmit = (values) => {
+  const handleSubmit = () => {
     if (onSubmit) {
       var postBody = {
         Permissions: newPermissions.Permissions,
@@ -859,7 +858,6 @@ const CippAppPermissionBuilder = ({
                       }}
                       caption="Drag a JSON app manifest here, or click to select one."
                       maxFiles={1}
-                      returnCard={false}
                     />
                   </Grid>
                 </Grid>

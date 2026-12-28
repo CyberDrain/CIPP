@@ -16,7 +16,7 @@ export function ensureM365Licenses() {
       .then(([def, add]) => {
         const d = def.default || def;
         const a = add.default || add;
-        cache = { default: d, additional: a, all: [...d, ...a] };
+        cache = { all: [...d, ...a] };
         return cache;
       })
       .catch((err) => {
@@ -27,15 +27,9 @@ export function ensureM365Licenses() {
   return pending;
 }
 
-// Synchronous accessors for non-React utilities — return [] until the chunk has loaded.
+// Synchronous accessor for non-React utilities — returns [] until the chunk has loaded.
 export function getM365Licenses() {
   return cache?.all || [];
-}
-export function getM365LicensesDefault() {
-  return cache?.default || [];
-}
-export function getM365LicensesAdditional() {
-  return cache?.additional || [];
 }
 
 // Hook for React components — re-renders once the chunk has loaded.

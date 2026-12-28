@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { Button, Divider, Stack } from "@mui/material";
 import { CippIcons } from "../../utils/icon-registry";
 import { Grid } from "@mui/system";
@@ -27,7 +27,6 @@ export const CippDeployContactTemplateDrawer = ({
   const { isValid } = useFormState({ control: formControl.control });
 
   const deployTemplate = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: ["DeployContactTemplates"],
   });
 
@@ -53,7 +52,6 @@ export const CippDeployContactTemplateDrawer = ({
     deployTemplate.mutate({
       url: "/api/DeployContactTemplates",
       data: formData,
-      relatedQueryKeys: ["DeployContactTemplates"],
     });
   };
 

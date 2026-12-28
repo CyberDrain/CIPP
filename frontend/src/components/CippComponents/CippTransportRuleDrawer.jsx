@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback, cloneElement } from "react";
 import { CippIcons } from "../../utils/icon-registry";
-import { Button, Divider, Typography, Alert, Box, Stack } from "@mui/material";
+import { Button, Divider, Typography, Alert, Stack } from "@mui/material";
 import { Grid } from "@mui/system";
 import { useForm, useWatch } from "react-hook-form";
 import { CippOffCanvas } from "./CippOffCanvas";
@@ -128,7 +128,6 @@ export const CippTransportRuleDrawer = ({
 
   // API call for submit
   const submitRule = ApiPostCall({
-    urlFromData: true,
     ...(templateMode && { relatedQueryKeys: ["ListTransportRulesTemplates", "TemplateListTransport"] }),
   });
 

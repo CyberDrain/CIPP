@@ -28,9 +28,7 @@ export const CippAddTransportRuleDrawer = ({
   const { isValid } = useFormState({ control: formControl.control });
   const templateListVal = useWatch({ control: formControl.control, name: "TemplateList" });
 
-  const addTransportRule = ApiPostCall({
-    urlFromData: true,
-  });
+  const addTransportRule = ApiPostCall({});
 
   // Update PowerShellCommand when template is selected
   useEffect(() => {

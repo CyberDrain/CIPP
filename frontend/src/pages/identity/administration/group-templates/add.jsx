@@ -21,7 +21,6 @@ const Page = () => {
         queryKey={`GroupTemplates-${userSettingsDefaults.currentTenant}`}
         formControl={formControl}
         title="Group Template"
-        backButtonTitle="Group Overview"
         postUrl="/api/AddGroupTemplate"
       >
         <Box sx={{ my: 2 }}>

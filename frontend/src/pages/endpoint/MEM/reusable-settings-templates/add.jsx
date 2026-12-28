@@ -272,9 +272,7 @@ const Page = () => {
       queryKey={`IntuneReusableSettingTemplates-${userSettingsDefaults.currentTenant}`}
       formControl={formControl}
       title="Reusable Settings Template"
-      backButtonTitle="Reusable Settings Templates"
       postUrl="/api/AddIntuneReusableSettingTemplate"
-      backUrl="/endpoint/MEM/reusable-settings-templates"
       customDataformatter={customDataFormatter}
       formPageType="Add"
     >

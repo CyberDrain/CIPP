@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CippIcons } from '../../utils/icon-registry'
-import PropTypes from 'prop-types'
 import {
   Alert,
   AlertTitle,
@@ -43,12 +42,6 @@ const optionValue = (value) =>
 
 const TabPanel = ({ value, index, children }) =>
   value === index ? <Box sx={{ pt: 2, height: '100%' }}>{children}</Box> : null
-
-TabPanel.propTypes = {
-  value: PropTypes.number.isRequired,
-  index: PropTypes.number.isRequired,
-  children: PropTypes.node,
-}
 
 const SectionToolbar = ({
   title,
@@ -96,20 +89,6 @@ const SectionToolbar = ({
   </Stack>
 )
 
-SectionToolbar.propTypes = {
-  title: PropTypes.string.isRequired,
-  count: PropTypes.number,
-  actions: PropTypes.arrayOf(
-    PropTypes.shape({
-      label: PropTypes.string.isRequired,
-      onClick: PropTypes.func,
-      disabled: PropTypes.bool,
-      disabledTitle: PropTypes.string,
-      icon: PropTypes.node,
-    })
-  ),
-}
-
 const RowActions = ({ onEdit, onRemove, disableActions = true, disabledTitle = 'Coming soon' }) => (
   <Stack direction="row" spacing={0.25} sx={{
     justifyContent: "flex-end"
@@ -135,13 +114,6 @@ const RowActions = ({ onEdit, onRemove, disableActions = true, disabledTitle = '
   </Stack>
 )
 
-RowActions.propTypes = {
-  onEdit: PropTypes.func,
-  onRemove: PropTypes.func,
-  disableActions: PropTypes.bool,
-  disabledTitle: PropTypes.string,
-}
-
 const PrincipalChips = ({ row }) => (
   <Stack direction="row" spacing={0.5} useFlexGap sx={{
     flexWrap: "wrap"
@@ -153,10 +125,6 @@ const PrincipalChips = ({ row }) => (
   </Stack>
 )
 
-PrincipalChips.propTypes = {
-  row: PropTypes.object.isRequired,
-}
-
 const EmptyState = ({ message = 'None' }) => (
   <Typography
     variant="body2"
@@ -167,10 +135,6 @@ const EmptyState = ({ message = 'None' }) => (
     {message}
   </Typography>
 )
-
-EmptyState.propTypes = {
-  message: PropTypes.string,
-}
 
 const AccessTable = ({ rows = EMPTY, canWrite = false, systemGroupIds = EMPTY, onEdit, onRemove }) => {
   const systemIds = useMemo(() => {
@@ -295,14 +259,6 @@ const AccessTable = ({ rows = EMPTY, canWrite = false, systemGroupIds = EMPTY, o
   );
 }
 
-AccessTable.propTypes = {
-  rows: PropTypes.array,
-  canWrite: PropTypes.bool,
-  systemGroupIds: PropTypes.array,
-  onEdit: PropTypes.func,
-  onRemove: PropTypes.func,
-}
-
 const MembersTable = ({
   rows = EMPTY,
   canWrite = false,
@@ -386,14 +342,6 @@ const MembersTable = ({
   );
 }
 
-MembersTable.propTypes = {
-  rows: PropTypes.array,
-  canWrite: PropTypes.bool,
-  onRemoveMember: PropTypes.func,
-  disableRemove: PropTypes.bool,
-  disableRemoveTitle: PropTypes.string,
-}
-
 const GraphSitePermissionsTable = ({ rows = EMPTY, canWrite = false, onRemove }) => {
   if (!rows.length) {
     return <EmptyState message="No Graph site permissions (app grants) on this site." />
@@ -471,12 +419,6 @@ const GraphSitePermissionsTable = ({ rows = EMPTY, canWrite = false, onRemove })
       </Table>
     </TableContainer>
   );
-}
-
-GraphSitePermissionsTable.propTypes = {
-  rows: PropTypes.array,
-  canWrite: PropTypes.bool,
-  onRemove: PropTypes.func,
 }
 
 const SITE_ROOT = '__siteRoot__'
@@ -734,15 +676,6 @@ const CheckAccessPanel = ({
       ) : null}
     </Stack>
   );
-}
-
-CheckAccessPanel.propTypes = {
-  open: PropTypes.bool,
-  tenantFilter: PropTypes.string,
-  siteUrl: PropTypes.string,
-  siteId: PropTypes.string,
-  defaultListId: PropTypes.string,
-  defaultListLabel: PropTypes.string,
 }
 
 /**
@@ -1693,13 +1626,4 @@ export const CippSharePointBrowserPermissions = ({
       />
     </Dialog>
   );
-}
-
-CippSharePointBrowserPermissions.propTypes = {
-  open: PropTypes.bool,
-  onClose: PropTypes.func,
-  item: PropTypes.object,
-  tenantFilter: PropTypes.string,
-  siteUrl: PropTypes.string,
-  siteId: PropTypes.string,
 }

@@ -176,7 +176,6 @@ export const CippChartCard = ({
   // Ranked lists: one bar per row, largest first, with the names on the axis instead of a legend
   horizontal = false,
 }) => {
-  const [range, setRange] = useState("Last 7 days");
   const [barSeries, setBarSeries] = useState([]);
   // A stable handler so a parent re-render does not hand the chart new options to redraw.
   const segmentRef = useRef(onSegmentClick);
@@ -231,7 +230,7 @@ export const CippChartCard = ({
             <ActionsMenu
               color="inherit"
               actions={actions}
-              label={range}
+              label="Last 7 days"
               size="small"
               variant="text"
             />

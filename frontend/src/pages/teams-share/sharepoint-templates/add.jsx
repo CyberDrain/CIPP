@@ -113,7 +113,6 @@ const Page = () => {
       {
         url: "/api/ExecSharePointTemplate?Action=Save",
         data: payload,
-        queryKey: "ExecSharePointTemplate",
       },
       {
         onSuccess: () => {

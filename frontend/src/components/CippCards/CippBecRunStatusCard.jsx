@@ -254,5 +254,3 @@ export const CippBecRunStatusCard = ({
     </CippButtonCard>
   )
 }
-
-export default CippBecRunStatusCard

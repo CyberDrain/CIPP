@@ -1,6 +1,5 @@
 import {
   Box,
-  Button,
   Container,
   Dialog,
   DialogActions,
@@ -8,27 +7,20 @@ import {
   DialogTitle,
   Divider,
   IconButton,
-  SvgIcon,
 } from "@mui/material";
 import { CippIcons } from "../../utils/icon-registry";
 import { CippWizard } from "./CippWizard";
-import { useRouter } from "next/router";
-import { ArrowLeftIcon } from "@mui/x-date-pickers";
 import { CippHead } from "../CippComponents/CippHead";
 import { CippWizardDialogContext } from "./CippWizardDialogContext";
 import { useIsMobileLayout } from "../../hooks/use-breakpoint";
 import { useState, useCallback } from "react";
 
 const CippWizardPage = (props) => {
-  const router = useRouter();
   const {
     postUrl,
     initialState,
     steps,
     wizardTitle,
-    backButton = true,
-    wizardOrientation = "horizontal",
-    maxWidth = "xl",
     dialogMode = false,
     open = false,
     onClose,
@@ -36,7 +28,6 @@ const CippWizardPage = (props) => {
     relatedQueryKeys,
     completionButton,
     initialStep,
-    ...other
   } = props;
 
   const isMobile = useIsMobileLayout();
@@ -47,7 +38,6 @@ const CippWizardPage = (props) => {
     <CippWizard
       postUrl={postUrl}
       initialState={initialState}
-      orientation={wizardOrientation}
       steps={steps}
       initialStep={initialStep}
     />
@@ -102,7 +92,7 @@ const CippWizardPage = (props) => {
           pb: { xs: 2, md: 4 },
         }}
       >
-        <Container maxWidth={maxWidth}>
+        <Container maxWidth="xl">
           {/* Three nested Stacks used to sit here, each wrapping exactly one child. Stack
               spacing only emits a margin on :not(:first-of-type), so all three were inert
               at every width. */}

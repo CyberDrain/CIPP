@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types'
 import { useMemo, useState } from 'react'
 import {
   Alert,
@@ -178,15 +177,3 @@ export const CippDevicePolicySettingStates = ({
     </Box>
   )
 }
-
-CippDevicePolicySettingStates.propTypes = {
-  deviceId: PropTypes.string.isRequired,
-  policyStateId: PropTypes.string.isRequired,
-  tenantFilter: PropTypes.string.isRequired,
-  statesCollection: PropTypes.oneOf([
-    'deviceCompliancePolicyStates',
-    'deviceConfigurationStates',
-  ]).isRequired,
-}
-
-export default CippDevicePolicySettingStates

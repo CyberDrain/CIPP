@@ -10,7 +10,7 @@ import { renderWithTheme } from "../test-utils";
 // through a scroll therefore opens one and nothing closes it while the finger is down.
 describe("tooltips on touch", () => {
   it("is disabled by default across the app", () => {
-    const theme = createTheme({ colorPreset: "orange", contrast: "high", paletteMode: "light" });
+    const theme = createTheme({ paletteMode: "light" });
     expect(theme.components.MuiTooltip.defaultProps.disableTouchListener).toBe(true);
   });
 

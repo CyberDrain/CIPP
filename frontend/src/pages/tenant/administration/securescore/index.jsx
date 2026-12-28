@@ -25,7 +25,7 @@ import { CippApiDialog } from '../../../../components/CippComponents/CippApiDial
 import { useDialog } from '../../../../hooks/use-dialog'
 import { useState } from 'react'
 import { CippTableDialog } from '../../../../components/CippComponents/CippTableDialog'
-import { Menu, MenuItem, ListItemIcon, ListItemText } from '@mui/material'
+import { Menu, MenuItem, ListItemText } from '@mui/material'
 import {
   AllTenantsSecureScoreSummary,
   AllTenantsSecureScoreTable,

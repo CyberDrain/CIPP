@@ -23,9 +23,8 @@ export const CippWizardStepButtons = (props) => {
     jobProgress,
     onSubmit,
     onSuccess,
-    ...other
   } = props;
-  const { isValid, isSubmitted, isSubmitting } = useFormState({ control: formControl.control });
+  const { isValid, isSubmitted } = useFormState({ control: formControl.control });
   const dialogContext = useCippWizardDialog();
   const mergedQueryKeys = [
     ...(Array.isArray(queryKeys) ? queryKeys : queryKeys ? [queryKeys] : []),

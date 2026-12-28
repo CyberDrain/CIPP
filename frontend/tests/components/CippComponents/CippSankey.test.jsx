@@ -29,10 +29,8 @@ const data = {
 };
 
 const darkTheme = createTheme({
-  colorPreset: "orange",
   direction: "ltr",
   paletteMode: "dark",
-  contrast: "high",
 });
 
 describe("CippSankey theming", () => {

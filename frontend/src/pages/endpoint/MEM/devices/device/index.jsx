@@ -17,7 +17,6 @@ import { CippTimeAgo } from '../../../../../components/CippComponents/CippTimeAg
 import { useEffect, useState, useRef } from 'react'
 import { PropertyList } from '../../../../../components/property-list'
 import { PropertyListItem } from '../../../../../components/property-list-item'
-import { CippDataTable } from '../../../../../components/CippTable/CippDataTable'
 import { CippHead } from '../../../../../components/CippComponents/CippHead'
 import { Button } from '@mui/material'
 import { getCippFormatting } from '../../../../../utils/get-cipp-formatting'
@@ -61,9 +60,7 @@ const Page = () => {
     waiting: waiting,
   })
 
-  const deviceBulkRequest = ApiPostCall({
-    urlFromData: true,
-  })
+  const deviceBulkRequest = ApiPostCall({})
   const bulkFetchedForId = useRef(null)
 
   // Handle response structure - ListGraphRequest may wrap single items in Results array

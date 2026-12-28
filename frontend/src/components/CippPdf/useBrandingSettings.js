@@ -119,5 +119,3 @@ export const fetchBrandingSettings = async (queryClient) => {
     return DEFAULT_BRANDING
   }
 }
-
-export default useBrandingSettings

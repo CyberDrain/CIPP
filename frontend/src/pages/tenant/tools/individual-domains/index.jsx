@@ -4,8 +4,6 @@ import { Layout as DashboardLayout } from "../../../../layouts/index";
 import { CippDomainCards } from "../../../../components/CippCards/CippDomainCards";
 
 const Page = () => {
-  const pageTitle = "Deploy Named Locations";
-
   return (
     <Box
       sx={{

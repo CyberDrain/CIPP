@@ -73,9 +73,7 @@ const Page = () => {
     queryKey: `listEventTypes-${selectedPartner}`,
   });
 
-  const sendTest = ApiPostCall({
-    urlFromData: true,
-  });
+  const sendTest = ApiPostCall({});
 
   const validateTest = ApiGetCall({
     url: `/api/ExecPartnerWebhook`,
@@ -145,7 +143,6 @@ const Page = () => {
     <CippFormPage
       title={pageTitle}
       hideTitle={true}
-      hideBackButton={true}
       hidePageType={true}
       allowResubmit={true}
       formControl={formControl}

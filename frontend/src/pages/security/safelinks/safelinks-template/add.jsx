@@ -1,7 +1,6 @@
-import { useEffect } from "react";
 import { Divider } from "@mui/material";
 import { Grid } from "@mui/system";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { Layout as DashboardLayout } from "../../../../layouts/index";
 import CippFormPage from "../../../../components/CippFormPages/CippFormPage";
 import CippFormComponent from "../../../../components/CippComponents/CippFormComponent";
@@ -21,7 +20,6 @@ const DeploySafeLinksPolicyTemplate = () => {
       formControl={formControl}
       queryKey="DeploySafeLinksPolicyTemplate"
       title="Deploy Safe Links Policy Template"
-      backButtonTitle="Safe Links Policies Overview"
       postUrl="/api/AddSafeLinksPolicyFromTemplate"
     >
       <Grid container spacing={2}>

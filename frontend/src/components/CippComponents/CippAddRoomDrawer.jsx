@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { Button, Divider, Stack } from "@mui/material";
 import { CippIcons } from "../../utils/icon-registry";
 import { Grid } from "@mui/system";
@@ -31,7 +31,6 @@ export const CippAddRoomDrawer = ({
   const { isValid } = useFormState({ control: formControl.control });
 
   const addRoom = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: [`Rooms - ${tenantDomain}`],
   });
 
@@ -70,7 +69,6 @@ export const CippAddRoomDrawer = ({
     addRoom.mutate({
       url: "/api/AddRoomMailbox",
       data: shippedValues,
-      relatedQueryKeys: [`Rooms - ${tenantDomain}`],
     });
   };
 

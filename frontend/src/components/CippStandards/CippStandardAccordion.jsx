@@ -112,7 +112,6 @@ const CippStandardAccordion = ({
   const [filter, setFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [savedValues, setSavedValues] = useState({});
-  const [originalValues, setOriginalValues] = useState({});
   const [bulkAnchorEl, setBulkAnchorEl] = useState(null);
   const [bulkActions, setBulkActions] = useState([]);
 
@@ -121,12 +120,6 @@ const CippStandardAccordion = ({
   });
 
   const { errors: formErrors } = useFormState({ control: formControl.control });
-
-  // Watch all trackDrift values for all standards at once
-  const allTrackDriftValues = useWatch({
-    control: formControl.control,
-    name: Object.keys(selectedStandards).map((standardName) => `${standardName}.trackDrift`),
-  });
 
   // Handle drift mode automatic action setting
   useEffect(() => {
@@ -165,12 +158,6 @@ const CippStandardAccordion = ({
     // The action field should be an array with at least one element
     const actionValue = get(values, "action");
     if (!actionValue || (Array.isArray(actionValue) && actionValue.length === 0)) return false;
-
-    // Additional checks for required components
-    const hasRequiredComponents =
-      standard.addedComponent &&
-      standard.addedComponent.some((comp) => comp.type !== "switch" && comp.required !== false);
-    const actionRequired = standard.disabledFeatures !== undefined || hasRequiredComponents;
 
     // Always require an action (should be an array with at least one element)
     const actionFilled = actionValue && (!Array.isArray(actionValue) || actionValue.length > 0);
@@ -280,8 +267,6 @@ const CippStandardAccordion = ({
         }
       });
 
-      // Store both the initial values and set them as current saved values
-      setOriginalValues(initial);
       setSavedValues(initial);
       setConfiguredState(initialConfigured);
       // Only depend on watchedValues and selectedStandards to avoid infinite loops
@@ -909,16 +894,6 @@ const CippStandardAccordion = ({
                   return !!fieldValue;
                 }) ?? true)
               : false;
-
-            // ALWAYS require an action for all standards
-            const actionRequired = true;
-
-            // Check if there are required non-switch components for UI display purposes
-            const hasRequiredComponents =
-              standard.addedComponent &&
-              standard.addedComponent.some(
-                (comp) => comp.type !== "switch" && comp.required !== false,
-              );
 
             // Action is always required and must be an array with at least one element
             const actionValue = get(current, "action");

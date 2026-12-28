@@ -1,5 +1,4 @@
 ﻿import { createContext, useCallback, useContext, useMemo, useRef } from "react";
-import PropTypes from "prop-types";
 import { ReleaseNotesDialog } from "../components/ReleaseNotesDialog";
 
 const ReleaseNotesContext = createContext({
@@ -21,10 +20,6 @@ export const ReleaseNotesProvider = ({ children }) => {
       <ReleaseNotesDialog ref={dialogRef} />
     </ReleaseNotesContext.Provider>
   );
-};
-
-ReleaseNotesProvider.propTypes = {
-  children: PropTypes.node.isRequired,
 };
 
 export const useReleaseNotes = () => useContext(ReleaseNotesContext);

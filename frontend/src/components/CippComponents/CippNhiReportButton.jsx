@@ -123,5 +123,3 @@ export const CippNhiReportButton = ({ caseData, tenantFilter }) => {
     </>
   )
 }
-
-export default CippNhiReportButton

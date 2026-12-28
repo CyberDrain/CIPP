@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import {
   Paper,
   Typography,
@@ -39,7 +39,6 @@ export const CippVariableAutocomplete = React.memo(
     searchQuery = "",
     tenantFilter = null,
     includeSystemVariables = false,
-    position = { top: 0, left: 0 }, // Cursor position for floating box
     customVariables = null,
     extraVariables = null,
     excludeVariables = null, // variable names (without %) to leave out of the list

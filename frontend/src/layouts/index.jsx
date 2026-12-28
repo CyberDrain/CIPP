@@ -8,7 +8,7 @@ import {
   useRef,
 } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
-import { Divider, Stack } from '@mui/material'
+import { Stack } from '@mui/material'
 import { styled } from '@mui/material/styles'
 import { useIsMobileLayout } from '../hooks/use-breakpoint'
 import { useSettings } from '../hooks/use-settings'
@@ -121,7 +121,6 @@ export const Layout = (props) => {
   const navCollapsed = useIsMobileLayout()
   const settings = useSettings()
   const mobileNav = useMobileNav()
-  const [fetchingVisible, setFetchingVisible] = useState([])
   const [menuItems, setMenuItems] = useState(nativeMenuItems)
   const lastUserSettingsUpdate = useRef(null)
   const currentTenant = settings?.currentTenant
@@ -333,11 +332,6 @@ export const Layout = (props) => {
     }
   }, [version, alertsAPI, hideSidebar])
 
-  useEffect(() => {
-    if (alertsAPI.isSuccess && !alertsAPI.isFetching) {
-      setFetchingVisible(new Array(alertsAPI.data.length).fill(true))
-    }
-  }, [alertsAPI.isSuccess, alertsAPI.data, alertsAPI.isFetching])
   const dispatch = useDispatch()
   useEffect(() => {
     if (alertsAPI.isSuccess && !alertsAPI.isFetching) {
@@ -366,7 +360,7 @@ export const Layout = (props) => {
       <CippImpersonationBanner />
       {hideSidebar === false && (
         <>
-          <TopNav onNavOpen={mobileNav.handleOpen} openNav={mobileNav.open} />
+          <TopNav onNavOpen={mobileNav.handleOpen} />
           {navCollapsed && (
             <MobileNav
               items={menuItems}

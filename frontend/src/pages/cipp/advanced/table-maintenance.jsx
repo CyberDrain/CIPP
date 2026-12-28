@@ -174,12 +174,10 @@ const Page = () => {
   const tableFilter = useWatch({ control: formControl.control, name: "tableFilter" });
 
   const fetchTables = ApiPostCall({
-    queryKey: "CippTables",
     onResult: (result) => setTables(result),
   });
 
   const fetchTableData = ApiPostCall({
-    queryKey: "CippTableData",
     onResult: (result) => {
       setTableData(result);
     },
@@ -211,7 +209,6 @@ const Page = () => {
   };
 
   const tableRowAction = ApiPostCall({
-    queryKey: "CippTableRowAction",
     onResult: handleRefresh,
   });
 

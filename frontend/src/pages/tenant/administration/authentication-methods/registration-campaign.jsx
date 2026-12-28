@@ -109,7 +109,6 @@ const Page = () => {
     <CippFormPage
       title="Registration Campaign"
       hidePageType={true}
-      hideBackButton={true}
       formControl={formControl}
       resetForm={false}
       postUrl="/api/ExecRegistrationCampaign"

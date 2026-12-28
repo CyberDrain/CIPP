@@ -210,7 +210,6 @@ const Page = () => {
             ? ` - ${groupDetails.data.Results[0].Name}`
             : ""
         }`}
-        backButtonTitle="Tenant Groups"
         formControl={formControl}
         postUrl="/api/ExecTenantGroup"
         queryKey={[`TenantGroupProperties_${id}`, "TenantGroupListPage"]}
@@ -234,9 +233,6 @@ const Page = () => {
           <CippAddEditTenantGroups
             membersOnly={isOnboardingGroup}
             formControl={formControl}
-            title="Tenant Group"
-            backButtonTitle="Tenant Groups"
-            hideSubmitButton={true}
           />
         </Box>
       </CippFormPage>

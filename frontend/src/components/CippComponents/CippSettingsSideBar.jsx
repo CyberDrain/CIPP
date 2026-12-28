@@ -10,7 +10,6 @@ import {
   Stack,
   Typography,
 } from "@mui/material";
-import CippFormComponent from "./CippFormComponent";
 import { ApiPostCall } from "../../api/ApiCall";
 import { getCippError } from "../../utils/get-cipp-error";
 import { useFormState } from "react-hook-form";
@@ -23,7 +22,6 @@ export const CippSettingsSideBar = (props) => {
   const settings = useSettings();
 
   const saveSettingsPost = ApiPostCall({
-    url: "/api/ExecUserSettings",
     relatedQueryKeys: "userSettings",
   });
 

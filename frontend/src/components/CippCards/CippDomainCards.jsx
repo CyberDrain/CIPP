@@ -59,7 +59,7 @@ const ResultList = ({ passes = [], warns = [], fails = [] }) => (
 )
 
 // Custom MX Results Card component
-const MXResultsCard = ({ domain, mxData, isFetching }) => {
+const MXResultsCard = ({ mxData, isFetching }) => {
   const [visible, setVisible] = useState(false)
 
   const handleDetailsClick = () => {
@@ -677,11 +677,7 @@ export const CippDomainCards = ({
               />
             </Grid>
             <Grid size={{ md: gridItemSize, xs: 12 }}>
-              <MXResultsCard
-                domain={domain}
-                mxData={mxData}
-                isFetching={mxLoading}
-              />
+              <MXResultsCard mxData={mxData} isFetching={mxLoading} />
             </Grid>
             <Grid size={{ md: gridItemSize, xs: 12 }}>
               <DomainResultCard

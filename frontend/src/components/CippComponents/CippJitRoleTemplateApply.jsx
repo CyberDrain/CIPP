@@ -66,5 +66,3 @@ export const CippJitRoleTemplateApply = ({
     />
   );
 };
-
-export default CippJitRoleTemplateApply;

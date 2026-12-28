@@ -125,7 +125,6 @@ const Page = () => {
         formControl={formControl}
         title="JIT Admin Template"
         formPageType="Edit"
-        backButtonTitle="JIT Admin Templates"
         postUrl="/api/EditJITAdminTemplate"
       >
         <Box sx={{ my: 2 }}>

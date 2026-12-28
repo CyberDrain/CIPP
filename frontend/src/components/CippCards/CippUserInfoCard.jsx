@@ -1,4 +1,3 @@
-import PropTypes from "prop-types";
 import { CippIcons } from "../../utils/icon-registry";
 import {
   Avatar,
@@ -16,7 +15,7 @@ import { PropertyList } from "../property-list";
 import { PropertyListItem } from "../property-list-item";
 import { getCippFormatting } from "../../utils/get-cipp-formatting";
 import { Stack, Grid, Box } from "@mui/system";
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef } from "react";
 import { ApiPostCall } from "../../api/ApiCall";
 import { useLicenseBackfill } from "../../hooks/use-license-backfill";
 
@@ -31,8 +30,8 @@ export const CippUserInfoCard = (props) => {
   const { updateTrigger } = useLicenseBackfill();
 
   // API mutations
-  const setPhotoMutation = ApiPostCall({ urlFromData: true });
-  const removePhotoMutation = ApiPostCall({ urlFromData: true });
+  const setPhotoMutation = ApiPostCall({});
+  const removePhotoMutation = ApiPostCall({});
 
   // Helper function to check if a section has any data
   const hasWorkInfo =
@@ -517,10 +516,4 @@ export const CippUserInfoCard = (props) => {
       </PropertyList>
     </Card>
   );
-};
-
-CippUserInfoCard.propTypes = {
-  user: PropTypes.object,
-  tenant: PropTypes.string,
-  isFetching: PropTypes.bool,
 };

@@ -25,7 +25,7 @@ import { CippFormComponent } from "../CippComponents/CippFormComponent";
 import { CippApiResults } from "../CippComponents/CippApiResults";
 import { ApiGetCallWithPagination } from "../../api/ApiCall";
 
-const CippIntegrationSettings = ({ children }) => {
+const CippIntegrationSettings = () => {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [tableData, setTableData] = useState([]);
@@ -52,12 +52,10 @@ const CippIntegrationSettings = ({ children }) => {
   // Server-side automap writes the mappings itself, so the list has to be refetched or the
   // table keeps showing the pre-automap rows and the new mappings look like they failed.
   const automapPostCall = ApiPostCall({
-    datafromUrl: true,
     relatedQueryKeys: [`IntegrationTenantMapping-${router.query.id}`],
   });
 
   const postCall = ApiPostCall({
-    datafromUrl: true,
     relatedQueryKeys: [`IntegrationTenantMapping-${router.query.id}`],
   });
 
@@ -160,7 +158,6 @@ const CippIntegrationSettings = ({ children }) => {
     if (extension.autoMapSyncApi) {
       automapPostCall.mutate({
         url: `/api/ExecExtensionMapping?AutoMapping=${router.query.id}`,
-        queryKey: `IntegrationTenantMapping-${router.query.id}`,
       });
     }
   };

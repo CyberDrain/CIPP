@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { CippIcons } from "../../utils/icon-registry"
 import { Alert, Button, Box } from "@mui/material";
 import { useForm, useWatch, useFormState } from "react-hook-form";
@@ -39,7 +39,6 @@ export const CippAddUserDrawer = ({
   });
 
   const createUser = ApiPostCall({
-    datafromUrl: true,
     relatedQueryKeys: [`Users-${userSettingsDefaults.currentTenant}`],
   });
 

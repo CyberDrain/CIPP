@@ -7,7 +7,7 @@ import { createTheme } from "../../src/theme";
 const MOBILE = "@media (max-width: 899.95px)";
 
 describe("horizontal gutters on small screens", () => {
-  const theme = createTheme({ colorPreset: "orange", contrast: "high", paletteMode: "light" });
+  const theme = createTheme({ paletteMode: "light" });
   const root = (key) => theme.components[key].styleOverrides.root;
 
   it.each(["MuiCardContent", "MuiCardHeader", "MuiCardActions"])(
@@ -50,7 +50,7 @@ describe("horizontal gutters on small screens", () => {
 // is viewport-fit=cover. The top nav pads for that itself; everything else that reaches the top
 // edge — fullscreen dialogs and the left/right drawers — gets the inset from the theme.
 describe("status-bar inset on surfaces that reach the top edge", () => {
-  const theme = createTheme({ colorPreset: "orange", contrast: "high", paletteMode: "light" });
+  const theme = createTheme({ paletteMode: "light" });
   const INSET = "env(safe-area-inset-top, 0px)";
   const drawerPaper = (ownerState) => theme.components.MuiDrawer.styleOverrides.paper({ ownerState });
 

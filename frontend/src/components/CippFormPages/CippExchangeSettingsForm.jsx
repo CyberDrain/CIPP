@@ -28,7 +28,7 @@ import CippMailboxCustomAttributeRows, {
 
 const CippExchangeSettingsForm = (props) => {
   const userSettingsDefaults = useSettings();
-  const { formControl, currentSettings, userId, calPermissions, isFetching, oooRequest } = props;
+  const { formControl, currentSettings, userId, isFetching, oooRequest } = props;
   // State to manage the expanded panels
   const [expandedPanel, setExpandedPanel] = useState(null);
   const [relatedQueryKeys, setRelatedQueryKeys] = useState([]);
@@ -71,7 +71,6 @@ const CippExchangeSettingsForm = (props) => {
   });
 
   const postRequest = ApiPostCall({
-    datafromUrl: true,
     relatedQueryKeys: relatedQueryKeys,
   });
 
@@ -191,7 +190,6 @@ const CippExchangeSettingsForm = (props) => {
     postRequest.mutate({
       url: url[type],
       data: data,
-      queryKey: "MailboxPermissions",
     });
   };
 

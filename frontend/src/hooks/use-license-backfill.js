@@ -6,37 +6,24 @@ import licenseBackfillManager from "../utils/cipp-license-backfill-manager";
  * Use this in components that display licenses to automatically update
  * when missing licenses are fetched from the API
  * 
- * @returns {Object} Object containing backfill status
+ * @returns {Object} Object containing updateTrigger
  */
 export const useLicenseBackfill = () => {
   const [updateTrigger, setUpdateTrigger] = useState(0);
-  const [status, setStatus] = useState(licenseBackfillManager.getStatus());
 
   useEffect(() => {
     // Subscribe to backfill completion events
     const unsubscribe = licenseBackfillManager.addCallback(() => {
       // Trigger re-render by updating state
       setUpdateTrigger((prev) => prev + 1);
-      setStatus(licenseBackfillManager.getStatus());
     });
-
-    // Update status periodically while backfilling
-    const interval = setInterval(() => {
-      const currentStatus = licenseBackfillManager.getStatus();
-      if (currentStatus.isBackfilling !== status.isBackfilling || 
-          currentStatus.pendingCount !== status.pendingCount) {
-        setStatus(currentStatus);
-      }
-    }, 200);
 
     return () => {
       unsubscribe();
-      clearInterval(interval);
     };
-  }, [status.isBackfilling, status.pendingCount]);
+  }, []);
 
   return {
-    ...status,
     updateTrigger, // Can be used as a key to force re-render if needed
   };
 };

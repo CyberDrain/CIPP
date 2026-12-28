@@ -225,5 +225,3 @@ export const LicenseReportButton = ({
     </>
   )
 }
-
-export default LicenseReportButton

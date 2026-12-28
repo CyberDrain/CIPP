@@ -29,7 +29,6 @@ export const CippWizardAutopilotImport = (props) => {
     onPreviousStep,
     fields,
     name,
-    nameToCSVMapping,
     fileName = 'template',
   } = props
   const tableData = useWatch({ control: formControl.control, name: name })

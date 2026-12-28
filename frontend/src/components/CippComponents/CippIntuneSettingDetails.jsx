@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types'
 import { useMemo } from 'react'
 import {
   Alert,
@@ -130,10 +129,6 @@ const SettingAlignmentAlert = ({ alignment }) => {
   )
 }
 
-SettingAlignmentAlert.propTypes = {
-  alignment: PropTypes.object.isRequired,
-}
-
 export const CippIntuneSettingDetails = ({ row, tenant }) => {
   const policies = useMemo(
     () => (Array.isArray(row?.Policies) ? row.Policies : []),
@@ -238,9 +233,4 @@ export const CippIntuneSettingDetails = ({ row, tenant }) => {
       </Box>
     </>
   )
-}
-
-CippIntuneSettingDetails.propTypes = {
-  row: PropTypes.object,
-  tenant: PropTypes.string,
 }

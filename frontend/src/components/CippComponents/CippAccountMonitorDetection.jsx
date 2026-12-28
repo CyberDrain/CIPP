@@ -185,5 +185,3 @@ export const CippAccountMonitorDetection = ({ row }) => {
     </Stack>
   )
 }
-
-export default CippAccountMonitorDetection

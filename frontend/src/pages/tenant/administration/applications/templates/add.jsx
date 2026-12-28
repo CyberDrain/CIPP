@@ -27,7 +27,6 @@ const Page = () => {
   });
 
   const updatePermissions = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: ["ListAppApprovalTemplates", "ExecAppApprovalTemplate"],
   });
 
@@ -36,7 +35,6 @@ const Page = () => {
       {
         url: "/api/ExecAppApprovalTemplate?Action=Save",
         data: payload,
-        queryKey: "ExecAppApprovalTemplate",
       },
       {
         onSuccess: (data) => {
@@ -73,7 +71,7 @@ const Page = () => {
   };
 
   return (
-    <CippPageCard hideBackButton={false} title={pageTitle}>
+    <CippPageCard title={pageTitle}>
       <CardContent>
         <AppApprovalTemplateForm
           formControl={formControl}
@@ -83,7 +81,6 @@ const Page = () => {
           isCopy={copy}
           updatePermissions={updatePermissions}
           onSubmit={handleSubmit}
-          refetchKey={refetchKey}
         />
       </CardContent>
     </CippPageCard>

@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import {
   Card,
   CardContent,
@@ -242,5 +242,3 @@ export const CippMessageDeliveryInfo = ({ emailSource }) => {
     </Card>
   );
 };
-
-export default CippMessageDeliveryInfo;

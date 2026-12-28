@@ -1,8 +1,7 @@
-import PropTypes from "prop-types";
 import { CippAutoComplete } from "../CippComponents/CippAutocomplete";
 import { ApiGetCall } from "../../api/ApiCall";
 import { IconButton, Tooltip, Box, Chip, Typography } from "@mui/material";
-import React, { useEffect, useState, useMemo, useCallback, useRef } from "react";
+import React, { useEffect, useState, useMemo, useCallback } from "react";
 import { useRouter } from "next/router";
 import { CippOffCanvas } from "./CippOffCanvas";
 import { useSettings } from "../../hooks/use-settings";
@@ -14,7 +13,7 @@ import { useLoginHint } from "../../hooks/use-login-hint";
 import { isMultiTenant, isTenantGroup, tenantGroupId, toTenantGroup } from "../../utils/tenant-selection";
 
 export const CippTenantSelector = React.forwardRef((props, ref) => {
-  const { width, allTenants = false, multiple = false, refreshButton, tenantButton } = props;
+  const { refreshButton, tenantButton } = props;
   //get the current tenant from SearchParams called 'tenantFilter'
   const router = useRouter();
   const settings = useSettings();
@@ -23,7 +22,6 @@ export const CippTenantSelector = React.forwardRef((props, ref) => {
   const urlGroup = router.query.tenantGroup;
   const tenant =
     router.query.tenantFilter ?? (urlGroup ? toTenantGroup(urlGroup) : settings.currentTenant);
-  const routerUpdateTimeoutRef = useRef(null);
 
   // Fetch tenant list
   const tenantList = ApiGetCall({
@@ -274,11 +272,6 @@ export const CippTenantSelector = React.forwardRef((props, ref) => {
       const query = { ...router.query };
       if (query.tenantFilter !== currentTenant.value || query.tenantGroup) {
         delete query.tenantGroup;
-        // Clear any pending timeout
-        if (routerUpdateTimeoutRef.current) {
-          clearTimeout(routerUpdateTimeoutRef.current);
-        }
-
         // Only cancel on a real tenant change; cancelling the initial-load URL backfill
         // aborts mount fetches that react-query never retries.
         if (query.tenantFilter && query.tenantFilter !== currentTenant.value) {
@@ -425,15 +418,6 @@ export const CippTenantSelector = React.forwardRef((props, ref) => {
     }
   }, [tenant, tenantList.isSuccess, currentTenant]);
 
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-      if (routerUpdateTimeoutRef.current) {
-        clearTimeout(routerUpdateTimeoutRef.current);
-      }
-    };
-  }, []);
-
   return (
     <>
       <Box
@@ -464,10 +448,10 @@ export const CippTenantSelector = React.forwardRef((props, ref) => {
           isFetching={tenantList.isFetching}
           disableClearable={true}
           creatable={false}
-          multiple={multiple}
+          multiple={false}
           // Full width below md by default: the hard 400px overflowed any narrow container
           // this selector was dropped into (the old 80%-wide mobile drawer most visibly).
-          sx={{ width: width ? width : { xs: "100%", md: "400px" } }}
+          sx={{ width: { xs: "100%", md: "400px" } }}
           placeholder={
             tenantList.isFetching
               ? "Loading Tenants..."
@@ -601,10 +585,3 @@ export const CippTenantSelector = React.forwardRef((props, ref) => {
 });
 
 CippTenantSelector.displayName = "CippTenantSelector";
-
-CippTenantSelector.propTypes = {
-  allTenants: PropTypes.bool,
-  multiple: PropTypes.bool,
-  refreshButton: PropTypes.bool,
-  tenantButton: PropTypes.bool,
-};

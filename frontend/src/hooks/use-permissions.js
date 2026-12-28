@@ -80,21 +80,3 @@ export const usePermissions = () => {
     checkAccess,
   };
 };
-
-/**
- * Hook specifically for checking permissions with a simpler API
- * @param {string[]} requiredPermissions - Array of required permissions
- * @param {string[]} requiredRoles - Array of required roles
- * @returns {Object} - Object containing hasAccess boolean and loading state
- */
-export const useHasPermission = (requiredPermissions = [], requiredRoles = []) => {
-  const { checkAccess, isLoading, isAuthenticated } = usePermissions();
-
-  const hasAccess = checkAccess({ requiredPermissions, requiredRoles });
-
-  return {
-    hasAccess,
-    isLoading,
-    isAuthenticated,
-  };
-};

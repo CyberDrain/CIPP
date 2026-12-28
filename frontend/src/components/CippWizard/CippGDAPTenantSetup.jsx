@@ -38,7 +38,6 @@ export const CippGDAPTenantSetup = (props) => {
   });
 
   const createCippDefaults = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: ["ListGDAPRoleTemplates*"],
   });
 
@@ -52,9 +51,7 @@ export const CippGDAPTenantSetup = (props) => {
     queryKey: "ListGDAPRoleTemplates-wizard",
   });
 
-  const generateInvite = ApiPostCall({
-    urlFromData: true,
-  });
+  const generateInvite = ApiPostCall({});
 
   useEffect(() => {
     if (templateList?.data?.Results?.length === 0) {
@@ -276,5 +273,3 @@ export const CippGDAPTenantSetup = (props) => {
     </Stack>
   );
 };
-
-export default CippGDAPTenantSetup;

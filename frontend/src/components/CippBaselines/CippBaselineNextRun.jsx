@@ -86,5 +86,3 @@ export const CippBaselineNextRun = () => {
     </Tooltip>
   )
 }
-
-export default CippBaselineNextRun

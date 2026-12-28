@@ -132,5 +132,3 @@ export const CippBecTimelineCustom = ({ becData, windowDays = 7 }) => {
     </Box>
   )
 }
-
-export default CippBecTimelineCustom

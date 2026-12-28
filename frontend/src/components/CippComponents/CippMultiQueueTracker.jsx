@@ -277,5 +277,3 @@ export const CippMultiQueueTracker = ({
     </>
   );
 }
-
-export default CippMultiQueueTracker

@@ -659,5 +659,3 @@ export const SafeLinksForm = ({ formControl, formType = "add" }) => {
     </Grid>
   );
 };
-
-export default SafeLinksForm;

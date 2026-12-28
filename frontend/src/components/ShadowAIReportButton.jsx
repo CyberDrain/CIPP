@@ -68,7 +68,7 @@ const sectionOptions = [
   },
 ]
 
-export const ShadowAIReportButton = ({ data, tenantName, disabled }) => {
+export const ShadowAIReportButton = ({ tenantName, disabled }) => {
   const tenantFilter = useSettings().currentTenant
   const [previewOpen, setPreviewOpen] = useState(false)
   const { branding, ready: brandingReady } = useBrandingQuery({ reportDefaultsOnly: true, waiting: previewOpen })

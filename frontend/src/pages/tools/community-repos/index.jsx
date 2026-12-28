@@ -93,27 +93,22 @@ const Page = () => {
   });
 
   const addMutation = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: ["CommunityRepos", "CommunityRepoTemplates"],
   });
 
   const createMutation = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: ["CommunityRepos", "CommunityRepoTemplates"],
   });
 
   const branchMutation = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: ["CommunityRepos"],
   });
 
   const typesMutation = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: ["CommunityRepos", "CommunityRepoTemplates"],
   });
 
   const deleteMutation = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: ["CommunityRepos", "CommunityRepoTemplates"],
   });
 

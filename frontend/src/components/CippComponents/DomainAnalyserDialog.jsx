@@ -19,7 +19,6 @@ export const DomainAnalyserDialog = ({ createDialog, onQueued }) => {
   const { handleSubmit, control } = methods;
 
   const domainAnalyserResults = ApiPostCall({
-    urlFromData: true,
     // A queue id means the run can be followed on the page, so the dialog gets out of the way
     onResult: (result) => {
       if (result?.QueueId) {
@@ -32,7 +31,6 @@ export const DomainAnalyserDialog = ({ createDialog, onQueued }) => {
   const handleForm = (values) => {
     domainAnalyserResults.mutate({
       url: "/api/ExecDomainAnalyser",
-      queryKey: `domain-analyser-${values.tenantFilter}`,
       data: values.tenantFilter ? { TenantFilter: values.tenantFilter } : {},
     });
   };

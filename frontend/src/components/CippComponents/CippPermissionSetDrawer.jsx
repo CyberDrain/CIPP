@@ -1,7 +1,6 @@
-import React, { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { CippIcons } from "../../utils/icon-registry";
 import { Button, Typography, Alert, Box, Stack } from "@mui/material";
-import { Grid } from "@mui/system";
 import { useForm } from "react-hook-form";
 import { CippOffCanvas } from "./CippOffCanvas";
 import CippFormComponent from "./CippFormComponent";
@@ -53,7 +52,6 @@ export const CippPermissionSetDrawer = ({
 
   // API call for submit
   const updatePermissions = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: ["ExecAppPermissionTemplate", "execAppPermissionTemplate*"],
   });
 
@@ -100,7 +98,6 @@ export const CippPermissionSetDrawer = ({
       {
         url: "/api/ExecAppPermissionTemplate?Action=Save",
         data: payload,
-        queryKey: "execAppPermissionTemplate",
       },
       {
         onSuccess: (data) => {
@@ -204,5 +201,3 @@ export const CippPermissionSetDrawer = ({
     </>
   );
 };
-
-export default CippPermissionSetDrawer;

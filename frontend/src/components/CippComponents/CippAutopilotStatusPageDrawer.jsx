@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { CippIcons } from "../../utils/icon-registry";
 import { Divider, Button, Stack } from "@mui/material";
 import { Grid } from "@mui/system";
@@ -34,7 +34,6 @@ export const CippAutopilotStatusPageDrawer = ({
   const { isValid } = useFormState({ control: formControl.control });
 
   const createStatusPage = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: ["Autopilot Status Pages"],
   });
 
@@ -43,7 +42,6 @@ export const CippAutopilotStatusPageDrawer = ({
     createStatusPage.mutate({
       url: "/api/AddEnrollment",
       data: formData,
-      relatedQueryKeys: ["Autopilot Status Pages"],
     });
   };
 

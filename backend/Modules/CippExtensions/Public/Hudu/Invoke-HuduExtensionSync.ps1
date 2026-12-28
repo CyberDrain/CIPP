@@ -91,7 +91,9 @@ function Invoke-HuduExtensionSync {
             MailboxUsage                   = 'userPrincipalName', 'storageUsedInBytes', 'prohibitSendQuotaInBytes', 'prohibitSendReceiveQuotaInBytes', 'itemCount', 'totalItemSize'
         }
         $company_id = $TenantMap.IntegrationId
-        $HuduCompany = Get-HuduCompanies -Id $company_id
+        $HuduCompany = try { Get-HuduCompanies -Id $company_id -ErrorAction Stop } catch { throw "Unable to read Hudu company '$($TenantMap.IntegrationName)' (ID $company_id), sync skipped: $("$_" -replace '\s+', ' ')" }
+        # A missing company (404) comes back empty without an error
+        if (-not $HuduCompany) { throw "Hudu company '$($TenantMap.IntegrationName)' (ID $company_id) was not found, sync skipped. Check this tenant's company mapping in the Hudu integration." }
         if ($HuduCompany.archived -eq $true) {
             Write-Information "Company $($HuduCompany.name) is archived. Skipping sync."
             $ReturnObject = [PSCustomObject]@{
@@ -859,14 +861,13 @@ function Invoke-HuduExtensionSync {
 
                             if (!$ExistingAsset -or $ExistingHash -ne $NewHash) {
                                 $CompanyResult.Logs.Add("Updating $($HuduUser.name) in Hudu")
-                                $null = Set-HuduAsset -asset_id $HuduUser.id -Name $HuduUser.name -company_id $company_id -asset_layout_id $PeopleLayout.id -Fields (& $UserAssetFields) -ExistingAsset $HuduUser
-                                $AssetCache = [PSCustomObject]@{
-                                    PartitionKey = 'HuduUser'
-                                    RowKey       = [string]$HuduUser.id
-                                    CompanyId    = [string]$company_id
-                                    Hash         = [string]$NewHash
+                                # A failed update caches no hash, so the next sync retries it
+                                try {
+                                    if (-not (Set-HuduAsset -asset_id $HuduUser.id -Name $HuduUser.name -company_id $company_id -asset_layout_id $PeopleLayout.id -Fields (& $UserAssetFields) -ExistingAsset $HuduUser -ErrorAction Stop).asset) { throw 'Hudu did not return the updated asset' }
+                                    $PendingAssetCache["HuduUser|$($HuduUser.id)"] = @{ PartitionKey = 'HuduUser'; RowKey = [string]$HuduUser.id; CompanyId = [string]$company_id; Hash = [string]$NewHash }
+                                } catch {
+                                    $CompanyResult.Errors.add("User $($User.userPrincipalName): Unable to update user in Hudu: $_")
                                 }
-                                $PendingAssetCache["$($AssetCache.PartitionKey)|$($AssetCache.RowKey)"] = $AssetCache
                             }
 
                         } elseif ($HuduUserCount -eq 0) {
@@ -1189,16 +1190,15 @@ function Invoke-HuduExtensionSync {
 
                                 if (!$ExistingAsset -or $ExistingAsset.Hash -ne $NewHash -or $CredentialFieldsChanged) {
                                     $CompanyResult.Logs.Add("Updating $($HuduDevice.name) in Hudu")
-                                    $null = Set-HuduAsset -asset_id $HuduDevice.id -Name $HuduDevice.name -company_id $company_id -asset_layout_id $HuduDevice.asset_layout_id -Fields $DeviceAssetFields -PrimarySerial $Device.serialNumber -ExistingAsset $HuduDevice
-                                    $AssetCache = [PSCustomObject]@{
-                                        PartitionKey = 'HuduDevice'
-                                        RowKey       = [string]$HuduDevice.id
-                                        CompanyId    = [string]$company_id
-                                        Hash         = [string]$NewHash
-                                    }
-                                    # No cache row after a credential failure, so the next run retries the credentials.
-                                    if (-not $CredentialRetrievalFailed) {
-                                        $PendingAssetCache["$($AssetCache.PartitionKey)|$($AssetCache.RowKey)"] = $AssetCache
+                                    # A failed update caches no hash, so the next sync retries it
+                                    try {
+                                        if (-not (Set-HuduAsset -asset_id $HuduDevice.id -Name $HuduDevice.name -company_id $company_id -asset_layout_id $HuduDevice.asset_layout_id -Fields $DeviceAssetFields -PrimarySerial $Device.serialNumber -ExistingAsset $HuduDevice -ErrorAction Stop).asset) { throw 'Hudu did not return the updated asset' }
+                                        # No cache row after a credential failure, so the next run retries the credentials.
+                                        if (-not $CredentialRetrievalFailed) {
+                                            $PendingAssetCache["HuduDevice|$($HuduDevice.id)"] = @{ PartitionKey = 'HuduDevice'; RowKey = [string]$HuduDevice.id; CompanyId = [string]$company_id; Hash = [string]$NewHash }
+                                        }
+                                    } catch {
+                                        $CompanyResult.Errors.add("Device $($Device.deviceName): Unable to update device in Hudu: $_")
                                     }
                                 }
 

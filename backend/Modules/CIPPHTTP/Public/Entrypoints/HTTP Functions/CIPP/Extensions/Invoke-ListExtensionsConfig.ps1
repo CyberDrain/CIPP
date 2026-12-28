@@ -10,14 +10,18 @@ function Invoke-ListExtensionsConfig {
     [CmdletBinding()]
     param($Request, $TriggerMetadata)
     $Table = Get-CIPPTable -TableName Extensionsconfig
+    $StatusCode = [HttpStatusCode]::OK
     try {
-        $Config = (Get-CIPPAzDataTableEntity @Table).config
-        if ($Config -and (Test-Json -Json $Config -ErrorAction SilentlyContinue)) {
+        # An empty answer means nothing was ever saved, and the settings page saves over it. A failed read must not look like that.
+        $Config = (Get-CIPPAzDataTableEntity @Table -ErrorAction Stop).config
+        if ($Config) {
+            if (-not (Test-Json -Json $Config -ErrorAction SilentlyContinue)) { throw 'The stored settings are not valid JSON.' }
             $Body = $Config | ConvertFrom-Json -Depth 10 -ErrorAction Stop
             if ($Body.HaloPSA.TicketType -and !$Body.HaloPSA.TicketType.value) {
                 # translate ticket type to autocomplete format
                 Write-Information "Ticket Type: $($Body.HaloPSA.TicketType)"
-                $Types = Get-HaloTicketType
+                # Only looks up a label, so a failure must not hide the settings.
+                $Types = try { Get-HaloTicketType } catch { Write-Information "Could not look up the HaloPSA ticket type: $($_.Exception.Message)" }
                 $Type = $Types | Where-Object { $_.id -eq $Body.HaloPSA.TicketType }
                 #Write-Information ($Type | ConvertTo-Json)
                 if ($Type) {
@@ -40,12 +44,14 @@ function Invoke-ListExtensionsConfig {
             $Body = @{}
         }
     } catch {
-        Write-Information (Get-CippException -Exception $_ | ConvertTo-Json)
-        $Body = @{}
+        $ErrorMessage = Get-CippException -Exception $_
+        Write-Information ($ErrorMessage | ConvertTo-Json)
+        $StatusCode = Get-CippErrorStatusCode -ErrorRecord $_
+        $Body = @{ Results = "Could not read the integration settings: $($ErrorMessage.NormalizedError)" }
     }
     return [HttpResponseContext]@{
-        StatusCode = [HttpStatusCode]::OK
-        Body       = $body
+        StatusCode = $StatusCode
+        Body       = $Body
     }
 
 }

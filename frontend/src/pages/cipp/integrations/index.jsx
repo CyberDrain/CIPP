@@ -28,7 +28,8 @@ const Page = () => {
   const integrations = ApiGetCall({
     url: '/api/ListExtensionsConfig',
     queryKey: 'Integrations',
-    refetchOnMount: false,
+    // Cached settings are fine here, but a failed read is tried again on every visit.
+    refetchOnMount: (query) => (query.state.status === 'error' ? 'always' : false),
     refetchOnReconnect: false,
   })
   const featureFlags = ApiGetCall({
@@ -78,6 +79,8 @@ const Page = () => {
 
           var integrationConfig = integrations?.data?.[extension.id]
           var isEnabled = integrationConfig?.Enabled || extension.id === 'cippapi'
+          // CIPP-API is always on, whatever the stored settings say.
+          const unavailable = integrations.isError && extension.id !== 'cippapi'
           var status = 'Unconfigured'
           if (integrationConfig && !isEnabled) {
             status = 'Disabled'
@@ -189,10 +192,14 @@ const Page = () => {
                     </>
                   ) : (
                     <>
-                      {integrations.isSuccess ? (
+                      {integrations.isSuccess || integrations.isError ? (
                         <Box
                           sx={{
-                            backgroundColor: isEnabled ? 'success.main' : 'warning.main',
+                            backgroundColor: unavailable
+                              ? 'error.main'
+                              : isEnabled
+                                ? 'success.main'
+                                : 'warning.main',
                             borderRadius: '50%',
                             width: 8,
                             height: 8,
@@ -203,7 +210,11 @@ const Page = () => {
                       )}
 
                       <Typography variant="body2">
-                        {integrations.isSuccess ? status : 'Loading'}
+                        {unavailable
+                          ? 'Status unavailable'
+                          : integrations.isSuccess || integrations.isError
+                            ? status
+                            : 'Loading'}
                       </Typography>
                     </>
                   )}

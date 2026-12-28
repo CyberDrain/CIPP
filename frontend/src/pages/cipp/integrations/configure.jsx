@@ -16,6 +16,7 @@ import { Layout as DashboardLayout } from "../../../layouts/index";
 import { useForm } from "react-hook-form";
 import { useSettings } from "../../../hooks/use-settings";
 import { ApiGetCall, ApiPostCall } from "../../../api/ApiCall";
+import { getCippError } from "../../../utils/get-cipp-error";
 import { useRouter } from "next/router";
 import extensions from "../../../data/Extensions.json";
 import { useEffect } from "react";
@@ -146,6 +147,9 @@ const Page = () => {
     }
   }, [integrations.isSuccess]);
 
+  // The CIPP-API page uses none of these settings, so it stays usable when they cannot be read.
+  const settingsFailed = integrations.isError && router.query.id !== "cippapi";
+
   return (
     <>
       {integrations.isLoading && (
@@ -159,7 +163,28 @@ const Page = () => {
           </CardContent>
         </CippPageCard>
       )}
-      {integrations.isSuccess && extension && (
+      {settingsFailed && (
+        <CippPageCard
+          title={extension.name}
+          backButtonTitle="Integrations"
+          hideTitleText={true}
+          noTenantInHead={true}
+        >
+          <CardContent>
+            <Alert
+              severity="error"
+              action={
+                <Button color="inherit" size="small" onClick={() => integrations.refetch()}>
+                  Retry
+                </Button>
+              }
+            >
+              {getCippError(integrations.error)}
+            </Alert>
+          </CardContent>
+        </CippPageCard>
+      )}
+      {(integrations.isSuccess || (integrations.isError && !settingsFailed)) && extension && (
         <CippPageCard
           title={extension.name}
           backButtonTitle="Integrations"

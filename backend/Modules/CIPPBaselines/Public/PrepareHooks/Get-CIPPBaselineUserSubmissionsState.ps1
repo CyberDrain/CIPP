@@ -93,6 +93,28 @@ function Get-CIPPBaselineUserSubmissionsState {
         }
     }
 
+    # With the button disabled there is no mail destination for Teams reports to follow.
+    if ("$($Item.Variables.teamsReporting.value ?? $Item.Variables.teamsReporting)" -eq 'SameAsMail' -and $State -eq 'enable') {
+        $Capabilities = $(try { Get-CIPPTenantCapabilities -TenantFilter $TenantFilter } catch { $null })
+        if ($Capabilities.ATP_ENTERPRISE -eq $true) {
+            $TeamsMailbox = if ([string]::IsNullOrWhiteSpace($Email)) { '' } else { $Email }
+            $LiveMailbox = ''
+            if ($Policy.ReportChatMessageToCustomizedAddressEnabled -eq $true) {
+                $LiveMailbox = @($Policy.ReportChatMessageAddresses) -join ','
+                if (-not $LiveMailbox) { $LiveMailbox = 'a mailbox with no address set' }
+            }
+            $Shown = foreach ($Side in @{ Microsoft = $ReportToMicrosoft; Mailbox = $TeamsMailbox }, @{ Microsoft = $Policy.ReportChatMessageEnabled -eq $true; Mailbox = $LiveMailbox }) {
+                if (-not $Side.Mailbox) { if ($Side.Microsoft) { 'Microsoft only' } else { 'Turned off' } }
+                elseif ($Side.Microsoft) { "Microsoft and $($Side.Mailbox)" } else { "$($Side.Mailbox) only" }
+            }
+            $Expected | Add-Member -NotePropertyName 'teamsReportsGoTo' -NotePropertyValue $Shown[0]
+            $Current | Add-Member -NotePropertyName 'teamsReportsGoTo' -NotePropertyValue $Shown[1]
+            $ExtraParams['ReportChatMessageEnabled'] = $ReportToMicrosoft
+            $ExtraParams['ReportChatMessageToCustomizedAddressEnabled'] = [bool]$TeamsMailbox
+            $ExtraParams['ReportChatMessageAddresses'] = if ($TeamsMailbox) { $TeamsMailbox } else { $null }
+        }
+    }
+
     # Carried for the executor: which objects exist decides New- vs Set- vs Remove-.
     $Current | Add-Member -NotePropertyName 'policyExists' -NotePropertyValue ([bool]$Policy)
     $Current | Add-Member -NotePropertyName 'ruleExists' -NotePropertyValue ([bool]$Rule)

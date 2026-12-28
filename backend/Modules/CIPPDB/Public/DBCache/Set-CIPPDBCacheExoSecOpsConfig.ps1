@@ -36,8 +36,18 @@ function Set-CIPPDBCacheExoSecOpsConfig {
         $SecOpsPolicies = @($BulkResults.'Get-SecOpsOverridePolicy' | Where-Object { $_ })
         $SecOpsRules = @($BulkResults.'Get-ExoSecOpsOverrideRule' | Where-Object { $_ })
 
-        Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'ExoSecOpsOverridePolicy' -Data $SecOpsPolicies -AddCount -ClearOnEmpty
-        Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'ExoSecOpsOverrideRule' -Data $SecOpsRules -AddCount -ClearOnEmpty
+        # An error record is not data: a type Exchange did not answer for keeps what is cached
+        foreach ($Collection in @(
+                @{ Type = 'ExoSecOpsOverridePolicy'; Data = $SecOpsPolicies }
+                @{ Type = 'ExoSecOpsOverrideRule'; Data = $SecOpsRules }
+            )) {
+            $Failure = $Collection.Data.Where({ $_.error }, 'First')
+            if ($Failure) {
+                Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message "Failed to cache $($Collection.Type): $($Failure.error)" -sev Error
+                continue
+            }
+            Add-CIPPDbItem -TenantFilter $TenantFilter -Type $Collection.Type -Data $Collection.Data -AddCount -ClearOnEmpty
+        }
 
         Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message "Cached SecOps mailbox configuration: $($SecOpsPolicies.Count) policies, $($SecOpsRules.Count) rules" -sev Debug
 

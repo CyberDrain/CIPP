@@ -48,6 +48,20 @@ function Push-GetMailboxPermissionsBatch {
             Write-Information "Result keys: $($MailboxPermissions.Keys -join ', ')"
         }
 
+        # Error records are not permissions. Storing the rest deletes the cached rows of the mailboxes that failed: right
+        # for a mailbox that is gone, wrong when Exchange refused a whole batch or answered for none of the mailboxes.
+        $Failures = [System.Collections.Generic.List[object]]::new()
+        $RowCount = 0
+        foreach ($Cmdlet in 'Get-MailboxPermission', 'Get-RecipientPermission') {
+            $MailboxPermissions[$Cmdlet] = @(foreach ($Row in $MailboxPermissions[$Cmdlet]) { if ($Row.error) { $Failures.Add($Row) } else { $Row } })
+            $RowCount += $MailboxPermissions[$Cmdlet].Count
+        }
+        if ($Failures.Count -gt 0) {
+            $BatchFailure = $Failures.Where({ $_.error -like 'Exchange batch request failed*' }, 'First')
+            if ($BatchFailure -or ($RowCount -eq 0 -and @($Mailboxes).Count -gt 1)) { throw "Exchange did not return the mailbox permissions: $(@($BatchFailure + $Failures)[0].error)" }
+            Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message "$($Failures.Count) mailbox permission requests in batch $BatchNumber of $TotalBatches failed. First error: $($Failures[0].error)" -sev Warning
+        }
+
         # Normalize MailboxPermission results
         if ($MailboxPermissions['Get-MailboxPermission']) {
             $NormalizedMailboxPerms = foreach ($Perm in $MailboxPermissions['Get-MailboxPermission']) {

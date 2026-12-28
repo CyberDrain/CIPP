@@ -23,6 +23,7 @@ function Invoke-ListRooms {
                 @{ CmdletInput = @{ CmdletName = 'Get-CalendarProcessing'; Parameters = @{ Identity = $RoomId } } }
             )
             $BulkResults = New-ExoBulkRequest -tenantid $TenantFilter -cmdletArray $BulkBatch -ReturnWithCommand $true
+            foreach ($Mailbox in $BulkResults['Get-Mailbox']) { if ($Mailbox.error) { throw $Mailbox.error } }
 
             $RoomMailbox = $BulkResults['Get-Mailbox'] | Select-Object -ExcludeProperty *@odata.type* | Select-Object -First 1
             $PlaceDetails = $BulkResults['Get-Place'] | Select-Object -ExcludeProperty *@odata.type* | Select-Object -First 1
@@ -129,6 +130,7 @@ function Invoke-ListRooms {
                 @{ CmdletInput = @{ CmdletName = 'Get-Place'; Parameters = @{ ResultSize = 'Unlimited' } } }
             )
             $BulkResults = New-ExoBulkRequest -tenantid $TenantFilter -cmdletArray $CmdletArray -ReturnWithCommand $true
+            foreach ($Mailbox in $BulkResults['Get-Mailbox']) { if ($Mailbox.error) { throw $Mailbox.error } }
 
             $RoomMailboxes = $BulkResults['Get-Mailbox'] | Select-Object -ExcludeProperty *@odata.type*
             $Places = $BulkResults['Get-Place'] | Select-Object -ExcludeProperty *@odata.type*

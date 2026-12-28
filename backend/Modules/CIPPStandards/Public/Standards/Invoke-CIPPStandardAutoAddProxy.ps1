@@ -132,8 +132,7 @@ function Invoke-CIPPStandardAutoAddProxy {
                     $BatchResults = New-ExoBulkRequest -tenantid $Tenant -cmdletArray @($bulkRequest)
                     foreach ($Result in $BatchResults) {
                         if ($Result.error) {
-                            $ErrorMessage = Get-CippException -Exception $Result.error
-                            Write-LogMessage -API 'Standards' -tenant $Tenant -message "Failed to apply proxy address to $($Result.error.target) Error: $($ErrorMessage.NormalizedError)" -sev Error -LogData $ErrorMessage
+                            Write-LogMessage -API 'Standards' -tenant $Tenant -message "Failed to apply proxy address to $($Result.target) Error: $(Get-NormalizedError -Message $Result.error)" -sev Error
                         }
                     }
                 }

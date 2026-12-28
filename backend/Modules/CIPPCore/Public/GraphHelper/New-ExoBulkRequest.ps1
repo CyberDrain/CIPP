@@ -140,6 +140,19 @@ function New-ExoBulkRequest {
             function Send-BatchPayloadSet {
                 param($Payloads, $DispatchUrl, $Concurrency, $Timeout)
                 $Out = [System.Collections.Generic.List[object]]::new()
+                # A batch that failed as a whole still answers for each of its sub-requests, so a 429 reaches the
+                # retry loop below and anything else reaches the caller as a per-item error instead of vanishing.
+                $AddFailure = {
+                    param($Ids, $Status, $RetryAfter, $Detail)
+                    foreach ($Id in $Ids) {
+                        $Out.Add([pscustomobject]@{
+                                id      = $Id
+                                status  = $Status
+                                headers = [pscustomobject]@{ 'Retry-After' = $RetryAfter }
+                                body    = [pscustomobject]@{ error = [pscustomobject]@{ code = "HTTP$Status"; message = "Exchange batch request failed (HTTP $Status): $Detail" } }
+                            })
+                    }
+                }
                 if ($Concurrency -gt 1 -and @($Payloads).Count -gt 1) {
                     $ConcRequests = [System.Collections.Generic.List[CIPP.CIPPConcurrentRequest]]::new()
                     foreach ($Payload in $Payloads) {
@@ -163,25 +176,30 @@ function New-ExoBulkRequest {
                             foreach ($Response in $Parsed.responses) { $Out.Add($Response) }
                             continue
                         }
-                        # A batch that failed as a whole still answers for each of its sub-requests, so a 429 reaches the
-                        # retry loop below and anything else reaches the caller as a per-item error instead of vanishing.
                         $RetryAfter = if ($ConcResult.Result) { @($ConcResult.Result.ResponseHeaders['Retry-After'])[0] }
                         $Detail = if ($ConcResult.Error) { $ConcResult.Error } elseif ($ConcResult.Result.HasContent) { $ConcResult.Result.Content.Substring(0, [Math]::Min(300, $ConcResult.Result.Content.Length)) }
                         Write-Information "EXO bulk batch failed (HTTP $($ConcResult.StatusCode), $($ConcResult.Attempts) attempt(s), Retry-After $RetryAfter): $Detail"
                         $Status = if ($ConcResult.StatusCode -eq 429) { 429 } elseif ($ConcResult.TimedOut) { 504 } elseif ($ConcResult.StatusCode -ge 400) { $ConcResult.StatusCode } else { 502 }
-                        foreach ($Id in $Payloads[$ConcResult.Index].Ids) {
-                            $Out.Add([pscustomobject]@{
-                                    id      = $Id
-                                    status  = $Status
-                                    headers = [pscustomobject]@{ 'Retry-After' = $RetryAfter }
-                                    body    = [pscustomobject]@{ error = [pscustomobject]@{ code = "HTTP$Status"; message = "Exchange batch request failed (HTTP $Status): $Detail" } }
-                                })
-                        }
+                        & $AddFailure $Payloads[$ConcResult.Index].Ids $Status $RetryAfter $Detail
                     }
                 } else {
                     foreach ($Payload in $Payloads) {
-                        $Results = Invoke-CIPPRestMethod $DispatchUrl -ResponseHeadersVariable responseHeaders -Method POST -Body $Payload.Json -Headers $Payload.Headers -ContentType 'application/json; charset=utf-8' -TimeoutSec $Timeout
-                        foreach ($Response in $Results.responses) { $Out.Add($Response) }
+                        $Status = 502
+                        $RetryAfter = $null
+                        $Detail = 'Exchange returned no batch response'
+                        try {
+                            $Results = Invoke-CIPPRestMethod $DispatchUrl -ResponseHeadersVariable responseHeaders -Method POST -Body $Payload.Json -Headers $Payload.Headers -ContentType 'application/json; charset=utf-8' -TimeoutSec $Timeout
+                            if ($Results.responses) {
+                                foreach ($Response in $Results.responses) { $Out.Add($Response) }
+                                continue
+                            }
+                        } catch {
+                            if ($_.Exception -is [System.TimeoutException]) { $Status = 504 } elseif ($_.Exception.StatusCode) { $Status = [int]$_.Exception.StatusCode }
+                            $RetryAfter = if ($_.Exception.Response) { $_.Exception.Response.Headers['Retry-After'] }
+                            $Detail = if ($_.ErrorDetails.Message) { $_.ErrorDetails.Message.Substring(0, [Math]::Min(300, $_.ErrorDetails.Message.Length)) } else { $_.Exception.Message }
+                        }
+                        Write-Information "EXO bulk batch failed (HTTP $Status, Retry-After $RetryAfter): $Detail"
+                        & $AddFailure $Payload.Ids $Status $RetryAfter $Detail
                     }
                 }
                 return $Out
@@ -264,11 +282,16 @@ function New-ExoBulkRequest {
                 $NextBatchBody = @{ requests = @($NextBatchRequests) }
                 $NextBatchBodyJson = [CIPP.CippJson]::ToJson($NextBatchBody, 10) ?? (ConvertTo-Json -InputObject $NextBatchBody -Depth 10)
                 $NextBatchBodyJson = Get-CIPPTextReplacement -TenantFilter $tenantid -Text $NextBatchBodyJson
-                $NextResults = Invoke-CIPPRestMethod $BatchURL -Method POST -Body $NextBatchBodyJson -Headers $Headers -ContentType 'application/json; charset=utf-8'
+                $NextPayload = @{ Json = $NextBatchBodyJson; Headers = $Headers; Ids = @($NextBatchRequests.id) }
 
-                foreach ($NextResponse in $NextResults.responses) {
+                foreach ($NextResponse in (Send-BatchPayloadSet @($NextPayload) $BatchURL 1 $TimeoutSec)) {
                     $OriginalResponse = $IdToResponse[$NextResponse.id]
                     if (-not $OriginalResponse) { continue }
+                    if ($NextResponse.body.error) {
+                        # The pages before this one stay. The error goes first: some callers only look at a result's first row
+                        $ReturnedData.Insert(0, $NextResponse)
+                        continue
+                    }
                     if ($NextResponse.body.value) {
                         $MergedValues = [System.Collections.Generic.List[object]]::new()
                         foreach ($val in @($OriginalResponse.body.value)) { $MergedValues.Add($val) }
@@ -281,7 +304,9 @@ function New-ExoBulkRequest {
                 }
             }
         } catch {
-            # Error handling (omitted for brevity)
+            # A refused batch comes back as error records above, so this is not an answer from Exchange: the caller has to see it
+            Write-Information "EXO bulk request for $tenantid failed: $($_.Exception.Message)"
+            throw
         }
 
         #Write-Information ($responseHeaders | ConvertTo-Json -Depth 10)

@@ -321,7 +321,7 @@ exit 0
         if ($Enforce -and $ExcludeUsers.Count -eq 0 -and $ExcludeGroups.Count -eq 0) {
             throw 'Refusing to enable the compliant network policy with no break-glass exclusion: it would lock out every account on a device without the client. Add a break-glass account or keep report-only mode.'
         }
-        $ExcludeApps = [System.Collections.Generic.List[string]]@('d4ebce55-015a-49b5-a083-c84d1797ae8c', '0000000a-0000-0000-c000-000000000000')
+        $ExcludeApps = [System.Collections.Generic.List[string]]@('d4ebce55-015a-49b5-a083-c84d1797ae8c', '0000000a-0000-0000-c000-000000000000', 'd32c68ad-72d2-4acb-a0c7-46bb2cf93873')
         foreach ($Efp in @(New-GraphGetRequest -uri "$Graph/servicePrincipals?`$filter=displayName eq 'GSA-ExplicitForwardProxy'&`$select=appId" -tenantid $TenantFilter -AsApp $true)) { $ExcludeApps.Add($Efp.appId) }
         $State = if ($Enforce) { 'enabled' } else { 'enabledForReportingButNotEnforced' }
         $Policy = @{

@@ -1,7 +1,7 @@
 # GlobalSecureAccessCompliantNetwork: the decisions that fail silently and lock people out.
 
 BeforeAll {
-    $script:RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
+    $script:RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
     function New-GraphBulkRequest { param($tenantid, $Requests, $asapp, $Version, $scope) }
     . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/Helpers/Resolve-CIPPBaselineDirectoryReference.ps1')
     $Baselines = Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public'
@@ -216,6 +216,7 @@ Describe 'Invoke-CIPPBaselineGlobalSecureAccessCompliantNetwork' {
         $script:Json.conditions.users.excludeRoles | Should -Be @($script:GlobalAdmin)
         $script:Json.conditions.applications.includeApplications | Should -Be @('All')
         @($script:Json.conditions.applications.excludeApplications) | Should -Contain '0000000a-0000-0000-c000-000000000000'
+        @($script:Json.conditions.applications.excludeApplications) | Should -Contain 'd32c68ad-72d2-4acb-a0c7-46bb2cf93873'
         $script:Json.conditions.locations.includeLocations | Should -Be @('All')
         $script:Json.conditions.locations.excludeLocations | Should -Be @('loc-cn')
     }

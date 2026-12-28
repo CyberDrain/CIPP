@@ -141,6 +141,20 @@ describe('Defender indicators remove action', () => {
     ).toBe(1001)
   })
 
+  it('leaves web content filtering categories alone, one row or selected', () => {
+    const action = removeAction('contoso.com')
+    const category = {
+      ...indicator,
+      id: '64',
+      indicatorValue: '77',
+      indicatorType: 'WebCategory',
+    }
+    expect(action.condition(category)).toBe(false)
+    expect(action.customDataformatter([category, indicator])).toEqual([
+      { tenantFilter: 'contoso.com', IndicatorIds: ['995'] },
+    ])
+  })
+
   it('never sends a row without a concrete tenant', () => {
     const action = removeAction('AllTenants')
     const rows = [

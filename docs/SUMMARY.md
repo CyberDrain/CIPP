@@ -260,6 +260,7 @@
   * [Defender](user-documentation/security/defender/README.md)
     * [Defender Status](user-documentation/security/defender/list-defender.md)
     * [Defender Devices](user-documentation/security/defender/devices.md)
+    * [Defender Web Content Filtering](user-documentation/security/defender/web-content-filtering.md)
     * [Defender Indicators](user-documentation/security/defender/indicators.md)
     * [Defender Indicator Templates](user-documentation/security/defender/indicator-templates.md)
     * [Defender Deployment](user-documentation/security/defender/deployment.md)

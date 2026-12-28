@@ -5,7 +5,8 @@ BeforeAll {
     $env:CIPPRootPath = $script:RepoRoot
     $Baselines = Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public'
 
-    function Get-CIPPBaselineCacheRows { param($TenantFilter, $Type, $CollectorType) }
+    function Get-CIPPBaselineCacheRows { param($TenantFilter, $Type, $CollectorType, $Fields) }
+    function Get-CIPPCABreakGlassCandidate { param($Policies) }
     function Test-CIPPBaselineCacheCollected { param($TenantFilter, $Type) $true }
     function Write-LogMessage { param($API, $tenant, $message, $Sev) }
     function New-GraphGetRequest { param($uri, $tenantid, $AsApp) }
@@ -35,7 +36,7 @@ BeforeAll {
     }
     function script:New-Policy {
         param($Include, $Exclude = @(), $State = 'enabled')
-        [PSCustomObject]@{ displayName = $script:PolicyName; state = $State; grantControls = [PSCustomObject]@{ builtInControls = @('block') }; conditions = [PSCustomObject]@{ locations = [PSCustomObject]@{ includeLocations = @($Include); excludeLocations = @($Exclude) } } }
+        [PSCustomObject]@{ displayName = $script:PolicyName; state = $State; grantControls = [PSCustomObject]@{ builtInControls = @('block') }; conditions = [PSCustomObject]@{ users = [PSCustomObject]@{ excludeUsers = @('u-bg') }; locations = [PSCustomObject]@{ includeLocations = @($Include); excludeLocations = @($Exclude) } } }
     }
     function script:New-Item2 { param($Variables) [PSCustomObject]@{ Variables = [PSCustomObject]$Variables } }
 }
@@ -93,7 +94,11 @@ Describe 'Get-CIPPBaselineBlockMaliciousHostsState' {
     BeforeEach {
         $script:Locations = @(Get-DeployedLocations -Lists 'hetzner', 'ovh' -ExcludeIPs '203.0.113.7')
         $script:Policies = @(New-Policy -Include 'loc-1', 'loc-2' -Exclude 'loc-3')
-        Mock Get-CIPPBaselineCacheRows { if ($Type -eq 'NamedLocations') { $script:Locations } else { $script:Policies } }
+        Mock Get-CIPPBaselineCacheRows {
+            if ($Type -eq 'NamedLocations') { $script:Locations }
+            elseif ($Type -eq 'Users') { [PSCustomObject]@{ id = 'u-bg'; userPrincipalName = 'breakglass@contoso.com'; displayName = 'Break Glass' } }
+            else { $script:Policies }
+        }
         $script:Item = New-Item2 @{ blockLists = @(@{ label = 'Hetzner'; value = 'hetzner' }, 'ovh'); excludeIPs = @('203.0.113.7') }
     }
 
@@ -128,6 +133,14 @@ Describe 'Get-CIPPBaselineBlockMaliciousHostsState' {
         $P.Current.policy | Should -Be 'Deployed with different settings or locations'
     }
 
+    It 'grades the break-glass accounts only when some are entered' {
+        $Item = New-Item2 @{ blockLists = @('hetzner', 'ovh'); excludeIPs = @('203.0.113.7'); excludeUsers = @('breakglass@contoso.com', 'gone@contoso.com') }
+        $P = Get-CIPPBaselineBlockMaliciousHostsState -Item $Item -TenantFilter $script:Tenant
+        $P.Expected.breakGlassAccounts | Should -Be '2 of 2 excluded'
+        $P.Current.breakGlassAccounts | Should -Be '1 of 2 excluded'
+        (Get-CIPPBaselineBlockMaliciousHostsState -Item $script:Item -TenantFilter $script:Tenant).Expected.PSObject.Properties.Name | Should -Not -Contain 'breakGlassAccounts'
+    }
+
     It 'does not grade when no list is selected or the cache was never collected' {
         (Get-CIPPBaselineBlockMaliciousHostsState -Item (New-Item2 @{ blockLists = @() }) -TenantFilter $script:Tenant).ConfigError | Should -BeTrue
         $script:Policies = @()
@@ -146,7 +159,11 @@ Describe 'Invoke-CIPPBaselineBlockMaliciousHosts' {
         Mock New-CIPPCAPolicy {}
         # The tenant: POST and PATCH land here and the next read returns them.
         $script:Live = [System.Collections.Generic.List[object]]::new()
-        Mock New-GraphGetRequest { $script:Live.ToArray() }
+        Mock New-GraphGetRequest {
+            if ($uri -like '*/namedLocations*') { $script:Live.ToArray() }
+            elseif ($uri -like '*/users*') { [PSCustomObject]@{ id = 'u-bg'; userPrincipalName = 'breakglass@contoso.com'; displayName = 'Break Glass' } }
+        }
+        Mock Get-CIPPCABreakGlassCandidate { [PSCustomObject]@{ id = 'u-detected'; type = 'user' } }
         Mock New-GraphPostRequest {
             $B = $body | ConvertFrom-Json
             if ($type -eq 'POST') {
@@ -157,7 +174,7 @@ Describe 'Invoke-CIPPBaselineBlockMaliciousHosts' {
                 ($script:Live | Where-Object { $uri -like "*/$($_.id)" }).ipRanges = $B.ipRanges
             }
         }
-        $script:Remediate = [PSCustomObject]@{ blockLists = @('hetzner', 'ovh'); excludeIPs = @('203.0.113.7') }
+        $script:Remediate = [PSCustomObject]@{ blockLists = @('hetzner', 'ovh'); excludeIPs = @('203.0.113.7'); excludeUsers = @('breakglass@contoso.com') }
     }
 
     It 'creates every location and deploys an enabled block policy over them on an empty tenant' {
@@ -173,7 +190,8 @@ Describe 'Invoke-CIPPBaselineBlockMaliciousHosts' {
             $State -eq 'enabled' -and $Overwrite -eq $true -and $P.displayName -eq $script:PolicyName -and $P.state -eq 'enabled' -and
             $P.grantControls.builtInControls -contains 'block' -and $P.conditions.users.includeUsers -contains 'All' -and
             ($P.conditions.locations.includeLocations -join '|') -eq 'new-CIPP Malicious hosts - Hetzner 1|new-CIPP Malicious hosts - OVH 1' -and
-            ($P.conditions.locations.excludeLocations -join '|') -eq 'new-Excluded from malicious policy'
+            ($P.conditions.locations.excludeLocations -join '|') -eq 'new-Excluded from malicious policy' -and
+            ($P.conditions.users.excludeUsers -join '|') -eq 'u-bg|u-detected'
         }
         Should -Invoke Set-CIPPDBCacheConditionalAccessPolicies -Times 1 -Exactly
     }
@@ -201,24 +219,39 @@ Describe 'Invoke-CIPPBaselineBlockMaliciousHosts' {
     It 'does not touch the policy when a written location never becomes readable' {
         Mock New-GraphPostRequest { [PSCustomObject]@{ id = 'x' } }
         { Invoke-CIPPBaselineBlockMaliciousHosts -Remediate $script:Remediate -TenantFilter $script:Tenant } | Should -Throw '*not readable in the tenant yet*'
-        Should -Invoke New-GraphGetRequest -Times 7 -Exactly
+        Should -Invoke New-GraphGetRequest -Times 7 -Exactly -ParameterFilter { $uri -like '*/namedLocations*' }
         Should -Invoke New-CIPPCAPolicy -Times 0 -Exactly
     }
 
     It 'does not send a policy when a created location came back without an id' {
-        Mock New-GraphGetRequest { @($script:Live | ForEach-Object { [PSCustomObject]@{ id = $null; displayName = $_.displayName; ipRanges = $_.ipRanges } }) }
+        Mock New-GraphGetRequest { @($script:Live | Where-Object { $uri -like '*/namedLocations*' } | ForEach-Object { [PSCustomObject]@{ id = $null; displayName = $_.displayName; ipRanges = $_.ipRanges } }) }
         { Invoke-CIPPBaselineBlockMaliciousHosts -Remediate $script:Remediate -TenantFilter $script:Tenant } | Should -Throw '*has no id*'
         Should -Invoke New-CIPPCAPolicy -Times 0 -Exactly
     }
 
     It 'tries the policy again when Conditional Access does not see the locations yet' {
         $script:Calls = 0
-        Mock New-CIPPCAPolicy { $script:Calls++; if ($script:Calls -lt 3) { throw '1032: ConditionalActionPolicy validation failed due to BlockEveryonePolicy.' } }
+        Mock New-CIPPCAPolicy { $script:Calls++; if ($script:Calls -lt 3) { throw '1040: NamedLocation with id x does not exist in the directory.' } }
         Invoke-CIPPBaselineBlockMaliciousHosts -Remediate $script:Remediate -TenantFilter $script:Tenant
         Should -Invoke New-CIPPCAPolicy -Times 3 -Exactly
         Mock New-CIPPCAPolicy { throw 'Insufficient privileges' }
         { Invoke-CIPPBaselineBlockMaliciousHosts -Remediate $script:Remediate -TenantFilter $script:Tenant } | Should -Throw '*Insufficient privileges*'
         Should -Invoke New-CIPPCAPolicy -Times 4 -Exactly
+    }
+
+    It 'refuses to send a policy with nobody excluded, which Entra rejects as blocking everyone' {
+        Mock Get-CIPPCABreakGlassCandidate {}
+        { Invoke-CIPPBaselineBlockMaliciousHosts -Remediate ([PSCustomObject]@{ blockLists = @('hetzner'); excludeUsers = @('nobody@contoso.com') }) -TenantFilter $script:Tenant } | Should -Throw '*nobody excluded*'
+        Should -Invoke New-CIPPCAPolicy -Times 0 -Exactly
+    }
+
+    It 'excludes a detected break-glass group, and skips detection when it is switched off' {
+        Mock Get-CIPPCABreakGlassCandidate { [PSCustomObject]@{ id = 'g-bg'; type = 'group' } }
+        Invoke-CIPPBaselineBlockMaliciousHosts -Remediate ([PSCustomObject]@{ blockLists = @('hetzner') }) -TenantFilter $script:Tenant
+        Should -Invoke New-CIPPCAPolicy -Times 1 -Exactly -ParameterFilter { $P = $RawJSON | ConvertFrom-Json; ($P.conditions.users.excludeGroups -join '|') -eq 'g-bg' -and @($P.conditions.users.excludeUsers).Count -eq 0 }
+        Invoke-CIPPBaselineBlockMaliciousHosts -Remediate ([PSCustomObject]@{ blockLists = @('hetzner'); excludeUsers = @('Break Glass'); useDetectedBreakGlass = $false }) -TenantFilter $script:Tenant
+        Should -Invoke Get-CIPPCABreakGlassCandidate -Times 1 -Exactly
+        Should -Invoke New-CIPPCAPolicy -Times 1 -Exactly -ParameterFilter { $P = $RawJSON | ConvertFrom-Json; ($P.conditions.users.excludeUsers -join '|') -eq 'u-bg' -and @($P.conditions.users.excludeGroups).Count -eq 0 }
     }
 
     It 'keeps going when a leftover location cannot be removed' {

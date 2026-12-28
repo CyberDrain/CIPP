@@ -4,9 +4,9 @@
   "cat": "Entra (AAD) Standards",
   "tag": [],
   "impact": "High Impact",
-  "helpText": "Blocks every sign-in from the networks on the selected block lists. Creates a named location for each list and one Conditional Access policy named 'CIPP: Block known malicious hosts' that blocks all users from those locations. Deselect a list to keep that network allowed, for example when a customer runs servers at that provider or uses that VPN. IPs you enter under excluded IPs are never blocked.",
+  "helpText": "Blocks every sign-in from the networks on the selected block lists. Creates a named location for each list and one Conditional Access policy named 'CIPP: Block known malicious hosts' that blocks all users from those locations. Deselect a list to keep that network allowed, for example when a customer runs servers at that provider or uses that VPN. IPs you enter under excluded IPs are never blocked. Microsoft Entra requires at least one excluded account, so the break-glass account is left out of the policy.",
   "executiveText": "Stops sign-ins from networks attackers commonly use, such as anonymous VPNs, Tor and rented cloud servers, and from networks known to be run by criminals.",
-  "docsDescription": "Attackers rarely sign in from a home or office connection: they use rented cloud servers, commercial VPNs, Tor and hijacked networks. This standard blocks those networks for every user and every application. Each selected list becomes one or more IP named locations named 'CIPP Malicious hosts - <list> <number>' (a named location holds 2000 ranges, so a large list is split over several). One Conditional Access policy named 'CIPP: Block known malicious hosts' includes all of them with the Block control and is enabled straight away. IPs or ranges entered under excluded IPs are placed in a named location called 'Excluded from malicious policy', which the policy excludes. Deselecting a list removes its named locations. The policy applies to everyone, break-glass accounts included, so add the IPs you must always be able to sign in from to the excluded IPs. The lists ship with CIPP in Config/MaliciousHostLists and are updated with CIPP releases; the standard reports the locations as out of date and updates them when a release brings newer lists. The provider, VPN and Tor lists come from https://github.com/gripebomb/m365-entra-ip-block-lists. The Spamhaus DROP list is (c) The Spamhaus Project, https://www.spamhaus.org/blocklists/do-not-route-or-peer/. A tenant can hold 195 named locations; all lists together use about 22.",
+  "docsDescription": "Attackers rarely sign in from a home or office connection: they use rented cloud servers, commercial VPNs, Tor and hijacked networks. This standard blocks those networks for every user and every application. Each selected list becomes one or more IP named locations named 'CIPP Malicious hosts - <list> <number>' (a named location holds 2000 ranges, so a large list is split over several). One Conditional Access policy named 'CIPP: Block known malicious hosts' includes all of them with the Block control and is enabled straight away. IPs or ranges entered under excluded IPs are placed in a named location called 'Excluded from malicious policy', which the policy excludes. Deselecting a list removes its named locations. Microsoft Entra refuses a policy that blocks all users with nobody excluded, so the policy excludes the break-glass accounts you enter and, when that switch is on, the break-glass account CIPP detects from your other Conditional Access policies. The standard fails with an explanation when neither gives an account. The lists ship with CIPP in Config/MaliciousHostLists and are updated with CIPP releases; the standard reports the locations as out of date and updates them when a release brings newer lists. The provider, VPN and Tor lists come from https://github.com/gripebomb/m365-entra-ip-block-lists. The Spamhaus DROP list is (c) The Spamhaus Project, https://www.spamhaus.org/blocklists/do-not-route-or-peer/. A tenant can hold 195 named locations; all lists together use about 22.",
   "impactColour": "danger",
   "addedDate": "2026-12-14",
   "powershellEquivalent": "New-MgIdentityConditionalAccessNamedLocation; New-MgIdentityConditionalAccessPolicy",
@@ -96,6 +96,18 @@
       "omitWhenBlank": true,
       "label": "Excluded IPs",
       "helperText": "Enter an IP address or a range such as 203.0.113.0/24. These are never blocked by this policy."
+    },
+    "excludeUsers": {
+      "type": "autoComplete",
+      "multiple": true,
+      "creatable": true,
+      "omitWhenBlank": true,
+      "label": "Break-glass accounts to exclude (user principal names or display names)"
+    },
+    "useDetectedBreakGlass": {
+      "type": "switch",
+      "label": "Also exclude the break-glass account CIPP detects from your existing policies",
+      "default": true
     }
   },
   "read": {
@@ -105,7 +117,9 @@
   "remediate": {
     "executor": "BlockMaliciousHosts",
     "blockLists": "%blockLists%",
-    "excludeIPs": "%excludeIPs%"
+    "excludeIPs": "%excludeIPs%",
+    "excludeUsers": "%excludeUsers%",
+    "useDetectedBreakGlass": "%useDetectedBreakGlass%"
   },
   "driftManagedNames": [
     "CIPP: Block known malicious hosts"

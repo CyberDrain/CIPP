@@ -1,0 +1,128 @@
+{
+  "sent": {
+    "id": "cipp-15198f4e-6a87-43be-b0ce-34bee28ad8c5",
+    "displayName": "Probe starter: privileged Entra role assigned",
+    "status": "enabled",
+    "queryCondition": {
+      "queryText": "CloudAppEvents\n| where ActionType == \"Add member to role.\"\n| where RawEventData.Actor !has \"MS-PIM\"\n| mv-apply P = RawEventData.ModifiedProperties on (\n    where tostring(P.Name) == \"Role.DisplayName\"\n    | project RoleName = trim('\"', tostring(P.NewValue)))\n| where RoleName in~ (\"Global Administrator\",\"Company Administrator\",\"Privileged Role Administrator\",\"Privileged Authentication Administrator\",\"Exchange Administrator\",\"SharePoint Administrator\",\"Security Administrator\",\"User Administrator\",\"Authentication Administrator\",\"Conditional Access Administrator\",\"Application Administrator\",\"Cloud Application Administrator\")\n| extend ActorId = AccountObjectId\n| project Timestamp, ReportId, AccountObjectId = tostring(RawEventData.Target[1].ID), AccountUpn = tostring(RawEventData.ObjectId), RoleName, Actor = AccountDisplayName, ActorId, IPAddress"
+    },
+    "schedule": {
+      "frequency": "PT1H"
+    },
+    "detectionAction": {
+      "alertTemplate": {
+        "title": "Probe starter: privileged Entra role assigned",
+        "description": "Probe probe alert, safe to delete",
+        "severity": "medium",
+        "tactics": [
+          {
+            "tactic": "PrivilegeEscalation",
+            "techniques": [
+              {
+                "technique": "T1098",
+                "subTechniques": [
+                  "T1098.003"
+                ]
+              }
+            ]
+          }
+        ],
+        "entityMappings": {
+          "accounts": [
+            {
+              "aadUserIdColumn": "AccountObjectId",
+              "upnColumn": "AccountUpn"
+            }
+          ]
+        }
+      }
+    },
+    "description": "Probe starter probe rule, safe to delete"
+  },
+  "answer": {
+    "status": "enabled",
+    "description": "Probe starter probe rule, safe to delete",
+    "id": "cipp-15198f4e-6a87-43be-b0ce-34bee28ad8c5",
+    "displayName": "Probe starter: privileged Entra role assigned",
+    "createdBy": "CIPP-SAM",
+    "createdDateTime": "2026-12-25T14:40:54.4985124Z",
+    "lastModifiedDateTime": "2026-12-25T14:40:54.4985124Z",
+    "lastModifiedBy": "CIPP-SAM",
+    "queryCondition": {
+      "queryText": "CloudAppEvents\n| where ActionType == \"Add member to role.\"\n| where RawEventData.Actor !has \"MS-PIM\"\n| mv-apply P = RawEventData.ModifiedProperties on (\n    where tostring(P.Name) == \"Role.DisplayName\"\n    | project RoleName = trim('\"', tostring(P.NewValue)))\n| where RoleName in~ (\"Global Administrator\",\"Company Administrator\",\"Privileged Role Administrator\",\"Privileged Authentication Administrator\",\"Exchange Administrator\",\"SharePoint Administrator\",\"Security Administrator\",\"User Administrator\",\"Authentication Administrator\",\"Conditional Access Administrator\",\"Application Administrator\",\"Cloud Application Administrator\")\n| extend ActorId = AccountObjectId\n| project Timestamp, ReportId, AccountObjectId = tostring(RawEventData.Target[1].ID), AccountUpn = tostring(RawEventData.ObjectId), RoleName, Actor = AccountDisplayName, ActorId, IPAddress"
+    },
+    "schedule": {
+      "frequency": "PT1H"
+    },
+    "detectionAction": {
+      "organizationalScope": null,
+      "alertTemplate": {
+        "title": "Probe starter: privileged Entra role assigned",
+        "description": "Probe probe alert, safe to delete",
+        "severity": "medium",
+        "recommendedActions": null,
+        "customDetails": null,
+        "tactics": [
+          {
+            "tactic": "PrivilegeEscalation",
+            "techniques": [
+              {
+                "technique": "T1098",
+                "subTechniques": [
+                  "T1098.003"
+                ]
+              }
+            ]
+          }
+        ],
+        "entityMappings": {
+          "hosts": [],
+          "accounts": [
+            {
+              "aadUserIdColumn": "AccountObjectId",
+              "sidColumn": "",
+              "nameColumn": "",
+              "ntDomainColumn": "",
+              "dnsDomainColumn": "",
+              "upnSuffixColumn": "",
+              "upnColumn": "AccountUpn"
+            }
+          ],
+          "ips": [],
+          "files": [],
+          "processes": [],
+          "cloudApplications": [],
+          "dns": [],
+          "azureResources": [],
+          "amazonResources": [],
+          "googleCloudResources": [],
+          "registryValues": [],
+          "securityGroups": [],
+          "oAuthApplications": [],
+          "urls": [],
+          "mailboxes": [],
+          "mailMessages": [],
+          "mailClusters": []
+        }
+      },
+      "automatedActions": {
+        "isolateDevices": [],
+        "stopAndQuarantineFiles": [],
+        "blockFiles": [],
+        "allowFiles": [],
+        "disableUsers": [],
+        "forceUserPasswordResets": [],
+        "markUsersAsCompromised": [],
+        "collectInvestigationPackages": [],
+        "initiateInvestigations": [],
+        "restrictAppExecutions": [],
+        "runAntivirusScans": [],
+        "hardDeleteEmails": [],
+        "softDeleteEmails": [],
+        "moveEmailsToInbox": [],
+        "moveEmailsToDeletedItems": [],
+        "moveEmailsToJunk": []
+      }
+    }
+  }
+}

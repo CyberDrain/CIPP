@@ -1,0 +1,77 @@
+{
+  "requestBody": {
+    "content": {
+      "application/json": {
+        "schema": {
+          "properties": {
+            "severity": {
+              "enum": [
+                "informational",
+                "low",
+                "medium",
+                "high"
+              ]
+            },
+            "frequency": {
+              "enum": [
+                "PT0S",
+                "PT1H",
+                "PT3H",
+                "PT12H",
+                "P1D"
+              ]
+            },
+            "tactics": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "tactic": {
+                    "type": "string"
+                  },
+                  "techniques": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "technique": {
+                          "type": "string"
+                        },
+                        "subTechniques": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "entityMappings": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "customDetails": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "automatedActions": null,
+            "organizationalScope": null
+          }
+        }
+      }
+    }
+  }
+}

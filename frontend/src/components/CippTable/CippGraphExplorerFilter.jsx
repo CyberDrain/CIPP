@@ -29,7 +29,7 @@ const CippGraphExplorerFilter = ({
 }) => {
   const [offCanvasOpen, setOffCanvasOpen] = useState(false)
   const [cardExpanded, setCardExpanded] = useState(true)
-  const [offCanvasContent, setOffCanvasContent] = useState(null)
+  const [showScheduler, setShowScheduler] = useState(false)
   const [selectedPresetState, setSelectedPreset] = useState(null)
   const [presetOwner, setPresetOwner] = useState(false)
   const [lastPresetTitle, setLastPresetTitle] = useState(null)
@@ -401,14 +401,7 @@ const CippGraphExplorerFilter = ({
       },
     }
     schedulerForm.reset(resetParams)
-    setOffCanvasContent(
-      <>
-        <Typography variant="h5" sx={{ mb: 2 }}>
-          Schedule Graph Explorer Report
-        </Typography>
-        <CippSchedulerForm fullWidth formControl={schedulerForm} />
-      </>
-    )
+    setShowScheduler(true)
     setOffCanvasOpen(true)
   }
 
@@ -449,41 +442,10 @@ const CippGraphExplorerFilter = ({
     return newvals
   }
 
-  useEffect(() => {
-    var values = getPresetProps(watchedValues)
-    setOffCanvasContent(() => (
-      <>
-        <Typography variant="h5" sx={{ mb: 2 }}>
-          Import / Export Graph Explorer Preset
-        </Typography>
-        <Typography variant="body2" sx={{ mb: 2 }}>
-          Copy the JSON below to export your preset, or paste a preset JSON to import it.
-        </Typography>
-        <CippCodeBlock
-          type="editor"
-          onChange={(value) => setEditorValues(JSON.parse(value))}
-          code={JSON.stringify(values, null, 2)}
-        />
-        <Button
-          onClick={() => {
-            savePresetApi.mutate({
-              url: '/api/ExecGraphExplorerPreset',
-              data: { action: 'Copy', preset: editorValues },
-            })
-          }}
-          variant="contained"
-          color="primary"
-          sx={{ mt: 2 }}
-        >
-          Import Template
-        </Button>
-        <CippApiResults apiObject={savePresetApi} />
-      </>
-    ))
-  }, [editorValues, savePresetApi.isPending, formControl, selectedPresets, watchedValues])
-
   const handleImport = () => {
-    setOffCanvasOpen(true) // Open the offCanvas, the content will be updated by useEffect
+    setShowScheduler(false)
+    setEditorValues(getPresetProps(watchedValues)) // the editor starts from the form again
+    setOffCanvasOpen(true)
   }
   // Handle filter form submission
   const onSubmit = (values) => {
@@ -925,7 +887,52 @@ const CippGraphExplorerFilter = ({
         visible={offCanvasOpen}
         size="md"
         onClose={() => setOffCanvasOpen(false)}
-        children={offCanvasContent}
+        children={
+          showScheduler ? (
+            <>
+              <Typography variant="h5" sx={{ mb: 2 }}>
+                Schedule Graph Explorer Report
+              </Typography>
+              <CippSchedulerForm fullWidth formControl={schedulerForm} />
+            </>
+          ) : (
+            <>
+              <Typography variant="h5" sx={{ mb: 2 }}>
+                Import / Export Graph Explorer Preset
+              </Typography>
+              <Typography variant="body2" sx={{ mb: 2 }}>
+                Copy the JSON below to export your preset, or paste a preset JSON to import it.
+              </Typography>
+              <CippCodeBlock
+                type="editor"
+                onChange={(value) => {
+                  try {
+                    setEditorValues(JSON.parse(value))
+                  } catch {
+                    // half-typed or broken JSON: nothing to import until it parses again
+                    setEditorValues(null)
+                  }
+                }}
+                code={JSON.stringify(getPresetProps(watchedValues), null, 2)}
+              />
+              <Button
+                onClick={() => {
+                  savePresetApi.mutate({
+                    url: '/api/ExecGraphExplorerPreset',
+                    data: { action: 'Copy', preset: editorValues },
+                  })
+                }}
+                disabled={!editorValues}
+                variant="contained"
+                color="primary"
+                sx={{ mt: 2 }}
+              >
+                Import Template
+              </Button>
+              <CippApiResults apiObject={savePresetApi} />
+            </>
+          )
+        }
       />
     </form>
   )

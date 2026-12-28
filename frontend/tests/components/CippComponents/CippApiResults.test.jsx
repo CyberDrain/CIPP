@@ -218,6 +218,47 @@ describe('CippApiResults', () => {
     })
   })
 
+  it('downloads a CSV that keeps quotes, details, a returned id, 0 and false', async () => {
+    // details shape from Invoke-AddCorporateDeviceIdentifier
+    const apiObject = {
+      data: {
+        Results: [
+          'Import started',
+          { resultText: 'Queued', state: 'success', id: 'indicator-1' },
+          {
+            resultText: 'Failed: "Contoso, Laptop" is not valid',
+            state: 'error',
+            copyField: '222',
+            details: { importedDeviceIdentifier: '222', status: false, retries: 0 },
+          },
+        ],
+      },
+      isFetching: false,
+      isSuccess: true,
+      isError: false,
+      error: null,
+    }
+    const createObjectURL = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x')
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    try {
+      renderWithProviders(<CippApiResults apiObject={apiObject} />)
+      await userEvent.click(screen.getByLabelText('download-csv'))
+
+      const [header, , queued, failed] = (await createObjectURL.mock.lastCall[0].text()).split('\r\n')
+      expect(header).toBe(
+        '"id","text","copyField","severity","resultText","state","details.importedDeviceIdentifier","details.status","details.retries"'
+      )
+      expect(queued).toContain('"indicator-1","Queued"')
+      expect(failed).toContain(
+        '"Failed: ""Contoso, Laptop"" is not valid","222","error"'
+      )
+      expect(failed).toContain('"222","No","0"')
+    } finally {
+      createObjectURL.mockRestore()
+      click.mockRestore()
+    }
+  })
+
   it('renders error message when isError is true and error has response data', () => {
     const apiObject = {
       data: undefined,

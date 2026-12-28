@@ -171,7 +171,10 @@ const Page = () => {
 
   // Process existing backup configuration
   const backupTasks = Array.isArray(existingBackupConfig.data) ? existingBackupConfig.data : [];
-  const ownConfig = backupTasks.find((task) => task.Tenant?.value === settings.currentTenant);
+  // A role limited to certain tenants gets the All Tenants schedule without a RowKey: it can't remove it
+  const ownConfig = backupTasks.find(
+    (task) => task.RowKey && task.Tenant?.value === settings.currentTenant,
+  );
   const currentConfig =
     ownConfig ??
     backupTasks.find((task) => task.Tenant?.value === "AllTenants") ??

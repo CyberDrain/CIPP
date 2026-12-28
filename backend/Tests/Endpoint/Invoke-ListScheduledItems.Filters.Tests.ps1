@@ -29,6 +29,7 @@ BeforeAll {
     function ConvertTo-CIPPODataFilterValue { param($Value, $Type) $Value }
 
     . $FunctionPath
+    . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Get-CIPPTenantLookup.ps1')
 
     function New-ListRequest {
         param([hashtable]$Query = @{}, [hashtable]$Body = @{})

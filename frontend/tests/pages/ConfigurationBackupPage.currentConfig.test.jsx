@@ -96,6 +96,14 @@ describe('Configuration backup page - current schedule selection', () => {
     expect(removeDialogApi.current.confirmText).toContain('All Tenants')
   })
 
+  it('offers no removal of the AllTenants schedule to a user who cannot remove it', () => {
+    scheduled = getResult({ data: [task(undefined, 'AllTenants', 'All tenants backup')] })
+    renderWithProviders(<Page />, { settings: settingsWith({ currentTenant: 'AllTenants' }) })
+
+    expect(screen.getByText('All tenants backup')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Remove Backup Schedule' })).not.toBeInTheDocument()
+  })
+
   it('does not hand the add drawer a new onSuccess per render, which refetches the schedules forever', () => {
     scheduled = getResult({ data: [task('all-row', 'AllTenants', 'All tenants backup')] })
     const Host = () => {

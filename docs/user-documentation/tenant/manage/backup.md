@@ -15,7 +15,7 @@ This card shows whether a backup schedule exists, and its button changes accordi
 {% hint style="info" %}
 A schedule created against All Tenants covers every tenant. A tenant-specific schedule can exist alongside a global one and runs on its own schedule, so a tenant can be covered twice.
 
-A tenant without its own schedule shows the All Tenants schedule. Select All Tenants to remove that one.
+A tenant without its own schedule shows the All Tenants schedule. Select All Tenants to remove that one. A user whose role is limited to certain tenants sees it too, but cannot remove it.
 {% endhint %}
 
 ### Add Backup Schedule

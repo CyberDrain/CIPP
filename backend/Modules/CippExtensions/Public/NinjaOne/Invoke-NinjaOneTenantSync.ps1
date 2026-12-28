@@ -1896,7 +1896,7 @@ function Invoke-NinjaOneTenantSync {
             Set-Location $CIPPRoot
 
             try {
-                $StandardsDefinitions = Invoke-RestMethod -Uri 'https://raw.githubusercontent.com/KelvinTegelaar/CIPP/refs/heads/main/src/data/standards.json'
+                $StandardsDefinitions = [System.IO.File]::ReadAllText((Join-Path $env:CIPPRootPath 'Config\standards.json')) | ConvertFrom-Json
                 $AppliedStandards = Get-CIPPStandards -TenantFilter $Customer.defaultDomainName
                 $Templates = Get-CIPPTable 'templates'
                 $StandardTemplates = Get-CIPPAzDataTableEntity @Templates -Filter "PartitionKey eq 'StandardsTemplateV2'"

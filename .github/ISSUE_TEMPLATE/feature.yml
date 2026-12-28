@@ -34,7 +34,7 @@ body:
       options:
         - label: "**I have searched existing feature requests** (open and closed) and found no duplicates."
           required: true
-        - label: "**Me or my organization currently has an active subscription to the product at the €99/month level."
+        - label: "**My organization or I currently have an active subscription to the product at the €99/month level.**"
           required: true
 
   - type: textarea

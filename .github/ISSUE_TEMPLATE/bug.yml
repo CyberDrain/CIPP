@@ -48,7 +48,7 @@ body:
     id: environment_type
     attributes:
       label: "Environment Type"
-      description: "Select whether you are using currently a paying user of the product, or if you are utilizing the free version"
+      description: "Select whether you are currently a paying user of the product, or if you are utilizing the free version"
       options:
         - "Subscribed (paying) user"
         - "Non-subscribed user"

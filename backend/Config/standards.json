@@ -3806,7 +3806,7 @@
       "ORCA237",
       "ORCA238"
     ],
-    "helpText": "This creates a Safe Links policy that automatically scans, tracks, and and enables safe links for Email, Office, and Teams for both external and internal senders",
+    "helpText": "This creates a Safe Links policy that automatically scans, tracks, and enables safe links for Email, Office, and Teams for both external and internal senders",
     "addedComponent": [
       {
         "type": "textField",
@@ -7238,7 +7238,7 @@
         "label": "Exclude Groups",
         "type": "textField",
         "required": false,
-        "helpText": "Enter the group name(s) to exclude from the assignment. Wildcards are allowed. Multiple group names are comma-seperated."
+        "helpText": "Enter the group name(s) to exclude from the assignment. Wildcards are allowed. Multiple group names are comma-separated."
       },
       {
         "type": "textField",

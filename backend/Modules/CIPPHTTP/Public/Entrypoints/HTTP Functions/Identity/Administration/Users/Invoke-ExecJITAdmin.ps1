@@ -293,6 +293,7 @@ function Invoke-ExecJITAdmin {
                 try {
                     $TapRequest = New-GraphPostRequest -uri "https://graph.microsoft.com/beta/users/$($Username)/authentication/temporaryAccessPassMethods" -tenantid $TenantFilter -type POST -body $TapBody
                 } catch {
+                    $TapError = $_.Exception.Message
                     Start-Sleep -Seconds 2
                     Write-Information "ERROR: Run $Retries of $MAX_TAP_RETRIES : Failed to create TAP, retrying"
                     # Write-Information ( ConvertTo-Json -Depth 5 -InputObject (Get-CippException -Exception $_))
@@ -300,7 +301,7 @@ function Invoke-ExecJITAdmin {
                 $Retries++
             } while ( $null -eq $TapRequest.temporaryAccessPass -and $Retries -le $MAX_TAP_RETRIES )
 
-            if (-not $TapRequest.temporaryAccessPass) { throw "Graph did not return a Temporary Access Pass for $Username" }
+            if (-not $TapRequest.temporaryAccessPass) { throw ($TapError ?? "Graph did not return a Temporary Access Pass for $Username") }
 
             $TempPass = $TapRequest.temporaryAccessPass
             $PasswordExpiration = $TapRequest.LifetimeInMinutes
@@ -317,12 +318,14 @@ function Invoke-ExecJITAdmin {
             $Results.Add("This TAP is usable starting at $($TapRequest.startDateTime) UTC for the next $PasswordExpiration minutes")
         } catch {
             $StatusCode = [HttpStatusCode]::MultiStatus
-            $Results.Add('Failed to create TAP, if this is not yet enabled, use the Standards to push the settings to the tenant.')
-            Write-Information (Get-CippException -Exception $_ | ConvertTo-Json -Depth 5)
-            if ($Password) {
+            $ErrorMessage = Get-CippException -Exception $_
+            $Results.Add("Failed to create TAP, if this is not yet enabled, use the Standards to push the settings to the tenant. Error: $($ErrorMessage.NormalizedError)")
+            Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message "Failed to create Temporary Access Pass for $($Username): $($ErrorMessage.NormalizedError)" -Sev 'Error' -LogData $ErrorMessage
+            # A user created by this request has no other way to sign in
+            if ($CreateResult.password) {
                 $Results.Add(@{
-                        resultText = "Password: $Password"
-                        copyField  = $Password
+                        resultText = "Password: $($CreateResult.password)"
+                        copyField  = $CreateResult.password
                         state      = 'success'
                     })
             }

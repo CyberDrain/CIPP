@@ -57,7 +57,7 @@ If your CIPP role has a [JIT Role Template](role-templates/README.md "mention") 
 
 **Generate TAP** issues a Temporary Access Pass so the account can sign in and satisfy a strong authentication requirement without a registered method.
 
-The pass lifetime is worked out from the access window rather than entered, then clamped to what the tenant's policy allows. The form states how long the pass will be valid once both dates are set, and warns before you submit if Temporary Access Pass is not enabled in the tenant, in which case generation fails.
+The pass lifetime is worked out from the access window rather than entered, then clamped to what the tenant's policy allows. The form states how long the pass will be valid once both dates are set, and warns before you submit if Temporary Access Pass is not enabled in the tenant, in which case generation fails. When no pass can be created, the results show the reason, and for a new user also the account's password, so you can still sign in.
 
 {% hint style="info" %}
 Temporary Access Pass has to be enabled in the tenant's authentication methods policy first. The **Enable Temporary Access Passes (TAP)** standard turns it on.
@@ -81,6 +81,8 @@ When an approved request is created, no password or Temporary Access Pass is gen
 | Notification Action | How you are told when the JIT admin is created and when it expires: Webhook, Email, PSA or Push (a notification to your own registered devices). Several can be selected. |
 
 The expiration action offers **Delete User** and **Disable User** for any grant. Depending on which switches are on, it also offers **Remove Roles**, **Remove Groups**, or **Remove Roles and Groups**, so the account itself survives and only the elevation is taken away. Changing the switches after choosing clears the selection, since the option may no longer apply.
+
+The roles and groups are added and removed by two tasks in the [Scheduler](../../../tools/scheduler/README.md "mention"). When Microsoft refuses one of them, such as a mail-enabled group, the rest are still handled and the task is listed as **Failed** with each refused role or group and the reason. If access could not be removed at expiry, the account keeps its JIT Admin status. Remove the access by hand or fix the cause, then use **Run Now** on the failed task to finish the expiry. Only run the task that adds the access again while the JIT admin is still active, because its expiry runs only once. After the end date the task is refused.
 
 {% hint style="info" %}
 Notification channels only deliver if they are configured in CIPP's [notifications.md](../../../cipp/settings/notifications.md "mention") settings first. Selecting one that is not set up produces no notification rather than an error.

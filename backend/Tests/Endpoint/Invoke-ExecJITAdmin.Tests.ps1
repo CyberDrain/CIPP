@@ -19,7 +19,7 @@ BeforeAll {
     function New-GraphGetRequest { param($uri, $tenantid) }
     function New-GraphPostRequest { param($uri, $tenantid, $type, $body) }
     function New-PwPushLink { param($Payload) }
-    function Get-CippException { param($Exception) @{ Message = $Exception.Exception.Message } }
+    function Get-CippException { param($Exception) @{ Message = $Exception.Exception.Message; NormalizedError = $Exception.Exception.Message } }
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Functions/Test-IsGuid.ps1')
     . (Get-ChildItem -Path (Join-Path $RepoRoot 'Modules') -Recurse -Filter 'Invoke-ExecJITAdmin.ps1' | Select-Object -First 1).FullName
 
@@ -224,6 +224,7 @@ Describe 'Invoke-ExecJITAdmin temporary access pass' {
         Mock Set-CIPPUserJITAdminProperties { }
         Mock Start-Sleep { }
         Mock New-PwPushLink { }
+        Mock Write-LogMessage { }
         $Request = New-Request -StartOffsetSeconds 0
         $Request.Body | Add-Member -NotePropertyName UseTAP -NotePropertyValue $true
     }
@@ -236,15 +237,29 @@ Describe 'Invoke-ExecJITAdmin temporary access pass' {
     }
 
     It 'reports a partial result, not an empty pass, when every attempt <Name>' -ForEach @(
-        @{ Name = 'is refused'; Answer = { throw 'Forbidden' } }
-        @{ Name = 'returns no pass'; Answer = { [pscustomobject]@{ id = 'x' } } }
+        @{ Name = 'is refused'; Answer = { throw 'Forbidden' }; Reason = 'Forbidden' }
+        @{ Name = 'returns no pass'; Answer = { [pscustomobject]@{ id = 'x' } }; Reason = 'Graph did not return a Temporary Access Pass for jit@contoso.com' }
     ) {
         Mock New-GraphPostRequest $Answer
         $Response = Invoke-ExecJITAdmin -Request $Request -TriggerMetadata $null
         $Response.StatusCode | Should -Be 207
-        $Response.Body.Results | Should -Contain 'Failed to create TAP, if this is not yet enabled, use the Standards to push the settings to the tenant.'
+        $Response.Body.Results | Should -Contain "Failed to create TAP, if this is not yet enabled, use the Standards to push the settings to the tenant. Error: $Reason"
         @($Response.Body.Results | Where-Object { $_ -is [hashtable] -and $_.resultText -like 'Temporary Access Pass:*' }).Count | Should -Be 0
         Should -Invoke New-GraphPostRequest -Times 11
         Should -Invoke Add-CIPPScheduledTask -Times 2
+        @($Response.Body.Results | Where-Object { $_ -is [hashtable] -and $_.resultText -like 'Password:*' }).Count | Should -Be 0
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $Sev -eq 'Error' -and $message -like "*$Reason" }
+    }
+
+    It 'returns the password of a user it just created <Name>' -ForEach @(
+        @{ Name = 'when the pass is refused'; Answer = { throw 'Forbidden' }; Expected = 'secret' }
+        @{ Name = 'only when there is no pass'; Answer = { [pscustomobject]@{ temporaryAccessPass = 'tap'; lifetimeInMinutes = 60 } }; Expected = $null }
+    ) {
+        Mock New-GraphPostRequest $Answer
+        Mock Set-CIPPUserJITAdmin { [pscustomobject]@{ id = '1'; userPrincipalName = 'new@contoso.com'; password = 'secret' } }
+        $Request.Body.userAction = 'create'
+        $Request.Body | Add-Member -NotePropertyMembers @{ Username = 'new'; Domain = 'contoso.com' }
+        $Response = Invoke-ExecJITAdmin -Request $Request -TriggerMetadata $null
+        $Response.Body.Results.Where({ $_ -is [hashtable] -and $_.resultText -like 'Password:*' }).copyField | Should -Be $Expected
     }
 }

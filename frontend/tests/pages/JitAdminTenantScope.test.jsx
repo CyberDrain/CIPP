@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { act, screen, fireEvent } from '@testing-library/react'
 import { renderWithProviders, settingsWith } from '../test-utils'
-import { api, getResult } from '../mocks/api-call'
+import { api, getResult, paginatedResult } from '../mocks/api-call'
 import { SettingsContext } from '../../src/contexts/settings-context'
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns'
@@ -36,6 +36,7 @@ vi.mock('../../src/components/CippComponents/CippJitRoleTemplateApply', () => ({
 }))
 
 import TemplatePage from '../../src/pages/identity/administration/jit-admin/templates/add.jsx'
+import EditTemplatePage from '../../src/pages/identity/administration/jit-admin/templates/edit.jsx'
 import JitAdminPage from '../../src/pages/identity/administration/jit-admin/add.jsx'
 
 const emptyGet = getResult()
@@ -164,5 +165,54 @@ describe('audit alert exclusion is independent of vacation mode', () => {
       '/api/ExecScheduleAuditExclusionVacation',
     ])
     expect(requests[0].data.tenantFilter).toBe('contoso.onmicrosoft.com')
+  })
+})
+
+describe('JIT Admin template edit page vacation defaults', () => {
+  const openTemplate = (values) => {
+    const template = getResult({
+      data: [
+        {
+          tenantFilter: 'contoso.onmicrosoft.com',
+          defaultUserAction: 'select',
+          ...values,
+        },
+      ],
+    })
+    api.get = ({ url }) =>
+      url?.includes('ListJITAdminTemplates') ? template : emptyGet
+    renderWithProviders(<EditTemplatePage />)
+  }
+
+  it('lists the CA policies of the tenant the template is saved for', () => {
+    const policies = paginatedResult()
+    const requested = []
+    api.paginated = ({ url, data }) => {
+      requested.push([url, data?.Endpoint, data?.tenantFilter])
+      return policies
+    }
+    openTemplate({ defaultVacationMode: true })
+    expect(
+      screen.getByRole('combobox', {
+        name: 'Conditional Access Policies in contoso.onmicrosoft.com',
+      })
+    ).toBeEnabled()
+    expect(requested).toContainEqual([
+      '/api/ListGraphRequest',
+      'conditionalAccess/policies',
+      'contoso.onmicrosoft.com',
+    ])
+  })
+
+  it('shows a saved audit alert exclusion and keeps it when vacation mode is switched on and off', () => {
+    openTemplate({
+      defaultVacationMode: false,
+      defaultVacationExcludeAuditAlerts: true,
+    })
+    expect(auditSwitch()).toBeChecked()
+    const vacation = screen.getByRole('switch', { name: /Vacation Mode/ })
+    fireEvent.click(vacation)
+    fireEvent.click(vacation)
+    expect(auditSwitch()).toBeChecked()
   })
 })

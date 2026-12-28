@@ -8,12 +8,14 @@ The page reflects the tenant selected in CIPP. With a specific tenant selected y
 
 This card shows whether a backup schedule exists, and its button changes accordingly.
 
-**Add Backup Schedule** is shown when no schedule exists and opens the scheduling flyout described below.
+**Add Backup Schedule** is shown when the selection has no schedule of its own and opens the scheduling flyout described below.
 
-**Remove Backup Schedule** is shown when a schedule already exists. Removing it stops future automatic backups. Backup files already taken are kept and remain available to restore.
+**Remove Backup Schedule** is shown when the selection has its own schedule. Removing it stops future automatic backups. Backup files already taken are kept and remain available to restore.
 
 {% hint style="info" %}
 A schedule created against All Tenants covers every tenant. A tenant-specific schedule can exist alongside a global one and runs on its own schedule, so a tenant can be covered twice.
+
+A tenant without its own schedule shows the All Tenants schedule. Select All Tenants to remove that one.
 {% endhint %}
 
 ### Add Backup Schedule

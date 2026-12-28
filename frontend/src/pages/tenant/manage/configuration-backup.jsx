@@ -171,11 +171,13 @@ const Page = () => {
 
   // Process existing backup configuration
   const backupTasks = Array.isArray(existingBackupConfig.data) ? existingBackupConfig.data : [];
+  const ownConfig = backupTasks.find((task) => task.Tenant?.value === settings.currentTenant);
   const currentConfig =
-    backupTasks.find((task) => task.Tenant?.value === settings.currentTenant) ??
+    ownConfig ??
     backupTasks.find((task) => task.Tenant?.value === "AllTenants") ??
     null;
   const hasExistingConfig = currentConfig && currentConfig.Parameters?.ScheduledBackupValues;
+  const isInheritedConfig = hasExistingConfig && !ownConfig;
 
   // Create property items for current configuration
   const configPropertyItems = hasExistingConfig
@@ -287,17 +289,8 @@ const Page = () => {
                       <CippIcons.Settings color="primary" />
                       Current Configuration
                     </Typography>
-                    {!hasExistingConfig ? (
-                      <CippBackupScheduleDrawer
-                        buttonText="Add Backup Schedule"
-                        onSuccess={() => {
-                          // Refresh both queries when a backup schedule is added
-                          setTimeout(() => {
-                            backupList.refetch();
-                            existingBackupConfig.refetch();
-                          }, 2000);
-                        }}
-                      />
+                    {!hasExistingConfig || isInheritedConfig ? (
+                      <CippBackupScheduleDrawer buttonText="Add Backup Schedule" />
                     ) : (
                       <Button
                         onClick={removeDialog.handleOpen}
@@ -319,6 +312,12 @@ const Page = () => {
                 </Stack>
               ) : hasExistingConfig ? (
                 <Stack spacing={3}>
+                  {isInheritedConfig && (
+                    <Alert severity="info">
+                      This is the All Tenants schedule, which other tenants use too. Select All
+                      Tenants to remove it. A schedule added for a single tenant runs alongside it.
+                    </Alert>
+                  )}
                   <CippPropertyListCard
                     title="Backup Schedule Details"
                     propertyItems={configPropertyItems}
@@ -595,9 +594,8 @@ const Page = () => {
         api={{
           type: "POST",
           url: "/api/RemoveScheduledItem",
-          data: { ID: currentConfig?.RowKey },
-          confirmText:
-            "Are you sure you want to remove this backup schedule? This will stop automatic backups but won't delete existing backup files.",
+          data: { ID: ownConfig?.RowKey },
+          confirmText: `Are you sure you want to remove the backup schedule for ${tenantLabel}? This will stop the automatic backups it runs but won't delete existing backup files.`,
           onSuccess: () => {
             // Refresh both queries when a backup schedule is removed
             setTimeout(() => {

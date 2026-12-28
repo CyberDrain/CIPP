@@ -1,0 +1,33 @@
+{
+  "requestBody": {
+    "content": {
+      "application/json": {
+        "schema": {
+          "properties": {
+            "Values": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "The values, one per entry: up to 500 values and 100,000 characters in total. An empty list takes the entries back."
+            },
+            "acknowledgeAllow": {
+              "type": "boolean"
+            },
+            "IndicatorType": {
+              "enum": [
+                "CertificateThumbprint",
+                "DomainName",
+                "FileMd5",
+                "FileSha1",
+                "FileSha256",
+                "IpAddress",
+                "Url"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

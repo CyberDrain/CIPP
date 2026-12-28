@@ -67,9 +67,7 @@ function Add-CIPPDefenderIndicator {
     }
 
     try {
-        $Body = @{ Indicators = @(foreach ($Value in $ToImport) { $Template + @{ indicatorValue = $Value } }) } | ConvertTo-Json -Compress -Depth 5
-        $Body = $Body.Replace('%', '\u0025')
-        $Reply = New-GraphPOSTRequest -uri 'https://api.securitycenter.microsoft.com/api/indicators/import' -tenantid $Domain -body $Body -scope 'https://api.securitycenter.microsoft.com/.default' -AsApp $true
+        $Replies = @(Import-CIPPDefenderIndicator -TenantFilter $Domain -Values $ToImport.ToArray() -Template $Template)
     } catch {
         $ErrorMessage = Get-CippException -Exception $_
         $Failed = $Failed + $ToImport.Count
@@ -78,26 +76,20 @@ function Add-CIPPDefenderIndicator {
         return @{ Results = $Results; Failed = $Failed; Conflicts = $Conflicts }
     }
 
-    $Replies = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::Ordinal)
-    foreach ($Item in @($Reply.value)) {
-        $Key = "$($Item.indicator)".Trim().ToLowerInvariant()
-        if (-not $Replies.ContainsKey($Key)) { $Replies[$Key] = [System.Collections.Generic.List[object]]::new() }
-        $Replies[$Key].Add($Item)
-    }
     $Written = [System.Collections.Generic.List[string]]::new()
     $TenantFailed = 0
-    foreach ($Value in $ToImport) {
-        $Item = $Replies[$Value]
-        if ($null -eq $Item -or $Item.Count -ne 1 -or $Item[0].isFailed -isnot [bool] -or (-not $Item[0].isFailed -and -not $Item[0].id)) {
+    foreach ($Reply in $Replies) {
+        $Value = $Reply.Value
+        if ($Reply.State -eq 'Unconfirmed') {
             $TenantFailed++
             $Results.Add([pscustomobject]@{ resultText = "Defender did not confirm $Value in $($Domain). Check the Indicators page before adding it again."; state = 'error'; tenant = $Domain; value = $Value })
-        } elseif ($Item[0].isFailed) {
+        } elseif ($Reply.State -eq 'Refused') {
             $TenantFailed++
-            $Results.Add([pscustomobject]@{ resultText = "Defender refused $Value in $($Domain): $($Item[0].failureReason ?? 'no reason given')"; state = 'error'; tenant = $Domain; value = $Value })
+            $Results.Add([pscustomobject]@{ resultText = "Defender refused $Value in $($Domain): $($Reply.Reason)"; state = 'error'; tenant = $Domain; value = $Value })
         } else {
-            $Written.Add("$($Item[0].id)")
+            $Written.Add($Reply.Id)
             $Verb = if ($Existing.ContainsKey($Value)) { 'Updated' } else { 'Added' }
-            $Results.Add([pscustomobject]@{ resultText = "$Verb $Action indicator $Value in $Domain."; state = 'success'; tenant = $Domain; value = $Value; id = "$($Item[0].id)" })
+            $Results.Add([pscustomobject]@{ resultText = "$Verb $Action indicator $Value in $Domain."; state = 'success'; tenant = $Domain; value = $Value; id = $Reply.Id })
         }
     }
     $Failed = $Failed + $TenantFailed

@@ -226,9 +226,9 @@ function Get-CIPPDBCacheSchedule {
             Types   = @(
                 'DefenderCVEs'
                 'DefenderMachines'
-                'DefenderIndicators'
             )
         }
+        DefenderIndicators               = @{ License = 'DefenderForEndpoint' }
         DefenderForOffice365             = @{
             License = 'DefenderForOffice365'
             Service = 'Exchange'

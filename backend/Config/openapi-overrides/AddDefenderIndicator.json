@@ -1,0 +1,15 @@
+{
+  "requestBody": {
+    "content": {
+      "application/json": {
+        "schema": {
+          "properties": {
+            "IndicatorType": {
+              "enum": ["CertificateThumbprint", "DomainName", "FileMd5", "FileSha1", "FileSha256", "IpAddress", "Url"]
+            }
+          }
+        }
+      }
+    }
+  }
+}

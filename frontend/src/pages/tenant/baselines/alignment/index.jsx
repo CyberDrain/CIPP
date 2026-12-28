@@ -1013,6 +1013,7 @@ const Page = () => {
   const overrideFormBody = ({ formHook, row, namePrefix = 'variables' }) => {
     const standard = findDefinition(row.standardName)
     if (!standard) return null
+    const effectiveTier = (row.inheritance ?? []).find((tier) => tier.effective)
     return (
       <Stack spacing={2} sx={{ mt: 2 }}>
         <Typography variant="body2" sx={{
@@ -1028,11 +1029,17 @@ const Page = () => {
           standard={standard}
           formControl={formHook}
           namePrefix={namePrefix}
-          initialValues={variableValuesFromExpected(
-            standard,
-            row.expectedValue,
-            (row.inheritance ?? []).find((tier) => tier.effective)?.value
-          )}
+          // Variables open as configured: saving must not pin this tenant's value.
+          initialValues={{
+            ...variableValuesFromExpected(
+              standard,
+              row.expectedValue,
+              effectiveTier?.value
+            ),
+            // Licence-skipped and disabled rows keep the raw settings here.
+            ...effectiveTier?.variables,
+            ...effectiveTier?.configured,
+          }}
         />
         <CippFormComponent
           type="switch"

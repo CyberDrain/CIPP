@@ -167,4 +167,13 @@ Describe 'Get-CIPPBaselineAlignment No Data row inheritance' {
         $Templated.remediateEnabled | Should -BeFalse
         $Templated.alertEnabled | Should -BeTrue
     }
+
+    It 'keeps a %variable% as typed where the tier value is resolved for the tenant' {
+        Mock Get-CIPPTextReplacement { $Text.Replace('enabled', 'resolved') }
+
+        $Row = @((Get-CIPPBaselineAlignment -TenantFilter 't1.com').rows) | Where-Object standardName -EQ 'Templated'
+
+        $Row.inheritance[0].value.state | Should -Be 'resolved'
+        $Row.inheritance[0].configured.state | Should -Be 'enabled'
+    }
 }

@@ -66,6 +66,19 @@ Describe 'Invoke-ExecIocLookup' {
         $Lookup.Days | Should -Be 7
     }
 
+    It 'reads <Entry> as <Expected>' -ForEach @(
+        @{ Entry = '- 192.34.22[.]4'; Expected = '192.34.22.4' }
+        @{ Entry = '* **47.74.8.171**,'; Expected = '47.74.8.171' }
+        @{ Entry = '3. `102.206.48.0/22`'; Expected = '102.206.48.0/22' }
+        @{ Entry = 'User-Agent: "Python-urllib/3.6"'; Expected = 'Python-urllib/3.6' }
+        @{ Entry = "$([char]0x2022) App ID: 04B07795-8DDB-461A-BBEE-02F9E1BF7B46."; Expected = '04b07795-8ddb-461a-bbee-02f9e1bf7b46' }
+        @{ Entry = 'python_requests/2.31'; Expected = 'python_requests/2.31' }
+    ) {
+        $null = & $script:Start @($Entry)
+
+        @(($script:Saved.Where({ $_.PartitionKey -eq 'Lookup' })[0].Indicators | ConvertFrom-Json).Value) | Should -Be @($Expected)
+    }
+
     It 'leaves out <Entry> and says so' -ForEach @(
         @{ Entry = '10.0.0.0/8' }
         @{ Entry = '102.206.48.7/22' }

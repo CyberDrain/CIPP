@@ -19,6 +19,7 @@ Select **New lookup** and fill in:
   * IPv4 ranges from `/16` to `/32`, for example `102.206.48.0/22`.
   * User agents (the program that signed in), for example `Python-urllib/3.6`. A sign-in matches when its user agent contains the name, whatever the version, so `Python-urllib/3.11` is found too.
   * Application ids.
+  You can paste straight from an advisory: bullets, numbering, labels such as `IP:` and bold, code or quote marks around a value are removed.
 * **Import from JSON:** adds the indicators from a file to the ones already entered. The file holds a list of indicators, or an `indicators` list.
 * **Tenants to search:** All Tenants, or the tenants you choose.
 * **How far back to search:** 1 to 30 days.

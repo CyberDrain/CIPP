@@ -178,6 +178,9 @@
       "name": "Tools > GitHub"
     },
     {
+      "name": "Tools > IOC-Lookup"
+    },
+    {
       "name": "Tools > Report-Builder"
     }
   ],
@@ -30772,6 +30775,64 @@
         "x-cipp-role": "Tenant.Standards.Read"
       }
     },
+    "/api/ExecGetIocLookupReportPdf": {
+      "get": {
+        "summary": "Download the IOC lookup report for one tenant as a PDF",
+        "operationId": "ExecGetIocLookupReportPdf",
+        "tags": [
+          "Tools > IOC-Lookup"
+        ],
+        "description": "Renders what an IOC lookup found in one tenant as a PDF for an executive reader: what was checked, whether there was activity, what happened, what is recommended and what the check covers.",
+        "parameters": [
+          {
+            "name": "Id",
+            "in": "query",
+            "description": "The lookup to report on",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/tenantFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "Not described statically: this endpoint returns the upstream response as-is, so its fields are determined by the upstream API rather than by CIPP. Call the endpoint to see the actual shape, or add a response schema in backend/Config/openapi-overrides."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Identity.User.Read"
+      }
+    },
     "/api/ExecGetLicenseReportPdf": {
       "post": {
         "summary": "ExecGetLicenseReportPdf",
@@ -33369,6 +33430,96 @@
           }
         ],
         "x-cipp-role": "Endpoint.MEM.Read"
+      }
+    },
+    "/api/ExecIocLookup": {
+      "post": {
+        "summary": "Starts, repeats or deletes an IOC lookup: a search of tenants' sign-in and audit logs for indicators of compromise.",
+        "operationId": "ExecIocLookup",
+        "tags": [
+          "Tools > IOC-Lookup"
+        ],
+        "description": "POST with Action=Start searches the sign-in log and the audit log of the chosen tenants for the indicators given: IP addresses, IPv4 ranges, user agents and application ids. One search runs per tenant in the background and the matches are kept with the lookup. POST with Action=Rerun and the Id of an earlier lookup searches again as a new lookup. POST with Action=Delete removes a lookup and its matches.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "Action": {
+                    "type": "string",
+                    "description": "Start, Rerun (search again with an earlier lookup's indicators and tenants) or Delete"
+                  },
+                  "Days": {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/LabelValue"
+                      }
+                    ],
+                    "description": "How many days back to search, 1 to 30"
+                  },
+                  "Id": {
+                    "type": "string",
+                    "description": "The lookup to delete"
+                  },
+                  "Indicators": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/LabelValue"
+                    },
+                    "description": "The indicators to search for: IP addresses, IPv4 ranges such as 102.206.48.0/22, user agents and application ids"
+                  },
+                  "Name": {
+                    "type": "string",
+                    "description": "A name to recognise the lookup by, such as the vendor and date of the advisory"
+                  },
+                  "Tenants": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/LabelValue"
+                    },
+                    "description": "The tenants to search: AllTenants, or tenants by default domain or customerId"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Identity.User.ReadWrite",
+        "x-cipp-any-tenant": true
       }
     },
     "/api/ExecIRMConfiguration": {
@@ -71845,6 +71996,180 @@
           }
         ],
         "x-cipp-role": "Endpoint.MEM.Read",
+        "x-cipp-any-tenant": true
+      }
+    },
+    "/api/ListIocLookups": {
+      "get": {
+        "summary": "Lists IOC lookups, or the matches and per-tenant progress of one lookup.",
+        "operationId": "ListIocLookups",
+        "tags": [
+          "Tools > IOC-Lookup"
+        ],
+        "description": "Without Id it lists every IOC lookup with its indicators, period, progress and number of matches. With Id it lists what was found: sign-ins, activity, apps installed and changes by or to those apps, each with tenant, time, account or app, address, operation and result. With Id and View=Tenants it lists each searched tenant with its status, what was found in one sentence, which checks were done and anything that could not be searched. Only tenants the caller may see are included.",
+        "parameters": [
+          {
+            "name": "Id",
+            "in": "query",
+            "description": "The lookup to list matches or tenants for",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "View",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Derived from the fields the endpoint selects onto each record, and the columns the CIPP UI renders. The response may carry more; these are the ones known to exist.",
+                    "properties": {
+                      "Account": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "AccountsReached": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "AccountsTried": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "Address": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "Application": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "AppsInstalled": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "Checks": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "Country": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "Days": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "Detail": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "EventDateTime": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "Finding": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "FinishedDateTime": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "Id": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "Indicator": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "IndicatorCount": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "IndicatorDetails": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "Indicators": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "Level": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "LookedFor": {
+                        "x-cipp-field-source": "backend,frontend"
+                      },
+                      "Matches": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "Name": {
+                        "x-cipp-field-source": "backend,frontend"
+                      },
+                      "Notes": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "Operation": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "Outcome": {
+                        "x-cipp-field-source": "backend,frontend"
+                      },
+                      "RequestedBy": {
+                        "x-cipp-field-source": "backend,frontend"
+                      },
+                      "Result": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "SearchEndDate": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "SearchStartDate": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "Source": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "StartedDateTime": {
+                        "x-cipp-field-source": "backend,frontend"
+                      },
+                      "Status": {
+                        "x-cipp-field-source": "backend,frontend"
+                      },
+                      "Tenant": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "TenantsAffected": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "TenantsSearched": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "UserAgent": {
+                        "x-cipp-field-source": "backend"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Identity.User.Read",
         "x-cipp-any-tenant": true
       }
     },

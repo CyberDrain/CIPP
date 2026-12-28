@@ -1,10 +1,30 @@
-// Indicators typed or pasted into the IOC lookup: one per line, or separated by commas or
-// semicolons. A user agent keeps its spaces, so spaces never split.
+const wrapping = /^[\s`*_"'<>]+|[\s`*_"'<>,;.]+$/g
+const bullet = /^(?:[-*+\u2022\u00B7\u25AA\u25E6\u2023\u2013\u2014]|\d+[.)])\s+/
+const label =
+  /^(?:ip(?:v[46])?(?: address)?|range|cidr|user[- ]?agent|app(?:lication)?[- ]?id|client[- ]?id)\s*[:=]\s*/i
+
+// Advisories are pasted from chat, mail and web pages: drop the bullet, the label in front
+// ("IP: ") and the bold, code and quote marks around an indicator.
+export const cleanIndicator = (entry) =>
+  String(entry ?? '')
+    .replace(wrapping, '')
+    .replace(bullet, '')
+    .replace(label, '')
+    .replace(wrapping, '')
+
+// Indicators typed or pasted into the IOC lookup, one per line. A line of values without
+// spaces is also split on commas and semicolons; a user agent has both and stays whole.
 export const parseIndicatorText = (text) => [
   ...new Set(
     String(text ?? '')
-      .split(/[\r\n,;]+/)
-      .map((entry) => entry.trim())
+      .split(/[\r\n]+/)
+      .flatMap((line) => {
+        const parts = line.split(/[,;]+/).map((part) => part.trim())
+        return parts.every((part) => !/\s/.test(cleanIndicator(part)))
+          ? parts
+          : [line]
+      })
+      .map(cleanIndicator)
       .filter(Boolean)
   ),
 ]
@@ -64,8 +84,7 @@ export const iocChecksFor = (types) => [
 
 // The same sorting the backend does, so the form can say what was recognised before it is sent.
 export const indicatorType = (entry) => {
-  const value = entry
-    .trim()
+  const value = cleanIndicator(entry)
     .replaceAll('[.]', '.')
     .replaceAll('(.)', '.')
     .replaceAll('[:]', ':')

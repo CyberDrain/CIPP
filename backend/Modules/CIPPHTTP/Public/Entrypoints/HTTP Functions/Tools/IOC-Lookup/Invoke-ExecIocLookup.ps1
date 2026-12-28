@@ -73,7 +73,10 @@ function Invoke-ExecIocLookup {
             $Seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
             foreach ($Entry in $Entered) {
                 # vendors publish addresses written so they cannot be clicked: 192.34.22[.]4
-                $Value = $Entry.Trim().Replace('[.]', '.').Replace('(.)', '.').Replace('[:]', ':')
+                # and advisories are pasted with bullets, a label in front ("IP: ") and bold, code or quote marks
+                $Wrapping = '^[\s`*_"''<>]+|[\s`*_"''<>,;.]+$'
+                $Value = $Entry -replace $Wrapping -replace '^(?:[-*+\u2022\u00B7\u25AA\u25E6\u2023\u2013\u2014]|\d+[.)])\s+' -replace '^(?:ip(?:v[46])?(?: address)?|range|cidr|user[- ]?agent|app(?:lication)?[- ]?id|client[- ]?id)\s*[:=]\s*' -replace $Wrapping
+                $Value = $Value.Replace('[.]', '.').Replace('(.)', '.').Replace('[:]', ':')
                 if (-not $Value) { continue }
                 $Address = $null
                 $Type = if ($Value -match '^(\d{1,3}\.){3}\d{1,3}/(\d{1,2})$') {

@@ -78,3 +78,40 @@ describe('indicator summary', () => {
     expect(summariseIndicators([])).toBe('')
   })
 })
+
+describe('pasted indicators', () => {
+  it('drops bullets, numbering, labels and bold, code and quote marks', () => {
+    expect(
+      parseIndicatorText(
+        [
+          '- 192.34.22[.]4',
+          '* **47.74.8.171**,',
+          '3. `102.206.48.0/22`',
+          'User-Agent: "Python-urllib/3.6"',
+          '\u2022 App ID: 04b07795-8ddb-461a-bbee-02f9e1bf7b46.',
+          '> python_requests/2.31',
+        ].join('\n')
+      )
+    ).toEqual([
+      '192.34.22[.]4',
+      '47.74.8.171',
+      '102.206.48.0/22',
+      'Python-urllib/3.6',
+      '04b07795-8ddb-461a-bbee-02f9e1bf7b46',
+      'python_requests/2.31',
+    ])
+  })
+
+  it('splits a line of addresses on commas, and keeps a browser user agent whole', () => {
+    expect(
+      parseIndicatorText(
+        '1.1.1.1, 2.2.2.2; 3.3.3.3\nMozilla/5.0 (Windows NT 10.0; Win64; x64) EvilTool'
+      )
+    ).toEqual([
+      '1.1.1.1',
+      '2.2.2.2',
+      '3.3.3.3',
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) EvilTool',
+    ])
+  })
+})

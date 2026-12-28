@@ -1510,28 +1510,30 @@ function Invoke-HuduExtensionSync {
             }
         }
 
-        try {
-            if ($importDomains) {
-                $CompanyResult.Logs.Add('Starting Domain Processing')
-                $domainstoimport = $ExtensionCache.Domains
-                foreach ($imp in $domainstoimport) {
-                    $impdomain = $imp.id
-                    if ($Configuration.ExcludeOnMicrosoftDomains -and $impdomain -match '\.onmicrosoft\.[a-z]+$') { continue }
-                    $huduimpdomain = Get-HuduWebsites -Name "https://$impdomain"
+        if ($importDomains) {
+            $CompanyResult.Logs.Add('Starting Domain Processing')
+            $domainstoimport = $ExtensionCache.Domains
+            foreach ($imp in $domainstoimport) {
+                $impdomain = $imp.id
+                if ($Configuration.ExcludeOnMicrosoftDomains -and $impdomain -match '\.onmicrosoft\.[a-z]+$') { continue }
+                # A failed lookup returns nothing, the same as a missing website; Stop makes it throw instead of creating a duplicate
+                try {
+                    $huduimpdomain = Get-HuduWebsites -Name "https://$impdomain" -ErrorAction Stop
                     if ($($huduimpdomain.id.count) -eq 0) {
-                        if ($monitorDomains) {
-                            $null = New-HuduWebsite -Name "https://$impdomain" -Notes $HuduNotes -Paused 'false' -CompanyId $company_id -DisableDNS 'false' -DisableSSL 'false' -DisableWhois 'false'
+                        $CreatedWebsite = if ($monitorDomains) {
+                            New-HuduWebsite -Name "https://$impdomain" -Paused 'false' -CompanyId $company_id -DisableDNS 'false' -DisableSSL 'false' -DisableWhois 'false' -ErrorAction Stop
                         } else {
-                            $null = New-HuduWebsite -Name "https://$impdomain" -Notes $HuduNotes -Paused 'true' -CompanyId $company_id -DisableDNS 'true' -DisableSSL 'true' -DisableWhois 'true'
+                            New-HuduWebsite -Name "https://$impdomain" -Paused 'true' -CompanyId $company_id -DisableDNS 'true' -DisableSSL 'true' -DisableWhois 'true' -ErrorAction Stop
                         }
-
+                        # A 404 returns nothing without an error
+                        if (!$CreatedWebsite) { throw 'Hudu did not return the new website' }
                     }
+                } catch {
+                    $DomainError = "Company: Failed to import domain $($impdomain): $_" -replace '\s+', ' '
+                    $CompanyResult.Errors.add($DomainError)
+                    Write-LogMessage -tenant $Tenant.defaultDomainName -tenantid $Tenant.customerId -API 'Hudu Sync' -message $DomainError -sev 'Error'
                 }
-
             }
-        } catch {
-            $CompanyResult.Errors.add("Company: Failed to import domain: $_")
-            Write-LogMessage -tenant $Tenant.defaultDomainName -tenantid $Tenant.customerId -API 'Hudu Sync' -message "Company: Failed to import domain: $_" -sev 'Error'
         }
         Write-LogMessage -tenant $Tenant.defaultDomainName -tenantid $Tenant.customerId -API 'Hudu Sync' -message 'Company: Completed Sync' -sev 'Info'
         $CompanyResult.Logs.Add('Hudu Sync Completed')

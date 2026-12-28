@@ -28,6 +28,7 @@ function Write-CIPPBackupBlob {
         $Lines = [System.IO.StreamWriter]::new([System.IO.Compression.GZipStream]::new($Buffer, [System.IO.Compression.CompressionLevel]::Optimal, $true), [System.Text.UTF8Encoding]::new($false))
         $Lines.NewLine = "`n"
         $BlockIds = [System.Collections.Generic.List[string]]::new()
+        $IsEmpty = $true
         $SendBlock = {
             $BlockId = [Convert]::ToBase64String([System.Text.Encoding]::ASCII.GetBytes($BlockIds.Count.ToString('000000')))
             try {
@@ -41,6 +42,7 @@ function Write-CIPPBackupBlob {
     }
 
     process {
+        $IsEmpty = $false
         try {
             $Line = [CIPP.CippJson]::ToJson($InputObject, 100) ?? (ConvertTo-Json -InputObject $InputObject -Depth 100 -Compress -ErrorAction Stop)
             $Lines.WriteLine($Line)
@@ -51,6 +53,8 @@ function Write-CIPPBackupBlob {
     }
 
     end {
+        # Without input the gzip stream is zero bytes, a block storage rejects. Readers skip a blank line.
+        if ($IsEmpty) { $Lines.WriteLine() }
         # Closing the writer ends the gzip stream; the buffer stays open for the last block.
         $Lines.Dispose()
         . $SendBlock

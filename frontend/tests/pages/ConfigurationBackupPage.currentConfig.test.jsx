@@ -1,7 +1,7 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { screen } from '@testing-library/react'
-import { renderWithProviders } from '../test-utils'
+import { fireEvent, screen } from '@testing-library/react'
+import { renderWithProviders, settingsWith } from '../test-utils'
 import router from '../mocks/next-router'
 
 vi.mock('../../src/api/ApiCall', async () => (await import('../mocks/api-call')).apiCallMock())
@@ -10,8 +10,12 @@ import { api, getResult } from '../mocks/api-call'
 vi.mock('../../src/layouts/HeaderedTabbedLayout', () => ({
   HeaderedTabbedLayout: ({ children }) => <div>{children}</div>,
 }))
+const drawerOnSuccess = vi.hoisted(() => [])
 vi.mock('../../src/components/CippComponents/CippBackupScheduleDrawer', () => ({
-  CippBackupScheduleDrawer: () => null,
+  CippBackupScheduleDrawer: ({ buttonText, onSuccess }) => {
+    drawerOnSuccess.push(onSuccess)
+    return <button>{buttonText}</button>
+  },
 }))
 vi.mock('../../src/components/CippComponents/CippRestoreBackupDrawer', () => ({
   CippRestoreBackupDrawer: () => null,
@@ -50,6 +54,7 @@ describe('Configuration backup page - current schedule selection', () => {
   beforeEach(() => {
     router.query = {}
     removeDialogApi.current = null
+    drawerOnSuccess.length = 0
   })
 
   it("shows and removes the tenant's own schedule even when the AllTenants schedule is listed first", () => {
@@ -65,15 +70,48 @@ describe('Configuration backup page - current schedule selection', () => {
     expect(screen.getByText('Tenant backup')).toBeInTheDocument()
     expect(screen.queryByText('All tenants backup')).not.toBeInTheDocument()
     expect(removeDialogApi.current.data).toEqual({ ID: 'tenant-row' })
+    expect(removeDialogApi.current.confirmText).toContain('testdomain.com')
   })
 
-  it('falls back to the AllTenants schedule when the tenant has none of its own', () => {
+  it('shows an inherited AllTenants schedule without a way to remove it from the tenant', () => {
     scheduled = getResult({
       data: [task('other-row', 'other.com', 'Other backup'), task('all-row', 'AllTenants', 'All tenants backup')],
     })
     renderWithProviders(<Page />)
 
     expect(screen.getByText('All tenants backup')).toBeInTheDocument()
+    expect(screen.getByText(/other tenants use too/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Remove Backup Schedule' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add Backup Schedule' })).toBeInTheDocument()
+    expect(removeDialogApi.current.data.ID).toBeUndefined()
+  })
+
+  it('still removes the AllTenants schedule when All Tenants is selected', () => {
+    scheduled = getResult({ data: [task('all-row', 'AllTenants', 'All tenants backup')] })
+    renderWithProviders(<Page />, { settings: settingsWith({ currentTenant: 'AllTenants' }) })
+
+    expect(screen.getByRole('button', { name: 'Remove Backup Schedule' })).toBeInTheDocument()
+    expect(screen.queryByText(/other tenants use too/)).not.toBeInTheDocument()
     expect(removeDialogApi.current.data).toEqual({ ID: 'all-row' })
+    expect(removeDialogApi.current.confirmText).toContain('All Tenants')
+  })
+
+  it('does not hand the add drawer a new onSuccess per render, which refetches the schedules forever', () => {
+    scheduled = getResult({ data: [task('all-row', 'AllTenants', 'All tenants backup')] })
+    const Host = () => {
+      const [, setCount] = useState(0)
+      return (
+        <>
+          <button onClick={() => setCount((count) => count + 1)}>rerender</button>
+          <Page />
+        </>
+      )
+    }
+    renderWithProviders(<Host />)
+    const rendersBefore = drawerOnSuccess.length
+    fireEvent.click(screen.getByRole('button', { name: 'rerender' }))
+
+    expect(drawerOnSuccess.length).toBeGreaterThan(rendersBefore)
+    expect(new Set(drawerOnSuccess).size).toBe(1)
   })
 })

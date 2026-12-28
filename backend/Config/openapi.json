@@ -22147,7 +22147,36 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "description": "Not described statically: this endpoint returns the upstream response as-is, so its fields are determined by the upstream API rather than by CIPP. Call the endpoint to see the actual shape, or add a response schema in backend/Config/openapi-overrides."
+                  "description": "Derived from the columns the CIPP UI renders. The response may carry more; these are the ones known to exist.",
+                  "properties": {
+                    "Command": {
+                      "x-cipp-field-source": "frontend"
+                    },
+                    "Cron": {
+                      "x-cipp-field-source": "frontend"
+                    },
+                    "JitterDelay": {
+                      "x-cipp-field-source": "frontend"
+                    },
+                    "JitterMinutes": {
+                      "x-cipp-field-source": "frontend"
+                    },
+                    "LastOccurrence": {
+                      "x-cipp-field-source": "frontend"
+                    },
+                    "NextOccurrence": {
+                      "x-cipp-field-source": "frontend"
+                    },
+                    "Parameters": {
+                      "x-cipp-field-source": "frontend"
+                    },
+                    "Priority": {
+                      "x-cipp-field-source": "frontend"
+                    },
+                    "Timezone": {
+                      "x-cipp-field-source": "frontend"
+                    }
+                  }
                 }
               }
             }
@@ -27091,105 +27120,6 @@
           }
         ],
         "x-cipp-role": "Tenant.Standards.ReadWrite"
-      }
-    },
-    "/api/ExecDurableFunctions": {
-      "post": {
-        "summary": "ExecDurableFunctions",
-        "operationId": "ExecDurableFunctions",
-        "tags": [
-          "CIPP > Core"
-        ],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {}
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "Action",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "enum": [
-                "ListOrchestratorHistory",
-                "ListOrchestrators",
-                "ListStats",
-                "PurgeOrchestrators",
-                "ResetDurables"
-              ]
-            }
-          },
-          {
-            "name": "PartitionKey",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "description": "Derived from the fields the endpoint selects onto each record. The response may carry more; these are the ones known to exist.",
-                  "properties": {
-                    "Count": {
-                      "x-cipp-field-source": "backend"
-                    },
-                    "Exception": {
-                      "x-cipp-field-source": "backend"
-                    },
-                    "Message": {
-                      "x-cipp-field-source": "backend"
-                    },
-                    "Name": {
-                      "x-cipp-field-source": "backend"
-                    },
-                    "Orchestrators": {
-                      "x-cipp-field-source": "backend"
-                    },
-                    "Pending30MinCount": {
-                      "x-cipp-field-source": "backend"
-                    },
-                    "Queues": {
-                      "x-cipp-field-source": "backend"
-                    },
-                    "Results": {
-                      "x-cipp-field-source": "backend"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized - invalid or missing bearer token"
-          },
-          "403": {
-            "description": "Forbidden - caller lacks the required RBAC role"
-          },
-          "500": {
-            "description": "Internal server error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "x-cipp-role": "CIPP.AppSettings.ReadWrite"
       }
     },
     "/api/ExecEditCalendarPermissions": {
@@ -35193,65 +35123,6 @@
           }
         ],
         "x-cipp-role": "Exchange.SpamFilter.ReadWrite"
-      }
-    },
-    "/api/ExecMaintenanceScripts": {
-      "get": {
-        "summary": "ExecMaintenanceScripts",
-        "operationId": "ExecMaintenanceScripts",
-        "tags": [
-          "CIPP > Settings"
-        ],
-        "description": "Returns the maintenance scripts shipped with CIPP. Called without ScriptFile it lists the available scripts; with one it returns that script with the deployment's own tenant, subscription and resource details substituted in. MakeLink stores the result behind a one-time link instead.",
-        "parameters": [
-          {
-            "name": "MakeLink",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "ScriptFile",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "description": "Not described statically: this endpoint returns the upstream response as-is, so its fields are determined by the upstream API rather than by CIPP. Call the endpoint to see the actual shape, or add a response schema in backend/Config/openapi-overrides."
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized - invalid or missing bearer token"
-          },
-          "403": {
-            "description": "Forbidden - caller lacks the required RBAC role"
-          },
-          "404": {
-            "description": "Not found"
-          },
-          "500": {
-            "description": "Internal server error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "x-cipp-role": "CIPP.AppSettings.Read"
       }
     },
     "/api/ExecManageAppCredentials": {
@@ -57971,50 +57842,7 @@
                   "type": "array",
                   "items": {
                     "type": "object",
-                    "description": "Derived from the fields written into the storage table it reads. Fields taken from the storage writers may be omitted by this endpoint, and the response may carry computed fields not listed here.",
-                    "properties": {
-                      "Command": {
-                        "x-cipp-field-source": "storage"
-                      },
-                      "Cron": {
-                        "x-cipp-field-source": "storage"
-                      },
-                      "ETag": {
-                        "type": "string",
-                        "x-cipp-field-source": "storage"
-                      },
-                      "IsSystem": {
-                        "x-cipp-field-source": "storage"
-                      },
-                      "LastOccurrence": {
-                        "x-cipp-field-source": "storage"
-                      },
-                      "NextOccurrence": {
-                        "x-cipp-field-source": "storage"
-                      },
-                      "OrchestratorId": {
-                        "x-cipp-field-source": "storage"
-                      },
-                      "PartitionKey": {
-                        "x-cipp-field-source": "storage"
-                      },
-                      "PreferredProcessor": {
-                        "x-cipp-field-source": "storage"
-                      },
-                      "RowKey": {
-                        "x-cipp-field-source": "storage"
-                      },
-                      "RunOnProcessor": {
-                        "x-cipp-field-source": "storage"
-                      },
-                      "Status": {
-                        "x-cipp-field-source": "storage"
-                      },
-                      "Timestamp": {
-                        "type": "string",
-                        "x-cipp-field-source": "storage"
-                      }
-                    }
+                    "description": "Not described statically: this endpoint returns the upstream response as-is, so its fields are determined by the upstream API rather than by CIPP. Call the endpoint to see the actual shape, or add a response schema in backend/Config/openapi-overrides."
                   }
                 }
               }
@@ -67031,127 +66859,6 @@
         ],
         "x-cipp-role": "CIPP.Core.Read",
         "x-cipp-any-tenant": true
-      }
-    },
-    "/api/ListFunctionStats": {
-      "get": {
-        "summary": "ListFunctionStats",
-        "operationId": "ListFunctionStats",
-        "tags": [
-          "CIPP > Core"
-        ],
-        "description": "Lists execution statistics for CIPP functions, including timing and performance metrics, filterable by function type and time range.",
-        "parameters": [
-          {
-            "name": "FunctionType",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "Interval",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "enum": [
-                "Days",
-                "Hours",
-                "Minutes"
-              ]
-            }
-          },
-          {
-            "$ref": "#/components/parameters/tenantFilter"
-          },
-          {
-            "name": "Time",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "description": "Derived from the fields written into the storage table it reads, and the fields the endpoint selects onto each record. Fields taken from the storage writers may be omitted by this endpoint, and the response may carry computed fields not listed here.",
-                    "properties": {
-                      "AvgSeconds": {
-                        "x-cipp-field-source": "backend"
-                      },
-                      "Duration": {
-                        "x-cipp-field-source": "storage"
-                      },
-                      "DurationMS": {
-                        "x-cipp-field-source": "storage"
-                      },
-                      "End": {
-                        "x-cipp-field-source": "storage"
-                      },
-                      "ErrorMsg": {
-                        "x-cipp-field-source": "storage"
-                      },
-                      "ETag": {
-                        "type": "string",
-                        "x-cipp-field-source": "storage"
-                      },
-                      "ExecutionCount": {
-                        "x-cipp-field-source": "backend"
-                      },
-                      "MaxSeconds": {
-                        "x-cipp-field-source": "backend"
-                      },
-                      "Name": {
-                        "x-cipp-field-source": "backend"
-                      },
-                      "PartitionKey": {
-                        "x-cipp-field-source": "storage"
-                      },
-                      "RowKey": {
-                        "x-cipp-field-source": "storage"
-                      },
-                      "Start": {
-                        "x-cipp-field-source": "storage"
-                      },
-                      "Timestamp": {
-                        "type": "string",
-                        "x-cipp-field-source": "storage"
-                      },
-                      "TotalSeconds": {
-                        "x-cipp-field-source": "backend"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized - invalid or missing bearer token"
-          },
-          "403": {
-            "description": "Forbidden - caller lacks the required RBAC role"
-          },
-          "500": {
-            "description": "Internal server error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "x-cipp-role": "CIPP.Core.Read"
       }
     },
     "/api/ListGDAPAccessAssignments": {

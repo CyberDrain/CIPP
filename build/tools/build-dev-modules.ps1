@@ -100,7 +100,7 @@ foreach ($mod in $Modules) {
     Copy-Item (Join-Path $tmpOut "$mod\$mod.psd1") (Join-Path $dst "$mod.psd1") -Force
 
     # ModuleBuilder writes RootModule = '.\Module.psm1'; the leading .\ breaks
-    # the ISS module load Craft uses, so strip it (same fix as build-modules.ps1).
+    # the ISS module load Craft uses, so strip it.
     $psd1Path = Join-Path $dst "$mod.psd1"
     $content  = Get-Content $psd1Path -Raw
     if ($content -match '\.\\\w+\.psm1') {

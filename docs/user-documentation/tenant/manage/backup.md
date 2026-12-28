@@ -12,10 +12,12 @@ This card shows whether a backup schedule exists, and its button changes accordi
 
 **Remove Backup Schedule** is shown when the selection has its own schedule. Removing it stops future automatic backups. Backup files already taken are kept and remain available to restore.
 
+If the schedule cannot be loaded, the card shows an error with a **Retry** button instead of either button. Loading the schedule needs read access to the scheduler, which is granted separately from read access to backups.
+
 {% hint style="info" %}
 A schedule created against All Tenants covers every tenant. A tenant-specific schedule can exist alongside a global one and runs on its own schedule, so a tenant can be covered twice.
 
-A tenant without its own schedule shows the All Tenants schedule. Select All Tenants to remove that one.
+A tenant without its own schedule shows the All Tenants schedule. Select All Tenants to remove that one. A user whose role is limited to certain tenants sees it too, but cannot remove it.
 {% endhint %}
 
 ### Add Backup Schedule

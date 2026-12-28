@@ -1388,11 +1388,6 @@ export const nativeMenuItems = [
         title: 'Advanced',
         permissions: ['CIPP.SuperAdmin.*'],
         items: [
-          // Lands on cipp-roles, not cipp-users: cipp-users is gated by the
-          // SuperAdminNG feature flag, and the nav filter drops any item whose
-          // path is in a disabled flag's Pages list - pointing here at cipp-users
-          // would hide the whole Authentication group (including the ungated
-          // SSO and SAM App pages) on non-NG instances.
           {
             title: 'Authentication',
             path: '/cipp/advanced/authentication/cipp-roles',

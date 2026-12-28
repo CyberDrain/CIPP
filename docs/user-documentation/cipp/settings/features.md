@@ -36,7 +36,7 @@ CIPP maintains further internal flags that are not shown on this page. Those gov
 <table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>Enable Feature</td><td>Switches the feature on, restoring its pages, endpoints and any scheduled timers it uses. Greyed out when the feature is already enabled.</td><td>true</td></tr><tr><td>Disable Feature</td><td>Switches the feature off, hiding its pages and disabling its endpoints and timers. Greyed out when the feature is already disabled.</td><td>true</td></tr><tr><td>More Info</td><td>Opens the Extended Info flyout with the full details for the selected row.</td><td>false</td></tr></tbody></table>
 
 {% hint style="info" %}
-The Extended Info flyout lists exactly what a flag governs, namely the pages it shows, the API endpoints it enables, and any scheduled timers it controls. Check it before disabling a feature, so you know what stops working.
+The Extended Info flyout lists the pages a flag shows and the API endpoints it enables. Disabling a feature can also stop its scheduled runs, which the flyout does not list. Check it before disabling a feature, so you know what stops working.
 {% endhint %}
 
 {% include "../../../../.gitbook/includes/feature-request.md" %}

@@ -20,6 +20,11 @@ function Test-CustomScriptSecurity {
         throw "Script parsing failed: $($Errors[0].Message)"
     }
 
+    # using assembly / #requires -Assembly load a DLL into the worker process when the script compiles
+    if ($Ast.UsingStatements.Count -or $Ast.ScriptRequirements) {
+        throw 'Security violation: using statements and #requires are not allowed in custom tests.'
+    }
+
     # Check for += operator using AST
     $AssignmentStatements = $Ast.FindAll({
         param($node)

@@ -37,9 +37,6 @@ function Get-CIPPSchedulerBlockedCommands {
         'Remove-CIPPDirectTenantToken'
         'Remove-CIPPPartnerTenant'
 
-        # Env
-        'Set-CIPPEnvVarBackup'
-
         # Az Functions cmdlet
         'Get-CIPPAzFunctionAppSetting'
         'Get-CIPPAzFunctionAppSubId'
@@ -142,12 +139,6 @@ function Get-CIPPSchedulerBlockedCommands {
         'Update-AzDataTableEntity'
         'Remove-CIPPAzDataTableEntity'
         'Remove-AzDataTable'
-        'Get-CIPPAzStorageContainer'
-        'Remove-CIPPAzStorageContainer'
-        'Get-CIPPAzStorageQueue'
-        'Get-CIPPAzStorageQueueMessage'
-        'Get-CIPPAzStorageQueueAnalysis'
-        'Clear-CIPPAzStorageQueue'
         'Repair-CIPPTable'
         'New-CIPPReportAttachmentLink'
         'Add-CIPPWin32LobAppContent'
@@ -231,7 +222,6 @@ function Get-CIPPSchedulerBlockedCommands {
         'Start-CIPPPermissionCheck'
         'Start-DomainOrchestrator'
         'Start-DriftStandardsOrchestrator'
-        'Start-DurableCleanup'
         'Start-ExtensionOrchestrator'
         'Start-IntuneReportExportOrchestrator'
         'Start-IntuneReportExportSweep'
@@ -245,7 +235,6 @@ function Get-CIPPSchedulerBlockedCommands {
         'Start-UserTasksOrchestrator'
         'Invoke-CippGraphWebhookRenewal'
         'Sync-CippContainerUpdateState'
-        'Set-CIPPOffloadFunctionTriggers'
         'Initialize-CIPPAuth'
         'Get-CIPPStatsLicenseTotals'
         'Get-CIPPStatsEnterpriseApps'
@@ -274,7 +263,6 @@ function Get-CIPPSchedulerBlockedCommands {
 
         # Instance settings & shared templates
         'Set-CIPPFeatureFlag'
-        'Clear-CippDurables'
         'Set-CIPPIntuneTemplate'
         'Import-CommunityTemplate'
         'Import-CIPPBaselineTemplate'

@@ -185,24 +185,6 @@ function New-CippMeResponse {
         }
     }
 
-    if ($env:CIPPNG -ne 'true' -and $HasAnyPermission) {
-        try {
-            $SSOTable = Get-CIPPTable -tablename 'SSOMigration'
-            $SSOMigration = Get-CIPPAzDataTableEntity @SSOTable -Filter "PartitionKey eq 'SSO' and RowKey eq 'MigrationConfig'" -ErrorAction SilentlyContinue
-            if ($SSOMigration) {
-                $MeResponse['ssoMigration'] = @{
-                    status      = $SSOMigration.Status
-                    appId       = $SSOMigration.AppId
-                    multiTenant = [bool]($SSOMigration.MultiTenant -eq 'true' -or $SSOMigration.MultiTenant -eq 'True')
-                }
-            } else {
-                $MeResponse['ssoMigration'] = @{ status = 'none' }
-            }
-        } catch {
-            $MeResponse['ssoMigration'] = @{ status = 'none' }
-        }
-    }
-
     return ([HttpResponseContext]@{
             StatusCode = [HttpStatusCode]::OK
             Body       = ($MeResponse | ConvertTo-Json -Depth 5)

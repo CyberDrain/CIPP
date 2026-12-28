@@ -53,6 +53,13 @@ Describe 'Write-CIPPBackupBlob and Read-CIPPBackupBlob' {
         $Reader.ReadToEnd() | Should -BeExactly "{`"a`":1}`n`"text`"`n{`"b`":`"x`"}`n"
     }
 
+    It 'stores a readable file without a zero-byte block, which storage rejects, when there is no input' {
+        & { } | Write-CIPPBackupBlob -Resource 'c/b.ndjson.gz'
+        $script:Blocks.Values | ForEach-Object { $_.Length | Should -BeGreaterThan 0 }
+        $script:Committed.Length | Should -BeGreaterThan 0
+        @(Read-CIPPBackupBlob -Resource 'c/b.ndjson.gz').Count | Should -Be 0
+    }
+
     It 'commits nothing when the input fails' {
         { & { [pscustomobject]@{ a = 1 }; throw 'source failed' } | Write-CIPPBackupBlob -Resource 'c/b.ndjson.gz' } | Should -Throw 'source failed'
         $script:Committed | Should -BeNullOrEmpty

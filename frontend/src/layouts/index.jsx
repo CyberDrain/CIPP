@@ -29,7 +29,6 @@ import {
 } from '../utils/tenant-selection'
 import { nativeMenuItems } from './config'
 import { CippBreadcrumbNav } from '../components/CippComponents/CippBreadcrumbNav'
-import { SsoMigrationDialog } from '../components/CippComponents/SsoMigrationDialog'
 import { ForcedSsoMigrationDialog } from '../components/CippComponents/ForcedSsoMigrationDialog'
 import { SubscriptionEndedDialog } from '../components/CippComponents/SubscriptionEndedDialog'
 import { FailedPaymentDialog } from '../components/CippComponents/FailedPaymentDialog'
@@ -401,7 +400,6 @@ export const Layout = (props) => {
             hostedFailedPayments={currentRole.data?.hostedFailedPayments}
           />
           <LegacyInfrastructureDialog alert={blockingAlert} />
-          <SsoMigrationDialog meData={currentRole.data} />
           <ForcedSsoMigrationDialog />
           {(isMultiTenant(currentTenant) ||
             urlTenant === 'AllTenants' ||

@@ -42,7 +42,7 @@ function Start-ContainerUpdateCheck {
         if ($CheckTime -and [string]$CheckTime -ne '') {
             $TargetHour = [int]$CheckTime
 
-            # Load the configured CIPP timezone (same source as Get-CIPPTimerFunctions)
+            # Load the configured CIPP timezone
             $ConfigTable = Get-CIPPTable -tablename Config
             $TimeSettings = Get-CIPPAzDataTableEntity @ConfigTable -Filter "PartitionKey eq 'TimeSettings' and RowKey eq 'TimeSettings'" | Select-Object -First 1
             $ScheduleTimeZone = [TimeZoneInfo]::Utc

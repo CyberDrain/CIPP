@@ -116,7 +116,6 @@ function New-CIPPBecRunRequest {
             Batch            = @($RunSteps | ForEach-Object { $Item + @{ Step = $_.Key } })
             # each phase is its own job with its own timeout, run in order on one worker
             Sequential       = $true
-            DurableMode      = 'Sequence'
             SkipLog          = $true
         }
     }

@@ -33,7 +33,13 @@ const Page = () => {
 
   // Define off-canvas details
   const offCanvas = {
-    extendedInfoFields: ['displayName', 'UPN', 'AdditionalEmailAddresses', 'recipientTypeDetails'],
+    extendedInfoFields: [
+      'displayName',
+      'UPN',
+      'AdditionalEmailAddresses',
+      'recipientTypeDetails',
+      'PriorityAccount',
+    ],
     actions: CippExchangeActions(),
   }
 
@@ -68,6 +74,11 @@ const Page = () => {
       value: [{ id: 'AutoExpandingArchive', value: true }],
       type: 'column',
     },
+    {
+      filterName: 'View Priority Accounts',
+      value: [{ id: 'PriorityAccount', value: true }],
+      type: 'column',
+    },
   ]
 
   // Simplified columns for the table
@@ -75,6 +86,7 @@ const Page = () => {
     ...reportDB.cacheColumns.filter((c) => c === 'Tenant'),
     'displayName',
     'recipientTypeDetails',
+    'PriorityAccount',
     'UPN',
     'primarySmtpAddress',
     'AdditionalEmailAddresses',

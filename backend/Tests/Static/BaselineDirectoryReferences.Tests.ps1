@@ -16,6 +16,7 @@ BeforeDiscovery {
         'Get-CIPPBaselineIntegratedAppDeployState.ps1'         = 'needs cached group members'
         'Get-CIPPBaselineOneDriveLicensedQuotaState.ps1'       = 'sweeps every user'
         'Get-CIPPBaselinePerUserMFAState.ps1'                  = 'sweeps every user'
+        'Get-CIPPBaselinePriorityAccountGroupState.ps1'        = 'needs cached group members'
         'Get-CIPPBaselineTeamsDisableResourceAccountsState.ps1' = 'sweeps every user'
         'Get-CIPPBaselineUsageLocationState.ps1'               = 'sweeps every user; its groups go through the resolver'
         'Get-CIPPBaselineUserPreferredLanguageState.ps1'       = 'sweeps every user'

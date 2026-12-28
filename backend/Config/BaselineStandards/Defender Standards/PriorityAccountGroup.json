@@ -1,0 +1,71 @@
+{
+  "name": "PriorityAccountGroup",
+  "label": "Mark a group's members as priority accounts",
+  "cat": "Defender Standards",
+  "tag": [],
+  "impact": "Low Impact",
+  "helpText": "Marks the direct members of a named group as priority accounts. It only adds the mark: accounts outside the group keep theirs. Microsoft allows 250 priority accounts.",
+  "executiveText": "Keeps owners, finance staff and other high value people marked as priority accounts, so threats against them stand out in security reports.",
+  "docsDescription": "Marks every direct member of the named group that has a mailbox as a Microsoft 365 priority account. Members of nested groups and members without a mailbox are listed but not marked, dynamic groups are not supported, and priority accounts outside the group are listed and left as they are. Members over Microsoft's limit of 250 are listed and not marked. Stronger mail filtering for priority accounts needs Defender for Office 365 Plan 2.",
+  "impactColour": "info",
+  "addedDate": "2026-12-24",
+  "powershellEquivalent": "Set-User -Identity <user> -VIP $true",
+  "recommendedBy": [],
+  "requiredCapabilities": [
+    [
+      "ATP_ENTERPRISE",
+      "ATP_ENTERPRISE_GOV",
+      "THREAT_INTELLIGENCE",
+      "THREAT_INTELLIGENCE_GOV"
+    ],
+    [
+      "EXCHANGE_S_STANDARD",
+      "EXCHANGE_S_ENTERPRISE",
+      "EXCHANGE_S_STANDARD_GOV",
+      "EXCHANGE_S_DESKLESS",
+      "EXCHANGE_S_ENTERPRISE_GOV",
+      "EXCHANGE_LITE"
+    ]
+  ],
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "variables": {
+    "GroupName": {
+      "type": "textField",
+      "label": "Group name",
+      "helperText": "Display name of a group with assigned members. Its direct members are marked.",
+      "required": true
+    }
+  },
+  "expected": {
+    "membersToMark": [],
+    "overLimit": []
+  },
+  "read": {
+    "cacheType": "Groups"
+  },
+  "prepare": "Get-CIPPBaselinePriorityAccountGroupState",
+  "remediate": {
+    "executor": "PriorityAccountGroup",
+    "refreshCaches": [
+      "Mailboxes"
+    ],
+    "refreshCache": [
+      "Mailboxes"
+    ],
+    "refreshCacheArgs": {
+      "Mailboxes": {
+        "Types": "None"
+      }
+    },
+    "writes": [
+      {
+        "cmdlet": "Set-User",
+        "params": {
+          "Identity": "%id%",
+          "VIP": true
+        }
+      }
+    ]
+  }
+}

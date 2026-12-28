@@ -393,7 +393,8 @@ function Invoke-ListUserMailboxDetails {
             @{ Name = 'LicensedForLitigationHold'; Expression = { ($_.PersistedCapabilities -contains 'EXCHANGE_S_ARCHIVE_ADDON' -or $_.PersistedCapabilities -contains 'BPOS_S_ArchiveAddOn' -or $_.PersistedCapabilities -contains 'EXCHANGE_S_ENTERPRISE' -or $_.PersistedCapabilities -contains 'BPOS_S_DlpAddOn' -or $_.PersistedCapabilities -contains 'BPOS_S_Enterprise') } },
             ComplianceTagHoldApplied,
             RetentionHoldEnabled,
-            InPlaceHolds)
+            InPlaceHolds,
+            @{ Name = 'PriorityAccount'; Expression = { $_.PersistedCapabilities -contains 'CapabilityVIP' } })
     } # Select statement taken from ListMailboxes to save a EXO request. If updated here, update in ListMailboxes as well.
 
     return ([HttpResponseContext]@{

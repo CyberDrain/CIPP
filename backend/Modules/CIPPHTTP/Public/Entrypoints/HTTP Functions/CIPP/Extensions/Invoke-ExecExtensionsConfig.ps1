@@ -37,7 +37,7 @@ function Invoke-ExecExtensionsConfig {
             'us2.ninjarmm.com'
         )
         $Table = Get-CIPPTable -TableName Extensionsconfig
-        $StoredConfig = (Get-CIPPAzDataTableEntity @Table -Filter "PartitionKey eq 'CippExtensions' and RowKey eq 'Config'").config
+        $StoredConfig = (Get-CIPPAzDataTableEntity @Table -Filter "PartitionKey eq 'CippExtensions' and RowKey eq 'Config'" -ErrorAction Stop).config
         $StoredConfig = if ($StoredConfig) { $StoredConfig | ConvertFrom-Json -Depth 10 } else { $null }
 
         # An old value on a disabled NinjaOne that nobody is changing must not block saving other integrations.
@@ -166,16 +166,14 @@ function Invoke-ExecExtensionsConfig {
             } elseif ($Body.$APIKey.APIKey -eq 'SentToKeyVault' -or $Body.$APIKey.APIKey -eq '') {
                 Write-Information 'Not sending to keyvault. Key previously set or left blank.'
             } else {
-                Write-Information 'writing API Key to keyvault, and clearing.'
-                Write-Information "$env:WEBSITE_DEPLOYMENT_ID"
+                # The settings form posts no key, or null, for a field it hid. That says nothing about the stored key.
+                $KeyMarker = "$($StoredConfig.$APIKey.APIKey)"
                 if ($Body.$APIKey.APIKey) {
+                    Write-Information 'writing API Key to keyvault, and clearing.'
                     Set-ExtensionAPIKey -Extension $APIKey -APIKey $Body.$APIKey.APIKey
+                    $KeyMarker = 'SentToKeyVault'
                 }
-                if ($Body.$APIKey.PSObject.Properties.Name -notcontains 'APIKey') {
-                    $Body.$APIKey | Add-Member -MemberType NoteProperty -Name APIKey -Value 'SentToKeyVault'
-                } else {
-                    $Body.$APIKey.APIKey = 'SentToKeyVault'
-                }
+                $Body.$APIKey | Add-Member -NotePropertyName APIKey -NotePropertyValue $KeyMarker -Force
             }
             $Body.$APIKey = $Body.$APIKey | Select-Object * -ExcludeProperty ResetPassword
         }

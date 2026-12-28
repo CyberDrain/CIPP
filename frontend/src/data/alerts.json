@@ -1029,7 +1029,7 @@
         "inputName": "HoursBack"
       }
     ],
-    "description": "Monitors for emails reported by users through Outlook's built-in Report Phishing feature. Alerts when new user-reported email threat submissions are found in Microsoft Defender. Requires ThreatSubmission.ReadWrite.All permission."
+    "description": "Alerts when a user reports an email as phishing with the built-in Report button in Outlook. Junk, not junk and phishing simulation reports are left out. Reports are read from the tenant's audit log, where they can take up to two hours to appear."
   },
   {
     "name": "NewShadowAITool",

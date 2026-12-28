@@ -13,37 +13,43 @@ function Get-CIPPAlertUserReportedPhishing {
 
     try {
         [int]$HoursBack = if ($InputValue.HoursBack) { [int]$InputValue.HoursBack } else { 24 }
-        $Since = (Get-Date).AddHours(-$HoursBack).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+        $Now = (Get-Date).ToUniversalTime()
 
-        $Submissions = New-GraphGetRequest -uri "https://graph.microsoft.com/beta/security/threatSubmission/emailThreats?`$filter=createdDateTime ge $Since" -tenantid $TenantFilter -AsApp $true
+        # A report can take up to two hours to appear in the audit log
+        $Search = Search-CIPPBecAuditLog -TenantFilter $TenantFilter -StartDate $Now.AddHours(-$HoursBack - 2) -EndDate $Now -RecordType 'MailSubmission' -Operations 'UserSubmission', 'CustomSubmission', 'AttackSimUserSubmission'
+        if (-not $Search.Complete) { throw "The audit log search did not finish: $($Search.Cap)" }
 
-        $AlertData = foreach ($Submission in $Submissions) {
-            if ($Submission.source -ne 'user') { continue }
+        # A reported phishing simulation is logged under both operations with the same SubmissionId
+        $Seen = [System.Collections.Generic.HashSet[string]]::new()
+        foreach ($Record in $Search.Records) {
+            if (-not $Record.AuditData) { throw 'A report in the audit log could not be read.' }
+            if ($Record.Operation -eq 'AttackSimUserSubmission') { $null = $Seen.Add([string]($Record.AuditData.SubmissionId ?? $Record.AuditData.Id)) }
+        }
+
+        if ($Search.Records) {
+            $CippConfigTable = Get-CippTable -tablename Config
+            $CippConfig = Get-CIPPAzDataTableEntity @CippConfigTable -Filter "PartitionKey eq 'InstanceProperties' and RowKey eq 'CIPPURL'"
+            $CIPPUrl = 'https://{0}' -f $CippConfig.Value
+        }
+
+        $AlertData = foreach ($Record in $Search.Records) {
+            $Submission = $Record.AuditData
+            $Id = [string]($Submission.SubmissionId ?? $Submission.Id)
+            # SubmissionType 0 is junk and 3 is not junk
+            if ($Submission.SubmissionType -in 0, 3 -or -not $Seen.Add($Id)) { continue }
 
             [PSCustomObject]@{
-                ReportedBy       = $Submission.createdBy.user.displayName
-                ReporterEmail    = $Submission.createdBy.user.email
-                Sender           = $Submission.sender
-                Subject          = $Submission.emailSubject
-                Category         = $Submission.category
-                ReceivedDateTime = $Submission.receivedDateTime
-                ReportedAt       = $Submission.createdDateTime
-                Status           = $Submission.status
-                ResultCategory   = $Submission.result.category
-                ResultDetail     = $Submission.result.detail
-                InternetMsgId    = $Submission.internetMessageId
-                SubmissionId     = $Submission.id
-                Tenant           = $TenantFilter
+                Id                  = $Id
+                ReportedBy          = $Submission.UserId
+                ReportedAt          = '{0:yyyy-MM-ddTHH:mm:ssZ}' -f $Submission.CreationTime
+                ResultCategory      = $Submission.RescanResult.RescanVerdict
+                UserReportedViewUrl = "$CIPPUrl/email/administration/quarantine/user-reported?tenantFilter=$TenantFilter"
+                Tenant              = $TenantFilter
             }
         }
         Write-AlertTrace -cmdletName $MyInvocation.MyCommand -tenantFilter $TenantFilter -data $AlertData
     } catch {
         $ErrorMessage = Get-CippException -Exception $_
-        if ($ErrorMessage.NormalizedError -match 'dataservice\.protection\.outlook\.com' -or $ErrorMessage.NormalizedError -match 'No HTTP resource was found') {
-            $Message = "User-reported phishing alert skipped for $($TenantFilter): Exchange Online API unavailable in this tenant's region. Check tenant and EXO health."
-        } else {
-            $Message = "User-reported phishing alert failed for $($TenantFilter): $($ErrorMessage.NormalizedError)"
-        }
-        Write-AlertMessage -message $Message -tenant $TenantFilter -LogData $ErrorMessage
+        Write-AlertMessage -message "User-reported phishing alert failed for $($TenantFilter): $($ErrorMessage.NormalizedError)" -tenant $TenantFilter -LogData $ErrorMessage
     }
 }

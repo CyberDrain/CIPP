@@ -45,7 +45,9 @@ function Get-CIPPBaselineDefenderEDRPolicyState {
         config        = [bool]$CurrentConfig
         sampleSharing = [bool]$CurrentSampleSharing
     }
-    $IsAssigned = Test-CIPPBaselineDefenderAssignment -Policy $Policy -AssignTo $Item.Variables.AssignTo -TenantFilter $TenantFilter
+    $Assignment = Test-CIPPBaselineDefenderAssignment -Policy $Policy -Variables $Item.Variables -TenantFilter $TenantFilter
+    if ($Assignment.NoDataReason) { return @{ Current = $null; NoDataReason = $Assignment.NoDataReason; ConfigError = $Assignment.ConfigError } }
+    $IsAssigned = $Assignment.IsAssigned
     if ($null -ne $IsAssigned) {
         $Expected | Add-Member -NotePropertyName 'isAssigned' -NotePropertyValue $true
         $Current | Add-Member -NotePropertyName 'isAssigned' -NotePropertyValue $IsAssigned
@@ -56,6 +58,7 @@ function Get-CIPPBaselineDefenderEDRPolicyState {
     }
     # Carried for the executor.
     $Current | Add-Member -NotePropertyName 'policyId' -NotePropertyValue "$($Policy.id)"
+    if ($Assignment.Groups) { $Current | Add-Member -NotePropertyName 'assignmentGroups' -NotePropertyValue $Assignment.Groups }
 
     @{
         Expected = $Expected

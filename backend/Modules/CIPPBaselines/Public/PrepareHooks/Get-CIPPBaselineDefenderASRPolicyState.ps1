@@ -101,7 +101,9 @@ function Get-CIPPBaselineDefenderASRPolicyState {
         }
         $Current.mode = "Not in $($Expected.mode) mode: $($Others -join '; ')"
     }
-    $IsAssigned = Test-CIPPBaselineDefenderAssignment -Policy $Policy -AssignTo $V.AssignTo -TenantFilter $TenantFilter
+    $Assignment = Test-CIPPBaselineDefenderAssignment -Policy $Policy -Variables $V -TenantFilter $TenantFilter
+    if ($Assignment.NoDataReason) { return @{ Current = $null; NoDataReason = $Assignment.NoDataReason; ConfigError = $Assignment.ConfigError } }
+    $IsAssigned = $Assignment.IsAssigned
     if ($null -ne $IsAssigned) {
         $Expected['isAssigned'] = $true
         $Current['isAssigned'] = $IsAssigned
@@ -114,6 +116,7 @@ function Get-CIPPBaselineDefenderASRPolicyState {
     }
     # Carried for the executor.
     $CurrentObject | Add-Member -NotePropertyName 'policyId' -NotePropertyValue "$($Policy.id)"
+    if ($Assignment.Groups) { $CurrentObject | Add-Member -NotePropertyName 'assignmentGroups' -NotePropertyValue $Assignment.Groups }
     $CurrentObject | Add-Member -NotePropertyName 'ruleExclusions' -NotePropertyValue $RuleExclusions
     $CurrentObject | Add-Member -NotePropertyName 'onlyExclusions' -NotePropertyValue $OnlyExclusions
 

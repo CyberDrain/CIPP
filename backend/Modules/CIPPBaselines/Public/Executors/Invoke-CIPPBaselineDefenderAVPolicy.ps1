@@ -59,8 +59,12 @@ function Invoke-CIPPBaselineDefenderAVPolicy {
     if ($Remediate.remediationSevere) { $RemediationActions['Severe'] = @{ value = (& $Pick $Remediate.remediationSevere 'quarantine') } }
     if ($RemediationActions.Count -gt 0) { $PolicySettings['Remediation'] = $RemediationActions }
 
+    if ($PolicySettings.AssignTo -ne 'none' -and ($PolicySettings.AssignTo -eq 'customGroup' -or "$($Remediate.excludeGroup)".Trim()) -and -not $Current.assignmentGroups) {
+        throw 'The Intune policies could not be read on this run, so the groups were not checked. Nothing was changed.'
+    }
+
     if ([string]::IsNullOrWhiteSpace("$($Current.policyId)")) {
-        $Result = Set-CIPPDefenderAVPolicy -TenantFilter $TenantFilter -PolicySettings $PolicySettings -APIName 'Baselines'
+        $Result = Set-CIPPDefenderAVPolicy -TenantFilter $TenantFilter -PolicySettings $PolicySettings -Groups $Current.assignmentGroups -APIName 'Baselines'
         Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "$Result" -Sev 'Info'
     } else {
         $Body = Set-CIPPDefenderAVPolicy -PolicySettings $PolicySettings -TemplateOnly

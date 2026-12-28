@@ -64,7 +64,9 @@ function Get-CIPPBaselineDefenderExclusionPolicyState {
         excludedPaths      = @($CurrentPaths)
         excludedProcesses  = @($CurrentProcesses)
     }
-    $IsAssigned = Test-CIPPBaselineDefenderAssignment -Policy $Policy -AssignTo $V.AssignTo -TenantFilter $TenantFilter
+    $Assignment = Test-CIPPBaselineDefenderAssignment -Policy $Policy -Variables $V -TenantFilter $TenantFilter
+    if ($Assignment.NoDataReason) { return @{ Current = $null; NoDataReason = $Assignment.NoDataReason; ConfigError = $Assignment.ConfigError } }
+    $IsAssigned = $Assignment.IsAssigned
     if ($null -ne $IsAssigned) {
         $Expected | Add-Member -NotePropertyName 'isAssigned' -NotePropertyValue $true
         $Current | Add-Member -NotePropertyName 'isAssigned' -NotePropertyValue $IsAssigned
@@ -75,6 +77,7 @@ function Get-CIPPBaselineDefenderExclusionPolicyState {
     }
     # Carried for the executor.
     $Current | Add-Member -NotePropertyName 'policyId' -NotePropertyValue "$($Policy.id)"
+    if ($Assignment.Groups) { $Current | Add-Member -NotePropertyName 'assignmentGroups' -NotePropertyValue $Assignment.Groups }
 
     @{
         Expected = $Expected

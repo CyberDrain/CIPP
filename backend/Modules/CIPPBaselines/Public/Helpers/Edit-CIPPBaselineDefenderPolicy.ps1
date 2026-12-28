@@ -23,6 +23,7 @@ function Edit-CIPPBaselineDefenderPolicy {
         Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "Updated the '$($Body.name)' policy in place." -Sev 'Info'
     }
     if ($Current.isAssigned -eq $false) {
-        $null = Set-CIPPAssignedPolicy -PolicyId $Current.policyId -Type 'configurationPolicies' -GroupName $AssignTo -AssignmentMode 'replace' -TenantFilter $TenantFilter -APIName 'Baselines'
+        $Groups = $Current.assignmentGroups ?? @{ GroupName = $AssignTo }
+        $null = Set-CIPPAssignedPolicy @Groups -PolicyId $Current.policyId -Type 'configurationPolicies' -AssignmentMode 'replace' -TenantFilter $TenantFilter -APIName 'Baselines'
     }
 }

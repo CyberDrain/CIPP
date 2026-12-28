@@ -12,7 +12,7 @@
   "impact": "High Impact",
   "helpText": "Deploys and enforces a Microsoft Defender for Endpoint EDR configuration policy via Intune. Controls auto-configuration from the MDE connector and sample sharing. With a Policy Assignment chosen, it also checks that the policy is assigned to exactly that target.",
   "executiveText": "Ensures consistent Endpoint Detection and Response onboarding across managed Windows devices, so security teams see every endpoint.",
-  "docsDescription": "Grades the fixed-name 'EDR Configuration' policy: sample sharing and whether the configuration type is auto-from-connector. With a Policy Assignment other than 'Do not assign', the policy's assignments must be exactly that target, so any other group, exclusion or filter is drift; otherwise assignments are not checked. Remediation creates the policy when it is missing and otherwise updates it in place, keeping its id and assignments, and replaces the assignments only when they differ from the chosen target.",
+  "docsDescription": "Grades the fixed-name 'EDR Configuration' policy: sample sharing and whether the configuration type is auto-from-connector. With a Policy Assignment other than 'Do not assign', the policy's assignments must be exactly that target, with the excluded groups named, so any other group, exclusion or filter is drift; otherwise assignments are not checked. Group names are matched exactly against CIPP's synced groups; where one is missing or matches two groups, or the groups are more than 48 hours old, nothing is checked or changed on that tenant. Remediation creates the policy when it is missing and otherwise updates it in place, keeping its id and assignments, and replaces the assignments only when they differ from the chosen target.",
   "impactColour": "error",
   "addedDate": "2026-08-16",
   "powershellEquivalent": "Graph API - deviceManagement/configurationPolicies",
@@ -59,8 +59,37 @@
         {
           "value": "AllDevicesAndUsers",
           "label": "All users and devices"
+        },
+        {
+          "value": "customGroup",
+          "label": "Custom group"
         }
       ]
+    },
+    "customGroup": {
+      "type": "textField",
+      "label": "Group name(s)",
+      "omitWhenBlank": true,
+      "helperText": "Exact group names or IDs, separated by commas. Every client this baseline covers needs them; where one is missing, this standard changes nothing there. Devices managed only by Defender, such as servers, ignore user groups.",
+      "condition": {
+        "field": "AssignTo",
+        "compareType": "valueEq",
+        "compareValue": "customGroup"
+      },
+      "validators": {
+        "required": "Enter a group name"
+      }
+    },
+    "excludeGroup": {
+      "type": "textField",
+      "label": "Excluded group(s) (optional)",
+      "omitWhenBlank": true,
+      "helperText": "Exclude device groups from All devices or a device group, and user groups from All users or a user group. With All users and devices, an excluded device can still get the policy. Where a group is missing, this standard changes nothing there.",
+      "condition": {
+        "field": "AssignTo",
+        "compareType": "valueNotEq",
+        "compareValue": "none"
+      }
     }
   },
   "read": {
@@ -71,7 +100,9 @@
     "executor": "DefenderEDRPolicy",
     "config": "%Config%",
     "sampleSharing": "%SampleSharing%",
-    "assignTo": "%AssignTo%"
+    "assignTo": "%AssignTo%",
+    "customGroup": "%customGroup%",
+    "excludeGroup": "%excludeGroup%"
   },
   "driftManagedNames": [
     "EDR Configuration"

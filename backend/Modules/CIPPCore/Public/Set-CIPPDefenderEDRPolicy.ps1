@@ -9,6 +9,7 @@ function Set-CIPPDefenderEDRPolicy {
         $EDR,
         $Headers,
         [string]$APIName,
+        [hashtable]$Groups,
         [switch]$TemplateOnly
     )
 
@@ -88,7 +89,9 @@ function Set-CIPPDefenderEDRPolicy {
                 }
                 throw $Refusal
             }
-            if ($EDR.AssignTo -and $EDR.AssignTo -ne 'none') {
+            if ($Groups) {
+                $null = Set-CIPPAssignedPolicy @Groups -PolicyId $EDRRequest.id -Type 'configurationPolicies' -AssignmentMode 'replace' -TenantFilter $TenantFilter -APIName $APIName -Headers $Headers
+            } elseif ($EDR.AssignTo -and $EDR.AssignTo -ne 'none') {
                 $AssignBody = if ($EDR.AssignTo -ne 'AllDevicesAndUsers') { '{"assignments":[{"id":"","target":{"@odata.type":"#microsoft.graph.' + $($EDR.AssignTo) + 'AssignmentTarget"}}]}' } else { '{"assignments":[{"id":"","target":{"@odata.type":"#microsoft.graph.allDevicesAssignmentTarget"}},{"id":"","target":{"@odata.type":"#microsoft.graph.allLicensedUsersAssignmentTarget"}}]}' }
                 $null = New-GraphPOSTRequest -uri "https://graph.microsoft.com/beta/deviceManagement/configurationPolicies('$($EDRRequest.id)')/assign" -tenantid $TenantFilter -type POST -body $AssignBody
                 Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message "Assigned EDR policy $($DisplayName) to $($EDR.AssignTo)" -Sev 'Info'

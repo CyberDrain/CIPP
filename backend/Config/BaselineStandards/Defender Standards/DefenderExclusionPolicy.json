@@ -6,7 +6,7 @@
   "impact": "Medium Impact",
   "helpText": "Deploys and enforces a Microsoft Defender Antivirus exclusion policy via Intune for file extensions, paths, and processes. With a Policy Assignment chosen, it also checks that the policy is assigned to exactly that target.",
   "executiveText": "Keeps Defender exclusions consistent and centrally managed, preventing performance issues and false positives without ad-hoc local exclusions.",
-  "docsDescription": "Grades the fixed-name 'Default AV Exclusion Policy': the three exclusion collections as sorted sets, so order never matters and any missing or extra entry is drift. With a Policy Assignment other than 'Do not assign', the policy's assignments must be exactly that target, so any other group, exclusion or filter is drift; otherwise assignments are not checked. Remediation creates the policy when it is missing and otherwise updates it in place, keeping its id and assignments, and replaces the assignments only when they differ from the chosen target.",
+  "docsDescription": "Grades the fixed-name 'Default AV Exclusion Policy': the three exclusion collections as sorted sets, so order never matters and any missing or extra entry is drift. With a Policy Assignment other than 'Do not assign', the policy's assignments must be exactly that target, with the excluded groups named, so any other group, exclusion or filter is drift; otherwise assignments are not checked. Group names are matched exactly against CIPP's synced groups; where one is missing or matches two groups, or the groups are more than 48 hours old, nothing is checked or changed on that tenant. Remediation creates the policy when it is missing and otherwise updates it in place, keeping its id and assignments, and replaces the assignments only when they differ from the chosen target.",
   "impactColour": "warning",
   "addedDate": "2026-08-16",
   "powershellEquivalent": "Graph API - deviceManagement/configurationPolicies",
@@ -56,8 +56,37 @@
         {
           "value": "AllDevicesAndUsers",
           "label": "All users and devices"
+        },
+        {
+          "value": "customGroup",
+          "label": "Custom group"
         }
       ]
+    },
+    "customGroup": {
+      "type": "textField",
+      "label": "Group name(s)",
+      "omitWhenBlank": true,
+      "helperText": "Exact group names or IDs, separated by commas. Every client this baseline covers needs them; where one is missing, this standard changes nothing there. Devices managed only by Defender, such as servers, ignore user groups.",
+      "condition": {
+        "field": "AssignTo",
+        "compareType": "valueEq",
+        "compareValue": "customGroup"
+      },
+      "validators": {
+        "required": "Enter a group name"
+      }
+    },
+    "excludeGroup": {
+      "type": "textField",
+      "label": "Excluded group(s) (optional)",
+      "omitWhenBlank": true,
+      "helperText": "Exclude device groups from All devices or a device group, and user groups from All users or a user group. With All users and devices, an excluded device can still get the policy. Where a group is missing, this standard changes nothing there.",
+      "condition": {
+        "field": "AssignTo",
+        "compareType": "valueNotEq",
+        "compareValue": "none"
+      }
     }
   },
   "read": {
@@ -69,7 +98,9 @@
     "excludedExtensions": "%excludedExtensions%",
     "excludedPaths": "%excludedPaths%",
     "excludedProcesses": "%excludedProcesses%",
-    "assignTo": "%AssignTo%"
+    "assignTo": "%AssignTo%",
+    "customGroup": "%customGroup%",
+    "excludeGroup": "%excludeGroup%"
   },
   "driftManagedNames": [
     "Default AV Exclusion Policy"

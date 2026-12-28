@@ -28,8 +28,12 @@ function Invoke-CIPPBaselineDefenderExclusionPolicy {
     if ($Paths.Count -gt 0) { $ExclusionSettings['excludedPaths'] = $Paths }
     if ($Processes.Count -gt 0) { $ExclusionSettings['excludedProcesses'] = $Processes }
 
+    if ($ExclusionSettings.AssignTo -ne 'none' -and ($ExclusionSettings.AssignTo -eq 'customGroup' -or "$($Remediate.excludeGroup)".Trim()) -and -not $Current.assignmentGroups) {
+        throw 'The Intune policies could not be read on this run, so the groups were not checked. Nothing was changed.'
+    }
+
     if ([string]::IsNullOrWhiteSpace("$($Current.policyId)")) {
-        $Result = Set-CIPPDefenderExclusionPolicy -TenantFilter $TenantFilter -DefenderExclusions $ExclusionSettings -APIName 'Baselines'
+        $Result = Set-CIPPDefenderExclusionPolicy -TenantFilter $TenantFilter -DefenderExclusions $ExclusionSettings -Groups $Current.assignmentGroups -APIName 'Baselines'
         Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "$Result" -Sev 'Info'
     } else {
         $Body = Set-CIPPDefenderExclusionPolicy -DefenderExclusions $ExclusionSettings -TemplateOnly

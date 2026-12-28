@@ -13,10 +13,12 @@ BeforeAll {
     function New-GraphPostRequest { param($uri, $tenantid, $type, $body, $AsApp) }
     function New-CIPPCAPolicy { param($RawJSON, $TenantFilter, $State, $Overwrite, $ReplacePattern, $APIName) }
     function Set-CIPPDBCacheConditionalAccessPolicies { param($TenantFilter) }
+    function New-GraphBulkRequest { param($tenantid, $Requests) }
 
     . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Functions/Get-CIPPCAPolicyByName.ps1')
     . (Join-Path $Baselines 'Helpers/Get-CIPPBaselineCommand.ps1')
     . (Join-Path $Baselines 'Helpers/Get-CIPPBaselineMaliciousHostLocations.ps1')
+    . (Join-Path $Baselines 'Helpers/Resolve-CIPPBaselineDirectoryReference.ps1')
     . (Join-Path $Baselines 'PrepareHooks/Get-CIPPBaselineBlockMaliciousHostsState.ps1')
     . (Join-Path $Baselines 'Executors/Invoke-CIPPBaselineBlockMaliciousHosts.ps1')
 
@@ -100,6 +102,12 @@ Describe 'Get-CIPPBaselineBlockMaliciousHostsState' {
             else { $script:Policies }
         }
         $script:Item = New-Item2 @{ blockLists = @(@{ label = 'Hetzner'; value = 'hetzner' }, 'ovh'); excludeIPs = @('203.0.113.7') }
+        Mock New-GraphBulkRequest {
+            foreach ($Request in $Requests) {
+                if ($Request.url -like 'users/new%40contoso.com*') { @{ id = $Request.id; status = 200; body = @{ id = 'u-new'; userPrincipalName = 'new@contoso.com' } } }
+                else { @{ id = $Request.id; status = 404; body = @{} } }
+            }
+        }
     }
 
     It 'grades a fully deployed tenant as matching' {
@@ -139,6 +147,21 @@ Describe 'Get-CIPPBaselineBlockMaliciousHostsState' {
         $P.Expected.breakGlassAccounts | Should -Be '2 of 2 excluded'
         $P.Current.breakGlassAccounts | Should -Be '1 of 2 excluded'
         (Get-CIPPBaselineBlockMaliciousHostsState -Item $script:Item -TenantFilter $script:Tenant).Expected.PSObject.Properties.Name | Should -Not -Contain 'breakGlassAccounts'
+    }
+
+    It 'finds a break-glass account created since the users cache was collected' {
+        $script:Policies[0].conditions.users.excludeUsers = @('u-bg', 'u-new')
+        $Item = New-Item2 @{ blockLists = @('hetzner', 'ovh'); excludeIPs = @('203.0.113.7'); excludeUsers = @('Break Glass', 'new@contoso.com') }
+        $P = Get-CIPPBaselineBlockMaliciousHostsState -Item $Item -TenantFilter $script:Tenant
+        $P.Current.breakGlassAccounts | Should -Be '2 of 2 excluded'
+        Should -Invoke New-GraphBulkRequest -Times 1 -Exactly -ParameterFilter { @($Requests).Count -eq 1 }
+    }
+
+    It 'does not grade the break-glass accounts when looking one up fails' {
+        Mock New-GraphBulkRequest { throw 'Graph unavailable' }
+        $P = Get-CIPPBaselineBlockMaliciousHostsState -Item (New-Item2 @{ blockLists = @('hetzner'); excludeUsers = @('new@contoso.com') }) -TenantFilter $script:Tenant
+        $P.Current | Should -BeNullOrEmpty
+        $P.NoDataReason | Should -BeLike "*new@contoso.com*Graph unavailable*"
     }
 
     It 'does not grade when no list is selected or the cache was never collected' {

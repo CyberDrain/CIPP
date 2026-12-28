@@ -60,12 +60,13 @@ function Get-CIPPBaselineBlockMaliciousHostsState {
     }
 
     if ($UserRefs.Count -gt 0) {
-        $Users = @(Get-CIPPBaselineCacheRows -TenantFilter $TenantFilter -Type 'Users' -Fields 'displayName', 'id', 'userPrincipalName')
+        $UserLookup = Resolve-CIPPBaselineDirectoryReference -TenantFilter $TenantFilter -Kind User -Reference $UserRefs
+        if ($UserLookup.Failed.Count -gt 0) { return @{ Current = $null; NoDataReason = "BlockMaliciousHosts: $($UserLookup.Reason)" } }
         $ExcludedUsers = @($Policy.conditions.users.excludeUsers)
         $Missing = 0
         foreach ($Ref in $UserRefs) {
             $Id = $null
-            foreach ($User in $Users) { if ($User.id -eq $Ref -or $User.userPrincipalName -eq $Ref -or $User.displayName -eq $Ref) { $Id = $User.id; break } }
+            foreach ($User in $UserLookup.Matches[$Ref]) { $Id = $User.id; break }
             if (-not $Id -or $ExcludedUsers -notcontains $Id) { $Missing++ }
         }
         $Expected.breakGlassAccounts = "$($UserRefs.Count) of $($UserRefs.Count) excluded"

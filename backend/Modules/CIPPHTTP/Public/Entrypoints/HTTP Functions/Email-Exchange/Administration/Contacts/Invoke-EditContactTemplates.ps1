@@ -13,7 +13,6 @@ function Invoke-EditContactTemplates {
     }
     $APIName = $Request.Params.CIPPEndpoint
     $Headers = $Request.Headers
-    Write-Information ($request | ConvertTo-Json -Depth 10 -Compress)
 
     # Get the ContactTemplateID from the request body
     $ContactTemplateID = $Request.body.ContactTemplateID

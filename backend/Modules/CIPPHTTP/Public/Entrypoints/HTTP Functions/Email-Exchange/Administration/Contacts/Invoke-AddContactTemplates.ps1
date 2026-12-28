@@ -10,7 +10,6 @@ Function Invoke-AddContactTemplates {
 
     $APIName = $Request.Params.CIPPEndpoint
     $Headers = $Request.Headers
-    Write-Information ($request | ConvertTo-Json -Depth 10 -Compress)
 
     try {
         $GUID = (New-Guid).GUID

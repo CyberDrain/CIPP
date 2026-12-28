@@ -51,8 +51,9 @@ function Invoke-ListAuditLogSearches {
                 }
                 $StartTime = (Get-Date).AddDays(-$Days).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
 
+                $SafeTenant = ConvertTo-CIPPODataFilterValue -Value $TenantFilter -Type String
                 $Table = Get-CIPPTable -TableName 'AuditLogSearches'
-                $Results = Get-CIPPAzDataTableEntity @Table -Filter "StartTime ge datetime'$StartTime'" | ForEach-Object {
+                $Results = Get-CIPPAzDataTableEntity @Table -Filter "PartitionKey eq 'Search' and Tenant eq '$SafeTenant' and StartTime ge datetime'$StartTime'" | ForEach-Object {
                     $Query = try { $_.Query | ConvertFrom-Json } catch { $_.Query }
                     $MatchedRules = try { $_.MatchedRules | ConvertFrom-Json } catch { $_.MatchedRules }
                     [PSCustomObject]@{

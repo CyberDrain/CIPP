@@ -12,7 +12,6 @@ function Invoke-AddConnectionFilterTemplate {
     $Headers = $Request.Headers
 
 
-    Write-Information ($request | ConvertTo-Json -Compress)
 
     try {
         $GUID = (New-Guid).GUID

@@ -10,7 +10,6 @@ Function Invoke-AddTransportTemplate {
 
     $APIName = $Request.Params.CIPPEndpoint
     $Headers = $Request.Headers
-    Write-Information ($request | ConvertTo-Json -Depth 10 -Compress)
 
     # Posted from the row action; without a name the template lists blank and deploys with no parameters.
     if (-not $Request.Body.PowerShellCommand -and [string]::IsNullOrWhiteSpace($Request.Body.Name)) {

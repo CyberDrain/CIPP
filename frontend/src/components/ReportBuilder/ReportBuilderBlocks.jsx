@@ -586,8 +586,6 @@ export const BLOCK_PRESETS = {
   }),
 }
 
-export const isPreset = (value) => typeof value === 'string' && value.startsWith('preset:')
-
 /** Build the block(s) a pre-built picker entry inserts, assigning each a unique id. */
 export const createPresetBlocks = (value, idBase) => {
   const factory = BLOCK_PRESETS[String(value).replace(/^preset:/, '')]
@@ -1107,7 +1105,6 @@ export const ChartBlockCard = ({ block, index, onUpdate, dataShape, ...shell }) 
     <BlockShell
       block={block}
       index={index}
-      onUpdate={onUpdate}
       chips={<Chip label={kind} size="small" variant="outlined" />}
       {...shell}
     >

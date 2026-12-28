@@ -2,7 +2,6 @@ import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
 import { CippIcons } from "../../utils/icon-registry";
 import {
-  Accordion,
   Button,
   Chip,
   ListItemIcon,

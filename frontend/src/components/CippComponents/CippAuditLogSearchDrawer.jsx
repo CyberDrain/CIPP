@@ -222,7 +222,6 @@ export const CippAuditLogSearchDrawer = ({
   }, [buildFormValues, copySource, formControl]);
 
   const createSearchApi = ApiPostCall({
-    datafromUrl: false,
     relatedQueryKeys,
   });
 

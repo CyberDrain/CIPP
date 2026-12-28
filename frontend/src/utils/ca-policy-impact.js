@@ -29,14 +29,6 @@ export const CA_IMPACT_RESULTS = {
   },
 }
 
-// Results where the policy applied but its controls were not met. These are the sign-ins the
-// portal lists as samples, and the ones worth drilling into.
-export const CA_IMPACT_NOT_MET_RESULTS = [
-  'failure',
-  'reportOnlyFailure',
-  'reportOnlyInterrupted',
-]
-
 // The API reads a 30 day window in ten day segments so the newest days can show first.
 export const CA_IMPACT_SEGMENT_DAYS = 10
 

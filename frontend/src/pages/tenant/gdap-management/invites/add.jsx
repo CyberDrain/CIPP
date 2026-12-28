@@ -43,7 +43,6 @@ const Page = () => {
   });
 
   const createCippDefaults = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: ["ListGDAPRoleTemplates*"],
   });
 
@@ -87,7 +86,6 @@ const Page = () => {
     return templatePartners.includes(effectivePartnerId);
   };
   const addInvites = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: ["GDAPInvite"],
   });
 
@@ -125,7 +123,7 @@ const Page = () => {
 
   return (
     <>
-      <CippPageCard title="GDAP Invite" backButtonTitle="GDAP Invites">
+      <CippPageCard title="GDAP Invite">
         <CardContent sx={{ mb: 2 }}>
           <Grid container spacing={2}>
             <Grid size={12}>

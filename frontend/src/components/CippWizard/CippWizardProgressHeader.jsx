@@ -1,4 +1,3 @@
-import PropTypes from "prop-types";
 import { LinearProgress, Stack, Typography } from "@mui/material";
 
 /**
@@ -39,9 +38,4 @@ export const CippWizardProgressHeader = (props) => {
       />
     </Stack>
   );
-};
-
-CippWizardProgressHeader.propTypes = {
-  activeStep: PropTypes.number,
-  steps: PropTypes.array,
 };

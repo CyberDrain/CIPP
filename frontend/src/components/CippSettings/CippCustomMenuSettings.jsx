@@ -320,5 +320,3 @@ export const CippCustomMenuSettings = () => {
     </CippButtonCard>
   )
 }
-
-export default CippCustomMenuSettings

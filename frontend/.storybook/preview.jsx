@@ -33,17 +33,13 @@ const mockSettings = {
 TimeAgo.addDefaultLocale(en)
 
 const darkTheme = createTheme({
-  colorPreset: 'orange',
   direction: 'ltr',
   paletteMode: 'dark',
-  contrast: 'high',
 })
 
 const lightTheme = createTheme({
-  colorPreset: 'orange',
   direction: 'ltr',
   paletteMode: 'light',
-  contrast: 'high',
 })
 
 const mockStore = configureStore({

@@ -197,5 +197,3 @@ export const CippSharePointQuotaCard = ({ live = false, refreshCount = 0 }) => {
     </Card>
   );
 }
-
-export default CippSharePointQuotaCard

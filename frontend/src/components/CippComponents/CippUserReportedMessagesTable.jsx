@@ -179,8 +179,6 @@ export const CippUserReportedMessagesTable = () => {
   })
 
   const getMessageTraceDetails = ApiPostCall({
-    urlFromData: true,
-    queryKey: `MessageTraceDetail-${traceTenant}-${traceMessageId}`,
     onResult: (result) => {
       setTraceDetails(result?.Results ?? result)
     },
@@ -508,5 +506,3 @@ export const CippUserReportedMessagesTable = () => {
     </>
   )
 }
-
-export default CippUserReportedMessagesTable

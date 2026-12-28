@@ -83,9 +83,7 @@ const Page = () => {
     }
   }
 
-  const appBulkRequest = ApiPostCall({
-    urlFromData: true,
-  })
+  const appBulkRequest = ApiPostCall({})
   const bulkFetchedForId = useRef(null)
 
   function refreshFunction() {

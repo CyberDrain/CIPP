@@ -21,7 +21,6 @@ export const CippCertificateAuthStep = (props) => {
   const initialized = useRef(false);
 
   const renewCert = ApiPostCall({
-    urlfromdata: true,
     relatedQueryKeys: ["ExecSAMCertificateStatus"],
   });
 
@@ -201,5 +200,3 @@ export const CippCertificateAuthStep = (props) => {
     </Stack>
   );
 };
-
-export default CippCertificateAuthStep;

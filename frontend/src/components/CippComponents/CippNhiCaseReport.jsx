@@ -30,14 +30,6 @@ export const NHI_LEVEL_COLOR = {
   Medium: 'warning',
   Low: 'success',
 }
-export const NHI_VERDICT_COLOR = {
-  Compromised: 'error',
-  LikelyAttacker: 'error',
-  Suspicious: 'warning',
-  Unknown: 'default',
-  Expected: 'success',
-  Safe: 'success',
-}
 const join = (value) =>
   Array.isArray(value) ? value.filter(Boolean).join(', ') : (value ?? '')
 const list = (value) =>
@@ -780,5 +772,3 @@ export const CippNhiCaseReport = ({
     </Stack>
   )
 }
-
-export default CippNhiCaseReport

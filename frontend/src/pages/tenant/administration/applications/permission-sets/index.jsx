@@ -3,8 +3,6 @@ import { CippIcons } from "../../../../../utils/icon-registry"
 import { TabbedLayout } from "../../../../../layouts/TabbedLayout";
 import { CippTablePage } from "../../../../../components/CippComponents/CippTablePage.jsx";
 import tabOptions from "../tabOptions";
-import { Button } from "@mui/material";
-import Link from "next/link";
 import { CippPermissionSetDrawer } from "../../../../../components/CippComponents/CippPermissionSetDrawer";
 import { useRef } from "react";
 

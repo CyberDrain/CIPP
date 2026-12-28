@@ -1,7 +1,7 @@
 import { Box } from "@mui/material";
 import CippFormPage from "../../../../components/CippFormPages/CippFormPage";
 import { Layout as DashboardLayout } from "../../../../layouts/index";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { useSettings } from "../../../../hooks/use-settings";
 import { SafeLinksForm, safeLinksDataUtils } from "../../../../components/CippFormPages/CippSafeLinksPolicyRuleForm";
 
@@ -16,9 +16,6 @@ const Page = () => {
     },
   });
 
-  // Watch policy name to pass to rule form
-  const watchPolicyName = useWatch({ control: formControl.control, name: "PolicyName" });
-
   // Use the utility to create the data formatter
   const customDataFormatter = safeLinksDataUtils.createDataFormatter(formControl, 'createTemplate');
 
@@ -26,7 +23,6 @@ const Page = () => {
     <>
       <CippFormPage
         title="Create Safe Links Template"
-        backButtonTitle="Safe Links Templates Overview"
         formPageType="Add"
         formControl={formControl}
         customDataformatter={customDataFormatter}
@@ -37,7 +33,6 @@ const Page = () => {
           <Box sx={{ mb: 4 }}>
             <SafeLinksForm
               formControl={formControl}
-              PolicyName={watchPolicyName}
               formType="createTemplate" 
             />
           </Box>

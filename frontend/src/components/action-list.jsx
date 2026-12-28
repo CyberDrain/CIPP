@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { List } from '@mui/material';
 
 export const ActionList = (props) => {
@@ -16,8 +15,4 @@ export const ActionList = (props) => {
       {children}
     </List>
   );
-};
-
-ActionList.propTypes = {
-  children: PropTypes.node
 };

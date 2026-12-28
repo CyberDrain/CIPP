@@ -476,5 +476,3 @@ export const CippBecContainmentDrawer = ({
     </>
   )
 }
-
-export default CippBecContainmentDrawer

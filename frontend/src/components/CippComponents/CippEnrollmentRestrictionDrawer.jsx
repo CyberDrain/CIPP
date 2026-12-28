@@ -55,7 +55,6 @@ export const CippEnrollmentRestrictionDrawer = ({
   const groupTenant = editing ? currentTenant : singleCreateTenant
 
   const saveRestriction = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: ['EnrollmentRestrictions*'],
   })
 
@@ -83,7 +82,6 @@ export const CippEnrollmentRestrictionDrawer = ({
     saveRestriction.mutate({
       url: '/api/AddEnrollmentRestriction',
       data,
-      relatedQueryKeys: ['EnrollmentRestrictions*'],
     })
   }
 

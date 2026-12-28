@@ -365,8 +365,8 @@ const ResourceAccordion = ({
 };
 
 const CippEnterpriseAppPermissions = ({ servicePrincipalId, tenantFilter, canEdit = false }) => {
-  const permissionsBulk = ApiPostCall({ urlFromData: true });
-  const resourcesBulk = ApiPostCall({ urlFromData: true });
+  const permissionsBulk = ApiPostCall({});
+  const resourcesBulk = ApiPostCall({});
   const fetchedResourceKey = useRef("");
   const actionDialog = useDialog();
   const [dialogAction, setDialogAction] = useState(null);

@@ -142,7 +142,6 @@ const Page = () => {
       isFetching={relationshipRequest.isLoading}
       actions={CippGdapActions()}
       actionsData={relationshipData}
-      backUrl="/tenant/gdap-management/relationships"
     >
       <CippHead title={title} />
       {relationshipRequest.isLoading && <CippFormSkeleton layout={[2, 1, 2, 2]} />}

@@ -757,10 +757,6 @@ const ServicePrincipalResourceDetails = ({
 const ApplicationManifestPreview = ({ applicationManifest, title, maxHeight }) => {
   const [expandedResource, setExpandedResource] = useState(false);
 
-  // Get unique resource IDs from required resource access
-  const resourceIds =
-    applicationManifest.requiredResourceAccess?.map((resource) => resource.resourceAppId) || [];
-
   // Fetch the service principal list to get object IDs
   const {
     data: servicePrincipals = [],

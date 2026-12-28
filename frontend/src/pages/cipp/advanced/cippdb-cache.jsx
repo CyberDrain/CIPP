@@ -95,12 +95,9 @@ const Page = () => {
   // service joins into a single "tenantA,tenantB" value instead of picking one.
   const tenantValue = useSettings().currentTenant ?? null
 
-  const fetchCacheData = ApiPostCall({
-    queryKey: 'CIPPDBCacheAdminList',
-  })
+  const fetchCacheData = ApiPostCall({})
 
   const rowAction = ApiPostCall({
-    queryKey: 'CIPPDBCacheAdminRemove',
     onResult: () => {
       handleLoad()
     },

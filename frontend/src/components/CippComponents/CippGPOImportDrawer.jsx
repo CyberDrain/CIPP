@@ -29,7 +29,7 @@ export const CippGPOImportDrawer = ({
     name: 'tenantFilter',
   })
   const content = useWatch({ control: formControl.control, name: 'content' })
-  const analyze = ApiPostCall({ urlFromData: true })
+  const analyze = ApiPostCall({})
   const result = analyze.isSuccess ? analyze.data?.data?.Results : null
 
   // The report is uploaded as-is (GPMC writes UTF-16); Intune reads the bytes itself.

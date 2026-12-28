@@ -74,7 +74,6 @@ const Page = () => {
   }, [templateData, copy, template]);
 
   const updatePermissions = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: ["ExecAppPermissionTemplate", "execAppPermissionTemplate*"],
   });
 
@@ -98,7 +97,6 @@ const Page = () => {
       {
         url: "/api/ExecAppPermissionTemplate?Action=Save",
         data: payload,
-        queryKey: "execAppPermissionTemplate",
       },
       {
         onSuccess: (data) => {
@@ -141,7 +139,7 @@ const Page = () => {
   };
 
   return (
-    <CippPageCard hideBackButton={false} title={pageTitle}>
+    <CippPageCard title={pageTitle}>
       <CardContent>
         <Stack spacing={2}>
           {(!templateFetching || !template) && (

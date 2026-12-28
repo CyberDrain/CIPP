@@ -26,7 +26,6 @@ const PoliciesDeployedPage = () => {
   const router = useRouter()
   const { templateId } = router.query
   const tenantFilter = router.query.tenantFilter || userSettingsDefaults.tenantFilter
-  const currentTenant = userSettingsDefaults.currentTenant
 
   // API call to get standards template data
   const standardsApi = ApiGetCall({
@@ -479,7 +478,6 @@ const PoliciesDeployedPage = () => {
       comparisonApi.refetch()
       driftApi.refetch()
     },
-    currentTenant,
     templateTenants: Array.isArray(currentTemplate?.tenantFilter)
       ? currentTemplate.tenantFilter
       : [],
@@ -497,7 +495,6 @@ const PoliciesDeployedPage = () => {
       subtitle={subtitle}
       actions={actions}
       actionsData={{}}
-      backUrl="/tenant/standards"
     >
       <CippHead title="Policies and Settings Deployed" />
       <Box sx={{ py: 2 }}>

@@ -32,5 +32,3 @@ export const useMultiPartner = () => {
     })),
   };
 };
-
-export default useMultiPartner;

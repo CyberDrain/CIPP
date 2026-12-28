@@ -64,7 +64,6 @@ const EditAssignmentFilter = () => {
         queryKey={[`ListAssignmentFilters-${filterId}`]}
         title={filterName ? `Assignment Filter: ${filterName}` : "Assignment Filter"}
         formPageType="Edit"
-        backButtonTitle="Assignment Filters"
         postUrl="/api/EditAssignmentFilter"
         hideSubmit={!filterId}
       >

@@ -59,7 +59,6 @@ const Page = () => {
   });
 
   const startOnboarding = ApiPostCall({
-    urlFromData: true,
     onResult: (data) => {
       setCurrentOnboarding(data);
       var stepCount = 0;
@@ -309,7 +308,7 @@ const Page = () => {
 
   return (
     <>
-      <CippPageCard title="Start Tenant Onboarding" backButtonTitle="Tenant Onboarding">
+      <CippPageCard title="Start Tenant Onboarding">
         <CardContent>
           <Grid container spacing={4}>
             <Grid size={{ sm: 12, md: 6 }}>

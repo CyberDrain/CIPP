@@ -16,7 +16,6 @@ import {
   Tooltip,
   SvgIcon,
   IconButton,
-  Chip,
   Alert,
 } from '@mui/material'
 import { Grid } from '@mui/system'
@@ -102,7 +101,6 @@ const Page = () => {
 
   // API call for updating tenant properties
   const updateTenant = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: [
       `TenantProperties_${currentTenant}`,
       'ListTenants-notAllTenants',
@@ -112,7 +110,6 @@ const Page = () => {
 
   // API call for updating offboarding defaults
   const updateOffboardingDefaults = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: [
       `TenantProperties_${currentTenant}`,
       'CustomVariables*',
@@ -122,7 +119,6 @@ const Page = () => {
 
   const vacationFormControl = useForm({ mode: 'onChange' })
   const updateVacationDefaults = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: [`TenantProperties_${currentTenant}`, 'ListTenants-notAllTenants'],
   })
 

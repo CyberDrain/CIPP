@@ -116,7 +116,6 @@ const Page = () => {
         queryKey="*JITAdminTemplate*"
         formControl={formControl}
         title="JIT Admin Template"
-        backButtonTitle="JIT Admin Templates"
         postUrl="/api/AddJITAdminTemplate"
       >
         <Box sx={{ my: 2 }}>

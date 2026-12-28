@@ -1,4 +1,3 @@
-import PropTypes from "prop-types";
 import { CippIcons } from "../../utils/icon-registry";
 import {
   Box,
@@ -360,14 +359,6 @@ const CippStandardsSideBar = ({
         Object.keys(selectedStandards).length > 0 &&
         Object.keys(selectedStandards).every((standardName) => {
           const standardValues = get(watchForm, `${standardName}`, {});
-          const standard = selectedStandards[standardName];
-          // Check if this standard requires an action
-          const hasRequiredComponents =
-            standard?.addedComponent &&
-            standard.addedComponent.some(
-              (comp) => comp.type !== "switch" && comp.required !== false,
-            );
-          const actionRequired = standard?.disabledFeatures !== undefined || hasRequiredComponents;
           // Always require an action value which should be an array with at least one element
           const actionValue = get(standardValues, "action");
           return actionValue && (!Array.isArray(actionValue) || actionValue.length > 0);
@@ -388,7 +379,6 @@ const CippStandardsSideBar = ({
       Object.keys(selectedStandards).length > 0 &&
       Object.keys(selectedStandards).every((standardName) => {
         const standardValues = get(watchForm, `${standardName}`, {});
-        const standard = selectedStandards[standardName];
         // Always require an action for all standards (must be an array with at least one element)
         const actionValue = get(standardValues, "action");
         return actionValue && (!Array.isArray(actionValue) || actionValue.length > 0);
@@ -721,25 +711,6 @@ const CippStandardsSideBar = ({
       </Card>
     </>
   );
-};
-
-CippStandardsSideBar.propTypes = {
-  title: PropTypes.string.isRequired,
-  subtitle: PropTypes.string,
-  steps: PropTypes.arrayOf(PropTypes.string).isRequired,
-  actions: PropTypes.arrayOf(
-    PropTypes.shape({
-      label: PropTypes.string.isRequired,
-      handler: PropTypes.func.isRequired,
-      icon: PropTypes.element.isRequired,
-    }),
-  ).isRequired,
-  updatedAt: PropTypes.string,
-  source: PropTypes.string,
-  hasLocalChanges: PropTypes.bool,
-  formControl: PropTypes.object.isRequired,
-  onSaveSuccess: PropTypes.func,
-  onDriftConflictChange: PropTypes.func,
 };
 
 export default CippStandardsSideBar;

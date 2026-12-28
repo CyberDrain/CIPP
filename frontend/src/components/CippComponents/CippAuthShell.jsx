@@ -1,5 +1,4 @@
 import NextLink from 'next/link'
-import PropTypes from 'prop-types'
 import { Box, Button, Card, LinearProgress, Stack, Typography } from '@mui/material'
 import { alpha } from '@mui/material/styles'
 import { Grid } from '@mui/system'
@@ -301,21 +300,4 @@ export const CippAuthShell = ({
       </Grid>
     </Box>
   );
-}
-
-CippAuthShell.propTypes = {
-  title: PropTypes.node.isRequired,
-  titleIcon: PropTypes.node,
-  description: PropTypes.node,
-  actionText: PropTypes.string,
-  actionHref: PropTypes.string,
-  actionIcon: PropTypes.node,
-  onActionClick: PropTypes.func,
-  actionDisabled: PropTypes.bool,
-  secondaryText: PropTypes.string,
-  secondaryHref: PropTypes.string,
-  onSecondaryClick: PropTypes.func,
-  busy: PropTypes.bool,
-  children: PropTypes.node,
-  tagline: PropTypes.string,
 }

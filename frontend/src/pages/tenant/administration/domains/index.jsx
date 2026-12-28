@@ -4,7 +4,7 @@ import { CippTablePage } from "../../../../components/CippComponents/CippTablePa
 import { CippAddDomainDrawer } from "../../../../components/CippComponents/CippAddDomainDrawer.jsx";
 import { CippDomainVerificationRecords } from "../../../../components/CippComponents/CippDomainVerificationRecords.jsx";
 import { CippDomainServiceConfigurationRecords } from "../../../../components/CippComponents/CippDomainServiceConfigurationRecords.jsx";
-import { Box, Typography, Divider } from "@mui/material";
+import { Box, Typography } from "@mui/material";
 import { Stack } from "@mui/system";
 import { CippPropertyList } from "../../../../components/CippComponents/CippPropertyList";
 import { getCippFormatting } from "../../../../utils/get-cipp-formatting";

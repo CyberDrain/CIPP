@@ -4,8 +4,6 @@ import { Layout as DashboardLayout } from "../layouts/index";
 import { Link } from "@mui/material";
 
 const Page = () => {
-  const pageTitle = "License";
-
   return (
     <Container sx={{ p: 3 }}>
       <CippHead title="License" noTenant />

@@ -139,8 +139,6 @@ export const CippQuarantineTable = ({ entityType = 'Email' }) => {
   })
 
   const getMessageTraceDetails = ApiPostCall({
-    urlFromData: true,
-    queryKey: `MessageTraceDetail-${traceTenant}-${traceMessageId}`,
     onResult: (result) => {
       setTraceDetails(result?.Results ?? result)
     },
@@ -558,5 +556,3 @@ export const CippQuarantineTable = ({ entityType = 'Email' }) => {
     </>
   )
 }
-
-export default CippQuarantineTable

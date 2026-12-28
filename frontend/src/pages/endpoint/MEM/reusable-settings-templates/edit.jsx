@@ -300,9 +300,7 @@ const EditReusableSettingsTemplate = () => {
       }
       formControl={formControl}
       queryKey={[`ReusableSettingTemplate-${normalizedId}`, "ListIntuneReusableSettingTemplates"]}
-      backButtonTitle="Reusable Settings Templates"
       postUrl="/api/AddIntuneReusableSettingTemplate"
-      backUrl="/endpoint/MEM/reusable-settings-templates"
       customDataformatter={customDataFormatter}
       formPageType="Edit"
       resetForm={false}

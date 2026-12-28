@@ -28,7 +28,6 @@ const Page = () => {
   });
 
   const editMappingApi = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: ["MappingsListPage"],
   });
 
@@ -77,7 +76,7 @@ const Page = () => {
   }, [id]);
 
   return (
-    <CippPageCard title="Edit Mapping" backButtonTitle="Mappings" noTenantInHead={true}>
+    <CippPageCard title="Edit Mapping" noTenantInHead={true}>
       <CardContent>
         <Stack spacing={2}>
           {fetchMappingApi.isFetching ? (

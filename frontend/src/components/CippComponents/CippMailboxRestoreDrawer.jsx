@@ -10,8 +10,6 @@ import {
   Alert,
   Divider,
   CircularProgress,
-  Card,
-  CardContent,
   Chip,
   Tooltip,
 } from "@mui/material";
@@ -60,7 +58,6 @@ export const CippMailboxRestoreDrawer = ({
 
   const createRestore = ApiPostCall({
     relatedQueryKeys: ["MailboxRestores*"],
-    datafromurl: true,
   });
 
   const { isValid, isDirty } = useFormState({ control: formControl.control });

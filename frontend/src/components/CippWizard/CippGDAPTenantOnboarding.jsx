@@ -27,7 +27,6 @@ export const CippGDAPTenantOnboarding = (props) => {
   const [activeStep, setActiveStep] = useState(0);
   const [pollOnboarding, setPollOnboarding] = useState(false);
   const [currentRelationship, setCurrentRelationship] = useState(null);
-  const [currentInvite, setCurrentInvite] = useState(null);
 
   formControl.register("GDAPOnboardingComplete", {
     required: false,
@@ -36,11 +35,6 @@ export const CippGDAPTenantOnboarding = (props) => {
   const relationshipId = useWatch({
     control: formControl.control,
     name: "GDAPRelationshipId",
-  });
-
-  const currentInvites = ApiGetCallWithPagination({
-    url: "/api/ListGDAPInvite",
-    queryKey: "ListGDAPInvite-wizard",
   });
 
   const relationshipList = ApiGetCall({
@@ -54,7 +48,6 @@ export const CippGDAPTenantOnboarding = (props) => {
   });
 
   const startOnboarding = ApiPostCall({
-    urlFromData: true,
     onResult: (data) => {
       setCurrentOnboarding(data);
       var stepCount = 0;
@@ -78,11 +71,10 @@ export const CippGDAPTenantOnboarding = (props) => {
     },
   });
 
-  // Load relationship and invite data
+  // Load relationship data
   useEffect(() => {
     if (
       relationshipList.isSuccess &&
-      currentInvites.isSuccess &&
       onboardingList.isSuccess &&
       relationshipId
     ) {
@@ -111,12 +103,6 @@ export const CippGDAPTenantOnboarding = (props) => {
         setCurrentRelationship(relationshipData);
       }
 
-      const invite =
-        currentInvites?.data?.pages?.[0] && Array.isArray(currentInvites.data.pages[0])
-          ? currentInvites.data.pages[0].find((invite) => invite?.RowKey === relationshipId)
-          : null;
-      setCurrentInvite(invite ?? null);
-
       const onboarding =
         onboardingList.data?.pages?.[0] && Array.isArray(onboardingList.data.pages[0])
           ? onboardingList.data.pages[0].find((onboarding) => onboarding?.RowKey === relationshipId)
@@ -139,7 +125,6 @@ export const CippGDAPTenantOnboarding = (props) => {
     }
   }, [
     relationshipList.isSuccess,
-    currentInvites.isSuccess,
     onboardingList.isSuccess,
     relationshipId,
   ]);
@@ -207,7 +192,7 @@ export const CippGDAPTenantOnboarding = (props) => {
   };
 
   const isLoading =
-    relationshipList.isLoading || currentInvites.isLoading || onboardingList.isLoading;
+    relationshipList.isLoading || onboardingList.isLoading;
 
   return (
     <Stack spacing={3}>
@@ -383,5 +368,3 @@ export const CippGDAPTenantOnboarding = (props) => {
     </Stack>
   );
 };
-
-export default CippGDAPTenantOnboarding;

@@ -73,7 +73,6 @@ const CippSchedulerForm = (props) => {
   }
 
   const postCall = ApiPostCall({
-    datafromUrl: true,
     relatedQueryKeys: [
       'ListScheduledItems-Edit',
       'ListScheduledItems-hidden',

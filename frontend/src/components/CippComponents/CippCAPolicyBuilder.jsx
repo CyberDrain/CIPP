@@ -1,4 +1,4 @@
-import React, { useMemo, useCallback, useEffect } from "react";
+import { useMemo, useEffect } from "react";
 import { CippIcons } from "../../utils/icon-registry";
 import {
   Typography,
@@ -36,7 +36,6 @@ import countryList from "../../data/countryList.json";
  * Props:
  *   formControl   — react-hook-form's return from useForm()
  *   existingPolicy — optional JSON to pre-populate fields (edit mode)
- *   disabled       — optional boolean to make the form read-only
  *   directorySearch — optional boolean; back the user and group pickers with a type-ahead search
  *                    of the selected tenant's directory. For editing a tenant's policy, not a
  *                    template, which has no tenant to search.
@@ -188,7 +187,7 @@ function SectionHeader({ title, description, requiresLicense, icon }) {
  * The guest / external user block, which Graph models identically on the include and the
  * exclude side. Rendered twice from UsersSection rather than duplicated.
  */
-function GuestsOrExternalUsersFields({ formControl, disabled, prefix, direction, typeOptions }) {
+function GuestsOrExternalUsersFields({ formControl, prefix, direction, typeOptions }) {
   const base = `${prefix}.${direction}GuestsOrExternalUsers`;
   const Verb = direction === "include" ? "Include" : "Exclude";
   const scopeHelp =
@@ -227,7 +226,6 @@ function GuestsOrExternalUsersFields({ formControl, disabled, prefix, direction,
           formControl={formControl}
           multiple
           creatable={false}
-          disabled={disabled}
           options={typeOptions}
           placeholder="e.g. Service provider, B2B collaboration guest"
         />
@@ -256,7 +254,6 @@ function GuestsOrExternalUsersFields({ formControl, disabled, prefix, direction,
             label="Tenant Scope"
             formControl={formControl}
             multiple={false}
-            disabled={disabled}
             creatable={false}
             options={[
               { label: "All external tenants", value: "all" },
@@ -284,7 +281,6 @@ function GuestsOrExternalUsersFields({ formControl, disabled, prefix, direction,
               formControl={formControl}
               multiple
               freeSolo
-              disabled={disabled}
               placeholder="Enter tenant GUIDs"
             />
             <Typography variant="caption" sx={{
@@ -305,7 +301,6 @@ function GuestsOrExternalUsersFields({ formControl, disabled, prefix, direction,
 // ---------------------------------------------------------------------------
 function UsersSection({
   formControl,
-  disabled,
   prefix = "conditions.users",
   directorySearch = false,
 }) {
@@ -350,7 +345,6 @@ function UsersSection({
           formControl={formControl}
           multiple
           freeSolo
-          disabled={disabled}
           clearOnBlur
           options={specialUserOpts}
           api={userSearchApi}
@@ -370,7 +364,6 @@ function UsersSection({
           formControl={formControl}
           multiple
           freeSolo
-          disabled={disabled}
           clearOnBlur
           options={[{ label: "GuestsOrExternalUsers", value: "GuestsOrExternalUsers" }]}
           api={userSearchApi}
@@ -386,7 +379,6 @@ function UsersSection({
           formControl={formControl}
           multiple
           freeSolo
-          disabled={disabled}
           clearOnBlur
           api={groupSearchApi}
           placeholder={directorySearch ? "Search for groups" : "Group display names, IDs or %variables%"}
@@ -401,7 +393,6 @@ function UsersSection({
           formControl={formControl}
           multiple
           freeSolo
-          disabled={disabled}
           clearOnBlur
           api={groupSearchApi}
           placeholder={directorySearch ? "Search for groups" : "Group display names, IDs or %variables%"}
@@ -415,7 +406,6 @@ function UsersSection({
           label="Include Directory Roles"
           formControl={formControl}
           multiple
-          disabled={disabled}
           options={roleOptions}
           api={roleApi}
           placeholder="Select roles"
@@ -429,7 +419,6 @@ function UsersSection({
           label="Exclude Directory Roles"
           formControl={formControl}
           multiple
-          disabled={disabled}
           options={roleOptions}
           api={roleApi}
           placeholder="Select roles"
@@ -439,14 +428,12 @@ function UsersSection({
       {/* Guest / External User inclusions and exclusions */}
       <GuestsOrExternalUsersFields
         formControl={formControl}
-        disabled={disabled}
         prefix={prefix}
         direction="include"
         typeOptions={guestTypeOpts}
       />
       <GuestsOrExternalUsersFields
         formControl={formControl}
-        disabled={disabled}
         prefix={prefix}
         direction="exclude"
         typeOptions={guestTypeOpts}
@@ -458,7 +445,7 @@ function UsersSection({
 // ---------------------------------------------------------------------------
 // Applications section
 // ---------------------------------------------------------------------------
-function ApplicationsSection({ formControl, disabled, prefix = "conditions.applications", live }) {
+function ApplicationsSection({ formControl, prefix = "conditions.applications", live }) {
   const schemaDef = resolveRef("#/$defs/conditionalAccessApplications");
   const appApi = useMemo(
     () => (live ? { ...CA_TENANT_LOOKUPS.servicePrincipals, mergeOptions: true } : undefined),
@@ -488,7 +475,6 @@ function ApplicationsSection({ formControl, disabled, prefix = "conditions.appli
           formControl={formControl}
           multiple
           freeSolo
-          disabled={disabled}
           options={includeAppOpts}
           api={appApi}
           placeholder="All, Office365, MicrosoftAdminPortals, or app IDs"
@@ -502,7 +488,6 @@ function ApplicationsSection({ formControl, disabled, prefix = "conditions.appli
           formControl={formControl}
           multiple
           freeSolo
-          disabled={disabled}
           api={appApi}
           placeholder="Application client IDs"
         />
@@ -514,7 +499,6 @@ function ApplicationsSection({ formControl, disabled, prefix = "conditions.appli
           label="User Actions (instead of cloud apps)"
           formControl={formControl}
           multiple
-          disabled={disabled}
           options={userActionOpts}
         />
       </Grid>
@@ -526,7 +510,6 @@ function ApplicationsSection({ formControl, disabled, prefix = "conditions.appli
           formControl={formControl}
           multiple
           freeSolo
-          disabled={disabled}
           placeholder="Authentication context IDs (c1-c99) or display names"
         />
         <Typography variant="caption" sx={{
@@ -554,7 +537,6 @@ function ApplicationsSection({ formControl, disabled, prefix = "conditions.appli
           label="Application Filter Mode"
           formControl={formControl}
           multiple={false}
-          disabled={disabled}
           options={filterModeOpts}
         />
       </Grid>
@@ -564,7 +546,6 @@ function ApplicationsSection({ formControl, disabled, prefix = "conditions.appli
           name={`${prefix}.applicationFilter.rule`}
           label="Application Filter Rule"
           formControl={formControl}
-          disabled={disabled}
           placeholder='e.g. application.customSecurityAttributes.App.Sensitivity -eq "High"'
         />
       </Grid>
@@ -575,7 +556,7 @@ function ApplicationsSection({ formControl, disabled, prefix = "conditions.appli
 // ---------------------------------------------------------------------------
 // Conditions (client apps, platforms, locations, risk, etc.)
 // ---------------------------------------------------------------------------
-function ConditionsSection({ formControl, disabled, live }) {
+function ConditionsSection({ formControl, live }) {
   const condSchema = resolveRef("#/$defs/conditionalAccessConditionSet");
   const platformSchema = resolveRef("#/$defs/conditionalAccessPlatforms");
   const authFlowSchema = resolveRef("#/$defs/conditionalAccessAuthenticationFlows");
@@ -651,7 +632,6 @@ function ConditionsSection({ formControl, disabled, live }) {
           label="Client App Types"
           formControl={formControl}
           multiple
-          disabled={disabled}
           options={clientAppOpts}
           validators={{ required: "At least one client app type is required" }}
         />
@@ -665,7 +645,6 @@ function ConditionsSection({ formControl, disabled, live }) {
           label="Include Platforms"
           formControl={formControl}
           multiple
-          disabled={disabled}
           options={includePlatOpts}
         />
       </Grid>
@@ -676,7 +655,6 @@ function ConditionsSection({ formControl, disabled, live }) {
           label="Exclude Platforms"
           formControl={formControl}
           multiple
-          disabled={disabled}
           options={excludePlatOpts}
         />
       </Grid>
@@ -690,7 +668,6 @@ function ConditionsSection({ formControl, disabled, live }) {
           formControl={formControl}
           multiple
           freeSolo
-          disabled={disabled}
           options={includeLocOpts}
           api={locationApi}
           placeholder="All, AllTrusted, named location names or %variables%"
@@ -704,7 +681,6 @@ function ConditionsSection({ formControl, disabled, live }) {
           formControl={formControl}
           multiple
           freeSolo
-          disabled={disabled}
           options={excludeLocOpts}
           api={locationApi}
           placeholder="AllTrusted, named location names or %variables%"
@@ -728,7 +704,6 @@ function ConditionsSection({ formControl, disabled, live }) {
           label="Device Filter Mode"
           formControl={formControl}
           multiple={false}
-          disabled={disabled}
           options={[
             { label: "Include filtered devices", value: "include" },
             { label: "Exclude filtered devices", value: "exclude" },
@@ -741,7 +716,6 @@ function ConditionsSection({ formControl, disabled, live }) {
           name="conditions.devices.deviceFilter.rule"
           label="Device Filter Rule"
           formControl={formControl}
-          disabled={disabled}
           placeholder='e.g. device.extensionAttribute1 -eq "SAW"'
         />
       </Grid>
@@ -755,7 +729,6 @@ function ConditionsSection({ formControl, disabled, live }) {
           formControl={formControl}
           multiple
           creatable={false}
-          disabled={disabled}
           options={authFlowOpts}
         />
       </Grid>
@@ -782,7 +755,6 @@ function ConditionsSection({ formControl, disabled, live }) {
           label="Sign-in Risk Levels"
           formControl={formControl}
           multiple
-          disabled={disabled}
           options={signInRiskOpts}
         />
       </Grid>
@@ -793,7 +765,6 @@ function ConditionsSection({ formControl, disabled, live }) {
           label="User Risk Levels"
           formControl={formControl}
           multiple
-          disabled={disabled}
           options={userRiskOpts}
         />
       </Grid>
@@ -804,7 +775,6 @@ function ConditionsSection({ formControl, disabled, live }) {
           label="Service Principal Risk Levels"
           formControl={formControl}
           multiple
-          disabled={disabled}
           options={spRiskOpts}
         />
       </Grid>
@@ -817,7 +787,6 @@ function ConditionsSection({ formControl, disabled, live }) {
           label="Insider Risk Levels"
           formControl={formControl}
           multiple={false}
-          disabled={disabled}
           options={insiderRiskOpts}
         />
       </Grid>
@@ -845,7 +814,6 @@ function ConditionsSection({ formControl, disabled, live }) {
           formControl={formControl}
           multiple
           freeSolo
-          disabled={disabled}
           options={includeSpOpts}
           placeholder="All service principals, or service principal object IDs"
         />
@@ -863,7 +831,6 @@ function ConditionsSection({ formControl, disabled, live }) {
           formControl={formControl}
           multiple
           freeSolo
-          disabled={disabled}
           placeholder="Service principal object IDs"
         />
       </Grid>
@@ -874,7 +841,6 @@ function ConditionsSection({ formControl, disabled, live }) {
           label="Service Principal Filter Mode"
           formControl={formControl}
           multiple={false}
-          disabled={disabled}
           options={filterModeOpts}
         />
       </Grid>
@@ -884,7 +850,6 @@ function ConditionsSection({ formControl, disabled, live }) {
           name="conditions.clientApplications.servicePrincipalFilter.rule"
           label="Service Principal Filter Rule"
           formControl={formControl}
-          disabled={disabled}
           placeholder='e.g. servicePrincipal.customSecurityAttributes.App.Tier -eq "1"'
         />
       </Grid>
@@ -895,7 +860,7 @@ function ConditionsSection({ formControl, disabled, live }) {
 // ---------------------------------------------------------------------------
 // Grant Controls section
 // ---------------------------------------------------------------------------
-function GrantControlsSection({ formControl, disabled }) {
+function GrantControlsSection({ formControl }) {
   const grantSchema = resolveRef("#/$defs/conditionalAccessGrantControls");
   const operatorOpts = useMemo(
     () => enumToOptions(grantSchema?.properties?.operator),
@@ -932,7 +897,6 @@ function GrantControlsSection({ formControl, disabled }) {
           name="grantControls.operator"
           label="Grant Operator"
           formControl={formControl}
-          disabled={disabled}
           options={operatorOpts}
           multiple={false}
           validators={{
@@ -962,7 +926,6 @@ function GrantControlsSection({ formControl, disabled }) {
           label="Built-in Controls"
           formControl={formControl}
           multiple
-          disabled={disabled}
           options={builtInOpts}
         />
         {hasBlock && (
@@ -979,7 +942,6 @@ function GrantControlsSection({ formControl, disabled }) {
           label="Authentication Strength Policy"
           formControl={formControl}
           multiple={false}
-          disabled={disabled}
           freeSolo
           options={authStrengthOpts}
           placeholder="Select a built-in policy or enter a custom policy ID"
@@ -993,7 +955,6 @@ function GrantControlsSection({ formControl, disabled }) {
           formControl={formControl}
           multiple
           freeSolo
-          disabled={disabled}
           placeholder="Terms of use agreement IDs"
         />
       </Grid>
@@ -1005,7 +966,6 @@ function GrantControlsSection({ formControl, disabled }) {
           formControl={formControl}
           multiple
           freeSolo
-          disabled={disabled}
           placeholder="Custom control IDs"
         />
         <Typography variant="caption" sx={{
@@ -1021,7 +981,7 @@ function GrantControlsSection({ formControl, disabled }) {
 // ---------------------------------------------------------------------------
 // Session Controls section
 // ---------------------------------------------------------------------------
-function SessionControlsSection({ formControl, disabled, live }) {
+function SessionControlsSection({ formControl, live }) {
   const casSchema = resolveRef("#/$defs/cloudAppSecuritySessionControl");
   const casTypeOpts = useMemo(
     () => enumToOptions(casSchema?.properties?.cloudAppSecurityType),
@@ -1067,7 +1027,6 @@ function SessionControlsSection({ formControl, disabled, live }) {
           name="sessionControls.applicationEnforcedRestrictions.isEnabled"
           label="Enable App Enforced Restrictions"
           formControl={formControl}
-          disabled={disabled}
         />
       </Grid>
 
@@ -1082,7 +1041,6 @@ function SessionControlsSection({ formControl, disabled, live }) {
           name="sessionControls.cloudAppSecurity.isEnabled"
           label="Enable App Control"
           formControl={formControl}
-          disabled={disabled}
         />
       </Grid>
       <Grid size={{ xs: 12, md: 4 }}>
@@ -1092,7 +1050,6 @@ function SessionControlsSection({ formControl, disabled, live }) {
           label="Control Type"
           formControl={formControl}
           multiple={false}
-          disabled={disabled}
           options={casTypeOpts}
         />
       </Grid>
@@ -1108,7 +1065,6 @@ function SessionControlsSection({ formControl, disabled, live }) {
           name="sessionControls.signInFrequency.isEnabled"
           label="Enable Sign-in Frequency"
           formControl={formControl}
-          disabled={disabled}
         />
       </Grid>
       <Grid size={{ xs: 12, md: 3 }}>
@@ -1118,7 +1074,6 @@ function SessionControlsSection({ formControl, disabled, live }) {
           label="Interval Mode"
           formControl={formControl}
           multiple={false}
-          disabled={disabled}
           options={freqIntervalOpts}
         />
       </Grid>
@@ -1128,7 +1083,6 @@ function SessionControlsSection({ formControl, disabled, live }) {
           name="sessionControls.signInFrequency.value"
           label="Value"
           formControl={formControl}
-          disabled={disabled}
         />
       </Grid>
       <Grid size={{ xs: 12, md: 2 }}>
@@ -1138,7 +1092,6 @@ function SessionControlsSection({ formControl, disabled, live }) {
           label="Unit"
           formControl={formControl}
           multiple={false}
-          disabled={disabled}
           options={freqTypeOpts}
         />
       </Grid>
@@ -1149,7 +1102,6 @@ function SessionControlsSection({ formControl, disabled, live }) {
           label="Auth Type"
           formControl={formControl}
           multiple={false}
-          disabled={disabled}
           options={freqAuthTypeOpts}
         />
       </Grid>
@@ -1165,7 +1117,6 @@ function SessionControlsSection({ formControl, disabled, live }) {
           name="sessionControls.persistentBrowser.isEnabled"
           label="Enable Persistent Browser"
           formControl={formControl}
-          disabled={disabled}
         />
       </Grid>
       <Grid size={{ xs: 12, md: 4 }}>
@@ -1175,7 +1126,6 @@ function SessionControlsSection({ formControl, disabled, live }) {
           label="Persistence Mode"
           formControl={formControl}
           multiple={false}
-          disabled={disabled}
           options={persistModeOpts}
         />
       </Grid>
@@ -1199,7 +1149,6 @@ function SessionControlsSection({ formControl, disabled, live }) {
           name="sessionControls.globalSecureAccessFilteringProfile.isEnabled"
           label="Enable Security Profile"
           formControl={formControl}
-          disabled={disabled}
         />
       </Grid>
       <Grid size={{ xs: 12, md: 8 }}>
@@ -1211,7 +1160,6 @@ function SessionControlsSection({ formControl, disabled, live }) {
             formControl={formControl}
             multiple={false}
             creatable={false}
-            disabled={disabled}
             api={{
               url: "/api/ListGSASecurityProfiles",
               labelField: "name",
@@ -1227,7 +1175,6 @@ function SessionControlsSection({ formControl, disabled, live }) {
             formControl={formControl}
             multiple={false}
             creatable
-            disabled={disabled}
             api={{
               url: "/api/ListGSASecurityProfileTemplates",
               labelField: "name",
@@ -1249,7 +1196,6 @@ function SessionControlsSection({ formControl, disabled, live }) {
           name="sessionControls.disableResilienceDefaults"
           label="Disable Resilience Defaults"
           formControl={formControl}
-          disabled={disabled}
         />
         <Typography variant="caption" sx={{
           color: "text.secondary"
@@ -1368,7 +1314,7 @@ function namedLocationToGraph(item) {
   };
 }
 
-function NamedLocationsSection({ formControl, disabled }) {
+function NamedLocationsSection({ formControl }) {
   const { fields, append, remove } = useFieldArray({
     control: formControl.control,
     name: "LocationInfo",
@@ -1408,7 +1354,6 @@ function NamedLocationsSection({ formControl, disabled }) {
                 <IconButton
                   size="small"
                   onClick={() => remove(index)}
-                  disabled={disabled}
                   aria-label="remove named location"
                 >
                   <CippIcons.DeleteOutlined fontSize="small" />
@@ -1424,7 +1369,6 @@ function NamedLocationsSection({ formControl, disabled }) {
                 name={`LocationInfo.${index}.displayName`}
                 label="Display Name"
                 formControl={formControl}
-                disabled={disabled}
                 validators={{ required: "Display name is required" }}
               />
             </Grid>
@@ -1436,7 +1380,6 @@ function NamedLocationsSection({ formControl, disabled }) {
                 formControl={formControl}
                 multiple={false}
                 creatable={false}
-                disabled={disabled}
                 options={[
                   { label: "Countries / Regions", value: "country" },
                   { label: "IP Ranges", value: "ip" },
@@ -1460,7 +1403,6 @@ function NamedLocationsSection({ formControl, disabled }) {
                   formControl={formControl}
                   multiline
                   rows={4}
-                  disabled={disabled}
                   placeholder="e.g. 203.0.113.0/24"
                   validators={{ required: "At least one CIDR range is required" }}
                 />
@@ -1471,7 +1413,6 @@ function NamedLocationsSection({ formControl, disabled }) {
                   name={`LocationInfo.${index}.isTrusted`}
                   label="Mark as Trusted Location"
                   formControl={formControl}
-                  disabled={disabled}
                 />
               </Grid>
             </CippFormCondition>
@@ -1490,7 +1431,6 @@ function NamedLocationsSection({ formControl, disabled }) {
                   label="Countries / Regions"
                   formControl={formControl}
                   multiple
-                  disabled={disabled}
                   options={countryOptions}
                   validators={{ required: "At least one country must be selected" }}
                 />
@@ -1503,7 +1443,6 @@ function NamedLocationsSection({ formControl, disabled }) {
                   formControl={formControl}
                   multiple={false}
                   creatable={false}
-                  disabled={disabled}
                   options={[
                     { label: "Client IP address", value: "clientIpAddress" },
                     { label: "Authenticator app GPS", value: "authenticatorAppGps" },
@@ -1516,7 +1455,6 @@ function NamedLocationsSection({ formControl, disabled }) {
                   name={`LocationInfo.${index}.includeUnknownCountriesAndRegions`}
                   label="Include Unknown Countries / Regions"
                   formControl={formControl}
-                  disabled={disabled}
                 />
               </Grid>
             </CippFormCondition>
@@ -1529,7 +1467,6 @@ function NamedLocationsSection({ formControl, disabled }) {
           startIcon={<CippIcons.Add />}
           variant="outlined"
           size="small"
-          disabled={disabled}
           onClick={() =>
             append({
               _type: null,
@@ -1550,7 +1487,6 @@ function NamedLocationsSection({ formControl, disabled }) {
 const CippCAPolicyBuilder = ({
   formControl,
   existingPolicy,
-  disabled = false,
   showNamedLocations = false,
   directorySearch = false,
 }) => {
@@ -1677,7 +1613,6 @@ const CippCAPolicyBuilder = ({
               name="displayName"
               label="Display Name"
               formControl={formControl}
-              disabled={disabled}
               validators={{ required: "Display name is required" }}
             />
           </Grid>
@@ -1687,7 +1622,6 @@ const CippCAPolicyBuilder = ({
               name="state"
               label="Policy State"
               formControl={formControl}
-              disabled={disabled}
               multiple={false}
               options={stateOpts}
               validators={{ required: "Policy state is required" }}
@@ -1708,7 +1642,6 @@ const CippCAPolicyBuilder = ({
         <AccordionDetails>
           <UsersSection
             formControl={formControl}
-            disabled={disabled}
             directorySearch={directorySearch}
           />
         </AccordionDetails>
@@ -1726,7 +1659,6 @@ const CippCAPolicyBuilder = ({
         <AccordionDetails>
           <ApplicationsSection
             formControl={formControl}
-            disabled={disabled}
             live={directorySearch}
           />
         </AccordionDetails>
@@ -1742,7 +1674,7 @@ const CippCAPolicyBuilder = ({
           </Typography>
         </AccordionSummary>
         <AccordionDetails>
-          <ConditionsSection formControl={formControl} disabled={disabled} live={directorySearch} />
+          <ConditionsSection formControl={formControl} live={directorySearch} />
         </AccordionDetails>
       </Accordion>
 
@@ -1756,7 +1688,7 @@ const CippCAPolicyBuilder = ({
           </Typography>
         </AccordionSummary>
         <AccordionDetails>
-          <GrantControlsSection formControl={formControl} disabled={disabled} />
+          <GrantControlsSection formControl={formControl} />
         </AccordionDetails>
       </Accordion>
 
@@ -1770,7 +1702,7 @@ const CippCAPolicyBuilder = ({
           </Typography>
         </AccordionSummary>
         <AccordionDetails>
-          <SessionControlsSection formControl={formControl} disabled={disabled} live={directorySearch} />
+          <SessionControlsSection formControl={formControl} live={directorySearch} />
         </AccordionDetails>
       </Accordion>
 
@@ -1790,7 +1722,7 @@ const CippCAPolicyBuilder = ({
             </Stack>
           </AccordionSummary>
           <AccordionDetails>
-            <NamedLocationsSection formControl={formControl} disabled={disabled} />
+            <NamedLocationsSection formControl={formControl} />
           </AccordionDetails>
         </Accordion>
       )}

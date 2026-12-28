@@ -138,5 +138,3 @@ export const CippPolicyDiffTable = ({ rows = [], labelA = 'Source A', labelB = '
     </TableContainer>
   )
 }
-
-export default CippPolicyDiffTable

@@ -284,7 +284,6 @@ const Page = () => {
   const hasCacheSample = cacheSample !== undefined && cacheSample !== null
 
   const testScriptApi = ApiPostCall({
-    urlFromData: true,
     onResult: (result) => {
       setTestResults(result)
       if (result?.Results !== undefined) {
@@ -923,7 +922,6 @@ All UPNs: {{join(Result[*].UserPrincipalName, ", ")}}`,
       formControl={formControl}
       queryKey={['Custom Tests', 'CustomScript*']}
       title="Custom Test"
-      backButtonTitle="Custom Tests"
       formPageType={isEdit ? 'Edit' : 'Add'}
       postUrl="/api/AddCustomScript"
       customDataformatter={customDataformatter}

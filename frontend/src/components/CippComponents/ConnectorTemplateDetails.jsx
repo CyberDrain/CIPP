@@ -1,4 +1,3 @@
-import React from "react";
 import { Box, Typography } from "@mui/material";
 import { getCippTranslation } from "../../utils/get-cipp-translation";
 import { CippPropertyListCard } from "../CippCards/CippPropertyListCard";

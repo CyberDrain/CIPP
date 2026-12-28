@@ -184,5 +184,3 @@ export const SectionedReportButton = ({
     </>
   )
 }
-
-export default SectionedReportButton

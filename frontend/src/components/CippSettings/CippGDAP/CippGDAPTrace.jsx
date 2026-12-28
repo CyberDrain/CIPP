@@ -53,5 +53,3 @@ export function useCippGDAPTrace() {
   );
   return { ref, traceGdapAction, CippGDAPTrace };
 }
-
-export default CippGDAPTrace;

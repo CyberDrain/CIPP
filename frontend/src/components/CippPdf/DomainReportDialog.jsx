@@ -91,5 +91,3 @@ export const DomainReportDialog = ({ tenantFilter, open, onClose }) => {
     </Dialog>
   )
 }
-
-export default DomainReportDialog

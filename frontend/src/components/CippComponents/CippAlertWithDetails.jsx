@@ -56,5 +56,3 @@ export const CippAlertWithDetails = ({
     </Alert>
   );
 };
-
-export default CippAlertWithDetails;

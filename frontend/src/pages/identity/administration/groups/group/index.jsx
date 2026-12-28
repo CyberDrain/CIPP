@@ -14,7 +14,6 @@ import { SvgIcon, Typography, Card, CardHeader, Divider, Alert } from "@mui/mate
 import { CippBannerListCard } from "../../../../../components/CippCards/CippBannerListCard";
 import { CippTimeAgo } from "../../../../../components/CippComponents/CippTimeAgo";
 import { useEffect, useState, useRef } from "react";
-import { CippDataTable } from "../../../../../components/CippTable/CippDataTable";
 import { PropertyList } from "../../../../../components/property-list";
 import { PropertyListItem } from "../../../../../components/property-list-item";
 import { getCippFormatting } from "../../../../../utils/get-cipp-formatting";
@@ -43,9 +42,7 @@ const Page = () => {
     waiting: waiting,
   });
 
-  const groupBulkRequest = ApiPostCall({
-    urlFromData: true,
-  });
+  const groupBulkRequest = ApiPostCall({});
   const bulkFetchedForId = useRef(null);
 
   function refreshFunction() {

@@ -352,5 +352,3 @@ export const CippAddDefenderIndicatorDrawer = ({ queryKey }) => {
     </>
   )
 }
-
-export default CippAddDefenderIndicatorDrawer

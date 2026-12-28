@@ -71,10 +71,10 @@ export const CippTemplatePackageManager = () => {
     queryKey: `${typeConfig.queryKeyBase}-packagemanager-all`,
   })
 
-  const renameMutation = ApiPostCall({ urlFromData: true, relatedQueryKeys })
-  const deleteMutation = ApiPostCall({ urlFromData: true, relatedQueryKeys })
-  const addMemberMutation = ApiPostCall({ urlFromData: true, relatedQueryKeys })
-  const removeMemberMutation = ApiPostCall({ urlFromData: true, relatedQueryKeys })
+  const renameMutation = ApiPostCall({ relatedQueryKeys })
+  const deleteMutation = ApiPostCall({ relatedQueryKeys })
+  const addMemberMutation = ApiPostCall({ relatedQueryKeys })
+  const removeMemberMutation = ApiPostCall({ relatedQueryKeys })
 
   const packageList = Array.isArray(packages.data) ? packages.data : []
 

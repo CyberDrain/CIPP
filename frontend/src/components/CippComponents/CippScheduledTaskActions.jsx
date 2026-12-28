@@ -66,5 +66,3 @@ export const CippScheduledTaskActions = (drawerHandlers = {}, { hideActions = []
     },
   ].filter((action) => !hideActions.includes(action.label));
 };
-
-export default CippScheduledTaskActions;

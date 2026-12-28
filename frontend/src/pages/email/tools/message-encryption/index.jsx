@@ -36,7 +36,7 @@ const Page = () => {
 
   const irm = irmRequest.data
 
-  const testCall = ApiPostCall({ datafromUrl: true })
+  const testCall = ApiPostCall({})
 
   useEffect(() => {
     // Blank everything the moment the tenant changes, before the new GET lands. Otherwise a
@@ -139,7 +139,6 @@ const Page = () => {
     <CippFormPage
       title="Message Encryption"
       hidePageType={true}
-      hideBackButton={true}
       formControl={formControl}
       resetForm={false}
       postUrl="/api/ExecIRMConfiguration"

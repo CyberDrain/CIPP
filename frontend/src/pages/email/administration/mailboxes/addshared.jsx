@@ -25,7 +25,6 @@ const AddSharedMailbox = () => {
       formControl={formControl}
       queryKey="AddSharedMailbox"
       title="Shared Mailbox"
-      backButtonTitle="Mailbox Overview"
       postUrl="/api/AddSharedMailbox"
       resetForm={true}
       customDataformatter={(values) => {

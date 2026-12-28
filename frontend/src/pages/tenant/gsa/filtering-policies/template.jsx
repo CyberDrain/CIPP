@@ -36,7 +36,6 @@ const Page = () => {
     <CippFormPage
       title="Filtering Policy Template"
       formPageType={GUID ? 'Edit' : 'Add'}
-      backButtonTitle="Filtering Policy Templates"
       formControl={formControl}
       postUrl="/api/AddGSAFilteringPolicyTemplate"
       queryKey={[

@@ -57,8 +57,7 @@ export const createComponents = ({ palette }) => {
           backgroundColor: palette.neutral[800],
         },
         // The status colours are bright fills, so their white contrastText lands near 2:1.
-        // Filled status chips take the page ink instead; primary is left alone because the
-        // colour preset can be a dark blue that needs white on it.
+        // Filled status chips take the page ink instead; primary is left alone.
         root: {
           [`&.${chipClasses.filled}`]: {
             [`&.${chipClasses.colorInfo}, &.${chipClasses.colorSuccess}, &.${chipClasses.colorWarning}, &.${chipClasses.colorError}`]:
@@ -123,8 +122,7 @@ export const createComponents = ({ palette }) => {
         root: {
           color: palette.text.secondary,
           [`&.${inputLabelClasses.shrink}`]: {
-            backgroundColor:
-              palette.mode === "dark" ? palette.background.paper : palette.background.default,
+            backgroundColor: palette.background.paper,
             padding: "0 8px", // Make the label background a bit wider
             transform: "translate(12px, -6px) scale(0.75)", // Label moves up when input is focused or filled
           },

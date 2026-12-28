@@ -44,8 +44,8 @@ const CippEnterpriseAppRoles = ({
   tenantFilter,
   canEdit = false,
 }) => {
-  const rolesBulk = ApiPostCall({ urlFromData: true })
-  const groupRolesBulk = ApiPostCall({ urlFromData: true })
+  const rolesBulk = ApiPostCall({})
+  const groupRolesBulk = ApiPostCall({})
   const actionDialog = useDialog()
   const [dialogAction, setDialogAction] = useState(null)
 

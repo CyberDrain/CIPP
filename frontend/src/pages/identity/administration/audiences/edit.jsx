@@ -50,8 +50,6 @@ const Page = () => {
       formControl={formControl}
       title="Audience"
       formPageType="Edit"
-      backButtonTitle="Audiences"
-      backUrl="/identity/administration/audiences"
       postUrl="/api/AddAudienceTemplate"
       isFetching={audiences.isFetching || properties.isFetching}
       customDataformatter={(values) =>

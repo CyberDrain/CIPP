@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { CippIcons } from "../../../utils/icon-registry"
 import {
   Box,
@@ -88,79 +88,6 @@ export const CippGDAPTraceResults = ({ data, isLoading, error }) => {
     } else {
       return <Chip icon={<CippIcons.Cancel />} label="Not In Any Relationship" color="default" size="small" />;
     }
-  };
-
-  const renderMembershipPath = (path) => {
-    if (!path || path.length === 0) return null;
-
-    const sortedPath = [...path].sort((a, b) => {
-      if (a.sequence !== undefined && b.sequence !== undefined) {
-        return a.sequence - b.sequence;
-      }
-      return 0;
-    });
-
-    const hasMultipleGroups = sortedPath.length > 1;
-
-    return (
-      <Stack spacing={1} sx={{ mt: 1 }}>
-        {sortedPath.map((step, index) => (
-          <Box key={step.groupId || index}>
-            <Stack direction="row" spacing={1} sx={{
-              alignItems: "center"
-            }}>
-              {hasMultipleGroups && step.sequence !== undefined && (
-                <Chip
-                  label={`Step ${step.sequence + 1}`}
-                  size="small"
-                  variant="outlined"
-                  sx={{ minWidth: 60 }}
-                />
-              )}
-              {step.membershipType === "direct" && (
-                <Chip
-                  icon={<CippIcons.Group />}
-                  label="Direct"
-                  color="success"
-                  size="small"
-                  variant="outlined"
-                />
-              )}
-              {step.membershipType === "nested" && (
-                <Chip
-                  icon={<CippIcons.AccountTree />}
-                  label="Nested"
-                  color="info"
-                  size="small"
-                  variant="outlined"
-                />
-              )}
-              {step.membershipType === "not_member" && (
-                <Chip
-                  icon={<CippIcons.Cancel />}
-                  label="Not Member"
-                  color="error"
-                  size="small"
-                  variant="outlined"
-                />
-              )}
-              <Typography variant="body2" sx={{ fontWeight: "medium" }}>
-                {step.groupName || step.groupId}
-              </Typography>
-            </Stack>
-            {index < sortedPath.length - 1 && (
-              <Box sx={{ pl: hasMultipleGroups ? 8 : 4, py: 0.5 }}>
-                <Typography variant="caption" sx={{
-                  color: "text.secondary"
-                }}>
-                  ↓
-                </Typography>
-              </Box>
-            )}
-          </Box>
-        ))}
-      </Stack>
-    );
   };
 
   return (

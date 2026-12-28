@@ -41,7 +41,6 @@ const Page = () => {
       formControl={formControl}
       title="JIT Role Template"
       formPageType="Edit"
-      backButtonTitle="JIT Role Templates"
       postUrl="/api/EditJITRoleTemplate"
     >
       <Box sx={{ my: 2 }}>

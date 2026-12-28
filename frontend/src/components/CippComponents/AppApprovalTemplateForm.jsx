@@ -1,5 +1,5 @@
-import { useState, useEffect, use } from "react";
-import { Alert, Skeleton, Stack, Typography, Button, Box, Link } from "@mui/material";
+import { useState, useEffect } from "react";
+import { Alert, Skeleton, Stack, Typography, Button, Box } from "@mui/material";
 import { CippFormComponent } from "./CippFormComponent";
 import { CippFormCondition } from "./CippFormCondition";
 import { CippApiResults } from "./CippApiResults";
@@ -18,12 +18,10 @@ const AppApprovalTemplateForm = ({
   isCopy,
   updatePermissions,
   onSubmit,
-  refetchKey,
   hideSubmitButton = false, // New prop to hide the submit button when used in a drawer
 }) => {
   const forbiddenManifestProperties = ["keyCredentials", "passwordCredentials"];
   const [selectedPermissionSet, setSelectedPermissionSet] = useState(null);
-  const [permissionsLoaded, setPermissionsLoaded] = useState(false);
   const [permissionSetDrawerVisible, setPermissionSetDrawerVisible] = useState(false);
   const [manifestSanitizeMessage, setManifestSanitizeMessage] = useState(null);
 
@@ -180,7 +178,6 @@ const AppApprovalTemplateForm = ({
     if (!isEditing && !isCopy) {
       formControl.setValue("templateName", "New App Deployment Template");
       formControl.setValue("appType", "EnterpriseApp");
-      setPermissionsLoaded(false);
     } else if (templateData && isCopy) {
       // When copying, we want to load the template data but not the ID
       if (templateData[0]) {
@@ -238,11 +235,9 @@ const AppApprovalTemplateForm = ({
 
           formControl.setValue("permissionSetId", permissionSetValue);
           setSelectedPermissionSet(permissionSetValue);
-          setPermissionsLoaded(true);
         } else {
           // For Gallery Templates, no permission set needed
           setSelectedPermissionSet(null);
-          setPermissionsLoaded(false);
         }
       }
     } else if (templateData) {
@@ -301,11 +296,9 @@ const AppApprovalTemplateForm = ({
 
           formControl.setValue("permissionSetId", permissionSetValue);
           setSelectedPermissionSet(permissionSetValue);
-          setPermissionsLoaded(true);
         } else {
           // For Gallery Templates and Application Manifests, no permission set needed
           setSelectedPermissionSet(null);
-          setPermissionsLoaded(false);
         }
       }
     }
@@ -333,7 +326,6 @@ const AppApprovalTemplateForm = ({
 
     formControl.setValue("permissionSetId", permissionSetValue, { shouldDirty: false });
     setSelectedPermissionSet(permissionSetValue);
-    setPermissionsLoaded(true);
   }, [permissionSets.data, templateData, isEditing, isCopy, formControl]);
 
   useEffect(() => {
@@ -370,23 +362,10 @@ const AppApprovalTemplateForm = ({
   useEffect(() => {
     if (selectedPermissionSetValue?.value) {
       setSelectedPermissionSet(selectedPermissionSetValue);
-      setPermissionsLoaded(true);
     } else {
       setSelectedPermissionSet(null);
-      setPermissionsLoaded(false);
     }
   }, [selectedPermissionSetValue]);
-
-  // Handle initial data loading for editing and copying
-  useEffect(() => {
-    // When editing or copying, ensure permission data is properly loaded
-    if (isEditing || isCopy) {
-      if (templateData?.[0]?.Permissions) {
-        // Ensure permissions are immediately available for the preview
-        setPermissionsLoaded(true);
-      }
-    }
-  }, [isEditing, isCopy, templateData]);
 
   useEffect(() => {
     if (!formControl) {

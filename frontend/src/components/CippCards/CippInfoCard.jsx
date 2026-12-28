@@ -1,4 +1,3 @@
-import PropTypes from "prop-types";
 import { CippIcons } from "../../utils/icon-registry";
 import {
   Avatar,
@@ -14,7 +13,7 @@ import {
 } from "@mui/material";
 
 export const CippInfoCard = (props) => {
-  const { isFetching, actionLink, actionText, value, icon, label, cardSize, ...other } = props;
+  const { isFetching, actionLink, actionText, value, icon, label, ...other } = props;
 
   return (
     <Card {...other}>
@@ -69,11 +68,4 @@ export const CippInfoCard = (props) => {
       )}
     </Card>
   );
-};
-
-CippInfoCard.propTypes = {
-  action: PropTypes.node,
-  icon: PropTypes.node,
-  label: PropTypes.string.isRequired,
-  value: PropTypes.number.isRequired,
 };

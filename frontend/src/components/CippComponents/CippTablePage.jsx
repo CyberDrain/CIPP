@@ -6,21 +6,16 @@ import { useTenantLabel } from "../../hooks/use-tenant-label";
 import { tenantScope } from "../../utils/tenant-selection";
 import { useTableViewMode } from "../../hooks/use-breakpoint";
 import { CippHead } from "./CippHead";
-import { useState, useEffect } from "react";
 
 export const CippTablePage = (props) => {
   const {
     title,
     cardButton,
-    noDataButton,
     actions,
     apiUrl,
     apiData,
     apiDataKey,
     columns,
-    columnsFromApi,
-    name,
-    options,
     onChange,
     offCanvas,
     queryKey,
@@ -52,7 +47,6 @@ export const CippTablePage = (props) => {
       // Card view drops the tenant suffix: the tenant lives in the top bar there, and
       // the concatenated string wraps to multiple lines at phone widths.
       title={tenantInTitle && tenant !== null && !isCardView ? `${title} - ${tenantLabel}` : title}
-      noDataButton={noDataButton}
       actions={actions}
       simple={false}
       api={{
@@ -61,7 +55,6 @@ export const CippTablePage = (props) => {
         dataKey: apiDataKey,
       }}
       columns={columns}
-      columnsFromApi={columnsFromApi}
       offCanvas={offCanvas}
       filters={activeFilters}
       onChange={onChange}

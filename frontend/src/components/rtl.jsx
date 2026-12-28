@@ -1,5 +1,4 @@
 import { useEffect } from 'react';
-import PropTypes from 'prop-types';
 import createCache from '@emotion/cache';
 import { CacheProvider } from '@emotion/react';
 import stylisRTLPlugin from 'stylis-plugin-rtl';
@@ -26,9 +25,4 @@ export const RTL = (props) => {
   }
 
   return <>{children}</>;
-};
-
-RTL.propTypes = {
-  children: PropTypes.node.isRequired,
-  direction: PropTypes.oneOf(['ltr', 'rtl'])
 };

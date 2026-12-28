@@ -621,7 +621,7 @@ namespace CIPP.Reporting
             TextColor = Pdf(ReportColours.Body),
             FontSize = Points(ReportStyles.TableCell),
             RepeatHeaderRowCount = 1,
-            CellPaddingX = Points(12),   // client TABLE_ROW_PADDING (horizontal cell inset)
+            CellPaddingX = Points(12),   // horizontal cell inset
             CellPaddingY = Points(6),    // client tableRow paddingVertical
         };
 

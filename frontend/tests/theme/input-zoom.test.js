@@ -6,7 +6,7 @@ import { createTheme } from "../../src/theme";
 const COARSE = "@media (pointer: coarse)";
 
 describe("input font size on touch devices", () => {
-  const theme = createTheme({ colorPreset: "orange", contrast: "high", paletteMode: "light" });
+  const theme = createTheme({ paletteMode: "light" });
 
   it.each(["MuiInputBase", "MuiFilledInput"])("%s inputs reach 16px on coarse pointers", (key) => {
     const input = theme.components[key].styleOverrides.input;

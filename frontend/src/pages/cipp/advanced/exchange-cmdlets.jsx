@@ -38,16 +38,12 @@ const Page = () => {
   const [selectedCmdlet, setSelectedCmdlet] = useState(null);
 
   const exchangeCmdlets = ApiPostCall({
-    urlFromData: true,
-    queryKey: "ExchangeCmdlets",
     onResult: (result) => {
       setSearchResults(result);
     },
   });
 
   const managementRole = ApiPostCall({
-    urlFromData: true,
-    queryKey: "ManagementRole",
     onResult: (result) => {
       setRoleDetails(result);
     },

@@ -6,21 +6,6 @@ import { CippFormDomainSelector } from "../CippComponents/CippFormDomainSelector
 import { CippFormUserSelector } from "../CippComponents/CippFormUserSelector";
 import { CippFormLicenseSelector } from "../CippComponents/CippFormLicenseSelector";
 
-const DynamicMembershipRules = ({ formControl }) => (
-  <Grid size={{ xs: 12 }}>
-    <CippFormComponent
-      type="textField"
-      label="Dynamic Group Parameters"
-      name="membershipRules"
-      formControl={formControl}
-      placeholder="Enter dynamic group parameters syntax"
-      multiline
-      rows={4}
-      fullWidth
-    />
-  </Grid>
-);
-
 const CippAddGroupForm = (props) => {
   const { formControl } = props;
 

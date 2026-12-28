@@ -114,7 +114,6 @@ const TemplateLibrary = () => {
       formControl={formControl}
       queryKey={TEMPLATE_LIBRARY_JOBS_KEY}
       title="Template Library"
-      hideBackButton
       postUrl="/api/AddScheduledItem?DisallowDuplicateName=true"
       customDataformatter={customDataFormatter}
     >

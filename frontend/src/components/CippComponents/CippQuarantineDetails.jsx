@@ -450,5 +450,3 @@ export const CippQuarantineDetails = ({ row }) => {
     </Stack>
   );
 }
-
-export default CippQuarantineDetails

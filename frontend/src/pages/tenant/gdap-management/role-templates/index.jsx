@@ -69,7 +69,6 @@ const Page = () => {
   });
 
   const createCippDefaults = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: ["ListGDAPRoleTemplates*", "ListGDAPRoles"],
   });
 

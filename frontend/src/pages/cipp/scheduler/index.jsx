@@ -1,5 +1,4 @@
 import { Layout as DashboardLayout } from "../../../layouts/index";
-import { CippIcons } from "../../../utils/icon-registry";
 import CippTablePage from "../../../components/CippComponents/CippTablePage";
 import { Button } from "@mui/material";
 import { useState } from "react";

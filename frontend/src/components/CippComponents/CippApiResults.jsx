@@ -1,6 +1,5 @@
 import {
   Alert,
-  Chip,
   CircularProgress,
   Collapse,
   IconButton,
@@ -10,14 +9,12 @@ import {
   SvgIcon,
   Tooltip,
   Button,
-  keyframes,
 } from '@mui/material'
 import { CippIcons } from '../../utils/icon-registry'
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react'
 import { ApiGetCall } from '../../api/ApiCall'
 import { getCippError } from '../../utils/get-cipp-error'
 import { CippCopyToClipBoard } from './CippCopyToClipboard'
-import { CippDocsLookup } from './CippDocsLookup'
 import { CippCodeBlock } from './CippCodeBlock'
 import React from 'react'
 import { CippTableDialog } from './CippTableDialog'
@@ -130,7 +127,6 @@ const extractAllResults = (data, extraIgnoreKeys = []) => {
 export const CippApiResults = (props) => {
   const { apiObject, errorsOnly = false, alertSx = {}, jobProgress = null } = props
 
-  const [errorVisible, setErrorVisible] = useState(false)
   const [fetchingVisible, setFetchingVisible] = useState(false)
   const [finalResults, setFinalResults] = useState([])
   const [showDetails, setShowDetails] = useState({})
@@ -267,8 +263,6 @@ export const CippApiResults = (props) => {
   }, [correctResultObj, apiObject.isError, apiObject.error, jobProgress, jobIdField])
 
   useEffect(() => {
-    setErrorVisible(!!apiObject.isError)
-
     if (apiObject.isFetching || (apiObject.isIdle === false && apiObject.isPending === true)) {
       setFetchingVisible(true)
     } else {

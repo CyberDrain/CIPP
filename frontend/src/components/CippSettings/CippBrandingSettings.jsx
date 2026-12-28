@@ -13,12 +13,10 @@ import {
   DialogContent,
   DialogTitle,
   Divider,
-  MenuItem,
   TextField,
 } from "@mui/material";
 import { Grid } from "@mui/system";
 import { ApiGetCall, ApiPostCall } from "../../api/ApiCall";
-import { useSettings } from "../../hooks/use-settings";
 import { CippApiResults } from "../CippComponents/CippApiResults";
 import { CippOffCanvas } from "../CippComponents/CippOffCanvas";
 import { CippDataTable } from "../CippTable/CippDataTable";
@@ -353,7 +351,6 @@ const GalleryTile = ({
 );
 
 const CippBrandingSettings = () => {
-  const settings = useSettings();
   // Read through ApiGetCall rather than useBrandingSettings so the sync effect below can key on
   // when the fetch landed. Same cache entry either way.
   const brandingQuery = ApiGetCall({
@@ -747,7 +744,6 @@ const CippBrandingSettings = () => {
             kind: "logo",
             data: base64String,
           },
-          queryKey: "BrandingLogoUpload",
         });
         const uploaded = response?.data?.Results;
         const id = uploaded?.id;
@@ -796,14 +792,12 @@ const CippBrandingSettings = () => {
           kind: "logo",
           id,
         },
-        queryKey: "BrandingLogoDelete",
       });
       const nextIds = logoImageIds.filter((existing) => existing !== id);
       const nextUploads = logoUploads.filter((_, index) => logoImageIds[index] !== id);
       setLogoImageIds(nextIds);
       setLogoUploads(nextUploads);
       const deletedSelected = logoImageId === id;
-      const nextLogoId = deletedSelected ? null : logoImageId;
       if (deletedSelected) {
         setLogoImageId(null);
         pinLogoSelection(null);
@@ -831,7 +825,6 @@ const CippBrandingSettings = () => {
             kind: "cover",
             data: base64String,
           },
-          queryKey: "BrandingCoverUpload",
         });
         const uploaded = response?.data?.Results;
         const id = uploaded?.id;
@@ -878,7 +871,6 @@ const CippBrandingSettings = () => {
       await brandingApi.mutateAsync({
         url: "/api/ExecBrandingSettings",
         data: { Action: "RenameImage", kind: "cover", id, name: trimmed },
-        queryKey: "BrandingCoverRename",
       });
     } catch (error) {
       console.error("Failed to name cover", error);
@@ -897,15 +889,12 @@ const CippBrandingSettings = () => {
           kind: "cover",
           id,
         },
-        queryKey: "BrandingCoverDelete",
       });
       const nextIds = coverImageIds.filter((existing) => existing !== id);
       const nextUploads = coverUploads.filter((_, index) => coverImageIds[index] !== id);
       setCoverImageIds(nextIds);
       setCoverUploads(nextUploads);
       const deletedSelected = coverImageId === id;
-      const nextCoverId = deletedSelected ? null : coverImageId;
-      const nextStock = deletedSelected ? COVER_STOCK_NONE : coverStock;
       if (deletedSelected) {
         setCoverImageId(null);
         setCoverStock(COVER_STOCK_NONE);
@@ -971,7 +960,6 @@ const CippBrandingSettings = () => {
           bodyFontId: brandingData.bodyFontId,
           roleColours: brandingData.roleColours,
         },
-        queryKey: "BrandingPresetSave",
       },
       {
         onSuccess: (response) => {
@@ -1018,7 +1006,6 @@ const CippBrandingSettings = () => {
       {
         url: "/api/ExecBrandingSettings",
         data: { Action: "DeletePreset", id: activePreset.id },
-        queryKey: "BrandingPresetDelete",
       },
       {
         onSuccess: () => {
@@ -1065,7 +1052,6 @@ const CippBrandingSettings = () => {
         roleColours: brandingData.roleColours,
         reportDefaults,
       },
-      queryKey: "BrandingSettingsPost",
     });
   };
 
@@ -1087,7 +1073,6 @@ const CippBrandingSettings = () => {
     brandingApi.mutate({
       url: "/api/ExecBrandingSettings",
       data: { Action: "Set", reportDefaults: next },
-      queryKey: "BrandingReportDefaults",
     });
   };
 
@@ -1111,7 +1096,6 @@ const CippBrandingSettings = () => {
       data: {
         Action: "Reset",
       },
-      queryKey: "BrandingSettingsReset",
     });
   };
 
@@ -1168,7 +1152,6 @@ const CippBrandingSettings = () => {
       {
         url: "/api/ExecReportFont",
         data,
-        queryKey: "BrandingFontUpload",
       },
       { onSuccess: () => resetFontForm(values.fontSource) }
     );

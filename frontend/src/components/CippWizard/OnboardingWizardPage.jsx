@@ -199,7 +199,6 @@ const OnboardingWizardPage = ({ mode, samAppPresent, completionButton }) => {
 
   return (
     <CippWizardPage
-      backButton={false}
       steps={steps}
       wizardTitle="Setup Wizard"
       postUrl="/api/ExecCombinedSetup"

@@ -860,7 +860,6 @@ const Page = () => {
         hideTitle: true,
         data:
           userRequest.data?.[0]?.Permissions?.map((permission) => {
-            const userIdentifier = permission?.User
             const permissionInfo = getPermissionInfo(permission.User, groupsList)
             return {
               User: permissionInfo.displayName, // Show clean name
@@ -1002,7 +1001,6 @@ const Page = () => {
         hideTitle: true,
         data:
           calPermissions.data?.map((permission) => {
-            const userIdentifier = permission?.User
             const permissionInfo = getPermissionInfo(permission.User, groupsList)
             const isExternal = permission?.AccessScope?.startsWith('External')
             return {
@@ -1139,7 +1137,6 @@ const Page = () => {
         hideTitle: true,
         data:
           contactPermissions.data?.map((permission) => {
-            const userIdentifier = permission?.User
             const permissionInfo = getPermissionInfo(permission.User, groupsList)
             return {
               User: permissionInfo.displayName,
@@ -1911,7 +1908,6 @@ const Page = () => {
                     />
                     <CippExchangeSettingsForm
                       userId={userId}
-                      calPermissions={calPermissions.data}
                       currentSettings={userRequest.data?.[0]}
                       isFetching={userRequest.isFetching}
                       formControl={formControl}

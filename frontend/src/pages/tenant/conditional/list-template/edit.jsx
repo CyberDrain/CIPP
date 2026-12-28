@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { Alert, Box, Typography, ToggleButtonGroup, ToggleButton } from "@mui/material";
+import { useEffect, useState } from "react";
+import { Alert, Box, ToggleButtonGroup, ToggleButton } from "@mui/material";
 import { useForm } from "react-hook-form";
 import { useRouter } from "next/router";
 import { Layout as DashboardLayout } from "../../../../layouts/index";
@@ -139,7 +139,6 @@ const EditCATemplate = () => {
       }
       formControl={formControl}
       queryKey={[`CATemplate-${GUID}`, "CATemplates"]}
-      backButtonTitle="Conditional Access Templates"
       postUrl="/api/ExecEditTemplate?type=CATemplate"
       customDataformatter={activeFormatter}
       formPageType="Edit"

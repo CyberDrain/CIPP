@@ -43,10 +43,8 @@ const result = (overrides = {}) => ({
 })
 
 const theme = createTheme({
-  colorPreset: 'orange',
   direction: 'ltr',
   paletteMode: 'light',
-  contrast: 'high',
 })
 
 const mockStore = configureStore({

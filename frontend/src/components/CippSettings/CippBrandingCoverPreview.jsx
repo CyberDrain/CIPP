@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Box, Typography } from "@mui/material";
 import { resolveCoverImage } from "../CippPdf/resolveCoverImage";
-import { createReportStyles } from "../CippPdf/reportPdfStyles";
 import { applyFooterText, createReportTheme } from "../CippPdf/reportTheme";
 import {
   SAMPLE_BEC,
@@ -89,8 +88,8 @@ const usd = new Intl.NumberFormat("en-US", {
  * are all keyed off it, so a report added here appears in all three rather than in whichever one
  * someone remembered to update.
  *
- * There is no `uppercaseTitle` flag any more: every PDF cover uppercases its title, and the mock
- * reads that off the shared stylesheet. The flag was a second copy of that decision and had already
+ * There is no `uppercaseTitle` flag any more: every PDF cover uppercases its title, and so does
+ * the mock. The flag was a second copy of that decision and had already
  * gone stale, showing three covers in sentence case that the PDF sets in caps.
  */
 export const REPORT_COVER_PRESETS = [
@@ -315,10 +314,8 @@ export const REPORT_COVER_PRESETS = [
  * It is a mock for speed — it updates as you drag a colour picker, where a PDF relayout cannot — so
  * it will never be pixel-identical to the real thing. What it must not do is disagree about a
  * *branding decision*, because that is the one thing it exists to show. So every such decision is
- * read from the same theme and stylesheet the PDF uses rather than restated here: the colours, the
+ * read from `createReportTheme` and `resolveCoverImage` rather than restated here: the colours, the
  * text colour placed on the brand colour, and how the cover image resolves.
- *
- * `CippBrandingCoverPreview.test.jsx` compares the two and fails if they drift.
  */
 // Loads an uploaded font family ({ id, version, faces }) into the page and returns the CSS family
 // to draw with, or undefined while it loads, when it cannot be loaded or when none is chosen: the
@@ -380,7 +377,6 @@ const CippBrandingCoverPreview = ({
     secondaryColour,
     coverFooterText,
   });
-  const styles = createReportStyles(theme);
   const preset =
     REPORT_COVER_PRESETS.find((item) => item.id === reportType) || REPORT_COVER_PRESETS[0];
   const coverSrc = resolveCoverImage({ coverImage, coverImageId, coverStock });
@@ -467,7 +463,7 @@ const CippBrandingCoverPreview = ({
           sx={{
             textTransform: "uppercase",
             letterSpacing: 0.5,
-            color: styles.dateStamp.color,
+            color: theme.palette.coverText,
             fontSize: 11,
           }}
         >
@@ -480,10 +476,10 @@ const CippBrandingCoverPreview = ({
           data-testid="cover-label"
           sx={{
             display: "inline-block",
-            bgcolor: styles.coverLabel.backgroundColor,
+            bgcolor: theme.primary,
             // Not hardcoded white: the PDF picks this by contrast, so a pale brand colour gets dark
             // text there. Hardcoding it here showed an unreadable cover the report never produces.
-            color: styles.coverLabel.color,
+            color: theme.onPrimary,
             px: 2,
             py: 0.75,
             borderRadius: 5,
@@ -503,35 +499,32 @@ const CippBrandingCoverPreview = ({
             fontSize: { xs: 28, md: 36 },
             fontWeight: "bold",
             fontFamily: headingFamily,
-            color: styles.mainTitle.color,
+            color: theme.palette.coverText,
             lineHeight: 1.1,
             letterSpacing: -0.5,
             mb: 2,
             whiteSpace: "pre-line",
-            // Read off the shared sheet rather than a per-report flag. Every PDF cover uppercases
-            // its title now, and a flag repeating that decision is a copy that can go stale — it
-            // already had, showing three covers in sentence case that the PDF sets in caps.
-            textTransform: styles.mainTitle.textTransform,
+            textTransform: "uppercase",
           }}
         >
           {preset.title}
           {"\n"}
-          <Box component="span" sx={{ color: styles.titleAccent.color }}>
+          <Box component="span" sx={{ color: theme.primary }}>
             {preset.accent}
           </Box>
         </Typography>
         <Typography
-          sx={{ fontSize: 13, color: styles.subtitle.color, mb: 4, maxWidth: 280, lineHeight: 1.5 }}
+          sx={{ fontSize: 13, color: theme.palette.coverText, mb: 4, maxWidth: 280, lineHeight: 1.5 }}
         >
           {preset.subtitle}
         </Typography>
         <Typography
-          sx={{ fontSize: 16, fontWeight: "bold", color: styles.coverMetaLabel.color, mb: 0.5 }}
+          sx={{ fontSize: 16, fontWeight: "bold", color: theme.palette.coverText, mb: 0.5 }}
         >
           {preset.metaPrimary}
         </Typography>
         {preset.metaSecondary && (
-          <Typography sx={{ fontSize: 12, color: styles.coverMetavalue.color }}>
+          <Typography sx={{ fontSize: 12, color: theme.palette.subtitle }}>
           {preset.metaSecondary}
         </Typography>
         )}
@@ -539,7 +532,7 @@ const CippBrandingCoverPreview = ({
           <Typography
             sx={{
               fontSize: 11,
-              color: styles.coverMetaNote.color,
+              color: theme.palette.subtitle,
               textTransform: "uppercase",
               letterSpacing: 0.5,
               mt: 1,
@@ -554,7 +547,7 @@ const CippBrandingCoverPreview = ({
         <Typography
           sx={{
             fontSize: 10,
-            color: styles.confidential.color,
+            color: theme.palette.footer,
             textTransform: "uppercase",
             letterSpacing: 1,
           }}

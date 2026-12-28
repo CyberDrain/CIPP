@@ -318,7 +318,7 @@ const ReasonList = ({
 const CoverageWhyOffCanvas = ({ row, tenantFilter }) => {
   const nestedAssignedIds = useMemo(() => collectNestResolveGroupIds(row), [row])
   const nestedKey = nestedAssignedIds.join(',')
-  const nestBulk = ApiPostCall({ urlFromData: true })
+  const nestBulk = ApiPostCall({})
   const nestFetchedKey = useRef(null)
 
   useEffect(() => {
@@ -698,5 +698,3 @@ export const CippCAPolicyCoverageDrawer = ({
     </>
   )
 }
-
-export default CippCAPolicyCoverageDrawer

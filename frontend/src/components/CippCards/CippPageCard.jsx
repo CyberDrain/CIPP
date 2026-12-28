@@ -1,27 +1,18 @@
-import { useRouter } from "next/router";
-import { CippIcons } from "../../utils/icon-registry";
-import { Box, Container, Stack, Button, SvgIcon, Typography, Card } from "@mui/material";
+import { Box, Container, Stack, Typography, Card } from "@mui/material";
 import { CippHead } from "../CippComponents/CippHead";
 import { useTitleClaimedByTabPicker } from "../../layouts/tab-navigation-context";
 const CippPageCard = (props) => {
   const {
     title,
-    backButtonTitle = "Back",
     children,
     cardSize = "xl",
     hideTitleText = false,
-    hideBackButton = false,
     noTenantInHead = false,
     infoBar,
   } = props;
-  const router = useRouter();
   // On mobile the tab picker directly above already reads as this page's heading whenever
   // its current tab label is the same string — printing the h4 too said "CIPP Roles" twice.
   const titleClaimed = useTitleClaimedByTabPicker(title);
-
-  const handleBackClick = () => {
-    router.back(); // Navigate to the previous page when the button is clicked
-  };
 
   return (
     <>

@@ -45,12 +45,10 @@ export const CippPermissionResults = (props) => {
   const accessTokenHeaders = ["Name", "UserPrincipalName", "IPAddress"];
 
   const addMissingPermissions = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: ["ExecAccessChecks-Permissions"],
   });
 
   const startCPVRefresh = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: ["ExecAccessChecks-Permissions"],
   });
 
@@ -59,7 +57,6 @@ export const CippPermissionResults = (props) => {
     addMissingPermissions.mutate({
       url: "/api/ExecPermissionRepair",
       data: {},
-      queryKey: "RepairPermissions",
     });
   };
 
@@ -67,7 +64,6 @@ export const CippPermissionResults = (props) => {
     startCPVRefresh.mutate({
       url: "/api/ExecCPVRefresh",
       data: {},
-      queryKey: "CPVRefresh",
     });
   };
 
@@ -200,7 +196,6 @@ export const CippPermissionResults = (props) => {
             onClose={() => {
               setOffcanvasVisible(false);
             }}
-            extendedInfo={[]}
           >
             {results?.Results?.Links?.length > 0 && (
               <CippPropertyListCard

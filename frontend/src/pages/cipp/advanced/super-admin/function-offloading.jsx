@@ -25,7 +25,6 @@ const Page = () => {
   });
 
   const deleteOffloadEntry = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: ["execOffloadFunctions", "execOffloadFunctionsSettings"],
   });
 

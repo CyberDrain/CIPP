@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types'
 import { Link, ToggleButton, ToggleButtonGroup } from '@mui/material'
 import { Stack } from '@mui/system'
 import { CippPropertyListCard } from '../CippCards/CippPropertyListCard'
@@ -150,12 +149,6 @@ export const CippInstallFailureViewToggle = ({ views, value, onChange }) => (
   </Stack>
 )
 
-CippInstallFailureViewToggle.propTypes = {
-  views: PropTypes.arrayOf(PropTypes.string).isRequired,
-  value: PropTypes.string.isRequired,
-  onChange: PropTypes.func.isRequired,
-}
-
 const external = (href, text) => (
   <Link href={href} target="_blank" rel="noopener noreferrer">
     {text}
@@ -207,10 +200,6 @@ export const CippAppInstallFailureHelp = ({ row }) => {
   )
 }
 
-CippAppInstallFailureHelp.propTypes = {
-  row: PropTypes.object,
-}
-
 // Drawer body for a grouped row: the advice for an error code, or the failing apps on a device.
 export const CippInstallFailureGroupHelp = ({ row, view }) => {
   const installs = row?.installs ?? []
@@ -256,9 +245,4 @@ export const CippInstallFailureGroupHelp = ({ row, view }) => {
       />
     </Stack>
   )
-}
-
-CippInstallFailureGroupHelp.propTypes = {
-  row: PropTypes.object,
-  view: PropTypes.string,
 }

@@ -5,7 +5,7 @@ import tabOptions from './tabOptions'
 import { Container } from '@mui/system'
 import { Grid } from '@mui/system'
 import { CippInfoBar } from '../../../components/CippCards/CippInfoBar'
-import { ApiPostCall, ApiGetCallWithPagination } from '../../../api/ApiCall'
+import { ApiGetCallWithPagination } from '../../../api/ApiCall'
 import CippPermissionCheck from '../../../components/CippSettings/CippPermissionCheck'
 import { Button } from '@mui/material'
 import { useEffect, useState } from 'react'
@@ -16,7 +16,6 @@ import { CippHead } from '../../../components/CippComponents/CippHead'
 import { usePermissions } from '../../../hooks/use-permissions'
 
 const Page = () => {
-  const [createDefaults, setCreateDefaults] = useState(false)
   const [activeStep, setActiveStep] = useState(0)
   const { checkPermissions } = usePermissions()
   const canViewGdapChecks = checkPermissions(['CIPP.AppSettings.Read'])
@@ -44,28 +43,6 @@ const Page = () => {
     queryKey: 'ListGDAPInvite',
     waiting: true,
   })
-
-  const createCippDefaults = ApiPostCall({
-    urlFromData: true,
-    relatedQueryKeys: ['ListGDAPRoleTemplates*', 'ListGDAPRoles'],
-  })
-
-  useEffect(() => {
-    if (roleTemplates.isSuccess) {
-      var promptCreateDefaults = true
-      // check templates for CIPP Defaults
-      const firstPageResults = roleTemplates?.data?.pages?.[0]?.Results
-      if (
-        firstPageResults &&
-        Array.isArray(firstPageResults) &&
-        firstPageResults.length > 0 &&
-        firstPageResults.find((t) => t?.TemplateId === 'CIPP Defaults')
-      ) {
-        promptCreateDefaults = false
-      }
-      setCreateDefaults(promptCreateDefaults)
-    }
-  }, [roleTemplates])
 
   useEffect(() => {
     if (roleTemplates.isSuccess && pendingInvites.isSuccess) {

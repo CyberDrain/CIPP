@@ -79,7 +79,6 @@ const RetentionPolicy = () => {
       formControl={formControl}
       queryKey={isEdit ? `RetentionPolicy-${name}` : "AddRetentionPolicy"}
       title={isEdit ? `Retention Policy: ${name}` : "Retention Policy"}
-      backButtonTitle="Retention Policies"
       formPageType={isEdit ? "Edit" : "Add"}
       postUrl="/api/ExecManageRetentionPolicies"
       resetForm={false}

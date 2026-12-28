@@ -8,10 +8,8 @@ import { createTheme } from '../src/theme'
 import { SettingsContext } from '../src/contexts/settings-context'
 
 const defaultTheme = createTheme({
-  colorPreset: 'orange',
   direction: 'ltr',
   paletteMode: 'light',
-  contrast: 'high',
 })
 
 const defaultSettings = {

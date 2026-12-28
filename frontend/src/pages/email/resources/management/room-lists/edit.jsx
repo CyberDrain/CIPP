@@ -5,7 +5,6 @@ import { useForm } from "react-hook-form";
 import { Layout as DashboardLayout } from "../../../../../layouts/index";
 import CippFormPage from "../../../../../components/CippFormPages/CippFormPage";
 import CippFormComponent from "../../../../../components/CippComponents/CippFormComponent";
-import { CippFormUserSelector } from "../../../../../components/CippComponents/CippFormUserSelector";
 import { useRouter } from "next/router";
 import { ApiGetCall } from "../../../../../api/ApiCall";
 import { useSettings } from "../../../../../hooks/use-settings";
@@ -103,7 +102,6 @@ const EditRoomList = () => {
             : "Room List"
         }
         formPageType="Edit"
-        backButtonTitle="Room Lists"
         postUrl="/api/EditRoomList"
         customDataformatter={(values) => {
           // Only include allowExternal if it has changed from the original value

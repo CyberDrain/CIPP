@@ -1,4 +1,3 @@
-import React from 'react'
 import { Container, Box, Alert } from '@mui/material'
 import { TabbedLayout } from '../../../layouts/TabbedLayout'
 import { Layout as DashboardLayout } from '../../../layouts/index'

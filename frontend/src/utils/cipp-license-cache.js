@@ -75,35 +75,3 @@ export const addLicensesToCache = (licenses) => {
   cache.timestamp = Date.now();
   saveCache(cache);
 };
-
-/**
- * Check if licenses exist in cache
- * @param {Array<string>} skuIds - Array of skuIds to check
- * @returns {Array<string>} Array of skuIds that are NOT in cache
- */
-export const getMissingFromCache = (skuIds) => {
-  if (!Array.isArray(skuIds) || skuIds.length === 0) return [];
-
-  const cache = getCache();
-  return skuIds.filter((skuId) => !cache.licenses[skuId.toLowerCase()]);
-};
-
-/**
- * Clear the entire license cache
- */
-export const clearLicenseCache = () => {
-  try {
-    localStorage.removeItem(CACHE_KEY);
-  } catch (error) {
-    console.error("Error clearing license cache:", error);
-  }
-};
-
-/**
- * Get all cached licenses
- * @returns {Object} Map of skuId -> displayName
- */
-export const getAllCachedLicenses = () => {
-  const cache = getCache();
-  return cache.licenses;
-};

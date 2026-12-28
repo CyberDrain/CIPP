@@ -190,7 +190,6 @@ const Page = () => {
   return (
     <CippPageCard
       title="Compare Conditional Access Policies"
-      backButtonTitle="Back"
     >
       <CardContent>
         <Stack spacing={3}>

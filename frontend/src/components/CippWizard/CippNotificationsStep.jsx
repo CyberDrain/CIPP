@@ -30,5 +30,3 @@ export const CippNotificationsStep = (props) => {
     </Stack>
   );
 };
-
-export default CippNotificationsStep;

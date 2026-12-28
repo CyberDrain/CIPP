@@ -46,5 +46,3 @@ export const PermissionsReportButton = ({ permissionsData, tenantName }) => (
     errorText="The report could not be generated. Ensure the permissions data has been synced for this tenant."
   />
 )
-
-export default PermissionsReportButton

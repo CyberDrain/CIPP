@@ -1,10 +1,9 @@
-import PropTypes from 'prop-types'
 import { Button, Link, ListItemText, Menu, MenuItem, SvgIcon } from '@mui/material'
 import { usePopover } from '../hooks/use-popover'
 import { CippIcons, getIconByName } from '../utils/icon-registry'
 
 export const BulkActionsMenu = (props) => {
-  const { buttonName, sx, row, actions = [], ...other } = props
+  const { buttonName, sx, actions = [], ...other } = props
   const popover = usePopover()
 
   return (
@@ -83,10 +82,4 @@ export const BulkActionsMenu = (props) => {
       </Menu>
     </>
   );
-}
-
-BulkActionsMenu.propTypes = {
-  onArchive: PropTypes.func,
-  onDelete: PropTypes.func,
-  selectedCount: PropTypes.number,
 }

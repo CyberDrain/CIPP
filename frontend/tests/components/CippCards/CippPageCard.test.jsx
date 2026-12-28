@@ -49,7 +49,7 @@ const tabOptions = [
 const renderPage = (title) =>
   renderWithProviders(
     <TabbedLayout tabOptions={tabOptions}>
-      <CippPageCard title={title} hideBackButton>
+      <CippPageCard title={title}>
         <div>page content</div>
       </CippPageCard>
     </TabbedLayout>

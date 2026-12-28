@@ -102,7 +102,7 @@ namespace CIPP.Reporting
         internal ReportFace? Heading { get; init; }
         internal ReportFace? Body { get; init; }
 
-        /// <summary>Usable content width in points (paper - page padding both sides). Mirrors contentWidth().</summary>
+        /// <summary>Usable content width in points (paper - page padding both sides).</summary>
         public double ContentWidth => ReportStyles.ContentWidth(PageSize, Landscape);
 
         /// <summary>Usable content height in points (paper - page padding both sides).</summary>

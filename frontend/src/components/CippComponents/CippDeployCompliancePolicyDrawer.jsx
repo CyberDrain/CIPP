@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { CippIcons } from "../../utils/icon-registry";
 import { Alert, Button, Divider, Stack } from "@mui/material";
 import { Grid } from "@mui/system";
@@ -294,7 +294,6 @@ export const CippDeployCompliancePolicyDrawer = ({
   ]);
 
   const deployPolicy = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: config?.relatedQueryKeys ?? [],
     onResult: (result) => {
       if (config?.queuesDeploy && result?.Metadata?.QueueId) setQueueId(result.Metadata.QueueId);

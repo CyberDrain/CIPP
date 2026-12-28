@@ -493,5 +493,3 @@ export const CippBecIPReviewDrawer = ({
     </>
   )
 }
-
-export default CippBecIPReviewDrawer

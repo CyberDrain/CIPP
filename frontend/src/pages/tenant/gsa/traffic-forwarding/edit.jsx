@@ -123,7 +123,6 @@ const Page = () => {
     <CippFormPage
       title={profile ? `Traffic Profile: ${profile.name}` : 'Traffic Profile'}
       formPageType="Edit"
-      backButtonTitle="Traffic Forwarding"
       formControl={formControl}
       postUrl="/api/EditGSATrafficForwardingProfile"
       queryKey={['ListGSATrafficForwarding*', 'ListGSARemoteNetworks*']}

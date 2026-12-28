@@ -1,4 +1,3 @@
-import React from "react";
 import { CippIcons } from "../../utils/icon-registry";
 import { Alert, Box, Button, Chip, SvgIcon, Typography } from "@mui/material";
 import { useQueryClient } from "@tanstack/react-query";

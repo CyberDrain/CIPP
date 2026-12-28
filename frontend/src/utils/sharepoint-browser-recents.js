@@ -97,4 +97,3 @@ export function addRecentSharePointSite(tenantFilter, site) {
 }
 
 export const SHAREPOINT_BROWSER_RECENTS_CHANGE_EVENT = CHANGE_EVENT
-export const SHAREPOINT_BROWSER_RECENTS_MAX = MAX_RECENT

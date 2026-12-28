@@ -34,7 +34,6 @@ const Page = () => {
   });
 
   const updatePermissions = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: ["ExecAppPermissionTemplate", "execAppPermissionTemplate*"],
   });
 
@@ -65,7 +64,6 @@ const Page = () => {
       {
         url: "/api/ExecAppPermissionTemplate?Action=Save",
         data: payload,
-        queryKey: "execAppPermissionTemplate",
       },
       {
         onSuccess: () => {
@@ -82,7 +80,7 @@ const Page = () => {
   // Instead of redirecting, we'll display an error message
   if (!template) {
     return (
-      <CippPageCard hideBackButton={false} title="Permission Set Not Found">
+      <CippPageCard title="Permission Set Not Found">
         <CardContent>
           <Alert severity="error" sx={{ mb: 2 }}>
             The requested permission set does not exist or was not specified. Please select a valid
@@ -102,7 +100,6 @@ const Page = () => {
 
   return (
     <CippPageCard
-      hideBackButton={false}
       title={`Edit Permission Set: ${
         initialPermissions?.TemplateName || templateData?.[0]?.TemplateName || name || ""
       }`}

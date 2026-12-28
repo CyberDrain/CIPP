@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { CippIcons } from "../../utils/icon-registry"
 import { Button, Alert, Box, Stack } from "@mui/material";
 import { Grid } from "@mui/system";
@@ -29,7 +29,6 @@ export const CippHVEUserDrawer = ({
   });
 
   const createHVEUser = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: ["Mailboxes"],
   });
 
@@ -44,7 +43,6 @@ export const CippHVEUserDrawer = ({
     createHVEUser.mutate({
       url: "/api/ExecHVEUser",
       data: postData,
-      relatedQueryKeys: ["Mailboxes"],
     });
   };
 

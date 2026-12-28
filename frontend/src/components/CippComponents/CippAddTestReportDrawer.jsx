@@ -56,7 +56,6 @@ export const CippAddTestReportDrawer = ({
   const selectedCustomTests = useWatch({ control: formControl.control, name: 'CustomTests' }) || []
 
   const createReport = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: ['ListTestReports', '*-ListTests-*'],
   })
 

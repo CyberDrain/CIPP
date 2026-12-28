@@ -500,7 +500,6 @@ const Page = () => {
       actions={channel ? headerActions : []}
       actionsData={actionsData}
       queryKeys={[channelKey]}
-      backUrl={`/identity/administration/groups/group/channels?groupId=${teamId}`}
       isFetching={ready && channelRequest.isLoading}
     >
       <CippHead title={title} />

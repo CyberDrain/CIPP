@@ -181,5 +181,3 @@ export const CippPolicyCompareDialog = ({
     </Dialog>
   )
 }
-
-export default CippPolicyCompareDialog

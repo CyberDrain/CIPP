@@ -21,7 +21,6 @@ const AddSiteForm = () => {
       title="SharePoint Site"
       postUrl="/api/AddSite"
       formControl={formControl}
-      backButtonTitle="Back to Sites"
     >
       <Grid container spacing={2} sx={{ mb: 2 }}>
         <Grid size={{ xs: 12 }}>

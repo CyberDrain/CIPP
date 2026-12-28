@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo } from "react";
 import { usePathname } from "next/navigation";
 import { useRouter } from "next/router";
-import PropTypes from "prop-types";
 import {
   Alert,
   Box,
@@ -15,7 +14,7 @@ import {
   Typography,
 } from "@mui/material";
 import { ActionsMenu } from "../components/actions-menu";
-import { CippIcons, getIconByName } from "../utils/icon-registry"
+import { getIconByName } from "../utils/icon-registry"
 import { useIsMobileLayout } from "../hooks/use-breakpoint";
 import { useActionsDispatch } from "../hooks/use-actions-dispatch";
 import { TabNavigationContext, useTabNavigationValue } from "./tab-navigation-context";
@@ -36,7 +35,6 @@ export const HeaderedTabbedLayout = (props) => {
     // action mutates successfully and never invalidates the page query.
     queryKeys,
     isFetching = false,
-    backUrl,
     // Optional replacement for the title Typography — same slot, same truncation duties.
     titleControl,
   } = props;
@@ -85,8 +83,8 @@ export const HeaderedTabbedLayout = (props) => {
   // navigation collapses to a picker in the title row — the one part of that row that is
   // empty at this width, since the Actions menu gets clipped here and moves to the FAB.
   const actionsDispatch = useActionsDispatch({ actions, data: actionsData, queryKeys });
-  // No isFetching term: the desktop menu's equivalent `disabled` prop is swallowed by
-  // ActionsMenu's unspread ...other, so including it here greyed out every action on mobile
+  // No isFetching term: the desktop menu's equivalent `disabled` prop is never read by
+  // ActionsMenu, so including it here greyed out every action on mobile
   // during a background refetch while desktop left them clickable. Actions operate on
   // stale-but-present data quite happily; aligning down keeps the two surfaces identical
   // without changing desktop.
@@ -330,34 +328,4 @@ export const HeaderedTabbedLayout = (props) => {
       )}
     </TabNavigationContext.Provider>
   );
-};
-
-HeaderedTabbedLayout.propTypes = {
-  children: PropTypes.node,
-  tabOptions: PropTypes.arrayOf(
-    PropTypes.shape({
-      label: PropTypes.string.isRequired,
-      path: PropTypes.string.isRequired,
-      icon: PropTypes.string,
-      iconPosition: PropTypes.oneOf(["bottom", "end", "start", "top"]),
-    })
-  ).isRequired,
-  title: PropTypes.string.isRequired,
-  subtitle: PropTypes.arrayOf(
-    PropTypes.oneOfType([
-      PropTypes.shape({
-        icon: PropTypes.node.isRequired,
-        // Often a copy-chip (or other node), not plain text — see users/groups headers.
-        text: PropTypes.node.isRequired,
-      }),
-      PropTypes.shape({ component: PropTypes.node.isRequired }),
-    ])
-  ),
-  actions: PropTypes.arrayOf(
-    PropTypes.shape({
-      label: PropTypes.string.isRequired,
-      handler: PropTypes.func.isRequired,
-    })
-  ),
-  isFetching: PropTypes.bool,
 };

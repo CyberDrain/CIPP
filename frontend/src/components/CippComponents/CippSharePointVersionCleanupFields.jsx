@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types'
 import { useEffect } from 'react'
 import { Controller, useWatch } from 'react-hook-form'
 import {
@@ -148,19 +147,6 @@ const VersionCleanupSlider = ({
     }}
   />
 )
-
-VersionCleanupSlider.propTypes = {
-  formHook: PropTypes.object.isRequired,
-  name: PropTypes.string.isRequired,
-  label: PropTypes.string.isRequired,
-  min: PropTypes.number.isRequired,
-  max: PropTypes.number.isRequired,
-  step: PropTypes.number,
-  marks: PropTypes.array,
-  valueLabelFormat: PropTypes.func,
-  defaultValue: PropTypes.number.isRequired,
-  rules: PropTypes.object,
-}
 
 /**
  * Shared version-cleanup mode fields for Storage Report cleanup and site capacity dialog.
@@ -354,11 +340,3 @@ export const CippSharePointVersionCleanupFields = ({
     </>
   )
 }
-
-CippSharePointVersionCleanupFields.propTypes = {
-  formHook: PropTypes.object.isRequired,
-  tenantFilter: PropTypes.string,
-  siteUrl: PropTypes.string,
-}
-
-export default CippSharePointVersionCleanupFields

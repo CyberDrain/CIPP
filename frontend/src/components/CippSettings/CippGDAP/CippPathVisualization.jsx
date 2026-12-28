@@ -1,6 +1,5 @@
-import React from "react";
 import { CippIcons } from "../../../utils/icon-registry"
-import { Box, Typography, Chip, Stack, Paper } from "@mui/material";
+import { Box, Typography, Stack, Paper } from "@mui/material";
 import { CippFlowDiagram } from "./CippFlowDiagram";
 
 /**

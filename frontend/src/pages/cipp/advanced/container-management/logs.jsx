@@ -85,7 +85,6 @@ const getLevelLabel = (level) => {
 const ContainerLogsFilter = ({ onSubmitFilter }) => {
   const [expanded, setExpanded] = useState(true);
   const [tabValue, setTabValue] = useState(0); // 0 = Query, 1 = Guided
-  const [selectedPreset, setSelectedPreset] = useState(null);
 
   // Query mode form
   const queryForm = useForm({
@@ -137,7 +136,6 @@ const ContainerLogsFilter = ({ onSubmitFilter }) => {
       const preset = Array.isArray(queryPreset) ? queryPreset[0] : queryPreset;
       if (preset?.query) {
         queryForm.setValue("query", preset.query);
-        setSelectedPreset(preset);
         queryForm.setValue("queryPreset", null);
       }
     }
@@ -222,7 +220,6 @@ const ContainerLogsFilter = ({ onSubmitFilter }) => {
   const handleClear = () => {
     if (tabValue === 0) {
       queryForm.reset();
-      setSelectedPreset(null);
     } else {
       guidedForm.reset();
     }

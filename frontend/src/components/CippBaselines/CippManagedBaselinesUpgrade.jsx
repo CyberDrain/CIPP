@@ -198,5 +198,3 @@ export const CippManagedBaselinesUpgrade = () => {
     </Stack>
   )
 }
-
-export default CippManagedBaselinesUpgrade

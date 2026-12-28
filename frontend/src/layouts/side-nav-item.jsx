@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CippIcons } from "../utils/icon-registry";
 import NextLink from "next/link";
-import PropTypes from "prop-types";
 import { Box, ButtonBase, Collapse, SvgIcon, Stack } from "@mui/material";
 import { useUserBookmarks } from "../hooks/use-user-bookmarks";
 import { useSettings } from "../hooks/use-settings";
@@ -288,17 +287,4 @@ export const SideNavItem = (props) => {
       </Stack>
     </li>
   );
-};
-
-SideNavItem.propTypes = {
-  active: PropTypes.bool,
-  children: PropTypes.any,
-  collapse: PropTypes.bool,
-  depth: PropTypes.number,
-  external: PropTypes.bool,
-  icon: PropTypes.any,
-  openImmediately: PropTypes.bool,
-  path: PropTypes.string,
-  scope: PropTypes.string,
-  title: PropTypes.string.isRequired,
 };

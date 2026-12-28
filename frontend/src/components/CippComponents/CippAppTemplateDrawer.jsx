@@ -1,4 +1,4 @@
-import React, { useEffect, useCallback, useState } from 'react'
+import { useEffect, useCallback, useState } from 'react'
 import { CippIcons } from '../../utils/icon-registry'
 import {
   Button,
@@ -130,8 +130,8 @@ export const CippAppTemplateDrawer = ({
     updateSearchSelection(searchQuerySelection)
   }, [updateSearchSelection, searchQuerySelection])
 
-  const ChocosearchResults = ApiPostCall({ urlFromData: true })
-  const winGetSearchResults = ApiPostCall({ urlFromData: true })
+  const ChocosearchResults = ApiPostCall({})
+  const winGetSearchResults = ApiPostCall({})
   const downloadCall = ApiPostCall({})
   const [downloadingIndex, setDownloadingIndex] = useState(null)
   const [downloadError, setDownloadError] = useState(null)
@@ -163,7 +163,6 @@ export const CippAppTemplateDrawer = ({
   }
 
   const saveTemplate = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: ['ListAppTemplates*', 'ListAppPackageStorage'],
   })
 
@@ -172,14 +171,12 @@ export const CippAppTemplateDrawer = ({
       ChocosearchResults.mutate({
         url: '/api/ListAppsRepository',
         data: { search: searchText },
-        queryKey: `SearchApp-${searchText}-${type}`,
       })
     }
     if (type === 'StoreApp') {
       winGetSearchResults.mutate({
         url: '/api/ListPotentialApps',
         data: { searchString: searchText, type: 'WinGet' },
-        queryKey: `SearchApp-${searchText}-${type}`,
       })
     }
   }

@@ -101,5 +101,3 @@ export const CippBaselinesStep = (props) => {
     </Stack>
   );
 };
-
-export default CippBaselinesStep;

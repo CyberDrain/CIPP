@@ -12,7 +12,7 @@ export const CippDirectTenantDeploy = (props) => {
     required: true,
   });
 
-  const addTenant = ApiPostCall({ urlfromdata: true, relatedQueryKeys: ["tenants-table"] });
+  const addTenant = ApiPostCall({ relatedQueryKeys: ["tenants-table"] });
 
   useEffect(() => {
     if (addTenant.isSuccess) {
@@ -79,5 +79,3 @@ export const CippDirectTenantDeploy = (props) => {
     </Stack>
   );
 };
-
-export default CippDirectTenantDeploy;

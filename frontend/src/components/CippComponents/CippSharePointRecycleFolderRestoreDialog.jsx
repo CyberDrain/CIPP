@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CippIcons } from '../../utils/icon-registry'
-import PropTypes from 'prop-types'
 import {
   Alert,
   Button,
@@ -101,14 +100,4 @@ export const CippSharePointRecycleFolderRestoreDialog = ({
       </DialogActions>
     </Dialog>
   );
-}
-
-CippSharePointRecycleFolderRestoreDialog.propTypes = {
-  open: PropTypes.bool,
-  onClose: PropTypes.func,
-  folderLabel: PropTypes.string,
-  items: PropTypes.array,
-  onConfirm: PropTypes.func,
-  isPending: PropTypes.bool,
-  error: PropTypes.any,
 }

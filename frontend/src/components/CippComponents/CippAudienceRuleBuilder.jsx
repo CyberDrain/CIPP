@@ -465,5 +465,3 @@ export const CippAudienceRuleBuilder = ({
     />
   </Stack>
 )
-
-export default CippAudienceRuleBuilder

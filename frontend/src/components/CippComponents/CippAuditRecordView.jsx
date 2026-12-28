@@ -574,5 +574,3 @@ export const CippAuditRecordView = ({ raw }) => {
     </Card>
   )
 }
-
-export default CippAuditRecordView

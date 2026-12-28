@@ -141,18 +141,6 @@ export const lighten = (hex, amount) => mixColour(hex, '#FFFFFF', amount)
 export const darken = (hex, amount) => mixColour(hex, '#000000', amount)
 
 /**
- * `hex` as an `rgba()` string.
- *
- * react-pdf has no opacity on a background colour, so a scrim over a photograph has to be expressed
- * as a translucent fill. The hero pages need one that follows their background colour rather than
- * being fixed to black.
- */
-export const withAlpha = (hex, alpha) => {
-  const { r, g, b } = toRgb(hex)
-  return `rgba(${r}, ${g}, ${b}, ${Math.max(0, Math.min(1, alpha))})`
-}
-
-/**
  * A five-colour categorical series from the two brand colours.
  *
  * When only one colour is branded the series has to come from tints of it alone, which are hard to
@@ -428,18 +416,4 @@ export const createReportTheme = (branding) => {
     // several of them say something more specific than "Confidential & Proprietary".
     coverFooterText: branding?.coverFooterText || '',
   }
-}
-
-/**
- * Reports written before the theme existed pass a bare colour string. Accept either so the whole
- * tree does not have to convert at once.
- */
-export const asReportTheme = (themeOrColour) => {
-  if (themeOrColour && typeof themeOrColour === 'object' && 'primary' in themeOrColour) {
-    return themeOrColour
-  }
-  if (typeof themeOrColour === 'string') {
-    return createReportTheme({ colour: themeOrColour })
-  }
-  return createReportTheme(themeOrColour)
 }

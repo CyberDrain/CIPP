@@ -19,7 +19,7 @@ export const CippDeploymentStep = (props) => {
     <Stack spacing={3}>
       <Stack spacing={2}>
         {values.selectedOption === "UpdateTokens" && (
-          <CIPPDeploymentUpdateTokens formControl={formControl} />
+          <CIPPDeploymentUpdateTokens />
         )}
 
         {values.selectedOption === "Manual" && (

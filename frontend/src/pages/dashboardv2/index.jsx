@@ -176,14 +176,6 @@ const Page = () => {
     withLoginHint,
   ])
 
-  const formatNumber = (num) => {
-    if (!num && num !== 0) return '0'
-    if (num >= 1000) {
-      return (num / 1000).toFixed(1) + 'K'
-    }
-    return num.toLocaleString()
-  }
-
   if (isAllTenants) {
     // No top margin, matching CippTablePage: the layout's breadcrumb Divider already carries mb: 2.
     // xs bottom margin clears the mobile page-actions FAB (~76px), matching CippMobileCardList's pb: 10.

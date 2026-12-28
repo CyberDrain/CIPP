@@ -7,8 +7,6 @@ export const CippFormDomainSelector = ({
   formControl,
   name,
   label,
-  allTenants = false,
-  type = 'multiple',
   multiple = false,
   preselectDefaultDomain = true,
   showRefresh = false,

@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { Button, Divider, Stack } from "@mui/material";
 import { CippIcons } from "../../utils/icon-registry";
 import { Grid } from "@mui/system";
@@ -30,7 +30,6 @@ export const CippAddEquipmentDrawer = ({
   const { isValid } = useFormState({ control: formControl.control });
 
   const addEquipment = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: [`Equipment - ${tenantDomain}`],
   });
 
@@ -60,7 +59,6 @@ export const CippAddEquipmentDrawer = ({
     addEquipment.mutate({
       url: "/api/AddEquipmentMailbox",
       data: shippedValues,
-      relatedQueryKeys: [`Equipment - ${tenantDomain}`],
     });
   };
 

@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types'
 import { useMemo, useState } from 'react'
 import { Alert, Box, Chip, Skeleton, Stack, Tab, Tabs, Typography } from '@mui/material'
 import { ApiGetCall } from '../../api/ApiCall'
@@ -108,11 +107,4 @@ export const CippIntuneDeploymentStatus = ({
       {body}
     </Box>
   )
-}
-
-CippIntuneDeploymentStatus.propTypes = {
-  row: PropTypes.object,
-  tenant: PropTypes.string,
-  type: PropTypes.string,
-  url: PropTypes.string,
 }

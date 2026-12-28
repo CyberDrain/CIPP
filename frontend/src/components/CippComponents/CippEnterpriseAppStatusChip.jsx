@@ -22,5 +22,3 @@ export const CippEnterpriseAppStatusChip = ({ accountEnabled }) => {
     </Tooltip>
   )
 }
-
-export default CippEnterpriseAppStatusChip

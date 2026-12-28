@@ -480,5 +480,3 @@ export const CippAudienceForm = ({
     </Stack>
   )
 }
-
-export default CippAudienceForm

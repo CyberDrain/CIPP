@@ -1,4 +1,3 @@
-import React from "react";
 import { Divider } from "@mui/material";
 import { Grid } from "@mui/system";
 import { useForm } from "react-hook-form";
@@ -27,7 +26,6 @@ const TeamsAddTeamForm = () => {
       formControl={formControl}
       queryKey="Teams-AddTeam"
       title="Team"
-      backButtonTitle="Teams Overview"
       postUrl="/api/AddTeam"
       resetForm={true}
       customDataformatter={(values) => {

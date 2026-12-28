@@ -2,14 +2,10 @@ import { Button, SvgIcon, Typography } from "@mui/material";
 import { CippIcons } from "../../utils/icon-registry";
 import CippButtonCard from "../CippCards/CippButtonCard";
 import { ApiPostCall } from "../../api/ApiCall";
-import { useDialog } from "../../hooks/use-dialog";
 import Link from "next/link";
 
 const CippBackupSettings = () => {
-  const createDialog = useDialog();
-  const backupAction = ApiPostCall({
-    datafromUrl: true,
-  });
+  const backupAction = ApiPostCall({});
 
   const BackupButtons = () => {
     return (

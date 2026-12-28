@@ -1,7 +1,6 @@
 import { useCallback, useState } from 'react';
 import { CippIcons } from '../utils/icon-registry';
 import NextLink from 'next/link';
-import PropTypes from 'prop-types';
 import { Box, ButtonBase, Collapse, SvgIcon } from '@mui/material';
 
 export const MobileNavItem = (props) => {
@@ -9,7 +8,6 @@ export const MobileNavItem = (props) => {
     active = false,
     children,
     depth = 0,
-    disabled = false,
     external = false,
     icon,
     openImmediately = false,
@@ -178,17 +176,4 @@ export const MobileNavItem = (props) => {
       </ButtonBase>
     </li>
   );
-};
-
-MobileNavItem.propTypes = {
-  active: PropTypes.bool,
-  children: PropTypes.node,
-  depth: PropTypes.number,
-  disabled: PropTypes.bool,
-  external: PropTypes.bool,
-  icon: PropTypes.node,
-  openImmediately: PropTypes.bool,
-  path: PropTypes.string,
-  scope: PropTypes.string,
-  title: PropTypes.string.isRequired
 };

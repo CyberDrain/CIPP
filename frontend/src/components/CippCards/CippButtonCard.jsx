@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react'
+import { useEffect } from 'react'
 import { CippIcons } from '../../utils/icon-registry'
 import {
   Card,

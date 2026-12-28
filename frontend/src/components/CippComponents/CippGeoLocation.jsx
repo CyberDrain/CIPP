@@ -10,7 +10,6 @@ const CippMap = dynamic(() => import("./CippMap"), { ssr: false });
 
 export default function CippGeoLocation({
   ipAddress,
-  cardProps,
   showIpAddress = false,
   displayIpAddress = null,
 }) {
@@ -36,8 +35,6 @@ export default function CippGeoLocation({
   const [markerPopupContents, setMarkerPopupContents] = useState(null);
 
   const geoLookup = ApiPostCall({
-    urlFromData: true,
-    queryKey: "GeoIPLookup-" + ipAddress,
     onResult: (result) => {
       setLocationInfo(result);
       var propertyList = [];

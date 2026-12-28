@@ -1,4 +1,3 @@
-import PropTypes from "prop-types";
 import { Stack } from "@mui/material";
 
 /**
@@ -41,9 +40,4 @@ export const CippWizardActionsRow = (props) => {
       {children}
     </Stack>
   );
-};
-
-CippWizardActionsRow.propTypes = {
-  sx: PropTypes.object,
-  children: PropTypes.node,
 };

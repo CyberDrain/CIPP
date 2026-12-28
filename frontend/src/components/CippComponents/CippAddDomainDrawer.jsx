@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { CippIcons } from "../../utils/icon-registry";
-import { Button, Box, Alert } from "@mui/material";
+import { Button, Alert } from "@mui/material";
 import { useForm, useFormState } from "react-hook-form";
 import { CippOffCanvas } from "./CippOffCanvas";
 import { CippApiResults } from "./CippApiResults";
@@ -25,7 +25,6 @@ export const CippAddDomainDrawer = ({
   });
 
   const createDomain = ApiPostCall({
-    datafromUrl: true,
     relatedQueryKeys: [`Domains - ${userSettingsDefaults.currentTenant}`],
   });
 

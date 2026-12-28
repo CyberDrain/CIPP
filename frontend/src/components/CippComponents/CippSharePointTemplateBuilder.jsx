@@ -1488,5 +1488,3 @@ export const CippSharePointTemplateBuilderSkeleton = () => (
     </Box>
   </Box>
 );
-
-export default CippSharePointTemplateBuilder;

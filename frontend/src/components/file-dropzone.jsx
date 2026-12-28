@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { CippIcons } from '../utils/icon-registry';
 import { useDropzone } from 'react-dropzone';
 import { Avatar, Box, SvgIcon, Typography } from '@mui/material';
@@ -69,14 +68,4 @@ export const FileDropzone = (props) => {
       <input {...getInputProps()} />
     </Box>
   );
-};
-
-FileDropzone.propTypes = {
-  accept: PropTypes.objectOf(PropTypes.arrayOf(PropTypes.string)),
-  caption: PropTypes.string,
-  maxFiles: PropTypes.number,
-  maxSize: PropTypes.number,
-  minSize: PropTypes.number,
-  onDrop: PropTypes.func,
-  sx: PropTypes.object
 };

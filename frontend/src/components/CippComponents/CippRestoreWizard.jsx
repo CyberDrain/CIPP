@@ -217,7 +217,6 @@ export const CippRestoreWizard = ({
     setExpandedCategories((prev) => ({ ...prev, [key]: !prev[key] }));
 
   const restoreAction = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: ["BackupList"],
   });
 
@@ -706,5 +705,3 @@ export const CippRestoreWizard = ({
     </Dialog>
   );
 };
-
-export default CippRestoreWizard;

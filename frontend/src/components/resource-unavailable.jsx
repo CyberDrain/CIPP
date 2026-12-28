@@ -1,4 +1,3 @@
-import PropTypes from "prop-types";
 import { CippIcons } from "../utils/icon-registry";
 import { Box, Button, SvgIcon, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
@@ -60,10 +59,4 @@ export const ResourceUnavailable = (props) => {
       )}
     </ResourceUnavailableRoot>
   );
-};
-
-ResourceUnavailable.propTypes = {
-  message: PropTypes.string,
-  onCreate: PropTypes.func,
-  sx: PropTypes.object,
 };

@@ -18,7 +18,6 @@ const CippLogRetentionSettings = ({
   });
 
   const retentionChange = ApiPostCall({
-    datafromUrl: true,
     relatedQueryKeys: `${endpoint}Settings`,
   });
 
@@ -48,7 +47,6 @@ const CippLogRetentionSettings = ({
     retentionChange.mutate({
       url: `/api/${endpoint}`,
       data: { RetentionDays: days },
-      queryKey: `${endpoint}Post`,
     });
   };
 

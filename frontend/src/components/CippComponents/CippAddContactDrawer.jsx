@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { Button, Divider, Stack } from "@mui/material";
 import { CippIcons } from "../../utils/icon-registry"
 import { Grid } from "@mui/system";
@@ -42,7 +42,6 @@ export const CippAddContactDrawer = ({
   const { isValid } = useFormState({ control: formControl.control });
 
   const addContact = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: ["Contacts*"],
   });
 
@@ -101,7 +100,6 @@ export const CippAddContactDrawer = ({
     addContact.mutate({
       url: "/api/AddContact",
       data: shippedValues,
-      relatedQueryKeys: ["Contacts*"],
     });
   };
 

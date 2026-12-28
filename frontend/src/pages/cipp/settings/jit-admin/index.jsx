@@ -52,7 +52,6 @@ const Page = () => {
     queryKey: 'jitAdminSettings',
   })
   const jitChange = ApiPostCall({
-    datafromUrl: true,
     relatedQueryKeys: ['jitAdminSettings'],
   })
 
@@ -95,7 +94,6 @@ const Page = () => {
         RequireApproval: formData.RequireApproval,
         ApprovalRules: formData.ApprovalRules,
       },
-      queryKey: 'jitAdminSettingsPost',
     })
   }
 

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CippIcons } from '../../utils/icon-registry'
-import PropTypes from 'prop-types'
 import axios from 'axios'
 import {
   Alert,
@@ -284,13 +283,6 @@ const LibraryCopyStatusPanel = ({ status, operationId, refreshing, onRefresh }) 
   );
 }
 
-LibraryCopyStatusPanel.propTypes = {
-  status: PropTypes.object,
-  operationId: PropTypes.string.isRequired,
-  refreshing: PropTypes.bool,
-  onRefresh: PropTypes.func.isRequired,
-}
-
 const LibraryCopyPane = ({
   label,
   tenantFilter,
@@ -442,20 +434,6 @@ const LibraryCopyPane = ({
       )}
     </Box>
   );
-}
-
-LibraryCopyPane.propTypes = {
-  label: PropTypes.string.isRequired,
-  tenantFilter: PropTypes.string,
-  initialSite: PropTypes.object,
-  initialLibrary: PropTypes.object,
-  selectedSite: PropTypes.object,
-  selectedLibrary: PropTypes.object,
-  onSelectSite: PropTypes.func.isRequired,
-  onSelectLibrary: PropTypes.func.isRequired,
-  onClearLibrary: PropTypes.func.isRequired,
-  otherSiteId: PropTypes.string,
-  otherListId: PropTypes.string,
 }
 
 export const CippSharePointLibraryCopyDialog = ({
@@ -784,20 +762,4 @@ export const CippSharePointLibraryCopyDialog = ({
       </Dialog>
     </>
   );
-}
-
-CippSharePointLibraryCopyDialog.propTypes = {
-  open: PropTypes.bool.isRequired,
-  onClose: PropTypes.func.isRequired,
-  tenantFilter: PropTypes.string,
-  sourceSite: PropTypes.shape({
-    id: PropTypes.string,
-    webUrl: PropTypes.string,
-    displayName: PropTypes.string,
-  }),
-  sourceLibrary: PropTypes.shape({
-    id: PropTypes.string,
-    displayName: PropTypes.string,
-    template: PropTypes.string,
-  }),
 }

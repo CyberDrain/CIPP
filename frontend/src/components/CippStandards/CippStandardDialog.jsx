@@ -32,7 +32,6 @@ import {
 } from "@mui/material";
 import { Grid } from "@mui/system";
 import { useState, useCallback, useMemo, memo, useEffect } from "react";
-import { debounce } from "lodash";
 import { Virtuoso } from "react-virtuoso";
 import ReactMarkdown from "react-markdown";
 
@@ -624,9 +623,7 @@ CompactStandardList.displayName = "CompactStandardList";
 const CippStandardDialog = ({
   dialogOpen,
   handleCloseDialog,
-  setSearchQuery,
   categories,
-  filterStandards,
   selectedStandards,
   handleToggleSingleStandard,
   handleAddMultipleStandard,
@@ -653,8 +650,6 @@ const CippStandardDialog = ({
       setSortOrder("asc"); // Names: A-Z
     } else if (sortBy === "addedDate") {
       setSortOrder("desc"); // Dates: Newest first
-    } else if (sortBy === "impact") {
-      setSortOrder("desc"); // Impact: High to Low
     }
   }, [sortBy]);
 
@@ -871,26 +866,6 @@ const CippStandardDialog = ({
             aValue = new Date(a.addedDate || "1900-01-01");
             bValue = new Date(b.addedDate || "1900-01-01");
             break;
-          case "category":
-            aValue = a.cat?.toLowerCase() || "";
-            bValue = b.cat?.toLowerCase() || "";
-            break;
-          case "impact":
-            // Sort by impact priority: High > Medium > Low
-            const impactOrder = { "High Impact": 3, "Medium Impact": 2, "Low Impact": 1 };
-            aValue = impactOrder[a.impact] || 0;
-            bValue = impactOrder[b.impact] || 0;
-            break;
-          case "recommendedBy":
-            aValue =
-              a.recommendedBy && a.recommendedBy.length > 0
-                ? a.recommendedBy.join(", ").toLowerCase()
-                : "";
-            bValue =
-              b.recommendedBy && b.recommendedBy.length > 0
-                ? b.recommendedBy.join(", ").toLowerCase()
-                : "";
-            break;
           default:
             aValue = a.label.toLowerCase();
             bValue = b.label.toLowerCase();
@@ -919,14 +894,6 @@ const CippStandardDialog = ({
     [handleAddMultipleStandard],
   );
 
-  // Optimize search debounce with a higher timeout for better performance
-  const handleSearchQueryChange = useCallback(
-    debounce((query) => {
-      setSearchQuery(query.trim());
-    }, 350), // Increased debounce time for better performance
-    [setSearchQuery],
-  );
-
   // Only process visible categories on demand to improve performance
   const [processedItems, setProcessedItems] = useState([]);
 
@@ -935,9 +902,8 @@ const CippStandardDialog = ({
     (e) => {
       const value = e.target.value;
       setLocalSearchQuery(value);
-      handleSearchQueryChange(value);
     },
-    [handleSearchQueryChange],
+    [],
   );
 
   // Clear all filters
@@ -952,8 +918,7 @@ const CippStandardDialog = ({
     setSortBy("addedDate");
     setSortOrder("desc");
     setViewMode("card"); // Reset to card view
-    handleSearchQueryChange("");
-  }, [handleSearchQueryChange]);
+  }, []);
 
   // Clear dialog state on close
   const handleClose = useCallback(() => {
@@ -965,9 +930,8 @@ const CippStandardDialog = ({
     setShowOnlyNew(false);
     setStatusFilter("all");
     setViewMode("card"); // Reset to card view
-    handleSearchQueryChange(""); // Clear parent search state
     handleCloseDialog();
-  }, [handleCloseDialog, handleSearchQueryChange]);
+  }, [handleCloseDialog]);
 
   // Process standards data only when dialog is opened, to improve performance
   useEffect(() => {

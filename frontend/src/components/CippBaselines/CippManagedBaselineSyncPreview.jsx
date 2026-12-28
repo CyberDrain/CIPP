@@ -197,5 +197,3 @@ export const CippManagedBaselineSyncPreview = ({ formHook, row, action }) => {
     </Stack>
   )
 }
-
-export default CippManagedBaselineSyncPreview

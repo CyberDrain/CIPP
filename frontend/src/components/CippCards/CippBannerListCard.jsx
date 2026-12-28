@@ -1,4 +1,3 @@
-import PropTypes from "prop-types";
 import { CippIcons } from "../../utils/icon-registry";
 import { useState, useCallback } from "react";
 import {
@@ -21,7 +20,6 @@ export const CippBannerListCard = (props) => {
     items = [],
     isCollapsible = false,
     isFetching = false,
-    children,
     onSelectionChange,
     selectedItems = [],
     ...other
@@ -264,33 +262,4 @@ export const CippBannerListCard = (props) => {
       )}
     </Stack>
   );
-};
-
-CippBannerListCard.propTypes = {
-  items: PropTypes.arrayOf(
-    PropTypes.shape({
-      id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
-      cardLabelBox: PropTypes.oneOfType([
-        PropTypes.string,
-        PropTypes.shape({
-          cardLabelBoxHeader: PropTypes.string,
-          cardLabelBoxText: PropTypes.string,
-        }),
-      ]).isRequired,
-      text: PropTypes.string.isRequired,
-      subtext: PropTypes.string,
-      statusColor: PropTypes.string,
-      statusText: PropTypes.string,
-      actionButton: PropTypes.element,
-      propertyItems: PropTypes.array,
-      table: PropTypes.object,
-      isFetching: PropTypes.bool,
-      children: PropTypes.node,
-      cardLabelBoxActions: PropTypes.element,
-    })
-  ).isRequired,
-  isCollapsible: PropTypes.bool,
-  isFetching: PropTypes.bool,
-  onSelectionChange: PropTypes.func,
-  selectedItems: PropTypes.array,
 };

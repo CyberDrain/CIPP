@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 import { Alert, Divider, Typography } from "@mui/material";
 import { Grid } from "@mui/system";
 import { useForm } from "react-hook-form";
@@ -117,7 +117,6 @@ const EditEquipmentMailbox = () => {
       title="Equipment Mailbox"
       formPageType="Edit"
       hideSubmit={!equipmentId}
-      backButtonTitle="Equipment Mailboxes Overview"
       postUrl="/api/EditEquipmentMailbox"
       customDataformatter={(values) => ({
         tenantID: tenantDomain,

@@ -2,517 +2,431 @@
   {
     "language": "Arabic",
     "Geographic area": "Saudi Arabia",
-    "tag": "ar-SA",
-    "LCID": "1025"
+    "tag": "ar-SA"
   },
   {
     "language": "Arabic",
     "Geographic area": "Algeria",
-    "tag": "ar-DZ",
-    "LCID": "5121"
+    "tag": "ar-DZ"
   },
   {
     "language": "Arabic",
     "Geographic area": "Egypt",
-    "tag": "ar-EG",
-    "LCID": "3073"
+    "tag": "ar-EG"
   },
   {
     "language": "Arabic",
     "Geographic area": "Bahrain",
-    "tag": "ar-BH",
-    "LCID": "15361"
+    "tag": "ar-BH"
   },
   {
     "language": "Arabic",
     "Geographic area": "Iraq",
-    "tag": "ar-IQ",
-    "LCID": "2049"
+    "tag": "ar-IQ"
   },
   {
     "language": "Arabic",
     "Geographic area": "Jordan",
-    "tag": "ar-JO",
-    "LCID": "11265"
+    "tag": "ar-JO"
   },
   {
     "language": "Arabic",
     "Geographic area": "Kuwait",
-    "tag": "ar-KW",
-    "LCID": "13313"
+    "tag": "ar-KW"
   },
   {
     "language": "Arabic",
     "Geographic area": "Lebanon",
-    "tag": "ar-LB",
-    "LCID": "12289"
+    "tag": "ar-LB"
   },
   {
     "language": "Arabic",
     "Geographic area": "Libya",
-    "tag": "ar-LY",
-    "LCID": "4097"
+    "tag": "ar-LY"
   },
   {
     "language": "Arabic",
     "Geographic area": "Morocco",
-    "tag": "ar-MA",
-    "LCID": "6145"
+    "tag": "ar-MA"
   },
   {
     "language": "Arabic",
     "Geographic area": "Oman",
-    "tag": "ar-OM",
-    "LCID": "8193"
+    "tag": "ar-OM"
   },
   {
     "language": "Arabic",
     "Geographic area": "Qatar",
-    "tag": "ar-QA",
-    "LCID": "16385"
+    "tag": "ar-QA"
   },
   {
     "language": "Arabic",
     "Geographic area": "Syria",
-    "tag": "ar-SY",
-    "LCID": "10241"
+    "tag": "ar-SY"
   },
   {
     "language": "Arabic",
     "Geographic area": "Tunisia",
-    "tag": "ar-TN",
-    "LCID": "7169"
+    "tag": "ar-TN"
   },
   {
     "language": "Arabic",
     "Geographic area": "UAE",
-    "tag": "ar-AE",
-    "LCID": "14337"
+    "tag": "ar-AE"
   },
   {
     "language": "Arabic",
     "Geographic area": "Yemen",
-    "tag": "ar-YE",
-    "LCID": "9217"
+    "tag": "ar-YE"
   },
   {
     "language": "Bulgarian",
     "Geographic area": "Bulgaria",
-    "tag": "bg-BG",
-    "LCID": "1026"
+    "tag": "bg-BG"
   },
   {
     "language": "Chinese (Simplified)",
     "Geographic area": "People's Republic of China",
-    "tag": "zh-CN",
-    "LCID": "2052"
+    "tag": "zh-CN"
   },
   {
     "language": "Chinese",
     "Geographic area": "Taiwan",
-    "tag": "zh-TW",
-    "LCID": "1028"
+    "tag": "zh-TW"
   },
   {
     "language": "Chinese",
     "Geographic area": "Hong Kong SAR",
-    "tag": "zh-HK",
-    "LCID": "3076"
+    "tag": "zh-HK"
   },
   {
     "language": "Croatian",
     "Geographic area": "Croatia",
-    "tag": "hr-HR",
-    "LCID": "1050"
+    "tag": "hr-HR"
   },
   {
     "language": "Czech",
     "Geographic area": "Czech Republic",
-    "tag": "cs-CZ",
-    "LCID": "1029"
+    "tag": "cs-CZ"
   },
   {
     "language": "Danish",
     "Geographic area": "Denmark",
-    "tag": "da-DK",
-    "LCID": "1030"
+    "tag": "da-DK"
   },
   {
     "language": "Dutch",
     "Geographic area": "Belgium",
-    "tag": "nl-BE",
-    "LCID": "2067"
+    "tag": "nl-BE"
   },
   {
     "language": "Dutch",
     "Geographic area": "Netherlands",
-    "tag": "nl-NL",
-    "LCID": "1043"
+    "tag": "nl-NL"
   },
   {
     "language": "English",
     "Geographic area": "United States",
-    "tag": "en-US",
-    "LCID": "1033"
+    "tag": "en-US"
   },
   {
     "language": "English",
     "Geographic area": "Australia",
-    "tag": "en-AU",
-    "LCID": "3081"
+    "tag": "en-AU"
   },
   {
     "language": "English",
     "Geographic area": "United Kingdom",
-    "tag": "en-GB",
-    "LCID": "2057"
+    "tag": "en-GB"
   },
   {
     "language": "English",
     "Geographic area": "New Zealand",
-    "tag": "en-NZ",
-    "LCID": "5129"
+    "tag": "en-NZ"
   },
   {
     "language": "English",
     "Geographic area": "Canada",
-    "tag": "en-CA",
-    "LCID": "4105"
+    "tag": "en-CA"
   },
   {
     "language": "English",
     "Geographic area": "South Africa",
-    "tag": "en-ZA",
-    "LCID": "7177"
+    "tag": "en-ZA"
   },
   {
     "language": "English",
     "Geographic area": "Singapore",
-    "tag": "en-SG",
-    "LCID": "4100"
+    "tag": "en-SG"
   },
   {
     "language": "Estonian",
     "Geographic area": "Estonia",
-    "tag": "et-EE",
-    "LCID": "1061"
+    "tag": "et-EE"
   },
   {
     "language": "Finnish",
     "Geographic area": "Finland",
-    "tag": "fi-FI",
-    "LCID": "1035"
+    "tag": "fi-FI"
   },
   {
     "language": "French",
     "Geographic area": "France",
-    "tag": "fr-FR",
-    "LCID": "1036"
+    "tag": "fr-FR"
   },
   {
     "language": "French",
     "Geographic area": "Canada",
-    "tag": "fr-CA",
-    "LCID": "3084"
+    "tag": "fr-CA"
   },
   {
     "language": "French",
     "Geographic area": "Switzerland",
-    "tag": "fr-CH",
-    "LCID": "4108"
+    "tag": "fr-CH"
   },
   {
     "language": "German",
     "Geographic area": "Germany",
-    "tag": "de-DE",
-    "LCID": "1031"
+    "tag": "de-DE"
   },
   {
     "language": "German",
     "Geographic area": "Switzerland",
-    "tag": "de-CH",
-    "LCID": "2055"
+    "tag": "de-CH"
   },
   {
     "language": "Greek",
     "Geographic area": "Greece",
-    "tag": "el-GR",
-    "LCID": "1032"
+    "tag": "el-GR"
   },
   {
     "language": "Hebrew",
     "Geographic area": "Israel",
-    "tag": "he-IL",
-    "LCID": "1037"
+    "tag": "he-IL"
   },
   {
     "language": "Hindi",
     "Geographic area": "India",
-    "tag": "hi-IN",
-    "LCID": "1081"
+    "tag": "hi-IN"
   },
   {
     "language": "Hungarian",
     "Geographic area": "Hungary",
-    "tag": "hu-HU",
-    "LCID": "1038"
+    "tag": "hu-HU"
   },
   {
     "language": "Indonesian",
     "Geographic area": "Indonesia",
-    "tag": "id-ID",
-    "LCID": "1057"
+    "tag": "id-ID"
   },
   {
     "language": "Italian",
     "Geographic area": "Italy",
-    "tag": "it-IT",
-    "LCID": "1040"
+    "tag": "it-IT"
   },
   {
     "language": "Japanese",
     "Geographic area": "Japan",
-    "tag": "ja-JP",
-    "LCID": "1041"
+    "tag": "ja-JP"
   },
   {
     "language": "Kazakh",
     "Geographic area": "Kazakhstan",
-    "tag": "kk-KZ",
-    "LCID": "1087"
+    "tag": "kk-KZ"
   },
   {
     "language": "Korean",
     "Geographic area": "Korea",
-    "tag": "ko-KR",
-    "LCID": "1042"
+    "tag": "ko-KR"
   },
   {
     "language": "Latvian",
     "Geographic area": "Latvia",
-    "tag": "lv-LV",
-    "LCID": "1062"
+    "tag": "lv-LV"
   },
   {
     "language": "Lithuanian",
     "Geographic area": "Lithuania",
-    "tag": "lt-LT",
-    "LCID": "1063"
+    "tag": "lt-LT"
   },
   {
     "language": "Malay",
     "Geographic area": "Malaysia",
-    "tag": "ms-MY",
-    "LCID": "1086"
+    "tag": "ms-MY"
   },
   {
     "language": "Norwegian (Bokmål)",
     "Geographic area": "Norway",
-    "tag": "nb-NO",
-    "LCID": "1044"
+    "tag": "nb-NO"
   },
   {
     "language": "Persian",
     "Geographic area": "Iran",
-    "tag": "fa-IR",
-    "LCID": "1065"
+    "tag": "fa-IR"
   },
   {
     "language": "Polish",
     "Geographic area": "Poland",
-    "tag": "pl-PL",
-    "LCID": "1045"
+    "tag": "pl-PL"
   },
   {
     "language": "Portuguese",
     "Geographic area": "Brazil",
-    "tag": "pt-BR",
-    "LCID": "1046"
+    "tag": "pt-BR"
   },
   {
     "language": "Portuguese",
     "Geographic area": "Portugal",
-    "tag": "pt-PT",
-    "LCID": "2070"
+    "tag": "pt-PT"
   },
   {
     "language": "Romanian",
     "Geographic area": "Romania",
-    "tag": "ro-RO",
-    "LCID": "1048"
+    "tag": "ro-RO"
   },
   {
     "language": "Russian",
     "Geographic area": "Russia",
-    "tag": "ru-RU",
-    "LCID": "1049"
+    "tag": "ru-RU"
   },
   {
     "language": "Serbian (Latin)",
     "Geographic area": "Serbia",
-    "tag": "sr-latn-RS",
-    "LCID": "2074"
+    "tag": "sr-latn-RS"
   },
   {
     "language": "Slovak",
     "Geographic area": "Slovakia",
-    "tag": "sk-SK",
-    "LCID": "1051"
+    "tag": "sk-SK"
   },
   {
     "language": "Slovenian",
     "Geographic area": "Slovenia",
-    "tag": "sl-SI",
-    "LCID": "1060"
+    "tag": "sl-SI"
   },
   {
     "language": "Spanish",
     "Geographic area": "Spain",
-    "tag": "es-ES",
-    "LCID": "3082"
+    "tag": "es-ES"
   },
   {
     "language": "Spanish",
     "Geographic area": "Argentina",
-    "tag": "es-AR",
-    "LCID": "11274"
+    "tag": "es-AR"
   },
   {
     "language": "Spanish",
     "Geographic area": "Bolivia",
-    "tag": "es-BO",
-    "LCID": "16394"
+    "tag": "es-BO"
   },
   {
     "language": "Spanish",
     "Geographic area": "Chile",
-    "tag": "es-CL",
-    "LCID": "13322"
+    "tag": "es-CL"
   },
   {
     "language": "Spanish",
     "Geographic area": "Colombia",
-    "tag": "es-CO",
-    "LCID": "9226"
+    "tag": "es-CO"
   },
   {
     "language": "Spanish",
     "Geographic area": "Costa Rica",
-    "tag": "es-CR",
-    "LCID": "5130"
+    "tag": "es-CR"
   },
   {
     "language": "Spanish",
     "Geographic area": "Dominican Republic",
-    "tag": "es-DO",
-    "LCID": "7178"
+    "tag": "es-DO"
   },
   {
     "language": "Spanish",
     "Geographic area": "Ecuador",
-    "tag": "es-EC",
-    "LCID": "12298"
+    "tag": "es-EC"
   },
   {
     "language": "Spanish",
     "Geographic area": "El Salvador",
-    "tag": "es-SV",
-    "LCID": "17418"
+    "tag": "es-SV"
   },
   {
     "language": "Spanish",
     "Geographic area": "Guatemala",
-    "tag": "es-GT",
-    "LCID": "4106"
+    "tag": "es-GT"
   },
   {
     "language": "Spanish",
     "Geographic area": "Honduras",
-    "tag": "es-HN",
-    "LCID": "18442"
+    "tag": "es-HN"
   },
   {
     "language": "Spanish",
     "Geographic area": "Mexico",
-    "tag": "es-MX",
-    "LCID": "2058"
+    "tag": "es-MX"
   },
   {
     "language": "Spanish",
     "Geographic area": "Nicaragua",
-    "tag": "es-NI",
-    "LCID": "19466"
+    "tag": "es-NI"
   },
   {
     "language": "Spanish",
     "Geographic area": "Panama",
-    "tag": "es-PA",
-    "LCID": "6154"
+    "tag": "es-PA"
   },
   {
     "language": "Spanish",
     "Geographic area": "Paraguay",
-    "tag": "es-PY",
-    "LCID": "15370"
+    "tag": "es-PY"
   },
   {
     "language": "Spanish",
     "Geographic area": "Peru",
-    "tag": "es-PE",
-    "LCID": "10250"
+    "tag": "es-PE"
   },
   {
     "language": "Spanish",
     "Geographic area": "Uruguay",
-    "tag": "es-UY",
-    "LCID": "14346"
+    "tag": "es-UY"
   },
   {
     "language": "Spanish",
     "Geographic area": "Venezuela",
-    "tag": "es-VE",
-    "LCID": "8202"
+    "tag": "es-VE"
   },
   {
     "language": "Swedish",
     "Geographic area": "Sweden",
-    "tag": "sv-SE",
-    "LCID": "1053"
+    "tag": "sv-SE"
   },
   {
     "language": "Thai",
     "Geographic area": "Thailand",
-    "tag": "th-TH",
-    "LCID": "1054"
+    "tag": "th-TH"
   },
   {
     "language": "Turkish",
     "Geographic area": "Turkey",
-    "tag": "tr-TR",
-    "LCID": "1055"
+    "tag": "tr-TR"
   },
   {
     "language": "Ukrainian",
     "Geographic area": "Ukraine",
-    "tag": "uk-UA",
-    "LCID": "1058"
+    "tag": "uk-UA"
   },
   {
     "language": "Urdu",
     "Geographic area": "Pakistan",
-    "tag": "ur-PK",
-    "LCID": "1056"
+    "tag": "ur-PK"
   },
   {
     "language": "Vietnamese",
     "Geographic area": "Vietnam",
-    "tag": "vi-VN",
-    "LCID": "1066"
+    "tag": "vi-VN"
   },
   {
     "language": "Welsh",
     "Geographic area": "Wales",
-    "tag": "cy-GB",
-    "LCID": "1106"
+    "tag": "cy-GB"
   }
 ]

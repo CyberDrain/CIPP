@@ -209,9 +209,6 @@ export const CippMessageViewer = ({ emailSource, emlBase64 }) => {
   };
 
   const EmailButtons = (emailHeaders, emailSource) => {
-    const emailSourceBytes = new TextEncoder().encode(emailSource);
-    const blob = new Blob([emailSourceBytes], { type: "message/rfc822" });
-    const url = URL.createObjectURL(blob);
     const forefrontHeader = emailHeaders?.match(/X-Forefront-Antispam-Report: (.*)/)?.[1];
     return (
       <Stack spacing={1} direction="row" sx={{ mt: 1.5, mr: 1 }}>
@@ -692,7 +689,7 @@ const CippMessageViewerPage = () => {
   };
 
   return (
-    <CippPageCard title="Message Viewer" hideBackButton={true}>
+    <CippPageCard title="Message Viewer">
       <Stack
         direction="row"
         spacing={2}

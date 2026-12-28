@@ -341,5 +341,3 @@ export const CippWizardOnboardingScan = (props) => {
     </Stack>
   )
 }
-
-export default CippWizardOnboardingScan

@@ -15,14 +15,11 @@ export const BreachSearchDialog = ({ createDialog }) => {
   // Use methods for form handling and control
   const { handleSubmit } = methods;
 
-  const breachSearchResults = ApiPostCall({
-    urlFromData: true,
-  });
+  const breachSearchResults = ApiPostCall({});
 
   const handleForm = () => {
     breachSearchResults.mutate({
       url: "/api/ExecBreachSearch",
-      queryKey: `breach-search-${tenantFilter}`,
       data: { ...tenantScope(tenantFilter) },
     });
   };

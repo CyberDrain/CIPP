@@ -138,10 +138,8 @@ const EditContact = () => {
       formControl={formControl}
       queryKey={[`ListContacts-${id}`, "Contacts*"]}
       title={contact?.displayName ? `Contact: ${contact.displayName}` : "Contact"}
-      backButtonTitle="Contacts Overview"
       formPageType="Edit"
       postUrl="/api/EditContact"
-      data={contact}
       customDataformatter={customDataFormatter}
       preserveNullValues
       hideSubmit={!id}

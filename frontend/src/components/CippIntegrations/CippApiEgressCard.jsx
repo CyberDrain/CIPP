@@ -369,5 +369,3 @@ export const CippApiEgressCard = () => {
     </Card>
   );
 };
-
-export default CippApiEgressCard;

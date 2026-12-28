@@ -335,5 +335,3 @@ export const CippNotificationForm = ({
     </>
   );
 };
-
-export default CippNotificationForm;

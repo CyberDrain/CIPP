@@ -270,7 +270,6 @@ const EditGroup = () => {
         }
         formPageType="Edit"
         hideSubmit={!groupId}
-        backButtonTitle="Group Overview"
         postUrl="/api/EditGroup"
         customDataformatter={customDataFormatter}
         titleButton={

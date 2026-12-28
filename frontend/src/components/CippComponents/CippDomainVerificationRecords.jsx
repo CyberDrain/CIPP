@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { CippIcons } from "../../utils/icon-registry";
 import { useSettings } from "../../hooks/use-settings";
 import { ApiGetCall } from "../../api/ApiCall";

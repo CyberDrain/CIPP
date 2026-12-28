@@ -429,5 +429,3 @@ export const CippAuditLogRuleCheck = ({ tenant, logId }) => {
     </Card>
   )
 }
-
-export default CippAuditLogRuleCheck

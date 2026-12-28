@@ -39,7 +39,6 @@ const EMPTY_PERMISSIONS = [];
 
 export const CippRoleAddEdit = ({ selectedRole }) => {
   const updatePermissions = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: ["customRoleList", "customRoleTable"],
   });
 
@@ -1479,5 +1478,3 @@ export const CippRoleAddEdit = ({ selectedRole }) => {
     </>
   );
 };
-
-export default CippRoleAddEdit;

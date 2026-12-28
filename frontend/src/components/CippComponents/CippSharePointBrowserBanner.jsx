@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CippIcons } from '../../utils/icon-registry'
-import PropTypes from 'prop-types'
 import {
   Box,
   Breadcrumbs,
@@ -233,17 +232,6 @@ const SiteCrumbSwitcher = ({
   );
 }
 
-SiteCrumbSwitcher.propTypes = {
-  label: PropTypes.string,
-  isCurrent: PropTypes.bool,
-  isFetching: PropTypes.bool,
-  currentSiteId: PropTypes.string,
-  recentSites: PropTypes.array,
-  siteOptions: PropTypes.array,
-  onSiteSwitch: PropTypes.func,
-  onAllSites: PropTypes.func,
-}
-
 /**
  * Top chrome for the SharePoint site browser: path/title on the left,
  * Actions + Storage + Permissions + contextual New + Refresh on the right.
@@ -452,28 +440,4 @@ export const CippSharePointBrowserBanner = ({
       </Stack>
     </Card>
   );
-}
-
-CippSharePointBrowserBanner.propTypes = {
-  site: PropTypes.object,
-  library: PropTypes.object,
-  bulkActions: PropTypes.array,
-  selectedRows: PropTypes.array,
-  isFetching: PropTypes.bool,
-  queryKeys: PropTypes.oneOfType([PropTypes.string, PropTypes.array]),
-  atRoot: PropTypes.bool,
-  showStorage: PropTypes.bool,
-  onStorageClick: PropTypes.func,
-  showPermissions: PropTypes.bool,
-  onPermissionsClick: PropTypes.func,
-  showNew: PropTypes.bool,
-  showEditSite: PropTypes.bool,
-  onEditSiteClick: PropTypes.func,
-  onRefresh: PropTypes.func,
-  refreshDisabled: PropTypes.bool,
-  path: PropTypes.array,
-  onNavigate: PropTypes.func,
-  siteOptions: PropTypes.array,
-  recentSites: PropTypes.array,
-  onSiteSwitch: PropTypes.func,
 }

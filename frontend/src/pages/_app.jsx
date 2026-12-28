@@ -47,8 +47,8 @@ import TimeAgo from 'javascript-time-ago'
 import en from 'javascript-time-ago/locale/en.json'
 import CippSpeedDial from '../components/CippComponents/CippSpeedDial'
 import { getHelpLinks, clearCippCache } from '../utils/help-links'
-import { Chip, SvgIcon } from '@mui/material'
-import React, { useEffect, useState, useRef } from 'react'
+import { Chip } from '@mui/material'
+import React, { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { useRouter } from 'next/router'
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
@@ -218,13 +218,11 @@ const App = (props) => {
                 {(settings) => {
                   // Create theme even while initializing to avoid blank screen
                   const theme = createTheme({
-                    colorPreset: 'orange',
                     direction: settings.direction || 'ltr',
                     paletteMode:
                       settings.currentTheme?.value !== 'browser'
                         ? settings.currentTheme?.value || 'light'
                         : preferredTheme,
-                    contrast: 'high',
                   })
 
                   return (

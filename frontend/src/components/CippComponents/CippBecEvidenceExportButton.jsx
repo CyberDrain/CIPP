@@ -44,5 +44,3 @@ export const CippBecEvidenceExportButton = ({
     </Tooltip>
   )
 }
-
-export default CippBecEvidenceExportButton

@@ -69,7 +69,6 @@ const Page = () => {
         formControl={formControl}
         title="GDAP Role Template"
         formPageType="Edit"
-        backButtonTitle="Role Templates"
         postUrl="/api/ExecGDAPRoleTemplate?Action=Save"
         customDataformatter={(values) =>
           buildGdapTemplatePayload(values, availableRoles.data, templateId)

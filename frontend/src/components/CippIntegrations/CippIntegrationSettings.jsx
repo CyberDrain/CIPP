@@ -3,7 +3,6 @@ import { Grid } from "@mui/system";
 import CippFormSection from "../CippFormPages/CippFormSection";
 import CippFormComponent from "../CippComponents/CippFormComponent";
 import { useForm } from "react-hook-form";
-import { useSettings } from "../../hooks/use-settings";
 import { ApiGetCall } from "../../api/ApiCall";
 import { useRouter } from "next/router";
 import extensions from "../../data/Extensions.json";
@@ -12,8 +11,6 @@ import { CippFormCondition } from "../CippComponents/CippFormCondition";
 
 const CippIntegrationSettings = ({ children }) => {
   const router = useRouter();
-  const settings = useSettings();
-  const preferredTheme = settings.currentTheme?.value;
 
   const integrations = ApiGetCall({
     url: "/api/ListExtensionsConfig",
@@ -30,11 +27,6 @@ const CippIntegrationSettings = ({ children }) => {
 
   const extension = extensions.find((extension) => extension.id === router.query.id);
   const enabled = formControl.watch(`${extension?.id}.Enabled`);
-
-  var logo = extension?.logo;
-  if (preferredTheme === "dark" && extension?.logoDark) {
-    logo = extension.logoDark;
-  }
 
   // Some dropdowns are scoped by another setting - Halo's priority and outcome lists only cover
   // the saved ticket type - so their cached options go stale as soon as the form is saved.
@@ -147,9 +139,6 @@ const CippIntegrationSettings = ({ children }) => {
         <CippFormSection
           relatedQueryKeys={relatedQueryKeys}
           formControl={formControl}
-          formPageType="Integration"
-          title={extension.name}
-          backButtonTitle="Integrations"
           postUrl="/api/ExecExtensionsConfig"
           resetForm={false}
         >

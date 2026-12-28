@@ -112,7 +112,6 @@ const RetentionTag = () => {
       formControl={formControl}
       queryKey={isEdit ? `RetentionTag-${name}` : "AddRetentionTag"}
       title={isEdit ? `Retention Tag: ${name}` : "Retention Tag"}
-      backButtonTitle="Retention Tags"
       formPageType={isEdit ? "Edit" : "Add"}
       postUrl="/api/ExecManageRetentionTags"
       resetForm={false}

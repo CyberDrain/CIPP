@@ -3,7 +3,7 @@
  * Tracks missing licenses and triggers batch API calls to fetch them
  */
 
-import { getMissingFromCache, addLicensesToCache } from "./cipp-license-cache";
+import { addLicensesToCache } from "./cipp-license-cache";
 import { isTenantGroup } from "./tenant-selection";
 
 const getCurrentTenant = () => {
@@ -100,11 +100,8 @@ class LicenseBackfillManager {
     this.isBackfilling = true;
 
     try {
-      // Import axios dynamically to avoid circular dependencies
       const axios = (await import("axios")).default;
       const { buildVersionedHeaders } = await import("./cippVersion");
-
-      console.log(`[License Backfill] Fetching ${skuIdsToFetch.length} licenses...`);
 
       const response = await axios.post(
         "/api/ExecLicenseSearch",
@@ -114,7 +111,6 @@ class LicenseBackfillManager {
       );
 
       if (response.data && Array.isArray(response.data)) {
-        console.log(`[License Backfill] Received ${response.data.length} licenses`);
         addLicensesToCache(response.data);
         
         // Notify all callbacks that backfill completed
@@ -122,10 +118,6 @@ class LicenseBackfillManager {
       }
     } catch (error) {
       console.error("[License Backfill] Error fetching licenses:", error);
-      
-      // Re-add failed skuIds back to pending if we want to retry
-      // Commenting this out to avoid infinite retry loops
-      // skuIdsToFetch.forEach(skuId => this.pendingSkuIds.add(skuId));
     } finally {
       this.isBackfilling = false;
 
@@ -136,41 +128,6 @@ class LicenseBackfillManager {
     }
   }
 
-  /**
-   * Check skuIds and add missing ones to backfill queue
-   */
-  checkAndQueueMissing(skuIds) {
-    const missing = getMissingFromCache(skuIds);
-    if (missing.length > 0) {
-      this.addMissingSkuIds(missing);
-      return true;
-    }
-    return false;
-  }
-
-  /**
-   * Get current backfill status
-   */
-  getStatus() {
-    return {
-      isBackfilling: this.isBackfilling,
-      pendingCount: this.pendingSkuIds.size,
-    };
-  }
-
-  /**
-   * Clear all pending requests (useful for cleanup/testing)
-   */
-  clear() {
-    if (this.backfillTimeout) {
-      clearTimeout(this.backfillTimeout);
-      this.backfillTimeout = null;
-    }
-    this.pendingSkuIds.clear();
-    this.requestedKeys.clear();
-    this.isBackfilling = false;
-    this.callbacks.clear();
-  }
 }
 
 // Global singleton instance

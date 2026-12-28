@@ -132,7 +132,6 @@ const EditIntuneTemplate = () => {
       title={templateData?.Displayname || templateData?.displayName || "Intune Template"}
       formControl={formControl}
       queryKey={[`IntuneTemplate-${id}`, "IntuneTemplates", "Available Endpoint Manager"]}
-      backButtonTitle="Intune Templates"
       postUrl="/api/ExecEditTemplate?type=IntuneTemplate"
       allowResubmit={structureRevision > 0}
       customDataformatter={customDataFormatter}

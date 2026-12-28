@@ -30,10 +30,8 @@ const successResult = (data) => ({
 })
 
 const theme = createTheme({
-  colorPreset: 'orange',
   direction: 'ltr',
   paletteMode: 'light',
-  contrast: 'high',
 })
 
 const mockStore = configureStore({

@@ -728,5 +728,3 @@ export const CippAppServiceDomains = () => {
     </Grid>
   );
 };
-
-export default CippAppServiceDomains;

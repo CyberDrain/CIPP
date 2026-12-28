@@ -1,4 +1,3 @@
-import React from "react";
 import { Typography } from "@mui/material";
 import { Grid } from "@mui/system";
 import { useForm } from "react-hook-form";
@@ -24,7 +23,6 @@ const DeployNamedLocationForm = () => {
       title="Conditional Access Named Location"
       formControl={formControl}
       queryKey="AddNamedLocation"
-      backButtonTitle="Named Locations"
       postUrl="/api/AddNamedLocation"
     >
       <Typography variant="h6" sx={{ mb: 2 }}>

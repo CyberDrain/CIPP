@@ -39,8 +39,6 @@ const Page = () => {
       formControl={formControl}
       title="Enrollment Restriction Template"
       formPageType="Edit"
-      backButtonTitle="Enrollment Restriction Templates"
-      backUrl="/endpoint/autopilot/enrollment-restriction-templates"
       postUrl="/api/AddEnrollmentRestrictionTemplate"
       isFetching={isFetching}
     >

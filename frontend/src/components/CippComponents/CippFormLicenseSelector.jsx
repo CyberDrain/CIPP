@@ -16,7 +16,6 @@ export const CippFormLicenseSelector = ({
   name,
   label,
   multiple = true,
-  select,
   addedField,
   showRefresh = false,
   ...other

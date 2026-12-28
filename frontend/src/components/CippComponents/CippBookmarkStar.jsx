@@ -1,7 +1,6 @@
 import { useCallback } from 'react'
 import { CippIcons } from '../../utils/icon-registry'
 import { useRouter } from 'next/router'
-import PropTypes from 'prop-types'
 import { IconButton, Tooltip } from '@mui/material'
 import { MAX_BOOKMARKS, useUserBookmarks } from '../../hooks/use-user-bookmarks'
 
@@ -62,9 +61,4 @@ export const CippBookmarkStar = ({ label, category = '' }) => {
       </span>
     </Tooltip>
   )
-}
-
-CippBookmarkStar.propTypes = {
-  label: PropTypes.string,
-  category: PropTypes.string,
 }

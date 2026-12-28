@@ -23,7 +23,7 @@ import { Alert } from "@mui/material";
 const Page = () => {
   const pageTitle = "Partner Tenants";
   const [addDialogOpen, setAddDialogOpen] = useState(false);
-  const addPartner = ApiPostCall({ urlfromdata: true, relatedQueryKeys: ["partnerTenants"] });
+  const addPartner = ApiPostCall({ relatedQueryKeys: ["partnerTenants"] });
   const { checkRoles, isLoading: permissionsLoading } = usePermissions();
   const isSuperAdmin = checkRoles(["superadmin"]);
 

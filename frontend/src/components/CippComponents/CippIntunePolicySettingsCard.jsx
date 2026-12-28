@@ -187,5 +187,3 @@ export const CippIntunePolicySettingsCard = ({
     </Card>
   )
 }
-
-export default CippIntunePolicySettingsCard

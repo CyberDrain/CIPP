@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { CippIcons } from '../utils/icon-registry';
 import {
   Button,
@@ -110,14 +109,4 @@ export const ConfirmationDialog = (props) => {
       </DialogActions>
     </Dialog>
   );
-};
-
-ConfirmationDialog.propTypes = {
-  message: PropTypes.string,
-  onCancel: PropTypes.func,
-  onConfirm: PropTypes.func,
-  open: PropTypes.bool,
-  title: PropTypes.string,
-  variant: PropTypes.oneOf(['error', 'warning', 'info']),
-  confirmLoading: PropTypes.bool
 };

@@ -35,7 +35,6 @@ const Page = () => {
       formControl={formControl}
       queryKey={`AdministrativeUnits-${tenantFilter}`}
       title="Administrative Unit"
-      backButtonTitle="Administrative Units"
       postUrl="/api/AddAdministrativeUnit"
       customDataformatter={toRequest}
     >

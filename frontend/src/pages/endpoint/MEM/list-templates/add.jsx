@@ -156,7 +156,6 @@ const AddIntuneTemplate = () => {
       title="New Endpoint Manager Template"
       formControl={formControl}
       queryKey={['ListIntuneTemplates-table', 'Available Endpoint Manager']}
-      backButtonTitle="Intune Templates"
       postUrl="/api/AddIntuneTemplate"
       allowResubmit={structureRevision > 0}
       customDataformatter={(values) => ({

@@ -258,5 +258,3 @@ export const CippIntuneSettingPicker = ({
     </Dialog>
   )
 }
-
-export default CippIntuneSettingPicker

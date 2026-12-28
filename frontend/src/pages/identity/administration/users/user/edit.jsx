@@ -184,7 +184,6 @@ const Page = () => {
         queryKey={[`ListUsers-${userId}`, `Licenses-${userSettingsDefaults.currentTenant}`]}
         formControl={formControl}
         title={title}
-        hideBackButton={true}
         hideTitle={true}
         formPageType="Edit"
         postUrl="/api/EditUser"

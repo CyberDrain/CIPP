@@ -50,7 +50,6 @@ const Page = () => {
       titleControl={<CippGdapRelationshipSwitcher title={title} currentRelationshipId={id} />}
       subtitle={subtitle}
       isFetching={relationshipRequest.isLoading}
-      backUrl="/tenant/gdap-management/relationships"
     >
       <CippHead title={`${title} - Mappings`} />
       {id && (

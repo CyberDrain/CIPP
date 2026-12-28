@@ -223,5 +223,3 @@ export const CippCheckUserAccessDialog = ({
     </Dialog>
   );
 }
-
-export default CippCheckUserAccessDialog

@@ -45,7 +45,6 @@ const Page = () => {
   const formState = useFormState({ control: formControl.control });
 
   const addSchemaApi = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: ["SchemaExtensionsListPage"],
   });
 
@@ -152,7 +151,6 @@ const Page = () => {
   return (
     <CippPageCard
       title="Add Schema Extension"
-      backButtonTitle="Schema Extensions"
       noTenantInHead={true}
     >
       <CardContent>

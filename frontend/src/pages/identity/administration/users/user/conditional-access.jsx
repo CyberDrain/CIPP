@@ -76,7 +76,6 @@ const Page = () => {
   const formControl = useForm();
 
   const postRequest = ApiPostCall({
-    url: "/api/ExecCACheck",
     relatedQueryKeys: `ExecCACheck-${tenant}-${userId}-${JSON.stringify(formParams)}`,
   });
   const onSubmit = (data) => {
@@ -88,7 +87,6 @@ const Page = () => {
     postRequest.mutate({
       url: "/api/ExecCACheck",
       data: data,
-      queryKey: `ExecCACheck-${tenant}-${userId}-${JSON.stringify(formParams)}`,
     });
   };
 

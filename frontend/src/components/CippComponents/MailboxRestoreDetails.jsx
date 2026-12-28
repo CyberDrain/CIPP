@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { CippIcons } from "../../utils/icon-registry"
 import { Box, Typography, Dialog, DialogContent, DialogTitle, IconButton } from "@mui/material";
 import { CippCodeBlock } from "../CippComponents/CippCodeBlock";

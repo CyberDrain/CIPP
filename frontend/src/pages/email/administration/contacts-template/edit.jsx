@@ -130,10 +130,8 @@ const EditContactTemplate = () => {
       formControl={formControl}
       queryKey={[`ListContactTemplates-${id}`, "Contact Templates"]}
       title={contactTemplate?.displayName ? `Contact Template: ${contactTemplate.displayName}` : "Contact Template"}
-      backButtonTitle="Contact Templates"
       formPageType="Edit"
       postUrl="/api/EditContactTemplates"
-      data={contactTemplate}
       customDataformatter={customDataFormatter}
       hideSubmit={!id}
     >

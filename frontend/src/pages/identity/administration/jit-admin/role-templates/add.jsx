@@ -21,7 +21,6 @@ const Page = () => {
       queryKey="ListJITRoleTemplates"
       formControl={formControl}
       title="JIT Role Template"
-      backButtonTitle="JIT Role Templates"
       postUrl="/api/AddJITRoleTemplate"
     >
       <Box sx={{ my: 2 }}>

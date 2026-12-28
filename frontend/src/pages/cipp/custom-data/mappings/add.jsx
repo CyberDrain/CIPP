@@ -17,7 +17,6 @@ const Page = () => {
   const formState = useFormState({ control: formControl.control });
 
   const addMappingApi = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: ["MappingsListPage", "ManualEntryMappings*"],
   });
 
@@ -59,7 +58,7 @@ const Page = () => {
   };
 
   return (
-    <CippPageCard title="Add Mapping" backButtonTitle="Mappings" noTenantInHead={true}>
+    <CippPageCard title="Add Mapping" noTenantInHead={true}>
       <CardContent>
         <CippCustomDataMappingForm formControl={formControl} />
         <CippApiResults apiObject={addMappingApi} />

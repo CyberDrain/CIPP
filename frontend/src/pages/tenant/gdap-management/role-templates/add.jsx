@@ -19,7 +19,6 @@ const Page = () => {
         queryKey={["ListGDAPRoleTemplates*", "ListGDAPRoles"]}
         formControl={formControl}
         title="GDAP Role Template"
-        backButtonTitle="Role Templates"
         postUrl="/api/ExecGDAPRoleTemplate?Action=Save"
         customDataformatter={(values) => buildGdapTemplatePayload(values, availableRoles.data)}
       >

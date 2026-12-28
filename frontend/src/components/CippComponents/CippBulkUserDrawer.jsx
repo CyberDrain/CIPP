@@ -89,7 +89,6 @@ export const CippBulkUserDrawer = ({
   const bulkUserData = useWatch({ control: formControl.control, name: "bulkUser" });
 
   const createBulkUsers = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: ["Users"],
   });
 
@@ -127,7 +126,6 @@ export const CippBulkUserDrawer = ({
     createBulkUsers.mutate({
       url: "/api/AddUserBulk",
       data: formData,
-      relatedQueryKeys: ["Users"],
     });
   };
 
@@ -232,7 +230,6 @@ export const CippBulkUserDrawer = ({
 
           <Grid size={{ md: 6, xs: 12 }}>
             <CippFormLicenseSelector
-              fullWidth
               label="Assign License"
               name="licenses"
               formControl={formControl}

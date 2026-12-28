@@ -1,11 +1,8 @@
 import { common } from '@mui/material/colors';
 import { alpha } from '@mui/material/styles';
-import { error, info, neutral, success, warning } from '../colors';
-import { getPrimary } from '../utils';
+import { error, info, neutral, orange, success, warning } from '../colors';
 
-export const createPalette = (config) => {
-  const { colorPreset, contrast } = config;
-
+export const createPalette = () => {
   return {
     action: {
       active: neutral[400],
@@ -18,7 +15,7 @@ export const createPalette = (config) => {
       selected: alpha(neutral[400], 0.12)
     },
     background: {
-      default: contrast === 'high' ? '#0A0F18' : '#0C121D',
+      default: '#0A0F18',
       paper: '#101826'
     },
     divider: neutral[800],
@@ -26,7 +23,7 @@ export const createPalette = (config) => {
     info,
     mode: 'dark',
     neutral,
-    primary: getPrimary(colorPreset),
+    primary: orange,
     success,
     text: {
       primary: common.white,

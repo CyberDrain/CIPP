@@ -178,7 +178,6 @@ const EditRoomMailbox = () => {
       title="Room Mailbox"
       formPageType="Edit"
       hideSubmit={!roomId}
-      backButtonTitle="Room Mailboxes Overview"
       postUrl="/api/EditRoomMailbox"
       customDataformatter={(values) => ({
         tenantID: tenantDomain,

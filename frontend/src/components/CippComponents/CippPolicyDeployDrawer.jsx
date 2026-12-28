@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { get } from 'lodash'
 import { CippIcons } from '../../utils/icon-registry'
-import { Button, Stack, IconButton } from '@mui/material'
+import { Button, Stack } from '@mui/material'
 import { useForm, useWatch, useFormState } from 'react-hook-form'
 import { CippOffCanvas } from './CippOffCanvas'
 import { ApiGetCall, ApiPostCall } from '../../api/ApiCall'
@@ -101,7 +101,6 @@ export const CippPolicyDeployDrawer = ({
     }
   }, [watcher])
   const deployPolicy = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: [
       `Configuration Policies - ${tenantFilter}`,
       `Intune Compliance Policies - ${tenantFilter}`,

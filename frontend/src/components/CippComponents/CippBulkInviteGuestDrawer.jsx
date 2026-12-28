@@ -37,7 +37,6 @@ export const CippBulkInviteGuestDrawer = ({
   const bulkGuestsData = useWatch({ control: formControl.control, name: "bulkGuests" });
 
   const inviteGuestsBulk = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: [`Users-${initialState.currentTenant}`, ...relatedQueryKeys],
   });
 
@@ -116,7 +115,6 @@ export const CippBulkInviteGuestDrawer = ({
       url: "/api/AddGuest",
       bulkRequest: true,
       data: payload,
-      relatedQueryKeys: [`Users-${initialState.currentTenant}`, ...relatedQueryKeys],
     });
   };
 

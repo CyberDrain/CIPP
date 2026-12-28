@@ -5,7 +5,6 @@ export const CLEANUP_THRESHOLDS = {
   recycleBytes: 500 * 1024 ** 2, // 500 MB
   largeLibraryBytes: 5 * 1024 ** 3, // 5 GB
   largeLibraryShareOfSite: 0.4, // 40%
-  scanSiteLimit: 25,
 }
 
 export const formatCleanupBytes = (bytes) => {
@@ -169,40 +168,6 @@ export const buildCleanupOpportunities = (sites, scans = {}) => {
       seen.add(item.id)
       return true
     })
-}
-
-/**
- * Sites to scan for opportunities: top by size, near quota, inactive.
- */
-export const pickSitesToScan = (sites, { limit = CLEANUP_THRESHOLDS.scanSiteLimit, isSystemSite } = {}) => {
-  if (!Array.isArray(sites)) return []
-  const eligible = sites.filter((s) => s?.webUrl && !(isSystemSite && isSystemSite(s)))
-  const byUrl = new Map()
-
-  const add = (row) => {
-    if (!row?.webUrl || byUrl.has(row.webUrl)) return
-    byUrl.set(row.webUrl, row)
-  }
-
-  ;[...eligible]
-    .filter((r) => Number.isFinite(Number(r.storageUsedInGigabytes)))
-    .sort((a, b) => Number(b.storageUsedInGigabytes) - Number(a.storageUsedInGigabytes))
-    .slice(0, limit)
-    .forEach(add)
-
-  eligible.filter((r) => Number.isFinite(r.percentUsed) && r.percentUsed >= 80).forEach(add)
-
-  const cutoff = Date.now() - 90 * 24 * 60 * 60 * 1000
-  eligible
-    .filter((r) => {
-      if (!r.lastActivityDate) return true
-      const t = Date.parse(r.lastActivityDate)
-      return !Number.isFinite(t) || t < cutoff
-    })
-    .slice(0, Math.ceil(limit / 2))
-    .forEach(add)
-
-  return [...byUrl.values()].slice(0, limit)
 }
 
 /**

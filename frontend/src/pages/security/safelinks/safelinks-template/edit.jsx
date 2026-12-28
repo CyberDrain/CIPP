@@ -1,7 +1,7 @@
 import { Box, Alert } from "@mui/material";
 import CippFormPage from "../../../../components/CippFormPages/CippFormPage";
 import { Layout as DashboardLayout } from "../../../../layouts/index";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { useSettings } from "../../../../hooks/use-settings";
 import { useEffect } from "react";
 import { SafeLinksForm, safeLinksDataUtils } from "../../../../components/CippFormPages/CippSafeLinksPolicyRuleForm";
@@ -20,9 +20,6 @@ const Page = () => {
       tenantFilter: userSettingsDefaults.currentTenant,
     },
   });
-
-  // Watch policy name to pass to rule form
-  const watchPolicyName = useWatch({ control: formControl.control, name: "PolicyName" });
 
   // Get existing template data
   const templateData = ApiGetCall({
@@ -52,7 +49,6 @@ const Page = () => {
             ? `Safe Links Template: ${templateData.data?.Results?.name || ID}`
             : "Safe Links Template"
         }
-        backButtonTitle="Safe Links Templates Overview"
         formPageType="Edit"
         formControl={formControl}
         customDataformatter={customDataFormatter}
@@ -73,7 +69,6 @@ const Page = () => {
             <Box sx={{ mb: 4 }}>
               <SafeLinksForm
                 formControl={formControl}
-                PolicyName={watchPolicyName}
                 formType="template"
               />
             </Box>

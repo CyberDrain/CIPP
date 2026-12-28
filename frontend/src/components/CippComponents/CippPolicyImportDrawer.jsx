@@ -131,7 +131,6 @@ export const CippPolicyImportDrawer = ({
   })
 
   const importPolicy = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: config.relatedQueryKeys,
   })
 

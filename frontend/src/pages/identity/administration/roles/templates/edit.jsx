@@ -38,7 +38,6 @@ const Page = () => {
       queryKey="ListPIMRoleSettingsTemplates*"
       formControl={formControl}
       title="PIM Template"
-      backButtonTitle="PIM Templates"
       postUrl="/api/AddPIMRoleSettingsTemplate"
     >
       <Box sx={{ my: 2 }}>

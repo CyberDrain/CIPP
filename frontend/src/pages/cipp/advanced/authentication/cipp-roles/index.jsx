@@ -8,7 +8,7 @@ import { CardContent, Stack } from "@mui/material";
 
 const Page = () => {
   return (
-    <CippPageCard hideBackButton={true} title={"CIPP Roles"}>
+    <CippPageCard title={"CIPP Roles"}>
       <CardContent>
         <Stack spacing={2}>
           <CippExpandableAlert severity="info">

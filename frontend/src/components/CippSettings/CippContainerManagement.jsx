@@ -761,5 +761,3 @@ export const CippContainerManagement = () => {
     </>
   );
 }
-
-export default CippContainerManagement

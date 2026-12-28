@@ -1,11 +1,9 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { CippIcons } from "../../utils/icon-registry";
 import {
   Alert,
   Box,
   Button,
-  CardActions,
-  CardContent,
   Chip,
   Dialog,
   DialogActions,
@@ -16,7 +14,6 @@ import {
   SvgIcon,
   Typography,
 } from "@mui/material";
-import { Grid } from "@mui/system";
 import { useForm } from "react-hook-form";
 import { CippDataTable } from "../CippTable/CippDataTable";
 import CippFormComponent from "../CippComponents/CippFormComponent";
@@ -358,5 +355,3 @@ export const CippUserManagement = () => {
     </Box>
   );
 };
-
-export default CippUserManagement;

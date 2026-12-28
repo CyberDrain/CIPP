@@ -130,5 +130,3 @@ export const CippWizardAutopilotTypeSelection = (props) => {
     </Stack>
   );
 }
-
-export default CippWizardAutopilotTypeSelection

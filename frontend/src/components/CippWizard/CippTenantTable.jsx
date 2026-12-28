@@ -202,5 +202,3 @@ export const CippTenantTable = ({
     </>
   );
 };
-
-export default CippTenantTable;

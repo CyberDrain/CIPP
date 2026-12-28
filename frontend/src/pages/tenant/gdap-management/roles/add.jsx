@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { CippIcons } from "../../../../utils/icon-registry";
 import { Alert, Button, SvgIcon, Typography, Tooltip, Link } from "@mui/material";
 import CippFormPage from "../../../../components/CippFormPages/CippFormPage";
@@ -73,7 +73,6 @@ const Page = () => {
         queryKey="ListGDAPRoles"
         formControl={formControl}
         title="Map an existing group (Advanced)"
-        backButtonTitle="Group Mappings"
         postUrl="/api/ExecAddGDAPRole"
         customDataformatter={(values) => {
           const partnerTenantId = values.partnerTenant?.value;

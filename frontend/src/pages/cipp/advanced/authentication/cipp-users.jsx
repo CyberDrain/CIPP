@@ -10,7 +10,7 @@ const Page = () => {
   return (
     // Titled to match the tab label, so the mobile picker claims the heading and the page
     // does not say "CIPP Users" and "CIPP User Management" back to back.
-    <CippPageCard hideBackButton={true} title={"CIPP Users"}>
+    <CippPageCard title={"CIPP Users"}>
       <CardContent>
         <Stack spacing={2}>
           <CippExpandableAlert severity="info">

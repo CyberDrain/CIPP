@@ -1,4 +1,3 @@
-import { useState } from "react";
 import dynamic from "next/dynamic";
 import { CippCopyToClipBoard } from "./CippCopyToClipboard";
 import { styled } from "@mui/system"; // Correct import from @mui/system
@@ -43,17 +42,12 @@ export const CippCodeBlock = (props) => {
     readOnly = false,
     ...other
   } = props;
-  const [codeCopied, setCodeCopied] = useState(false);
 
-  const onCodeCopied = () => {
-    setCodeCopied(true);
-    setTimeout(() => setCodeCopied(false), 2000);
-  };
   const currentTheme = useSettings()?.currentTheme?.value;
   return (
     <CodeContainer>
       <div className="cipp-code-copy-button">
-        <CippCopyToClipBoard text={code} type="button" onClick={onCodeCopied} />
+        <CippCopyToClipBoard text={code} type="button" />
       </div>
       {type === "editor" && (
         <Editor

@@ -11,7 +11,6 @@ const CippBackupRetentionSettings = () => {
   });
 
   const retentionChange = ApiPostCall({
-    datafromUrl: true,
     relatedQueryKeys: "BackupRetentionSettings",
   });
 
@@ -36,7 +35,6 @@ const CippBackupRetentionSettings = () => {
     retentionChange.mutate({
       url: "/api/ExecBackupRetentionConfig",
       data: { RetentionDays: days },
-      queryKey: "BackupRetentionPost",
     });
   };
 

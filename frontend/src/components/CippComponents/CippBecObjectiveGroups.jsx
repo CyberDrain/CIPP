@@ -523,5 +523,3 @@ export const CippBecObjectiveGroups = ({
     </Stack>
   )
 }
-
-export default CippBecObjectiveGroups

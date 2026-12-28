@@ -112,9 +112,7 @@ export const CippApiDialog = (props) => {
   })
 
   const actionPostRequest = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: relatedQueryKeys ?? api.relatedQueryKeys ?? title,
-    bulkRequest: api.multiPost === false,
     onResult: (result, meta) => {
       setPartialResults((prev) => [...prev, result])
       if (!meta?.failed) api?.onSuccess?.(result)

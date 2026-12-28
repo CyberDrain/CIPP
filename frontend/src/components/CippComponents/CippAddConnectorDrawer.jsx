@@ -61,9 +61,7 @@ export const CippAddConnectorDrawer = ({
   const parametersVal = useWatch({ control: formControl.control, name: "PowerShellCommand" });
   const preview = useMemo(() => toPreviewItems(parametersVal), [parametersVal]);
 
-  const addConnector = ApiPostCall({
-    urlFromData: true,
-  });
+  const addConnector = ApiPostCall({});
 
   // Update PowerShellCommand when template is selected
   useEffect(() => {

@@ -106,7 +106,6 @@ const Page = () => {
       }
       formPageType="Edit"
       hideSubmit={!unit}
-      backButtonTitle="Administrative Units"
       postUrl="/api/EditAdministrativeUnit"
       customDataformatter={toRequest}
       resetForm={false}

@@ -22,7 +22,7 @@ import { getCippValidator } from '../../utils/get-cipp-validator'
 import countryList from '../../data/countryList.json'
 
 export const CippWizardVacationActions = (props) => {
-  const { postUrl, formControl, onPreviousStep, onNextStep, currentStep, lastStep } = props
+  const { formControl, onPreviousStep, onNextStep, currentStep, lastStep } = props
 
   const currentTenant = useWatch({ control: formControl.control, name: 'tenantFilter' })
   const tenantDomain = currentTenant?.value || currentTenant

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, Box } from "@mui/material";
 import { useForm } from "react-hook-form";
 import { useRouter } from "next/router";
@@ -203,7 +203,6 @@ const EditCAPolicy = () => {
       title={policyData?.displayName || "CA Policy"}
       formControl={formControl}
       queryKey={[`CAPolicies-${tenantFilter}`]}
-      backButtonTitle="Conditional Access Policies"
       postUrl="/api/ExecEditCAPolicyFull"
       customDataformatter={dataFormatter}
       formPageType="Edit"

@@ -17,15 +17,15 @@ export const CippFormTenantSelector = ({
   preselectedEnabled = false,
   removeOptions = [],
   includeGroups = false,
-  // Offer tenant groups that add their member tenants to the selection, so the form still sends
-  // plain tenants. For endpoints that store group selectors themselves, use includeGroups instead.
-  expandGroups = type !== "single" && !includeGroups,
   includeTenantDefaults = false,
   // Deprecated alias for includeTenantDefaults.
   includeOffboardingDefaults = false,
   ...other
 }) => {
   const includeDefaults = includeTenantDefaults || includeOffboardingDefaults;
+  // Offer tenant groups that add their member tenants to the selection, so the form still sends
+  // plain tenants. For endpoints that store group selectors themselves, use includeGroups instead.
+  const expandGroups = type !== "single" && !includeGroups;
   const validators = () => {
     if (required) {
       return {

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CippIcons } from '../../utils/icon-registry'
-import PropTypes from 'prop-types'
 import {
   Alert,
   Box,
@@ -37,12 +36,6 @@ const optionValue = (value) =>
 
 const TabPanel = ({ value, index, children }) =>
   value === index ? <Box sx={{ pt: 2 }}>{children}</Box> : null
-
-TabPanel.propTypes = {
-  value: PropTypes.number.isRequired,
-  index: PropTypes.number.isRequired,
-  children: PropTypes.node,
-}
 
 const VERSION_CLEANUP_LABELS = {
   Status: 'Status',
@@ -653,12 +646,4 @@ export const CippSharePointBrowserStorage = ({
       </CippApiDialog>
     </>
   );
-}
-
-CippSharePointBrowserStorage.propTypes = {
-  open: PropTypes.bool,
-  onClose: PropTypes.func,
-  item: PropTypes.object,
-  tenantFilter: PropTypes.string,
-  focusLibraryId: PropTypes.string,
 }

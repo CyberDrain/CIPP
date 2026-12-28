@@ -150,5 +150,3 @@ export const CippBecTimelineEvaluator = ({
     </Box>
   )
 }
-
-export default CippBecTimelineEvaluator

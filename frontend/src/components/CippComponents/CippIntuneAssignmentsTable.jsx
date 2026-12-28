@@ -160,5 +160,3 @@ export const CippIntuneAssignmentsTable = ({
     </Stack>
   )
 }
-
-export default CippIntuneAssignmentsTable

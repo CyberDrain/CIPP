@@ -15,8 +15,6 @@ const Page = () => {
       queryKey={['ListEnrollmentRestrictionTemplates', 'EnrollmentRestrictionTemplates']}
       formControl={formControl}
       title="Enrollment Restriction Template"
-      backButtonTitle="Enrollment Restriction Templates"
-      backUrl="/endpoint/autopilot/enrollment-restriction-templates"
       postUrl="/api/AddEnrollmentRestrictionTemplate"
     >
       <Box sx={{ my: 2 }}>

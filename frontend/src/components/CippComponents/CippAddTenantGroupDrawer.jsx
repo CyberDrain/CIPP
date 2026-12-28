@@ -24,7 +24,6 @@ export const CippAddTenantGroupDrawer = ({
   });
 
   const createTenantGroup = ApiPostCall({
-    urlFromData: true,
     relatedQueryKeys: ["TenantGroupListPage"],
   });
 
@@ -111,9 +110,6 @@ export const CippAddTenantGroupDrawer = ({
         <Box sx={{ my: 2 }}>
           <CippAddEditTenantGroups
             formControl={formControl}
-            title="Add Tenant Group"
-            backButtonTitle="Tenant Groups"
-            hideSubmitButton={true}
           />
         </Box>
       </CippOffCanvas>

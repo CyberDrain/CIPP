@@ -95,5 +95,3 @@ export const MailFlowReportButton = ({ mailFlowData, tenantName, disabled = fals
     </>
   );
 }
-
-export default MailFlowReportButton

@@ -1,13 +1,11 @@
 import { useCallback, useMemo, useState } from "react";
 import { Card, CardContent, Container, Stack } from "@mui/material";
-import { Grid } from "@mui/system";
 import { WizardSteps } from "./wizard-steps";
 import { useForm, useWatch } from "react-hook-form";
 
 export const CippWizard = (props) => {
   const { 
     postUrl, 
-    orientation = "horizontal", 
     steps,
     contentMaxWidth = "md",
     initialStep = 0,
@@ -73,48 +71,29 @@ export const CippWizard = (props) => {
 
   return (
     <Card>
-      {orientation === "vertical" ? (
-        <CardContent>
-          <Grid container spacing={3}>
-            <Grid size={{ md: 4, xs: 12 }}>
-              <WizardSteps
-                postUrl={postUrl}
-                activeStep={activeStep}
-                orientation={orientation}
-                steps={stepsWithVisibility}
-              />
-            </Grid>
-            <Grid size={{ md: 8, xs: 12 }}>
+      <CardContent>
+        {/* 48px under a three-line stepper is right; under the compact mobile header it
+            is dead space. */}
+        <Stack spacing={{ xs: 3, md: 6 }}>
+          <WizardSteps
+            activeStep={activeStep}
+            orientation="horizontal"
+            steps={stepsWithVisibility}
+          />
+          <div>
+            {/* Below md this Container clamps nothing — maxWidth is md/lg — and its
+                gutters only duplicate the ones CardContent already pays. disableGutters
+                with px at md restores exactly Container's own value from md up. */}
+            <Container
+              maxWidth={currentStepMaxWidth}
+              disableGutters
+              sx={{ px: { md: 3 } }}
+            >
               {content}
-            </Grid>
-          </Grid>
-        </CardContent>
-      ) : (
-        <CardContent>
-          {/* 48px under a three-line stepper is right; under the compact mobile header it
-              is dead space. */}
-          <Stack spacing={{ xs: 3, md: 6 }}>
-            <WizardSteps
-              postUrl={postUrl}
-              activeStep={activeStep}
-              orientation={orientation}
-              steps={stepsWithVisibility}
-            />
-            <div>
-              {/* Below md this Container clamps nothing — maxWidth is md/lg — and its
-                  gutters only duplicate the ones CardContent already pays. disableGutters
-                  with px at md restores exactly Container's own value from md up. */}
-              <Container
-                maxWidth={currentStepMaxWidth}
-                disableGutters
-                sx={{ px: { md: 3 } }}
-              >
-                {content}
-              </Container>
-            </div>
-          </Stack>
-        </CardContent>
-      )}
+            </Container>
+          </div>
+        </Stack>
+      </CardContent>
     </Card>
   );
 };

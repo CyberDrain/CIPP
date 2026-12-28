@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Alert, Stack, Box, Link, Typography } from "@mui/material";
-import { useWatch } from "react-hook-form";
 import { CIPPM365OAuthButton } from "../CippComponents/CIPPM365OAuthButton";
 import { CippApiResults } from "../CippComponents/CippApiResults";
 import CippFormComponent from "../CippComponents/CippFormComponent";
@@ -15,8 +14,6 @@ export const CippSAMDeploy = (props) => {
     loading: false,
   });
 
-  const authMethod = useWatch({ control: formControl.control, name: "authMethod" });
-
   // Block next step until SAM app is created
   formControl.register("SAMWizard", {
     required: true,
@@ -30,7 +27,7 @@ export const CippSAMDeploy = (props) => {
     }
   }, [authStatus, formControl]);
 
-  const createSamApp = ApiPostCall({ urlfromdata: true });
+  const createSamApp = ApiPostCall({});
 
   const handleAuthSuccess = (tokenData) => {
     setAuthStatus({
@@ -181,5 +178,3 @@ export const CippSAMDeploy = (props) => {
     </Stack>
   );
 };
-
-export default CippSAMDeploy;

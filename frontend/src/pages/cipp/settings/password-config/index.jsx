@@ -1,7 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { CippIcons } from "../../../../utils/icon-registry";
 import {
-  Alert,
   Box,
   Button,
   Card,
@@ -84,7 +83,7 @@ const Page = () => {
   const [config, setConfig] = useState(DEFAULT_CONFIG);
 
   const passwordSetting = ApiGetCall({ url: "/api/ExecPasswordConfig?list=true", queryKey: "PasswordSettings" });
-  const passwordSave = ApiPostCall({ datafromUrl: true, relatedQueryKeys: "PasswordSettings" });
+  const passwordSave = ApiPostCall({ relatedQueryKeys: "PasswordSettings" });
 
   useEffect(() => {
     if (passwordSetting.isSuccess && passwordSetting.data) {
@@ -131,7 +130,6 @@ const Page = () => {
       {
         url: "/api/ExecPasswordConfig",
         data: normalizedConfig,
-        queryKey: "PasswordSettingsPost",
       }
     );
   };

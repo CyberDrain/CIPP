@@ -26,8 +26,7 @@ import { useIsMobileLayout } from "../../hooks/use-breakpoint";
  * titleControl slot; per-entity presets (CippUserSwitcher and friends) wrap this.
  *
  * Same trigger both breakpoints; the list rides in a Popover on desktop and the house
- * bottom sheet on phones. The list loads when first opened, not with the page — pass
- * `eager` only when the query is already cached app-wide (e.g. the tenant selector's).
+ * bottom sheet on phones. The list loads when first opened, not with the page.
  */
 export const CippEntitySwitcher = ({
   title,
@@ -42,7 +41,6 @@ export const CippEntitySwitcher = ({
   getSecondary,
   // For endpoints without server-side ordering (Intune, ListGDAPRelationships).
   sortByPrimary = false,
-  eager = false,
 }) => {
   const router = useRouter();
   const isMobile = useIsMobileLayout();
@@ -57,7 +55,7 @@ export const CippEntitySwitcher = ({
 
   const listRequest = ApiGetCall({
     ...api,
-    waiting: open || eager,
+    waiting: open,
   });
 
   const filtered = useMemo(() => {

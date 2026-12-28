@@ -1,4 +1,3 @@
-import React from "react";
 import { Typography } from "@mui/material";
 import { Grid } from "@mui/system";
 import { useForm } from "react-hook-form";
@@ -52,7 +51,6 @@ const CreateBackup = () => {
         };
         return shippedValues;
       }}
-      backButtonTitle="Backup Tasks"
       allowResubmit={true}
     >
       <Typography variant="body1">

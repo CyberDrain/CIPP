@@ -10,7 +10,6 @@ const Page = () => {
   return (
     <CippFormPage
       queryKey={["ListScheduledItems-Edit", "ListScheduledItems-hidden", "ListScheduledItems"]}
-      backButtonTitle="Scheduler"
       formPageType={router.query.id ? "Edit" : router.query.Clone ? "Clone" : "Add"}
       formControl={formControl}
       title="Scheduler"

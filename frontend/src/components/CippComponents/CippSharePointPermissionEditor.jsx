@@ -92,5 +92,3 @@ export const CippSharePointPermissionEditor = ({
     </Box>
   );
 };
-
-export default CippSharePointPermissionEditor;

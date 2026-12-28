@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import "@mui/material";
 import { Grid } from "@mui/system";
 import CippFormComponent from "../CippComponents/CippFormComponent";
@@ -7,12 +6,6 @@ import { CippFormLicenseSelector } from "../CippComponents/CippFormLicenseSelect
 
 const CippAddGroupTemplateForm = (props) => {
   const { formControl } = props;
-
-  // Debug the current form values, especially groupType
-  useEffect(() => {
-    const subscription = formControl.watch((value, { name, type }) => {});
-    return () => subscription.unsubscribe();
-  }, [formControl]);
 
   return (
     <Grid container spacing={2}>

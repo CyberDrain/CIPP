@@ -157,7 +157,6 @@ const Page = () => {
               }`
             : "Loading..."
       }
-      backButtonTitle="Tenants"
       noTenantInHead={true}
     >
       <Box sx={{ width: "100%" }}>
@@ -198,8 +197,6 @@ const Page = () => {
                   "TenantSelector",
                 ]}
                 formControl={formControl}
-                title="Edit Tenant"
-                backButtonTitle="Tenants"
                 postUrl="/api/EditTenant"
                 customDataformatter={(values) => {
                   const formattedValues = {
@@ -263,7 +260,6 @@ const Page = () => {
                 <CippFormSection
                   relatedQueryKeys={[`TenantProperties_${id}`]}
                   formControl={offboardingFormControl}
-                  title="Tenant Offboarding Defaults"
                   postUrl="/api/EditTenantOffboardingDefaults"
                   customDataformatter={(values) => {
                     const offboardingSettings = values.offboardingDefaults || values;
@@ -272,7 +268,6 @@ const Page = () => {
                       offboardingDefaults: offboardingSettings,
                     };
                   }}
-                  hideTitle={true}
                 >
                   <CippOffboardingDefaultSettings
                     formControl={offboardingFormControl}

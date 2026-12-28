@@ -16,7 +16,6 @@ import { CIPPM365OAuthButton } from "../CippComponents/CIPPM365OAuthButton";
 import { CippApiResults } from "../CippComponents/CippApiResults";
 import { ApiPostCall, ApiGetCall } from "../../api/ApiCall";
 import { CippWizardStepButtons } from "./CippWizardStepButtons";
-import { CippTenantTable } from "./CippTenantTable";
 import { getCippTranslation } from "../../utils/get-cipp-translation";
 import { usePermissions } from "../../hooks/use-permissions";
 
@@ -27,9 +26,9 @@ export const CippTenantModeDeploy = (props) => {
     required: true,
   });
 
-  const updateRefreshToken = ApiPostCall({ urlfromdata: true, relatedQueryKeys: ["listAppId"] });
-  const addTenant = ApiPostCall({ urlfromdata: true, relatedQueryKeys: ["tenants-table"] });
-  const addPartner = ApiPostCall({ urlfromdata: true, relatedQueryKeys: ["partnerTenants"] });
+  const updateRefreshToken = ApiPostCall({ relatedQueryKeys: ["listAppId"] });
+  const addTenant = ApiPostCall({ relatedQueryKeys: ["tenants-table"] });
+  const addPartner = ApiPostCall({ relatedQueryKeys: ["partnerTenants"] });
 
   const featureFlags = ApiGetCall({
     url: "/api/ListFeatureFlags",
@@ -505,5 +504,3 @@ export const CippTenantModeDeploy = (props) => {
     </Stack>
   );
 };
-
-export default CippTenantModeDeploy;

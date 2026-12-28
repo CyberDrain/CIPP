@@ -1,6 +1,5 @@
 import { Button } from "@mui/material";
 import { CippBulkDrawer } from "./CippBulkDrawer";
-import { useSettings } from "../../hooks/use-settings";
 import { getCippValidator } from "../../utils/get-cipp-validator";
 
 // CSV cells arrive as strings; send a real boolean so the backend never has to interpret "false".
@@ -100,7 +99,6 @@ export const CippBulkContactDrawer = ({
   requiredPermissions = [],
   PermissionButton = Button,
 }) => {
-  const tenantDomain = useSettings().currentTenant;
   return (
     <CippBulkDrawer
       title="Bulk Add Contacts"

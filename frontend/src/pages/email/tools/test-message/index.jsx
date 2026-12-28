@@ -41,7 +41,6 @@ const Page = () => {
       queryKey={`TestMessage-${tenant}`}
       title="Test Mail Flow Rules"
       hidePageType
-      hideBackButton
       allowResubmit
       postUrl="/api/ExecTestMessage"
       onSubmitResult={(result) => setJobId(result?.DeploymentId ?? null)}

@@ -89,5 +89,3 @@ export const CyberInsuranceReportButton = ({ reportData, tenantName }) => {
     </>
   )
 }
-
-export default CyberInsuranceReportButton

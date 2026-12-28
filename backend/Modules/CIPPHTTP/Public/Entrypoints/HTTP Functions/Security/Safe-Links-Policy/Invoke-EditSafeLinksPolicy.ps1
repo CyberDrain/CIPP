@@ -101,7 +101,7 @@ function Invoke-EditSafeLinksPolicy {
     $ExceptIfRecipientDomainIs = @(ConvertTo-FieldArray -Field $Request.Body.ExceptIfRecipientDomainIs)
 
     # At least one domain, group or recipient must remain
-    if ($null -ne $Request.Body.SentTo -and $null -ne $Request.Body.SentToMemberOf -and $null -ne $Request.Body.RecipientDomainIs -and
+    if (($null -ne $Request.Body.SentTo -or $null -ne $Request.Body.SentToMemberOf -or $null -ne $Request.Body.RecipientDomainIs) -and
         ($SentTo.Count + $SentToMemberOf.Count + $RecipientDomainIs.Count) -eq 0) {
         return ([HttpResponseContext]@{ StatusCode = [HttpStatusCode]::BadRequest; Body = @{ Results = 'Select at least one domain, group or recipient the policy applies to' } })
     }

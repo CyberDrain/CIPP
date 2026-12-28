@@ -47,17 +47,25 @@ Describe 'Invoke-EditSafeLinksPolicy' {
         $script:Calls['Set-SafeLinksPolicy'].DoNotRewriteUrls | Should -Be 'example.com'
     }
 
-    It 'clears <_> when an empty list is sent' -ForEach @(
-        'SentTo', 'SentToMemberOf', 'RecipientDomainIs', 'ExceptIfSentTo', 'ExceptIfSentToMemberOf', 'ExceptIfRecipientDomainIs'
+    It 'clears <Field> when an empty list is sent' -ForEach @(
+        @{ Field = 'SentTo'; Other = ',"RecipientDomainIs":["contoso.com"]' }
+        @{ Field = 'SentToMemberOf'; Other = ',"RecipientDomainIs":["contoso.com"]' }
+        @{ Field = 'RecipientDomainIs'; Other = ',"SentTo":["a@contoso.com"]' }
+        @{ Field = 'ExceptIfSentTo'; Other = '' }
+        @{ Field = 'ExceptIfSentToMemberOf'; Other = '' }
+        @{ Field = 'ExceptIfRecipientDomainIs'; Other = '' }
     ) {
-        $null = Invoke-Edit "`"$_`":[]"
-        $script:Calls['Set-SafeLinksRule'].ContainsKey($_) | Should -BeTrue
-        , $script:Calls['Set-SafeLinksRule'].$_ | Should -BeOfType [array]
-        $script:Calls['Set-SafeLinksRule'].$_.Count | Should -Be 0
+        $null = Invoke-Edit "`"$Field`":[]$Other"
+        $script:Calls['Set-SafeLinksRule'].ContainsKey($Field) | Should -BeTrue
+        , $script:Calls['Set-SafeLinksRule'].$Field | Should -BeOfType [array]
+        $script:Calls['Set-SafeLinksRule'].$Field.Count | Should -Be 0
     }
 
-    It 'refuses to remove every recipient condition and writes nothing' {
-        $Response = Invoke-Edit '"TrackClicks":true,"SentTo":[],"SentToMemberOf":[],"RecipientDomainIs":[]'
+    # One emptied field may be the only condition the rule has
+    It 'refuses to empty recipient conditions without naming one that remains: <_>' -ForEach @(
+        '"SentTo":[],"SentToMemberOf":[],"RecipientDomainIs":[]', '"SentTo":[]', '"SentToMemberOf":[]', '"RecipientDomainIs":[]'
+    ) {
+        $Response = Invoke-Edit "`"TrackClicks`":true,$_"
         $Response.StatusCode | Should -Be 400
         $script:Calls.Count | Should -Be 0
     }

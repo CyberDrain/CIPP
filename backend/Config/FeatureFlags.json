@@ -1,35 +1,10 @@
 [
   {
-    "Id": "SuperAdminNG",
-    "Name": "Super Admin",
-    "Description": "Additional super admin pages for CIPP instances (CIPP Users, Container Management, Custom Domains, Container Logs, Worker Health).",
-    "Enabled": false,
-    "AllowUserToggle": false,
-    "Timers": [],
-    "Endpoints": [
-      "ExecCIPPUsers",
-      "ListCIPPUsers",
-      "ExecContainerManagement",
-      "ExecAppServiceDomains",
-      "ListContainerLogs",
-      "ListWorkerHealth"
-    ],
-    "Pages": [
-      "/cipp/advanced/authentication/cipp-users",
-      "/cipp/advanced/container-management/status",
-      "/cipp/advanced/container-management/custom-domains",
-      "/cipp/advanced/container-management/logs",
-      "/cipp/advanced/container-management/worker-health"
-    ],
-    "Hidden": true
-  },
-  {
     "Id": "MCPServer",
     "Name": "MCP Server",
     "Description": "Model Context Protocol (MCP) server endpoint that exposes CIPP's read-only API surface as tools for AI clients. Disabled by default; enable to allow MCP access.",
     "Enabled": false,
     "AllowUserToggle": true,
-    "Timers": [],
     "Endpoints": ["ExecMcp"],
     "Pages": [],
     "Hidden": false
@@ -40,7 +15,6 @@
     "Description": "App Insights page not used in NG",
     "Enabled": true,
     "AllowUserToggle": false,
-    "Timers": [],
     "Endpoints": ["ExecAppInsightsQuery"],
     "Pages": ["/cipp/advanced/diagnostics"],
     "Hidden": true
@@ -51,7 +25,6 @@
     "Description": "Backend settings page showing Azure resource URLs. Hidden on hosted instances.",
     "Enabled": true,
     "AllowUserToggle": false,
-    "Timers": [],
     "Endpoints": ["ExecBackendURLs"],
     "Pages": [],
     "Hidden": true
@@ -62,7 +35,6 @@
     "Description": "Function offloading configuration page. Hidden in CIPP-NG.",
     "Enabled": true,
     "AllowUserToggle": false,
-    "Timers": [],
     "Endpoints": ["ExecOffloadFunctions"],
     "Pages": ["/cipp/advanced/super-admin/function-offloading"],
     "Hidden": true
@@ -73,7 +45,6 @@
     "Description": "This is pre-alpha do not enable in production. Manage customer tenants across multiple partner (CSP) tenants from a single CIPP instance. Each customer tenant is owned by a partner tenant whose credentials are used for token acquisition.",
     "Enabled": false,
     "AllowUserToggle": true,
-    "Timers": [],
     "Endpoints": [
       "ListPartnerTenants",
       "ExecRemovePartnerTenant",
@@ -90,7 +61,6 @@
     "Enabled": false,
     "EnabledWhen": "NoClassicStandards",
     "AllowUserToggle": true,
-    "Timers": ["9f2c7b1e-4a6d-4c3f-8b9a-5e1d2f7c0a44"],
     "Endpoints": [],
     "Pages": ["/tenant/baselines"],
     "HidesPages": [
@@ -108,7 +78,6 @@
     "Enabled": false,
     "EnabledWhen": "NoClassicStandards",
     "AllowUserToggle": true,
-    "Timers": [],
     "Endpoints": [],
     "Pages": ["/tenant/security-simulator"],
     "HidesPages": [],
@@ -120,7 +89,6 @@
     "Description": "Authenticate CIPP's SAM application with the SAM certificate instead of the client secret for every Graph and Exchange Online call (app-only and delegated). Managed from the Setup Wizard - enable it for an existing install (the client secret is kept as a rollback) or provision a secret-less install from scratch.",
     "Enabled": false,
     "AllowUserToggle": false,
-    "Timers": [],
     "Endpoints": [],
     "Pages": [],
     "Hidden": true
@@ -131,7 +99,6 @@
     "Description": "Lets you pick a tenant group in the tenant selector to view data for every tenant in that group at once, on pages that support it. While off, the selector offers single tenants and All Tenants only, and API requests that name a tenantGroup are refused.",
     "Enabled": false,
     "AllowUserToggle": true,
-    "Timers": [],
     "Endpoints": [],
     "Pages": [],
     "Hidden": false
@@ -142,7 +109,6 @@
     "Description": "This is a beta feature. Adds the External CSP integration, which lets CIPP purchase and manage licences through any CSP distributor that implements the CIPP External CSP API. While off, the integration is hidden and CIPP makes no calls to an external CSP provider.",
     "Enabled": false,
     "AllowUserToggle": true,
-    "Timers": [],
     "Endpoints": [],
     "Pages": [],
     "Hidden": false

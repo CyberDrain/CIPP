@@ -177,7 +177,6 @@ function Start-CIPPStatsTimer {
             PWPush                 = $RawExt.PWPush.Enabled
             CFZTNA                 = $RawExt.CFZTNA.Enabled
             GitHub                 = $RawExt.GitHub.Enabled
-            SuperAdminNG           = $FeatureFlags.SuperAdminNG
             MCPServer              = $FeatureFlags.MCPServer
             SSOMigrationStatus     = $MigrationStatus
             FeatureFlags           = ($FeatureFlags | ConvertTo-Json -Compress)

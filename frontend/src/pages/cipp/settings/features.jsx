@@ -44,7 +44,6 @@ const Page = () => {
       "Description",
       "Enabled",
       "AllowUserToggle",
-      "Timers",
       "Endpoints",
       "Pages",
     ],

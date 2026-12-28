@@ -15,18 +15,10 @@ function Invoke-ListFeatureFlags {
 
         $FeatureFlags = @(Get-CIPPFeatureFlag)
 
-        # Environment-driven overrides: enable flags that depend on the runtime platform
+        # Environment-driven overrides: disable flags that depend on the runtime platform
         if ($env:CIPPNG -eq 'true') {
             foreach ($Flag in $FeatureFlags) {
-                if ($Flag.Id -eq 'SuperAdminNG') {
-                    $Flag.Enabled = $true
-                }
-                elseIf ($Flag.Id -eq 'AppInsights') {
-                    $Flag.Enabled = $false
-                }
-                elseIf ($Flag.Id -eq 'FunctionOffloading') {
-                    $Flag.Enabled = $false
-                }
+                if ($Flag.Id -in 'AppInsights', 'FunctionOffloading') { $Flag.Enabled = $false }
             }
         }
 

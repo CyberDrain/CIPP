@@ -17,9 +17,9 @@ BeforeAll {
     $ConfigDir = Join-Path $TestDrive 'Config'
     New-Item -ItemType Directory -Path $ConfigDir -Force | Out-Null
     @(
-        @{ Id = 'Baselines'; Name = 'Baselines'; Description = ''; Enabled = $false; EnabledWhen = 'NoClassicStandards'; AllowUserToggle = $true; Timers = @(); Endpoints = @(); Pages = @('/tenant/baselines'); HidesPages = @(); Hidden = $false }
-        @{ Id = 'SecuritySimulations'; Name = 'Security Simulations'; Description = ''; Enabled = $false; EnabledWhen = 'NoClassicStandards'; AllowUserToggle = $true; Timers = @(); Endpoints = @(); Pages = @(); HidesPages = @(); Hidden = $false }
-        @{ Id = 'PlainFlag'; Name = 'Plain'; Description = ''; Enabled = $false; AllowUserToggle = $true; Timers = @(); Endpoints = @(); Pages = @(); HidesPages = @(); Hidden = $false }
+        @{ Id = 'Baselines'; Name = 'Baselines'; Description = ''; Enabled = $false; EnabledWhen = 'NoClassicStandards'; AllowUserToggle = $true; Endpoints = @(); Pages = @('/tenant/baselines'); HidesPages = @(); Hidden = $false }
+        @{ Id = 'SecuritySimulations'; Name = 'Security Simulations'; Description = ''; Enabled = $false; EnabledWhen = 'NoClassicStandards'; AllowUserToggle = $true; Endpoints = @(); Pages = @(); HidesPages = @(); Hidden = $false }
+        @{ Id = 'PlainFlag'; Name = 'Plain'; Description = ''; Enabled = $false; AllowUserToggle = $true; Endpoints = @(); Pages = @(); HidesPages = @(); Hidden = $false }
     ) | ConvertTo-Json -Depth 5 -AsArray | Set-Content -Path (Join-Path $ConfigDir 'FeatureFlags.json')
     $env:CIPPRootPath = $TestDrive
 }

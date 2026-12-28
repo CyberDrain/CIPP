@@ -1,41 +1,24 @@
 [
   {
-    "Id": "c0c48d71-7918-4828-bc25-0e8c28a171a2",
-    "Command": "Start-DurableCleanup",
-    "Description": "Timer function to cleanup durable functions",
-    "Cron": "0 */15 * * * *",
-    "Priority": 0,
-    "RunOnProcessor": true,
-    "IsSystem": true
-  },
-  {
     "Id": "76dc2e2e-eb89-47f7-bd9f-8aaebfe854c7",
     "Command": "Start-UserTasksOrchestrator",
     "Description": "Orchestrator to process user scheduled tasks",
     "Cron": "0 */15 * * * *",
-    "Priority": 1,
-    "RunOnProcessor": true,
-    "PreferredProcessor": "usertasks"
+    "Priority": 1
   },
   {
     "Id": "44a40668-ed71-403c-8c26-b32e320086ad",
     "Command": "Start-AuditLogIngestionV2",
     "Description": "Audit log searches: download and process the searches users started, every 15 minutes",
     "Cron": "0 */15 * * * *",
-    "Priority": 2,
-    "RunOnProcessor": true,
-    "PreferredProcessor": "auditlog",
-    "IsSystem": true
+    "Priority": 2
   },
   {
     "Id": "97f720ea-9afc-4771-80fc-36b51bce705c",
     "Command": "Start-AuditLogFeedV3",
     "Description": "Audit log feed: every 2 minutes, read new records from the Management Activity API and run the alert and Account Monitoring rules on them",
     "Cron": "0 */2 * * * *",
-    "Priority": 2,
-    "RunOnProcessor": true,
-    "PreferredProcessor": "auditlog",
-    "IsSystem": true
+    "Priority": 2
   },
   {
     "Id": "5ff6c500-e420-4a3b-8532-ace2e4da4f7d",
@@ -43,8 +26,7 @@
     "Description": "Orchestrator to process application uploads",
     "Cron": "0 30 */12 * * *",
     "JitterMinutes": 15,
-    "Priority": 2,
-    "RunOnProcessor": true
+    "Priority": 2
   },
   {
     "Id": "5b3bb926-d107-471e-8787-3b22b0d4dbbe",
@@ -52,8 +34,7 @@
     "Description": "Orchestrator to process webhooks",
     "Cron": "0 */15 * * * *",
     "JitterMinutes": 1,
-    "Priority": 3,
-    "RunOnProcessor": true
+    "Priority": 3
   },
   {
     "Id": "9b0c8e50-f798-49db-9a8b-dbcc0fcadeea",
@@ -61,9 +42,7 @@
     "Description": "Orchestrator to process standards",
     "Cron": "0 0 */12 * * *",
     "JitterMinutes": 15,
-    "Priority": 4,
-    "RunOnProcessor": true,
-    "PreferredProcessor": "standards"
+    "Priority": 4
   },
   {
     "Id": "4d80205c-674d-4fc1-abeb-a1ec37e0d796",
@@ -71,17 +50,14 @@
     "Description": "Orchestrator to process drift standards",
     "Cron": "0 15 */12 * * *",
     "JitterMinutes": 15,
-    "Priority": 5,
-    "RunOnProcessor": true,
-    "PreferredProcessor": "standards"
+    "Priority": 5
   },
   {
     "Id": "97145a1d-28f0-4bb2-b929-5a43517d23cc",
     "Command": "Start-SchedulerOrchestrator",
     "Description": "Orchestrator to process system scheduled tasks",
     "Cron": "0 0 * * * *",
-    "Priority": 6,
-    "RunOnProcessor": true
+    "Priority": 6
   },
   {
     "Id": "ed7b5241-1cb9-499b-8f5b-1013ba5764b4",
@@ -89,8 +65,7 @@
     "Description": "Orchestrator to map the groups for GDAP invites",
     "Cron": "0 45 */3 * * *",
     "JitterMinutes": 5,
-    "Priority": 5,
-    "RunOnProcessor": true
+    "Priority": 5
   },
   {
     "Id": "0967c860-3a57-4860-8f33-e5136eae7b4e",
@@ -98,8 +73,7 @@
     "Description": "Orchestrator to update dynamic tenant groups",
     "Cron": "0 30 */4 * * *",
     "JitterMinutes": 15,
-    "Priority": 6,
-    "RunOnProcessor": true
+    "Priority": 6
   },
   {
     "Id": "4ca242d0-8dc8-4256-b0ed-186599f4233f",
@@ -107,9 +81,7 @@
     "Description": "Orchestrator to update tokens",
     "Cron": "0 0 0 * * 0",
     "JitterMinutes": 5,
-    "Priority": 7,
-    "RunOnProcessor": true,
-    "IsSystem": true
+    "Priority": 7
   },
   {
     "Id": "dd866eec-d57c-41f2-97ff-1c7c70cc9433",
@@ -117,9 +89,7 @@
     "Description": "Alert on credentials added to or removed from the CIPP-SAM app",
     "Cron": "0 20 * * * *",
     "JitterMinutes": 5,
-    "Priority": 8,
-    "RunOnProcessor": true,
-    "IsSystem": true
+    "Priority": 8
   },
   {
     "Id": "ebe981b6-4417-406e-a1a5-7b8279058841",
@@ -127,9 +97,7 @@
     "Description": "Orchestrator to renew Graph subscriptions",
     "Cron": "0 15 * * * *",
     "JitterMinutes": 5,
-    "Priority": 8,
-    "RunOnProcessor": true,
-    "IsSystem": true
+    "Priority": 8
   },
   {
     "Id": "c2ebde3f-fa35-45aa-8a6b-91c835050b79",
@@ -137,8 +105,7 @@
     "Description": "Orchestrator to process domains ahead of the nightly DB cache run",
     "Cron": "0 0 1 * * *",
     "JitterMinutes": 15,
-    "Priority": 22,
-    "RunOnProcessor": true
+    "Priority": 22
   },
   {
     "Id": "f82345da-e370-4b15-8167-be148cfd04af",
@@ -148,9 +115,7 @@
     },
     "Description": "Update tenants",
     "Cron": "0 0 23 * * *",
-    "Priority": 10,
-    "RunOnProcessor": true,
-    "IsSystem": true
+    "Priority": 10
   },
   {
     "Id": "d9ff3af4-bd34-40d6-b12a-8fa24463f331",
@@ -158,9 +123,7 @@
     "Description": "Orchestrator to update CPV permissions",
     "Cron": "0 0 0 * * *",
     "JitterMinutes": 15,
-    "Priority": 10,
-    "RunOnProcessor": true,
-    "IsSystem": true
+    "Priority": 10
   },
   {
     "Id": "f3a1c7d2-9b64-4e58-8a07-1d5e2c9b4f36",
@@ -168,9 +131,7 @@
     "Description": "Check the CIPP application for permissions that need to be applied",
     "Cron": "0 45 0 * * *",
     "JitterMinutes": 15,
-    "Priority": 10,
-    "RunOnProcessor": true,
-    "IsSystem": true
+    "Priority": 10
   },
   {
     "Id": "467787cf-01c5-4d20-8097-c2eef691a20e",
@@ -178,8 +139,7 @@
     "Description": "Timer to process billing",
     "Cron": "0 0 0 * * *",
     "JitterMinutes": 15,
-    "Priority": 12,
-    "RunOnProcessor": true
+    "Priority": 12
   },
   {
     "Id": "54c39540-fe91-4795-8613-ac4295751a51",
@@ -187,8 +147,7 @@
     "Description": "Orchestrator to process extensions",
     "Cron": "0 45 */2 * * *",
     "JitterMinutes": 30,
-    "Priority": 12,
-    "RunOnProcessor": true
+    "Priority": 12
   },
   {
     "Id": "3fb9745b-08c9-411b-bfac-dc48087489d5",
@@ -196,9 +155,7 @@
     "Description": "Timer to process CIPP stats",
     "Cron": "0 0 0 * * *",
     "JitterMinutes": 15,
-    "Priority": 15,
-    "RunOnProcessor": true,
-    "IsSystem": true
+    "Priority": 15
   },
   {
     "Id": "f74a4540-c811-4037-997c-0d32d7d5742f",
@@ -206,9 +163,7 @@
     "Description": "Timer to cleanup tables",
     "Cron": "0 0 23 * * *",
     "JitterMinutes": 15,
-    "Priority": 20,
-    "RunOnProcessor": true,
-    "IsSystem": true
+    "Priority": 20
   },
   {
     "Id": "e87db59d-3386-4a51-8274-da9aeb6793e3",
@@ -218,9 +173,7 @@
     },
     "Description": "Timer to cleanup old tenants",
     "Cron": "0 0 0 * * *",
-    "Priority": 20,
-    "RunOnProcessor": true,
-    "IsSystem": true
+    "Priority": 20
   },
   {
     "Id": "b8f3c2e1-5d4a-4f7b-9a2c-1e6d8f3b5a7c",
@@ -228,9 +181,7 @@
     "Description": "Timer to cleanup old backups based on retention policy",
     "Cron": "0 0 1 * * *",
     "JitterMinutes": 15,
-    "Priority": 21,
-    "RunOnProcessor": true,
-    "IsSystem": true
+    "Priority": 21
   },
   {
     "Id": "a9e8d7c6-b5a4-3f2e-1d0c-9b8a7f6e5d4c",
@@ -238,9 +189,7 @@
     "Description": "Timer to cleanup old logs based on retention policy",
     "Cron": "0 0 1 * * *",
     "JitterMinutes": 15,
-    "Priority": 22,
-    "RunOnProcessor": true,
-    "IsSystem": true
+    "Priority": 22
   },
   {
     "Id": "7ba13614-dee9-4175-8b00-3fdc12b4c940",
@@ -248,9 +197,7 @@
     "Description": "Timer to delete uploaded app packages no application template uses",
     "Cron": "0 30 1 * * *",
     "JitterMinutes": 15,
-    "Priority": 22,
-    "RunOnProcessor": true,
-    "IsSystem": true
+    "Priority": 22
   },
   {
     "Id": "9792e664-002b-475e-a1c2-fd5d04b19a3f",
@@ -258,9 +205,7 @@
     "Description": "Timer to cleanup report attachments uploaded to blob storage based on retention policy",
     "Cron": "0 0 1 * * *",
     "JitterMinutes": 15,
-    "Priority": 23,
-    "RunOnProcessor": true,
-    "IsSystem": true
+    "Priority": 23
   },
   {
     "Id": "5e8a9b4c-2d6f-4a3e-b7c1-9d0e5f3a8b2c",
@@ -268,9 +213,7 @@
     "Description": "Submit Intune report-export jobs ahead of nightly DB cache run",
     "Cron": "0 30 0 * * *",
     "JitterMinutes": 5,
-    "Priority": 22,
-    "RunOnProcessor": true,
-    "IsSystem": true
+    "Priority": 22
   },
   {
     "Id": "c3d1f0a2-7b84-4e59-9a6c-2f8e5d41b7a9",
@@ -278,9 +221,7 @@
     "Description": "Read Intune report exports the nightly DB cache run left unread",
     "Cron": "0 15 */2 * * *",
     "JitterMinutes": 5,
-    "Priority": 22,
-    "RunOnProcessor": true,
-    "IsSystem": true
+    "Priority": 22
   },
   {
     "Id": "9a7f8e6d-5c4b-3a2d-1e0f-9b8c7d6e5f4a",
@@ -288,9 +229,7 @@
     "Description": "Timer to collect and cache Microsoft Graph data for all tenants",
     "Cron": "0 30 1 * * *",
     "JitterMinutes": 30,
-    "Priority": 23,
-    "RunOnProcessor": true,
-    "IsSystem": true
+    "Priority": 23
   },
   {
     "Id": "1f2e3d4c-5b6a-7c8d-9e0f-1a2b3c4d5e6f",
@@ -298,9 +237,7 @@
     "Description": "Timer to run security and compliance tests against cached data",
     "Cron": "0 30 3 * * *",
     "JitterMinutes": 30,
-    "Priority": 24,
-    "RunOnProcessor": true,
-    "IsSystem": true
+    "Priority": 24
   },
   {
     "Id": "a3b4c5d6-e7f8-4a9b-8c1d-2e3f4a5b6c7d",
@@ -308,9 +245,7 @@
     "Description": "Check for container image updates and optionally auto-restart",
     "Cron": "0 50 * * * *",
     "JitterMinutes": 20,
-    "Priority": 30,
-    "RunOnProcessor": false,
-    "IsSystem": true
+    "Priority": 30
   },
   {
     "Id": "7e2a9b4c-1d5f-4a8e-b3c6-0f9d2e7a4b1c",
@@ -318,9 +253,7 @@
     "Description": "Sync partner tenant users and group-based roles into allowedUsers table",
     "Cron": "0 */15 * * * *",
     "JitterMinutes": 1,
-    "Priority": 11,
-    "RunOnProcessor": false,
-    "IsSystem": true
+    "Priority": 11
   },
   {
     "Id": "9f2c7b1e-4a6d-4c3f-8b9a-5e1d2f7c0a44",
@@ -328,18 +261,14 @@
     "Description": "Baseline run: graduations, drift detection and remediation for all baselines",
     "Cron": "0 0 */12 * * *",
     "JitterMinutes": 15,
-    "Priority": 3,
-    "RunOnProcessor": true,
-    "PreferredProcessor": "standards"
+    "Priority": 3
   },
   {
     "Id": "3f7a1c92-58d4-4e0b-9a13-6c2b8d45e7f1",
     "Command": "Start-InstanceHealthSample",
     "Description": "Sample container log health into the InstanceHealth table",
     "Cron": "0 */5 * * * *",
-    "Priority": 0,
-    "RunOnProcessor": true,
-    "IsSystem": true
+    "Priority": 0
   },
   {
     "Id": "6d4f0a57-2c1b-4e9d-b3a8-7f5e2c9d1a36",
@@ -347,24 +276,20 @@
     "Description": "Managed baselines: ask CyberDrain about waiting custom baseline requests and rescan tenants for recommendations weekly",
     "Cron": "0 0 * * * *",
     "JitterMinutes": 15,
-    "Priority": 6,
-    "RunOnProcessor": true
+    "Priority": 6
   },
   {
     "Id": "4fbb8638-37bb-4092-9c94-2a3f8f50dcc6",
     "Command": "Start-CIPPLegacyInfrastructureEmailTimer",
     "Description": "Daily email to the notification address while the instance is on the unsupported Function App infrastructure",
     "Cron": "0 0 9 * * *",
-    "Priority": 20,
-    "RunOnProcessor": true,
-    "IsSystem": true
+    "Priority": 20
   },
   {
     "Id": "32805a63-6109-408c-9401-fbc4568ea9a4",
     "Command": "Start-AccountMonitorHealthCheck",
     "Description": "Account Monitoring: alert when a monitored tenant's activity has not been read for more than an hour",
     "Cron": "0 */15 * * * *",
-    "Priority": 5,
-    "RunOnProcessor": true
+    "Priority": 5
   }
 ]

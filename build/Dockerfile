@@ -215,7 +215,6 @@ COPY --from=build-cippsharp /out/OfficeIMO.Core.dll /app/API/Shared/CIPPSharp/bi
 # no rebuild here.
 COPY backend/AddChocoApp            /app/API/AddChocoApp/
 COPY backend/AddMSPApp              /app/API/AddMSPApp/
-COPY backend/ExecMaintenanceScripts /app/API/ExecMaintenanceScripts/
 # GitBook source for docs.cipp.app, indexed at runtime by the SearchDocs MCP tool
 # (Get-CippDocsIndex reads $env:CIPPRootPath/Docs). Markdown only — Dockerfile.dockerignore
 # keeps the .gitbook image tree out. ~2 MB, and it version-matches the docs to this build.

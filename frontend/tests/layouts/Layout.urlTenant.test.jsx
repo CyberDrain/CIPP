@@ -45,9 +45,6 @@ vi.mock('../../src/layouts/top-nav', () => ({ TopNav: () => null }))
 vi.mock('../../src/components/CippComponents/CippBreadcrumbNav', () => ({
   CippBreadcrumbNav: () => null,
 }))
-vi.mock('../../src/components/CippComponents/SsoMigrationDialog', () => ({
-  SsoMigrationDialog: () => null,
-}))
 vi.mock('../../src/components/CippComponents/ForcedSsoMigrationDialog', () => ({
   ForcedSsoMigrationDialog: () => null,
 }))

@@ -2,16 +2,16 @@ import React from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { renderWithProviders } from '../test-utils'
+import { renderWithProviders, settingsWith } from '../test-utils'
 
 vi.mock('../../src/api/ApiCall', async () => (await import('../mocks/api-call')).apiCallMock())
 vi.mock('../../src/components/CippComponents/CippReportDBControls', () => ({
-  useCippReportDB: () => ({
+  useCippReportDB: ({ syncConfirmText }) => ({
     resolvedApiUrl: '/api/ListDeviceNonCompliance?UseReportDB=true',
     resolvedQueryKey: 'ListDeviceNonCompliance-test',
     cacheColumns: ['CacheTimestamp'],
     controls: null,
-    syncDialog: null,
+    syncDialog: <p>{syncConfirmText}</p>,
   }),
 }))
 // Each segment renders as a button, so a click stands in for an ApexCharts segment click
@@ -81,6 +81,7 @@ const reportResult = getResult({
     row('d3', 'iOS', 'Default Device Compliance Policy', 'Is active'),
   ],
 })
+const groupsResult = getResult({ data: { Results: [{ Id: 'g1', Name: 'Nordic customers' }] } })
 const errorResult = getResult({
   isSuccess: false,
   isError: true,
@@ -121,6 +122,18 @@ describe('Non-Compliant Devices page', () => {
         deviceCount: 1,
       },
     ])
+  })
+
+  it.each([
+    ['All Tenants', 'AllTenants'],
+    ['Nordic customers', 'group:g1'],
+    ['testdomain.com', 'testdomain.com'],
+  ])('asks to sync for %s by name, not by the raw selection %s', (name, currentTenant) => {
+    api.get = ({ url }) => (url === '/api/ListTenantGroups' ? groupsResult : reportResult)
+    renderWithProviders(<Page />, { settings: settingsWith({ currentTenant }) })
+    expect(screen.getByText(/^Sync the non-compliant devices report/)).toHaveTextContent(
+      `Sync the non-compliant devices report for ${name}?`
+    )
   })
 
   it('names the policy on bars whose setting names collide, and filters on that policy alone', async () => {

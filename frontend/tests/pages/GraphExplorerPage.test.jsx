@@ -34,6 +34,11 @@ describe('Graph Explorer page', () => {
     expect(screen.queryByTestId('monaco-editor')).not.toBeInTheDocument()
   })
 
+  it('titles the table All Tenants, not the raw AllTenants selection', async () => {
+    renderWithProviders(<Page />, { settings: settingsWith({ currentTenant: 'AllTenants' }) })
+    expect(await screen.findByText('Graph Explorer - All Tenants')).toBeInTheDocument()
+  })
+
   it('json mode renders the code editor instead of the table', async () => {
     const user = userEvent.setup()
     renderWithProviders(<Page />)

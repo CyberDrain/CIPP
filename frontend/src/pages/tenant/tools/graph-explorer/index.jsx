@@ -4,6 +4,7 @@ import { CippDataTable } from "../../../../components/CippTable/CippDataTable";
 import { useEffect, useState } from "react";
 import { Grid, Stack, Box, Container } from "@mui/system";
 import { useSettings } from "../../../../hooks/use-settings";
+import { useTenantLabel } from "../../../../hooks/use-tenant-label";
 import { CippCodeBlock } from "../../../../components/CippComponents/CippCodeBlock";
 import { ApiGetCallWithPagination } from "../../../../api/ApiCall";
 import { Alert, CircularProgress, Divider, Typography, Card } from "@mui/material";
@@ -15,6 +16,7 @@ const Page = () => {
   const [pageTitle, setPageTitle] = useState("Graph Explorer");
   const [viewMode, setViewMode] = useState("table");
   const tenantFilter = useSettings().currentTenant;
+  const tenantLabel = useTenantLabel(tenantFilter);
   const queryKey = JSON.stringify({ apiFilter, tenantFilter });
   const apiUrl = apiFilter.endpoint ? "/api/ListGraphRequest" : "/api/ListEmptyResults";
   // AllTenants reads come from the cache in bounded pages, never as one response
@@ -116,7 +118,7 @@ const Page = () => {
                   <Divider />
                   <CippDataTable
                     queryKey={queryKey}
-                    title={tenantFilter ? `${pageTitle} - ${tenantFilter}` : pageTitle}
+                    title={tenantFilter ? `${pageTitle} - ${tenantLabel}` : pageTitle}
                     simple={false}
                     api={{
                       url: apiUrl,

@@ -1,5 +1,7 @@
 import { Alert } from '@mui/material'
 import { Layout as DashboardLayout } from '../../../../layouts/index'
+import { TabbedLayout } from '../../../../layouts/TabbedLayout'
+import tabOptions from './tabOptions.json'
 import { CippTablePage } from '../../../../components/CippComponents/CippTablePage.jsx'
 import { CippCodeBlock } from '../../../../components/CippComponents/CippCodeBlock'
 import { useCippReportDB } from '../../../../components/CippComponents/CippReportDBControls'
@@ -165,7 +167,7 @@ const Page = () => {
 
 Page.getLayout = (page) => (
   <DashboardLayout tenantGroupSupport={true} allTenantsSupport={true}>
-    {page}
+    <TabbedLayout tabOptions={tabOptions}>{page}</TabbedLayout>
   </DashboardLayout>
 )
 

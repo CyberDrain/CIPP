@@ -1,0 +1,12 @@
+[
+  {
+    "label": "Indicators",
+    "path": "/security/defender/indicators",
+    "icon": "Shield"
+  },
+  {
+    "label": "Templates",
+    "path": "/security/defender/indicator-templates",
+    "icon": "Description"
+  }
+]

@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Button } from '@mui/material'
 import { Layout as DashboardLayout } from '../../../../layouts/index'
+import { TabbedLayout } from '../../../../layouts/TabbedLayout'
+import tabOptions from '../indicators/tabOptions.json'
 import { CippTablePage } from '../../../../components/CippComponents/CippTablePage.jsx'
 import { CippDefenderIndicatorTemplateDrawer } from '../../../../components/CippComponents/CippDefenderIndicatorTemplateDrawer.jsx'
 import { usePermissions } from '../../../../hooks/use-permissions'
@@ -96,7 +98,9 @@ const Page = () => {
 }
 
 Page.getLayout = (page) => (
-  <DashboardLayout usesTenant={false}>{page}</DashboardLayout>
+  <DashboardLayout usesTenant={false}>
+    <TabbedLayout tabOptions={tabOptions}>{page}</TabbedLayout>
+  </DashboardLayout>
 )
 
 export default Page

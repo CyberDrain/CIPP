@@ -1,0 +1,12 @@
+[
+  {
+    "label": "Custom Detections",
+    "path": "/security/defender/detection-rules",
+    "icon": "Rule"
+  },
+  {
+    "label": "Templates",
+    "path": "/security/defender/detection-rule-templates",
+    "icon": "Description"
+  }
+]

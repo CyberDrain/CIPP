@@ -123,6 +123,19 @@ Describe 'Custom test sandbox: parallel runspaces' {
     }
 }
 
+Describe 'Custom test sandbox: assemblies and modules' {
+    It 'rejects <Name>' -ForEach @(
+        @{ Name = 'using assembly'; Code = "using assembly 'DLL'`n'x'" }
+        @{ Name = '#requires -Assembly'; Code = "#requires -Assembly 'DLL'`n'x'" }
+        @{ Name = 'using module'; Code = "using module 'DLL'`n'x'" }
+        @{ Name = '#requires -Modules'; Code = "'x'`n#requires -Modules Microsoft.PowerShell.Utility" }
+        @{ Name = 'using namespace'; Code = "using namespace System.Text`n'x'" }
+    ) {
+        $Dll = [System.Xml.Linq.XDocument].Assembly.Location
+        { Test-CustomScriptSecurity -ScriptContent $Code.Replace('DLL', $Dll) } | Should -Throw '*using statements and #requires*'
+    }
+}
+
 Describe 'Custom test sandbox: XML documents' {
     BeforeAll {
         $XmlFile = Join-Path $MarkerDir 'marker.xml'

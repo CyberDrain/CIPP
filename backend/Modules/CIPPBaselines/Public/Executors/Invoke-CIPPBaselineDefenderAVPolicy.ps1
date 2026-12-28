@@ -45,6 +45,12 @@ function Invoke-CIPPBaselineDefenderAVPolicy {
     if ($Remediate.enableNetworkProtection) { $PolicySettings['EnableNetworkProtection'] = @{ value = (& $Pick $Remediate.enableNetworkProtection '0') } }
     if ($Remediate.cloudBlockLevel) { $PolicySettings['CloudBlockLevel'] = @{ value = (& $Pick $Remediate.cloudBlockLevel '0') } }
     if ($Remediate.puaProtection) { $PolicySettings['PUAProtection'] = @{ value = (& $Pick $Remediate.puaProtection '1') } }
+    foreach ($Name in 'ScheduledScanType', 'ScheduledScanDay', 'FileHashComputation', 'HideExclusionsFromLocalAdmins') {
+        if ("$($Remediate.$Name)" -ne '') { $PolicySettings[$Name] = @{ value = (& $Pick $Remediate.$Name) } }
+    }
+    foreach ($Name in 'ScheduledScanTime', 'DailyQuickScanTime') {
+        if ("$($Remediate.$Name)" -ne '') { $PolicySettings[$Name] = [int](& $Pick $Remediate.$Name) }
+    }
 
     $RemediationActions = @{}
     if ($Remediate.remediationLow) { $RemediationActions['Low'] = @{ value = (& $Pick $Remediate.remediationLow 'quarantine') } }

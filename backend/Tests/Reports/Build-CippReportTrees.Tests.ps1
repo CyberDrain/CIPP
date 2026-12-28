@@ -35,6 +35,32 @@ Describe 'Report tree builders' {
         Test-Report $r 'Data Sharing Review'
     }
 
+    It 'IOC lookup: leads with activity and what to do, lists what happened and how it was checked, and renders' {
+        $r = Build-CippIocLookupReportTree -Data @{
+            TenantName = 'Contoso'
+            Lookup     = @{ Name = 'Vendor advisory'; LookedFor = '2 IP addresses, 1 app id'; StartDate = '2026-12-21T09:00:00Z'; EndDate = '2026-12-28T09:00:00Z' }
+            State      = @{ Level = 'Activity found'; AccountsReached = 1; AccountsTried = 0; AppsInstalled = 1; Checks = @(@{ Check = 'SignIns'; Status = 'Unavailable' }, @{ Check = 'AuditLog'; Status = 'Done' }) }
+            Events     = @(@{ Time = '2026-12-25T03:46:00Z'; Operation = 'Signed in'; Account = 'jane@contoso.com'; Address = '192.34.22.4'; Country = 'NG'; Result = 'Succeeded' })
+        }
+        @($r.Blocks.type) | Should -Contain 'alertbox'
+        @($r.Blocks.Where({ $_.type -eq 'page' }).title) | Should -Be @('Summary', 'What Happened', 'How We Checked')
+        ($r.Blocks.Where({ $_.rows.what })[0].rows[0].from) | Should -Be '192.34.22.4, NG'
+        @($r.Blocks.Where({ $_.rows.check })[0].rows.result) | Should -Be @('Not available for this environment', 'Completed')
+        Test-Report $r 'Security Advisory Check'
+    }
+
+    It 'IOC lookup: says no activity was found and leaves out the events page when there is nothing' {
+        $r = Build-CippIocLookupReportTree -Data @{
+            TenantName = 'Contoso'
+            Lookup     = @{ Name = 'Vendor advisory'; LookedFor = '1 IP address'; StartDate = '2026-12-21T09:00:00Z'; EndDate = '2026-12-28T09:00:00Z' }
+            State      = @{ Level = ''; Checks = @(@{ Check = 'SignIns'; Status = 'Done' }) }
+            Events     = @()
+        }
+        @($r.Blocks.type) | Should -Contain 'clearbox'
+        @($r.Blocks.Where({ $_.type -eq 'page' }).title) | Should -Be @('Summary', 'How We Checked')
+        Test-Report $r 'Security Advisory Check'
+    }
+
     It 'Storage: sums version history, flags libraries with no time limit and renders' {
         $G = 1GB
         $r = Build-CippStorageReportTree -Data @{

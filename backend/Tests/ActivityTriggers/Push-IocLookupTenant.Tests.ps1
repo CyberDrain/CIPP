@@ -1,0 +1,258 @@
+BeforeAll {
+    $BackendRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
+    . (Join-Path $BackendRoot 'Modules/CIPPActivityTriggers/Public/Entrypoints/Activity Triggers/IOC Lookup/Push-IocLookupTenant.ps1')
+    . (Join-Path $BackendRoot 'Modules/CIPPCore/Public/BEC/ConvertTo-CIPPBecHostAddress.ps1')
+    . (Join-Path $BackendRoot 'Modules/CIPPCore/Public/ConvertTo-CIPPODataFilterValue.ps1')
+
+    function Get-CIPPTable { param($TableName) @{ Name = $TableName } }
+    function Get-CIPPAzDataTableEntity { param($Name, $Filter) }
+    function Add-CIPPAzDataTableEntity { param($Name, $Entity, [switch]$Force) }
+    function New-GraphBulkRequest { param($Requests, $tenantid, $asapp, $Version) }
+    function Search-CIPPBecAuditLog { param($TenantFilter, $StartDate, $EndDate, $IPAddresses) }
+    function Write-LogMessage { param($API, $tenant, $message, $LogData, $sev) }
+    function Get-CippException { param($Exception) }
+
+    $script:Item = @{ LookupId = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'; customerId = 'g1'; TenantFilter = 'contoso.com' }
+    $script:SignIn = {
+        param($Id, $Address, $Agent = 'Mozilla/5.0', $AppId = 'app-0', $Error = 0, $Upn = 'adele@contoso.com')
+        [pscustomobject]@{ id = $Id; createdDateTime = '2026-12-25T03:46:00Z'; userPrincipalName = $Upn; servicePrincipalName = 'MSPbots'; appDisplayName = 'Azure CLI'; appId = $AppId; ipAddress = $Address; userAgent = $Agent; status = [pscustomobject]@{ errorCode = $Error }; location = [pscustomobject]@{ countryOrRegion = 'US' } }
+    }
+}
+
+Describe 'Push-IocLookupTenant' {
+    BeforeEach {
+        $script:Indicators = @(@{ Type = 'IP'; Value = '192.34.22.4' })
+        $script:Saved = [System.Collections.Generic.List[object]]::new()
+        $script:Sent = @()
+        $script:AppSent = [System.Collections.Generic.List[object]]::new()
+        $script:Answers = { param($Request) @() }
+        $script:Audit = [pscustomobject]@{ Records = @(); Complete = $true }
+        Mock Get-CIPPAzDataTableEntity {
+            [pscustomobject]@{ RowKey = $script:Item.LookupId; Indicators = (ConvertTo-Json -InputObject @($script:Indicators) -Compress); StartDate = '2026-12-21T00:00:00.0000000Z'; EndDate = '2026-12-28T00:00:00.0000000Z' }
+        }
+        Mock Add-CIPPAzDataTableEntity { foreach ($Row in @($Entity)) { $script:Saved.Add($Row) } }
+        Mock New-GraphBulkRequest {
+            if ($Requests[0].url -like 'auditLogs/signIns*') { $script:Sent = @($Requests) } else { $script:AppSent.AddRange(@($Requests)) }
+            foreach ($Request in $Requests) { [pscustomobject]@{ id = $Request.id; status = 200; body = [pscustomobject]@{ value = @(& $script:Answers $Request) } } }
+        }
+        Mock Search-CIPPBecAuditLog { $script:Audit }
+        Mock Write-LogMessage { }
+        $script:Matches = { @($script:Saved.Where({ $_.RowKey -like 'M|*' })) }
+        $script:State = { @($script:Saved.Where({ $_.RowKey -eq 'T|g1' }))[-1] }
+    }
+
+    It 'asks the sign-in log for user, background and app sign-ins, one property per request, inside the period' {
+        $script:Indicators = @(@{ Type = 'IP'; Value = '192.34.22.4' }, @{ Type = 'IP'; Value = '47.74.8.171' }, @{ Type = 'UserAgent'; Value = 'Python-urllib/3.6' }, @{ Type = 'AppId'; Value = '04b07795-8ddb-461a-bbee-02f9e1bf7b46' })
+        Push-IocLookupTenant -Item $script:Item
+
+        $script:Sent.Count | Should -Be 9
+        @($script:Sent.url -like "*(ipAddress eq '192.34.22.4' or ipAddress eq '47.74.8.171') and createdDateTime ge 2026-12-21T00:00:00Z and createdDateTime le 2026-12-28T00:00:00Z*").Count | Should -Be 3
+        @($script:Sent.url -like "*(contains(userAgent,'Python-urllib'))*").Count | Should -Be 3
+        @($script:Sent.url -like "*(appId eq '04b07795-8ddb-461a-bbee-02f9e1bf7b46')*").Count | Should -Be 3
+        foreach ($Kind in 'interactiveUser', 'nonInteractiveUser', 'servicePrincipal') { @($script:Sent.url -like "*t eq '$Kind'*").Count | Should -Be 3 }
+        Should -Invoke New-GraphBulkRequest -Times 2 -Exactly -ParameterFilter { $tenantid -eq 'contoso.com' -and $asapp -eq $true -and $Version -eq 'beta' }
+    }
+
+    It 'sends at most ten addresses in one request' {
+        $script:Indicators = @(1..23 | ForEach-Object { @{ Type = 'IP'; Value = "198.51.100.$_" } })
+        Push-IocLookupTenant -Item $script:Item
+
+        $script:Sent.Count | Should -Be 9
+    }
+
+    It 'asks for a range by its /24 prefixes and keeps only addresses inside it' {
+        $script:Indicators = @(@{ Type = 'Range'; Value = '150.40.118.0/23' }, @{ Type = 'Range'; Value = '31.58.214.128/25' }, @{ Type = 'Range'; Value = '102.206.0.0/16' })
+        $script:Answers = {
+            param($Request)
+            if ($Request.url -like "*t eq 'interactiveUser'*") {
+                & $script:SignIn 's1' '150.40.119.200'
+                & $script:SignIn 's2' '31.58.214.5'
+                & $script:SignIn 's3' '31.58.214.130'
+            }
+        }
+        Push-IocLookupTenant -Item $script:Item
+
+        $Filter = [string]$script:Sent[0].url
+        $Filter | Should -BeLike "*startswith(ipAddress,'150.40.118.') or startswith(ipAddress,'150.40.119.') or startswith(ipAddress,'31.58.214.') or startswith(ipAddress,'102.206.')*"
+        $Found = & $script:Matches
+        @($Found.ForEach({ $_['Address'] }) | Sort-Object) | Should -Be @('150.40.119.200', '31.58.214.130')
+        @($Found.ForEach({ $_['Indicator'] }) | Sort-Object) | Should -Be @('150.40.118.0/23', '31.58.214.128/25')
+    }
+
+    It 'records who, when, from where and how it ended for each sign-in, once, named by the indicator it matched' {
+        $script:Indicators = @(@{ Type = 'IP'; Value = '192.34.22.4' }, @{ Type = 'UserAgent'; Value = 'python-urllib' })
+        $script:Answers = {
+            param($Request)
+            if ($Request.url -like "*t eq 'servicePrincipal'*") { & $script:SignIn 'a1' '192.34.22.4' 'Apache-HttpClient' 'app-1' 0 $null }
+            if ($Request.url -like "*t eq 'interactiveUser'*") { & $script:SignIn 'u1' '203.0.113.9' 'Python-urllib/3.6' 'app-2' 50126 }
+        }
+        Push-IocLookupTenant -Item $script:Item
+
+        $Found = & $script:Matches
+        $Found.Count | Should -Be 2
+        $App = $Found.Where({ $_.Source -eq 'App sign-in' })[0]
+        $App.Account | Should -Be 'MSPbots'
+        $App.Indicator | Should -Be '192.34.22.4'
+        $App.Result | Should -Be 'Succeeded'
+        $App.Tenant | Should -Be 'g1'
+        $App.PartitionKey | Should -Be $script:Item.LookupId
+        $User = $Found.Where({ $_.Source -eq 'Interactive sign-in' })[0]
+        $User.Account | Should -Be 'adele@contoso.com'
+        $User.Indicator | Should -Be 'python-urllib'
+        $User.Result | Should -Be 'Failed (50126)'
+        $User.Country | Should -Be 'US'
+        (& $script:State).Status | Should -Be 'Done'
+        (& $script:State).Matches | Should -Be 2
+    }
+
+    It 'searches the audit log for the single addresses only, and keeps the operation but nothing about its subject' {
+        $script:Indicators = @(@{ Type = 'IP'; Value = '192.34.22.4' }, @{ Type = 'Range'; Value = '31.58.214.0/24' }, @{ Type = 'UserAgent'; Value = 'Python-urllib/3.6' })
+        $script:Audit = [pscustomobject]@{ Complete = $true; Records = @([pscustomobject]@{ CreationDate = '2026-12-25T03:53:00'; Operation = 'FileDownloaded'; UserId = 'megan@contoso.com'; AuditData = [pscustomobject]@{ ClientIP = '192.34.22.4:51234'; ResultStatus = 'Succeeded'; ObjectId = 'https://contoso.sharepoint.com/Payroll.xlsx'; SourceFileName = 'Payroll.xlsx' } }) }
+        Push-IocLookupTenant -Item $script:Item
+
+        Should -Invoke Search-CIPPBecAuditLog -Times 1 -Exactly -ParameterFilter { @($IPAddresses) -join ',' -eq '192.34.22.4' -and $TenantFilter -eq 'contoso.com' }
+        $Row = @(& $script:Matches)[0]
+        $Row.Source | Should -Be 'Audit log'
+        $Row.Operation | Should -Be 'FileDownloaded'
+        $Row.Account | Should -Be 'megan@contoso.com'
+        $Row.Indicator | Should -Be '192.34.22.4'
+        ($Row.Values -join ' ') | Should -Not -Match 'Payroll'
+    }
+
+    It 'finds a user agent whatever its version or what is around it, and names the indicator as it was entered' {
+        $script:Indicators = @(@{ Type = 'UserAgent'; Value = 'Python-urllib/3.6' }, @{ Type = 'UserAgent'; Value = 'Mozilla/5.0 (X11) EvilTool' })
+        $script:Answers = { param($Request) if ($Request.url -like "*t eq 'interactiveUser'*") { & $script:SignIn 's1' '203.0.113.9' 'Mozilla/5.0 python-urllib/3.11' } }
+        Push-IocLookupTenant -Item $script:Item
+
+        [string]$script:Sent[0].url | Should -BeLike "*(contains(userAgent,'Python-urllib') or contains(userAgent,'Mozilla/5.0 (X11) EvilTool'))*"
+        @($script:Sent.url -like '*$select*').Count | Should -Be 0
+        @(& $script:Matches)[0].Indicator | Should -Be 'Python-urllib/3.6'
+    }
+
+    It 'also searches the audit log for an address inside a range that signed in, and names the range' {
+        $script:Indicators = @(@{ Type = 'Range'; Value = '31.58.214.0/24' })
+        $script:Answers = { param($Request) if ($Request.url -like "*t eq 'interactiveUser'*") { & $script:SignIn 's1' '31.58.214.9' } }
+        $script:Audit = [pscustomobject]@{ Complete = $true; Records = @([pscustomobject]@{ CreationDate = '2026-12-25T03:53:00'; Operation = 'New-InboxRule'; UserId = 'megan@contoso.com'; AuditData = [pscustomobject]@{ ClientIP = '31.58.214.9' } }) }
+        Push-IocLookupTenant -Item $script:Item
+
+        Should -Invoke Search-CIPPBecAuditLog -Times 1 -Exactly -ParameterFilter { @($IPAddresses) -join ',' -eq '31.58.214.9' }
+        @(& $script:Matches).Where({ $_.Source -eq 'Audit log' })[0].Indicator | Should -Be '31.58.214.0/24'
+    }
+
+    It 'checks an app for being installed, its permissions, changes made to it and what it did' {
+        $AppId = '04b07795-8ddb-461a-bbee-02f9e1bf7b46'
+        $script:Indicators = @(@{ Type = 'AppId'; Value = $AppId })
+        $script:Answers = {
+            param($Request)
+            switch -Wildcard ($Request.url) {
+                'servicePrincipals?*' { [pscustomobject]@{ id = 'sp-1'; appId = '04b07795-8ddb-461a-bbee-02f9e1bf7b46'; displayName = 'Vendor App'; accountEnabled = $true; createdDateTime = '2026-01-05T10:00:00Z'; passwordCredentials = @([pscustomobject]@{ keyId = 'k1' }); keyCredentials = @() } }
+                '*initiatedBy/app/appId eq*' { [pscustomobject]@{ id = 'a1'; activityDateTime = '2026-12-24T01:00:00Z'; activityDisplayName = 'Add member to role'; result = 'success'; initiatedBy = [pscustomobject]@{ app = [pscustomobject]@{ displayName = 'Vendor App' } }; targetResources = @([pscustomobject]@{ type = 'User'; userPrincipalName = 'new.admin@contoso.com' }) } }
+                "*t/id eq 'sp-1'*" {
+                    [pscustomobject]@{ id = 'a2'; activityDateTime = '2026-12-23T01:00:00Z'; activityDisplayName = 'Add service principal credentials'; result = 'success'; initiatedBy = [pscustomobject]@{ user = [pscustomobject]@{ userPrincipalName = 'megan@contoso.com'; ipAddress = '203.0.113.9' } }; targetResources = @([pscustomobject]@{ type = 'ServicePrincipal'; displayName = 'Vendor App' }) }
+                    [pscustomobject]@{ id = 'a1'; activityDateTime = '2026-12-24T01:00:00Z'; activityDisplayName = 'Add member to role' }
+                }
+                '*oauth2PermissionGrants' { [pscustomobject]@{ scope = 'Mail.Read User.Read' } }
+                '*appRoleAssignments' { [pscustomobject]@{ resourceDisplayName = 'Microsoft Graph' } }
+            }
+        }
+        Push-IocLookupTenant -Item $script:Item
+
+        @($script:AppSent.url -like "servicePrincipals?`$filter=appId in ('$AppId')*").Count | Should -Be 1
+        @($script:AppSent.url -like "auditLogs/directoryAudits?`$filter=initiatedBy/app/appId eq '$AppId' and activityDateTime ge 2026-12-21T00:00:00Z*").Count | Should -Be 1
+        @($script:AppSent.url -like "*targetResources/any(t: t/id eq 'sp-1')*").Count | Should -Be 1
+        $Found = @(& $script:Matches)
+        $Found.Count | Should -Be 3
+        $App = $Found.Where({ $_.Source -eq 'App in the tenant' })[0]
+        $App.Account | Should -Be 'Vendor App'
+        $App.Time | Should -Be '2026-01-05T10:00:00Z'
+        $App.Detail | Should -Be '1 secrets or certificates are set on it in this tenant. It can act for users with: Mail.Read, User.Read. It has its own permissions on: Microsoft Graph.'
+        $Change = $Found.Where({ $_.Source -eq 'Change to the app' })[0]
+        $Change.Operation | Should -Be 'Add service principal credentials'
+        $Change.Account | Should -Be 'megan@contoso.com'
+        $Change.Address | Should -Be '203.0.113.9'
+        $Did = $Found.Where({ $_.Source -eq 'Done by the app' })[0]
+        $Did.Operation | Should -Be 'Add member to role'
+        $Did.Detail | Should -Be 'User: new.admin@contoso.com'
+        $Did.Indicator | Should -Be $AppId
+        $State = & $script:State
+        $State.Level | Should -Be 'Activity found'
+        $State.Finding | Should -Be '1 app from the list is installed. 2 changes were made by or to those apps.'
+        $State.AppsInstalled | Should -Be 1
+        @(($State.Checks | ConvertFrom-Json).Check) | Should -Be @('SignIns', 'AppInstalled', 'AppChanges', 'AppActivity')
+        Should -Invoke Search-CIPPBecAuditLog -Times 0 -Exactly
+    }
+
+    It 'says the app is not there when the tenant does not have it, and asks nothing more about it' {
+        $script:Indicators = @(@{ Type = 'AppId'; Value = '04b07795-8ddb-461a-bbee-02f9e1bf7b46' })
+        Push-IocLookupTenant -Item $script:Item
+
+        $script:AppSent.Count | Should -Be 2
+        $State = & $script:State
+        $State.Level | Should -Be ''
+        $State.Matches | Should -Be 0
+        @(($State.Checks | ConvertFrom-Json).Status) | Should -Be @('Done', 'Done', 'Done', 'Done')
+    }
+
+    It 'sums a tenant up: who had activity, who was only tried, and which checks could not be done' {
+        $script:Answers = {
+            param($Request)
+            if ($Request.url -like "*t eq 'interactiveUser'*") {
+                & $script:SignIn 's1' '192.34.22.4' 'Edge' 'app' 0
+                & $script:SignIn 's2' '192.34.22.4' 'Edge' 'app' 50126
+            }
+        }
+        $script:Audit = [pscustomobject]@{ Records = @(); Complete = $false; Cap = 'page cap reached' }
+        Push-IocLookupTenant -Item $script:Item
+
+        $State = & $script:State
+        $State.Level | Should -Be 'Activity found'
+        $State.AccountsReached | Should -Be 1
+        $State.AccountsTried | Should -Be 0
+        $State.Finding | Should -Be '1 account had activity.'
+        $Checks = $State.Checks | ConvertFrom-Json
+        @($Checks.Check) | Should -Be @('SignIns', 'AuditLog')
+        @($Checks.Status) | Should -Be @('Done', 'Partial')
+    }
+
+    It 'does not search the audit log when there is no single address' {
+        $script:Indicators = @(@{ Type = 'UserAgent'; Value = 'Python-urllib/3.6' })
+        Push-IocLookupTenant -Item $script:Item
+
+        Should -Invoke Search-CIPPBecAuditLog -Times 0 -Exactly
+    }
+
+    It 'says so when the tenant has no sign-in log, and still searches the audit log' {
+        Mock New-GraphBulkRequest { foreach ($Request in $Requests) { [pscustomobject]@{ id = $Request.id; status = 403; body = [pscustomobject]@{ error = [pscustomobject]@{ message = 'Neither tenant is B2C or tenant doesn''t have premium license' } } } } }
+        Push-IocLookupTenant -Item $script:Item
+
+        $State = & $script:State
+        $State.Status | Should -Be 'Done'
+        $State.Notes | Should -BeLike '*no Microsoft Entra ID P1 or P2 licence*'
+        Should -Invoke Search-CIPPBecAuditLog -Times 1 -Exactly
+    }
+
+    It 'marks the tenant failed with the reason when the search throws, and logs it' {
+        Mock New-GraphBulkRequest { throw 'Could not get token' }
+        Push-IocLookupTenant -Item $script:Item
+
+        $State = & $script:State
+        $State.Status | Should -Be 'Failed'
+        $State.Notes | Should -BeLike '*Could not get token*'
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $sev -eq 'Error' }
+    }
+
+    It 'notes an audit log search that stopped early' {
+        $script:Audit = [pscustomobject]@{ Records = @(); Complete = $false; Cap = 'page cap reached' }
+        Push-IocLookupTenant -Item $script:Item
+
+        (& $script:State).Notes | Should -BeLike '*stopped early (page cap reached)*'
+    }
+
+    It 'does nothing for a lookup that was deleted while it waited' {
+        Mock Get-CIPPAzDataTableEntity { }
+        Push-IocLookupTenant -Item $script:Item
+
+        $script:Saved.Count | Should -Be 0
+        Should -Invoke New-GraphBulkRequest -Times 0 -Exactly
+    }
+}

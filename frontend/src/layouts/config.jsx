@@ -1274,6 +1274,7 @@ export const nativeMenuItems = [
         permissions: [
           'CIPP.BreachLookup.*',
           'CIPP.IPDatabase.*',
+          'Identity.User.*',
           'Tenant.Administration.*',
         ],
         items: [
@@ -1289,6 +1290,13 @@ export const nativeMenuItems = [
             path: '/tenant/tools/geoiplookup',
             docsPath: 'tools/tenant-tools/geoiplookup',
             permissions: ['CIPP.IPDatabase.*'],
+            scope: 'global',
+          },
+          {
+            title: 'IOC Lookup',
+            path: '/tools/ioc-lookup',
+            docsPath: 'tools/tenant-tools/ioc-lookup',
+            permissions: ['Identity.User.*'],
             scope: 'global',
           },
           {

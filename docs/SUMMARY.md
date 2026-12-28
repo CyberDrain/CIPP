@@ -488,6 +488,7 @@
   * [Lookups](user-documentation/tools/lookups/README.md)
     * [Breach Lookup](user-documentation/tools/dark-web-tools/breach-lookup.md)
     * [IP Database](user-documentation/tools/tenant-tools/geoiplookup.md)
+    * [IOC Lookup](user-documentation/tools/tenant-tools/ioc-lookup.md)
     * [Tenant Breach Lookup](user-documentation/tools/dark-web-tools/tenant-breach-lookup.md)
     * [Tenant Lookup](user-documentation/tools/tenant-tools/tenantlookup.md)
 * [CIPP](user-documentation/cipp/README.md)

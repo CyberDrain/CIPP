@@ -296,3 +296,18 @@ describe('serialiseBlock', () => {
     })
   })
 })
+
+describe('serialiseBlock empty state', () => {
+  it('keeps the text a table prints when it has no rows', () => {
+    const block = {
+      type: 'richtable',
+      emptyText: 'Not measured: nothing collected yet.',
+      rows: [],
+    }
+
+    expect(serialiseBlock(block).emptyText).toBe(
+      'Not measured: nothing collected yet.'
+    )
+    expect(serialiseBlock({ type: 'richtable', rows: [] }).emptyText).toBeNull()
+  })
+})

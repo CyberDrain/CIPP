@@ -25,6 +25,7 @@ function Start-IntuneReportExportSweep {
                 'AppInvRawData' { 'DetectedApps' }
                 'AppInstallStatusAggregate' { 'IntuneAppInstallStatus' }
                 'NoncompliantDevicesAndSettingsV3' { 'IntuneNonCompliantSettings' }
+                'Malware' { 'DefenderThreats' }
             }
             if (-not $Name) { continue }
             [PSCustomObject]@{

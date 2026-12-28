@@ -82,6 +82,20 @@ Describe 'New-CIPPIntuneReportExportJob' {
         Should -Invoke Add-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { $Entity.JobId -eq 'AppInvRawData_abc' }
     }
 
+    It 'asks for <Report> with <Localization> and no more columns than it reads' -ForEach @(
+        @{ Report = 'Malware'; Localization = 'LocalizedValuesAsAdditionalColumn'; Columns = 'DeviceId,DeviceName,MalwareId,MalwareName,MalwareCategory,Severity,State,DetectionCount,InitialDetectionDateTime,LastStateChangeDateTime' }
+        @{ Report = 'AppInvRawData'; Localization = 'replaceLocalizableValues'; Columns = 'ApplicationKey,ApplicationName,ApplicationPublisher,ApplicationVersion,DeviceId,DeviceName,OSDescription,OSVersion,Platform,UserId,UserName,EmailAddress' }
+        @{ Report = 'AppInstallStatusAggregate'; Localization = 'replaceLocalizableValues'; Columns = 'ApplicationId,DisplayName,Publisher,Platform,AppVersion,AppPlatform,InstalledDeviceCount,FailedDeviceCount,FailedUserCount,PendingInstallDeviceCount,NotInstalledDeviceCount,FailedDevicePercentage' }
+        @{ Report = 'NoncompliantDevicesAndSettingsV3'; Localization = 'replaceLocalizableValues'; Columns = 'DeviceId,DeviceName,UPN,OS,OSVersion,PolicyName,SettingName,SettingNm,SettingStatus,ErrorCode' }
+    ) {
+        Mock New-GraphPOSTRequest { $script:Body = $body | ConvertFrom-Json; [pscustomobject]@{ id = 'job' } }
+        $null = New-CIPPIntuneReportExportJob -TenantFilter 'contoso.com' -ReportName $Report
+        $script:Body.reportName | Should -Be $Report
+        $script:Body.format | Should -Be 'json'
+        $script:Body.localizationType | Should -Be $Localization
+        $script:Body.select -join ',' | Should -Be $Columns
+    }
+
     It 'throws after three failed submits without recording a job' {
         Mock New-GraphPOSTRequest { throw 'An internal server error has occurred.' }
         { New-CIPPIntuneReportExportJob -TenantFilter 'contoso.com' -ReportName 'AppInvRawData' } | Should -Throw '*internal server error*'
@@ -102,11 +116,12 @@ Describe 'Start-IntuneReportExportSweep' {
             [pscustomobject]@{ PartitionKey = 'a.com'; RowKey = 'AppInstallStatusAggregate'; SubmittedAt = (& $script:Ago 5) }
             [pscustomobject]@{ PartitionKey = 'b.com'; RowKey = 'AppInvRawData'; SubmittedAt = (& $script:Ago 0.5) }
             [pscustomobject]@{ PartitionKey = 'b.com'; RowKey = 'NoncompliantDevicesAndSettingsV3'; SubmittedAt = (& $script:Ago 4) }
+            [pscustomobject]@{ PartitionKey = 'b.com'; RowKey = 'Malware'; SubmittedAt = (& $script:Ago 4) }
         }
         Start-IntuneReportExportSweep
         $script:Started.Count | Should -Be 1
         $Batch = @($script:Started[0].Batch)
-        ($Batch | ForEach-Object { "$($_.TenantFilter)/$($_.Name)/$($_.FunctionName)" }) | Should -Be @('a.com/DetectedApps/ExecCIPPDBCache', 'a.com/IntuneAppInstallStatus/ExecCIPPDBCache', 'b.com/IntuneNonCompliantSettings/ExecCIPPDBCache')
+        ($Batch | ForEach-Object { "$($_.TenantFilter)/$($_.Name)/$($_.FunctionName)" }) | Should -Be @('a.com/DetectedApps/ExecCIPPDBCache', 'a.com/IntuneAppInstallStatus/ExecCIPPDBCache', 'b.com/IntuneNonCompliantSettings/ExecCIPPDBCache', 'b.com/DefenderThreats/ExecCIPPDBCache')
     }
 
     It 'starts nothing when no export is waiting' {

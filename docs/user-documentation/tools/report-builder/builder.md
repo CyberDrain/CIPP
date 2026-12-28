@@ -116,9 +116,18 @@ Pre-built blocks arrive already set up to draw from the tenant's data, so common
 | Groups             | By type (donut)                                                                                  |
 | Domains            | Mail security (table)                                                                            |
 | Risky users        | By risk level (donut)                                                                            |
+| Defender threats   | Summary (table)                                                                                  |
 | Tenant             | Summary (cards)                                                                                  |
 
 A pre-built block is an ordinary block once added, so it can be edited like any other. Where CIPP holds no data for the tenant on that topic, the block shows that no data is available rather than failing the report.
+
+**Defender threats** adds a table and a note that says what is and is not counted. The table shows the threats Microsoft Defender Antivirus reported on Windows computers managed by Intune in the last 30 days and the 30 days before: the total, each kind with its severity, how many computers had one, and how many still need attention. Threats someone allowed are listed on their own row, as they stand now. One threat on one computer counts once in each period. CIPP collects the figures from Intune once a day, and Intune can run behind the computers, so a threat that was just found or removed may show late. The first row gives the date the figures run to, and the last rows show how many computers report Defender real-time protection on and the dates the records cover.
+
+| The table shows      | When                                                                  |
+| -------------------- | --------------------------------------------------------------------- |
+| Not measured         | No computer reported Defender real-time protection on in that period, so a zero would prove nothing, or nothing has been collected for the tenant yet. |
+| Not recorded yet     | **30 days before**, until 60 days of records exist.                   |
+| 0                    | Protected computers reported no threat.                               |
 
 Two switches sit below the block controls:
 

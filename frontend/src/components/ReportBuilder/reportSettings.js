@@ -138,6 +138,7 @@ export const serialiseBlock = (b) => ({
   tintTitle: b.tintTitle || null,
   lines: b.lines || null,
   limit: b.limit || null,
+  emptyText: b.emptyText || null,
   subtitle: b.subtitle || null,
   coverAccent: b.coverAccent || null,
   chartSource: b.chartSource || null,

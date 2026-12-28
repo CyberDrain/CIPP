@@ -169,7 +169,8 @@ function New-CIPPBackup {
             # Entries per item; an item whose capture failed is left out, as it was from a single JSON backup.
             $ItemCounts = [ordered]@{}
             & {
-                foreach ($Item in ([pscustomobject]$ScheduledBackupValues).PSObject.Properties.Name) {
+                # A schedule stores every component, the ones switched off as false.
+                foreach ($Item in ([pscustomobject]$ScheduledBackupValues).PSObject.Properties.Where({ $_.Value -ne $false }).Name) {
                     $ItemCounts[$Item] = 0
                     try {
                         New-CIPPBackupTask -Task $Item -TenantFilter $TenantFilter | & {
@@ -181,9 +182,12 @@ function New-CIPPBackup {
                     } catch {
                         if ($_.FullyQualifiedErrorId -like 'CIPPBackupUploadFailed*') { throw }
                         $ItemCounts.Remove($Item)
+                        $CaptureError = "$Item failed: $($_.Exception.Message)"
                         Write-Information "Failed to create backup for $Item - $($_.Exception.Message)"
                     }
                 }
+                # Thrown before the blob is committed: a failed backup must not look like a tenant without entries.
+                if ($CaptureError -and -not ($ItemCounts.Values -gt 0)) { throw "Nothing was backed up. $CaptureError" }
             } | Write-CIPPBackupBlob -Resource $Resource -ConnectionString $ConnectionString
             $Entity['BackupItems'] = [CIPP.CippJson]::ToJson($ItemCounts, 5)
         }

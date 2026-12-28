@@ -183,6 +183,27 @@ Describe 'New-CIPPBackup tenant backup' {
         $Items.PSObject.Properties.Name | Should -Not -Contain 'broken'
     }
 
+    It 'leaves out a component that is switched off in the schedule' {
+        # The scheduler hands the stored JSON over as a hashtable.
+        $Values = '{"users":false,"ca":true}' | ConvertFrom-Json -AsHashtable
+        $null = New-CIPPBackup -backupType 'Scheduled' -TenantFilter 'contoso.com' -ScheduledBackupValues $Values
+
+        @($Written | Select-Object -ExpandProperty item) | Should -Be @('ca')
+        ($Row.BackupItems | ConvertFrom-Json).PSObject.Properties.Name | Should -Be @('ca')
+    }
+
+    It 'fails when a component could not be captured and no other has entries' {
+        $script:Row = $null
+        $Result = New-CIPPBackup -backupType 'Scheduled' -TenantFilter 'contoso.com' -ScheduledBackupValues ([ordered]@{ broken = $true; CippCustomVariables = $true })
+        $Result.Results | Should -Match 'Backup Creation failed.*broken failed: Graph failed part way'
+        $Row | Should -BeNullOrEmpty
+    }
+
+    It 'succeeds when the components have no entries' {
+        $null = New-CIPPBackup -backupType 'Scheduled' -TenantFilter 'contoso.com' -ScheduledBackupValues @{ CippCustomVariables = $true }
+        ($Row.BackupItems | ConvertFrom-Json).CippCustomVariables | Should -Be 0
+    }
+
     It 'records no tenant id when the tenant filter matches <Case>' -ForEach @(
         @{ Case = 'no tenant'; Filter = 'unknown.com' }
         @{ Case = 'more than one tenant'; Filter = 'shared.com' }

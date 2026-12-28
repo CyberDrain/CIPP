@@ -19,7 +19,7 @@ Opens a drawer that creates a reusable setting in one or more tenants from a sav
 The configuration is also rendered below the field so it can be read without working through the JSON.
 
 {% hint style="info" %}
-Deploying does not create duplicates. CIPP looks for a setting in the target tenant whose name matches the template's, and where one is found it compares the two: an identical setting is reported as already compliant and left alone, and a differing one is updated in place. A new setting is only created where no match exists.
+Deploying does not create duplicates. CIPP looks for a setting in the target tenant whose name matches the template's, and where one is found it compares the two: an identical setting is reported as already compliant and left alone, and a differing one is updated in place. A new setting is only created where no match exists. Each tenant gets its own result, and a tenant that fails does not stop the others.
 {% endhint %}
 
 </details>

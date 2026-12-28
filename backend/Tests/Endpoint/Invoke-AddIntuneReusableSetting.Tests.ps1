@@ -16,13 +16,32 @@ BeforeAll {
     function Get-CippTable { param($tablename) @{} }
     function Get-CIPPAzDataTableEntity { param($Filter) $script:lastFilter = $Filter; return $script:templateRow }
     function New-GraphGETRequest { param($Uri, $tenantid) return $script:existingSettings }
-    function Compare-CIPPIntuneObject { param($ReferenceObject, $DifferenceObject, $compareType) return $script:compareResult }
-    function New-GraphPOSTRequest { param($Uri, $tenantid, $type, $body) $script:lastPost = @{ Uri = $Uri; Type = $type; Body = $body } }
+    function Compare-CIPPIntuneObject { param($ReferenceObject, $DifferenceObject, $compareType) if ($script:compareThrows) { throw 'compare broke' }; return $script:compareResult }
+    function New-GraphPOSTRequest {
+        param($Uri, $tenantid, $type, $body)
+        if ($tenantid -in $script:failingTenants) { throw "Graph refused $tenantid" }
+        $script:lastPost = @{ Uri = $Uri; Type = $type; Body = $body }
+        $script:postedTenants += $tenantid
+    }
+    function Get-Tenants { @([pscustomobject]@{ defaultDomainName = 'contoso.com' }, [pscustomobject]@{ defaultDomainName = 'fabrikam.com' }) }
     function Write-LogMessage { param($headers, $API, $message, $sev, $LogData) $script:logs += $message }
-    function Get-CippException { param($Exception) $Exception }
+    function Get-CippException { param($Exception) @{ NormalizedError = "$Exception" } }
 
     . $FunctionPath
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/ConvertTo-CIPPODataFilterValue.ps1')
+    . (Get-ChildItem -Path (Join-Path $RepoRoot 'Modules') -Recurse -Filter 'Get-CippBulkStatusCode.ps1' -File | Select-Object -First 1 -ExpandProperty FullName)
+
+    function New-DeployRequest {
+        param([string[]]$Tenants)
+        [pscustomobject]@{
+            Params  = @{ CIPPEndpoint = 'AddIntuneReusableSetting' }
+            Headers = @{}
+            Body    = [pscustomobject]@{
+                tenantFilter = @($Tenants | ForEach-Object { [pscustomobject]@{ value = $_; label = $_ } })
+                TemplateId   = 'template-1'
+            }
+        }
+    }
 }
 
 Describe 'Invoke-AddIntuneReusableSetting' {
@@ -34,7 +53,10 @@ Describe 'Invoke-AddIntuneReusableSetting' {
         }
         $script:existingSettings = @()
         $script:compareResult = $null
+        $script:compareThrows = $false
         $script:lastPost = $null
+        $script:postedTenants = @()
+        $script:failingTenants = @()
         $script:logs = @()
     }
 
@@ -51,7 +73,7 @@ Describe 'Invoke-AddIntuneReusableSetting' {
         $response = Invoke-AddIntuneReusableSetting -Request $request -TriggerMetadata $null
 
         $response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::OK)
-        $response.Body.Results | Should -Match 'Created reusable setting'
+        $response.Body.Results.resultText | Should -Match 'Created reusable setting'
         $lastPost.Type | Should -Be 'POST'
         $lastPost.Uri | Should -Match '/reusablePolicySettings$'
         $lastPost.Body | Should -Match 'displayName":"Reusable One"'
@@ -74,8 +96,7 @@ Describe 'Invoke-AddIntuneReusableSetting' {
         $response = Invoke-AddIntuneReusableSetting -Request $request -TriggerMetadata $null
 
         $response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::OK)
-        $response.Body.Id | Should -Be 'existing'
-        $response.Body.Results | Should -Match 'already compliant'
+        $response.Body.Results.resultText | Should -Match 'already compliant'
         $lastPost | Should -BeNullOrEmpty
     }
 
@@ -86,5 +107,77 @@ Describe 'Invoke-AddIntuneReusableSetting' {
 
         $response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::BadRequest)
         $response.Body.Results | Should -Match 'tenantFilter is required'
+    }
+
+    It 'deploys to every selected tenant and returns a result for each' {
+        $response = Invoke-AddIntuneReusableSetting -Request (New-DeployRequest -Tenants 'contoso.com', 'fabrikam.com') -TriggerMetadata $null
+
+        $response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::OK)
+        $postedTenants | Should -Be @('contoso.com', 'fabrikam.com')
+        $response.Body.Results.state | Should -Be @('success', 'success')
+        $response.Body.Results[1].resultText | Should -Match 'fabrikam.com'
+    }
+
+    It 'keeps deploying when one tenant fails and names the failed tenant' {
+        $script:failingTenants = @('contoso.com')
+
+        $response = Invoke-AddIntuneReusableSetting -Request (New-DeployRequest -Tenants 'contoso.com', 'fabrikam.com') -TriggerMetadata $null
+
+        $response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::MultiStatus)
+        $postedTenants | Should -Be @('fabrikam.com')
+        $response.Body.Results.state | Should -Be @('error', 'success')
+        $response.Body.Results[0].resultText | Should -Match 'contoso.com'
+    }
+
+    It 'returns 500 with a result for each tenant when all of them fail' {
+        $script:failingTenants = @('contoso.com', 'fabrikam.com')
+
+        $response = Invoke-AddIntuneReusableSetting -Request (New-DeployRequest -Tenants 'contoso.com', 'fabrikam.com') -TriggerMetadata $null
+
+        $response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::InternalServerError)
+        $response.Body.Results.state | Should -Be @('error', 'error')
+    }
+
+    It 'updates the setting with the same name when it differs' {
+        $script:existingSettings = @(
+            [pscustomobject]@{ id = 'other'; displayName = 'Reusable Two' }
+            [pscustomobject]@{ id = 'existing'; displayName = 'Reusable One' }
+        )
+        $script:compareResult = @([pscustomobject]@{ Property = 'setting' })
+
+        $response = Invoke-AddIntuneReusableSetting -Request (New-DeployRequest -Tenants 'contoso.com', 'fabrikam.com') -TriggerMetadata $null
+
+        $response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::OK)
+        $postedTenants | Should -Be @('contoso.com', 'fabrikam.com')
+        $lastPost.Type | Should -Be 'PUT'
+        $lastPost.Uri | Should -Match '/reusablePolicySettings/existing$'
+    }
+
+    It 'reports an error, not a compliant setting, when the comparison fails' {
+        $script:existingSettings = @([pscustomobject]@{ id = 'existing'; displayName = 'Reusable One' })
+        $script:compareThrows = $true
+
+        $response = Invoke-AddIntuneReusableSetting -Request (New-DeployRequest -Tenants 'contoso.com') -TriggerMetadata $null
+
+        $response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::InternalServerError)
+        $response.Body.Results.state | Should -Be 'error'
+    }
+
+    It 'never sends a blank tenant to Graph' {
+        $response = Invoke-AddIntuneReusableSetting -Request (New-DeployRequest -Tenants 'contoso.com', '', $null, ' ') -TriggerMetadata $null
+
+        $response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::OK)
+        $postedTenants | Should -Be @('contoso.com')
+
+        $response = Invoke-AddIntuneReusableSetting -Request (New-DeployRequest -Tenants '') -TriggerMetadata $null
+
+        $response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::BadRequest)
+    }
+
+    It 'expands AllTenants to every tenant' {
+        $response = Invoke-AddIntuneReusableSetting -Request (New-DeployRequest -Tenants 'AllTenants') -TriggerMetadata $null
+
+        $response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::OK)
+        $postedTenants | Should -Be @('contoso.com', 'fabrikam.com')
     }
 }

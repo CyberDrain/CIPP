@@ -78,6 +78,8 @@ Rows are tinted to match their status, so differences stand out from settings pr
 
 Where both sources resolve to settings catalog policies, a type-aware comparison is used instead of a plain property-by-property one. Settings are matched by their definition, so the **Property** column shows the setting's name as it appears in Intune rather than its underlying definition ID, and choice values are shown by their option name rather than their raw value. Nested group settings are expanded and compared individually.
 
+Groups that can hold several entries, such as firewall rules, are compared entry by entry, and the order of the entries does not matter. A difference inside a named entry shows the entry's name in front of the value, for example `Block SMB: Inbound`. A named entry that exists on one side only is listed by its name. For secrets inside these entries, only whether one is set is compared, because Intune does not return the value.
+
 {% hint style="info" %}
 Microsoft Defender onboarding and offboarding blobs are skipped in settings catalog comparisons, since those values are unique to each tenant and would otherwise be reported as a difference on every comparison.
 {% endhint %}

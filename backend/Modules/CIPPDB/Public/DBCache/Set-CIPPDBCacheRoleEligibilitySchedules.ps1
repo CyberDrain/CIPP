@@ -23,8 +23,11 @@ function Set-CIPPDBCacheRoleEligibilitySchedules {
         # $expand=principal — see the note in Set-CIPPDBCacheRoleAssignmentScheduleInstances;
         # Get-CippDbRoleMembers reads principal.displayName off these records too.
         $Uri = 'https://graph.microsoft.com/beta/roleManagement/directory/roleEligibilitySchedules?$expand=principal'
-        New-GraphGetRequest -uri $Uri -tenantid $TenantFilter -AsApp $true -Stream |
+        $Read = @{}
+        New-GraphGetRequest -uri $Uri -tenantid $TenantFilter -AsApp $true -Stream | & { process { $Read.Any = $true; $_ } } |
             Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'RoleEligibilitySchedules' -AddCount
+        # Only an empty read clears everything: on other reads the switch would also delete an overlapping sync's rows
+        if (-not $Read.Any) { Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'RoleEligibilitySchedules' -Data @() -AddCount -ClearOnEmpty }
 
         Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message 'Cached role eligibility schedules successfully' -sev Debug
 

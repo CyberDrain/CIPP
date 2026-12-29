@@ -30,10 +30,12 @@ function Get-CIPPTeamsReport {
             return $AllResults | Sort-Object -Property displayName
         }
 
-        $Items = $(if ($DbItems) { $DbItems['Teams'] } else { Get-CIPPDbItem -TenantFilter $TenantFilter -Type 'Teams' }) | Where-Object { $_.RowKey -notlike '*-Count' }
+        $Items = if ($DbItems) { $DbItems['Teams'] } else { Get-CIPPDbItem -TenantFilter $TenantFilter -Type 'Teams' }
         if (-not $Items) {
             throw "No cached Teams data found for $TenantFilter. Run a cache sync first."
         }
+        # A count row on its own means the tenant was synced and has none
+        $Items = $Items | Where-Object { $_.RowKey -notlike '*-Count' }
 
         $CacheTimestamp = ($Items | Where-Object { $_.Timestamp } | Sort-Object Timestamp -Descending | Select-Object -First 1).Timestamp
         $Results = [System.Collections.Generic.List[PSCustomObject]]::new()

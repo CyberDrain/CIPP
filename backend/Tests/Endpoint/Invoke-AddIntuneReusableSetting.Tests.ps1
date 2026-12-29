@@ -15,7 +15,7 @@ BeforeAll {
 
     function Get-CippTable { param($tablename) @{} }
     function Get-CIPPAzDataTableEntity { param($Filter) $script:lastFilter = $Filter; return $script:templateRow }
-    function New-GraphGETRequest { param($Uri, $tenantid) return $script:existingSettings }
+    function New-GraphGETRequest { param($Uri, $tenantid) $script:lastGet = $Uri; return $script:existingSettings }
     function Compare-CIPPIntuneObject { param($ReferenceObject, $DifferenceObject, $compareType) if ($script:compareThrows) { throw 'compare broke' }; return $script:compareResult }
     function New-GraphPOSTRequest {
         param($Uri, $tenantid, $type, $body)
@@ -98,6 +98,8 @@ Describe 'Invoke-AddIntuneReusableSetting' {
         $response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::OK)
         $response.Body.Results.resultText | Should -Match 'already compliant'
         $lastPost | Should -BeNullOrEmpty
+        # Graph leaves the configuration out unless it is selected, and then nothing is ever compliant
+        $lastGet | Should -Match '\$select=[^&]*settingInstance'
     }
 
     It 'returns BadRequest when tenantFilter is missing' {

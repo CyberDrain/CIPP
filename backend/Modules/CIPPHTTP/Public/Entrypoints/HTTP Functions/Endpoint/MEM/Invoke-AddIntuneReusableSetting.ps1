@@ -74,7 +74,8 @@ function Invoke-AddIntuneReusableSetting {
     $Failed = 0
     $Results = foreach ($Tenant in $Tenants) {
         try {
-            $ExistingSettings = New-GraphGETRequest -Uri 'https://graph.microsoft.com/beta/deviceManagement/reusablePolicySettings' -tenantid $Tenant
+            # The list endpoint omits settingInstance unless explicitly selected, which would make every compare fail
+            $ExistingSettings = New-GraphGETRequest -Uri 'https://graph.microsoft.com/beta/deviceManagement/reusablePolicySettings?$top=999&$select=id,displayName,description,settingDefinitionId,settingInstance,version' -tenantid $Tenant
             $ExistingMatch = $null
             foreach ($Existing in $ExistingSettings) {
                 if ($Existing.displayName -eq $displayName) { $ExistingMatch = $Existing; break }

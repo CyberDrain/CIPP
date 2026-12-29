@@ -803,7 +803,7 @@ export const CippApplicationDeployDrawer = ({
                 ]}
                 multiple={false}
                 formControl={formControl}
-                validators={{ required: 'Please select an Edge channel' }}
+                helperText="Stable is used when this is left empty."
               />
             </Grid>
             <Grid size={{ md: 6, xs: 12 }}>

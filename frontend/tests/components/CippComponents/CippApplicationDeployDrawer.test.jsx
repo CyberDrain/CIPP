@@ -81,6 +81,16 @@ describe('CippApplicationDeployDrawer', () => {
     })
   }, 60000)
 
+  // the backend installs Stable when no channel is sent
+  it('deploys Edge without a channel', async () => {
+    const user = await openDrawer()
+    await pick(user, 'Select Application Type', 'Microsoft Edge')
+    await deploy(user)
+
+    await waitFor(() => expect(api.post.mutate).toHaveBeenCalledTimes(1))
+    expect(api.post.mutate.mock.calls[0][0].url).toBe('/api/AddEdgeApp')
+  }, 30000)
+
   it('deploys Office from custom XML without the options that XML replaces', async () => {
     const user = await openDrawer()
     await pick(user, 'Select Application Type', 'Microsoft Office')

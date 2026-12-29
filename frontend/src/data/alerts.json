@@ -805,7 +805,12 @@
     "name": "BreachAlert",
     "label": "Alert on (new) potentially breached passwords. Generates an alert if a password is found to be breached.",
     "recommendedRunInterval": "7d",
-    "minimumRunInterval": "1d"
+    "minimumRunInterval": "1d",
+    "requiresInput": true,
+    "inputType": "switch",
+    "inputLabel": "Only alert when a password was exposed (off: alert on every breach)",
+    "inputName": "PasswordOnly",
+    "description": "Reports every known breach that includes an address in the tenant's domains. Turn on the switch to report only breaches where the feed has a password for the account, or where the breached service leaked passwords."
   },
   {
     "name": "LicensedUsersWithRoles",

@@ -8,11 +8,14 @@ function Get-CippAlertBreachAlert {
     param(
         [Parameter(Mandatory = $false)]
         [Alias('input')]
+        $InputValue,
         $TenantFilter
     )
     try {
+        $PasswordOnly = $InputValue -eq $true
         $Search = New-BreachTenantSearch -TenantFilter $TenantFilter
         $AlertData = foreach ($Breach in $Search) {
+            if ($PasswordOnly -and $Breach.has_password -ne $true -and $Breach.DataClasses -notcontains 'Passwords') { continue }
             [PSCustomObject]@{
                 Id          = "$($Breach.email)|$($Breach.sources)|$($Breach.Date)" # stable identity; the feed's breach text can be edited
                 Message     = "$($Breach.email) was found in the $($Breach.sources) breach ($($Breach.Date))"

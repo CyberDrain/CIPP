@@ -28,9 +28,9 @@ function Invoke-AddTransportRule {
 
     $Failed = 0
     $Result = foreach ($tenantFilter in $tenants) {
-        $TenantParams = Resolve-CIPPTransportRuleTemplate -Template $RequestParams -TenantFilter $tenantFilter
-        $Existing = New-ExoRequest -ErrorAction SilentlyContinue -tenantid $tenantFilter -cmdlet 'Get-TransportRule' -useSystemMailbox $true | Where-Object -Property Identity -EQ $TenantParams.name
         try {
+            $TenantParams = Resolve-CIPPTransportRuleTemplate -Template $RequestParams -TenantFilter $tenantFilter
+            $Existing = New-ExoRequest -tenantid $tenantFilter -cmdlet 'Get-TransportRule' -useSystemMailbox $true | Where-Object -Property Identity -EQ $TenantParams.name
             if ($Existing) {
                 Write-Information 'Found existing'
                 $TenantParams | Add-Member -NotePropertyValue $Existing.Identity -NotePropertyName Identity -Force
@@ -51,7 +51,7 @@ function Invoke-AddTransportRule {
         } catch {
             $Failed++
             $ErrorMessage = Get-CippException -Exception $_
-            "Could not create transport rule for $($tenantFilter): $($ErrorMessage.NormalizedError)"
+            "Failed to create transport rule for $($tenantFilter): $($ErrorMessage.NormalizedError)"
             Write-LogMessage -Headers $ExecutingUser -API $APINAME -tenant $tenantFilter -message "Could not create transport rule for $($tenantFilter). Error:$($ErrorMessage.NormalizedError)" -sev Error -LogData $ErrorMessage
         }
     }

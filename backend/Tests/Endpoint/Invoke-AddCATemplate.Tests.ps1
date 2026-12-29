@@ -8,6 +8,7 @@ BeforeAll {
     function New-CIPPCATemplate { param($TenantFilter, $JSON) }
     function Get-CippTable { param($tablename) @{ Context = 'templates' } }
     function Add-CIPPAzDataTableEntity { [CmdletBinding()] param($Context, $Entity, [switch]$Force) }
+    function Test-CippTemplateWriteAccess { $true }
     function Write-LogMessage { param($headers, $API, $tenant, $message, $Sev, $LogData) }
     function Get-CippException { param($Exception) [pscustomobject]@{ NormalizedError = "$Exception" } }
     function Get-CIPPAzDataTableEntity { [CmdletBinding()] param($Context, $Filter) $script:Stored }
@@ -71,6 +72,12 @@ Describe 'Invoke-AddCATemplate' {
                 $Entity.JSON -eq '{"displayName":"Staff web filtering","state":"enabled","conditions":{"users":{"excludeUsers":["%breakglass%"]}}}'
             }
             Should -Invoke New-CIPPCATemplate -Times 1 -ParameterFilter { -not $JSON.PSObject.Properties['ReplaceExisting'] -and -not $JSON.PSObject.Properties['KeepVariables'] }
+        }
+
+        It 'refuses a caller who may not change shared templates' {
+            Mock Test-CippTemplateWriteAccess { $false }
+            (Invoke-Capture $null @{ ReplaceExisting = $true }).StatusCode | Should -Be ([System.Net.HttpStatusCode]::Forbidden)
+            Should -Invoke Add-CIPPAzDataTableEntity -Times 0
         }
 
         It 'takes the captured policy whole without KeepVariables' {

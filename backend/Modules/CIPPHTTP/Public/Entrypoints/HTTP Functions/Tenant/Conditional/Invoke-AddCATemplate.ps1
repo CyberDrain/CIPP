@@ -39,6 +39,7 @@ Function Invoke-AddCATemplate {
             }
             foreach ($Candidate in $SameName) { $Replaced = $Candidate }
             if ($Replaced) {
+                if (-not (Test-CippTemplateWriteAccess)) { throw [System.UnauthorizedAccessException]::new('Roles limited to specific tenants cannot change or remove shared templates.') }
                 $GUID = $Replaced.Row.RowKey
                 if ($KeepVariables) {
                     $JSON = ConvertTo-Json -InputObject (Merge-CIPPTemplateVariable -Existing $Replaced.Data -Captured $Captured -Dropped $Dropped) -Depth 100 -Compress

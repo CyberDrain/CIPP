@@ -115,7 +115,8 @@ function Add-CIPPScheduledTask {
             foreach ($Key in $task.Parameters.PSObject.Properties.Name) {
                 $Param = $task.Parameters.$Key
 
-                if ($null -eq $Param -or $Param -eq '' -or ($Param | Measure-Object).Count -eq 0) {
+                # false and 0 also equal ''
+                if ($null -eq $Param -or ($Param -isnot [ValueType] -and $Param -eq '') -or ($Param | Measure-Object).Count -eq 0) {
                     continue
                 }
 

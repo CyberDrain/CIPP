@@ -96,7 +96,8 @@ function Invoke-ListFunctionParameters {
                         Name        = $Key
                         Type        = $Param.ParameterType.FullName
                         Description = $ParamHelp.description
-                        Required    = [bool]$Param.Attributes.Mandatory
+                        # Required only when every parameter set demands it: a task uses just one of them
+                        Required    = -not @($Function | Select-Object -ExpandProperty ParameterSets).Where({ $_.Parameters.Where({ $_.IsMandatory }).Name -notcontains $Key }, 'First')
                     }
                 }
             }

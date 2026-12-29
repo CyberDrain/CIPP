@@ -21,7 +21,7 @@ function Invoke-ExecAppApprovalTemplate {
         'Delete' { Test-CippTemplateWriteAccess }
         default { $true }
     }
-    if (-not $CanWrite) {
+    if ($CanWrite -contains $false) {
         return ([HttpResponseContext]@{ StatusCode = [HttpStatusCode]::Forbidden; Body = @{ Results = 'Roles limited to specific tenants cannot change or remove shared templates.' } })
     }
     $StatusCode = [HttpStatusCode]::OK

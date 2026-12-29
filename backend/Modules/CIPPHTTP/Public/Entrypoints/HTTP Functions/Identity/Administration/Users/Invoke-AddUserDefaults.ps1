@@ -186,6 +186,16 @@ function Invoke-AddUserDefaults {
 
         # Store in table
         $Table = Get-CippTable -tablename 'templates'
+        if ($Request.Body.GUID) {
+            $Existing = Get-CIPPAzDataTableEntity @Table -Filter "PartitionKey eq 'UserDefaultTemplate' and RowKey eq '$(ConvertTo-CIPPODataFilterValue -Value $GUID -Type String)'"
+            $ExistingData = if ($Existing) { $Existing.JSON | ConvertFrom-Json -Depth 100 }
+            if ($ExistingData -and -not ($ExistingData | Select-CippAllowedTenantData -TenantProperty 'tenantFilter')) {
+                return ([HttpResponseContext]@{
+                        StatusCode = [HttpStatusCode]::Forbidden
+                        Body       = @{ Results = "This template is for $($ExistingData.tenantFilter -eq 'AllTenants' ? 'all tenants' : $ExistingData.tenantFilter), which is outside your access." }
+                    })
+            }
+        }
         $Table.Force = $true
         Add-CIPPAzDataTableEntity @Table -Entity @{
             JSON         = "$JSON"

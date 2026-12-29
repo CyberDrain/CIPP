@@ -14,6 +14,15 @@ function Invoke-ExecReportBuilderTemplate {
     try {
         $Body = $Request.Body
         $Action = $Body.Action
+        $CanWrite = switch ($Action) {
+            'save' { Test-CippTemplateWriteAccess -PartitionKey 'ReportBuilderTemplate' -RowKey $Body.GUID }
+            'delete' { Test-CippTemplateWriteAccess }
+            default { $true }
+        }
+        if ($CanWrite -contains $false) {
+            $FailCode = [HttpStatusCode]::Forbidden
+            throw 'Roles limited to specific tenants cannot change or remove shared templates.'
+        }
 
         $Table = Get-CippTable -tablename 'templates'
 

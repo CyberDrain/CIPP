@@ -14,6 +14,8 @@ function Test-CippTemplateWriteAccess {
     .PARAMETER RowKey
         GUID the request writes to. An empty value or one with no existing row is a new template.
         Omit it for edits and removals of an existing template.
+    .PARAMETER TableName
+        Table that holds the template, for template types stored outside the templates table.
     .FUNCTIONALITY
         Internal
     #>
@@ -22,7 +24,8 @@ function Test-CippTemplateWriteAccess {
     param(
         [string]$Permission,
         [string]$PartitionKey,
-        [AllowNull()][AllowEmptyString()][string]$RowKey
+        [AllowNull()][AllowEmptyString()][string]$RowKey,
+        [string]$TableName = 'templates'
     )
 
     $CallerPermissions = Get-CippRequestAllowedPermissions
@@ -34,7 +37,7 @@ function Test-CippTemplateWriteAccess {
 
     if ($PSBoundParameters.ContainsKey('RowKey')) {
         if ([string]::IsNullOrWhiteSpace($RowKey)) { return $true }
-        $Table = Get-CippTable -tablename 'templates'
+        $Table = Get-CippTable -tablename $TableName
         $SafePartition = ConvertTo-CIPPODataFilterValue -Value $PartitionKey -Type String
         $SafeRowKey = ConvertTo-CIPPODataFilterValue -Value $RowKey -Type String
         $Existing = Get-CIPPAzDataTableEntity @Table -Filter "PartitionKey eq '$SafePartition' and RowKey eq '$SafeRowKey'" -Property PartitionKey, RowKey

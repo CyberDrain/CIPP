@@ -16,6 +16,8 @@ BeforeAll {
     function Get-CippException { param($Exception) [pscustomobject]@{ NormalizedError = "$Exception" } }
     function ConvertTo-CIPPGSAFilteringRule { param($Rules) @{ Rules = @(); Errors = @() } }
     function ConvertTo-CIPPGSAProfileLink { param($Links) @{ Links = @(); Errors = @() } }
+    function Get-NormalizedError { param($Message) $Message }
+    function Get-CIPPJITAdminAllowedRoles { param($Headers) @{ Restricted = $false } }
     function Get-CippErrorStatusCode {
         param($ErrorRecord)
         if ($ErrorRecord.Exception -is [System.UnauthorizedAccessException]) { return [System.Net.HttpStatusCode]::Forbidden }
@@ -129,6 +131,16 @@ Describe '<Name> shared template writes' -ForEach @(
     @{ Name = 'Invoke-RemoveConnectionfilterTemplate'; Path = 'Email-Exchange/Spamfilter/Invoke-RemoveConnectionfilterTemplate.ps1'; Partition = 'ConnectionfilterTemplate'; Writer = 'Remove-CIPPAzDataTableEntity' }
     @{ Name = 'Invoke-ExecAppApprovalTemplate'; Path = 'Tenant/Administration/Application Approval/Invoke-ExecAppApprovalTemplate.ps1'; Partition = 'AppApprovalTemplate'; Writer = 'Add-CIPPAzDataTableEntity'; Body = @{ Action = 'Save'; TemplateId = '11111111-1111-1111-1111-111111111111'; TemplateName = 'x' } }
     @{ Name = 'Invoke-ExecAppApprovalTemplate'; Path = 'Tenant/Administration/Application Approval/Invoke-ExecAppApprovalTemplate.ps1'; Partition = 'AppApprovalTemplate'; Writer = 'Remove-CIPPAzDataTableEntity'; Body = @{ Action = 'Delete'; TemplateId = '11111111-1111-1111-1111-111111111111' } }
+    @{ Name = 'Invoke-ExecAppApprovalTemplate'; Path = 'Tenant/Administration/Application Approval/Invoke-ExecAppApprovalTemplate.ps1'; Partition = 'AppApprovalTemplate'; Writer = 'Remove-CIPPAzDataTableEntity'; Body = @{ Action = @('x', 'Delete'); TemplateId = '11111111-1111-1111-1111-111111111111' } }
+    @{ Name = 'Invoke-ExecAppPermissionTemplate'; Path = 'Tenant/Administration/Application Approval/Invoke-ExecAppPermissionTemplate.ps1'; Partition = 'Templates'; Writer = 'Add-CIPPAzDataTableEntity'; Body = @{ Action = 'Save'; TemplateId = '11111111-1111-1111-1111-111111111111'; TemplateName = 'x' } }
+    @{ Name = 'Invoke-ExecAppPermissionTemplate'; Path = 'Tenant/Administration/Application Approval/Invoke-ExecAppPermissionTemplate.ps1'; Partition = 'Templates'; Writer = 'Remove-CIPPAzDataTableEntity'; Body = @{ Action = 'Delete'; TemplateId = '11111111-1111-1111-1111-111111111111' } }
+    @{ Name = 'Invoke-ExecCreateAppTemplate'; Path = 'Tenant/Administration/Application Approval/Invoke-ExecCreateAppTemplate.ps1'; Partition = 'AppApprovalTemplate'; Writer = 'Add-CIPPAzDataTableEntity'; Body = @{ AppId = 'x'; DisplayName = 'x'; Overwrite = $true } }
+    @{ Name = 'Invoke-ExecReportBuilderTemplate'; Path = 'Tools/Report-Builder/Invoke-ExecReportBuilderTemplate.ps1'; Partition = 'ReportBuilderTemplate'; Writer = 'Add-CIPPAzDataTableEntity'; Body = @{ Action = 'save'; Name = 'x' } }
+    @{ Name = 'Invoke-ExecReportBuilderTemplate'; Path = 'Tools/Report-Builder/Invoke-ExecReportBuilderTemplate.ps1'; Partition = 'ReportBuilderTemplate'; Writer = 'Remove-CIPPAzDataTableEntity'; Body = @{ Action = 'delete' } }
+    @{ Name = 'Invoke-EditJITRoleTemplate'; Path = 'Identity/Administration/Users/Invoke-EditJITRoleTemplate.ps1'; Partition = 'JITRoleTemplate'; Writer = 'Add-CIPPAzDataTableEntity'; Body = @{ templateName = 'x'; roles = @('x') } }
+    @{ Name = 'Invoke-RemoveJITRoleTemplate'; Path = 'Identity/Administration/Users/Invoke-RemoveJITRoleTemplate.ps1'; Partition = 'JITRoleTemplate'; Writer = 'Remove-AzDataTableEntity' }
+    @{ Name = 'Invoke-AddCustomScript'; Path = 'Tools/Custom-Scripts/Invoke-AddCustomScript.ps1'; Partition = 'CustomScript'; Writer = 'Add-CIPPAzDataTableEntity'; Body = @{ ScriptGuid = '11111111-1111-1111-1111-111111111111'; Action = 'DisableScript' } }
+    @{ Name = 'Invoke-RemoveCustomScript'; Path = 'Tools/Custom-Scripts/Invoke-RemoveCustomScript.ps1'; Partition = 'CustomScript'; Writer = 'Remove-CIPPAzDataTableEntity'; Body = @{ ScriptGuid = '11111111-1111-1111-1111-111111111111' } }
 ) {
     BeforeAll { . Import-Endpoint $Path }
     BeforeEach {

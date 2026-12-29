@@ -75,6 +75,7 @@ function Invoke-AddIntuneTemplate {
                 }
                 foreach ($Candidate in $SameName) { $Replaced = $Candidate }
                 if ($Replaced) {
+                    if (-not (Test-CippTemplateWriteAccess)) { throw [System.UnauthorizedAccessException]::new('Roles limited to specific tenants cannot change or remove shared templates.') }
                     $GUID = $Replaced.Row.RowKey
                     # Keep the %variables% added to the stored template where the policy still has those settings.
                     if ($Request.Body.KeepVariables -eq $true -and $Replaced.Data.RAWJson) {

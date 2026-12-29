@@ -27,7 +27,7 @@ Select a [JIT Role Template](../../../../identity/administration/jit-admin/role-
 Select the tenants that you want this role to have access to. If you select `AllTenants` you will be given the option to select any blocked tenants if a restrictive list is easier to manage. The role is not saved while either list holds an entry that matches no tenant or tenant group CIPP knows about, and the result message names those entries.
 
 {% hint style="info" %}
-Templates are shared across every tenant, so a role limited to particular tenants, through a list of allowed tenants or any blocked tenants, can create new templates but cannot change or remove existing ones. Only a role that reaches every tenant can.
+Templates are shared across every tenant, so a role limited to particular tenants, through a list of allowed tenants or any blocked tenants, can create new templates but cannot change or remove existing ones. Only a role that reaches every tenant can. The same goes for custom tests, because they run for every tenant.
 {% endhint %}
 
 {% hint style="warning" %}

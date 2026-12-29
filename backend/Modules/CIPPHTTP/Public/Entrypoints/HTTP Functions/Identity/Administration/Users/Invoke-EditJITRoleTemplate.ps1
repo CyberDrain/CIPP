@@ -23,6 +23,10 @@ function Invoke-EditJITRoleTemplate {
             })
     }
 
+    if (-not (Test-CippTemplateWriteAccess)) {
+        return ([HttpResponseContext]@{ StatusCode = [HttpStatusCode]::Forbidden; Body = @{ Results = 'Roles limited to specific tenants cannot change or remove shared templates.' } })
+    }
+
     try {
         $GUID = $Request.Body.GUID
         $TemplateName = $Request.Body.templateName

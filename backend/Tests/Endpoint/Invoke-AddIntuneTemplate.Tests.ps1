@@ -13,6 +13,7 @@ BeforeAll {
     function Get-CippTable { param($tablename) @{ Context = 'templates' } }
     function Get-CIPPAzDataTableEntity { [CmdletBinding()] param($Context, $Filter) $script:Stored }
     function Add-CIPPAzDataTableEntity { [CmdletBinding()] param($Context, $Entity, [switch]$Force) }
+    function Test-CippTemplateWriteAccess { $true }
     function Write-LogMessage { param($headers, $API, $tenant, $message, $Sev, $LogData) }
     function Get-CippException { param($Exception) [pscustomobject]@{ NormalizedError = "$Exception" } }
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Get-CippErrorStatusCode.ps1')
@@ -50,6 +51,12 @@ Describe 'Invoke-AddIntuneTemplate capturing a tenant policy' {
             $Entity.RowKey -eq 'existing-guid' -and $Entity.Package -eq 'Browsers' -and
             (@($Raw.settings.settingInstance.simpleSettingValue.value) -join ',') -eq '%homepage%,on'
         }
+    }
+
+    It 'refuses a caller who may not change shared templates' {
+        Mock Test-CippTemplateWriteAccess { $false }
+        (Invoke-Capture @{ ReplaceExisting = $true }).StatusCode | Should -Be ([System.Net.HttpStatusCode]::Forbidden)
+        Should -Invoke Add-CIPPAzDataTableEntity -Times 0
     }
 
     It 'refuses when two templates share the name' {

@@ -32,6 +32,13 @@ function Invoke-ExecCreateAppTemplate {
             })
     }
 
+    if ($Overwrite -and -not (Test-CippTemplateWriteAccess)) {
+        return ([HttpResponseContext]@{
+                StatusCode = [HttpStatusCode]::Forbidden
+                Body       = (@{ Results = @(@{ resultText = 'Roles limited to specific tenants cannot overwrite shared templates. Turn off Overwrite Existing Template to save a new one.'; state = 'error' }) } | ConvertTo-Json -Depth 10)
+            })
+    }
+
     try {
         # Build initial bulk request to get app registration and all service principals
         # The SP we need will be in the splist, so we don't need a separate call

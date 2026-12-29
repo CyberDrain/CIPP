@@ -5,6 +5,7 @@ BeforeAll {
     if (-not ([System.Management.Automation.PSTypeName]'HttpStatusCode').Type) {
         $TypeAccelerators::Add('HttpStatusCode', [System.Net.HttpStatusCode])
     }
+    function Test-CippTemplateWriteAccess { $true }
     function Get-CippTable { param($tablename) @{ TableName = $tablename } }
     function Get-CIPPAzDataTableEntity { param($TableName, $Filter) }
     function Add-CIPPAzDataTableEntity { param($TableName, $Entity, [switch]$Force) }

@@ -130,7 +130,7 @@
     "@vitest/coverage-v8": "4.1.12",
     "eslint": "^9.39.4",
     "eslint-config-next": "^16.5.3",
-    "eslint-config-prettier": "^10.1.8",
+    "eslint-config-prettier": "^10.2.0",
     "jsdom": "30.0.1",
     "msw": "2.15.0",
     "msw-storybook-addon": "3.0.3",

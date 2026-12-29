@@ -44,6 +44,7 @@ function Invoke-CIPPStandardTransportRuleTemplate {
     $existingRules = New-ExoRequest -ErrorAction SilentlyContinue -tenantid $Tenant -cmdlet 'Get-TransportRule' -useSystemMailbox $true
     $Table = Get-CippTable -tablename 'templates'
     $TemplateList = @($Settings.transportRuleTemplate) | Where-Object { $_ -and $_.value }
+    $MissingTemplates = [System.Collections.Generic.List[string]]::new()
     $ResolvedRules = foreach ($Template in $TemplateList) {
         $TemplateId = $Template.value
         $Filter = "PartitionKey eq 'TransportTemplate' and RowKey eq '$TemplateId'"
@@ -51,6 +52,7 @@ function Invoke-CIPPStandardTransportRuleTemplate {
 
         if (-not $TemplateEntity -or [string]::IsNullOrWhiteSpace($TemplateEntity.JSON)) {
             Write-LogMessage -API 'Standards' -tenant $Tenant -message "Failed to find transport rule template $TemplateId." -sev 'Error'
+            $MissingTemplates.Add($Template.label ?? $TemplateId)
             continue
         }
 
@@ -117,10 +119,12 @@ function Invoke-CIPPStandardTransportRuleTemplate {
         $CurrentValue = @{
             DeployedTransportRules = $RuleNames | Where-Object { $ExistingRuleNames.Contains($_) } | Sort-Object -Unique
             MissingTransportRules  = $MissingRules ? @($MissingRules) : @()
+            MissingTemplates       = @($MissingTemplates)
         }
         $ExpectedValue = @{
             DeployedTransportRules = $RuleNames | Sort-Object -Unique
             MissingTransportRules  = @()
+            MissingTemplates       = @()
         }
 
         Set-CIPPStandardsCompareField -FieldName 'standards.TransportRuleTemplate' -CurrentValue $CurrentValue -ExpectedValue $ExpectedValue -Tenant $Tenant

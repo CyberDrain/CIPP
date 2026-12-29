@@ -37,6 +37,8 @@ Standards are grouped under their category headings, each shown as a card pairin
 
 {% hint style="info" %}
 Where a standard's Intune, Conditional Access or reusable settings template has been deleted from the template library, the card is marked Non-Compliant and names the deleted template instead of showing the usual Expected Configuration and Current Tenant values, and says to remove it from the standards template or select the template again.
+
+A deleted Tenant Allow/Block List or transport rule template also makes the card Non-Compliant. Its name is then listed in the current value.
 {% endhint %}
 
 Labels on each card identify what is being shown and how the standard runs:

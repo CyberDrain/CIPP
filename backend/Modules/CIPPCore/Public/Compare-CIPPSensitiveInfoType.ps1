@@ -7,6 +7,7 @@ function Compare-CIPPSensitiveInfoType {
         simple Pattern), fetches the live SIT's rule pack XML, reduces both to a semantic structure via
         ConvertTo-CIPPSitComparable, and diffs each templated entity (matched by name). Returns the state
         and the specific differing fields with expected (template) vs current (tenant) values.
+        Throws when the tenant cannot be read, so callers can tell a failed read from a missing SIT.
     .OUTPUTS
         PSCustomObject: Name, State ('Missing' | 'BuiltIn' | 'Invalid' | 'InSync' | 'Drift'), Differences.
     .FUNCTIONALITY
@@ -42,10 +43,8 @@ function Compare-CIPPSensitiveInfoType {
         return [pscustomobject]@{ Name = $Name; State = 'Invalid'; Differences = @([pscustomobject]@{ Scope = 'Template'; Field = 'source'; Expected = 'Pattern or FileDataBase64'; Current = 'neither' }) }
     }
 
-    $Sit = try {
-        New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-DlpSensitiveInformationType' -Compliance |
-            Where-Object { $_.Name -eq $Name } | Select-Object -First 1
-    } catch { $null }
+    $Sit = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-DlpSensitiveInformationType' -Compliance |
+        Where-Object { $_.Name -eq $Name } | Select-Object -First 1
 
     if (-not $Sit) {
         return [pscustomobject]@{ Name = $Name; State = 'Missing'; Differences = @() }
@@ -54,9 +53,7 @@ function Compare-CIPPSensitiveInfoType {
         return [pscustomobject]@{ Name = $Name; State = 'BuiltIn'; Differences = @() }
     }
 
-    $Pack = try {
-        New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-DlpSensitiveInformationTypeRulePackage' -cmdParams @{ Identity = $Sit.RulePackId } -Compliance | Select-Object -First 1
-    } catch { $null }
+    $Pack = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-DlpSensitiveInformationTypeRulePackage' -cmdParams @{ Identity = $Sit.RulePackId } -Compliance | Select-Object -First 1
     $HaveXml = [string]$Pack.ClassificationRuleCollectionXml
 
     $Want = ConvertTo-CIPPSitComparable -Xml $WantXml

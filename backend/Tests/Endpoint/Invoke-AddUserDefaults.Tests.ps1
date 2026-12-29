@@ -25,6 +25,9 @@ BeforeAll {
     # Stub every CIPP helper the function calls so Pester's Mock has a command to replace.
     # Get-CippTable returns a splattable hashtable, so the entity stub needs the matching parameters.
     function Add-CIPPAzDataTableEntity { param($Context, $TableName, $Force, $Entity) }
+    function Get-CIPPAzDataTableEntity { param($Context, $TableName, $Filter) }
+    function ConvertTo-CIPPODataFilterValue { param($Value, $Type) $Value }
+    function Select-CippAllowedTenantData { param([Parameter(ValueFromPipeline)]$InputObject, $TenantProperty) process { $InputObject } }
     function Get-CippException { param($Exception) }
     function Get-CippTable { param($tablename) }
     function Write-LogMessage { param($headers, $API, $tenant, $message, $Sev, $LogData) }
@@ -53,6 +56,14 @@ Describe 'Invoke-AddUserDefaults' {
         Mock -CommandName Write-LogMessage -MockWith { }
         Mock -CommandName Get-CippTable -MockWith { @{ Context = 'ctx'; TableName = 'templates' } }
         Mock -CommandName Add-CIPPAzDataTableEntity -MockWith { }
+    }
+
+    It 'refuses to overwrite a template outside the tenants of the caller' {
+        Mock Get-CIPPAzDataTableEntity { [pscustomobject]@{ JSON = '{"tenantFilter":"AllTenants"}' } }
+        Mock Select-CippAllowedTenantData { }
+        $Response = Invoke-AddUserDefaults -Request (New-TemplateRequest -Body @{ GUID = 'shared' }) -TriggerMetadata $null
+        $Response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::Forbidden)
+        Should -Invoke Add-CIPPAzDataTableEntity -Times 0
     }
 
     It 'stores the custom user attributes on the template' {

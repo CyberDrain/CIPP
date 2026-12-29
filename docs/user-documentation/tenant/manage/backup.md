@@ -42,6 +42,8 @@ Backups run daily from the time the schedule is created. There is no recurrence 
 | Scripted Alerts Configuration    | Backs up the scripted alerts configured in CIPP for the tenant.                                                                                   |
 | Custom Variables                 | Backs up the tenant's custom variables. See [global-variables.md](../administration/tenants/global-variables.md "mention").                       |
 
+A tenant's own schedule keeps working when the tenant changes its default domain. A schedule created before this was supported is not converted: it survives a change from the `.onmicrosoft.com` domain, but stops backing up when a custom domain is replaced by another. Remove it and add it again to protect it. If the domain has already been replaced, the page no longer shows the schedule: remove it under **CIPP > Scheduler** with **Show System Jobs** on.
+
 ## Backup Schedule Details
 
 Shown once a schedule exists. Use the refresh button in the card header to fetch the current state of the task.

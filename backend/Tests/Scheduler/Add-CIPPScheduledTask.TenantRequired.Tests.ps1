@@ -16,6 +16,7 @@ BeforeAll {
     function ConvertTo-CIPPODataFilterValue { param($Value) $Value }
     function Get-NormalizedError { param($Message) $Message }
     function Write-LogMessage { param($headers, $API, $message, $Sev, $tenant, $tenantid, $LogData) }
+    function Get-Tenants { param($TenantFilter) }
     function Resolve-CIPPCommand { param($Name) }
 
     . $FunctionPath

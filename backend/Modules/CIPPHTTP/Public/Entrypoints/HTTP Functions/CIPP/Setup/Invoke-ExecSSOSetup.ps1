@@ -24,14 +24,9 @@ function Invoke-ExecSSOSetup {
         return ([HttpResponseContext]@{ StatusCode = [HttpStatusCode]::BadRequest; Body = @{ Results = "'$($InvalidTenant[0])' is not a tenant ID" } })
     }
 
-    # Resolve the redirect URI once for any action that needs it
-    $ResolveTargetUrl = {
-        param($BodyUrl)
-        if ($BodyUrl) { return $BodyUrl }
-        $FromHeader = $Request.Headers.origin ?? $Request.Headers.referer?.TrimEnd('/')
-        if ($FromHeader) { return $FromHeader }
-        return "https://$($env:WEBSITE_HOSTNAME)"
-    }
+    # Never from the request: a redirect URI taken from Origin/Referer lets another site register itself.
+    # Custom domains bound to the instance are added through Get-CIPPSiteHostname.
+    $TargetUrl = "https://$($env:WEBSITE_HOSTNAME)"
 
     # Compare the callbacks registered on the SSO app against every hostname bound to this
     # container. A container can have several custom domains and each needs its own callback,
@@ -275,7 +270,6 @@ function Invoke-ExecSSOSetup {
 
         'Create' {
             $MultiTenant = [bool]($Request.Body.multiTenant)
-            $TargetUrl = & $ResolveTargetUrl $Request.Body.targetUrl
 
             try {
                 # Check if already provisioned
@@ -520,21 +514,17 @@ function Invoke-ExecSSOSetup {
                 }
 
                 $MultiTenant = [bool]($Request.Body.multiTenant)
-                $TargetUrl = & $ResolveTargetUrl $Request.Body.targetUrl
 
                 $SignInAudience = if ($MultiTenant) { 'AzureADMultipleOrgs' } else { 'AzureADMyOrg' }
-                $CallbackUri = $TargetUrl.TrimEnd('/') + '/.auth/login/aad/callback'
 
                 # Look up the existing app and patch it
                 $AppResponse = New-GraphGetRequest -uri "https://graph.microsoft.com/v1.0/applications(appId='$($Existing.AppId)')?`$select=id,appId,web,signInAudience" -NoAuthCheck $true -AsApp $true
 
-                # Merge, never replace. $TargetUrl is only whichever domain the admin is
-                # browsing from - an instance can have several custom domains bound, and each
-                # needs its own callback. Replacing the array here used to strip sign-in from
-                # every other domain until the next container restart re-ran warmup.
+                # Merge, never replace: an instance can have several custom domains bound, and each
+                # needs its own callback.
                 $MergedUris = [System.Collections.Generic.List[string]]::new()
                 foreach ($Uri in @($AppResponse.web.redirectUris)) { $MergedUris.Add($Uri) }
-                foreach ($Uri in @($CallbackUri) + @(Get-CIPPSiteHostname -AsRedirectUri)) {
+                foreach ($Uri in @(Get-CIPPSiteHostname -AsRedirectUri)) {
                     if ($Uri -notin $MergedUris) { $MergedUris.Add($Uri) }
                 }
 
@@ -648,7 +638,6 @@ function Invoke-ExecSSOSetup {
             }
 
             $MultiTenant = [bool]($Request.Body.multiTenant)
-            $TargetUrl = "https://$($env:WEBSITE_HOSTNAME)"
 
             try {
                 # Check if we have an in-progress migration record (so secret-only retries reuse the AppId)

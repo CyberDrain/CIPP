@@ -32,6 +32,17 @@ function New-CippCoreRequest {
     # Store action source + acting identity for outbound User-Agent attribution
     Set-CippUserAgentContext -Headers $Request.Headers
 
+    # Browsers send Sec-Fetch-Site on every request. Another site must not be able to ride the session cookie; Public* endpoints take no session.
+    $FetchSite = [string]$Request.Headers.'sec-fetch-site'
+    if ($FetchSite -and $FetchSite -notin @('same-origin', 'none') -and $Request.Params.CIPPEndpoint -notlike 'Public*') {
+        Write-Information "Blocked $FetchSite request to $($Request.Params.CIPPEndpoint)"
+        $HttpTotalStopwatch.Stop()
+        return ([HttpResponseContext]@{
+                StatusCode = [HttpStatusCode]::Forbidden
+                Body       = 'Requests from other sites are not allowed.'
+            })
+    }
+
     # Check if endpoint is disabled via feature flags
     $FeatureFlags = Get-CIPPFeatureFlag
 

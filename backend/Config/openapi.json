@@ -49219,9 +49219,6 @@
                   },
                   "multiTenant": {
                     "type": "boolean"
-                  },
-                  "targetUrl": {
-                    "type": "string"
                   }
                 },
                 "required": [

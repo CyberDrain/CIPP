@@ -102,6 +102,10 @@ function Invoke-CippWebhookProcessing {
                     Set-CIPPSignInState -TenantFilter $TenantFilter -User $Data.UserId -AccountEnabled $false -APIName 'Alert Engine' -Headers 'Alert Engine'
                 } catch {
                     Write-Information "Failed to disable user $($Data.UserId)`: $($_.Exception.Message)"
+                    if ($_.Exception.Message -match 'AD Sync enabled') {
+                        # The account was blocked; the throw is the helper's way of flagging a synced account
+                        "Sign-in blocked in Entra ID for $($Data.UserId), but the account is directory-synced: disable it on-premises too or the next sync re-enables it."
+                    } else { $_.Exception.Message }
                 }
             }
             'becremediate' {

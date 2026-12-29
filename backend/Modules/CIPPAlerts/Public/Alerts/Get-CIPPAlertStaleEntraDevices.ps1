@@ -37,7 +37,8 @@ function Get-CIPPAlertStaleEntraDevices {
             $GraphRequest = New-GraphGetRequest -uri $Uri -tenantid $TenantFilter
 
             $AlertData = foreach ($device in $GraphRequest) {
-
+                $daysSinceLastActivity = $null
+                $TrustType = 'N/A'
                 $lastActivity = $device.approximateLastSignInDateTime
 
                 $isInactive = (-not $lastActivity) -or ([DateTime]$lastActivity -le $Lookup)
@@ -62,9 +63,9 @@ function Get-CIPPAlertStaleEntraDevices {
                         deviceOwnership       = if ($device.deviceOwnership) { $device.deviceOwnership } else { 'N/A' }
                         operatingSystem       = if ($device.operatingSystem) { $device.operatingSystem } else { 'N/A' }
                         enrollmentType        = if ($device.enrollmentType) { $device.enrollmentType } else { 'N/A' }
-                        Enabled               = if ($device.accountEnabled) { $device.accountEnabled } else { 'N/A' }
-                        Managed               = if ($device.isManaged) { $device.isManaged } else { 'N/A' }
-                        Compliant             = if ($device.isCompliant) { $device.isCompliant } else { 'N/A' }
+                        Enabled               = $device.accountEnabled ?? 'N/A'
+                        Managed               = $device.isManaged ?? 'N/A'
+                        Compliant             = $device.isCompliant ?? 'N/A'
                         JoinType              = $TrustType
                         lastActivity          = if ($lastActivity) { $lastActivity } else { 'N/A' }
                         DaysSinceLastActivity = if ($daysSinceLastActivity) { $daysSinceLastActivity } else { 'N/A' }

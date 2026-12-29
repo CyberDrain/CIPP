@@ -12,15 +12,9 @@ function Get-CIPPAlertApnCertExpiry {
     )
 
     try {
-        $expiryDays = 30
-        if ($InputValue -is [hashtable] -or $InputValue -is [pscustomobject]) {
-            if ($null -ne $InputValue.DaysUntilExpiry -and $InputValue.DaysUntilExpiry -ne '') {
-                $parsedDays = 0
-                if ([int]::TryParse($InputValue.DaysUntilExpiry.ToString(), [ref]$parsedDays) -and $parsedDays -gt 0) {
-                    $expiryDays = $parsedDays
-                }
-            }
-        }
+        # The alert form saves the number itself, not an object with the input name
+        $expiryDays = 0
+        if (-not [int]::TryParse("$($InputValue.DaysUntilExpiry ?? $InputValue)", [ref]$expiryDays) -or $expiryDays -le 0) { $expiryDays = 30 }
 
         $Apn = New-GraphGetRequest -uri 'https://graph.microsoft.com/beta/deviceManagement/applePushNotificationCertificate' -tenantid $TenantFilter
         $AlertData = if ($Apn.expirationDateTime -lt (Get-Date).AddDays($expiryDays) -and $Apn.expirationDateTime -gt (Get-Date).AddDays(-7)) {

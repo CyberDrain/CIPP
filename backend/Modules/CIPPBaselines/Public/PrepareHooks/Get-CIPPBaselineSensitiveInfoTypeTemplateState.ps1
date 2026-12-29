@@ -49,8 +49,8 @@ function Get-CIPPBaselineSensitiveInfoTypeTemplateState {
     $Comparison = try {
         Compare-CIPPSensitiveInfoType -TenantFilter $TenantFilter -Template $Template -ErrorAction Stop
     } catch {
-        Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "Could not compare Sensitive Information Type '$($Template.Name)': $($_.Exception.Message)" -Sev 'Error'
-        return @{ Current = $null }
+        # Without a reason the engine runs the executor, which has nothing to deploy, and records a fix.
+        return @{ Current = $null; NoDataReason = "Could not compare Sensitive Information Type '$($Template.Name)': $($_.Exception.Message)" }
     }
     if (-not $Comparison) { return @{ Current = $null } }
 

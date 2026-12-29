@@ -181,6 +181,16 @@ Describe 'Get-CIPPBecMailActivity' {
         $Result.Summary.SoftDeleteCount | Should -Be 1
     }
 
+    It 'keeps the text of a user search that failed when the send-as search hits its record cap' {
+        $script:UserComplete = $false
+        $script:UserCap = 'stopped after 0 record(s) on a page error: timed out'
+        Mock Search-CIPPBecAuditLog { New-Search -Records @() -Complete $false -Cap '10 pages of 5000 records in a 60-minute slice' }
+        Mock Search-CIPPBecAuditLog -ParameterFilter { $null -ne $UserIds } { New-Search -Records @() -Complete $false -Cap $script:UserCap }
+        $Result = Get-CIPPBecMailActivity -TenantFilter 'contoso.com' -UserPrincipalName $script:Upn -StartDate $script:Start -EndDate $script:End -Heuristics $script:Heuristics
+        $Result.Complete | Should -BeFalse
+        $Result.Cap | Should -Be $script:UserCap
+    }
+
     It 'records a failed user search as an error and still returns what the send-as search found' {
         Mock Search-CIPPBecAuditLog -ParameterFilter { $null -ne $UserIds } { throw 'UAL unavailable' }
         $script:OwnerRecords = @((New-Record -Operation 'SendOnBehalf' -Actor 'attacker@contoso.com' -Owner $script:Upn))

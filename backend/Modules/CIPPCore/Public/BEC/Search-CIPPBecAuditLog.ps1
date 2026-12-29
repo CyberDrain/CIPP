@@ -171,7 +171,8 @@ function Search-CIPPBecAuditLog {
             Records  = $Merged.ToArray()
             Complete = [bool]($Left.Complete -and $Right.Complete)
             Pages    = $Pages + $Left.Pages + $Right.Pages
-            Cap      = if ($Left.Complete -and $Right.Complete) { $null } else { ($Left.Cap ?? $Right.Cap) }
+            # a failed slice tells more than a dense one
+            Cap      = if ($Left.Complete -and $Right.Complete) { $null } else { (@($Left.Cap, $Right.Cap) -match 'page error|stalled')[0] ?? $Left.Cap ?? $Right.Cap }
         }
     }
 

@@ -108,6 +108,21 @@ Describe 'New-CIPPBecEvidencePackage' {
         $Csv | Should -Match '\{""a"":1\}'
     }
 
+    It 'has a CSV for the IP verdicts and every attacker activity set' {
+        $Sections = 'IPVerdicts', 'AttackerMailActivity', 'AttackerFileActivity', 'LinkUsage', 'FormsActivity', 'DelegatedAccess', 'BlastRadius'
+        Mock Get-CIPPBecReport {
+            $Results = [ordered]@{ CaseId = 'BEC-20260820120000-ev0001' }
+            foreach ($Section in $Sections) { $Results[$Section] = @([pscustomobject]@{ Row = "$Section-1"; Reasons = @([pscustomobject]@{ Points = 40 }) }) }
+            [pscustomobject]@{ CaseId = 'BEC-20260820120000-ev0001'; Status = 'Completed'; RequestedAt = '2026-08-20T12:00:00Z'; Results = [pscustomobject]$Results }
+        }
+        $Package = New-CIPPBecEvidencePackage -TenantFilter 'contoso.com' -CaseId 'BEC-20260820120000-ev0001'
+        $Entries = Read-Zip -Bytes $Package.ZipBytes
+        foreach ($Section in $Sections) {
+            $Entries.Keys | Should -Contain "findings/$Section.csv"
+            [System.Text.Encoding]::UTF8.GetString($Entries["findings/$Section.csv"]) | Should -Match "$Section-1"
+        }
+    }
+
     It 'still ships the rest of the package when the PDF render fails' {
         Mock ConvertTo-CippReportPdf { throw 'render boom' }
         $Package = New-CIPPBecEvidencePackage -TenantFilter 'contoso.com' -CaseId 'BEC-20260820120000-ev0001'

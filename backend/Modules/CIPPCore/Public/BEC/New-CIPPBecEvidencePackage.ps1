@@ -58,7 +58,7 @@ function New-CIPPBecEvidencePackage {
     $Files['results.json'] = $Utf8.GetBytes((ConvertTo-Json -InputObject $Results -Depth 20))
     $CsvSections = if ($Kind -eq 'NHI') {
         @('Owners', 'AppRoleAssignments', 'DelegatedGrants', 'DirectoryRoles', 'RiskDetections', 'Changes', 'Consents', 'SignInsByIP', 'SignInsByCredential', 'RecentSignIns', 'DelegatedSignIns', 'DirectoryActions', 'IPVerdicts')
-    } else { @('NewRules', 'InboxRuleChanges', 'MailboxPermissionChanges', 'SentMessages', 'SafelistChanges', 'SharingChanges', 'SuspectUserSignIns', 'SuspectUserDevices', 'NewUsers', 'ChangedPasswords', 'MFADevices', 'IntuneDevices', 'AddedApps', 'MaliciousSPs', 'Delegations', 'MailboxAddIns', 'UserGrants', 'TransportRuleChanges', 'TransportRulesFlagged', 'ReceivedMailFindings', 'DefenderDetections', 'DirectoryAudits', 'RegisteredDevices', 'NonInteractiveSignIns', 'MailActivity') }
+    } else { @('NewRules', 'InboxRuleChanges', 'MailboxPermissionChanges', 'SentMessages', 'SafelistChanges', 'SharingChanges', 'SuspectUserSignIns', 'SuspectUserDevices', 'NewUsers', 'ChangedPasswords', 'MFADevices', 'IntuneDevices', 'AddedApps', 'MaliciousSPs', 'Delegations', 'MailboxAddIns', 'UserGrants', 'TransportRuleChanges', 'TransportRulesFlagged', 'ReceivedMailFindings', 'DefenderDetections', 'DirectoryAudits', 'RegisteredDevices', 'NonInteractiveSignIns', 'MailActivity', 'IPVerdicts', 'AttackerMailActivity', 'AttackerFileActivity', 'LinkUsage', 'FormsActivity', 'DelegatedAccess', 'BlastRadius') }
     foreach ($Section in $CsvSections) {
         $Rows = @($Results.$Section | Where-Object { $_ -and $_ -isnot [string] })
         if ($Rows.Count -eq 0) { continue }

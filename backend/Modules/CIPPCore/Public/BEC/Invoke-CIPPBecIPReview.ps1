@@ -104,6 +104,13 @@ function Invoke-CIPPBecIPReview {
                 }) -Force
         }
         $Set = { param($Property, $Value) $Results | Add-Member -NotePropertyName $Property -NotePropertyValue $Value -Force }
+        # changed verdicts or a record cap may shrink what the case holds, a failed search may not
+        $KeepHeld = {
+            param($Failure, $Now, $Held)
+            if ($Failure -and [int]$Now -lt [int]$Held) { throw "The audit log search did not finish, so nothing on the case was changed. Run the review again later. $Failure" }
+        }
+        # the cap text of a search that failed, not of one that hit its record cap
+        $CapFailure = { param($Result) if ($Result.Cap -and $Result.Cap -notlike '* pages of *') { $Result.Cap } }
         & $Step 0 'succeeded' "Case $CaseId for $UserName"
 
         $Current = 1
@@ -122,6 +129,7 @@ function Invoke-CIPPBecIPReview {
         $Activity = try { Get-CIPPBecMailActivity -TenantFilter $TenantFilter -UserPrincipalName $UserName -StartDate $StartDate -EndDate $EndDate -Heuristics $Heuristics -Anchor $UserName } catch {
             New-CIPPBecCollectorResult -Data @() -Error "Mailbox activity failed: $((Get-NormalizedError -message $_.Exception.Message))"
         }
+        & $KeepHeld ($Activity.Error ?? (& $CapFailure $Activity)) $Activity.Summary.Records $Results.MailActivitySummary.Records
         & $Mark 'MailActivity' $Activity
         & $Set 'MailActivity' @($Activity.Data)
         & $Set 'MailActivitySummary' $Activity.Summary
@@ -148,6 +156,14 @@ function Invoke-CIPPBecIPReview {
         $Current = 4
         & $Step 4 'running' 'In progress'
         $Attacker = Get-CIPPBecAttackerActivity -TenantFilter $TenantFilter -UserPrincipalName $UserName -StartDate $StartDate -EndDate $EndDate -Heuristics $Heuristics -Verdicts $Verdicts -SignIns @($Results.SuspectUserSignIns) -NonInteractiveSignIns @($Results.NonInteractiveSignIns) -MailRecords $MailRecords -SharingChanges @($Results.SharingChanges) -Anchor $UserName
+        foreach ($Entry in @(@($Attacker.Files, 'AttackerFileActivity'), @($Attacker.LinkUsage, 'LinkUsage'), @($Attacker.Forms, 'FormsActivity'))) {
+            & $KeepHeld ($Entry[0].Error ?? (& $CapFailure $Entry[0])) @($Entry[0].Data).Count @($Results.($Entry[1]) | Where-Object { $_ }).Count
+        }
+        # the responses to each form come from a search of their own
+        foreach ($Form in @($Attacker.Forms.Summary.Forms | Where-Object { $_ -and -not $_.Complete })) {
+            $Held = $Results.FormsSummary.Forms | Where-Object { $_.FormId -eq $Form.FormId } | Select-Object -First 1
+            & $KeepHeld "The responses to form $($Form.FormName) could not be read." ($Form.Responses + $Form.Views + $Form.PhishingFlagged) ($Held.Responses + $Held.Views + $Held.PhishingFlagged)
+        }
         & $Mark 'AttackerMailActivity' $Attacker.Mail
         & $Mark 'AttackerFileActivity' $Attacker.Files
         & $Mark 'LinkUsage' $Attacker.LinkUsage
@@ -163,6 +179,9 @@ function Invoke-CIPPBecIPReview {
         & $Mark 'DelegatedAccess' $Delegated
         & $Set 'DelegatedAccess' @($Delegated.Data)
         $Blast = Get-CIPPBecBlastRadius -TenantFilter $TenantFilter -UserId $UserId -UserPrincipalName $UserName -Verdicts $Verdicts -Peers $Analysis.Peers -StartDate $StartDate -EndDate $EndDate -Heuristics $Heuristics -Anchor $UserName
+        # only the actions come from the audit log, and Error can also be about the sign-ins
+        $Actions = { param($Rows) ($Rows | Where-Object { $_.Actions -gt 0 } | Measure-Object -Property Actions -Sum).Sum }
+        & $KeepHeld (& $CapFailure $Blast) (& $Actions $Blast.Data) (& $Actions $Results.BlastRadius)
         & $Mark 'BlastRadius' $Blast
         & $Set 'BlastRadius' @($Blast.Data)
         & $Step 4 'succeeded' "$(@($Attacker.Mail.Data).Count) mail row(s), $(@($Attacker.Files.Data).Count) file row(s), $(@($Attacker.Forms.Data).Count) Forms action(s), $(@($Delegated.Data).Count) delegated mailbox(es), $(@($Blast.Data | Where-Object { $_.Reached }).Count) other account(s) reached"

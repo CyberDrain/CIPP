@@ -32,7 +32,7 @@ Two matching blocks, **Include Guests or External Users** and **Exclude Guests o
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | External User Types to Include / Exclude | The categories of external user the policy targets or exempts, such as service providers or B2B collaboration guests. |
 | Tenant Scope                             | Whether the block covers all external tenants or only named ones. Appears once an external user type is selected. |
-| External Tenant IDs                      | The tenant GUIDs to scope to. Appears only when the scope is set to specific tenants.                             |
+| External Tenant IDs                      | The tenant GUIDs to scope to. Appears only when the scope is set to specific tenants, and then needs at least one ID.                             |
 
 {% hint style="warning" %}
 Entra ID rejects an include block that is combined with `All`, `None` or `GuestsOrExternalUsers` under **Include Users**. The editor warns you as soon as the combination is set, but does not stop you saving the template, so the deployment is what fails.

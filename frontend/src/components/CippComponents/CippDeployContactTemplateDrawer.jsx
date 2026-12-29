@@ -125,7 +125,7 @@ export const CippDeployContactTemplateDrawer = ({
               multiple={true}
               validators={{ required: "At least one template must be selected" }}
               api={{
-                queryKey: `TemplateListConnectors`,
+                queryKey: `TemplateListContacts`,
                 labelField: "name",
                 valueField: (option) => option,
                 url: "/api/ListContactTemplates",

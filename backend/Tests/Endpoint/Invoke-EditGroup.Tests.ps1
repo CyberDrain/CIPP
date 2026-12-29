@@ -200,6 +200,27 @@ Describe 'Invoke-EditGroup - membership' {
             }
         }
 
+        It 'reports a CSV member that cannot be found and still adds the others' {
+            Mock -CommandName New-GraphGetRequest -MockWith { [pscustomobject]@{ id = 'resolved-guid' } } -ParameterFilter { $uri -like '*/users/good@contoso.com' }
+            Mock -CommandName New-GraphGetRequest -MockWith { throw "Resource 'typo@contoso.com' does not exist" } -ParameterFilter { $uri -like '*/users/typo@contoso.com' }
+            $Request = New-GroupRequest -GroupType 'Security' -Body @{
+                AddMember = @(foreach ($Upn in 'typo@contoso.com', 'good@contoso.com') {
+                        [pscustomobject]@{ label = $Upn; addedFields = [pscustomobject]@{ userPrincipalName = $Upn } }
+                    })
+            }
+
+            $Response = Invoke-EditGroup -Request $Request
+
+            $Response.Body.Results | Should -Be @(
+                "Error - Failed to add member typo@contoso.com to All Office group: Resource 'typo@contoso.com' does not exist"
+                'Success - Added member good@contoso.com to All Office group'
+            )
+            Should -Invoke New-GraphBulkRequest -Times 1 -Exactly -ParameterFilter {
+                $Requests.Count -eq 1 -and ($Requests[0].body.'members@odata.bind' -join ',') -eq 'https://graph.microsoft.com/v1.0/directoryObjects/resolved-guid'
+            }
+            Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $Sev -eq 'Error' -and $LogData -and $message -like 'Failed to add member typo@contoso.com*' }
+        }
+
         It 'reports success per member once the batch comes back clean' {
             $Request = New-GroupRequest -GroupType 'Security' -Body @{
                 AddMember = @(New-Member -Upn 'sseck@contoso.com' -Value 'user-guid')

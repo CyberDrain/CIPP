@@ -40,7 +40,7 @@ Licences held on a template are carried into the deployment even though the draw
 {% endhint %}
 
 {% hint style="warning" %}
-The Group Type list here does not include Microsoft 365 Group, so a Microsoft 365 template cannot be deployed from this drawer. Selecting one leaves the group type unset and Deploy Template stays disabled. Create Microsoft 365 groups from the [add.md](../groups/add.md "mention") page in the meantime.
+The Group Type list here does not include Microsoft 365 Group. Selecting a Microsoft 365 template leaves no group type checked, but it is still deployed as a Microsoft 365 group, with the template's **Subscribe members to receive group emails** setting, as long as no other group type is picked.
 {% endhint %}
 
 </details>

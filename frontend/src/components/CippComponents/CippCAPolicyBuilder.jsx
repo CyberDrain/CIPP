@@ -1797,11 +1797,26 @@ export function extractCAPolicyJSON(formValues, original) {
     if (Array.isArray(guestObj.guestOrExternalUserTypes)) {
       guestObj.guestOrExternalUserTypes = guestObj.guestOrExternalUserTypes.join(",");
     }
-    if (guestObj.externalTenants?.members?.length > 0) {
-      guestObj.externalTenants["@odata.type"] =
-        "#microsoft.graph.conditionalAccessEnumeratedExternalTenants";
-      guestObj.externalTenants.membershipKind = "enumerated";
-    } else if (guestObj.externalTenants || guestObj.guestOrExternalUserTypes) {
+    // Determine scope from the internal _scope field or from members presence
+    const scope = guestObj.externalTenants?._scope;
+    const hasMembers =
+      guestObj.externalTenants?.members && guestObj.externalTenants.members.length > 0;
+
+    if (guestObj.externalTenants) {
+      // Remove internal _scope field
+      delete guestObj.externalTenants._scope;
+
+      if (scope === "enumerated" || hasMembers) {
+        guestObj.externalTenants["@odata.type"] =
+          "#microsoft.graph.conditionalAccessEnumeratedExternalTenants";
+        guestObj.externalTenants.membershipKind = "enumerated";
+      } else {
+        guestObj.externalTenants = {
+          "@odata.type": "#microsoft.graph.conditionalAccessAllExternalTenants",
+          membershipKind: "all",
+        };
+      }
+    } else if (guestObj.guestOrExternalUserTypes) {
       // No tenants specified — default to all external tenants
       guestObj.externalTenants = {
         "@odata.type": "#microsoft.graph.conditionalAccessAllExternalTenants",

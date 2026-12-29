@@ -6,7 +6,7 @@ import CippFormPage from "../../../../components/CippFormPages/CippFormPage";
 import { Alert, CardContent, Stack, Typography } from "@mui/material";
 import { useForm } from "react-hook-form";
 import { ApiGetCall, ApiGetCallWithPagination } from "../../../../api/ApiCall";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import CippFormComponent from "../../../../components/CippComponents/CippFormComponent";
 import GDAPRoles from "../../../../data/GDAPRoles";
 import { CippFormTenantSelector } from "../../../../components/CippComponents/CippFormTenantSelector";
@@ -17,6 +17,8 @@ const Page = () => {
   const formControl = useForm({
     mode: "onChange",
   });
+  const { isDirty } = formControl.formState;
+  const loaded = useRef(false);
 
   const execSAMRoles = ApiGetCall({
     url: "/api/ExecSAMRoles",
@@ -30,7 +32,10 @@ const Page = () => {
   const tenants = tenantsData?.pages?.[0] || [];
 
   useEffect(() => {
+    // The reload after a save must not undo what the admin changed since
+    if (loaded.current && isDirty) return;
     if (execSAMRoles.isSuccess && tenantsSuccess) {
+      loaded.current = true;
       var selectedTenants = [];
       execSAMRoles.data?.Tenants.map((tenant) => {
         var tenantObj = false;
@@ -51,7 +56,7 @@ const Page = () => {
         Tenants: selectedTenants,
       });
     }
-  }, [execSAMRoles.isSuccess, tenantsSuccess]);
+  }, [execSAMRoles.isSuccess, execSAMRoles.data, tenantsSuccess]);
 
   return (
     <CippFormPage
@@ -60,7 +65,7 @@ const Page = () => {
       formControl={formControl}
       resetForm={false}
       postUrl="/api/ExecSAMRoles?Action=Update"
-      queryKey={"execSAMRoles"}
+      queryKey={"ExecSAMRoles"}
     >
       <CardContent>
         <Stack spacing={2}>

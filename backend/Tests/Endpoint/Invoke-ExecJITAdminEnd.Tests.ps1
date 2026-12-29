@@ -26,12 +26,13 @@ BeforeAll {
     function New-Task {
         param($Command = 'Set-CIPPUserJITAdmin', $Action = 'RemoveRoles', $Tenant = 'contoso.com', $TaskState = 'Planned', $Roles = @($script:HelpdeskAdmin))
         [pscustomobject]@{
-            PartitionKey = 'ScheduledTask'
-            RowKey       = $script:TaskId
-            Command      = $Command
-            Tenant       = $Tenant
-            TaskState    = $TaskState
-            Parameters   = (@{ User = @{ UserPrincipalName = 'jit@contoso.com' }; Roles = @($Roles); Action = $Action } | ConvertTo-Json -Compress)
+            PartitionKey  = 'ScheduledTask'
+            RowKey        = $script:TaskId
+            Command       = $Command
+            Tenant        = $Tenant
+            TaskState     = $TaskState
+            ScheduledTime = '999'
+            Parameters    = (@{ User = @{ UserPrincipalName = 'jit@contoso.com' }; Roles = @($Roles); Action = $Action } | ConvertTo-Json -Compress)
         }
     }
     function New-Request {
@@ -75,6 +76,39 @@ Describe 'Invoke-ExecJITAdminEnd' {
         $Response.Body.Results[0] | Should -BeLike '*has not started yet*'
         $script:Calls.Count | Should -Be 0
         Should -Invoke Write-LogMessage -Times 1 -ParameterFilter { $Sev -eq 'Warning' }
+    }
+
+    Context 'a failed expiration' {
+        BeforeEach {
+            $script:Others = @()
+            Mock Get-CIPPAzDataTableEntity { New-Task -TaskState 'Failed' } -ParameterFilter { $Filter -like '*RowKey eq*' -and $Property -contains 'ScheduledTime' }
+            Mock Get-CIPPAzDataTableEntity { New-Task -TaskState 'Failed'; $script:Others } -ParameterFilter { $Filter -like "*Command eq 'Set-CIPPUserJITAdmin' and TaskState ne 'Completed'" -and $Property -contains 'ScheduledTime' -and $Property -contains 'TaskState' }
+            function New-Other {
+                param($User = 'jit@contoso.com', $TaskState = 'Planned', $Time = '1000', $Action = 'RemoveRoles', $Tenant = 'contoso.com')
+                $Task = New-Task -TaskState $TaskState -Action $Action -Tenant $Tenant
+                $Task.RowKey = 'other'; $Task.ScheduledTime = $Time; $Task.Parameters = $Task.Parameters -replace 'jit@contoso.com', $User
+                $Task
+            }
+        }
+
+        It 'is started again when it is the latest one for that person' {
+            $script:Others = @((New-Other -Action 'AddRoles'), (New-Other -Tenant 'fabrikam.com'), (New-Other -User 'other@contoso.com'), (New-Other -TaskState 'Failed' -Time '998'))
+            (Invoke-ExecJITAdminEnd -Request (New-Request) -TriggerMetadata $null).StatusCode | Should -Be 200
+            $script:Calls | Should -Be @("run:$script:TaskId")
+        }
+
+        It 'is refused when another one is <TaskState>, stored by <User>' -TestCases @(
+            @{ TaskState = 'Planned'; Time = '998'; User = 'jit@contoso.com' }
+            @{ TaskState = 'Running'; Time = '998'; User = 'aaaaaaaa-0000-0000-0000-000000000001' }
+            @{ TaskState = 'Failed'; Time = '1000'; User = 'aaaaaaaa-0000-0000-0000-000000000001' }
+        ) {
+            param($TaskState, $Time, $User)
+            $script:Others = @(New-Other -User $User -TaskState $TaskState -Time $Time -Tenant $script:CustomerId)
+            $Response = Invoke-ExecJITAdminEnd -Request (New-Request) -TriggerMetadata $null
+            $Response.StatusCode | Should -Be 400
+            $Response.Body.Results[0] | Should -BeLike 'A newer expiration*'
+            $script:Calls.Count | Should -Be 0
+        }
     }
 
     It 'refuses a task id that is not a JIT admin expiration' {

@@ -27,15 +27,24 @@ function Invoke-ListJITAdmin {
         return @($Ids | Where-Object { $AllowedRoles.AllowedRoleIds -notcontains $_ }).Count -eq 0
     }
 
-    # Planned expiration task per tenant and JIT admin, so the page can end one early (ExecJITAdminEnd)
+    # Expiration task per tenant and JIT admin, so the page can end one early (ExecJITAdminEnd): the first planned one,
+    # else the latest failed one. An older failed one may belong to an earlier JIT admin for the same person
     $TenantLookup = Get-CIPPTenantLookup
-    $EndTaskIds = @{}
+    $EndTasks = @{}
     $TaskTable = Get-CIPPTable -TableName 'ScheduledTasks'
-    foreach ($Task in Get-CIPPAzDataTableEntity @TaskTable -Filter "PartitionKey eq 'ScheduledTask' and Command eq 'Set-CIPPUserJITAdmin' and (TaskState eq 'Planned' or TaskState eq 'Failed - Planned')" -Property PartitionKey, RowKey, Tenant, Parameters) {
+    $Tasks = Get-CIPPAzDataTableEntity @TaskTable -Filter "PartitionKey eq 'ScheduledTask' and Command eq 'Set-CIPPUserJITAdmin' and (TaskState eq 'Planned' or TaskState eq 'Failed - Planned' or TaskState eq 'Failed')" -Property PartitionKey, RowKey, Tenant, Parameters, TaskState, ScheduledTime
+    foreach ($Task in $Tasks | Sort-Object -Property { $_.TaskState -eq 'Failed' }, { $_.TaskState -eq 'Failed' ? - [int64]$_.ScheduledTime : [int64]$_.ScheduledTime }) {
         $Parameters = try { $Task.Parameters | ConvertFrom-Json } catch { $null }
         if ($Parameters.Action -match '^(Remove|Disable|Delete)' -and $TenantLookup["$($Task.Tenant)"]) {
-            $EndTaskIds["$($TenantLookup["$($Task.Tenant)"].customerId)|$($Parameters.User.UserPrincipalName)"] = $Task.RowKey
+            $Key = "$($TenantLookup["$($Task.Tenant)"].customerId)|$($Parameters.User.UserPrincipalName)"
+            $EndTasks[$Key] ??= @{ Rank = $EndTasks.Count; RowKey = $Task.RowKey }
         }
+    }
+    $GetEndTaskId = {
+        param($Tenant, $User)
+        # A task stores the user as UPN or object id
+        $CustomerId = $TenantLookup[$Tenant].customerId
+        ($EndTasks["$CustomerId|$($User.userPrincipalName)"], $EndTasks["$CustomerId|$($User.id)"] | Where-Object { $_ } | Sort-Object -Property { $_.Rank } | Select-Object -First 1).RowKey
     }
 
     if ($TenantFilter -ne 'AllTenants') {
@@ -81,7 +90,7 @@ function Invoke-ListJITAdmin {
                     jitAdminStartDate  = $_.($Schema.id).jitAdminStartDate
                     jitAdminReason     = $_.($Schema.id).jitAdminReason
                     jitAdminCreatedBy  = $_.($Schema.id).jitAdminCreatedBy
-                    jitAdminEndTaskId  = $EndTaskIds["$($TenantLookup[$TenantFilter].customerId)|$($_.userPrincipalName)"] ?? $EndTaskIds["$($TenantLookup[$TenantFilter].customerId)|$($_.id)"]
+                    jitAdminEndTaskId  = & $GetEndTaskId $TenantFilter $_
                     memberOf           = $MemberOf
                 }
             }
@@ -151,7 +160,7 @@ function Invoke-ListJITAdmin {
                         jitAdminStartDate  = $UserObject.jitAdminStartDate
                         jitAdminReason     = $UserObject.jitAdminReason
                         jitAdminCreatedBy  = $UserObject.jitAdminCreatedBy
-                        jitAdminEndTaskId  = $EndTaskIds["$($TenantLookup[$row.Tenant].customerId)|$($UserObject.userPrincipalName)"] ?? $EndTaskIds["$($TenantLookup[$row.Tenant].customerId)|$($UserObject.id)"]
+                        jitAdminEndTaskId  = & $GetEndTaskId $row.Tenant $UserObject
                         memberOf           = $UserObject.memberOf
                     }
                 )

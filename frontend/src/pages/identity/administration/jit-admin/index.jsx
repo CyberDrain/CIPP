@@ -35,7 +35,7 @@ const Page = () => {
       confirmText:
         "End JIT admin access for [userPrincipalName] now? This runs the expiration action chosen when the JIT admin was created (remove roles, disable or delete the user) instead of waiting for the expiration date. Vacation mode exclusions keep their own schedule, end those from the Vacation Mode page.",
       multiPost: false,
-      // jitAdminEnabled is only set once the start has run; the expiration task id is only returned while one is planned
+      // jitAdminEnabled is only set once the start has run; the expiration task id is only returned while one is planned or has failed
       condition: (row) => Boolean(row?.jitAdminEnabled && row?.jitAdminEndTaskId),
     },
   ];

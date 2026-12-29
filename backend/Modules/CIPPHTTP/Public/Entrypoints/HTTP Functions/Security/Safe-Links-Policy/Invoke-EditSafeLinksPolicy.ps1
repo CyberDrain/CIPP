@@ -91,6 +91,8 @@ function Invoke-EditSafeLinksPolicy {
     $Priority = $Request.Body.Priority
     $Comments = $Request.Body.Comments
     $State = $Request.Body.State
+    # Any text counts as true, also the 'Disabled' that Exchange returns
+    if ($State -is [string]) { $State = $State -notin 'Disabled', 'false', '' }
 
     # Process recipient-related parameters
     $SentTo = @(ConvertTo-FieldArray -Field $Request.Body.SentTo)

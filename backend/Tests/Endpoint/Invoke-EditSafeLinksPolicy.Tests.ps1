@@ -82,6 +82,18 @@ Describe 'Invoke-EditSafeLinksPolicy' {
         $script:Calls['Disable-SafeLinksRule'].Identity | Should -Be 'Sales_Rule'
     }
 
+    # Exchange and ListSafeLinksPolicy give the state as text
+    It 'reads the state <State> as <Cmdlet>' -ForEach @(
+        @{ State = '"Disabled"'; Cmdlet = 'Disable-SafeLinksRule' }
+        @{ State = '"false"'; Cmdlet = 'Disable-SafeLinksRule' }
+        @{ State = '"Enabled"'; Cmdlet = 'Enable-SafeLinksRule' }
+        @{ State = '"true"'; Cmdlet = 'Enable-SafeLinksRule' }
+        @{ State = 'true'; Cmdlet = 'Enable-SafeLinksRule' }
+    ) {
+        $null = Invoke-Edit "`"State`":$State"
+        $script:Calls.Keys | Should -Be $Cmdlet
+    }
+
     It 'sends the values of picked options' {
         $null = Invoke-Edit '"ExceptIfSentTo":[{"label":"A","value":"a@contoso.com"},"b@contoso.com"]'
         $script:Calls['Set-SafeLinksRule'].ExceptIfSentTo -join ',' | Should -Be 'a@contoso.com,b@contoso.com'

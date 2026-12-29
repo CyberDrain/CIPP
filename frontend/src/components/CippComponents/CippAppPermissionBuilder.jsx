@@ -1217,7 +1217,7 @@ const ApiPermissionRow = ({
           variant="contained"
           startIcon={<CippIcons.Save />}
           onClick={handleSavePermissions}
-          disabled={!permissionsChanged}
+          disabled={!permissionsChanged && spPermissions !== undefined}
         >
           Save Changes
         </Button>

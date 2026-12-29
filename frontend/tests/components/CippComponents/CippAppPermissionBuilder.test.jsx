@@ -222,19 +222,24 @@ describe('CippAppPermissionBuilder', () => {
     )
   })
 
-  it('disables Save Changes for a new service principal until it changes, and again once saved', async () => {
+  it('lets a new service principal be saved without permissions, and disables Save Changes once saved', async () => {
     setup({})
     pickPrincipal('exchange')
     fireEvent.click(screen.getByLabelText('Add Service Principal'))
     await screen.findByText('Exchange Online')
     toggle('Exchange Online')
     await table('Exchange Online')
-    expect(await saveChanges()).toBeDisabled()
-
-    await addRow('Exchange Online', 'Exchange.ManageAsApp')
     expect(await saveChanges()).toBeEnabled()
     fireEvent.click(await saveChanges())
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(onSubmit).toHaveBeenLastCalledWith({
+      Permissions: { [GRAPH]: none, exchange: none },
+    })
 
+    toggle('Exchange Online')
+    await waitFor(async () => expect(await saveChanges()).toBeDisabled())
+    await addRow('Exchange Online', 'Exchange.ManageAsApp')
+    fireEvent.click(await saveChanges())
     toggle('Exchange Online')
     await waitFor(async () => expect(await saveChanges()).toBeDisabled())
   })

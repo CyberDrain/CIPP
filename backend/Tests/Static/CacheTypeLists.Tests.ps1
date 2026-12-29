@@ -7,10 +7,11 @@ Describe 'CIPPDB cache type lists' {
         $script:Frontend = Get-Content (Join-Path $RepoRoot 'frontend/src/data/CIPPDBCacheTypes.json') -Raw | ConvertFrom-Json
     }
 
-    It 'offers every backend type that has a sync of its own' {
+    It 'offers every backend type that has a sync of its own, except the one with user content' {
         # collectedBy: rows another collector writes along the way
         $Missing = $Backend.Where({ -not $_.collectedBy -and $_.type -notin $Frontend.type }).type
-        $Missing | Should -BeNullOrEmpty
+        # OneDriveRootShortcuts holds the names of shortcuts in users' own OneDrive, so it is not offered
+        $Missing | Should -Be 'OneDriveRootShortcuts'
     }
 
     It 'lists each type once' {

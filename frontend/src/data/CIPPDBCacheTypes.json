@@ -694,11 +694,6 @@
     "description": "OneDrive storage quota per enabled licensed user, collected on demand for the OneDrive licensed quota baseline"
   },
   {
-    "type": "OneDriveRootShortcuts",
-    "friendlyName": "OneDrive Root Shortcuts",
-    "description": "SharePoint library shortcuts still in each enabled member's OneDrive root (summary row of users and shortcuts to move); collected on demand by the MigrateOneDriveShortcuts baseline"
-  },
-  {
     "type": "OfficeActivations",
     "friendlyName": "Office Activations",
     "description": "Microsoft 365 app activation counts per user per platform (Windows, Mac, Mobile)"

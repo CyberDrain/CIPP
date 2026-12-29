@@ -101,6 +101,7 @@ function Invoke-CIPPStandardAutoAddProxy {
         if ($StateIsCorrect -eq $true) {
             Write-LogMessage -API 'Standards' -tenant $Tenant -message 'All mailboxes already have proxy addresses for all domains' -sev Info
         } else {
+            $AddedCount = 0
             foreach ($Domain in $Domains) {
                 $ProcessMailboxes = @($AllMailboxes | Where-Object {
                         $AllAddresses = @($_.primarySmtpAddress)
@@ -130,14 +131,18 @@ function Invoke-CIPPStandardAutoAddProxy {
                 }
                 if ($bulkRequest) {
                     $BatchResults = New-ExoBulkRequest -tenantid $Tenant -cmdletArray @($bulkRequest)
+                    $AddedCount += @($bulkRequest).Count
                     foreach ($Result in $BatchResults) {
                         if ($Result.error) {
+                            $AddedCount--
                             Write-LogMessage -API 'Standards' -tenant $Tenant -message "Failed to apply proxy address to $($Result.target) Error: $(Get-NormalizedError -Message $Result.error)" -sev Error
                         }
                     }
                 }
             }
-            Write-LogMessage -API 'Standards' -tenant $Tenant -message 'Added missing proxy addresses to mailboxes' -sev Info
+            if ($AddedCount -gt 0) {
+                Write-LogMessage -API 'Standards' -tenant $Tenant -message 'Added missing proxy addresses to mailboxes' -sev Info
+            }
         }
     }
 }

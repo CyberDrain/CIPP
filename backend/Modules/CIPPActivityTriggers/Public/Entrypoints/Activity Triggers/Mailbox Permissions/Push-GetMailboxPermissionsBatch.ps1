@@ -57,8 +57,8 @@ function Push-GetMailboxPermissionsBatch {
             $RowCount += $MailboxPermissions[$Cmdlet].Count
         }
         if ($Failures.Count -gt 0) {
-            $BatchFailure = $Failures.Where({ $_.error -like 'Exchange batch request failed*' }, 'First')
-            if ($BatchFailure -or ($RowCount -eq 0 -and @($Mailboxes).Count -gt 1)) { throw "Exchange did not return the mailbox permissions: $(@($BatchFailure + $Failures)[0].error)" }
+            $BatchFailure = $Failures | Where-Object { $_.error -like 'Exchange batch request failed*' } | Select-Object -First 1
+            if ($BatchFailure -or ($RowCount -eq 0 -and @($Mailboxes).Count -gt 1)) { throw "Exchange did not return the mailbox permissions: $(($BatchFailure ?? $Failures[0]).error)" }
             Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message "$($Failures.Count) mailbox permission requests in batch $BatchNumber of $TotalBatches failed. First error: $($Failures[0].error)" -sev Warning
         }
 

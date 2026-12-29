@@ -16,6 +16,11 @@ function Invoke-AddCustomScript {
         $RestoreToVersion = $Request.Body.RestoreToVersion
         $ScriptGuid = $Request.Body.ScriptGuid
 
+        if ($ScriptGuid -and -not (Test-CippTemplateWriteAccess)) {
+            $FailCode = [HttpStatusCode]::Forbidden
+            throw 'Roles limited to specific tenants cannot change or remove custom tests.'
+        }
+
         if ($Action) {
             if ([string]::IsNullOrWhiteSpace($ScriptGuid)) {
                 $FailCode = [HttpStatusCode]::BadRequest

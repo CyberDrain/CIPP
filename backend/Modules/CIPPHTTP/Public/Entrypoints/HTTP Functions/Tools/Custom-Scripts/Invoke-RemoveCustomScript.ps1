@@ -18,6 +18,10 @@ function Invoke-RemoveCustomScript {
             $FailCode = [HttpStatusCode]::BadRequest
             throw 'ScriptGuid is required'
         }
+        if (-not (Test-CippTemplateWriteAccess)) {
+            $FailCode = [HttpStatusCode]::Forbidden
+            throw 'Roles limited to specific tenants cannot change or remove custom tests.'
+        }
 
         $Table = Get-CippTable -tablename 'CustomPowershellScripts'
 

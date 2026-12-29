@@ -139,6 +139,8 @@ Describe '<Name> shared template writes' -ForEach @(
     @{ Name = 'Invoke-ExecReportBuilderTemplate'; Path = 'Tools/Report-Builder/Invoke-ExecReportBuilderTemplate.ps1'; Partition = 'ReportBuilderTemplate'; Writer = 'Remove-CIPPAzDataTableEntity'; Body = @{ Action = 'delete' } }
     @{ Name = 'Invoke-EditJITRoleTemplate'; Path = 'Identity/Administration/Users/Invoke-EditJITRoleTemplate.ps1'; Partition = 'JITRoleTemplate'; Writer = 'Add-CIPPAzDataTableEntity'; Body = @{ templateName = 'x'; roles = @('x') } }
     @{ Name = 'Invoke-RemoveJITRoleTemplate'; Path = 'Identity/Administration/Users/Invoke-RemoveJITRoleTemplate.ps1'; Partition = 'JITRoleTemplate'; Writer = 'Remove-AzDataTableEntity' }
+    @{ Name = 'Invoke-AddCustomScript'; Path = 'Tools/Custom-Scripts/Invoke-AddCustomScript.ps1'; Partition = 'CustomScript'; Writer = 'Add-CIPPAzDataTableEntity'; Body = @{ ScriptGuid = '11111111-1111-1111-1111-111111111111'; Action = 'DisableScript' } }
+    @{ Name = 'Invoke-RemoveCustomScript'; Path = 'Tools/Custom-Scripts/Invoke-RemoveCustomScript.ps1'; Partition = 'CustomScript'; Writer = 'Remove-CIPPAzDataTableEntity'; Body = @{ ScriptGuid = '11111111-1111-1111-1111-111111111111' } }
 ) {
     BeforeAll { . Import-Endpoint $Path }
     BeforeEach {

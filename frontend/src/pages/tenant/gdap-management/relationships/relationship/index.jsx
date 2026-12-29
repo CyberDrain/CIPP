@@ -16,19 +16,17 @@ import { CippDataTable } from "../../../../../components/CippTable/CippDataTable
 import { Alert, Link } from "@mui/material";
 import CIPPDefaultGDAPRoles from "../../../../../data/CIPPDefaultGDAPRoles.json";
 import { CippCopyToClipBoard } from "../../../../../components/CippComponents/CippCopyToClipboard";
-import { useEffect, useState } from "react";
 import CippGdapActions from "../../../../../components/CippComponents/CippGdapActions";
 
 const Page = () => {
   const router = useRouter();
   const { id } = router.query;
-  const [relationshipProperties, setRelationshipProperties] = useState([]);
-  const [relationshipData, setRelationshipData] = useState({});
 
   const relationshipRequest = ApiGetCall({
     url: `/api/ListGDAPRelationships?id=${id}`,
     queryKey: `ListRelationships-${id}`,
   });
+  const relationshipData = relationshipRequest.data?.Results?.[0];
 
   const getRelationshipType = (relationshipName) => {
     if (relationshipName.startsWith("MLT_")) {
@@ -68,73 +66,71 @@ const Page = () => {
       ]
     : [];
 
-  useEffect(() => {
-    if (relationshipRequest.isSuccess) {
-      const data = relationshipRequest?.data?.Results?.[0];
-      setRelationshipData(data);
-      var properties = [
-        {
-          label: "Customer",
-          value: data?.customer?.displayName ?? "N/A",
-        },
-        {
-          label: "Tenant ID",
-          value: data?.customer?.tenantId ?? "N/A",
-        },
-        {
-          label: "Relationship Type",
-          value: getRelationshipType(data?.displayName),
-        },
-        {
-          label: "Relationship ID",
-          value: (
-            <>
-              {data?.id}
-              <CippCopyToClipBoard text={data?.id} />
-            </>
-          ),
-        },
-        {
-          label: "Status",
-          value: getCippTranslation(data?.status, "status"),
-        },
-        {
-          label: "Auto Extend Duration",
-          value:
-            data?.autoExtendDuration == "PT0S"
-              ? "Not eligible for auto-extend"
-              : getCippFormatting(data?.autoExtendDuration, "autoExtendDuration", "text"),
-        },
-        {
-          label: "Activated Date",
-          value: getCippFormatting(data?.activatedDateTime, "activatedDateTime", "date"),
-        },
-        {
-          label: "Last Modified Date",
-          value: getCippFormatting(data?.lastModifiedDateTime, "lastModifiedDateTime", "date"),
-        },
-        {
-          label: "End Date",
-          value: getCippFormatting(data?.endDateTime, "endDateTime", "date"),
-        },
-      ];
-      if (data?.status === "approvalPending") {
-        properties.push({
-          label: "Invite URL",
-          value: getCippFormatting(
-            "https://admin.cloud.microsoft/?#/partners/invitation/granularAdminRelationships/" +
-              data?.id,
-            "InviteUrl",
-            "url"
-          ),
-        });
-      }
-      setRelationshipProperties(properties);
+  let relationshipProperties = [];
+  if (relationshipRequest.isSuccess) {
+    relationshipProperties = [
+      {
+        label: "Customer",
+        value: relationshipData?.customer?.displayName ?? "N/A",
+      },
+      {
+        label: "Tenant ID",
+        value: relationshipData?.customer?.tenantId ?? "N/A",
+      },
+      {
+        label: "Relationship Type",
+        value: getRelationshipType(relationshipData?.displayName),
+      },
+      {
+        label: "Relationship ID",
+        value: (
+          <>
+            {relationshipData?.id}
+            <CippCopyToClipBoard text={relationshipData?.id} />
+          </>
+        ),
+      },
+      {
+        label: "Status",
+        value: getCippTranslation(relationshipData?.status, "status"),
+      },
+      {
+        label: "Auto Extend Duration",
+        value:
+          relationshipData?.autoExtendDuration == "PT0S"
+            ? "Not eligible for auto-extend"
+            : getCippFormatting(relationshipData?.autoExtendDuration, "autoExtendDuration", "text"),
+      },
+      {
+        label: "Activated Date",
+        value: getCippFormatting(relationshipData?.activatedDateTime, "activatedDateTime", "date"),
+      },
+      {
+        label: "Last Modified Date",
+        value: getCippFormatting(relationshipData?.lastModifiedDateTime, "lastModifiedDateTime", "date"),
+      },
+      {
+        label: "End Date",
+        value: getCippFormatting(relationshipData?.endDateTime, "endDateTime", "date"),
+      },
+    ];
+    if (relationshipData?.status === "approvalPending") {
+      relationshipProperties.push({
+        label: "Invite URL",
+        value: getCippFormatting(
+          "https://admin.cloud.microsoft/?#/partners/invitation/granularAdminRelationships/" +
+            relationshipData?.id,
+          "InviteUrl",
+          "url"
+        ),
+      });
     }
-  }, [relationshipRequest.isSuccess]);
+  }
 
   return (
     <HeaderedTabbedLayout
+      // An open action dialog belongs to the relationship it was opened on
+      key={id}
       tabOptions={tabOptions}
       title={title}
       titleControl={<CippGdapRelationshipSwitcher title={title} currentRelationshipId={id} />}

@@ -20,7 +20,7 @@ Choose the tenants the group should be created in under **Select Tenants**. Seve
 
 | Field                                              | Description                                                                                                                                                                                   |
 | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Group Type                                         | The kind of group to create: Dynamic Group, Security Group, Distribution Group, Azure Role Group or Mail Enabled Security Group. Required, and it decides which of the settings below appear. |
+| Group Type                                         | The kind of group to create: Dynamic Group, Security Group, Distribution Group, Azure Role Group, Microsoft 365 Group or Mail Enabled Security Group. Required, and it decides which of the settings below appear. |
 | Group Display Name                                 | The name the group is created with. Required.                                                                                                                                                 |
 | Group Description                                  | A description for the group.                                                                                                                                                                  |
 | Group Username                                     | The mail nickname the group's email address is built from.                                                                                                                                    |
@@ -39,8 +39,8 @@ Any of the fields above accepts a variable, written as `%variablename%`, which i
 Licences held on a template are carried into the deployment even though the drawer does not display them, so a Security Group template with group-based licensing attached still assigns those licences. To see or change which licences a template holds, edit the template itself.
 {% endhint %}
 
-{% hint style="warning" %}
-The Group Type list here does not include Microsoft 365 Group. Selecting a Microsoft 365 template leaves no group type checked, but it is still deployed as a Microsoft 365 group, with the template's **Subscribe members to receive group emails** setting, as long as no other group type is picked.
+{% hint style="info" %}
+The drawer does not display **Subscribe members to receive group emails** either, but a Microsoft 365 Group is still created with the setting its template holds.
 {% endhint %}
 
 </details>

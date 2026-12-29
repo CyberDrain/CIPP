@@ -17,6 +17,7 @@ const groupOptions = [
   { label: "Security Group", value: "generic" },
   { label: "Distribution Group", value: "distribution" },
   { label: "Azure Role Group", value: "azureRole" },
+  { label: "Microsoft 365 Group", value: "m365" },
   { label: "Mail Enabled Security Group", value: "security" },
 ];
 

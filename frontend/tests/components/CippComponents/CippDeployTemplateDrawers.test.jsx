@@ -62,6 +62,15 @@ describe('Deploy Contact Template drawer', () => {
 })
 
 describe('Deploy Group Template drawer', () => {
+  it('offers Microsoft 365 Group, so such a template shows its type', () => {
+    render(<CippDeployGroupTemplateDrawer />)
+
+    expect(captured.fields.groupType.options).toContainEqual({
+      label: 'Microsoft 365 Group',
+      value: 'm365',
+    })
+  })
+
   it('sends the subscribe members setting of the chosen template', async () => {
     render(<CippDeployGroupTemplateDrawer />)
     const { api, formControl } = captured.fields.TemplateList

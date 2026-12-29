@@ -13,7 +13,6 @@ function Get-CIPPAlertDepTokenExpiry {
 
     try {
         try {
-            # The alert form saves the number itself, not an object with the input name
             $expiryDays = 0
             if (-not [int]::TryParse("$($InputValue.DaysUntilExpiry ?? $InputValue)", [ref]$expiryDays) -or $expiryDays -le 0) { $expiryDays = 30 }
 

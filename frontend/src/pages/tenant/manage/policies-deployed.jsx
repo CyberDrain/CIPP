@@ -73,8 +73,15 @@ const PoliciesDeployedPage = () => {
   const templateStandards = currentTemplate?.standards || {}
   const comparisonData = comparisonApi.data?.[0] || {}
 
+  // listTenantDrift returns one row per drift template, with its deviations in allDeviations
+  const deviations = (Array.isArray(driftApi.data) ? driftApi.data : [])
+    .filter((row) => row.standardId === templateId && row.tenantFilter === tenantFilter)
+    .flatMap((row) => row.allDeviations ?? [])
+  const getDeviation = (standardKey) =>
+    deviations.find((deviation) => deviation.standardName === `standards.${standardKey}`)
+
   // Helper function to get status from comparison data with deviation status
-  const getStatus = (standardKey, templateValue = null, templateType = null) => {
+  const getStatus = (standardKey) => {
     const comparisonKey = `standards.${standardKey}`
     const comparisonItem = comparisonData[comparisonKey]
     const value = comparisonItem?.Value
@@ -97,38 +104,15 @@ const PoliciesDeployedPage = () => {
       }
     }
 
+    // A deviation that was accepted, denied or marked customer specific keeps that status
+    const reviewStatus = getDeviation(standardKey)?.Status
+    if (reviewStatus && reviewStatus !== 'New') {
+      return `Deviation - ${reviewStatus}`
+    }
+
     // If value is explicitly false, it means not deployed (not a deviation)
     if (value === false) {
       return 'Not Deployed'
-    }
-
-    // If value is null/undefined, check drift data for deviation status
-    const driftData = Array.isArray(driftApi.data) ? driftApi.data : []
-
-    // For templates, we need to match against the full template path
-    let searchKeys = [standardKey, `standards.${standardKey}`]
-
-    // Add template-specific search keys
-    if (templateValue && templateType) {
-      searchKeys.push(
-        `standards.${templateType}.${templateValue}`,
-        `${templateType}.${templateValue}`,
-        templateValue
-      )
-    }
-
-    const deviation = driftData.find((item) =>
-      searchKeys.some(
-        (key) =>
-          item.standardName === key ||
-          item.policyName === key ||
-          item.standardName?.includes(key) ||
-          item.policyName?.includes(key)
-      )
-    )
-
-    if (deviation && deviation.Status) {
-      return `Deviation - ${deviation.Status}`
     }
 
     // Only return "Deviation - New" if we have comparison data but value is null
@@ -141,29 +125,7 @@ const PoliciesDeployedPage = () => {
 
   // Helper function to get display name from drift data
   const getDisplayNameFromDrift = (standardKey, templateValue = null, templateType = null) => {
-    const driftData = Array.isArray(driftApi.data) ? driftApi.data : []
-
-    // For templates, we need to match against the full template path
-    let searchKeys = [standardKey, `standards.${standardKey}`]
-
-    // Add template-specific search keys
-    if (templateValue && templateType) {
-      searchKeys.push(
-        `standards.${templateType}.${templateValue}`,
-        `${templateType}.${templateValue}`,
-        templateValue
-      )
-    }
-
-    const deviation = driftData.find((item) =>
-      searchKeys.some(
-        (key) =>
-          item.standardName === key ||
-          item.policyName === key ||
-          item.standardName?.includes(key) ||
-          item.policyName?.includes(key)
-      )
-    )
+    const deviation = getDeviation(standardKey)
 
     // If found in drift data, return the display name
     if (deviation?.standardDisplayName) {
@@ -279,7 +241,7 @@ const PoliciesDeployedPage = () => {
           name: `${driftDisplayName || templateName} (via ${packageTagName})`,
           category: 'Intune Template',
           platform: 'Multi-Platform',
-          status: getStatus(standardKey, expandedTemplate.GUID, 'IntuneTemplate'),
+          status: getStatus(standardKey),
           lastModified: getLastRefresh(standardKey),
           assignedGroups: template.AssignTo || 'N/A',
           templateValue: expandedTemplate.GUID,
@@ -316,7 +278,7 @@ const PoliciesDeployedPage = () => {
         name: templateName,
         category: 'Intune Template',
         platform: 'Multi-Platform',
-        status: getStatus(standardKey, templateGuid, 'IntuneTemplate'),
+        status: getStatus(standardKey),
         lastModified: getLastRefresh(standardKey),
         assignedGroups: template.AssignTo || 'N/A',
         templateValue: templateGuid,
@@ -340,7 +302,7 @@ const PoliciesDeployedPage = () => {
           name: driftDisplayName || `Intune - ${guid}`,
           category: 'Intune Template',
           platform: 'Multi-Platform',
-          status: getStatus(standardKey, guid, 'IntuneTemplate'),
+          status: getStatus(standardKey),
           lastModified: getLastRefresh(standardKey),
           assignedGroups: 'N/A',
           templateValue: guid,
@@ -385,7 +347,7 @@ const PoliciesDeployedPage = () => {
           conditions: 'Conditional Access Policy',
           controls: 'Access Control',
           lastModified: getLastRefresh(standardKey),
-          status: getStatus(standardKey, expandedTemplate.GUID, 'ConditionalAccessTemplate'),
+          status: getStatus(standardKey),
           templateValue: expandedTemplate.GUID,
         })
       })
@@ -409,7 +371,7 @@ const PoliciesDeployedPage = () => {
         conditions: 'Conditional Access Policy',
         controls: 'Access Control',
         lastModified: getLastRefresh(standardKey),
-        status: getStatus(standardKey, template.TemplateList?.value, 'ConditionalAccessTemplate'),
+        status: getStatus(standardKey),
         templateValue: template.TemplateList?.value,
       })
     }
@@ -436,7 +398,7 @@ const PoliciesDeployedPage = () => {
           conditions: 'Conditional Access Policy',
           controls: 'Access Control',
           lastModified: getLastRefresh(standardKey),
-          status: getStatus(standardKey, guid, 'ConditionalAccessTemplate'),
+          status: getStatus(standardKey),
           templateValue: guid,
         })
       }

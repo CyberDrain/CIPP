@@ -42,6 +42,8 @@ const CippAppPermissionBuilder = ({
   const [permissionsImported, setPermissionsImported] = useState(false);
   const [newPermissions, setNewPermissions] = useState({});
   const [importedManifest, setImportedManifest] = useState(null);
+  const [importCount, setImportCount] = useState(0);
+  const [unsavedApps, setUnsavedApps] = useState({});
   const [manifestVisible, setManifestVisible] = useState(false);
   const [manifestError, setManifestError] = useState(false);
   const [calloutMessage, setCalloutMessage] = useState(null);
@@ -80,6 +82,8 @@ const CippAppPermissionBuilder = ({
     queryKey: "execServicePrincipalList",
     waiting: true,
   });
+  // A failed refresh keeps the loaded list, so it must not unmount the unsaved rows.
+  const spLoaded = spSuccess || Boolean(servicePrincipals?.Results);
 
   const removeServicePrincipal = useCallback(
     (appId, isConfirm) => {
@@ -116,7 +120,7 @@ const CippAppPermissionBuilder = ({
   );
 
   const createServicePrincipal = ApiPostCall({
-    relatedQueryKeys: ["execServicePrincipals"],
+    relatedQueryKeys: ["execServicePrincipalList"],
   });
 
   const confirmReset = (isConfirm) => {
@@ -306,6 +310,7 @@ const CippAppPermissionBuilder = ({
     });
     setNewPermissions(updatedPermissions);
     setSelectedApp(selectedServicePrincipals);
+    setImportCount((prev) => prev + 1);
     setImportedManifest(null);
     setPermissionsImported(true);
     setManifestVisible(false);
@@ -351,7 +356,7 @@ const CippAppPermissionBuilder = ({
   }, []);
 
   useEffect(() => {
-    if (spSuccess) {
+    if (spLoaded) {
       try {
         var initialAppIds = Object.keys(currentPermissions?.Permissions);
       } catch {
@@ -404,7 +409,7 @@ const CippAppPermissionBuilder = ({
     permissionsImported,
     selectedApp,
     servicePrincipals,
-    spSuccess,
+    spLoaded,
   ]);
 
   const getPermissionCounts = (appId) => {
@@ -415,296 +420,10 @@ const CippAppPermissionBuilder = ({
     return counts;
   };
 
-  const ApiPermissionRow = ({ servicePrincipal = null, spPermissions, formControl }) => {
-    const [value, setValue] = useState(0);
-    const [spInitialized, setSpInitialized] = useState(false);
-    const [appTable, setAppTable] = useState([]);
-    const [delegatedTable, setDelegatedTable] = useState([]);
-    const [permissionsChanged, setPermissionsChanged] = useState(false);
-
-    const {
-      data: spInfo = [],
-      isSuccess: spInfoSuccess,
-      isFetching: spInfoFetching,
-    } = ApiGetCall({
-      url: `/api/ExecServicePrincipals?Id=${servicePrincipal.id}`,
-      queryKey: `execServicePrincipals-${servicePrincipal.id}`,
-      waiting: true,
-    });
-
-    //console.log(spInfo);
-
-    const currentAppPermission = useWatch({
-      control: formControl.control,
-      name: `Permissions.${servicePrincipal.appId}.applicationPermissions`,
-    });
-    const currentDelegatedPermission = useWatch({
-      control: formControl.control,
-      name: `Permissions.${servicePrincipal.appId}.delegatedPermissions`,
-    });
-
-    useEffect(() => {
-      if (spInfoSuccess && !spInitialized) {
-        if (appTable !== undefined && appTable?.length === 0) {
-          setAppTable(
-            spPermissions?.applicationPermissions
-              ?.sort((a, b) => (a.value ?? "").localeCompare(b.value ?? ""))
-              ?.map((perm) => ({
-                id: perm.id,
-                value: perm.value,
-                required: perm.required ?? false,
-                description: spInfo?.Results?.appRoles.find((role) => role.id === perm.id)
-                  ?.description,
-              })),
-          );
-        }
-        if (delegatedTable !== undefined && delegatedTable.length === 0) {
-          setDelegatedTable(
-            spPermissions?.delegatedPermissions
-              ?.sort((a, b) => (a.value ?? "").localeCompare(b.value ?? ""))
-              ?.map((perm) => ({
-                id: perm.id,
-                value: perm.value,
-                required: perm.required ?? false,
-                description:
-                  spInfo?.Results?.publishedPermissionScopes.find((scope) => scope.id === perm.id)
-                    ?.userConsentDescription ?? "Manually added",
-              })),
-          );
-        }
-        setSpInitialized(true);
-      }
-    }, [spInitialized, spInfoSuccess, appTable, delegatedTable]);
-
-    useEffect(() => {
-      if (spInfoSuccess && appTable !== undefined && delegatedTable !== undefined) {
-        var appRoles = appTable?.map((perm) => perm.id).sort();
-        var delegatedPermissions = delegatedTable?.map((perm) => perm.id).sort();
-        var originalAppRoles = spPermissions?.applicationPermissions.map((perm) => perm.id).sort();
-        var originalDelegatedPermissions = spPermissions?.delegatedPermissions
-          .map((perm) => perm.id)
-          .sort();
-        if (
-          JSON.stringify(appRoles) !== JSON.stringify(originalAppRoles) ||
-          JSON.stringify(delegatedPermissions) !== JSON.stringify(originalDelegatedPermissions)
-        ) {
-          setPermissionsChanged(true);
-        } else {
-          setPermissionsChanged(false);
-        }
-      }
-    }, [appTable, delegatedTable, spInfoSuccess, spPermissions]);
-
-    const handleAddRow = (permissionType, permission) => {
-      if (permissionType === "applicationPermissions") {
-        var newAppPermission = {
-          id: permission.value,
-          value: permission.label,
-          description: spInfo?.Results?.appRoles.find((role) => role.id === permission.value)
-            ?.description,
-        };
-        setAppTable([...(appTable ?? []), newAppPermission]);
-        formControl.setValue(`Permissions.${servicePrincipal.appId}.applicationPermissions`, null);
-      } else {
-        var newDelegatedPermission = {
-          id: permission.value,
-          value: permission.label,
-          description: spInfo?.Results?.publishedPermissionScopes.find(
-            (scope) => scope.id === permission.value,
-          )?.userConsentDescription,
-        };
-        setDelegatedTable([...(delegatedTable ?? []), newDelegatedPermission]);
-        formControl.setValue(`Permissions.${servicePrincipal.appId}.delegatedPermissions`, null);
-      }
-    };
-
-    const handleRemoveRow = (permissionType, permission) => {
-      if (permission?.id) {
-        if (permissionType === "applicationPermissions") {
-          setAppTable((prevAppTable) => prevAppTable.filter((perm) => perm.id !== permission.id));
-        } else {
-          setDelegatedTable((prevDelegatedTable) =>
-            prevDelegatedTable.filter((perm) => perm.id !== permission.id),
-          );
-        }
-      }
-    };
-
-    const handleSavePermissions = () => {
-      savePermissionChanges(
-        servicePrincipal.appId,
-        appTable?.map((perm) => ({ id: perm.id, value: perm.value })) ?? [],
-        delegatedTable?.map((perm) => ({ id: perm.id, value: perm.value })) ?? [],
-      );
-    };
-
-    function tabProps(index) {
-      return {
-        id: `simple-tab-${index}`,
-        "aria-controls": `simple-tabpanel-${index}`,
-      };
-    }
-
-    const handleTabChange = (event, newValue) => {
-      setValue(newValue);
-    };
-
-    return (
-      <>
-        <Typography variant="body2" color="textSecondary" sx={{ mb: 3 }}>
-          Manage the permissions for the {servicePrincipal.displayName}.
-        </Typography>
-
-        <Box sx={{ width: "100%" }}>
-          <Box sx={{ borderBottom: 1, borderColor: "divider", mb: 3 }}>
-            <Tabs
-              value={value}
-              onChange={handleTabChange}
-              aria-label={`Permissions for ${servicePrincipal.displayName}`}
-            >
-              <Tab label="Application" {...tabProps(0)} />
-              <Tab label="Delegated" {...tabProps(1)} />
-            </Tabs>
-          </Box>
-          <CippCardTabPanel value={value} index={0}>
-            {servicePrincipal?.appRoles?.length > 0 ? (
-              <>
-                <Stack spacing={2}>
-                  <Grid container sx={{ display: "flex", alignItems: "center" }} spacing={2}>
-                    <Grid size={{ xl: 8, xs: 12 }}>
-                      <CippFormComponent
-                        type="autoComplete"
-                        label="Application Permissions"
-                        name={`Permissions.${servicePrincipal.appId}.applicationPermissions`}
-                        isFetching={spInfoFetching}
-                        options={(spInfo?.Results?.appRoles || [])
-                          .filter((role) => !appTable?.find((perm) => perm.id === role.id))
-                          .map((role) => ({
-                            label: role.value,
-                            value: role.id,
-                          }))}
-                        formControl={formControl}
-                        multiple={false}
-                      />
-                    </Grid>
-                    <Grid>
-                      <Tooltip title="Add Permission">
-                        <div
-                          onClick={() =>
-                            handleAddRow("applicationPermissions", currentAppPermission)
-                          }
-                        >
-                          <Button variant="outlined" disabled={!currentAppPermission}>
-                            <SvgIcon fontSize="small">
-                              <CippIcons.PlusIcon />
-                            </SvgIcon>
-                          </Button>
-                        </div>
-                      </Tooltip>
-                    </Grid>
-                  </Grid>
-                  <CippDataTable
-                    title={`${servicePrincipal.displayName} Application Permissions`}
-                    noCard={true}
-                    data={appTable ?? []}
-                    simpleColumns={["value", "description"]}
-                    actions={[
-                      {
-                        label: "Delete Permission",
-                        icon: <CippIcons.Delete />,
-                        noConfirm: true,
-                        condition: (row) => !row.required,
-                        customFunction: (row) => handleRemoveRow("applicationPermissions", row),
-                      },
-                    ]}
-                    isFetching={spInfoFetching}
-                  />
-                </Stack>
-              </>
-            ) : (
-              <Alert color="warning" icon={<CippIcons.WarningAmberOutlined />} sx={{ mb: 3 }}>
-                No Application Permissions found.
-              </Alert>
-            )}
-          </CippCardTabPanel>
-          <CippCardTabPanel value={value} index={1}>
-            <Stack spacing={2}>
-              {spInfo?.Results?.publishedPermissionScopes?.length === 0 && (
-                <Alert color="warning" icon={<CippIcons.WarningAmberOutlined />}>
-                  No Published Delegated Permissions found.
-                </Alert>
-              )}
-              <Grid container sx={{ display: "flex", alignItems: "center" }} spacing={2}>
-                <Grid size={{ xl: 8, xs: 12 }}>
-                  <CippFormComponent
-                    type="autoComplete"
-                    label="Delegated Permissions"
-                    name={`Permissions.${servicePrincipal.appId}.delegatedPermissions`}
-                    isFetching={spInfoFetching}
-                    options={(spInfo?.Results?.publishedPermissionScopes || [])
-                      .filter((scope) => !delegatedTable?.find((perm) => perm.id === scope.id))
-                      .map((scope) => ({
-                        label: scope.value,
-                        value: scope.id,
-                      }))}
-                    formControl={formControl}
-                    multiple={false}
-                  />
-                </Grid>
-                <Grid sx={{ ms: 2 }}>
-                  <Tooltip title="Add Permission">
-                    <div
-                      onClick={() =>
-                        handleAddRow("delegatedPermissions", currentDelegatedPermission)
-                      }
-                    >
-                      <Button variant="outlined" disabled={!currentDelegatedPermission}>
-                        <SvgIcon fontSize="small">
-                          <CippIcons.PlusIcon />
-                        </SvgIcon>
-                      </Button>
-                    </div>
-                  </Tooltip>
-                </Grid>
-              </Grid>
-
-              <CippDataTable
-                noCard={true}
-                sx={{ width: "100%" }}
-                title={`${servicePrincipal.displayName} Delegated Permissions`}
-                data={delegatedTable ?? []}
-                simpleColumns={["value", "description"]}
-                actions={[
-                  {
-                    label: "Delete Permission",
-                    icon: <CippIcons.Delete />,
-                    noConfirm: true,
-                    condition: (row) => !row.required,
-                    customFunction: (row) => handleRemoveRow("delegatedPermissions", row),
-                  },
-                ]}
-                isFetching={spInfoFetching}
-              />
-            </Stack>
-          </CippCardTabPanel>
-
-          <Button
-            variant="contained"
-            startIcon={<CippIcons.Save />}
-            onClick={handleSavePermissions}
-            disabled={!permissionsChanged}
-          >
-            Save Changes
-          </Button>
-        </Box>
-      </>
-    );
-  };
-
   return (
     <>
       {spLoading && <Skeleton variant="rectangle" height={300} />}
-      {spSuccess && (
+      {spLoaded && (
         <>
           <Grid container>
             <Grid size={{ xl: 12, md: 12 }} sx={{ mb: 3 }}>
@@ -760,12 +479,16 @@ const CippAppPermissionBuilder = ({
                         onClick={(e) => {
                           // Only add if not deprecated
                           if (!isDeprecatedSp) {
-                            setSelectedApp([
-                              ...selectedApp,
-                              servicePrincipals?.Results?.find(
-                                (sp) => sp.appId === currentSelectedSp.value,
-                              ),
-                            ]);
+                            if (selectedApp.some((sp) => sp?.appId === currentSelectedSp.value)) {
+                              setExpanded(currentSelectedSp.value);
+                            } else {
+                              setSelectedApp([
+                                ...selectedApp,
+                                servicePrincipals?.Results?.find(
+                                  (sp) => sp.appId === currentSelectedSp.value,
+                                ),
+                              ]);
+                            }
                             formControl.setValue("servicePrincipal", null);
                           }
                         }}
@@ -994,13 +717,13 @@ const CippAppPermissionBuilder = ({
               <Box sx={{ mt: 3 }}>
                 {selectedApp &&
                   selectedApp?.length > 0 &&
-                  selectedApp?.map((sp, spIndex) => (
+                  selectedApp?.map((sp) => (
                     <Accordion
                       expanded={expanded === sp.appId}
-                      key={`accordion-item-${spIndex}-${sp?.appId}`}
+                      key={`accordion-item-${sp?.appId}`}
                       variant="outlined"
                       onChange={handleChange(sp.appId)}
-                      slotProps={{ transition: { unmountOnExit: true } }}
+                      slotProps={{ transition: { mountOnEnter: true } }}
                     >
                       <AccordionSummary
                         expandIcon={<CippIcons.ExpandMore />}
@@ -1109,7 +832,9 @@ const CippAppPermissionBuilder = ({
                           servicePrincipal={sp}
                           spPermissions={newPermissions?.Permissions?.[sp.appId]}
                           formControl={formControl}
-                          key={`apirow-${spIndex}`}
+                          savePermissionChanges={savePermissionChanges}
+                          setUnsavedApps={setUnsavedApps}
+                          key={`apirow-${importCount}`}
                         />
                       </AccordionDetails>
                     </Accordion>
@@ -1121,6 +846,16 @@ const CippAppPermissionBuilder = ({
             </Grid>
           </Grid>
 
+          {selectedApp?.some((sp) => unsavedApps[sp?.appId]) && (
+            <Alert severity="warning" sx={{ mb: 2 }}>
+              Save leaves out the changes in{" "}
+              {selectedApp
+                .filter((sp) => unsavedApps[sp?.appId])
+                .map((sp) => sp.displayName)
+                .join(", ")}
+              . Press Save Changes in the section first to include them.
+            </Alert>
+          )}
           <Grid container sx={{ display: "flex", alignItems: "center" }}>
             <Grid size={{ xl: 1, xs: 12 }}>
               <Button
@@ -1186,6 +921,307 @@ const CippAppPermissionBuilder = ({
           setAdditionalPermissionsDialog(false);
         }}
       />
+    </>
+  );
+};
+
+const ApiPermissionRow = ({
+  servicePrincipal = null,
+  spPermissions,
+  formControl,
+  savePermissionChanges,
+  setUnsavedApps,
+}) => {
+  const [value, setValue] = useState(0);
+  const [spInitialized, setSpInitialized] = useState(false);
+  const [appTable, setAppTable] = useState([]);
+  const [delegatedTable, setDelegatedTable] = useState([]);
+  const [permissionsChanged, setPermissionsChanged] = useState(false);
+
+  const {
+    data: spInfo = [],
+    isSuccess: spInfoSuccess,
+    isFetching: spInfoFetching,
+  } = ApiGetCall({
+    url: `/api/ExecServicePrincipals?Id=${servicePrincipal.id}`,
+    queryKey: `execServicePrincipals-${servicePrincipal.id}`,
+    waiting: true,
+  });
+
+  //console.log(spInfo);
+
+  const currentAppPermission = useWatch({
+    control: formControl.control,
+    name: `Permissions.${servicePrincipal.appId}.applicationPermissions`,
+  });
+  const currentDelegatedPermission = useWatch({
+    control: formControl.control,
+    name: `Permissions.${servicePrincipal.appId}.delegatedPermissions`,
+  });
+
+  useEffect(() => {
+    if (spInfoSuccess && !spInitialized) {
+      if (appTable !== undefined && appTable?.length === 0) {
+        setAppTable(
+          spPermissions?.applicationPermissions
+            ?.sort((a, b) => (a.value ?? "").localeCompare(b.value ?? ""))
+            ?.map((perm) => ({
+              id: perm.id,
+              value: perm.value,
+              required: perm.required ?? false,
+              description: spInfo?.Results?.appRoles.find((role) => role.id === perm.id)
+                ?.description,
+            })) ?? [],
+        );
+      }
+      if (delegatedTable !== undefined && delegatedTable.length === 0) {
+        setDelegatedTable(
+          spPermissions?.delegatedPermissions
+            ?.sort((a, b) => (a.value ?? "").localeCompare(b.value ?? ""))
+            ?.map((perm) => ({
+              id: perm.id,
+              value: perm.value,
+              required: perm.required ?? false,
+              description:
+                spInfo?.Results?.publishedPermissionScopes.find((scope) => scope.id === perm.id)
+                  ?.userConsentDescription ?? "Manually added",
+            })) ?? [],
+        );
+      }
+      setSpInitialized(true);
+    }
+  }, [spInitialized, spInfoSuccess, appTable, delegatedTable]);
+
+  useEffect(() => {
+    if (spInitialized) {
+      var appRoles = appTable?.map((perm) => perm.id).sort();
+      var delegatedPermissions = delegatedTable?.map((perm) => perm.id).sort();
+      var originalAppRoles = (spPermissions?.applicationPermissions ?? [])
+        .map((perm) => perm.id)
+        .sort();
+      var originalDelegatedPermissions = (spPermissions?.delegatedPermissions ?? [])
+        .map((perm) => perm.id)
+        .sort();
+      if (
+        JSON.stringify(appRoles) !== JSON.stringify(originalAppRoles) ||
+        JSON.stringify(delegatedPermissions) !== JSON.stringify(originalDelegatedPermissions)
+      ) {
+        setPermissionsChanged(true);
+      } else {
+        setPermissionsChanged(false);
+      }
+    }
+  }, [appTable, delegatedTable, spInitialized, spPermissions]);
+
+  useEffect(() => {
+    const report = (unsaved) =>
+      setUnsavedApps((prev) => ({ ...prev, [servicePrincipal.appId]: unsaved }));
+    report(permissionsChanged);
+    return () => report(false);
+  }, [permissionsChanged, servicePrincipal.appId, setUnsavedApps]);
+
+  const handleAddRow = (permissionType, permission) => {
+    if (permissionType === "applicationPermissions") {
+      var newAppPermission = {
+        id: permission.value,
+        value: permission.label,
+        description: spInfo?.Results?.appRoles.find((role) => role.id === permission.value)
+          ?.description,
+      };
+      setAppTable([...(appTable ?? []), newAppPermission]);
+      formControl.setValue(`Permissions.${servicePrincipal.appId}.applicationPermissions`, null);
+    } else {
+      var newDelegatedPermission = {
+        id: permission.value,
+        value: permission.label,
+        description: spInfo?.Results?.publishedPermissionScopes.find(
+          (scope) => scope.id === permission.value,
+        )?.userConsentDescription,
+      };
+      setDelegatedTable([...(delegatedTable ?? []), newDelegatedPermission]);
+      formControl.setValue(`Permissions.${servicePrincipal.appId}.delegatedPermissions`, null);
+    }
+  };
+
+  const handleRemoveRow = (permissionType, permission) => {
+    if (permission?.id) {
+      if (permissionType === "applicationPermissions") {
+        setAppTable((prevAppTable) => prevAppTable.filter((perm) => perm.id !== permission.id));
+      } else {
+        setDelegatedTable((prevDelegatedTable) =>
+          prevDelegatedTable.filter((perm) => perm.id !== permission.id),
+        );
+      }
+    }
+  };
+
+  const handleSavePermissions = () => {
+    savePermissionChanges(
+      servicePrincipal.appId,
+      appTable?.map((perm) => ({ id: perm.id, value: perm.value })) ?? [],
+      delegatedTable?.map((perm) => ({ id: perm.id, value: perm.value })) ?? [],
+    );
+  };
+
+  function tabProps(index) {
+    return {
+      id: `simple-tab-${index}`,
+      "aria-controls": `simple-tabpanel-${index}`,
+    };
+  }
+
+  const handleTabChange = (event, newValue) => {
+    setValue(newValue);
+  };
+
+  return (
+    <>
+      <Typography variant="body2" color="textSecondary" sx={{ mb: 3 }}>
+        Manage the permissions for the {servicePrincipal.displayName}.
+      </Typography>
+
+      <Box sx={{ width: "100%" }}>
+        <Box sx={{ borderBottom: 1, borderColor: "divider", mb: 3 }}>
+          <Tabs
+            value={value}
+            onChange={handleTabChange}
+            aria-label={`Permissions for ${servicePrincipal.displayName}`}
+          >
+            <Tab label="Application" {...tabProps(0)} />
+            <Tab label="Delegated" {...tabProps(1)} />
+          </Tabs>
+        </Box>
+        <CippCardTabPanel value={value} index={0}>
+          {servicePrincipal?.appRoles?.length > 0 ? (
+            <>
+              <Stack spacing={2}>
+                <Grid container sx={{ display: "flex", alignItems: "center" }} spacing={2}>
+                  <Grid size={{ xl: 8, xs: 12 }}>
+                    <CippFormComponent
+                      type="autoComplete"
+                      label="Application Permissions"
+                      name={`Permissions.${servicePrincipal.appId}.applicationPermissions`}
+                      isFetching={spInfoFetching}
+                      options={(spInfo?.Results?.appRoles || [])
+                        .filter((role) => !appTable?.find((perm) => perm.id === role.id))
+                        .map((role) => ({
+                          label: role.value,
+                          value: role.id,
+                        }))}
+                      formControl={formControl}
+                      multiple={false}
+                    />
+                  </Grid>
+                  <Grid>
+                    <Tooltip title="Add Permission">
+                      <div
+                        onClick={() =>
+                          handleAddRow("applicationPermissions", currentAppPermission)
+                        }
+                      >
+                        <Button variant="outlined" disabled={!currentAppPermission}>
+                          <SvgIcon fontSize="small">
+                            <CippIcons.PlusIcon />
+                          </SvgIcon>
+                        </Button>
+                      </div>
+                    </Tooltip>
+                  </Grid>
+                </Grid>
+                <CippDataTable
+                  title={`${servicePrincipal.displayName} Application Permissions`}
+                  noCard={true}
+                  data={appTable ?? []}
+                  simpleColumns={["value", "description"]}
+                  actions={[
+                    {
+                      label: "Delete Permission",
+                      icon: <CippIcons.Delete />,
+                      noConfirm: true,
+                      condition: (row) => !row.required,
+                      customFunction: (row) => handleRemoveRow("applicationPermissions", row),
+                    },
+                  ]}
+                  isFetching={spInfoFetching}
+                />
+              </Stack>
+            </>
+          ) : (
+            <Alert color="warning" icon={<CippIcons.WarningAmberOutlined />} sx={{ mb: 3 }}>
+              No Application Permissions found.
+            </Alert>
+          )}
+        </CippCardTabPanel>
+        <CippCardTabPanel value={value} index={1}>
+          <Stack spacing={2}>
+            {spInfo?.Results?.publishedPermissionScopes?.length === 0 && (
+              <Alert color="warning" icon={<CippIcons.WarningAmberOutlined />}>
+                No Published Delegated Permissions found.
+              </Alert>
+            )}
+            <Grid container sx={{ display: "flex", alignItems: "center" }} spacing={2}>
+              <Grid size={{ xl: 8, xs: 12 }}>
+                <CippFormComponent
+                  type="autoComplete"
+                  label="Delegated Permissions"
+                  name={`Permissions.${servicePrincipal.appId}.delegatedPermissions`}
+                  isFetching={spInfoFetching}
+                  options={(spInfo?.Results?.publishedPermissionScopes || [])
+                    .filter((scope) => !delegatedTable?.find((perm) => perm.id === scope.id))
+                    .map((scope) => ({
+                      label: scope.value,
+                      value: scope.id,
+                    }))}
+                  formControl={formControl}
+                  multiple={false}
+                />
+              </Grid>
+              <Grid sx={{ ms: 2 }}>
+                <Tooltip title="Add Permission">
+                  <div
+                    onClick={() =>
+                      handleAddRow("delegatedPermissions", currentDelegatedPermission)
+                    }
+                  >
+                    <Button variant="outlined" disabled={!currentDelegatedPermission}>
+                      <SvgIcon fontSize="small">
+                        <CippIcons.PlusIcon />
+                      </SvgIcon>
+                    </Button>
+                  </div>
+                </Tooltip>
+              </Grid>
+            </Grid>
+
+            <CippDataTable
+              noCard={true}
+              sx={{ width: "100%" }}
+              title={`${servicePrincipal.displayName} Delegated Permissions`}
+              data={delegatedTable ?? []}
+              simpleColumns={["value", "description"]}
+              actions={[
+                {
+                  label: "Delete Permission",
+                  icon: <CippIcons.Delete />,
+                  noConfirm: true,
+                  condition: (row) => !row.required,
+                  customFunction: (row) => handleRemoveRow("delegatedPermissions", row),
+                },
+              ]}
+              isFetching={spInfoFetching}
+            />
+          </Stack>
+        </CippCardTabPanel>
+
+        <Button
+          variant="contained"
+          startIcon={<CippIcons.Save />}
+          onClick={handleSavePermissions}
+          disabled={!permissionsChanged}
+        >
+          Save Changes
+        </Button>
+      </Box>
     </>
   );
 };

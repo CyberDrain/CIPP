@@ -58,13 +58,14 @@ Describe 'ExecGDAPTrace user lookup' {
 
 Describe 'ExecGDAPTrace group paths' {
     BeforeEach {
+        $script:RoleId = 'f2ef992c-3afb-46b9-b7cf-a126ee74c451'
         $env:TenantID = 'partner-tenant-id'
         Mock Get-Tenants { [pscustomobject]@{ customerId = 'customer-id'; displayName = 'Contoso' } }
         Mock Write-LogMessage { }
         Mock New-GraphGetRequest {
             switch -Wildcard ($uri) {
                 '*/members?*@odata.type*' { throw "Parsing OData Select and Expand failed: Term '@odata.type' is not valid in a `$select or `$expand expression." }
-                '*/accessAssignments' { [pscustomobject]@{ accessContainer = [pscustomobject]@{ accessContainerId = 'target' }; accessDetails = [pscustomobject]@{ unifiedRoles = @([pscustomobject]@{ roleDefinitionId = 'f2ef992c-3afb-46b9-b7cf-a126ee74c451' }) } }; break }
+                '*/accessAssignments' { [pscustomobject]@{ accessContainer = [pscustomobject]@{ accessContainerId = 'target' }; accessDetails = [pscustomobject]@{ unifiedRoles = @([pscustomobject]@{ roleDefinitionId = $script:RoleId }) } }; break }
                 '*delegatedAdminRelationships?*' { [pscustomobject]@{ id = 'rel-1'; displayName = 'Rel'; status = 'active'; customer = [pscustomobject]@{ tenantId = 'customer-id' } }; break }
                 'https://graph.microsoft.com/beta/users/*/transitiveMemberOf*' { @([pscustomobject]@{ '@odata.type' = '#microsoft.graph.group'; id = 'target' }, [pscustomobject]@{ '@odata.type' = '#microsoft.graph.group'; id = 'inner' }); break }
                 'https://graph.microsoft.com/beta/users/*' { [pscustomobject]@{ id = 'user-1'; displayName = 'Sam' }; break }
@@ -74,6 +75,16 @@ Describe 'ExecGDAPTrace group paths' {
             }
         }
         $Request = [pscustomobject]@{ Params = @{ CIPPEndpoint = 'ExecGDAPTrace' }; Headers = @{}; Query = [pscustomobject]@{ TenantFilter = 'contoso.com'; UPN = 'sam@partner.com' } }
+    }
+
+    It 'finds access through the <Name> role' -ForEach @(
+        @{ Name = 'Global Reader'; RoleId = 'f2ef992c-3afb-46b9-b7cf-a126ee74c451' }
+        @{ Name = 'Domain Name Administrator'; RoleId = '8329153b-31d0-4727-b945-745eb3bc5f31' }
+    ) {
+        $script:RoleId = $RoleId
+        $script:Members = @{ target = @([pscustomobject]@{ '@odata.type' = '#microsoft.graph.user'; id = 'user-1' }); inner = @() }
+        $Role = (Invoke-ExecGDAPTrace -Request $Request).Body.roles.Where({ $_.roleName -eq $Name })
+        $Role.isUserHasAccess | Should -BeTrue
     }
 
     It 'labels a direct member direct' {

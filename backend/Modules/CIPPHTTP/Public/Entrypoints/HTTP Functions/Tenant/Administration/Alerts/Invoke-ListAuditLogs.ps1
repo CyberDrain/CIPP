@@ -40,8 +40,8 @@ function Invoke-ListAuditLogs {
         }
 
         if ($RelativeTime) {
-
-            if ($RelativeTime -match '(\d+)([dhm])') {
+            try {
+                if ($RelativeTime -notmatch '(\d+)([dhm])') { throw 'no match' }
                 $EndDate = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
                 $Interval = [Int32]$Matches[1]
                 switch ($Matches[2]) {
@@ -49,25 +49,36 @@ function Invoke-ListAuditLogs {
                     'h' { $StartDate = (Get-Date).AddHours(-$Interval).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ') }
                     'm' { $StartDate = (Get-Date).AddMinutes(-$Interval).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ') }
                 }
+            } catch {
+                return ([HttpResponseContext]@{
+                        StatusCode = [HttpStatusCode]::BadRequest
+                        Body       = @{ Results = 'RelativeTime must be a number followed by d, h or m, for example 7d' }
+                    })
             }
             $FilterConditions.Add("Timestamp ge datetime'$StartDate' and Timestamp le datetime'$EndDate'")
         } else {
             if ($StartDate) {
-                if ($StartDate -match '^\d+$') {
-                    $StartDate = [DateTimeOffset]::FromUnixTimeSeconds([int]$StartDate).DateTime.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
-                } else {
-                    $StartDate = (Get-Date $StartDate).ToString('yyyy-MM-ddTHH:mm:ssZ')
+                try {
+                    if ($StartDate -match '^\d+$') {
+                        $StartDate = [DateTimeOffset]::FromUnixTimeSeconds([long]$StartDate).DateTime.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+                    } else {
+                        $StartDate = (Get-Date $StartDate).ToString('yyyy-MM-ddTHH:mm:ssZ')
+                    }
+                    if ($EndDate) {
+                        if ($EndDate -match '^\d+$') {
+                            $EndDate = [DateTimeOffset]::FromUnixTimeSeconds([long]$EndDate).DateTime.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+                        } else {
+                            $EndDate = (Get-Date $EndDate).ToString('yyyy-MM-ddTHH:mm:ssZ')
+                        }
+                    }
+                } catch {
+                    return ([HttpResponseContext]@{
+                            StatusCode = [HttpStatusCode]::BadRequest
+                            Body       = @{ Results = 'StartDate and EndDate must be dates or Unix timestamps in seconds' }
+                        })
                 }
                 $FilterConditions.Add("Timestamp ge datetime'$StartDate'")
-
-                if ($EndDate) {
-                    if ($EndDate -match '^\d+$') {
-                        $EndDate = [DateTimeOffset]::FromUnixTimeSeconds([int]$EndDate).DateTime.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
-                    } else {
-                        $EndDate = (Get-Date $EndDate).ToString('yyyy-MM-ddTHH:mm:ssZ')
-                    }
-                    $FilterConditions.Add("Timestamp le datetime'$EndDate'")
-                }
+                if ($EndDate) { $FilterConditions.Add("Timestamp le datetime'$EndDate'") }
             }
         }
     }

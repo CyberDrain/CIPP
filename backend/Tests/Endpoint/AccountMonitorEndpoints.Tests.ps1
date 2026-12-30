@@ -16,6 +16,8 @@ BeforeAll {
     function Remove-CIPPAzDataTableEntity { param($TableName, $Entity, [switch]$Force) }
     function Get-CIPPTenantPartitionKey { param($TenantFilter) [pscustomobject]@{ Primary = 'g1' } }
     function Get-Tenants { param([switch]$IncludeErrors) }
+    function Get-CIPPTenantLookup { }
+    function Test-CippTenantInScope { param($Tenant) }
     function Get-CIPPAccountMonitorTenant { }
     function Get-CIPPGeoIPLocationBatch { param($IPs) }
     function Write-LogMessage { param($message, $API, $headers, $tenant, $sev, $LogData) }
@@ -312,6 +314,8 @@ Describe 'Invoke-ExecAccountMonitorCollection' {
         Mock Add-CIPPAzDataTableEntity { $script:Written.Add($Entity) }
         Mock Remove-CIPPAzDataTableEntity { }
         Mock Write-LogMessage { }
+        Mock Get-CIPPTenantLookup { @{ g1 = [pscustomobject]@{ customerId = 'g1'; defaultDomainName = 'contoso.com' } } }
+        Mock Test-CippTenantInScope { $true }
         function Get-CippErrorStatusCode { param($ErrorRecord) if ($ErrorRecord.Exception -is [System.Management.Automation.ItemNotFoundException]) { [HttpStatusCode]::NotFound } else { [HttpStatusCode]::InternalServerError } }
     }
 
@@ -358,6 +362,38 @@ Describe 'Invoke-ExecAccountMonitorCollection' {
         Should -Invoke Remove-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { $TableName -eq 'AccountMonitorBaseline' -and @($Entity).Count -eq 2 }
         Should -Invoke Remove-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { $TableName -eq 'AccountMonitorFeed' -and $Entity.RowKey -eq 'Learning' }
         Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $sev -eq 'Info' }
+    }
+
+    It 'logs the tenant that was changed, not the tenantFilter sent along' {
+        $null = Invoke-ExecAccountMonitorCollection -Request (New-Request -Body ([pscustomobject]@{ tenantFilter = 'fabrikam.com'; Action = 'Pause'; Type = 'Tenant'; EntryId = 'g1' })) -TriggerMetadata $null
+
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $sev -eq 'Info' -and $tenant -eq 'contoso.com' }
+    }
+
+    It 'refuses <Action> for a tenant outside the caller''s scope' -ForEach @(@{ Action = 'Pause' }, @{ Action = 'Resume' }, @{ Action = 'ResetLearning' }) {
+        Mock Test-CippTenantInScope { $false }
+        Mock Get-CIPPTenantLookup { @{} }
+        $Response = Invoke-ExecAccountMonitorCollection -Request (New-Request -Body ([pscustomobject]@{ tenantFilter = 'contoso.com'; Action = $Action; Type = 'Tenant'; EntryId = 'g2' })) -TriggerMetadata $null
+
+        $Response.StatusCode | Should -Be 403
+        Should -Invoke Add-CIPPAzDataTableEntity -Times 0 -Exactly
+        Should -Invoke Remove-CIPPAzDataTableEntity -Times 0 -Exactly
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $sev -eq 'Warning' }
+    }
+
+    It 'refuses the <Type> entry for a caller limited to some tenants' -ForEach @(@{ Type = 'AllTenants'; EntryId = 'AllTenants' }, @{ Type = 'Group'; EntryId = 'grp9' }) {
+        Mock Test-CippTenantInScope { $false } -ParameterFilter { $Tenant -eq 'AllTenants' }
+        $Response = Invoke-ExecAccountMonitorCollection -Request (New-Request -Body ([pscustomobject]@{ tenantFilter = 'contoso.com'; Action = 'Pause'; Type = $Type; EntryId = $EntryId })) -TriggerMetadata $null
+
+        $Response.StatusCode | Should -Be 403
+        Should -Invoke Add-CIPPAzDataTableEntity -Times 0 -Exactly
+    }
+
+    It 'answers 404 for a tenant that does not exist' {
+        $Response = Invoke-ExecAccountMonitorCollection -Request (New-Request -Body ([pscustomobject]@{ Action = 'Pause'; Type = 'Tenant'; EntryId = 'nope' })) -TriggerMetadata $null
+
+        $Response.StatusCode | Should -Be 404
+        Should -Invoke Add-CIPPAzDataTableEntity -Times 0 -Exactly
     }
 
     It 'refuses to reset learning for All Tenants or a group' {

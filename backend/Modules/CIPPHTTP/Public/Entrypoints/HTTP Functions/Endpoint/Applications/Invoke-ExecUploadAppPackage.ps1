@@ -43,6 +43,24 @@ function Invoke-ExecUploadAppPackage {
         return ([HttpResponseContext]@{ StatusCode = [HttpStatusCode]::OK; Body = @{ Results = $Result } })
     }
 
+    # The application template being edited, when the upload replaces the package that template already uses
+    $TemplateId = [string]($Request.Query.GUID ?? $Request.Body.GUID)
+    try {
+        $TemplatesTable = Get-CIPPTable -TableName 'templates'
+        foreach ($Template in Get-CIPPAzDataTableEntity @TemplatesTable -Filter "PartitionKey eq 'AppTemplate'") {
+            if (-not ([string]$Template.JSON).Contains("$PackageId", [StringComparison]::OrdinalIgnoreCase)) { continue }
+            if ($Template.RowKey -ne $TemplateId -or -not (Test-CippTemplateWriteAccess -PartitionKey 'AppTemplate' -RowKey $TemplateId)) {
+                $Result = 'This package is already used by an application template you are not editing or cannot change. Upload the package again.'
+                Write-LogMessage -headers $Request.Headers -API $Request.Params.CIPPEndpoint -message "Refused an upload to app package $PackageId, which is used by application template $($Template.RowKey)" -Sev Warning
+                return ([HttpResponseContext]@{ StatusCode = [HttpStatusCode]::Forbidden; Body = @{ Results = $Result } })
+            }
+        }
+    } catch {
+        $Result = "Failed to check which application templates use this package: $($_.Exception.Message)"
+        Write-LogMessage -headers $Request.Headers -API $Request.Params.CIPPEndpoint -message $Result -Sev Error
+        return ([HttpResponseContext]@{ StatusCode = Get-CippErrorStatusCode -ErrorRecord $_; Body = @{ Results = $Result } })
+    }
+
     # The uploaded installer's file name, which becomes the package's setup file
     $SetupFile = [string]$Request.Body.package.setupFile
     if ($SetupFile) {

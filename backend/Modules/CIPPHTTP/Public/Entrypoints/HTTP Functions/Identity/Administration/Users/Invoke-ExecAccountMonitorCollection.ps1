@@ -14,7 +14,6 @@ function Invoke-ExecAccountMonitorCollection {
 
     $APIName = $Request.Params.CIPPEndpoint
     $Headers = $Request.Headers
-    $TenantFilter = $Request.Body.tenantFilter
     # Pause, Resume or ResetLearning
     $Action = [string]$Request.Body.Action
     # Tenant, Group or AllTenants: what EntryId names
@@ -26,9 +25,27 @@ function Invoke-ExecAccountMonitorCollection {
         return ([HttpResponseContext]@{ StatusCode = [HttpStatusCode]::BadRequest; Body = @{ Results = 'Action must be Pause, Resume or ResetLearning (a tenant only), and EntryId is required' } })
     }
 
+    $LogTenant = 'Global'
     try {
+        if ($Type -in 'AllTenants', 'Group') {
+            $InScope = Test-CippTenantInScope -Tenant 'AllTenants'
+        } else {
+            $InScope = Test-CippTenantInScope -Tenant $EntryId
+            $Tenant = (Get-CIPPTenantLookup)[$EntryId]
+            if ($InScope -and -not $Tenant) { throw [System.Management.Automation.ItemNotFoundException]::new('This tenant was not found') }
+        }
+        if (-not $InScope) {
+            $Result = "Account Monitoring could not carry out $Action`: access to this tenant or these settings is not allowed"
+            Write-LogMessage -headers $Headers -API $APIName -tenant $LogTenant -message $Result -Sev 'Warning'
+            return ([HttpResponseContext]@{ StatusCode = [HttpStatusCode]::Forbidden; Body = @{ Results = $Result } })
+        }
+        if ($Tenant) {
+            $EntryId = [string]$Tenant.customerId
+            $LogTenant = [string]$Tenant.defaultDomainName
+        }
+
         if ($Action -eq 'ResetLearning') {
-            $Name = [string]$TenantFilter
+            $Name = $LogTenant
             $Filter = "PartitionKey eq '$($EntryId -replace "'", "''")'"
             $BaselineTable = Get-CIPPTable -TableName 'AccountMonitorBaseline'
             $Known = @(Get-CIPPAzDataTableEntity @BaselineTable -Filter $Filter -Property PartitionKey, RowKey)
@@ -45,7 +62,7 @@ function Invoke-ExecAccountMonitorCollection {
             $Name = [string]$Entry.Label
         } else {
             $Table = Get-CIPPTable -TableName 'AccountMonitorFeed'
-            $Name = [string]$TenantFilter
+            $Name = $LogTenant
             if ($Action -eq 'Pause') {
                 $null = Add-CIPPAzDataTableEntity @Table -Entity @{ PartitionKey = $EntryId; RowKey = 'Paused'; PausedAt = [datetime]::UtcNow.ToString('o') } -Force
             } else {
@@ -64,13 +81,13 @@ function Invoke-ExecAccountMonitorCollection {
             'Resume' { "Resumed Account Monitoring for $Name. CIPP collects logs again within a few minutes." }
             'ResetLearning' { "Reset learning for $Name. The known sign-in locations of $($Known.Count) accounts were removed, and CIPP learns the tenant again within a few minutes." }
         }
-        Write-LogMessage -headers $Headers -API $APIName -tenant ($TenantFilter ?? 'Global') -message $Result -Sev 'Info'
+        Write-LogMessage -headers $Headers -API $APIName -tenant $LogTenant -message $Result -Sev 'Info'
         $StatusCode = [HttpStatusCode]::OK
     } catch {
         $ErrorMessage = Get-CippException -Exception $_
         $Result = "Account Monitoring could not carry out $Action`: $($ErrorMessage.NormalizedError)"
         $StatusCode = Get-CippErrorStatusCode -ErrorRecord $_
-        Write-LogMessage -headers $Headers -API $APIName -tenant ($TenantFilter ?? 'Global') -message $Result -Sev $(if ($StatusCode -eq [HttpStatusCode]::InternalServerError) { 'Error' } else { 'Warning' }) -LogData $ErrorMessage
+        Write-LogMessage -headers $Headers -API $APIName -tenant $LogTenant -message $Result -Sev $(if ($StatusCode -eq [HttpStatusCode]::InternalServerError) { 'Error' } else { 'Warning' }) -LogData $ErrorMessage
     }
 
     return ([HttpResponseContext]@{

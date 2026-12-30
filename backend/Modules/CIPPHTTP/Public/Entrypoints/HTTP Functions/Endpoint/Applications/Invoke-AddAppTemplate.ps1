@@ -24,6 +24,7 @@ function Invoke-AddAppTemplate {
             throw 'You must add at least one application'
         }
 
+        $Table = Get-CippTable -tablename 'templates'
         $AppsList = [System.Collections.Generic.List[hashtable]]::new()
         foreach ($App in @($RawApps)) {
             $ConfigValue = if ($App.config -is [string]) { $App.config } else { $App.config | ConvertTo-Json -Depth 15 -Compress }
@@ -51,7 +52,16 @@ function Invoke-AddAppTemplate {
                     if ($BlockCount -lt 1 -or $BlockCount -gt 512 -or -not $Upload.metadata.EncryptionInfo.EncryptionKey) {
                         throw [System.ArgumentException]::new("The uploaded package for '$($App.appName)' is incomplete. Upload it again.")
                     }
-                    $PackageStorage = (Get-CIPPAppPackageStorage -PackageId "$PackageId").ConnectionString
+                    # A package another template uses is never replaced: only the template being edited may commit to its own.
+                    $AppTemplates ??= @(Get-CIPPAzDataTableEntity @Table -Filter "PartitionKey eq 'AppTemplate'")
+                    foreach ($Template in $AppTemplates) {
+                        if ($Template.RowKey -ne [string]$Body.GUID -and ([string]$Template.JSON).Contains("$PackageId", [StringComparison]::OrdinalIgnoreCase)) {
+                            $Result = "The package uploaded for '$($App.appName)' is already used by another application template. Upload the package again."
+                            Write-LogMessage -headers $Headers -API $APIName -message "Refused to replace app package $PackageId, which is used by application template $($Template.RowKey)" -Sev 'Warning'
+                            return ([HttpResponseContext]@{ StatusCode = [HttpStatusCode]::Forbidden; Body = @{ Results = $Result } })
+                        }
+                    }
+                    $PackageStorage =(Get-CIPPAppPackageStorage -PackageId "$PackageId").ConnectionString
                     $BlockIds = foreach ($i in 0..($BlockCount - 1)) { '<Latest>{0}</Latest>' -f [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes($i.ToString('000'))) }
                     $null = New-CIPPAzStorageRequest -Service blob -ConnectionString $PackageStorage -Resource "app-packages/$PackageId/IntunePackage.intunewin" -Method PUT -QueryParams @{ comp = 'blocklist' } -ContentType 'application/xml' -Body ('<?xml version="1.0" encoding="utf-8"?><BlockList>' + ($BlockIds -join '') + '</BlockList>') -ErrorAction Stop
                     $null = New-CIPPAzStorageRequest -Service blob -ConnectionString $PackageStorage -Resource "app-packages/$PackageId/metadata.json" -Method PUT -ContentType 'application/json' -Body ([string](ConvertTo-Json -Depth 5 -Compress -InputObject $Upload.metadata)) -ErrorAction Stop
@@ -66,8 +76,6 @@ function Invoke-AddAppTemplate {
                 config  = [string]$ConfigValue
             })
         }
-
-        $Table = Get-CippTable -tablename 'templates'
 
         # Upsert: if GUID provided, update existing template
         if ($Body.GUID) {

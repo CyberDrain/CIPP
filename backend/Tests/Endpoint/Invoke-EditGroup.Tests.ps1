@@ -201,8 +201,8 @@ Describe 'Invoke-EditGroup - membership' {
         }
 
         It 'reports a CSV member that cannot be found and still adds the others' {
-            Mock -CommandName New-GraphGetRequest -MockWith { [pscustomobject]@{ id = 'resolved-guid' } } -ParameterFilter { $uri -like '*/users/good@contoso.com' }
-            Mock -CommandName New-GraphGetRequest -MockWith { throw "Resource 'typo@contoso.com' does not exist" } -ParameterFilter { $uri -like '*/users/typo@contoso.com' }
+            Mock -CommandName New-GraphGetRequest -MockWith { [pscustomobject]@{ id = 'resolved-guid' } } -ParameterFilter { $uri -like '*/users/good%40contoso.com' }
+            Mock -CommandName New-GraphGetRequest -MockWith { throw "Resource 'typo@contoso.com' does not exist" } -ParameterFilter { $uri -like '*/users/typo%40contoso.com' }
             $Request = New-GroupRequest -GroupType 'Security' -Body @{
                 AddMember = @(foreach ($Upn in 'typo@contoso.com', 'good@contoso.com') {
                         [pscustomobject]@{ label = $Upn; addedFields = [pscustomobject]@{ userPrincipalName = $Upn } }
@@ -219,6 +219,19 @@ Describe 'Invoke-EditGroup - membership' {
                 $Requests.Count -eq 1 -and ($Requests[0].body.'members@odata.bind' -join ',') -eq 'https://graph.microsoft.com/v1.0/directoryObjects/resolved-guid'
             }
             Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $Sev -eq 'Error' -and $LogData -and $message -like 'Failed to add member typo@contoso.com*' }
+        }
+
+        It 'finds a CSV guest, whose sign-in name holds a #' {
+            Mock -CommandName New-GraphGetRequest -MockWith { [pscustomobject]@{ id = 'guest-guid' } } -ParameterFilter { $uri -like '*/users/jane_fabrikam.com%23EXT%23%40contoso.com' }
+            $Request = New-GroupRequest -GroupType 'Security' -Body @{
+                AddMember = @([pscustomobject]@{ addedFields = [pscustomobject]@{ userPrincipalName = 'jane_fabrikam.com#EXT#@contoso.com' } })
+            }
+
+            $null = Invoke-EditGroup -Request $Request
+
+            Should -Invoke New-GraphBulkRequest -Times 1 -Exactly -ParameterFilter {
+                $Requests[0].body.'members@odata.bind' -contains 'https://graph.microsoft.com/v1.0/directoryObjects/guest-guid'
+            }
         }
 
         It 'reports success per member once the batch comes back clean' {

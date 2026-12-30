@@ -117,7 +117,7 @@ function Invoke-EditGroup {
                 $Member = $AddMember.addedFields.userPrincipalName ?? $AddMember.value ?? $AddMember
                 $MemberID = $AddMember.value
                 if (!$MemberID) {
-                    $MemberID = (New-GraphGetRequest -uri "https://graph.microsoft.com/beta/users/$Member" -tenantid $TenantId).id
+                    $MemberID = (New-GraphGetRequest -uri "https://graph.microsoft.com/beta/users/$([uri]::EscapeDataString($Member))" -tenantid $TenantId).id
                 }
 
                 if ($GroupType -eq 'Distribution List' -or $GroupType -eq 'Mail-Enabled Security') {

@@ -91,7 +91,7 @@ const Host = ({ Page, label, row }) => {
       <button onClick={() => queryClient.invalidateQueries()}>refetch</button>
       {action && (
         <CippApiDialog
-          createDialog={{ open: true, handleClose: () => {} }}
+          createDialog={{ open: true, handleClose: () => setAction(null) }}
           title={label}
           api={action}
           row={row}
@@ -230,6 +230,35 @@ describe.each(pages)('Edit site on the %s page', (_, Page, label) => {
     const { dialog } = await openDialog(Page, label, alpha)
     await dialog.findByText(/Failed to load site properties/)
     expect(dialog.getByRole('button', { name: 'Confirm' })).toBeDisabled()
+  })
+
+  it('shows and sends what was saved when the same site is opened again', async () => {
+    let sharing = 'ExternalUserSharingOnly'
+    axios.get.mockImplementation(async (url, { params }) => ({
+      data:
+        url === '/api/ListSiteProperties'
+          ? {
+              Results: {
+                ...properties('Alpha', params.SiteUrl),
+                SharingCapability: sharing,
+              },
+            }
+          : [],
+    }))
+    const { user, dialog } = await openDialog(Page, label, alpha)
+    await waitFor(() =>
+      expect(dialog.getByRole('button', { name: 'Confirm' })).toBeEnabled()
+    )
+    await user.click(dialog.getByRole('button', { name: 'Close' }))
+
+    sharing = 'Disabled'
+    await user.click(screen.getByText('open'))
+    const reopened = within(await screen.findByRole('dialog'))
+    const confirm = reopened.getByRole('button', { name: 'Confirm' })
+    await waitFor(() => expect(confirm).toBeEnabled())
+    await user.click(confirm)
+    await waitFor(() => expect(posted()).toHaveLength(1))
+    expect(posted()[0].SharingCapability).toBe('Disabled')
   })
 })
 

@@ -49,8 +49,11 @@ export const CippEditSitePropertiesForm = ({ formHook, row, tenantFilter }) => {
     data: {
       ...tenantScope(siteRow?.Tenant ?? tenantFilter),
       SiteUrl: siteRow?.webUrl,
+      InvalidateCIPPCache: true,
     },
     queryKey: `SiteProperties-${siteRow?.webUrl}`,
+    // Confirm writes these values back, so they must be the site's current ones.
+    staleTime: 0,
   })
 
   useEffect(() => {

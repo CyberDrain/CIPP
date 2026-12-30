@@ -49,6 +49,8 @@ Entra ID rejects an include block that is combined with `All`, `None` or `Guests
 
 Authentication contexts are matched in the target tenant by display name when the template is deployed, and one that does not exist yet is created there, so a context can be referenced without existing in every tenant first.
 
+Some Microsoft applications, such as Microsoft Intune Enrollment, are not added to every tenant automatically. When a template includes or excludes one that a tenant does not have yet, deploying the template adds it to that tenant first, so the policy deploys the same everywhere. Adding a Microsoft application grants it nothing. Other applications that are not in the tenant are left out of the policy, and the logbook names them.
+
 ### Application Filter
 
 Targets applications by attribute rather than by name, which keeps the policy current as applications are added.

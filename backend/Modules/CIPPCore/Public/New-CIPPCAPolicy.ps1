@@ -186,6 +186,29 @@ function New-CIPPCAPolicy {
 
     #if we have excluded or included applications, we need to remove any appIds that do not have a service principal in the tenant
     if ($AllServicePrincipals) {
+        $TenantAppIds = [System.Collections.Generic.HashSet[string]]::new([string[]]@($AllServicePrincipals.appId), [System.StringComparer]::OrdinalIgnoreCase)
+        # Microsoft first-party apps such as Intune Enrollment are not in every tenant; creating the service principal
+        # grants nothing, so create it and keep the app in the policy instead of deploying a different policy.
+        $CreatedApps = [System.Collections.Generic.List[string]]::new()
+        $FailedApps = [System.Collections.Generic.List[string]]::new()
+        foreach ($appId in @(@($JSONobj.conditions.applications.includeApplications) + @($JSONobj.conditions.applications.excludeApplications))) {
+            if (-not (Test-IsGuid -String $appId) -or $TenantAppIds.Contains($appId)) { continue }
+            $AppName = Get-CIPPMicrosoftFirstPartyApp -AppId $appId
+            if (-not $AppName) { continue }
+            try {
+                $null = New-GraphPOSTRequest -uri "https://graph.microsoft.com/beta/servicePrincipals(appId='$appId')" -body '{}' -type PATCH -tenantid $TenantFilter -AddedHeaders @{ 'Prefer' = 'create-if-missing' }
+                $null = $TenantAppIds.Add($appId)
+                $CreatedApps.Add("$AppName ($appId)")
+            } catch {
+                $FailedApps.Add("$AppName ($appId): $(Get-NormalizedError -Message $_.Exception.Message)")
+            }
+        }
+        if ($CreatedApps.Count -gt 0) {
+            Write-LogMessage -Tenant $TenantFilter -Headers $Headers -API $APIName -message "Added Microsoft apps used by Conditional Access policy '$displayName' to the tenant: $($CreatedApps -join ', ')" -Sev 'Info'
+        }
+        if ($FailedApps.Count -gt 0) {
+            Write-LogMessage -Tenant $TenantFilter -Headers $Headers -API $APIName -message "Could not add Microsoft apps used by Conditional Access policy '$displayName' to the tenant: $($FailedApps -join '; ')" -Sev 'Warning'
+        }
         # Only GUIDs are real appIds worth checking against the tenant's service principals. Everything else is a
         # Graph reserved keyword (All, None, Office365, MicrosoftAdminPortals, AllAgentIdResources, ...) and must be
         # passed through untouched - filtering them out empties the array and Graph rejects the policy with a 1011.
@@ -194,7 +217,7 @@ function New-CIPPCAPolicy {
             $DroppedExclusions = [system.collections.generic.list[string]]::new()
             foreach ($appId in $JSONobj.conditions.applications.excludeApplications) {
                 if ([string]::IsNullOrWhiteSpace($appId)) { continue }
-                if (-not (Test-IsGuid -String $appId) -or $AllServicePrincipals.appId -contains $appId) {
+                if (-not (Test-IsGuid -String $appId) -or $TenantAppIds.Contains($appId)) {
                     $ValidExclusions.Add($appId)
                 } else {
                     $DroppedExclusions.Add($appId)
@@ -211,7 +234,7 @@ function New-CIPPCAPolicy {
             $DroppedInclusions = [system.collections.generic.list[string]]::new()
             foreach ($appId in $OriginalInclusions) {
                 if ([string]::IsNullOrWhiteSpace($appId)) { continue }
-                if (-not (Test-IsGuid -String $appId) -or $AllServicePrincipals.appId -contains $appId) {
+                if (-not (Test-IsGuid -String $appId) -or $TenantAppIds.Contains($appId)) {
                     $ValidInclusions.Add($appId)
                 } else {
                     $DroppedInclusions.Add($appId)
@@ -626,14 +649,28 @@ function New-CIPPCAPolicy {
                     Write-Information "Failed to preserve vacation exclusion group: $($ErrorMessage.NormalizedError)"
                 }
                 Write-Information "overwriting $($CheckExisting.id)"
-                $null = New-GraphPOSTRequest -uri "https://graph.microsoft.com/beta/identity/conditionalAccess/policies/$($CheckExisting.id)" -tenantid $TenantFilter -type PATCH -body $RawJSON -asApp $true -ScheduleRetry $true
+                $PolicyUpdateAttempt = 0
+                while ($true) {
+                    $PolicyUpdateAttempt++
+                    try {
+                        $null = New-GraphPOSTRequest -uri "https://graph.microsoft.com/beta/identity/conditionalAccess/policies/$($CheckExisting.id)" -tenantid $TenantFilter -type PATCH -body $RawJSON -asApp $true -ScheduleRetry $true
+                        break
+                    } catch {
+                        # Conditional Access sees a service principal created above several seconds after Graph does.
+                        if ($CreatedApps.Count -and $PolicyUpdateAttempt -lt 7 -and (Get-CippException -Exception $_).NormalizedError -match 'ServicePrincipalNotFound') {
+                            Start-Sleep -Seconds 5
+                        } else {
+                            throw $_
+                        }
+                    }
+                }
                 Write-LogMessage -Headers $Headers -API $APIName -tenant $TenantFilter -message "Updated Conditional Access Policy $($JSONobj.displayName) to the template standard." -Sev 'Info'
                 return "Updated policy $($JSONobj.displayName) for $TenantFilter"
             }
         } else {
             Write-Information 'Creating new policy'
             $PolicyCreateAttempt = 0
-            $PolicyCreateMaxAttempts = 2
+            $PolicyCreateMaxAttempts = if ($CreatedApps.Count) { 7 } else { 2 }
             $PolicyCreated = $false
             do {
                 $PolicyCreateAttempt++
@@ -642,8 +679,8 @@ function New-CIPPCAPolicy {
                     $PolicyCreated = $true
                 } catch {
                     $PolicyCreateError = Get-CippException -Exception $_
-                    if ($PolicyCreateError.NormalizedError -match '1040' -and $NewLocationsCreated -and $PolicyCreateAttempt -lt $PolicyCreateMaxAttempts) {
-                        Write-Information "Named location not yet propagated (attempt $PolicyCreateAttempt/$PolicyCreateMaxAttempts), retrying in 5 seconds..."
+                    if ((($PolicyCreateError.NormalizedError -match '1040' -and $NewLocationsCreated) -or ($PolicyCreateError.NormalizedError -match 'ServicePrincipalNotFound' -and $CreatedApps.Count)) -and $PolicyCreateAttempt -lt $PolicyCreateMaxAttempts) {
+                        Write-Information "Named location or app not yet propagated (attempt $PolicyCreateAttempt/$PolicyCreateMaxAttempts), retrying in 5 seconds..."
                         Start-Sleep -Seconds 5
                     } else {
                         throw $_

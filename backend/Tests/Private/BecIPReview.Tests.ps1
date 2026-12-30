@@ -154,6 +154,114 @@ Describe 'Invoke-CIPPBecIPReview' {
         Should -Invoke Set-CIPPBecReport -Times 0
     }
 
+    Context 'when the audit log search does not finish' {
+        BeforeAll {
+            function New-ActivityResult {
+                param([int]$Records, [string]$Cap, [string]$ErrorText)
+                $Data = @(if ($Records) { [pscustomobject]@{ Operation = 'Send'; ClientIP = '198.51.100.7'; Count = $Records } })
+                $Result = New-CIPPBecCollectorResult -Data $Data -Complete $false -Cap $Cap -Error $ErrorText
+                $Result | Add-Member -NotePropertyMembers @{ Summary = [pscustomobject]@{ Records = $Records }; Records = @() } -Force
+                $Result
+            }
+            function New-CaseWithMail {
+                param([int]$Records)
+                $Case = New-Case
+                $Case.Results | Add-Member -NotePropertyMembers @{
+                    MailActivity        = @(if ($Records) { [pscustomobject]@{ Operation = 'MailItemsAccessed'; ClientIP = '198.51.100.7'; Count = $Records } })
+                    MailActivitySummary = [pscustomobject]@{ Records = $Records }
+                }
+                $Case
+            }
+            $script:TimedOut = 'stopped after 0 record(s) on a page error: The request timed out after 100s.'
+        }
+
+        It 'stops and keeps the collected mail activity when <Case>' -ForEach @(
+            @{ Case = 'the first page times out'; Records = 0; Cap = 'stopped after 0 record(s) on a page error: The request timed out after 100s.'; ErrorText = '' }
+            @{ Case = 'only the smaller of the two searches answers'; Records = 2; Cap = 'stopped after 0 record(s) on a page error: The request timed out after 100s.'; ErrorText = '' }
+            @{ Case = 'the search throws'; Records = 0; Cap = ''; ErrorText = 'user activity search: The request timed out after 100s.' }
+        ) {
+            Mock Get-CIPPBecReport { New-CaseWithMail -Records 49 }
+            Mock Get-CIPPBecMailActivity { New-ActivityResult -Records $Records -Cap $Cap -ErrorText $ErrorText }
+            { Invoke-CIPPBecIPReview -TenantFilter 'contoso.com' -CaseId 'BEC-1' -DeploymentId 'job-1' } | Should -Throw '*nothing on the case was changed*timed out after 100s*'
+            ($script:Steps | Where-Object Status -EQ 'failed').Index | Should -Be 2
+            $script:FinalStatus | Should -Be 'failed'
+            Should -Invoke Set-CIPPBecReport -Times 0 -Exactly
+        }
+
+        It 'still reviews a case that has no mail activity to lose' {
+            Mock Get-CIPPBecReport { New-CaseWithMail -Records 0 }
+            Mock Get-CIPPBecMailActivity { New-ActivityResult -Records 0 -Cap $script:TimedOut }
+            $null = Invoke-CIPPBecIPReview -TenantFilter 'contoso.com' -CaseId 'BEC-1'
+            $script:Saved.Results.Completeness.MailActivity.Complete | Should -BeFalse
+        }
+
+        It 'still reviews a busy mailbox whose search stops at its record cap' {
+            Mock Get-CIPPBecReport { New-CaseWithMail -Records 50000 }
+            Mock Get-CIPPBecMailActivity { New-ActivityResult -Records 49998 -Cap '10 pages of 5000 records in a 60-minute slice' }
+            $null = Invoke-CIPPBecIPReview -TenantFilter 'contoso.com' -CaseId 'BEC-1'
+            Should -Invoke Set-CIPPBecReport -Times 1 -Exactly
+        }
+
+        Context 'in the attacker activity searches' {
+            BeforeEach {
+                $script:Failing = ''
+                $script:SearchCap = $script:TimedOut
+                $script:SearchError = $null
+                Mock Get-CIPPBecReport {
+                    $Case = New-Case
+                    $Case.Results | Add-Member -NotePropertyMembers @{
+                        AttackerFileActivity = @([pscustomobject]@{ Operation = 'FileDownloaded'; File = 'a.docx' })
+                        LinkUsage            = @([pscustomobject]@{ Operation = 'AnonymousLinkUsed'; File = 'a.docx' })
+                        FormsActivity        = @([pscustomobject]@{ Operation = 'CreateForm'; FormName = 'a' })
+                        FormsSummary         = [pscustomobject]@{ Forms = @([pscustomobject]@{ FormId = 'f1'; Responses = 40; Views = 60; PhishingFlagged = $true; Complete = $true }) }
+                        BlastRadius          = @([pscustomobject]@{ UserPrincipalName = 'cfo@contoso.com'; Reached = $true; SuccessfulSignIns = 1; Actions = 3 })
+                    }
+                    $Case
+                }
+                Mock Get-CIPPBecAttackerActivity {
+                    $Sets = @{}
+                    foreach ($Name in 'Mail', 'Files', 'LinkUsage', 'Forms') {
+                        $Sets[$Name] = if ($Name -eq $script:Failing) { New-CIPPBecCollectorResult -Data @() -Complete $false -Cap $script:SearchCap -Error $script:SearchError } else { New-CIPPBecCollectorResult -Data @([pscustomobject]@{ Operation = 'x' }) }
+                        $Sets[$Name] | Add-Member -NotePropertyName Summary -NotePropertyValue $null
+                    }
+                    $Reached = $script:Failing -ne 'form responses'
+                    $Sets.Forms.Summary = [pscustomobject]@{ Forms = @([pscustomobject]@{ FormId = 'f1'; FormName = 'a'; Responses = $(if ($Reached) { 40 } else { 0 }); Views = $(if ($Reached) { 60 } else { 0 }); PhishingFlagged = $Reached; Complete = $Reached }) }
+                    [pscustomobject]$Sets
+                }
+                Mock Get-CIPPBecBlastRadius {
+                    $Lost = $script:Failing -eq 'Blast'
+                    New-CIPPBecCollectorResult -Data @([pscustomobject]@{ UserPrincipalName = 'cfo@contoso.com'; Reached = $true; SuccessfulSignIns = 1; Actions = $(if ($Lost) { 1 } else { 3 }) }) -Complete (-not $Lost) -Cap $(if ($Lost) { $script:SearchCap })
+                }
+            }
+
+            It 'stops and keeps the case when the <_> search times out' -ForEach 'Files', 'LinkUsage', 'Forms', 'Blast' {
+                $script:Failing = $_
+                { Invoke-CIPPBecIPReview -TenantFilter 'contoso.com' -CaseId 'BEC-1' -DeploymentId 'job-1' } | Should -Throw '*nothing on the case was changed*timed out after 100s*'
+                ($script:Steps | Where-Object Status -EQ 'failed').Index | Should -Be 4
+                Should -Invoke Set-CIPPBecReport -Times 0 -Exactly
+            }
+
+            It 'stops when the responses to a form cannot be read, which would reset its phishing flag' {
+                $script:Failing = 'form responses'
+                { Invoke-CIPPBecIPReview -TenantFilter 'contoso.com' -CaseId 'BEC-1' } | Should -Throw '*nothing on the case was changed*responses to form a*'
+                Should -Invoke Set-CIPPBecReport -Times 0 -Exactly
+            }
+
+            It 'stops when a search fails with an error instead of a cap' {
+                $script:Failing = 'Files'; $script:SearchCap = $null; $script:SearchError = 'File activity search failed: boom'
+                { Invoke-CIPPBecIPReview -TenantFilter 'contoso.com' -CaseId 'BEC-1' } | Should -Throw '*nothing on the case was changed*boom*'
+                Should -Invoke Set-CIPPBecReport -Times 0 -Exactly
+            }
+
+            It 'still saves fewer rows when the search did not fail' {
+                $script:Failing = 'Files'
+                $script:SearchCap = '10 pages of 5000 records in a 60-minute slice'
+                $null = Invoke-CIPPBecIPReview -TenantFilter 'contoso.com' -CaseId 'BEC-1'
+                @($script:Saved.Results.AttackerFileActivity).Count | Should -Be 0
+            }
+        }
+    }
+
     It 'runs without live progress when <Case>' -ForEach @(
         @{ Case = 'the job id holds a row of another tenant'; Setup = { Mock Get-CIPPAzDataTableEntity { [pscustomobject]@{ PartitionKey = 'job-1'; RowKey = 'BEC-1'; Source = 'BECIPReview'; TenantFilter = 'other.com' } } } }
         @{ Case = 'the job id holds a row of another kind of job'; Setup = { Mock Get-CIPPAzDataTableEntity { [pscustomobject]@{ PartitionKey = 'job-1'; RowKey = 'BEC-1'; Source = 'Onboarding'; TenantFilter = 'contoso.com' } } } }

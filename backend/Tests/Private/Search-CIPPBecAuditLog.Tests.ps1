@@ -137,6 +137,18 @@ Describe 'Search-CIPPBecAuditLog' {
         $Result.Cap | Should -Match 'EXO transient failure'
     }
 
+    It 'reports the page error of one slice, not the record cap of the slice before it' {
+        # the window and its first half are too dense, the second half fails
+        Mock New-ExoRequest {
+            $script:Calls.Add($cmdParams)
+            if ($cmdParams.StartDate -eq $script:End.AddMinutes(-60)) { throw 'EXO transient failure' }
+            New-Page -From (($script:Calls.Count * 4) + 1) -Count 4 -Total 1000
+        }
+        $Result = Search-CIPPBecAuditLog -TenantFilter 'contoso.com' -StartDate $script:End.AddMinutes(-120) -EndDate $script:End -PageSize 4 -MaxPages 2 -MinSliceMinutes 60
+        $Result.Complete | Should -BeFalse
+        $Result.Cap | Should -Match 'page error'
+    }
+
     It 'stops and reports partial results when the service replays the same page' {
         Mock New-ExoRequest { $script:Calls.Add($cmdParams); New-Page -From 1 -Count 4 -Total 100 }
         $Result = Search-CIPPBecAuditLog -TenantFilter 'contoso.com' -StartDate $script:Start -EndDate $script:End -PageSize 4 -MaxPages 10

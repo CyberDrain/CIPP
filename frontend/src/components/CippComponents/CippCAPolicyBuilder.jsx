@@ -282,11 +282,12 @@ function GuestsOrExternalUsersFields({ formControl, prefix, direction, typeOptio
               multiple
               freeSolo
               placeholder="Enter tenant GUIDs"
+              validators={{ required: "Enter at least one tenant ID" }}
             />
             <Typography variant="caption" sx={{
               color: "text.secondary"
             }}>
-              Enter the tenant IDs to scope this to (e.g. your partner tenant ID for a service
+              Enter at least one tenant ID to scope this to (e.g. your partner tenant ID for a service
               provider {direction === "include" ? "inclusion" : "exclusion"}).
             </Typography>
           </Grid>

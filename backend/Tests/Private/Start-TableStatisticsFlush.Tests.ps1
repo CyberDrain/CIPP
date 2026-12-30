@@ -1,4 +1,4 @@
-# The hourly flush saves AzBobbyTables' request counts as one row per table and the day's file CIPP Monitor reads.
+# The 15-minute flush saves AzBobbyTables' request counts as one row per table and the day's file CIPP Monitor reads.
 
 BeforeAll {
     $RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
@@ -54,7 +54,8 @@ Describe 'Start-TableStatisticsFlush' {
         $script:Saved.Count | Should -Be 2
         $Logs = $script:Saved | Where-Object { $_.Table -eq 'CippLogs' }
         $Logs.PartitionKey | Should -Be $script:At.ToString('yyyyMMdd')
-        $Logs.RowKey | Should -Be ('{0:D2}-CippLogs' -f $script:At.Hour)
+        $Logs.RowKey | Should -Be ('{0:D2}{1:D2}-CippLogs' -f $script:At.Hour, ($script:At.Minute - $script:At.Minute % 15))
+        $Logs.Minute | Should -Be ($script:At.Minute - $script:At.Minute % 15)
         $Logs.Requests | Should -Be 7
         $Logs.BytesSent | Should -Be 1000
         $Logs.BytesReceived | Should -Be 4010
@@ -63,7 +64,7 @@ Describe 'Start-TableStatisticsFlush' {
         @([CIPP.CippJson]::ConvertFromJson($Logs.Methods)).Count | Should -Be 2
     }
 
-    It 'writes the day file and adds a second run in the same hour to it' {
+    It 'writes the day file and adds a second run in the same 15 minutes to it' {
         Mock Get-AzDataTableStatistic { New-Stat -Table 'CippLogs' -Method 'GET' -Requests 3 -Received 300 }
         Start-TableStatisticsFlush
         Start-TableStatisticsFlush
@@ -71,10 +72,22 @@ Describe 'Start-TableStatisticsFlush' {
         $File = [CIPP.CippJson]::ConvertFromJson([System.IO.File]::ReadAllText($script:FilePath))
         $File.date | Should -Be $script:At.ToString('yyyy-MM-dd')
         @($File.rows).Count | Should -Be 1
+        $File.rows[0].minute | Should -Be ($script:At.Minute - $script:At.Minute % 15)
         $File.rows[0].requests | Should -Be 6
         $File.rows[0].bytesReceived | Should -Be 600
         ($script:Saved | Select-Object -Last 1).Requests | Should -Be 6
         Test-Path "$script:FilePath.tmp" | Should -BeFalse
+    }
+
+    It 'keeps an earlier quarter hour in the file without saving it again' {
+        $Earlier = ($script:At.Minute - $script:At.Minute % 15 + 45) % 60
+        $Seed = [ordered]@{ rows = @([ordered]@{ hour = $script:At.Hour; minute = $Earlier; table = 'Old'; method = 'GET'; requests = 9; bytesSent = 0; bytesReceived = 0; errors = 0; throttled = 0 }) }
+        [System.IO.File]::WriteAllText($script:FilePath, [CIPP.CippJson]::ToJson($Seed, 5))
+        Mock Get-AzDataTableStatistic { New-Stat -Table 'Config' -Method 'GET' -Requests 1 }
+        Start-TableStatisticsFlush
+
+        @([CIPP.CippJson]::ConvertFromJson([System.IO.File]::ReadAllText($script:FilePath)).rows).Count | Should -Be 2
+        @($script:Saved.Table) | Should -Be @('Config')
     }
 
     It 'removes day files older than 14 days and keeps newer ones' {

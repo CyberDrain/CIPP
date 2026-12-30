@@ -250,6 +250,46 @@ const ApiClientsCard = ({ buckets, hours, egressClients, isFetching, refreshFunc
   );
 };
 
+const BUCKET_LABELS = { 15: "15 min", 60: "hour", 180: "3 hours" };
+const TOP_TABLES = 8;
+const TABLE_COLORS = [
+  "#F77F00",
+  "#06AED4",
+  "#10B981",
+  "#7C5CFF",
+  "#F04438",
+  "#0E7090",
+  "#E4B400",
+  "#EC4899",
+];
+const METHOD_COLORS = {
+  GET: "#06AED4",
+  POST: "#7C5CFF",
+  PUT: "#F77F00",
+  MERGE: "#E4B400",
+  PATCH: "#EC4899",
+  BATCH: "#10B981",
+  DELETE: "#F04438",
+  "BATCH-DELETE": "#B42318",
+  OTHER: "#98A2B3",
+};
+const OPERATION_KIND = {
+  GET: "Reads",
+  POST: "Writes",
+  PUT: "Writes",
+  MERGE: "Writes",
+  PATCH: "Writes",
+  BATCH: "Writes",
+  DELETE: "Deletes",
+  "BATCH-DELETE": "Deletes",
+};
+const OPERATION_SERIES = [
+  { key: "Reads", name: "Reads", color: "#06AED4" },
+  { key: "Writes", name: "Writes", color: "#F77F00" },
+  { key: "Deletes", name: "Deletes", color: "#F04438" },
+  { key: "Other", name: "Other", color: "#98A2B3" },
+];
+
 const StorageActivityCard = ({ hours }) => {
   const theme = useTheme();
   const storageQuery = ApiGetCall({
@@ -278,39 +318,43 @@ const StorageActivityCard = ({ hours }) => {
     [storageQuery.data]
   );
 
-  // Tables stand in for clients so the hourly totals stack the same way as API requests.
-  const hourBuckets = useMemo(
+  const bucketMinutes = storageQuery.data?.Results?.BucketMinutes ?? 60;
+  const perBucket = BUCKET_LABELS[bucketMinutes] ?? `${bucketMinutes} min`;
+  // Tables stand in for clients so the totals stack the same way as API requests.
+  const timeBuckets = useMemo(
     () =>
-      (storageQuery.data?.Results?.Hours ?? []).map((h) => ({
-        Bucket: h.Hour,
-        Clients: (h.Tables ?? []).map((t) => ({
+      (storageQuery.data?.Results?.Buckets ?? []).map((b) => ({
+        Bucket: b.Time,
+        Clients: (b.Tables ?? []).map((t) => ({
           AppId: t.Table,
           AppName: t.Table,
           BytesSent: t.BytesSent,
           Requests: t.Requests,
+          Methods: t.Methods ?? {},
         })),
       })),
     [storageQuery.data]
   );
   const writtenSeries = useMemo(
-    () => buildStackedSeries(hourBuckets, { valueKey: "BytesSent" }),
-    [hourBuckets]
+    () => buildStackedSeries(timeBuckets, { valueKey: "BytesSent", topN: TOP_TABLES }),
+    [timeBuckets]
   );
   // Same table order as the written chart, so a table keeps its colour in both.
   const requestSeries = useMemo(
     () =>
-      buildStackedSeries(hourBuckets, {
+      buildStackedSeries(timeBuckets, {
         valueKey: "Requests",
+        topN: TOP_TABLES,
         order: writtenSeries.series.map((s) => s.AppId),
       }),
-    [hourBuckets, writtenSeries]
+    [timeBuckets, writtenSeries]
   );
   const writtenData = useMemo(
     () =>
       writtenSeries.data.map(({ Bucket, ...values }) => {
         const row = { t: bucketEpoch(Bucket) };
         for (const [key, value] of Object.entries(values)) {
-          row[key] = Math.round(((Number(value) || 0) / 1048576) * 100) / 100;
+          if (value > 0) row[key] = Math.round((value / 1048576) * 100) / 100;
         }
         return row;
       }),
@@ -318,22 +362,61 @@ const StorageActivityCard = ({ hours }) => {
   );
   const requestData = useMemo(
     () =>
-      requestSeries.data.map(({ Bucket, ...values }) => ({ ...values, t: bucketEpoch(Bucket) })),
+      requestSeries.data.map(({ Bucket, ...values }) => {
+        const row = { t: bucketEpoch(Bucket) };
+        for (const [key, value] of Object.entries(values)) {
+          if (value > 0) row[key] = value;
+        }
+        return row;
+      }),
     [requestSeries]
   );
-  const hourAxis = {
+  const operationData = useMemo(
+    () =>
+      timeBuckets.map((b) => {
+        const row = { t: bucketEpoch(b.Bucket), Reads: 0, Writes: 0, Deletes: 0, Other: 0 };
+        for (const table of b.Clients) {
+          for (const [method, count] of Object.entries(table.Methods)) {
+            row[OPERATION_KIND[method] ?? "Other"] += Number(count) || 0;
+          }
+        }
+        return row;
+      }),
+    [timeBuckets]
+  );
+  const tableSeries = (series, data) => [
+    ...series.map((s, i) => ({
+      key: s.AppId,
+      name: s.AppName,
+      color: TABLE_COLORS[i % TABLE_COLORS.length],
+    })),
+    ...(data.some((row) => row.Other > 0)
+      ? [{ key: "Other", name: "Other tables", color: theme.palette.grey[500] }]
+      : []),
+  ];
+  const timeAxis = {
     type: "number",
     dataKey: "t",
     scale: "time",
-    domain: ["dataMin - 1800000", "dataMax + 1800000"],
+    domain: [`dataMin - ${bucketMinutes * 30000}`, `dataMax + ${bucketMinutes * 30000}`],
     tickFormatter: (value) => formatChartTime(value, hours),
     tick: { fontSize: 11 },
     tickMargin: 8,
   };
+  const tableOperations = (tableName) => {
+    const data = timeBuckets.map((b) => ({
+      t: bucketEpoch(b.Bucket),
+      ...(b.Clients.find((c) => c.AppId === tableName)?.Methods ?? {}),
+    }));
+    const series = Object.keys(METHOD_COLORS)
+      .filter((method) => data.some((row) => row[method] > 0))
+      .map((method) => ({ key: method, name: method, color: METHOD_COLORS[method] }));
+    return { data, series };
+  };
 
   return (
     <>
-      {hourBuckets.length > 0 && (
+      {timeBuckets.length > 0 && (
         <Card>
           <CardHeader
             title="Storage Timeline"
@@ -342,19 +425,26 @@ const StorageActivityCard = ({ hours }) => {
           />
           <CardContent sx={{ pt: 0 }}>
             <Grid container spacing={2}>
-              <TableHourChart
-                title="Data Written to Tables / hour"
-                data={writtenData}
-                series={writtenSeries.series}
-                unit="MB"
-                xAxis={hourAxis}
+              <StackedTimeChart
+                title={`Table Requests by Operation / ${perBucket}`}
+                data={operationData}
+                series={OPERATION_SERIES.filter((s) => operationData.some((row) => row[s.key] > 0))}
+                xAxis={timeAxis}
                 theme={theme}
               />
-              <TableHourChart
-                title="Table Requests / hour"
+              <StackedTimeChart
+                title={`Data Written to Tables / ${perBucket}`}
+                data={writtenData}
+                series={tableSeries(writtenSeries.series, writtenData)}
+                unit="MB"
+                xAxis={timeAxis}
+                theme={theme}
+              />
+              <StackedTimeChart
+                title={`Table Requests / ${perBucket}`}
                 data={requestData}
-                series={requestSeries.series}
-                xAxis={hourAxis}
+                series={tableSeries(requestSeries.series, requestData)}
+                xAxis={timeAxis}
                 theme={theme}
               />
             </Grid>
@@ -371,14 +461,37 @@ const StorageActivityCard = ({ hours }) => {
         offCanvas={{
           size: "lg",
           title: "Operations on this table",
-          children: (row) => (
-            <CippDataTable
-              noCard
-              title="Operations"
-              data={row.Methods ?? []}
-              simpleColumns={["Operation", "Requests", "Written", "Read", "Errors", "Throttled"]}
-            />
-          ),
+          children: (row) => {
+            const operations = tableOperations(row.Table);
+            return (
+              <Stack spacing={2}>
+                {operations.series.length > 0 && (
+                  <Grid container>
+                    <StackedTimeChart
+                      title={`Requests by Operation / ${perBucket}`}
+                      data={operations.data}
+                      series={operations.series}
+                      xAxis={timeAxis}
+                      theme={theme}
+                    />
+                  </Grid>
+                )}
+                <CippDataTable
+                  noCard
+                  title="Operations"
+                  data={row.Methods ?? []}
+                  simpleColumns={[
+                    "Operation",
+                    "Requests",
+                    "Written",
+                    "Read",
+                    "Errors",
+                    "Throttled",
+                  ]}
+                />
+              </Stack>
+            );
+          },
         }}
       />
     </>
@@ -543,7 +656,7 @@ const PoolChart = ({ data, xAxis, theme: t }) => (
   </SubChart>
 );
 
-const TableHourChart = ({ title, data, series, unit, xAxis, theme: t }) => (
+const StackedTimeChart = ({ title, data, series, unit, xAxis, theme: t }) => (
   <SubChart title={title}>
     <BarChart data={data} margin={{ left: 0, right: 12, top: 10, bottom: 10 }}>
       <CartesianGrid strokeDasharray="3 3" stroke={t.palette.divider} />
@@ -553,26 +666,17 @@ const TableHourChart = ({ title, data, series, unit, xAxis, theme: t }) => (
         {...chartTooltipStyle(t)}
         formatter={(value, name) => [unit ? `${value} ${unit}` : value, name]}
       />
-      <Legend />
-      {series.map((s, i) => (
+      <Legend itemSorter={null} />
+      {series.map((s) => (
         <Bar
-          key={s.AppId}
-          dataKey={s.AppId}
-          name={s.AppName}
-          stackId="tables"
+          key={s.key}
+          dataKey={s.key}
+          name={s.name}
+          stackId="stack"
           maxBarSize={14}
-          fill={clientColor(t, i)}
+          fill={s.color}
         />
       ))}
-      {data.some((row) => row.Other > 0) && (
-        <Bar
-          dataKey="Other"
-          name="Other tables"
-          stackId="tables"
-          maxBarSize={14}
-          fill={t.palette.grey[500]}
-        />
-      )}
     </BarChart>
   </SubChart>
 );

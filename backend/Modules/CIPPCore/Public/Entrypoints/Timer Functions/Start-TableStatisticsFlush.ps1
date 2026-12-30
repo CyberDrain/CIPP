@@ -4,11 +4,11 @@ function Start-TableStatisticsFlush {
     Timer function that saves the last 15 minutes' table storage request counts
     .DESCRIPTION
     Takes the per-table, per-method request counts AzBobbyTables kept since the last run and resets them. Saves one row
-    per table in the TableStatistics table (one partition per UTC day, kept 90 days by Start-TableCleanup) and the
+    per table for each 15 minutes in the TableStatistics table (one partition per UTC day, kept 90 days by Start-TableCleanup) and the
     day's rows in table-stats-yyyyMMdd.json in the log directory, kept 14 days, which CIPP Monitor reads. Only table
     names and counts are kept, never keys or values.
 
-    A later run in the same hour adds to that hour's counts from the day's file instead of replacing them.
+    A later run in the same 15 minutes adds to those counts from the day's file instead of replacing them.
 
     .FUNCTIONALITY
     Internal
@@ -22,11 +22,12 @@ function Start-TableStatisticsFlush {
         $Stats = @(Get-AzDataTableStatistic -Reset)
         if ($Stats.Count -eq 0) { return }
 
-        # Runs every 15 minutes, so each window falls within one UTC hour whatever the instance time zone.
+        # Runs every 15 minutes, so each run's counts belong to the quarter hour that just ended.
         $Now = [DateTime]::UtcNow
         $At = $Now.AddMinutes(-5)
         $Day = $At.ToString('yyyyMMdd')
         $Hour = $At.Hour
+        $Minute = $At.Minute - ($At.Minute % 15)
 
         $LogDirectory = $null
         try { $LogDirectory = [Craft.Services.LogBridge]::GetLogDirectory() } catch { $LogDirectory = $null }
@@ -38,15 +39,15 @@ function Start-TableStatisticsFlush {
             $Existing = [CIPP.CippJson]::ConvertFromJson([System.IO.File]::ReadAllText($FilePath))
             foreach ($Row in $Existing.rows) {
                 $Rows.Add($Row)
-                $ByKey["$($Row.hour)|$($Row.table)|$($Row.method)"] = $Row
+                $ByKey["$($Row.hour)|$([int]$Row.minute)|$($Row.table)|$($Row.method)"] = $Row
             }
         }
 
         foreach ($Stat in $Stats) {
-            $Key = "$Hour|$($Stat.Table)|$($Stat.Method)"
+            $Key = "$Hour|$Minute|$($Stat.Table)|$($Stat.Method)"
             $Row = $ByKey[$Key]
             if ($null -eq $Row) {
-                $Row = [ordered]@{ hour = $Hour; table = $Stat.Table; method = $Stat.Method; requests = 0L; bytesSent = 0L; bytesReceived = 0L; errors = 0L; throttled = 0L }
+                $Row = [ordered]@{ hour = $Hour; minute = $Minute; table = $Stat.Table; method = $Stat.Method; requests = 0L; bytesSent = 0L; bytesReceived = 0L; errors = 0L; throttled = 0L }
                 $Rows.Add($Row)
                 $ByKey[$Key] = $Row
             }
@@ -57,19 +58,20 @@ function Start-TableStatisticsFlush {
             $Row.throttled = [long]$Row.throttled + $Stat.Throttled
         }
 
-        $HourRows = @{}
+        $SlotRows = @{}
         foreach ($Row in $Rows) {
-            if ([int]$Row.hour -ne $Hour) { continue }
-            if (-not $HourRows.ContainsKey($Row.table)) { $HourRows[$Row.table] = [System.Collections.Generic.List[object]]::new() }
-            $HourRows[$Row.table].Add($Row)
+            if ([int]$Row.hour -ne $Hour -or [int]$Row.minute -ne $Minute) { continue }
+            if (-not $SlotRows.ContainsKey($Row.table)) { $SlotRows[$Row.table] = [System.Collections.Generic.List[object]]::new() }
+            $SlotRows[$Row.table].Add($Row)
         }
 
-        $Entities = foreach ($TableName in $HourRows.Keys) {
-            $Methods = $HourRows[$TableName]
+        $Entities = foreach ($TableName in $SlotRows.Keys) {
+            $Methods = $SlotRows[$TableName]
             $Entity = @{
                 PartitionKey  = $Day
-                RowKey        = '{0:D2}-{1}' -f $Hour, $TableName
+                RowKey        = '{0:D2}{1:D2}-{2}' -f $Hour, $Minute, $TableName
                 Hour          = $Hour
+                Minute        = $Minute
                 Table         = $TableName
                 Requests      = 0L
                 BytesSent     = 0L

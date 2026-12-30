@@ -9,7 +9,8 @@ function Invoke-ListInstanceDiagnostics {
         into a pass/warn/fail list with a suggested fix per finding; Timeline returns the raw
         buckets plus the restart and out-of-memory events, with the API clients that were
         busiest in the hour leading up to each event; Storage returns the table storage requests and
-        bytes per table and method over the window, and per table for each hour. Requires SuperAdmin access.
+        bytes per table and method over the window, and per table and method for each 15 minutes (each hour over 3 days,
+        each 3 hours beyond). Requires SuperAdmin access.
     #>
     [CmdletBinding()]
     param($Request, $TriggerMetadata)
@@ -59,22 +60,29 @@ function Invoke-ListInstanceDiagnostics {
             # One partition per UTC day, read whole except for the first day of the window.
             $StatsTable = Get-CIPPTable -TableName 'TableStatistics'
             $Totals = @{}
-            # Rows come back in day and hour order, so the hours stay in time order.
-            $HourTables = [ordered]@{}
+            $BucketMinutes = if ($Hours -le 24) { 15 } elseif ($Hours -le 72) { 60 } else { 180 }
+            $Buckets = [System.Collections.Generic.SortedDictionary[string, object]]::new()
             for ($Day = $WindowStart.Date; $Day -le $Now.Date; $Day = $Day.AddDays(1)) {
                 $Filter = "PartitionKey eq '$($Day.ToString('yyyyMMdd'))'"
                 if ($Day -eq $WindowStart.Date) { $Filter += " and RowKey ge '$($WindowStart.ToString('HH'))'" }
                 foreach ($Row in Get-CIPPAzDataTableEntity @StatsTable -Filter $Filter) {
                     $Name = [string]$Row.Table
-                    $Stamp = $Day.AddHours([int]$Row.Hour).ToString("yyyy-MM-ddTHH:00:00'Z'")
-                    if (-not $HourTables.Contains($Stamp)) { $HourTables[$Stamp] = [System.Collections.Generic.List[object]]::new() }
-                    $HourTables[$Stamp].Add([PSCustomObject]@{ Table = $Name; Requests = [long]$Row.Requests; BytesSent = [long]$Row.BytesSent })
+                    # Rows saved before the 15-minute flush have no Minute and fall in the hour's first bucket.
+                    $Offset = [int]$Row.Hour * 60 + [int]$Row.Minute
+                    $Stamp = $Day.AddMinutes($Offset - $Offset % $BucketMinutes).ToString("yyyy-MM-ddTHH:mm:00'Z'")
+                    $Bucket = $Buckets[$Stamp]
+                    if ($null -eq $Bucket) { $Bucket = @{}; $Buckets[$Stamp] = $Bucket }
+                    $Slot = $Bucket[$Name]
+                    if ($null -eq $Slot) { $Slot = @{ Table = $Name; Requests = 0L; BytesSent = 0L; Methods = @{} }; $Bucket[$Name] = $Slot }
+                    $Slot.Requests = $Slot.Requests + [long]$Row.Requests
+                    $Slot.BytesSent = $Slot.BytesSent + [long]$Row.BytesSent
                     $Total = $Totals[$Name]
                     if ($null -eq $Total) {
                         $Total = @{ Requests = 0L; BytesSent = 0L; BytesReceived = 0L; Errors = 0L; Throttled = 0L; Methods = @{} }
                         $Totals[$Name] = $Total
                     }
                     foreach ($Method in [CIPP.CippJson]::ConvertFromJson([string]$Row.Methods)) {
+                        $Slot.Methods[[string]$Method.method] = [long]$Slot.Methods[[string]$Method.method] + [long]$Method.requests
                         $Counts = $Total.Methods[[string]$Method.method]
                         if ($null -eq $Counts) {
                             $Counts = @{ Requests = 0L; BytesSent = 0L; BytesReceived = 0L; Errors = 0L; Throttled = 0L }
@@ -108,8 +116,9 @@ function Invoke-ListInstanceDiagnostics {
                 StatusCode = [HttpStatusCode]::OK
                 Body       = @{
                     Results = @{
-                        Tables = @($Tables | Sort-Object -Property BytesSent -Descending)
-                        Hours  = @(foreach ($Stamp in $HourTables.Keys) { [PSCustomObject]@{ Hour = $Stamp; Tables = @($HourTables[$Stamp]) } })
+                        Tables        = @($Tables | Sort-Object -Property BytesSent -Descending)
+                        BucketMinutes = $BucketMinutes
+                        Buckets       = @(foreach ($Stamp in $Buckets.Keys) { [PSCustomObject]@{ Time = $Stamp; Tables = @($Buckets[$Stamp].Values) } })
                     }
                 }
             }

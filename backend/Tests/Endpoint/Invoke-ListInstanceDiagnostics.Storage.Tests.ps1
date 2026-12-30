@@ -1,4 +1,4 @@
-# Storage sums the hourly TableStatistics rows per table and method over the window, busiest writer first, and lists each hour's tables.
+# Storage sums the 15-minute TableStatistics rows per table and method over the window, busiest writer first, and lists each time bucket's tables.
 
 BeforeAll {
     $RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
@@ -21,11 +21,11 @@ BeforeAll {
     . (Join-Path $RepoRoot 'Modules/CIPPHTTP/Public/Entrypoints/HTTP Functions/CIPP/Settings/Invoke-ListInstanceDiagnostics.ps1')
 
     function New-StatRow {
-        param($Table, $Hour, $Methods)
+        param($Table, $Hour, $Minute, $Methods)
         $Json = [CIPP.CippJson]::ToJson(@($Methods), 5)
         $Requests = 0; $BytesSent = 0
         foreach ($Method in $Methods) { $Requests += $Method.requests; $BytesSent += $Method.bytesSent }
-        [pscustomobject]@{ PartitionKey = 'd'; RowKey = ('{0:D2}-{1}' -f $Hour, $Table); Hour = $Hour; Table = $Table; Requests = $Requests; BytesSent = $BytesSent; Methods = $Json }
+        [pscustomobject]@{ PartitionKey = 'd'; RowKey = ('{0:D2}{1:D2}-{2}' -f $Hour, [int]$Minute, $Table); Hour = $Hour; Minute = $Minute; Table = $Table; Requests = $Requests; BytesSent = $BytesSent; Methods = $Json }
     }
 }
 
@@ -36,7 +36,7 @@ Describe 'Invoke-ListInstanceDiagnostics Storage' {
             $script:Filters.Add($Filter)
             if ($Context -ne 'TableStatistics') { return }
             New-StatRow -Table 'Config' -Hour 0 -Methods @(@{ method = 'GET'; requests = 4; bytesSent = 0; bytesReceived = 100; errors = 0; throttled = 0 })
-            New-StatRow -Table 'CippLogs' -Hour 23 -Methods @(
+            New-StatRow -Table 'CippLogs' -Hour 23 -Minute 45 -Methods @(
                 @{ method = 'BATCH'; requests = 2; bytesSent = 5000; bytesReceived = 20; errors = 1; throttled = 0 }
                 @{ method = 'GET'; requests = 3; bytesSent = 0; bytesReceived = 300; errors = 0; throttled = 1 }
             )
@@ -61,12 +61,26 @@ Describe 'Invoke-ListInstanceDiagnostics Storage' {
         ($Tables[0].Methods | Where-Object Method -EQ 'BATCH').BytesSent | Should -Be (5000 * $Days)
         $Tables[1].Table | Should -Be 'Config'
 
-        $Hours = $Response.Body.Results.Hours
-        $Hours.Count | Should -Be (2 * $Days)
-        $Hours[-2].Hour | Should -Be ('{0}T00:00:00Z' -f [DateTime]::UtcNow.ToString('yyyy-MM-dd'))
-        $Hours[-1].Hour | Should -Be ('{0}T23:00:00Z' -f [DateTime]::UtcNow.ToString('yyyy-MM-dd'))
-        $Hours[-1].Tables[0].Table | Should -Be 'CippLogs'
-        $Hours[-1].Tables[0].Requests | Should -Be 5
-        $Hours[-1].Tables[0].BytesSent | Should -Be 5000
+        $Response.Body.Results.BucketMinutes | Should -Be 60
+        $Buckets = $Response.Body.Results.Buckets
+        $Buckets.Count | Should -Be (2 * $Days)
+        $Buckets[-2].Time | Should -Be ('{0}T00:00:00Z' -f [DateTime]::UtcNow.ToString('yyyy-MM-dd'))
+        $Buckets[-1].Time | Should -Be ('{0}T23:00:00Z' -f [DateTime]::UtcNow.ToString('yyyy-MM-dd'))
+        $Buckets[-1].Tables[0].Table | Should -Be 'CippLogs'
+        $Buckets[-1].Tables[0].Requests | Should -Be 5
+        $Buckets[-1].Tables[0].BytesSent | Should -Be 5000
+        $Buckets[-1].Tables[0].Methods.BATCH | Should -Be 2
+        $Buckets[-1].Tables[0].Methods.GET | Should -Be 3
+    }
+
+    It 'keeps 15-minute buckets for a day or less and puts rows without a minute in the first' {
+        $Response = Invoke-ListInstanceDiagnostics -Request ([pscustomobject]@{ Params = @{ CIPPEndpoint = 'ListInstanceDiagnostics' }; Query = [pscustomobject]@{ Action = 'Storage'; Hours = 24 } })
+
+        $Response.Body.Results.BucketMinutes | Should -Be 15
+        $Today = [DateTime]::UtcNow.ToString('yyyy-MM-dd')
+        $Stamps = @($Response.Body.Results.Buckets.Time)
+        $Stamps | Should -Contain ('{0}T00:00:00Z' -f $Today)
+        $Stamps | Should -Contain ('{0}T23:45:00Z' -f $Today)
+        $Stamps[-1] | Should -Be ('{0}T23:45:00Z' -f $Today)
     }
 }

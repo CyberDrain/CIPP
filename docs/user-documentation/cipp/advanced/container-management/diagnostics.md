@@ -74,7 +74,7 @@ Selecting a row shows the log lines for that client, with their timestamp, level
 
 How much the instance read from and wrote to each of its storage tables in the window, the table written to most first. Use it to find which feature is behind a storage account that keeps growing or a jump in storage costs. It covers only table names and amounts, never what is stored in them. The counts are saved every 15 minutes and kept for 90 days, so the latest activity appears after the next save.
 
-The **Storage Timeline** above the table shows the same activity hour by hour: how much data was written to tables and how many requests were sent, split by the four busiest tables, with the rest grouped as **Other tables**. Use it to see when a table was busy and match that to what ran at the time.
+The **Storage Timeline** above the table shows the same activity over time, in 15-minute steps for windows up to a day (hourly for 3 days, every 3 hours beyond). The first chart splits requests into reads, writes and deletes across all tables. The next two show how much data was written and how many requests were sent, split by the eight busiest tables, with the rest grouped as **Other tables**. Use them to see when a table was busy and match that to what ran at the time.
 
 | Column    | Description                                                                                   |
 | --------- | --------------------------------------------------------------------------------------------- |
@@ -85,6 +85,6 @@ The **Storage Timeline** above the table shows the same activity hour by hour: h
 | Errors    | Requests that failed.                                                                         |
 | Throttled | Requests the storage account turned away because it was busy.                                 |
 
-Selecting a row breaks the table's numbers down by operation: **GET** reads, **PUT**, **MERGE**, **POST** and **BATCH** write (BATCH sends many rows in one request), and **DELETE** and **BATCH-DELETE** remove rows. Deletes are counted as requests but not as data written.
+Selecting a row charts that table on its own over the window and breaks its numbers down by operation: **GET** reads, **PUT**, **MERGE**, **POST** and **BATCH** write (BATCH sends many rows in one request), and **DELETE** and **BATCH-DELETE** remove rows. Deletes are counted as requests but not as data written.
 
 {% include "../../../../../.gitbook/includes/feature-request.md" %}

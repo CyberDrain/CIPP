@@ -81,8 +81,13 @@ export const CippWizardOffboarding = (props) => {
       .filter((mb) => mb.reasons.length > 0)
   }, [convertToShared, mailboxUsage.isSuccess, mailboxUsage.data, selectedUsers])
 
+  // Back remounts this step: turn scheduling on once when three users are reached, so turning it off
+  // is kept. Records the tenant, because applying defaults below turns off every field that is true.
   useEffect(() => {
-    if (selectedUsers.length >= 3) {
+    const scheduleForTenant = selectedUsers.length >= 3 ? currentTenant?.value : null
+    if (formControl.getValues('HIDDEN_appliedScheduleForTenant') === scheduleForTenant) return
+    formControl.setValue('HIDDEN_appliedScheduleForTenant', scheduleForTenant)
+    if (scheduleForTenant) {
       formControl.setValue('Scheduled.enabled', true)
     }
   }, [selectedUsers])

@@ -1,7 +1,9 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { act, waitFor, screen } from '@testing-library/react'
 import { useForm } from 'react-hook-form'
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
+import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns'
 import { renderWithProviders } from '../../test-utils'
 import { CippWizardOffboarding } from '../../../src/components/CippWizard/CippWizardOffboarding'
 import { ApiGetCall } from '../../../src/api/ApiCall'
@@ -277,5 +279,49 @@ describe('CippWizardOffboarding', () => {
       await waitFor(() => expect(screen.getAllByText('Copying the OneDrive')).toHaveLength(1))
       expect(screen.getByText(/outside CIPP's control/)).toBeInTheDocument()
     })
+  })
+})
+
+describe('CippWizardOffboarding - scheduling default', () => {
+  const users = (count) => Array.from({ length: count }, (_, i) => ({ value: `user-${i}` }))
+
+  // The wizard only renders the current step, so Back mounts this one again.
+  let setShown
+  function BackHarness({ defaultValues }) {
+    const [shown, setShownState] = useState(true)
+    const formControl = useForm({ mode: 'onChange', defaultValues })
+    useEffect(() => {
+      formApi = formControl
+      setShown = setShownState
+    }, [formControl])
+    return shown ? <CippWizardOffboarding formControl={formControl} currentStep={2} /> : null
+  }
+  const goBackAndForth = (change) => {
+    act(() => setShown(false))
+    if (change) act(change)
+    act(() => setShown(true))
+  }
+
+  it('turns scheduling on once for three users and keeps it off after Back', () => {
+    renderWithProviders(
+      <LocalizationProvider dateAdapter={AdapterDateFns}>
+        <BackHarness
+          defaultValues={{
+            tenantFilter: { value: 'contoso.com' },
+            user: users(3),
+            Scheduled: { enabled: false },
+          }}
+        />
+      </LocalizationProvider>
+    )
+    expect(formApi.getValues('Scheduled.enabled')).toBe(true)
+
+    act(() => formApi.setValue('Scheduled.enabled', false))
+    goBackAndForth()
+    expect(formApi.getValues('Scheduled.enabled')).toBe(false)
+
+    goBackAndForth(() => formApi.setValue('user', users(2)))
+    goBackAndForth(() => formApi.setValue('user', users(3)))
+    expect(formApi.getValues('Scheduled.enabled')).toBe(true)
   })
 })

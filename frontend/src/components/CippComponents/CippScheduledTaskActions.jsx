@@ -2,6 +2,16 @@
 import { CippIcons } from "../../utils/icon-registry"
 import { usePermissions } from "../../hooks/use-permissions";
 
+// The scheduler form drops an alert's tenant list and alert settings, so an alert opens on its own page.
+// A visible alert task is not in the alert list, so it stays here.
+const openAlertOr = (openTask, query = "") => (row) => {
+  if (/^Get-CIPPAlert/i.test(row.Command) && /^true$/i.test(row.Hidden)) {
+    window.location.href = `/tenant/administration/alert-configuration/alert?id=${row.RowKey}${query}`;
+  } else {
+    openTask(row);
+  }
+};
+
 export const CippScheduledTaskActions = (drawerHandlers = {}, { hideActions = [] } = {}) => {
   const { checkPermissions } = usePermissions();
   const canWriteScheduler = checkPermissions(["CIPP.Scheduler.ReadWrite"]);
@@ -28,11 +38,12 @@ export const CippScheduledTaskActions = (drawerHandlers = {}, { hideActions = []
     {
       label: "Edit Job",
       pinned: true,
-      customFunction:
+      customFunction: openAlertOr(
         drawerHandlers.openEditDrawer ||
-        ((row) => {
-          window.location.href = `/cipp/scheduler/job?id=${row.RowKey}`;
-        }),
+          ((row) => {
+            window.location.href = `/cipp/scheduler/job?id=${row.RowKey}`;
+          })
+      ),
       multiPost: false,
       icon: <CippIcons.Edit />,
       color: "success",
@@ -42,11 +53,13 @@ export const CippScheduledTaskActions = (drawerHandlers = {}, { hideActions = []
     },
     {
       label: "Clone Job",
-      customFunction:
+      customFunction: openAlertOr(
         drawerHandlers.openCloneDrawer ||
-        ((row) => {
-          window.location.href = `/cipp/scheduler/job?id=${row.RowKey}&Clone=True`;
-        }),
+          ((row) => {
+            window.location.href = `/cipp/scheduler/job?id=${row.RowKey}&Clone=True`;
+          }),
+        "&clone=true"
+      ),
       multiPost: false,
       icon: <CippIcons.CopyAll />,
       color: "success",

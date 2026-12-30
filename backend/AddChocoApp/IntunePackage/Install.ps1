@@ -58,18 +58,23 @@ try {
                 & "$chocoPath" install $Packagename -y $CustomRepoString
             }
         }
+        $ExitCode = $LASTEXITCODE
         Write-Host 'Completed.'
     }
     catch {
         Write-Host "Install/upgrade error: $($_.Exception.Message)"
+        $ExitCode = 1
     }
 
 }
 catch {
     Write-Host "Error encountered: $($_.Exception.Message)"
+    $ExitCode = 1
 }
 finally {
     if ($Trace) { Stop-Transcript }
 }
 
-exit $?
+# Intune runs this without -File, where exit alone turns every non-zero code into 1.
+$host.SetShouldExit($ExitCode)
+exit $ExitCode

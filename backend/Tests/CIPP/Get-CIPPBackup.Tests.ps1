@@ -5,21 +5,26 @@ BeforeAll {
     $BackendRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
 
     function Get-CippTable { param($tablename) @{ TableName = $tablename } }
-    # Applies the filter as Azure Table does: ordinal comparisons, all joined by 'and'
+    # No tenant is known to CIPP here, so only the RowKey range can find a backup
+    function Get-CIPPTenantLookup { @{} }
+    # Applies the filter as Azure Table does: ordinal comparisons, a missing column never matches, 'and' before 'or'
     function Get-CIPPAzDataTableEntity {
         param($TableName, $Filter, $Property)
-        $Terms = @($Filter -split ' and ')
+        $Calculator = [System.Data.DataTable]::new()
         foreach ($Row in $script:Rows) {
-            $Matched = foreach ($Term in $Terms) {
-                if ($Term -notmatch "^(\w+) (eq|gt|lt) '(.*)'$") { throw "Unsupported filter term: $Term" }
-                $Order = [string]::CompareOrdinal($Row.($Matches[1]), $Matches[3])
-                switch ($Matches[2]) { 'eq' { $Order -eq 0 } 'gt' { $Order -gt 0 } 'lt' { $Order -lt 0 } }
-            }
-            if ($Matched -notcontains $false) { $Row }
+            $Expression = [regex]::Replace($Filter, "(\w+) (eq|gt|lt) '([^']*)'", {
+                    param($Term)
+                    $Value = $Row.($Term.Groups[1].Value)
+                    if ($null -eq $Value) { return 'false' }
+                    $Order = [string]::CompareOrdinal($Value, $Term.Groups[3].Value)
+                    "$(switch ($Term.Groups[2].Value) { 'eq' { $Order -eq 0 } 'gt' { $Order -gt 0 } 'lt' { $Order -lt 0 } })"
+                })
+            if ($Calculator.Compute($Expression, '')) { $Row }
         }
     }
 
     . (Join-Path $BackendRoot 'Modules/CIPPCore/Public/ConvertTo-CIPPODataFilterValue.ps1')
+    . (Join-Path $BackendRoot 'Modules/CIPPCore/Public/Get-CIPPTenantPartitionKey.ps1')
     . (Join-Path $BackendRoot 'Modules/CIPPCore/Public/Get-CIPPBackup.ps1')
 
     $script:Rows = foreach ($Key in @(

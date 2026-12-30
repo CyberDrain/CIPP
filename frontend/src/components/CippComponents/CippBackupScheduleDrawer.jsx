@@ -8,7 +8,7 @@ import CippFormComponent from "./CippFormComponent";
 import { CippFormTenantSelector } from "./CippFormTenantSelector";
 import { CippApiResults } from "./CippApiResults";
 import { useSettings } from "../../hooks/use-settings";
-import { ApiPostCall } from "../../api/ApiCall";
+import { ApiGetCall, ApiPostCall } from "../../api/ApiCall";
 import { omit } from "lodash";
 
 export const CippBackupScheduleDrawer = ({
@@ -42,6 +42,12 @@ export const CippBackupScheduleDrawer = ({
   const createBackup = ApiPostCall({
     urlFromData: true,
     relatedQueryKeys: [`BackupTasks-${userSettingsDefaults.currentTenant}`],
+  });
+
+  // Same request and key as the tenant selector below, so it is fetched once
+  const tenantList = ApiGetCall({
+    url: "/api/ListTenants?AllTenantSelector=true",
+    queryKey: "ListTenants-FormAllTenantSelector",
   });
 
   const { isValid, isDirty } = useFormState({ control: formControl.control });
@@ -80,9 +86,13 @@ export const CippBackupScheduleDrawer = ({
     startDate.setHours(0, 0, 0, 0);
     const unixTime = Math.floor(startDate.getTime() / 1000) - 45;
     const tenantFilter = values.tenantFilter || userSettingsDefaults.currentTenant;
+    // The schedule is stored under this value. A tenant's default domain can change, its customerId cannot.
+    const customerId = tenantList.data?.find?.(
+      (tenant) => tenant.defaultDomainName === tenantFilter,
+    )?.customerId;
 
     const shippedValues = {
-      TenantFilter: tenantFilter,
+      TenantFilter: customerId ?? tenantFilter,
       Name: `CIPP Backup - ${tenantFilter}`,
       Command: { value: `New-CIPPBackup` },
       Parameters: {
@@ -140,7 +150,7 @@ export const CippBackupScheduleDrawer = ({
                 variant="contained"
                 color="primary"
                 onClick={formControl.handleSubmit(handleSubmit)}
-                disabled={createBackup.isPending || !isValid}
+                disabled={createBackup.isPending || !isValid || !tenantList.isSuccess}
               >
                 {createBackup.isPending
                   ? "Creating Schedule..."

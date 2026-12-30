@@ -36,6 +36,15 @@ Describe 'Add-CIPPScheduledTask run now' {
         $RunNow.'x-ms-client-principal-name' | Should -Be 'runner@msp.example'
     }
 
+    It 'logs the current domain of a task stored by customerId' {
+        function Get-Tenants { param($TenantFilter) [pscustomobject]@{ customerId = $TenantFilter; defaultDomainName = 'contoso.com' } }
+        Mock Get-CIPPAzDataTableEntity { [pscustomobject]@{ PartitionKey = 'ScheduledTask'; RowKey = 'task-1'; Name = 'Backup'; Tenant = '11111111-1111-1111-1111-111111111111'; Recurrence = '1d'; ScheduledTime = '0'; TaskState = 'Planned' } }
+        $null = Add-CIPPScheduledTask -RowKey 'task-1' -RunNow -Headers $script:Runner
+
+        $script:Saved.Tenant | Should -Be '11111111-1111-1111-1111-111111111111'
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $message -like '*scheduled to run now' -and $Tenant -eq 'contoso.com' }
+    }
+
     It 'leaves the creator''s stored headers in place for later runs' {
         $null = Add-CIPPScheduledTask -RowKey 'task-1' -RunNow -Headers $script:Runner
 

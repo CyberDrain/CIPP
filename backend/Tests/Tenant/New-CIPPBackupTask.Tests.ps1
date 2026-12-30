@@ -25,3 +25,29 @@ Describe 'New-CIPPBackupTask users' {
         Should -Invoke New-GraphGetRequest -Times 1 -ParameterFilter { $uri -eq 'https://graph.microsoft.com/beta/users?$top=999' -and $Stream }
     }
 }
+
+Describe 'New-CIPPBackupTask alerts' {
+    BeforeAll {
+        function Get-CIPPTable { param($TableName) @{ TableName = $TableName } }
+        function Get-Tenants { [pscustomobject]@{ customerId = 'contoso-id'; defaultDomainName = 'contoso.com'; initialDomainName = 'contoso.onmicrosoft.com' } }
+        function Get-CIPPAzDataTableEntity {
+            param($TableName, $Filter)
+            foreach ($Tenant in 'contoso.com', 'contoso.onmicrosoft.com', 'contoso-id', 'fabrikam.com') {
+                if ($TableName -eq 'WebhookRules') {
+                    [pscustomobject]@{ RowKey = $Tenant; Tenants = "[{`"value`":`"other.com`"},{`"value`":`"$Tenant`"}]" }
+                } else {
+                    [pscustomobject]@{ RowKey = $Tenant; Tenant = $Tenant; command = 'Get-CIPPAlertMFAAdmins' }
+                }
+            }
+        }
+        . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Get-CIPPTenantLookup.ps1')
+        . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Get-CIPPTenantPartitionKey.ps1')
+    }
+
+    It 'captures the <Task> stored under any domain or the customerId of the tenant, and no other tenant''s' -ForEach @(
+        @{ Task = 'CippWebhookAlerts' }
+        @{ Task = 'CippScriptedAlerts' }
+    ) {
+        (New-CIPPBackupTask -Task $Task -TenantFilter 'contoso.com').RowKey | Should -Be @('contoso.com', 'contoso.onmicrosoft.com', 'contoso-id')
+    }
+}

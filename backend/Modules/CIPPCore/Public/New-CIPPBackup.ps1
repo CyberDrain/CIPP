@@ -90,6 +90,9 @@ function New-CIPPBackup {
             $TableName = 'CIPPBackup'
             $ContainerName = 'cipp-backups'
         } else {
+            # A schedule can hold the tenant's customerId
+            $BackupTenant = @(Get-Tenants -TenantFilter $TenantFilter)
+            if ($BackupTenant.Count -eq 1) { $TenantFilter = $BackupTenant[0].defaultDomainName }
             $RowKey = "$($TenantFilter)_$Stamp"
             $TableName = 'ScheduledBackup'
             $ContainerName = 'scheduled-backups'
@@ -163,7 +166,6 @@ function New-CIPPBackup {
                 }
             } | Write-CIPPBackupBlob -Resource $Resource -ConnectionString $ConnectionString
         } else {
-            $BackupTenant = @(Get-Tenants -TenantFilter $TenantFilter)
             if ($BackupTenant.Count -eq 1) { $Entity['customerId'] = $BackupTenant[0].customerId }
             $Entity['TenantFilter'] = $TenantFilter
             # Entries per item; an item whose capture failed is left out, as it was from a single JSON backup.

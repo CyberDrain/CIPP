@@ -47,8 +47,9 @@ function Invoke-ExecListBackup {
     $Result = Get-CIPPBackup @CippBackupParams
 
     if ($Type -eq 'Scheduled') {
-        # Tenant backups are keyed '<tenant>_<date>'; keep only the tenants the caller may see.
-        $Result = $Result | ForEach-Object { [pscustomobject]@{ Tenant = ($_.RowKey -split '_')[0]; Row = $_ } } |
+        # Keep only the tenants the caller may see. Older backups name their tenant only in the '<domain>_<date>' key.
+        $TenantLookup = Get-CIPPTenantLookup
+        $Result = $Result | ForEach-Object { [pscustomobject]@{ Tenant = $TenantLookup["$($_.customerId ? $_.customerId : ($_.RowKey -split '_')[0])"].customerId; Row = $_ } } |
             Select-CippAllowedTenantData -TenantProperty 'Tenant' | ForEach-Object { $_.Row }
     }
 
@@ -79,10 +80,11 @@ function Invoke-ExecListBackup {
                     $Items = if ($ItemCounts) {
                         @(foreach ($Name in $ItemCounts.Keys) { if ($ItemCounts[$Name]) { $Name } })
                     } else {
-                        ($item.PSObject.Properties | Where-Object { $_.Name -notin @('TenantFilter', 'ETag', 'PartitionKey', 'RowKey', 'Timestamp', 'OriginalEntityId', 'SplitOverProps', 'PartIndex', 'Backup', 'BackupIsBlob', 'BackupItems') -and $_.Value }).Name
+                        ($item.PSObject.Properties | Where-Object { $_.Name -notin @('TenantFilter', 'ETag', 'PartitionKey', 'RowKey', 'Timestamp', 'OriginalEntityId', 'SplitOverProps', 'PartIndex', 'Backup', 'BackupIsBlob', 'BackupItems', 'customerId') -and $_.Value }).Name
                     }
+                    $Domain = ($item.RowKey -split '_')[0]
                     [PSCustomObject]@{
-                        TenantFilter = $item.RowKey -match '^(.*?)_' | ForEach-Object { $matches[1] }
+                        TenantFilter = $TenantLookup["$($item.customerId ? $item.customerId : $Domain)"].defaultDomainName ?? $Domain
                         BackupName   = $item.RowKey
                         Timestamp    = $item.Timestamp
                         Items        = $Items

@@ -285,7 +285,7 @@ Describe 'Invoke-EditGroup - membership' {
 
             $Response = Invoke-EditGroup -Request $Request
 
-            $Response.Body.Results | Should -Contain 'Error - The group must have at least one owner.'
+            $Response.Body.Results | Should -Contain 'Error - Failed to add member sseck@contoso.com to All Office group: The group must have at least one owner.'
             "$($Response.Body.Results)" | Should -Not -BeLike '*Request_BadRequest*'
         }
 
@@ -303,7 +303,22 @@ Describe 'Invoke-EditGroup - membership' {
 
             $Response = Invoke-EditGroup -Request $Request
 
-            $Response.Body.Results | Should -Contain 'Error - Cannot Update a mail-enabled security groups and or distribution list.'
+            $Response.Body.Results | Should -Contain 'Error - Failed to add member sseck@contoso.com to All Office group: Cannot Update a mail-enabled security groups and or distribution list.'
+        }
+    }
+
+    Context 'Refused members without a sign-in name' {
+        It 'names a <What> in the error' -ForEach @(
+            @{ What = 'nested group'; Body = @{ AddMember = @([pscustomobject]@{ label = 'Nested (Security)'; value = 'nested-guid'; addedFields = [pscustomobject]@{ userPrincipalName = $null; displayName = 'Nested' } }) }; Expected = 'Failed to add member Nested (nested-guid) to All Office group: Refused' }
+            @{ What = 'device'; Body = @{ RemoveMember = @([pscustomobject]@{ label = 'LAPTOP-1'; value = 'device-guid' }) }; Expected = 'Failed to remove member LAPTOP-1 (device-guid) from All Office group: Refused' }
+        ) {
+            Mock -CommandName New-GraphBulkRequest -MockWith {
+                foreach ($Item in $Requests) { [pscustomobject]@{ id = $Item.id; status = 403; body = [pscustomobject]@{ error = 'Refused' } } }
+            }
+
+            $Response = Invoke-EditGroup -Request (New-GroupRequest -GroupType 'Security' -Body $Body)
+
+            $Response.Body.Results | Should -Be @("Error - $Expected")
         }
     }
 

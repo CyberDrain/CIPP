@@ -11941,12 +11941,20 @@
                         "addedFields": {
                           "type": "object",
                           "properties": {
+                            "displayName": {
+                              "type": "string",
+                              "description": "Shown in the results for a member without a sign-in name, such as a group"
+                            },
                             "userPrincipalName": {
                               "type": "string",
                               "description": "Add to group user action and edit group page sends in different formats, so we need to handle both"
                             }
                           },
                           "description": "Add to group user action and edit group page sends in different formats, so we need to handle both"
+                        },
+                        "label": {
+                          "type": "string",
+                          "description": "Shown in the results for a member without a sign-in name, such as a group"
                         },
                         "value": {
                           "type": "string",
@@ -12130,6 +12138,9 @@
                               "type": "string"
                             }
                           }
+                        },
+                        "label": {
+                          "type": "string"
                         },
                         "value": {
                           "type": "string"

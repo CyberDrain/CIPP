@@ -234,6 +234,22 @@ Describe 'Invoke-EditGroup - membership' {
             }
         }
 
+        It 'adds a member listed twice only once' {
+            # Graph refuses the whole batch when two requests share an id
+            Mock -CommandName New-GraphGetRequest -MockWith { [pscustomobject]@{ id = 'user-guid' } } -ParameterFilter { $uri -like '*/users/*' }
+            $Request = New-GroupRequest -GroupType 'Security' -Body @{
+                AddMember = @(
+                    New-Member -Upn 'sseck@contoso.com' -Value 'user-guid'
+                    foreach ($Upn in 'sseck@contoso.com', 'SSeck@contoso.com') { [pscustomobject]@{ addedFields = [pscustomobject]@{ userPrincipalName = $Upn } } }
+                )
+            }
+
+            $Response = Invoke-EditGroup -Request $Request
+
+            Should -Invoke New-GraphBulkRequest -Times 1 -Exactly -ParameterFilter { $Requests.Count -eq 1 }
+            $Response.Body.Results | Should -Be @('Success - Added member sseck@contoso.com to All Office group')
+        }
+
         It 'reports success per member once the batch comes back clean' {
             $Request = New-GroupRequest -GroupType 'Security' -Body @{
                 AddMember = @(New-Member -Upn 'sseck@contoso.com' -Value 'user-guid')

@@ -111,6 +111,7 @@ function Invoke-EditGroup {
     }
 
     if ($AddMembers) {
+        $SeenMemberIDs = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
         foreach ($AddMember in $AddMembers) {
             try {
                 # Add to group user action and edit group page sends in different formats, so we need to handle both
@@ -119,6 +120,8 @@ function Invoke-EditGroup {
                 if (!$MemberID) {
                     $MemberID = (New-GraphGetRequest -uri "https://graph.microsoft.com/beta/users/$([uri]::EscapeDataString($Member))" -tenantid $TenantId).id
                 }
+                # Graph refuses the whole batch when the same member is in it twice
+                if (-not $SeenMemberIDs.Add($MemberID)) { continue }
 
                 if ($GroupType -eq 'Distribution List' -or $GroupType -eq 'Mail-Enabled Security') {
                     $AddMemberGuid = [Guid]::NewGuid().ToString()

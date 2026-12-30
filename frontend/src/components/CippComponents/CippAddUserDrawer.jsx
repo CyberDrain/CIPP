@@ -4,6 +4,7 @@ import { Alert, Button, Box } from "@mui/material";
 import { useForm, useWatch, useFormState } from "react-hook-form";
 import { CippOffCanvas } from "./CippOffCanvas";
 import { CippApiResults } from "./CippApiResults";
+import { CippHybridTenantWarning } from "./CippHybridTenantWarning";
 import { useSettings } from "../../hooks/use-settings";
 import { ApiPostCall } from "../../api/ApiCall";
 import CippAddEditUser from "../CippFormPages/CippAddEditUser";
@@ -195,6 +196,13 @@ export const CippAddUserDrawer = ({
               User creation is single-tenant only. Select a specific tenant using the tenant
               selector before adding a user — with "All Tenants" selected no user will be created.
             </Alert>
+          )}
+          {!isAllTenants && (
+            <CippHybridTenantWarning
+              key={userSettingsDefaults.currentTenant}
+              tenantFilter={userSettingsDefaults.currentTenant}
+              sx={{ mb: 2 }}
+            />
           )}
           <CippAddEditUser
             key={formResetKey}

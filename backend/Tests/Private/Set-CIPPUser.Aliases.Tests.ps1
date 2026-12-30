@@ -59,4 +59,21 @@ Describe 'User aliases' {
         $script:Tried | Should -Be @('new@contoso.com', 'user@contoso.com')
         $Result.Results | Should -Contain 'Success. Added aliases to user.'
     }
+
+    It 'Edit User keeps a primary address that differs from the sign-in name' {
+        $script:Mail = 'renamed@contoso.com'
+        $null = Set-CIPPUser -UserObj (New-TestUserObj 'new@contoso.com')
+        $script:Tried | Should -Be @('new@contoso.com', 'renamed@contoso.com')
+    }
+
+    It 'Edit User moves the primary address along when the sign-in name changes too' {
+        $null = Set-CIPPUser -UserObj (New-TestUserObj 'new@contoso.com' 'newname')
+        $script:Mail | Should -Be 'newname@contoso.com'
+    }
+
+    It 'Edit User keeps the primary address when the new sign-in name is refused' {
+        Mock -CommandName New-GraphPostRequest -ParameterFilter { $body -like '*userPrincipalName*' } -MockWith { throw 'userPrincipalName already exists' }
+        $null = Set-CIPPUser -UserObj (New-TestUserObj 'new@contoso.com' 'newname')
+        $script:Mail | Should -Be 'user@contoso.com'
+    }
 }

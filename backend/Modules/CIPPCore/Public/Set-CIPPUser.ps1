@@ -93,6 +93,7 @@ function Set-CIPPUser {
         }
         $bodyToShip = ConvertTo-Json -Depth 10 -InputObject $BodyToship -Compress
         $null = New-GraphPostRequest -uri "https://graph.microsoft.com/beta/users/$($UserObj.id)" -tenantid $UserObj.tenantFilter -type PATCH -body $BodyToship -verbose
+        $UserEdited = $true
         $Results.Add( 'Success. The user has been edited.' )
         Write-LogMessage -API $APIName -tenant ($UserObj.tenantFilter) -headers $Headers -message "Edited user $($UserObj.DisplayName) with id $($UserObj.id)" -Sev Info
         if ($UserObj.password) {
@@ -175,13 +176,17 @@ function Set-CIPPUser {
     try {
         if ($Aliases) {
             Write-Information ($Aliases | ConvertTo-Json)
+            # A primary address equal to the UPN follows a rename that went through, any other primary address stays
+            $CurrentUser = New-GraphGetRequest -uri "https://graph.microsoft.com/beta/users/$($UserObj.id)?`$select=mail,userPrincipalName" -tenantid $UserObj.tenantFilter
+            $SignInName = $UserEdited ? $UserPrincipalName : $CurrentUser.userPrincipalName
+            $PrimaryAddress = $CurrentUser.mail -and $CurrentUser.mail -ne $CurrentUser.userPrincipalName ? $CurrentUser.mail : $SignInName
             try {
                 foreach ($Alias in $Aliases) {
                     $null = New-GraphPostRequest -uri "https://graph.microsoft.com/beta/users/$($UserObj.id)" -tenantid $UserObj.tenantFilter -type 'patch' -body "{`"mail`": `"$Alias`"}" -Verbose
                 }
             } finally {
                 # Each patch makes the alias the primary address, so put it back even when one is refused
-                $null = New-GraphPostRequest -uri "https://graph.microsoft.com/beta/users/$($UserObj.id)" -tenantid $UserObj.tenantFilter -type 'patch' -body "{`"mail`": `"$UserPrincipalName`"}" -Verbose
+                $null = New-GraphPostRequest -uri "https://graph.microsoft.com/beta/users/$($UserObj.id)" -tenantid $UserObj.tenantFilter -type 'patch' -body "{`"mail`": `"$PrimaryAddress`"}" -Verbose
             }
             Write-LogMessage -API $APIName -tenant ($UserObj.tenantFilter) -headers $Headers -message "Added Aliases to $($UserObj.DisplayName)" -Sev Info
             $Results.Add( 'Success. Added aliases to user.')

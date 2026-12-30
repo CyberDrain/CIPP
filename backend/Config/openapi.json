@@ -5815,11 +5815,17 @@
               }
             }
           },
+          "207": {
+            "description": "Partial success - some items failed; per-item results are in the body"
+          },
           "401": {
             "description": "Unauthorized - invalid or missing bearer token"
           },
           "403": {
             "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
           }
         },
         "security": [
@@ -12559,6 +12565,82 @@
           },
           "403": {
             "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Endpoint.MEM.ReadWrite"
+      }
+    },
+    "/api/EditIntuneReusableSetting": {
+      "post": {
+        "summary": "EditIntuneReusableSetting",
+        "operationId": "EditIntuneReusableSetting",
+        "tags": [
+          "Endpoint > MEM"
+        ],
+        "description": "Updates the name, description and configuration of an existing Intune reusable setting in a tenant.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "description": {
+                    "type": "string",
+                    "description": "Leave empty to clear the description"
+                  },
+                  "displayName": {
+                    "type": "string"
+                  },
+                  "ID": {
+                    "type": "string",
+                    "description": "The id of the reusable setting in the tenant"
+                  },
+                  "rawJSON": {
+                    "type": "string",
+                    "description": "The setting as returned by ListIntuneReusableSettings. Only its configuration is used."
+                  },
+                  "tenantFilter": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "displayName",
+                  "ID",
+                  "rawJSON",
+                  "tenantFilter"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
           }
         },
         "security": [

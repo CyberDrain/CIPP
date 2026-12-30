@@ -138,7 +138,7 @@ Deploys Microsoft Edge using Intune's built-in Edge deployment. Nothing is packa
 
 | Field            | Description                                                                                                         |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Edge Channel     | The servicing channel the installation follows: Stable, Beta or Dev. Required.                                      |
+| Edge Channel     | The servicing channel the installation follows: Stable, Beta or Dev. Stable is used when this is left empty.        |
 | Display Language | The language the browser interface is shown in. Optional, and left to the device's own language when it is not set. |
 
 **Custom Application**

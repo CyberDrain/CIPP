@@ -30,7 +30,7 @@ const EditReusableSetting = () => {
   const settingQuery = ApiGetCall({
     url: "/api/ListIntuneReusableSettings",
     queryKey: ["ListIntuneReusableSettings", effectiveTenant, id],
-    enabled: !!id && !!effectiveTenant,
+    waiting: !!id && !!effectiveTenant,
     data: { tenantFilter: effectiveTenant, ID: id },
   });
 
@@ -67,8 +67,7 @@ const EditReusableSetting = () => {
 
   const customDataformatter = (values) => ({
     tenantFilter: values.tenantFilter || effectiveTenant,
-    ID: values.ID, // forward the existing setting id so the API updates the same record
-    TemplateId: values.ID, // keep legacy TemplateId for API compatibility
+    ID: values.ID,
     displayName: values.displayName,
     description: values.description,
     rawJSON: values.rawJSON,
@@ -80,14 +79,14 @@ const EditReusableSetting = () => {
         record?.displayName ? `Reusable Setting - ${record.displayName}` : "Edit Reusable Setting"
       }
       formControl={formControl}
-      queryKey={["ListIntuneReusableSettings", effectiveTenant, id]}
-      postUrl="/api/AddIntuneReusableSetting"
+      queryKey="ListIntuneReusableSettings*"
+      postUrl="/api/EditIntuneReusableSetting"
       customDataformatter={customDataformatter}
       formPageType="Edit"
       resetForm={false}
     >
       <Box sx={{ my: 2 }}>
-        {settingQuery.isLoading ? (
+        {!router.isReady || settingQuery.isLoading ? (
           <CippFormSkeleton layout={[2, 2, 2]} />
         ) : settingQuery.isError || !record ? (
           <Alert severity="error">Error loading reusable setting or setting not found.</Alert>

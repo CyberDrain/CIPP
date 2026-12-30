@@ -32,24 +32,26 @@ export const CippWizardAutopilotImport = (props) => {
     fileName = 'template',
   } = props
   const tableData = useWatch({ control: formControl.control, name: name })
-  const [newTableData, setTableData] = useState([])
+  // Seed from the form so navigating back to this step keeps the imported rows
+  const [newTableData, setTableData] = useState(() => formControl.getValues(name) || [])
   const fileInputRef = React.useRef(null)
   const [manualDialogOpen, setManualDialogOpen] = useState(false)
   const [manualInputs, setManualInputs] = useState([{}])
   const inputRefs = React.useRef([])
   const isMobile = useIsMobileLayout()
   const [validationErrors, setValidationErrors] = useState([])
+  const [importError, setImportError] = useState('')
 
   const handleRemoveItem = (row) => {
     if (row === undefined) return false
-    const index = tableData?.findIndex((item) => item === row)
-    const newTableData = [...tableData]
-    newTableData.splice(index, 1)
-    setTableData(newTableData)
+    // Compare with the rows the table was given, the form holds copies of them
+    setTableData((rows) => rows.filter((item) => item !== row))
   }
 
   const handleFileSelect = (event) => {
     const file = event.target.files[0]
+    // Without this the browser ignores a corrected file with the same name
+    event.target.value = ''
     if (file) {
       const reader = new FileReader()
       reader.onload = (e) => {
@@ -114,7 +116,7 @@ export const CippWizardAutopilotImport = (props) => {
                 return `"${formats.join('" or "')}"`
               })
               .join(', ')
-            console.error(`CSV is missing required columns: ${missingFormats}`)
+            setImportError(`CSV is missing required columns: ${missingFormats}`)
             return
           }
         } else {
@@ -129,7 +131,7 @@ export const CippWizardAutopilotImport = (props) => {
 
           // Check if we have at least 3 columns for the expected order
           if (firstLine.length < 3) {
-            console.error(
+            setImportError(
               'Headerless CSV must have at least 3 columns in order: Serial Number, Product ID, Hardware Hash (optional: Group Tag)'
             )
             return
@@ -156,6 +158,7 @@ export const CippWizardAutopilotImport = (props) => {
             return row
           })
 
+        setImportError('')
         setTableData(data)
         formControl.setValue(name, data, { shouldValidate: true })
       }
@@ -316,7 +319,6 @@ export const CippWizardAutopilotImport = (props) => {
   }
 
   useEffect(() => {
-    console.log('Table Data:', newTableData)
     formControl.setValue(name, newTableData, {
       shouldValidate: true,
     })
@@ -339,6 +341,11 @@ export const CippWizardAutopilotImport = (props) => {
 
   return (
     <Stack spacing={3}>
+      {importError && (
+        <Alert severity="error" onClose={() => setImportError('')}>
+          {importError}
+        </Alert>
+      )}
       <CippDataTable
         actions={actions}
         title={`Import Devices`}

@@ -415,6 +415,7 @@ const Page = () => {
       ),
       customDataformatter: (row, action, formData) => {
         const v = (x) => (x && typeof x === 'object' && 'value' in x ? x.value : x)
+        const isBulk = Array.isArray(row) && row.length > 1
         // isGroupSite is evaluated per site: a selection can mix group-backed and classic
         // sites, and the group-backed ones reject the properties guarded below.
         const formatRow = (siteRow) => {
@@ -428,7 +429,7 @@ const Page = () => {
             LockState: v(formData.LockState),
           }
           if (!isGroupSite) {
-            payload.Title = formData.Title
+            if (!isBulk) payload.Title = formData.Title
             payload.SharingDomainRestrictionMode = v(formData.SharingDomainRestrictionMode)
             payload.OverrideTenantAnonymousLinkExpirationPolicy =
               !!formData.OverrideTenantAnonymousLinkExpirationPolicy
@@ -734,7 +735,7 @@ const Page = () => {
           data: {
             SiteId: row.siteId,
             SiteUrl: row.webUrl,
-            ...tenantScope(tenantFilter),
+            ...tenantScope(row.Tenant ?? tenantFilter),
           },
           dataKey: 'Results',
         }}

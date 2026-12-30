@@ -101,11 +101,17 @@ export const safeLinksDataUtils = {
             State: ruleValues.State,
           };
 
-        case 'edit':
-          return {
-            ...baseData,
-            State: ruleValues.State,
-          };
+        case 'edit': {
+          // The endpoint refuses to empty all three, so a rule without conditions only sends them when they are edited
+          const loaded = formControl.formState.defaultValues ?? {};
+          const recipientFields = ['SentTo', 'SentToMemberOf', 'RecipientDomainIs'];
+          const recipientsEdited = recipientFields.some(
+            (field) => JSON.stringify(ruleValues[field] ?? []) !== JSON.stringify(loaded[field] ?? [])
+          );
+          const editData = { ...baseData, State: ruleValues.State };
+          if (!recipientsEdited) recipientFields.forEach((field) => delete editData[field]);
+          return editData;
+        }
 
         case 'template':
           return {
@@ -122,7 +128,7 @@ export const safeLinksDataUtils = {
             TemplateName: values.TemplateName,
             TemplateDescription: values.TemplateDescription,
             // If no policy description provided, use template description as fallback
-            AdminDisplayName: values.AdminDisplayName || values.Description,
+            AdminDisplayName: values.AdminDisplayName || values.TemplateDescription,
             State: ruleValues.State,
           };
 
@@ -153,7 +159,8 @@ export const safeLinksDataUtils = {
       RuleName: data.RuleName,
       Priority: data.Priority,
       Comments: data.Comments,
-      State: data.State,
+      // Exchange and templates give the state as text, the switch needs a boolean
+      State: data.State === true || data.State === "Enabled",
       SentTo: data.SentTo || [],
       ExceptIfSentTo: data.ExceptIfSentTo || [],
       SentToMemberOf: data.SentToMemberOf || [],

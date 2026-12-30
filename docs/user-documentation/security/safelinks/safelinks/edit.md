@@ -54,6 +54,8 @@ This page needs a single tenant selected and does not support All Tenants.
 | Groups | Groups whose members are excluded from the policy. |
 | Recipients | Individual recipients excluded from the policy. |
 
+Emptying **Do Not Rewrite URLs** or any of the exception fields removes those entries from the tenant when you submit. At least one domain, group or recipient has to remain under **Applies To**.
+
 {% hint style="info" %}
 Changes to Safe Links policies and rules may take up to 6 hours to propagate throughout your organisation.
 {% endhint %}

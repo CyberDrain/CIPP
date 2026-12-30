@@ -163,16 +163,16 @@ function Invoke-ExecUpdateBaselineDeviation {
                 }
                 & $Set 'AcceptedPaths' (ConvertTo-Json -Compress -Depth 20 -InputObject $AcceptedPaths)
                 # Reflect the verdict in the status immediately instead of waiting for the
-                # next run: rediff the stored values with all triaged paths filtered out.
+                # next run: take the stored diff with all triaged paths filtered out.
                 # Nothing left: all accepts -> Accepted; any deny-delete -> Delete Pending.
                 # Anything left keeps alerting (Partially Accepted, or Drift when no
-                # verdicts remain). Rows without stored values wait for the engine.
-                if ($Entity.Status -in @('Drift', 'Partially Accepted', 'Accepted', 'Denied - Delete Pending') -and $Entity.ExpectedValue -and $Entity.CurrentValue) {
+                # verdicts remain). Rows without a stored diff wait for the engine.
+                if ($Entity.Status -in @('Drift', 'Partially Accepted', 'Accepted', 'Denied - Delete Pending') -and $Entity.Diff) {
                     $AcceptedKeys = @($AcceptedPaths.PSObject.Properties.Name)
                     $DenyDeleteKeys = @($AcceptedPaths.PSObject.Properties | Where-Object { $_.Value.verdict -eq 'denyDelete' } | ForEach-Object { $_.Name })
                     $Remaining = $null
                     try {
-                        $Differences = @(Compare-CIPPIntuneObject -ReferenceObject ($Entity.ExpectedValue | ConvertFrom-Json) -DifferenceObject ($Entity.CurrentValue | ConvertFrom-Json) | Where-Object { $_ })
+                        $Differences = @($Entity.Diff | ConvertFrom-Json | Where-Object { $_ })
                         $Remaining = @($Differences | Where-Object {
                                 $Property = $_.Property
                                 -not ($AcceptedKeys | Where-Object { $Property -eq $_ -or $Property.StartsWith("$_.") })

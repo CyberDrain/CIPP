@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { screen, waitFor, act } from '@testing-library/react'
 import { useForm } from 'react-hook-form'
@@ -287,6 +287,46 @@ describe('CippWizardVacationActions', () => {
           'Existing internal'
         )
       )
+    })
+  })
+
+  describe('going back to this step', () => {
+    const user = (upn) => ({ value: upn, addedFields: { userPrincipalName: upn } })
+
+    // The wizard only renders the current step, so Back mounts this one again.
+    let setShown
+    function BackHarness() {
+      const [shown, setShownState] = useState(true)
+      const formControl = useForm({
+        mode: 'onChange',
+        defaultValues: { tenantFilter: 'contoso.com', Users: [user('a@contoso.com')] },
+      })
+      useEffect(() => {
+        formApi = formControl
+        setShown = setShownState
+      }, [formControl])
+      return shown ? <CippWizardVacationActions formControl={formControl} /> : null
+    }
+
+    it('keeps the chosen calendar options and loads them for another mailbox', async () => {
+      mockApis({ ooo: { CreateOOFEvent: false, OOFEventSubject: 'Stored subject' } })
+      renderWithProviders(<BackHarness />)
+      await waitFor(() => expect(formApi.getValues('oooCreateOOFEvent')).toBe(false))
+
+      await setField('oooCreateOOFEvent', true)
+      await setField('oooOOFEventSubject', 'My subject')
+      act(() => setShown(false))
+      act(() => setShown(true))
+
+      expect(formApi.getValues('oooCreateOOFEvent')).toBe(true)
+      expect(formApi.getValues('oooOOFEventSubject')).toBe('My subject')
+
+      act(() => setShown(false))
+      await setField('Users', [user('b@contoso.com')])
+      act(() => setShown(true))
+
+      await waitFor(() => expect(formApi.getValues('oooCreateOOFEvent')).toBe(false))
+      expect(formApi.getValues('oooOOFEventSubject')).toBe('Stored subject')
     })
   })
 

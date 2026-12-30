@@ -52,12 +52,14 @@ export const CippCertificateAuthStep = (props) => {
   // Seed the switch from the current state so finishing the wizard untouched can't flip an enabled
   // install off. On a read error, leave it undefined so the field is omitted and nothing changes.
   useEffect(() => {
-    if (initialized.current) return;
+    // Back mounts this step again: the choice made before is already in the form.
+    if (initialized.current || formControl.getValues("HIDDEN_certificateAuthLoaded")) return;
     if (featureFlags.isSuccess) {
       const current = Array.isArray(featureFlags.data)
         ? featureFlags.data.find((flag) => flag.Id === "CertificateAuthentication")
         : null;
       formControl.setValue("certificateAuth", current?.Enabled === true);
+      formControl.setValue("HIDDEN_certificateAuthLoaded", true);
       initialized.current = true;
     } else if (featureFlags.isError) {
       formControl.setValue("certificateAuth", undefined);

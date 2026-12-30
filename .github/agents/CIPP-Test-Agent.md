@@ -66,6 +66,10 @@ function Invoke-CippTestEIDSCAAP01 {
   Use `ListDBCache` to confirm a field's real name and casing.
 - **Do not pass `-Fields` from a test.** Field lists belong to the type; per-call lists fragment the cache (the same rows
   parsed once per list).
+- The exception is a field too large to cache (Groups `members`, Users `assignedPlans`). For a few known records, read
+  them by id: `Get-CIPPTestData -Type 'Groups' -Fields 'id', 'members' -Id $GroupIds` (point reads, not cached). Never
+  stream the whole type per test; when several tests in a suite need the same pass, share it through the suite's
+  `Initialize-CippTestSuite<Suite>` hook (see `Get-CippCopilotReadinessUsers`).
 - Records are `PSCustomObject` and stay that way: `$x[0]`, `$x.Count` and `.PSObject.Properties` rely on it.
 - A missing type returns nothing: emit `Skipped` with a reason, never `Passed`.
 
@@ -84,6 +88,10 @@ exceptions every time it stops the pipeline. Do not write `| Where-Object` or `|
 | `$X \| Select-Object -First 1` (variable or member chain) | `@($X)[0]` |
 | `$X \| Select-Object -First 50` used by a `foreach` | `$X.Where({ $true }, 'First', 50)` |
 | a scan inside a per-user loop | a hashtable / `HashSet` / `[CIPP.CippIndex]` built once before the loop |
+
+Key a lookup on ids, GUIDs or UPNs only. Microsoft display names can end in invisible characters (some EXO alert policy
+names carry U+200B) that `-eq` ignores and a hashtable key does not: a name-keyed rewrite of ORCA242 dropped 5 of 12
+enabled alerts, which is why `Invoke-CippTestORCA242.ps1` still matches names with `.Where({ $_.Name -eq $AlertName }, 'First')`.
 
 Call `.Where` straight on a variable or member chain (`$Cfg.authenticationMethodConfigurations.Where(...)`); wrap
 anything else in parentheses (`(Get-Thing).Where(...)`).
@@ -109,12 +117,29 @@ That form flattens an item that is itself a collection, so use it only for recor
 
 ## Other hot-path rules
 
-The repo-wide list is in `.github/copilot-instructions.md` (PowerShell hot paths). The ones tests hit most:
+The repo-wide list is in `AGENTS.md` (PowerShell hot paths). The ones tests hit most:
 
 - Never `+=`. Build with `@(...)`, a `foreach` assignment or `[System.Collections.Generic.List[object]]`.
 - Never `Select/Sort/Group-Object` over hashtables.
 - `[CIPP.CippJson]::ToJson($x, $depth)` (fall back to `ConvertTo-Json` on `$null`) for result data JSON.
 - No `ConvertTo-Json` inside log or markdown strings that are built whether or not they are used.
+
+---
+
+## Custom tests (user-written scripts)
+
+Tools > Custom Tests run operator-written PowerShell, not functions in this module. The runtime is
+`New-CippCustomScriptExecution`:
+
+- `Get-CippSandboxData` reads the script's AST, pre-fetches every `Get-CIPPTestData -Type '<literal>'` (and literal
+  `-Fields`) for the one tenant, and `Invoke-CippSandboxScript` runs the script in a fresh ConstrainedLanguage runspace
+  with a 60 s wall-clock limit. The sandbox has no storage, network or other tenant access.
+- The cmdlet allowlist has one source, `Get-CippCustomScriptAllowedCommand`, used by both the static pre-check
+  (`Test-CustomScriptSecurity`) and the runspace. Change it there, and update the list in
+  `docs/user-documentation/tools/custom-tests/add.md`.
+- The user guidance (examples, AI prompt, limits) is in that docs page and in the editor
+  (`frontend/src/pages/tools/custom-tests/add.jsx`). Keep the two in step, and run any new example in the sandbox
+  against a large tenant: an example that only works on a small one teaches users to write tests that time out.
 
 ---
 
@@ -127,7 +152,10 @@ The repo-wide list is in `.github/copilot-instructions.md` (PowerShell hot paths
 2. Take the baseline against the same cached data as the change. A cache collection between the two runs changes data
    and shows up as verdict differences that are not yours.
 3. Use more than one tenant when a rule depends on exactly one matching record.
-4. Run an end-to-end tests run in Craft as well when the change touches anything that writes rows (cache helpers,
+4. Quote timings only from real shapes: size fixtures from `Get-CIPPDbItem -TenantFilter allTenants -CountsOnly`. A
+   test's cost is the product of the collections it joins, so a fixture with an unrealistic ratio (3,000 privileged
+   role assignments) reports a 20× win that real tenants never see.
+5. Run an end-to-end tests run in Craft as well when the change touches anything that writes rows (cache helpers,
    `Add-CIPPDbItem`, CippJson): the in-process verdict diff never writes, so it cannot see a row that fails to read back.
 
 ---

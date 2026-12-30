@@ -231,7 +231,7 @@ function Get-ObjectTypeFromCononical {
     param ([string]$inputData)
     if ([string]::IsNullOrWhiteSpace($inputData)) { return $null }
 
-        if (-not $(get-variable -name 'script:ObjectTypeLookup' -scope 'script' -erroraction silentlycontinue)) {
+        if (-not $script:ObjectTypeLookup) {
             $script:ObjectTypeMap = [ordered]@{
                 # English, German, French, Italian, Spanish, Portuguese, Dutch, Polish
                 Article = @('article','articles','kb','kbs','knowledgebase','knowledgebases','knowledge_base','knowledge_bases','knowledgearticle','knowledgearticles','knowledge_article','knowledge_articles','artikel','wissensartikel','wissensdatenbank','wissensdatenbanken','base_de_connaissances','bases_de_connaissances','article_de_connaissance','articles_de_connaissance','articolo','articoli','base_di_conoscenza','basi_di_conoscenza','articolo_di_conoscenza','articoli_di_conoscenza','artículo','artículos','articulo','articulos','base_de_conocimiento','bases_de_conocimiento','artículo_de_conocimiento','artículos_de_conocimiento','articulo_de_conocimiento','articulos_de_conocimiento','artigo','artigos','base_de_conhecimento','bases_de_conhecimento','artigo_de_conhecimento','artigos_de_conhecimento','artikelen','kennisbank','kennisbanken','kennisartikel','kennisartikelen','artykuł','artykuły','artykul','artykuly','baza_wiedzy','bazy_wiedzy','artykuł_bazy_wiedzy','artykuły_bazy_wiedzy','artykul_bazy_wiedzy','artykuly_bazy_wiedzy')

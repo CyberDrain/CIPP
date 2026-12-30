@@ -25,7 +25,7 @@ function Invoke-ListAppConsentRequests {
                 'InProgress' {
                     $FilterQuery = "userConsentRequests/any (u:u/status eq '$RequestStatus')"
                     $Uri = "$Uri`?`$filter=$([System.Web.HttpUtility]::UrlEncode($FilterQuery))"
-                    Write-Host "Applying server-side filter for RequestStatus: $RequestStatus"
+                    Write-Information "Applying server-side filter for RequestStatus: $RequestStatus"
                     $ServerSideFilteringApplied = $true
                 }
                 default {
@@ -37,9 +37,22 @@ function Invoke-ListAppConsentRequests {
 
         $appConsentRequests = New-GraphGetRequest -Uri $Uri -tenantid $TenantFilter
 
+        # Every app's user requests in one $batch rather than a call per app
+        $UserRequestsByApp = @{}
+        if ($appConsentRequests) {
+            $BulkRequests = foreach ($app in $appConsentRequests) {
+                @{ id = [string]$app.id; method = 'GET'; url = "identityGovernance/appConsent/appConsentRequests/$($app.id)/userConsentRequests" }
+            }
+            foreach ($Response in (New-GraphBulkRequest -tenantid $TenantFilter -Requests @($BulkRequests) -Version 'v1.0')) {
+                if ($Response.status -ge 400) {
+                    throw ($Response.body.error.message ?? "Listing the user requests for consent request $($Response.id) failed with $($Response.status)")
+                }
+                $UserRequestsByApp[[string]$Response.id] = $Response.body.value
+            }
+        }
+
         $Results = foreach ($app in $appConsentRequests) {
-            $userConsentRequests = New-GraphGetRequest -Uri "https://graph.microsoft.com/v1.0/identityGovernance/appConsent/appConsentRequests/$($app.id)/userConsentRequests" -tenantid $TenantFilter
-            $userConsentRequests | ForEach-Object {
+            $UserRequestsByApp[[string]$app.id] | ForEach-Object {
                 [pscustomobject]@{
                     appId                 = $app.appId
                     appDisplayName        = $app.appDisplayName
@@ -67,7 +80,7 @@ function Invoke-ListAppConsentRequests {
         # Apply filtering if requested. Has to be done before and after the foreach loop, as the serverside filter is only supported for InProgress.
         if ($Filter -eq $true -and $ServerSideFilteringApplied -eq $false) {
             if ($RequestStatus) {
-                Write-Host "Filtering by RequestStatus: $RequestStatus"
+                Write-Information "Filtering by RequestStatus: $RequestStatus"
                 $Results = $Results | Where-Object { $_.requestStatus -eq $RequestStatus }
             }
         }

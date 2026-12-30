@@ -61,7 +61,13 @@ Prevented, Alerted, and Not prevented rows also show how many gaps were found. T
 
 Re-runs every scenario for the selected tenant, one at a time. The button counts through them as it goes. If any scenario fails to run, a warning says how many could not be checked once the run finishes.
 
+### Export CSV
+
+Downloads the results of every scenario that has been checked as a CSV file. Scenarios not checked yet are left out. Greyed out until at least one scenario has a result.
+
 ## Scenario Detail
+
+{% @storylane/embed subdomain="app" url="https://app.storylane.io/share/gn6rkf2efxh2" linkValue="gn6rkf2efxh2" %}
 
 Click a scenario to open it. The top of the detail shows the account the sign-in step was evaluated as, when the scenario was last checked, and a verdict:
 
@@ -130,10 +136,12 @@ Shown for a Conditional Access policy. Opens [list-template](../conditional/list
 
 <summary>Enable</summary>
 
-Shown for an alert. Creates an audit log alert for this tenant only. It then appears in [alert-configuration](../administration/alert-configuration/ "mention") like any other alert, where its conditions and actions can be changed.
+Shown for an alert. Creates an audit log alert for the tenants you choose, starting with the tenant you are viewing. It then appears in [alert-configuration](../administration/alert-configuration/ "mention") like any other alert, where its conditions and actions can be changed.
 
 | Field           | Description                                                                                                                                                               |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Included Tenants for alert | The tenants or tenant groups the alert covers. Starts with the current tenant, and can be widened to more tenants, a group or All Tenants. At least one is required. |
+| Excluded Tenants for alert | Tenants or groups to leave out, for example when the alert covers All Tenants or a group. Optional. |
 | Actions to take | What happens when the alert fires: Execute a BEC Remediate, Disable the user in the log entry, Generate an email, Generate a PSA ticket, or Generate a webhook. Required. |
 | Alert comment   | An optional note stored with the alert.                                                                                                                                   |
 

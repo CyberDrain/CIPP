@@ -38,7 +38,7 @@ function Get-CippReportSankeyData {
             $Enabled = @($Rows | Where-Object { $_.AccountEnabled -eq $true })
             $RegisteredUsers = 0; $NotRegisteredUsers = 0
             $RegCA = 0; $RegSD = 0; $RegPerUser = 0; $RegNone = 0
-            $NotCA = 0; $NotSD = 0; $NotNone = 0
+            $NotCA = 0; $NotSD = 0; $NotPerUser = 0; $NotNone = 0
             $RegUnknown = 0; $NotUnknown = 0
             foreach ($User in $Enabled) {
                 $HasRegistered = $User.MFARegistration -eq $true
@@ -49,7 +49,8 @@ function Get-CippReportSankeyData {
                 # CoveredByCA carries an error text when the policies could not be read, and CoveredBySD
                 # is null when security defaults could not be read. Neither means MFA is not enforced.
                 $EnforcementUnknown = (-not $CoveredByCA -and "$($User.CoveredByCA)" -ne 'Not Enforced') -or $null -eq $User.CoveredBySD
-                if ($HasRegistered -or $PerUserOn) {
+                # Per-user MFA enforces registration, it is not one; it stands in only when registration could not be read.
+                if ($HasRegistered -or ($PerUserOn -and $null -eq $User.MFARegistration)) {
                     $RegisteredUsers++
                     if ($PerUserOn) { $RegPerUser++ }
                     elseif ($CoveredByCA) { $RegCA++ }
@@ -58,7 +59,8 @@ function Get-CippReportSankeyData {
                     else { $RegNone++ }
                 } else {
                     $NotRegisteredUsers++
-                    if ($CoveredByCA) { $NotCA++ }
+                    if ($PerUserOn) { $NotPerUser++ }
+                    elseif ($CoveredByCA) { $NotCA++ }
                     elseif ($CoveredBySD) { $NotSD++ }
                     elseif ($EnforcementUnknown) { $NotUnknown++ }
                     else { $NotNone++ }
@@ -81,6 +83,7 @@ function Get-CippReportSankeyData {
             & $AddLink 'MFA registered' 'Unknown' $RegUnknown
             & $AddLink 'Not registered' 'CA policy' $NotCA
             & $AddLink 'Not registered' 'Security defaults' $NotSD
+            & $AddLink 'Not registered' 'Per-user MFA' $NotPerUser
             & $AddLink 'Not registered' 'No enforcement' $NotNone
             & $AddLink 'Not registered' 'Unknown' $NotUnknown
         }
@@ -97,7 +100,7 @@ function Get-CippReportSankeyData {
                 $PerUser = "$($User.PerUser)"
                 $PerUserOn = $PerUser -eq 'enforced' -or $PerUser -eq 'enabled'
                 $HasRegistered = $User.MFARegistration -eq $true
-                if ($PerUserOn -and -not $HasRegistered -and $Methods.Count -eq 0) { $PerUserMFA++; continue }
+                if ($PerUserOn -and $null -eq $User.MFARegistration -and $Methods.Count -eq 0) { $PerUserMFA++; continue }
                 if (-not $HasRegistered -or $Methods.Count -eq 0) { $SingleFactor++; continue }
                 $HasPR = @($Methods | Where-Object { $PhishResistant -contains $_ }).Count -gt 0
                 $HasPh = @($Methods | Where-Object { $Phishable -contains $_ }).Count -gt 0

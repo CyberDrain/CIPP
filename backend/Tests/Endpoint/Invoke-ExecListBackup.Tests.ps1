@@ -6,6 +6,8 @@ BeforeAll {
     class HttpResponseContext {
         [int]$StatusCode
         [object]$Body
+        [string]$ContentType
+        [hashtable]$Headers
     }
 
     $script:AllTenants = @(
@@ -18,10 +20,13 @@ BeforeAll {
     }
     function Get-CIPPBackup { param($Type, $TenantFilter, $Name, [switch]$NameOnly) }
     function Test-CIPPAccess { param($Request, [switch]$TenantList) }
+    function New-CIPPAzStorageRequest { [CmdletBinding()] param($Service, $Resource) }
 
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Authentication/Select-CippAllowedTenantData.ps1')
     $Endpoint = Join-Path $RepoRoot 'Modules/CIPPHTTP/Public/Entrypoints/HTTP Functions/CIPP/Core/Invoke-ExecListBackup.ps1'
-    . ([ScriptBlock]::Create("using namespace System.Net`n" + (Get-Content -LiteralPath $Endpoint -Raw)))
+    $Accelerators = [psobject].Assembly.GetType('System.Management.Automation.TypeAccelerators')
+    if (-not $Accelerators::Get.ContainsKey('HttpStatusCode')) { $Accelerators::Add('HttpStatusCode', [System.Net.HttpStatusCode]) }
+    . $Endpoint
 
     function Invoke-List {
         param([hashtable]$Query)
@@ -102,5 +107,47 @@ Describe 'ExecListBackup' {
     It 'refuses a Type that is not a backup type' {
         (Invoke-List -Query @{ Type = 'ApiClients' }).StatusCode | Should -Be 400
         Should -Invoke Get-CIPPBackup -Times 0 -Exactly
+    }
+}
+
+Describe 'ExecListBackup gzipped backups' {
+    BeforeEach {
+        $script:CippAllowedTenantsStorage = [pscustomobject]@{ Value = $null }
+        Mock Test-CIPPAccess { if ($TenantList) { return ($script:CippAllowedTenantsStorage.Value ?? @('AllTenants')) }; $true }
+        Mock New-CIPPAzStorageRequest { [pscustomobject]@{ Bytes = [byte[]](31, 139, 8); Length = 3 } }
+        Mock Get-CIPPBackup {
+            if ($NameOnly) {
+                [pscustomobject]@{ RowKey = 'contoso.com_2026-12-15-0100'; Timestamp = [datetime]'2026-12-15'; BackupIsBlob = $true; BackupItems = '{"users":2,"groups":0,"ca":1}' }
+            } else {
+                foreach ($Tenant in 'contoso.com', 'fabrikam.com') {
+                    if (-not $Name -or $Name -like "$Tenant*") {
+                        [pscustomobject]@{ RowKey = "$($Tenant)_2026-12-15-0100"; TenantFilter = $Tenant; Backup = "http://127.0.0.1:10000/devstoreaccount1/scheduled-backups/$($Tenant)_2026-12-15-0100.ndjson.gz"; BlobResourcePath = "scheduled-backups/$($Tenant)_2026-12-15-0100.ndjson.gz" }
+                    }
+                }
+            }
+        }
+    }
+
+    It 'returns a named gzipped backup as the file itself' {
+        $Response = Invoke-List -Query @{ Type = 'Scheduled'; BackupName = 'contoso.com_2026-12-15-0100' }
+        $Response.StatusCode | Should -Be 200
+        $Response.ContentType | Should -Be 'application/gzip'
+        $Response.Headers['Content-Disposition'] | Should -Match 'contoso.com_2026-12-15-0100.ndjson.gz'
+        $Response.Body | Should -Be ([byte[]](31, 139, 8))
+        Should -Invoke New-CIPPAzStorageRequest -Times 1 -Exactly -ParameterFilter { $Resource -eq 'scheduled-backups/contoso.com_2026-12-15-0100.ndjson.gz' }
+    }
+
+    It 'never downloads another tenant''s backup' {
+        $script:CippAllowedTenantsStorage.Value = @('tenant-1')
+        $Response = Invoke-List -Query @{ Type = 'Scheduled'; BackupName = 'fabrikam.com_2026-12-15-0100' }
+        @($Response.Body).Count | Should -Be 0
+        Should -Invoke New-CIPPAzStorageRequest -Times 0 -Exactly
+    }
+
+    It 'lists the items a gzipped backup holds from its row, without downloading it' {
+        $Row = @((Invoke-List -Query @{ Type = 'Scheduled'; NameOnly = 'true' }).Body)[0]
+        $Row.Items | Should -Be @('users', 'ca')
+        $Row.ItemCounts.users | Should -Be 2
+        Should -Invoke New-CIPPAzStorageRequest -Times 0 -Exactly
     }
 }

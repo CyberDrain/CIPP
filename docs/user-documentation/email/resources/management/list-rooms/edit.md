@@ -49,8 +49,8 @@ Turning on **Add Organizer to Subject** while **Default Calendar Permission** is
 | Schedule Only During Work Hours | When on, the room declines meetings that fall outside the working hours set below.                                         |
 | Working Days                    | The days the room is available. Individual days can be picked, as can the `Weekdays`, `Weekend`, and `All Days` shortcuts. |
 | Timezone                        | The time zone the working hours are expressed in.                                                                          |
-| Work Hours Start                | The time the room becomes available on a working day.                                                                      |
-| Work Hours End                  | The time the room stops being available on a working day.                                                                  |
+| Work Hours Start                | The time the room becomes available on a working day, chosen from half-hour times between 00:00 and 23:30.                 |
+| Work Hours End                  | The time the room stops being available on a working day, chosen from half-hour times between 00:00 and 23:30.             |
 
 **Room Facilities & Equipment**
 

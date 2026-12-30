@@ -14,8 +14,6 @@ function Invoke-EditTenantOffboardingDefaults {
 
     # Interact with query parameters or the body of the request.
     $customerId = $Request.Body.customerId
-    # Older rows are keyed by domain; take it from the tenant, never the body, so a clear cannot reach another tenant's row
-    $defaultDomainName = @(Get-Tenants -TenantFilter $customerId -IncludeErrors)[0].defaultDomainName
     $offboardingDefaults = $Request.Body.offboardingDefaults
 
     if (!$customerId) {
@@ -42,8 +40,15 @@ function Invoke-EditTenantOffboardingDefaults {
     $PropertiesTable = Get-CippTable -TableName 'TenantProperties'
 
     try {
+        # Keep only the licence id and name; the picker also sends the licence's assigned users.
+        if ($offboardingDefaults.AddLicenses) {
+            $offboardingDefaults.AddLicenses = @(foreach ($License in $offboardingDefaults.AddLicenses) {
+                    [pscustomobject]@{ label = $License.label; value = $License.value }
+                })
+        }
+
         # Convert the offboarding defaults to JSON string and ensure it's treated as a string
-        $jsonValue = [string]($offboardingDefaults | ConvertTo-Json -Compress)
+        $jsonValue = [string]([CIPP.CippJson]::ToJson($offboardingDefaults, 10) ?? (ConvertTo-Json -InputObject $offboardingDefaults -Compress -Depth 10))
 
         if ($jsonValue -and $jsonValue -ne '{}' -and $jsonValue -ne 'null' -and $jsonValue -ne '') {
             # Save offboarding defaults
@@ -58,7 +63,8 @@ function Invoke-EditTenantOffboardingDefaults {
             $resultText = 'Tenant offboarding defaults updated successfully'
         } else {
             # Remove offboarding defaults if empty or null
-            $partitionKeys = @($customerId, $defaultDomainName) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -Unique
+            # Older rows are keyed by a domain; take it from the tenant, never the body, so a clear cannot reach another tenant's row
+            $partitionKeys = (Get-CIPPTenantPartitionKey -TenantFilter $customerId).All
             $existingDefaults = Get-CIPPAzDataTableEntity @PropertiesTable -Filter "RowKey eq 'OffboardingDefaults'"
             $toRemove = $existingDefaults | Where-Object { $_.PartitionKey -in $partitionKeys }
             if ($toRemove) {

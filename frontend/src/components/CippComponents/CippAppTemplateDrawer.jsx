@@ -2,6 +2,7 @@ import React, { useEffect, useCallback, useState } from 'react'
 import { CippIcons } from '../../utils/icon-registry'
 import {
   Button,
+  CircularProgress,
   Divider,
   Typography,
   Chip,
@@ -12,6 +13,7 @@ import {
   ListItemSecondaryAction,
   Alert,
   Stack,
+  Tooltip,
 } from '@mui/material'
 import { Grid } from '@mui/system'
 import { useForm, useWatch } from 'react-hook-form'
@@ -20,8 +22,11 @@ import CippFormComponent from './CippFormComponent'
 import { CippFormCondition } from './CippFormCondition'
 import { CippApiResults } from './CippApiResults'
 import { ApiGetCall, ApiPostCall } from '../../api/ApiCall'
-import languageList from '../../data/languageList.json'
+import { CippAppPackageFields } from './CippAppPackageFields'
+import { CippMacAppPackageFields } from './CippMacAppPackageFields'
+import { downloadAppPackage } from '../../utils/intunewin-package'
 import edgeLanguageList from '../../data/edgeLanguageList.json'
+import officeLanguageList from '../../data/officeLanguageList.json'
 
 const appTypeLabels = {
   mspApp: 'MSP Vendor App',
@@ -30,6 +35,8 @@ const appTypeLabels = {
   officeApp: 'Microsoft Office',
   edgeApp: 'Microsoft Edge',
   win32ScriptApp: 'Custom Application',
+  win32PackageApp: 'Win32 App (.exe, .msi or .intunewin)',
+  macOSPackageApp: 'macOS Package (.pkg/.dmg)',
 }
 
 export const CippAppTemplateDrawer = ({
@@ -97,6 +104,9 @@ export const CippAppTemplateDrawer = ({
     name: 'appType',
   })
 
+  // True while a package upload or packaging is running
+  const [packageBusy, setPackageBusy] = useState(false)
+
   const searchQuerySelection = useWatch({
     control: formControl.control,
     name: 'packageSearch',
@@ -122,10 +132,39 @@ export const CippAppTemplateDrawer = ({
 
   const ChocosearchResults = ApiPostCall({ urlFromData: true })
   const winGetSearchResults = ApiPostCall({ urlFromData: true })
+  const downloadCall = ApiPostCall({})
+  const [downloadingIndex, setDownloadingIndex] = useState(null)
+  const [downloadError, setDownloadError] = useState(null)
+
+  // Only a saved package can be downloaded; one uploaded in this session still has its packageUpload
+  const getSavedPackageId = (app) => {
+    if (app.appType !== 'win32PackageApp' && app.appType !== 'macOSPackageApp') return null
+    try {
+      const config = typeof app.config === 'string' ? JSON.parse(app.config) : app.config
+      return config?.packageId && !config?.packageUpload ? config.packageId : null
+    } catch {
+      return null
+    }
+  }
+
+  const handleDownloadApp = async (index, packageId) => {
+    setDownloadingIndex(index)
+    setDownloadError(null)
+    try {
+      await downloadAppPackage({
+        packageId,
+        post: (url, data) => downloadCall.mutateAsync({ url, data }),
+      })
+    } catch (error) {
+      setDownloadError(String(error?.response?.data?.Results ?? error?.message ?? 'Download failed'))
+    } finally {
+      setDownloadingIndex(null)
+    }
+  }
 
   const saveTemplate = ApiPostCall({
     urlFromData: true,
-    relatedQueryKeys: ['ListAppTemplates'],
+    relatedQueryKeys: ['ListAppTemplates*', 'ListAppPackageStorage'],
   })
 
   const searchApp = (searchText, type) => {
@@ -347,27 +386,53 @@ export const CippAppTemplateDrawer = ({
               <Typography variant="subtitle2" sx={{ mb: 1 }}>
                 Apps in this template:
               </Typography>
+              {downloadError && (
+                <Alert severity="error" sx={{ mb: 1 }} onClose={() => setDownloadError(null)}>
+                  {downloadError}
+                </Alert>
+              )}
               <List dense>
-                {apps.map((app, index) => (
-                  <ListItem key={index} divider>
-                    <Chip
-                      label={appTypeLabels[app.appType] || app.appType}
-                      size="small"
-                      color="primary"
-                      variant="outlined"
-                      sx={{ mr: 1 }}
-                    />
-                    <ListItemText primary={app.appName} />
-                    <ListItemSecondaryAction>
-                      <IconButton onClick={() => handleEditApp(index)} size="small">
-                        <CippIcons.Edit fontSize="small" />
-                      </IconButton>
-                      <IconButton edge="end" onClick={() => handleRemoveApp(index)} size="small">
-                        <CippIcons.Delete fontSize="small" />
-                      </IconButton>
-                    </ListItemSecondaryAction>
-                  </ListItem>
-                ))}
+                {apps.map((app, index) => {
+                  const savedPackageId = getSavedPackageId(app)
+                  return (
+                    <ListItem key={index} divider>
+                      <Chip
+                        label={appTypeLabels[app.appType] || app.appType}
+                        size="small"
+                        color="primary"
+                        variant="outlined"
+                        sx={{ mr: 1 }}
+                      />
+                      <ListItemText primary={app.appName} />
+                      <ListItemSecondaryAction>
+                        {savedPackageId && (
+                          <Tooltip title="Download installer">
+                            <span>
+                              <IconButton
+                                aria-label="Download installer"
+                                onClick={() => handleDownloadApp(index, savedPackageId)}
+                                disabled={downloadingIndex !== null}
+                                size="small"
+                              >
+                                {downloadingIndex === index ? (
+                                  <CircularProgress size={16} />
+                                ) : (
+                                  <CippIcons.Download fontSize="small" />
+                                )}
+                              </IconButton>
+                            </span>
+                          </Tooltip>
+                        )}
+                        <IconButton onClick={() => handleEditApp(index)} size="small">
+                          <CippIcons.Edit fontSize="small" />
+                        </IconButton>
+                        <IconButton edge="end" onClick={() => handleRemoveApp(index)} size="small">
+                          <CippIcons.Delete fontSize="small" />
+                        </IconButton>
+                      </ListItemSecondaryAction>
+                    </ListItem>
+                  )
+                })}
               </List>
             </Grid>
           )}
@@ -392,6 +457,8 @@ export const CippAppTemplateDrawer = ({
                 { label: 'Microsoft Office', value: 'officeApp' },
                 { label: 'Microsoft Edge', value: 'edgeApp' },
                 { label: 'Custom Application', value: 'win32ScriptApp' },
+                { label: 'Win32 App (.exe, .msi or .intunewin)', value: 'win32PackageApp' },
+                { label: 'macOS Package (.pkg/.dmg)', value: 'macOSPackageApp' },
               ]}
               multiple={false}
               formControl={formControl}
@@ -811,7 +878,7 @@ export const CippAppTemplateDrawer = ({
                 type="autoComplete"
                 label="Languages"
                 name="languages"
-                options={languageList.map(({ language, tag }) => ({
+                options={officeLanguageList.map(({ language, tag }) => ({
                   value: tag,
                   label: `${language} (${tag})`,
                 }))}
@@ -1057,6 +1124,23 @@ export const CippAppTemplateDrawer = ({
             </Grid>
           </CippFormCondition>
 
+          <CippFormCondition
+            formControl={formControl}
+            field="appType.value"
+            compareType="is"
+            compareValue="win32PackageApp"
+          >
+            <CippAppPackageFields formControl={formControl} onBusyChange={setPackageBusy} />
+          </CippFormCondition>
+          <CippFormCondition
+            formControl={formControl}
+            field="appType.value"
+            compareType="is"
+            compareValue="macOSPackageApp"
+          >
+            <CippMacAppPackageFields formControl={formControl} onBusyChange={setPackageBusy} />
+          </CippFormCondition>
+
           {/* Assignment (shared across all types) */}
           {applicationType?.value && (
             <Grid size={{ xs: 12 }}>
@@ -1106,11 +1190,45 @@ export const CippAppTemplateDrawer = ({
               />
             </Grid>
           </CippFormCondition>
+          <CippFormCondition
+            formControl={formControl}
+            field="appType.value"
+            compareType="isOneOf"
+            compareValue={['mspApp', 'StoreApp', 'chocolateyApp', 'win32ScriptApp', 'win32PackageApp']}
+          >
+            <CippFormCondition
+              formControl={formControl}
+              field="AssignTo"
+              compareType="isOneOf"
+              compareValue={['AllDevices', 'customGroup']}
+            >
+              <CippFormCondition
+                formControl={formControl}
+                field="InstallationIntent"
+                compareType="isNot"
+                compareValue={true}
+              >
+                <Grid size={{ xs: 12 }}>
+                  <CippFormComponent
+                    type="switch"
+                    label="Also make available to all users in Company Portal, so they can reinstall it themselves"
+                    name="AlsoAvailable"
+                    formControl={formControl}
+                  />
+                </Grid>
+              </CippFormCondition>
+            </CippFormCondition>
+          </CippFormCondition>
 
           {/* Add App Button */}
           {applicationType?.value && (
             <Grid size={{ xs: 12 }}>
-              <Button variant="outlined" onClick={handleAddApp} startIcon={<CippIcons.Add />}>
+              <Button
+                variant="outlined"
+                onClick={handleAddApp}
+                startIcon={<CippIcons.Add />}
+                disabled={packageBusy}
+              >
                 Add App to Template
               </Button>
             </Grid>

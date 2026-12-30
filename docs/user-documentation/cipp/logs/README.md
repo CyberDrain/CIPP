@@ -8,7 +8,7 @@ By default the table shows entries for the current day only, newest first, acros
 
 ## Using the Logbook for Troubleshooting
 
-You can verify whether a specific action occurred by checking the log entries. For example, to confirm that the scheduled task "Hudu Extension Sync" ran successfully, select the appropriate date, filter or search for `Hudu Extension Sync`, and review the entries returned.
+You can verify whether a specific action occurred by checking the log entries. For example, to confirm that a tenant's Hudu synchronisation ran successfully, select the appropriate date, filter or search for `Hudu Sync`, and review the entries returned.
 
 {% hint style="warning" %}
 If an expected action is not logged, it might indicate a failure that occurred before the data was collected. If an alert is expected but not present in the logbook, it could indicate a failure in the data collection process. Such issues typically require developer intervention for identification and resolution. If you have an active subscription, please reach out to the helpdesk in these cases.

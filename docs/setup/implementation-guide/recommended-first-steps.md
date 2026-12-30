@@ -86,11 +86,15 @@ Execute the query by clicking "Apply Filter".
 
 The report allows you to check this data as raw as it comes back from the API. you can also create an export using the PDF or CSV buttons.
 
-## Standards
+## Baselines
 
-Let's go check out the standards next by navigating to Tenant Administration > [standards](../../user-documentation/tenant/standards/ "mention").
+Let's go check out baselines next by navigating to Tenant Administration > [baselines](../../user-documentation/tenant/baselines/ "mention").
 
-Standards allow you to create a baseline for a tenant. This means you can easily deploy your wanted settings to any tenant. With how important Standards are to the function and power of CIPP, we'll take a deeper dive in [standards-setup.md](standards-setup.md "mention"), or you can review the full [standards](../../user-documentation/tenant/standards/ "mention") documentation.
+A baseline is the configuration you want your tenants to have. CIPP checks your tenants against it, shows what deviates, and corrects the settings you allow it to. With how important baselines are to the function and power of CIPP, we'll take a deeper dive in [baselines-setup.md](baselines-setup.md "mention"), or you can review the full [baselines](../../user-documentation/tenant/baselines/ "mention") documentation.
+
+{% hint style="info" %}
+Already using classic Standards? See [migrating-from-standards.md](../../user-documentation/tenant/baselines/migrating-from-standards.md "mention") to move your templates across.
+{% endhint %}
 
 ## Report Builder
 

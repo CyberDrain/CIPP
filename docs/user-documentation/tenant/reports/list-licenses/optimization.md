@@ -6,6 +6,8 @@ Every money figure is calculated from the monthly per-seat prices on the [pricin
 
 Licences on the [licenses.md](../../../cipp/settings/licenses.md "mention") excluded list are left out of the analysis, as are licences the tenant holds only on trial subscriptions, since trial seats cost nothing. Trial licences still appear on the licences page.
 
+{% @storylane/embed subdomain="app" url="https://app.storylane.io/share/td6vp2tva8g6" linkValue="td6vp2tva8g6" %}
+
 ## Action Buttons
 
 ### Client Report

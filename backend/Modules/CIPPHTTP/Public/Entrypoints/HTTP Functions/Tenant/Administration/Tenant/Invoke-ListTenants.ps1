@@ -5,7 +5,7 @@ function Invoke-ListTenants {
     .ROLE
         CIPP.Core.Read
     .DESCRIPTION
-        Lists all managed tenants accessible to the current user, with support for cache clearing and tenant filtering. This is the primary endpoint for tenant enumeration. Pass Search for a fuzzy, case-insensitive substring lookup across displayName, defaultDomainName, initialDomainName and customerId when the exact domain is unknown.
+        Lists all managed tenants accessible to the current user, with support for tenant filtering. This is the primary endpoint for tenant enumeration. Pass Search for a fuzzy, case-insensitive substring lookup across displayName, defaultDomainName, initialDomainName and customerId when the exact domain is unknown.
     #>
     [CmdletBinding()]
     param($Request, $TriggerMetadata)
@@ -16,7 +16,7 @@ function Invoke-ListTenants {
 
     # Interact with query parameters or the body of the request.
     $TenantAccess = Test-CIPPAccess -Request $Request -TenantList
-    Write-Host "Tenant Access: $TenantAccess"
+    Write-Information "Tenant Access: $TenantAccess"
 
     $AllTenantSelector = $Request.Query.AllTenantSelector -eq $true -and -not (Test-CippAllTenantsBlocked)
 
@@ -28,62 +28,6 @@ function Invoke-ListTenants {
     # cannot be matched here. Supports '*' wildcards. Use this when you don't know the exact domain.
     $Search = $Request.Query.Search
 
-    # Clear Cache
-    if ($Request.Body.ClearCache -eq $true) {
-        $Results = Remove-CIPPCache -tenantsOnly $Request.Body.TenantsOnly
-
-        $InputObject = [PSCustomObject]@{
-            Batch            = @(
-                @{
-                    FunctionName = 'UpdateTenants'
-                }
-            )
-            OrchestratorName = 'UpdateTenants'
-            SkipLog          = $true
-        }
-        Start-CIPPOrchestrator -InputObject $InputObject
-
-        $GraphRequest = [pscustomobject]@{'Results' = 'Cache has been cleared and a tenant refresh is queued.' }
-        return ([HttpResponseContext]@{
-                StatusCode = [HttpStatusCode]::OK
-                Body       = @{
-                    Results  = @($GraphRequest)
-                    Metadata = @{
-                        Details = $Results
-                    }
-                }
-            })
-        #Get-Tenants -IncludeAll -TriggerRefresh
-        return
-    }
-    # Re-reads the tenant given in tenantFilter, or queues a refresh of all tenants when omitted. Returns a Results message instead of the tenant list.
-    if ($Request.Query.TriggerRefresh) {
-        $TenantFilter = $Request.Query.TenantFilter
-        if ($TenantFilter -and $TenantFilter -ne 'AllTenants') {
-            $Refreshed = @(Get-Tenants -TriggerRefresh -TenantFilter $TenantFilter)
-            $Results = if ($Refreshed) {
-                "Refreshed tenant $($Refreshed[0].displayName) ($($Refreshed[0].defaultDomainName))."
-            } else {
-                "Tenant '$TenantFilter' not found."
-            }
-        } else {
-            $InputObject = [PSCustomObject]@{
-                Batch            = @(
-                    @{
-                        FunctionName = 'UpdateTenants'
-                    }
-                )
-                OrchestratorName = 'UpdateTenants'
-                SkipLog          = $true
-            }
-            Start-CIPPOrchestrator -InputObject $InputObject
-            $Results = 'Refresh of all tenants queued. The list updates once it completes.'
-        }
-        return ([HttpResponseContext]@{
-                StatusCode = [HttpStatusCode]::OK
-                Body       = @{ Results = $Results }
-            })
-    }
     try {
         $TenantFilter = $Request.Query.tenantFilter
         $tenantParams = @{
@@ -115,14 +59,17 @@ function Invoke-ListTenants {
 
             # Get all offboarding defaults for all tenants in one query for performance
             $AllDefaultRows = Get-CIPPAzDataTableEntity @PropertiesTable -Filter "RowKey eq 'OffboardingDefaults' or RowKey eq 'VacationDefaults'"
-            $AllOffboardingDefaults = $AllDefaultRows | Where-Object { $_.RowKey -eq 'OffboardingDefaults' }
+            $OffboardingByKey = @{}
+            foreach ($Row in $AllDefaultRows) {
+                if ($Row.RowKey -eq 'OffboardingDefaults') { $OffboardingByKey[$Row.PartitionKey] = $Row }
+            }
             $AllVacationDefaults = $AllDefaultRows | Where-Object { $_.RowKey -eq 'VacationDefaults' }
 
             # Add offboarding defaults to each tenant
             foreach ($Tenant in $Tenants) {
-                $TenantDefaults = $AllOffboardingDefaults | Where-Object { $_.PartitionKey -eq $Tenant.customerId } | Select-Object -First 1
-                if (-not $TenantDefaults) {
-                    $TenantDefaults = $AllOffboardingDefaults | Where-Object { $_.PartitionKey -eq $Tenant.initialDomainName } | Select-Object -First 1
+                $TenantDefaults = $null
+                foreach ($Key in (Get-CIPPTenantPartitionKey -TenantFilter $Tenant.customerId -Lookup @{ $Tenant.customerId = $Tenant }).All) {
+                    if ($OffboardingByKey[$Key]) { $TenantDefaults = $OffboardingByKey[$Key]; break }
                 }
                 if ($TenantDefaults) {
                     try {

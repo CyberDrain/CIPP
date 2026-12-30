@@ -26,11 +26,14 @@ function Invoke-AddOfficeApp {
             # that may have been changed after deployment.
             $ExistingO365 = New-GraphGetRequest -Uri 'https://graph.microsoft.com/beta/deviceAppManagement/mobileApps' -tenantid $Tenant | Where-Object { $_.'@odata.type' -eq '#microsoft.graph.officeSuiteApp' }
             if (!$ExistingO365) {
-                $ObjBody = Get-CIPPOfficeAppBody -Config $Request.Body
+                $ObjBody = Get-CIPPOfficeAppBody -Config $Request.Body -WarningVariable OfficeWarnings
+                foreach ($Warning in $OfficeWarnings) {
+                    Write-LogMessage -headers $Headers -API $APIName -tenant $Tenant -message "$Warning" -Sev 'Warning'
+                }
                 if (-not $ObjBody) {
                     throw 'No Office configuration could be built from the supplied settings.'
                 }
-                Write-Host ($ObjBody | ConvertTo-Json -Compress)
+                Write-Information ($ObjBody | ConvertTo-Json -Compress)
                 $OfficeAppID = New-graphPostRequest -Uri 'https://graph.microsoft.com/beta/deviceAppManagement/mobileApps' -tenantid $tenant -Body (ConvertTo-Json -InputObject $ObjBody -Depth 10) -type POST
             } else {
                 "Office deployment already exists for $($Tenant)"

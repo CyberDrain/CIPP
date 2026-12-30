@@ -37,11 +37,37 @@ The same fields are used when creating a template and when editing an existing o
 | Country                                                      | The user's country.                                                                                                                                                                                                                                                         |
 | Company Name                                                 | The company recorded on the account.                                                                                                                                                                                                                                        |
 | Department                                                   | The user's department.                                                                                                                                                                                                                                                      |
+| Create password manually                                     | Turns on **Create password manually** on the Add User form, so the password is typed in rather than generated. The password itself is never stored on the template. |
+| Require password change at next logon                        | Turns on **Require password change at next logon** on the Add User form.                                                                                                                                                                                                   |
 | Enforce Per-User MFA                                         | Sets the per-user MFA state to Enforced for users created from this template. This is for tenants without Conditional Access; do not combine with CA-based MFA policies.                                                                                                  |
 | Mobile #                                                     | The user's mobile number.                                                                                                                                                                                                                                                   |
 | Business #                                                   | The user's business number.                                                                                                                                                                                                                                                 |
+| Manager                                                      | The new user's manager, as a user principal name or a custom variable such as `%salesmanager%`. See [#manager-and-sponsor](#manager-and-sponsor "mention").                                                                                                                 |
+| Sponsor                                                      | The new user's sponsor, entered the same way as **Manager**. Only shown when `sponsor` is added to **Added Attributes when creating a new user** in [user-settings.md](../../shared-features/menu-bar/user-settings.md "mention").                                          |
 
-Any custom user attributes configured in CIPP appear at the end of the form and can be given default values in the same way.
+Any custom user attributes configured in CIPP appear after **Business #** and can be given default values in the same way.
+
+### Onboarding Wizard Setup
+
+The last fields on the form pre-fill the **Mailbox and OneDrive setup** options of the [onboarding-wizard.md](onboarding-wizard.md "mention") when a new user is created there with the tenant's default template. They are not used by **Add User** on the Users page, and the technician can still change each one in the wizard.
+
+| Field                  | Description                                                                         |
+| ---------------------- | ----------------------------------------------------------------------------------- |
+| Pre-provision OneDrive | Turns on **Pre-provision OneDrive**.                                                |
+| Enable online archive  | Turns on **Enable online archive**.                                                 |
+| Mailbox language       | Pre-selects the mailbox language.                                                   |
+| Time zone              | Pre-selects the mailbox time zone. Only applied together with a mailbox language.  |
+| Working days           | Pre-selects the working days. Only applied together with a start and an end.       |
+| Working hours start    | Pre-selects the start of the working day.                                           |
+| Working hours end      | Pre-selects the end of the working day.                                             |
+
+### Manager and Sponsor
+
+A manager or sponsor is a person in one tenant, so a user principal name only works for users created in that tenant. For an **All Tenants** template, enter a custom variable instead, for example `%salesmanager%`, and give it a value on [global-variables.md](../../tenant/administration/tenants/global-variables.md "mention"), used by every tenant without its own value, or in each tenant's [#custom-variables](../../tenant/manage/edit.md#custom-variables "mention"). Typing `%` in the field lists the variable names CIPP knows. A template saved with **All Tenants** selected only accepts a value that contains a variable.
+
+The variable is resolved when the user is created, for the tenant the user is created in, and a tenant's own value takes precedence over the global one. Until then the **Add User** form shows the variable itself in **Set Manager** and **Set Sponsor**, and picking a person there replaces it. If the variable has no value for that tenant, the user is still created without a manager or sponsor, and the results report that it could not be set.
+
+A global value is the same for every tenant, so a global value holding one person's user principal name still only works in that person's tenant. Give each tenant its own value, or build the name from a variable that already differs per tenant, for example `salesmanager@%tenantfilter%` where every tenant has an account with that name. Each field takes one person.
 
 ### Shared Mailboxes, Calendars and Sites
 

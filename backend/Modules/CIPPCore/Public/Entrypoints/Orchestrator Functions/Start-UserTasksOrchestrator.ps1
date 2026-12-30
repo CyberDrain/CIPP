@@ -18,7 +18,7 @@ function Start-UserTasksOrchestrator {
     $4HoursAgo = (Get-Date).AddHours(-4).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
     $1HourAgo = (Get-Date).AddHours(-1).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
     if ($TaskId) {
-        $Filter = "PartitionKey eq 'ScheduledTask' and RowKey eq '$TaskId'"
+        $Filter = "PartitionKey eq 'ScheduledTask' and RowKey eq '$(ConvertTo-CIPPODataFilterValue -Value $TaskId)'"
     } else {
         # Pending = orchestrator claimed but executor not yet started, Running = actively executing
         # Pick up: Planned, Failed-Planned, stuck Pending (>1hr - orphaned claim), or stuck Running/Processing (>4hr for large AllTenants tasks)
@@ -63,17 +63,24 @@ function Start-UserTasksOrchestrator {
                     Write-Information "Task $($task.Name) already being processed by another orchestrator instance. Skipping."
                     continue
                 }
-                # The executor compares this with the row, so a dispatch from a superseded claim stands down
-                $task | Add-Member -NotePropertyName ExecutedTime -NotePropertyValue "$currentUnixTime" -Force
-                $task.Parameters = $task.Parameters | ConvertFrom-Json -AsHashtable
-                if (!$task.Parameters) { $task.Parameters = @{} }
+                # Each item carries only the task's keys and this claim; the executor reads the stored task itself,
+                # so a large task is not copied into every tenant's item. ExecutedTime lets a superseded claim stand down.
+                $TaskInfo = [pscustomobject]@{
+                    PartitionKey = $task.PartitionKey
+                    RowKey       = $task.RowKey
+                    Name         = $task.Name
+                    Tenant       = $task.Tenant
+                    TenantGroup  = $task.TenantGroup
+                    TaskState    = $task.TaskState
+                    ExecutedTime = "$currentUnixTime"
+                }
 
-                if ($task.Command -in (Get-CIPPSchedulerBlockedCommands)) {
-                    Write-LogMessage -API 'Scheduler_UserTasks' -tenant $tenant -message "Blocked execution of restricted command '$($task.Command)' in task $($task.Name)" -Sev 'Warning'
+                if ([string]::IsNullOrWhiteSpace($tenant)) {
+                    Write-LogMessage -API 'Scheduler_UserTasks' -message "Task $($task.Name) was not run: it has no tenant" -Sev 'Warning'
                     $null = Update-AzDataTableEntity -Force @Table -Entity @{
                         PartitionKey = $task.PartitionKey
                         RowKey       = $task.RowKey
-                        Results      = "Task blocked: '$($task.Command)' is not permitted to run as a scheduled task."
+                        Results      = 'Task not run: this task has no tenant. Edit the task and choose a tenant, a tenant group or All Tenants.'
                         TaskState    = 'Failed'
                     }
                     continue
@@ -109,16 +116,42 @@ function Start-UserTasksOrchestrator {
                         throw "Command '$($task.Command)' not found and no module could be resolved from the command name for scheduled task '$($task.Name)'."
                     }
                 }
+
+                if ($CommandInfo.Name -in (Get-CIPPSchedulerBlockedCommands)) {
+                    Write-LogMessage -API 'Scheduler_UserTasks' -tenant $tenant -message "Blocked execution of restricted command '$($task.Command)' in task $($task.Name)" -Sev 'Warning'
+                    $null = Update-AzDataTableEntity -Force @Table -Entity @{
+                        PartitionKey = $task.PartitionKey
+                        RowKey       = $task.RowKey
+                        Results      = "Task blocked: '$($task.Command)' is not permitted to run as a scheduled task."
+                        TaskState    = 'Failed'
+                    }
+                    continue
+                }
                 # The task's authorized tenant is injected into the most specific tenant-identifying
                 # parameter the command declares - stored parameter values must never select the tenant.
                 $TenantParamNames = [array](@('TenantFilter', 'Tenant', 'TenantId') | Where-Object { $CommandInfo.Parameters.ContainsKey($_) })
                 $HasTenantFilter = $TenantParamNames.Count -gt 0
                 $PrimaryTenantParam = $TenantParamNames.Count -gt 0 ? $TenantParamNames[0] : $null
 
+                # A CIPP backup copies CIPP's own tables, so it runs once: older rows saved it for all tenants or a group
+                if ($task.Command -eq 'New-CIPPBackup' -and ($task.Tenant -eq 'AllTenants' -or $task.TenantGroup) -and $task.Parameters -match '"backupType"\s*:\s*"CIPP"') {
+                    $null = Update-AzDataTableEntity -Force @Table -Entity @{
+                        PartitionKey = $task.PartitionKey
+                        RowKey       = $task.RowKey
+                        Tenant       = 'PartnerTenant'
+                        Tenants      = ''
+                        TenantGroup  = ''
+                    }
+                    Write-LogMessage -API 'Scheduler_UserTasks' -tenant 'PartnerTenant' -message "Task $($task.Name) runs once: a CIPP backup is not run per tenant" -Sev 'Info'
+                    $tenant = $task.Tenant = $TaskInfo.Tenant = 'PartnerTenant'
+                    $TaskInfo.TenantGroup = ''
+                    if ($task.TenantGroup) { $task.TenantGroup = '' }
+                }
+
                 $ScheduledCommand = [pscustomobject]@{
                     Command      = $task.Command
-                    Parameters   = $task.Parameters
-                    TaskInfo     = $task
+                    Parameters   = @{}
+                    TaskInfo     = $TaskInfo
                     FunctionName = 'ExecScheduledCommand'
                 }
 
@@ -189,19 +222,19 @@ function Start-UserTasksOrchestrator {
                 if ($ResolvedScope) {
                     Write-Information "Task $($task.Name): $(@($TargetTenants).Count) tenants in scope, $($ExcludedTenants.Count) excluded"
                     $FanOutCommands = foreach ($Tenant in $TargetTenants | Where-Object { $_.defaultDomainName -notin $ExcludedTenants }) {
-                        $NewParams = $task.Parameters.Clone()
-                        if ($HasTenantFilter) {
+                        $NewParams = @{}
+                        if ($HasTenantFilter -or $task.TenantGroup) {
                             # TenantFilter always carries the execution tenant context; it is stripped
                             # before splatting if the command does not declare it
                             $NewParams.TenantFilter = $Tenant.defaultDomainName
+                        }
+                        if ($HasTenantFilter) {
                             $NewParams.$PrimaryTenantParam = $Tenant.defaultDomainName
                         }
-                        # Clone TaskInfo to prevent shared object references
-                        $TaskInfoClone = $task.PSObject.Copy()
                         [pscustomobject]@{
                             Command      = $task.Command
                             Parameters   = $NewParams
-                            TaskInfo     = $TaskInfoClone
+                            TaskInfo     = $TaskInfo
                             FunctionName = 'ExecScheduledCommand'
                         }
                     }

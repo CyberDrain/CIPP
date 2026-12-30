@@ -78,6 +78,8 @@ Every rejection is written to the [logs](../logs/ "mention") as a **GitHub** ent
 | Publishing templates and scripts to a repository         | Full `repo` scope.                                                                                                           |
 | Creating a new repository from CIPP                      | Full `repo` scope, on a token belonging to an account with rights to create repositories in the target user or organisation. |
 
+Template previews in the catalogue and policy comparisons read files only from repositories listed under Community Repositories. Add a repository there before previewing or comparing against it.
+
 Repositories and their templates are managed on the [community-repos](../../tools/community-repos/ "mention") page rather than here. This page only holds the credentials.
 
 ## Reading the Results Banner

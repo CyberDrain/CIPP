@@ -15,14 +15,16 @@ function Get-CIPPIntuneReportRows {
         $Filter = '',
         $Select = @(),
         $OrderBy = @('PolicyName'),
-        [int]$PageSize = 500
+        [int]$PageSize = 500,
+        # Stop paging once this many rows are read; 0 reads every row
+        [int]$MaxRows = 0
     )
 
     $Rows = [System.Collections.Generic.List[object]]::new()
     $Skip = 0
     do {
         $Body = @{
-            top     = $PageSize
+            top     = if ($MaxRows -gt 0) { [Math]::Min($PageSize, $MaxRows - $Skip) } else { $PageSize }
             skip    = $Skip
             select  = @($Select)
             orderBy = @($OrderBy)
@@ -34,13 +36,16 @@ function Get-CIPPIntuneReportRows {
 
         $Columns = @($Page.Schema.Column)
         foreach ($Values in @($Page.Values)) {
+            if ($MaxRows -gt 0 -and $Rows.Count -ge $MaxRows) { break }
             $Row = [ordered]@{}
             for ($Index = 0; $Index -lt $Columns.Count; $Index++) {
                 $Row[$Columns[$Index]] = $Values[$Index]
             }
             $Rows.Add([PSCustomObject]$Row)
         }
-        $Skip = $Skip + $PageSize
-    } while (@($Page.Values).Count -eq $PageSize -and $Skip -lt [int]$Page.TotalRowCount)
+        # Intune caps a page at 50 rows whatever top asks for, so step by what came back
+        $Received = @($Page.Values).Count
+        $Skip = $Skip + $Received
+    } while ($Received -gt 0 -and $Skip -lt [int]$Page.TotalRowCount -and ($MaxRows -le 0 -or $Skip -lt $MaxRows))
     , @($Rows)
 }

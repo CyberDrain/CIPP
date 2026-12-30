@@ -7,26 +7,29 @@ function Invoke-CippTestCIS_5_3_5 {
 
     try {
         $Policies = Get-CIPPTestData -TenantFilter $Tenant -Type 'RoleManagementPolicies'
-        $Roles = Get-CIPPTestData -TenantFilter $Tenant -Type 'Roles'
 
-        if (-not $Policies -or -not $Roles) {
-            Add-CippTestResult -TenantFilter $Tenant -TestId 'CIS_5_3_5' -TestType 'Identity' -Status 'Skipped' -ResultMarkdown 'Required cache (RoleManagementPolicies or Roles) not found.' -Risk 'High' -Name 'Approval is required for Privileged Role Administrator activation' -UserImpact 'Medium' -ImplementationEffort 'Medium' -Category 'Privileged Access'
+        if (-not $Policies) {
+            Add-CippTestResult -TenantFilter $Tenant -TestId 'CIS_5_3_5' -TestType 'Identity' -Status 'Skipped' -ResultMarkdown 'RoleManagementPolicies cache not found. PIM role settings need Microsoft Entra ID P2; refresh the cache for this tenant.' -Risk 'High' -Name 'Approval is required for Privileged Role Administrator activation' -UserImpact 'Medium' -ImplementationEffort 'Medium' -Category 'Privileged Access'
             return
         }
 
-        $PRA = $Roles.Where({ $_.displayName -eq 'Privileged Role Administrator' }, 'First')[0]
+        # PIM policy assignments carry the built-in role's template id as roleDefinitionId.
+        $Policy = $Policies.Where({ $_.roleDefinitionId -eq 'e8611ab8-c189-46e8-94e1-60213ab1f814' }, 'First')[0]
+        $Approval = if ($Policy) { $Policy.rules.Where({ $_.id -eq 'Approval_EndUser_Assignment' }, 'First')[0].setting }
+        $Approvers = @($Approval.approvalStages.primaryApprovers).Where({ $_ })
 
-        $ApprovalPolicy = $Policies.Where({
-            $_.scopeId -eq '/' -and $_.scopeType -eq 'DirectoryRole' -and
-            ($_.rules.Where({ $_.id -eq 'Approval_EndUser_Assignment' -and $_.setting.isApprovalRequired -eq $true }))
-        })
-
-        if ($ApprovalPolicy) {
-            $Status = 'Passed'
-            $Result = 'A PIM role management policy requires approval for activation. Verify it is scoped to Privileged Role Administrator.'
-        } else {
+        if (-not $Policy) {
             $Status = 'Failed'
-            $Result = 'No PIM role management policy with isApprovalRequired = true was found. Configure approval in PIM role settings for Privileged Role Administrator.'
+            $Result = 'No PIM role settings were found for Privileged Role Administrator.'
+        } elseif ($Approval.isApprovalRequired -ne $true) {
+            $Status = 'Failed'
+            $Result = 'Activating Privileged Role Administrator does not require approval. Configure approval in PIM role settings for Privileged Role Administrator.'
+        } elseif ($Approvers.Count -eq 0) {
+            $Status = 'Failed'
+            $Result = 'Activating Privileged Role Administrator requires approval, but no approver is set.'
+        } else {
+            $Status = 'Passed'
+            $Result = "Activating Privileged Role Administrator requires approval from $($Approvers.Count) approver(s)."
         }
 
         Add-CippTestResult -TenantFilter $Tenant -TestId 'CIS_5_3_5' -TestType 'Identity' -Status $Status -ResultMarkdown $Result -Risk 'High' -Name 'Approval is required for Privileged Role Administrator activation' -UserImpact 'Medium' -ImplementationEffort 'Medium' -Category 'Privileged Access'

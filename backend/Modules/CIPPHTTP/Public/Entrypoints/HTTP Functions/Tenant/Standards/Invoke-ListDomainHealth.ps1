@@ -52,6 +52,7 @@ function Invoke-ListDomainHealth {
     }
 
     Set-DnsResolver -Resolver $Resolver
+    Register-CIPPMailProviders
 
     $APIName = $Request.Params.CIPPEndpoint
 
@@ -126,7 +127,7 @@ function Invoke-ListDomainHealth {
                                         'DkimSelectors'  = $DkimSelectors
                                     }
                                 }
-                                Write-Host $DomainInfo
+                                Write-Information $DomainInfo
                                 Add-CIPPAzDataTableEntity @DomainTable -Entity $DomainInfo -Force
                             }
                         } elseif (![string]::IsNullOrEmpty($DomainInfo.DkimSelectors)) {
@@ -158,6 +159,11 @@ function Invoke-ListDomainHealth {
                         }
 
                         $Body = Test-HttpsCertificate @HttpsQuery
+                        # Raw X509Chain / HttpResponseMessage hold native handles the response serialiser can't write
+                        foreach ($Test in $Body.Tests) {
+                            $Test.Chain = $null
+                            $Test.HttpResponse = $null
+                        }
                     }
                     'TestMtaSts' {
                         $HttpsQuery = @{

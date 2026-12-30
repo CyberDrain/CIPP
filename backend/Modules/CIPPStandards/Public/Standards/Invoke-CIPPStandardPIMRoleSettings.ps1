@@ -21,6 +21,11 @@ function Invoke-CIPPStandardPIMRoleSettings {
         ADDEDDATE
             2026-08-23
         TAG
+            "CIS M365 7.0.0 (5.3.4)"
+            "CIS M365 7.0.0 (5.3.5)"
+        APPLIESTOTEST
+            "CIS_5_3_4"
+            "CIS_5_3_5"
             "ZTNA21817"
             "ZTNA21819"
             "ZTNA21820"

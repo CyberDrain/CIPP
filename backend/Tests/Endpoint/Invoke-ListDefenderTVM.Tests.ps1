@@ -20,9 +20,9 @@ BeforeAll {
 Describe 'Invoke-ListDefenderTVM' {
     BeforeEach {
         Mock Get-DefenderTvmRaw {
-            [pscustomobject]@{ cveId = 'CVE-B'; deviceName = 'PC1'; cvssScore = 7.1; osPlatform = 'Windows11'; diskPaths = @('D:\b', 'C:\z') }
-            [pscustomobject]@{ cveId = 'CVE-A'; deviceName = 'PC2'; cvssScore = 9.8; osPlatform = $null; diskPaths = $null }
-            [pscustomobject]@{ cveId = 'CVE-A'; deviceName = 'PC1'; cvssScore = 9.1; osPlatform = 'Windows10'; diskPaths = @('E:\a') }
+            [pscustomobject]@{ CveId = 'CVE-B'; DeviceName = 'PC1'; CvssScore = 7.1; OSPlatform = 'Windows11'; DiskPaths = @('D:\b', 'C:\z') }
+            [pscustomobject]@{ CveId = 'CVE-A'; DeviceName = 'PC2'; CvssScore = 9.8; OSPlatform = $null; DiskPaths = $null }
+            [pscustomobject]@{ CveId = 'CVE-A'; DeviceName = 'PC1'; CvssScore = 9.1; OSPlatform = 'Windows10'; DiskPaths = @('E:\a') }
         }
         $script:Request = [pscustomobject]@{ Query = [pscustomobject]@{ tenantFilter = 'contoso.com' } }
     }
@@ -41,6 +41,11 @@ Describe 'Invoke-ListDefenderTVM' {
         $A.cvssScore | Should -Be 9.1
         $A.osPlatform | Should -Be 'Windows10'
         $A.diskPaths | Should -Be 'E:\a'
+    }
+
+    It 'returns camelCase field names although the export files use PascalCase' {
+        $A = @((Invoke-ListDefenderTVM -Request $script:Request).Body)[0]
+        $A.PSObject.Properties.Name | Sort-Object | Should -BeExactly @('affectedDevices', 'affectedDevicesCount', 'customerId', 'cveId', 'cvssScore', 'diskPaths', 'osPlatform')
     }
 
     It 'flattens array values before taking the lowest' {

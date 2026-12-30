@@ -17,6 +17,9 @@ function Push-CIPPBaselineStandard {
         # so ListLogs can filter to one exact run.
         Set-CippBaselineRunContext -RunId $Item.RunId
         Set-CippUserAgentContext -Source 'baseline' -TemplateId $Item.Item.TemplateId
+        if ($Item.RunCheckCount) {
+            Write-LogMessage -API 'Baselines' -tenant $Item.Item.TenantFilter -message "Baseline $($Item.Mode ?? 'run') started: $($Item.RunCheckCount) standards queued for this tenant - Run $($Item.RunId)" -Sev 'Info'
+        }
         $Result = Invoke-CIPPBaselineStandard -Item $Item.Item -Mode ($Item.Mode ?? 'run') -TriggeredBy ($Item.TriggeredBy ?? 'schedule') -Force:([bool]$Item.Force) -RunId $Item.RunId
         if ($Result.Remediated -and $Result.CacheType) {
             # One record per declared cache - the refresh dedupes across standards, so a

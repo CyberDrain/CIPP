@@ -1,7 +1,7 @@
 import { Layout as DashboardLayout } from '../../../layouts/index'
 import { CippIcons } from '../../../utils/icon-registry'
 import { HeaderedTabbedLayout } from '../../../layouts/HeaderedTabbedLayout'
-import { useForm, useFormState } from 'react-hook-form'
+import { useForm, useFormState, useWatch } from 'react-hook-form'
 import { ApiGetCall, ApiPostCall } from '../../../api/ApiCall'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/router'
@@ -17,6 +17,7 @@ import {
   SvgIcon,
   IconButton,
   Chip,
+  Alert,
 } from '@mui/material'
 import { Grid } from '@mui/system'
 import { CippPropertyListCard } from '../../../components/CippCards/CippPropertyListCard'
@@ -30,6 +31,12 @@ import { CippDataTable } from '../../../components/CippTable/CippDataTable'
 import tabOptions from './tabOptions.json'
 import { CippHead } from '../../../components/CippComponents/CippHead'
 import { isMultiTenant } from '../../../utils/tenant-selection'
+
+// The Out of Office editor reports an empty message as '<p></p>'
+const isAllOff = (value) =>
+  value && typeof value === 'object'
+    ? Object.values(value).every(isAllOff)
+    : !value || value === '<p></p>'
 
 const Page = () => {
   const router = useRouter()
@@ -46,16 +53,32 @@ const Page = () => {
     mode: 'onChange',
   })
 
+  const [offboardingReset, setOffboardingReset] = useState(false)
+  const offboardingValues = useWatch({
+    control: offboardingFormControl.control,
+    name: 'offboardingDefaults',
+  })
+  const clearOffboardingDefaults = offboardingReset && isAllOff(offboardingValues)
+
   const [groupTableData, setGroupTableData] = useState([])
 
   const allGroups = ApiGetCall({
-    url: '/api/ListTenantGroups',
-    queryKey: 'AllTenantGroups',
+    url: '/api/ListTenantGroups?MembershipPicker=true',
+    queryKey: 'TenantGroupMembershipPicker',
   })
+
+  // The API decides which groups this user may change; these only explain its answer
+  const groupMembership = (group) =>
+    group?.GroupType === 'dynamic'
+      ? 'Set by the group rules'
+      : group?.MembershipLocked
+        ? 'Locked: scopes a custom role'
+        : 'Can be changed here'
+  const hasLockedGroups = (allGroups.data?.Results || []).some((g) => g.MembershipLocked)
 
   const handleAddGroup = () => {
     const selected = formControl.getValues('selectedGroup')
-    if (!selected) return
+    if (!selected || selected.fixed) return
     if (groupTableData.find((g) => g.Id === selected.value)) return
     const full = (allGroups.data?.Results || []).find((g) => g.Id === selected.value)
     setGroupTableData([
@@ -65,6 +88,7 @@ const Page = () => {
         Name: selected.label,
         Description: full?.Description || '',
         GroupType: 'static',
+        Membership: groupMembership(full),
       },
     ])
     formControl.setValue('selectedGroup', null)
@@ -89,7 +113,11 @@ const Page = () => {
   // API call for updating offboarding defaults
   const updateOffboardingDefaults = ApiPostCall({
     urlFromData: true,
-    relatedQueryKeys: [`TenantProperties_${currentTenant}`, 'CustomVariables*'],
+    relatedQueryKeys: [
+      `TenantProperties_${currentTenant}`,
+      'CustomVariables*',
+      'ListTenants-Form*',
+    ],
   })
 
   const vacationFormControl = useForm({ mode: 'onChange' })
@@ -130,6 +158,8 @@ const Page = () => {
             Name: g.Name,
             Description: full?.Description || '',
             GroupType: full?.GroupType || 'static',
+            MembershipLocked: full?.MembershipLocked === true,
+            Membership: groupMembership(full ?? g),
           }
         })
       )
@@ -141,6 +171,7 @@ const Page = () => {
         RemoveGroups: false,
         RemoveGroupOwnership: false,
         RemoveRoles: false,
+        RemoveManager: false,
         HideFromGAL: false,
         RemoveLicenses: false,
         removeCalendarInvites: false,
@@ -177,6 +208,7 @@ const Page = () => {
       }
 
       offboardingFormControl.reset(offboardingDefaults)
+      setOffboardingReset(false)
 
       let storedVacation = {}
       try {
@@ -202,6 +234,7 @@ const Page = () => {
       RemoveGroups: false,
       RemoveGroupOwnership: false,
       RemoveRoles: false,
+      RemoveManager: false,
       HideFromGAL: false,
       RemoveLicenses: false,
       removeCalendarInvites: false,
@@ -223,15 +256,12 @@ const Page = () => {
     }
 
     offboardingFormControl.reset({ offboardingDefaults: defaultOffboardingValues })
+    setOffboardingReset(true)
+  }
 
-    updateOffboardingDefaults.mutate({
-      url: '/api/EditTenantOffboardingDefaults',
-      data: {
-        customerId: tenantDetails.data?.id || currentTenant,
-        defaultDomainName: tenantDetails.data?.defaultDomainName || currentTenant,
-        offboardingDefaults: null,
-      },
-    })
+  let offboardingSource = null
+  if (tenantDetails.isSuccess) {
+    offboardingSource = tenantDetails.data?.customProperties?.OffboardingDefaults ? 'tenant' : 'user'
   }
 
   const title = 'Manage Tenant'
@@ -389,6 +419,12 @@ const Page = () => {
                   <Typography variant="subtitle1" sx={{ mb: 2 }}>
                     Tenant Groups
                   </Typography>
+                  {hasLockedGroups && (
+                    <Alert severity="info" sx={{ mb: 2 }}>
+                      Groups used to scope a custom role can only be changed by an administrator.
+                      You can add this tenant to any other static group, or remove it, here.
+                    </Alert>
+                  )}
                   <Stack direction="row" spacing={1} sx={{ mb: 2, alignItems: 'flex-end' }}>
                     <Box sx={{ flex: 1 }}>
                       <CippFormComponent
@@ -400,11 +436,18 @@ const Page = () => {
                         creatable={false}
                         options={(
                           allGroups.data?.Results?.filter(
-                            (g) =>
-                              g.GroupType !== 'dynamic' &&
-                              !groupTableData.find((t) => t.Id === g.Id)
+                            (g) => !groupTableData.find((t) => t.Id === g.Id)
                           ) || []
-                        ).map((g) => ({ label: g.Name, value: g.Id }))}
+                        ).map((g) => {
+                          const fixed = g.GroupType === 'dynamic' || g.MembershipLocked === true
+                          return {
+                            label: g.Name,
+                            value: g.Id,
+                            fixed,
+                            ...(fixed && { description: groupMembership(g) }),
+                          }
+                        })}
+                        getOptionDisabled={(option) => option.fixed === true}
                         isFetching={allGroups.isFetching}
                         disabled={tenantDetails.isFetching}
                       />
@@ -428,7 +471,7 @@ const Page = () => {
                     noCard={true}
                     data={groupTableData}
                     simple={false}
-                    simpleColumns={['Name', 'Description', 'GroupType']}
+                    simpleColumns={['Name', 'Description', 'GroupType', 'Membership']}
                     isFetching={allGroups.isFetching || tenantDetails.isFetching}
                     actions={[
                       {
@@ -436,7 +479,7 @@ const Page = () => {
                         icon: <CippIcons.Delete />,
                         confirmText: 'Remove this tenant from [Name]?',
                         customFunction: handleRemoveGroup,
-                        condition: (row) => row.GroupType !== 'dynamic',
+                        condition: (row) => row.GroupType !== 'dynamic' && !row.MembershipLocked,
                       },
                     ]}
                   />
@@ -446,7 +489,16 @@ const Page = () => {
             </CippButtonCard>
           </Grid>
 
-          {/* Second Row - Offboarding Defaults beside Vacation Defaults and Custom Variables */}
+          <Grid size={{ md: 12, xs: 12 }}>
+            <Card>
+              <CardContent sx={{ pb: 0 }}>
+                <Typography variant="h6">Custom Variables</Typography>
+              </CardContent>
+              <CippCustomVariables id={currentTenant} />
+            </Card>
+          </Grid>
+
+          {/* Second Row - Offboarding Defaults beside Vacation Defaults */}
           <Grid size={{ md: 6, xs: 12 }}>
             <CippButtonCard
               title="Tenant Offboarding Defaults"
@@ -460,12 +512,12 @@ const Page = () => {
                     const formattedValues = {
                       customerId: tenantDetails.data?.id || currentTenant,
                       defaultDomainName: tenantDetails.data?.defaultDomainName || currentTenant,
-                      offboardingDefaults: offboardingSettings,
+                      offboardingDefaults: clearOffboardingDefaults ? null : offboardingSettings,
                     }
-                    updateOffboardingDefaults.mutate({
-                      url: '/api/EditTenantOffboardingDefaults',
-                      data: formattedValues,
-                    })
+                    updateOffboardingDefaults.mutate(
+                      { url: '/api/EditTenantOffboardingDefaults', data: formattedValues },
+                      { onSuccess: () => setOffboardingReset(false) }
+                    )
                   })}
                   disabled={
                     updateOffboardingDefaults.isPending ||
@@ -486,9 +538,29 @@ const Page = () => {
                   settings will override user defaults when offboarding users in this tenant.
                 </Typography>
 
+                {clearOffboardingDefaults ? (
+                  <Alert severity="warning">
+                    Select Save Changes to remove this tenant's own defaults and use the user
+                    defaults instead.
+                  </Alert>
+                ) : offboardingSource === 'tenant' ? (
+                  <Alert severity="info">
+                    This tenant has its own defaults, used instead of the user defaults. An option
+                    that is off here starts off, even if it is on in the user defaults.
+                  </Alert>
+                ) : offboardingSource === 'user' ? (
+                  <Alert severity="info">
+                    This tenant has no defaults of its own, so offboarding starts from the user
+                    defaults and the switches below are not used. Saving gives this tenant its own
+                    defaults, and every option left off will start off.
+                  </Alert>
+                ) : null}
+
                 <CippOffboardingDefaultSettings
+                  defaultsSource={offboardingSource}
                   formControl={offboardingFormControl}
                   title="Tenant Offboarding Defaults"
+                  tenantFilter={currentTenant}
                 />
 
                 <Box>
@@ -597,15 +669,6 @@ const Page = () => {
                   <CippApiResults apiObject={updateVacationDefaults} />
                 </Stack>
               </CippButtonCard>
-
-              <Card>
-                <CardContent>
-                  <Typography variant="h6" sx={{ mb: 2 }}>
-                    Custom Variables
-                  </Typography>
-                </CardContent>
-                <CippCustomVariables id={currentTenant} />
-              </Card>
             </Stack>
           </Grid>
         </Grid>

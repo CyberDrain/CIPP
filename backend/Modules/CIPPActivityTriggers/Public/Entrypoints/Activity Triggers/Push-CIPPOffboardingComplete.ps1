@@ -20,7 +20,7 @@ function Push-CIPPOffboardingComplete {
 
     try {
         Write-Information "Completing offboarding orchestration for $Username in tenant $TenantFilter"
-        Write-Information "Raw results from orchestrator: $($Results | ConvertTo-Json -Depth 10)"
+        Write-Information "Raw results from orchestrator: $(@($Results).Count) item(s)"
 
         # Flatten nested arrays from orchestrator results
         # Activity functions may return arrays like [result, "status message"]
@@ -45,7 +45,7 @@ function Push-CIPPOffboardingComplete {
         if ($FlattenedResults.Count -eq 0) {
             $ProcessedResults = "Offboarding completed successfully for $Username"
         } else {
-            Write-Information "Processing $($FlattenedResults.Count) flattened results: $($FlattenedResults | ConvertTo-Json -Depth 10)"
+            Write-Information "Processing $($FlattenedResults.Count) flattened results"
 
             # Normalize results format
             if ($FlattenedResults -is [string]) {
@@ -67,14 +67,14 @@ function Push-CIPPOffboardingComplete {
             }
         }
 
-        Write-Information "Results after processing: $($ProcessedResults | ConvertTo-Json -Depth 10)"
+        Write-Information "Results after processing: $(@($ProcessedResults).Count) item(s)"
 
         # Prepare results for storage
         if ($ProcessedResults -is [string]) {
-            $StoredResults = $ProcessedResults
+            $StoredResults = Protect-CIPPResultPassword -Results $FlattenedResults -Text $ProcessedResults
         } else {
             $ProcessedResults = $ProcessedResults | Select-Object * -ExcludeProperty RowKey, PartitionKey
-            $StoredResults = $ProcessedResults | ConvertTo-Json -Compress -Depth 20 | Out-String
+            $StoredResults = Protect-CIPPResultPassword -Results $FlattenedResults -Text ($ProcessedResults | ConvertTo-Json -Compress -Depth 20 | Out-String)
         }
 
         if ($TaskInfo) {
@@ -89,7 +89,7 @@ function Push-CIPPOffboardingComplete {
                 $TaskResults = @{
                     PartitionKey = $TaskInfo.RowKey
                     RowKey       = $TenantFilter
-                    Results      = [string](ConvertTo-Json -Compress -Depth 20 $ProcessedResults)
+                    Results      = Protect-CIPPResultPassword -Results $FlattenedResults -Text ([string](ConvertTo-Json -Compress -Depth 20 $ProcessedResults))
                 }
                 $null = Add-CIPPAzDataTableEntity @TaskResultsTable -Entity $TaskResults -Force
                 $StoredResults = @{ Results = 'Offboarding completed, details are available in the More Info pane' } | ConvertTo-Json -Compress
@@ -123,7 +123,7 @@ function Push-CIPPOffboardingComplete {
                     }
                 }
 
-                $PostExecutionResults = @(Send-CIPPScheduledTaskAlert -Results $ProcessedResults -TaskInfo $TaskInfo -TenantFilter $TenantFilter -TaskType 'User Offboarding')
+                $PostExecutionResults = @(Send-CIPPScheduledTaskAlert -Results $ProcessedResults -RawResults $FlattenedResults -TaskInfo $TaskInfo -TenantFilter $TenantFilter -TaskType 'User Offboarding')
                 $null = Update-AzDataTableEntity -Force @Table -Entity @{
                     PartitionKey         = $TaskInfo.PartitionKey
                     RowKey               = $TaskInfo.RowKey

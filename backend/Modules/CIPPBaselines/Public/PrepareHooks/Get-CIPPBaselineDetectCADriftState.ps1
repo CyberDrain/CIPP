@@ -63,6 +63,22 @@ function Get-CIPPBaselineDetectCADriftState {
         }
     }
 
+    # Vacation Mode travel policies are created and removed by CIPP; the removal task holds the name.
+    $TaskTable = Get-CippTable -tablename 'ScheduledTasks'
+    $TravelTasks = @(try { Get-CIPPAzDataTableEntity @TaskTable -Filter "PartitionKey eq 'ScheduledTask' and Command eq 'Remove-CIPPTravelPolicy'" -Property 'PartitionKey', 'RowKey', 'Tenant', 'Parameters' } catch { @() })
+    if ($TravelTasks.Count -gt 0) {
+        $Tenant = $(try { @(Get-Tenants -TenantFilter $TenantFilter)[0] } catch { $null })
+        $TenantKeys = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+        foreach ($Key in @($TenantFilter, $Tenant.customerId, $Tenant.defaultDomainName, $Tenant.initialDomainName)) {
+            if ($Key) { $null = $TenantKeys.Add("$Key") }
+        }
+        foreach ($Task in $TravelTasks) {
+            if (-not $TenantKeys.Contains("$($Task.Tenant)")) { continue }
+            $TravelPolicyName = "$(try { ($Task.Parameters | ConvertFrom-Json).PolicyName } catch { $null })"
+            if ($TravelPolicyName) { $null = $ManagedNames.Add($TravelPolicyName) }
+        }
+    }
+
     # SharePoint CREATES '[SharePoint admin center]...' CA policies itself when the
     # unmanaged-device access standards turn on app-enforced restrictions (SPO/OWA
     # ConditionalAccessPolicy). Those policies match no template by definition - they are a
@@ -70,7 +86,7 @@ function Get-CIPPBaselineDetectCADriftState {
     # this tenant. Without a creating standard they stay flagged: then somebody clicked
     # the admin center by hand.
     $SharePointAccessStandards = @('unmanagedSync', 'OWAAttachmentRestrictions')
-    $SharePointAccessManaged = @($WorkItems | Where-Object { $_.BaseName -in $SharePointAccessStandards }).Count -gt 0
+    $SharePointAccessManaged = @($WorkItems.Where({ $_.BaseName -in $SharePointAccessStandards })).Count -gt 0
 
     $CacheMeta = $(try { Get-CIPPDbItem -TenantFilter $TenantFilter -Type 'ConditionalAccessPolicies' -CountsOnly } catch { $null })
     if ($null -eq $CacheMeta) {
@@ -78,20 +94,30 @@ function Get-CIPPBaselineDetectCADriftState {
         return @{ Expected = [PSCustomObject]@{}; Current = $null }
     }
 
+    $IgnorePatterns = @(foreach ($Rule in @(@('ignoreStartsWith', '{0}*'), @('ignoreContains', '*{0}*'), @('ignoreEndsWith', '*{0}'))) {
+            foreach ($Value in @($Item.Variables.($Rule[0]))) {
+                $Text = "$($Value.value ?? $Value)"
+                if ($Text) { $Rule[1] -f [WildcardPattern]::Escape($Text) }
+            }
+        })
+
     $Expected = [PSCustomObject]@{}
     $Current = [PSCustomObject]@{}
-    $Policies = @($(try { New-CIPPDbRequest -TenantFilter $TenantFilter -Type 'ConditionalAccessPolicies' } catch { $null }) | Where-Object { $_ })
+    $Policies = @(@($(try { New-CIPPDbRequest -TenantFilter $TenantFilter -Type 'ConditionalAccessPolicies' } catch { $null })).Where({ $_ }))
     foreach ($Policy in $Policies) {
         $PolicyName = "$($Policy.displayName)"
         if (-not $PolicyName) { continue }
         if ($ManagedNames.Contains($PolicyName)) { continue }
         if ($SharePointAccessManaged -and $PolicyName.StartsWith('[SharePoint admin center]')) { continue }
-        $Expected | Add-Member -NotePropertyName $PolicyName -NotePropertyValue $null -Force
-        $Current | Add-Member -NotePropertyName $PolicyName -NotePropertyValue ([PSCustomObject]@{
+        $Ignored = $false
+        foreach ($Pattern in $IgnorePatterns) { if ($PolicyName -like $Pattern) { $Ignored = $true; break } }
+        if ($Ignored) { continue }
+        $Expected.PSObject.Properties.Remove($PolicyName); $Expected.PSObject.Properties.Add([psnoteproperty]::new($PolicyName, $null))
+        $Current.PSObject.Properties.Remove($PolicyName); $Current.PSObject.Properties.Add([psnoteproperty]::new($PolicyName, ([PSCustomObject]@{
                 state  = "$($Policy.state)"
                 id     = "$($Policy.id)"
                 status = 'Not covered by any baseline template'
-            }) -Force
+            })))
     }
 
     return @{ Expected = $Expected; Current = $Current }

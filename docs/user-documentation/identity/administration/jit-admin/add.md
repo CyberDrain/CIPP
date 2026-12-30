@@ -10,7 +10,7 @@ This page grants time-limited administrative access. You choose who gets it, wha
 | JIT Admin Template (optional)              | Applies a saved template, filling in the rest of the form. Templates are managed on the [README.md](templates/README.md "mention") page.     |
 
 {% hint style="info" %}
-A default template is applied on its own once a tenant is selected. A template marked as the default for that specific tenant wins; failing that, a template marked as the default across All Tenants is used. Anything a template fills in can still be changed before submitting. A template can contain `%cipptechnician%` in its name, username or reason text, or `%cipptechnicianupn%` in its reason; those are replaced with your own signed-in account name as the template is applied.
+A default template is applied on its own once a tenant is selected. A template marked as the default for that specific tenant wins; failing that, a template marked as the default across All Tenants is used. Anything a template fills in can still be changed before submitting. A template can contain `%cipptechnician%` in its name, username or reason text, and `%cipptechnicianupn%`, `%cipptechniciandisplayname%`, `%cipptechnicianfirstname%` or `%cipptechnicianlastname%` in its name or reason; those are replaced with your own signed-in account details as the template is applied.
 {% endhint %}
 
 ## User
@@ -65,7 +65,7 @@ Temporary Access Pass has to be enabled in the tenant's authentication methods p
 
 ## Approval
 
-If JIT Admin approval is switched on in the [application settings](../../../cipp/settings/README.md#jit-admin-settings) and the request is for a tenant and a role that need approval, submitting the form does not create anything. The request is saved on the [requests.md](requests.md "mention") tab, the approvers are notified, and the result says how many approvals it needs and from which CIPP roles. When no specific roles are set to need approval, every request needs it, including one that only adds groups.
+If JIT Admin approval is switched on in the [JIT Admin settings](../../../cipp/settings/jit-admin.md) and the request matches one of its approval rules, submitting the form does not create anything. The request is saved on the [requests.md](requests.md "mention") tab, the approvers are notified, and the result says how many approvals it needs and from which CIPP roles. A rule with no roles set covers every request in its tenants, including one that only adds groups. A request that matches no rule goes ahead without approval.
 
 The duration limit and the roles you are allowed to grant are checked when you submit, and again when the request is approved.
 

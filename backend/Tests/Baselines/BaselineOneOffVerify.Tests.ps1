@@ -81,6 +81,21 @@ Describe 'Invoke-CIPPBaselineStandard -GradeOnly' {
         (Invoke-CIPPBaselineStandard -Item $script:EngineItem -Mode 'oneoff' -GradeOnly).Compliant | Should -BeFalse
     }
 
+    It 'PasswordChangeAfterSecureSignIn grades a tenant without the preview property as off' {
+        # Tenants where the preview has not landed return the Password configuration without
+        # allowPasswordChangeAfterSecureSignIn. That is Microsoft's default (off), not a gap.
+        $Real = Get-Content (Join-Path $script:RepoRoot 'Config/BaselineStandards/Entra (AAD) Standards/PasswordChangeAfterSecureSignIn.json') -Raw | ConvertFrom-Json
+        Mock Get-CIPPBaselineDefinition { $Real }
+        Mock New-CIPPDbRequest { [PSCustomObject]@{ authenticationMethodConfigurations = @([PSCustomObject]@{ id = 'Password'; state = 'enabled' }) } }
+        $Item = $script:EngineItem + @{}
+        $Item.Standard = $Item.BaseName = 'PasswordChangeAfterSecureSignIn'
+
+        $Item.Variables = [PSCustomObject]@{ state = $false }
+        (Invoke-CIPPBaselineStandard -Item $Item -Mode 'oneoff' -GradeOnly).Compliant | Should -BeTrue
+        $Item.Variables = [PSCustomObject]@{ state = $true }
+        (Invoke-CIPPBaselineStandard -Item $Item -Mode 'oneoff' -GradeOnly).Compliant | Should -BeFalse
+    }
+
     It 'a verification that CRASHES returns null without overwriting the optimistic row' {
         Mock New-CIPPDbRequest { throw 'transient table outage' }
         Invoke-CIPPBaselineStandard -Item $script:EngineItem -Mode 'oneoff' -GradeOnly | Should -BeNullOrEmpty
@@ -241,6 +256,7 @@ Describe 'Invoke-CIPPBaselineGraphBulkSweep batch ids' {
 
 Describe 'Convert-CIPPBaselineResolvedEntity identity labels' {
     BeforeAll {
+        Add-Type -Path (Join-Path $script:RepoRoot 'Shared/CIPPSharp/bin/CIPPSharp.dll')
         . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Baselines/Convert-CIPPBaselineResolvedEntity.ps1')
         $script:InstanceDefs = @([PSCustomObject]@{ name = 'CATemplate'; label = 'Conditional Access Template'; instanceIdentity = 'caTemplate'; remediate = [PSCustomObject]@{ executor = 'CATemplate' } })
     }
@@ -253,9 +269,24 @@ Describe 'Convert-CIPPBaselineResolvedEntity identity labels' {
             ExpectedValue = $null; Inheritance = (@(@{ effective = $true; value = @{ caTemplate = @{ label = 'CA003-Policy'; value = 'guid-1' } } }) | ConvertTo-Json -Depth 10)
             Status = 'Drift'
         }
-        $Row = Convert-CIPPBaselineResolvedEntity -Entity $Entity -Definitions $script:InstanceDefs
+        $Row = Convert-CIPPBaselineResolvedEntity -Entity $Entity -DefinitionByName @{ CATemplate = $script:InstanceDefs[0] }
         $Row.standardLabel | Should -Be 'Conditional Access Template - guid-1'
         $Row.standardLabel | Should -Not -Match '@\{'
+    }
+
+    It 'labels from the first effective tier and reads an unparseable column as null without losing the others' {
+        $Entity = [PSCustomObject]@{
+            PartitionKey = 'contoso.onmicrosoft.com'; RowKey = 'CATemplate~abc'; StandardName = 'CATemplate#abc'; Status = 'Drift'
+            ExpectedValue = '{"state":'; CurrentValue = '[]'; Diff = '[{"Property":"state"}]'; AcceptedPaths = 'not json'
+            Inheritance = '[{"effective":false,"value":{"caTemplate":"ignored"}},{"effective":true,"value":{"caTemplate":"first"}},{"effective":true,"value":{"caTemplate":"second"}}]'
+        }
+        $Row = Convert-CIPPBaselineResolvedEntity -Entity $Entity -DefinitionByName @{ CATemplate = $script:InstanceDefs[0] }
+        $Row.standardLabel | Should -Be 'Conditional Access Template - first'
+        $Row.expectedValue | Should -BeNullOrEmpty
+        $Row.currentValue | Should -BeNullOrEmpty
+        $Row.inheritance.Count | Should -Be 3
+        $Row.diff[0].Property | Should -Be 'state'
+        @($Row.acceptedPaths.PSObject.Properties).Count | Should -Be 0
     }
 }
 
@@ -428,6 +459,18 @@ Describe 'Push-CIPPBaselineStandard deferred verification' {
         Should -Invoke Set-CippUserAgentContext -Times 1 -Exactly -ParameterFilter { $Source -eq 'baseline' -and $TemplateId -eq 'tpl-1' }
     }
 
+    It 'logs the tenant started line only on the item that carries the tenant check count' {
+        Mock Write-LogMessage { }
+        $null = Push-CIPPBaselineStandard -Item $script:PushItem
+        Should -Invoke Write-LogMessage -Times 0 -Exactly
+
+        $script:PushItem.RunCheckCount = 76
+        $null = Push-CIPPBaselineStandard -Item $script:PushItem
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter {
+            $tenant -eq $script:Tenant -and $message -eq 'Baseline oneoff started: 76 standards queued for this tenant - Run run-1' -and $Sev -eq 'Info'
+        }
+    }
+
     It 'a <Mode> remediation returns impact records with its standard and never refreshes inline' -ForEach @(@{ Mode = 'oneoff' }, @{ Mode = 'run' }) {
         $script:PushItem.Mode = $Mode
         $Records = @(Push-CIPPBaselineStandard -Item $script:PushItem)
@@ -560,6 +603,23 @@ Describe 'Invoke-CIPPBaselineStandard remediation alerting and write failures' {
         $Result.AlertEvent | Should -BeNullOrEmpty
         Should -Invoke Send-CIPPBaselineAlert -Times 0 -Exactly
         Should -Invoke Write-LogMessage -Times 0 -Exactly -ParameterFilter { $message -like 'Successfully changed*' }
+    }
+
+    It 'logs the previous value alongside the new one when it changes a drifted setting' {
+        Mock Get-CIPPAzDataTableEntity { @(& $script:PriorRow 'Drift') }
+        Mock New-CIPPDbRequest { [PSCustomObject]@{ enabled = $false } }
+        $null = Invoke-CIPPBaselineStandard -Item $script:WriteAlwaysItem -Mode 'run'
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter {
+            $message -like 'Successfully changed "Write Always Standard" from {"enabled":false} to {"enabled":true} - Run *'
+        }
+    }
+
+    It 'a rewrite of an already compliant setting logs no previous value' {
+        Mock Get-CIPPAzDataTableEntity { @(& $script:PriorRow 'Compliant') }
+        $null = Invoke-CIPPBaselineStandard -Item $script:WriteAlwaysItem -Mode 'run'
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter {
+            $message -like 'Successfully changed "Write Always Standard" to {"enabled":true} - Run *'
+        }
     }
 
     It 'alerts on the transition INTO remediation - a drifted prior still fires once' {

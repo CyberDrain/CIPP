@@ -40,6 +40,19 @@ export const OFFBOARDING_PROGRESS_ACTIONS = {
   },
 }
 
+// The onboarding job takes the same re-run requests on its own endpoint.
+export const ONBOARDING_PROGRESS_ACTIONS = {
+  ...OFFBOARDING_PROGRESS_ACTIONS,
+  rerun: {
+    ...OFFBOARDING_PROGRESS_ACTIONS.rerun,
+    url: '/api/ExecOnboardUser?Action=Rerun',
+  },
+  rerunStep: {
+    ...OFFBOARDING_PROGRESS_ACTIONS.rerunStep,
+    url: '/api/ExecOnboardUser?Action=RerunStep',
+  },
+}
+
 const capitalize = (text) =>
   typeof text === 'string' && text.length > 0
     ? text.charAt(0).toUpperCase() + text.slice(1)
@@ -74,7 +87,22 @@ const StepIcon = ({ status }) => {
   if (status === 'succeeded')
     return <CippIcons.CheckCircle fontSize="small" color="success" />
   if (status === 'failed') return <CippIcons.Error fontSize="small" color="error" />
-  if (status === 'running') return <CircularProgress size={16} />
+  // the box matches the 20px small icons, so the label does not shift when a step starts
+  if (status === 'running')
+    return (
+      <Box
+        sx={{
+          width: 20,
+          height: 20,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexShrink: 0,
+        }}
+      >
+        <CircularProgress size={16} />
+      </Box>
+    )
   return <CippIcons.RadioButtonUnchecked fontSize="small" color="disabled" />
 }
 
@@ -223,6 +251,7 @@ export const CippJobProgress = ({ rows, onRerun, actions }) => {
           row={pending.row}
           relatedQueryKeys={[
             'OffboardingJobs*',
+            'OnboardingJobs*',
             'ListScheduledItems*',
             'ListScheduledItemDetails*',
           ]}

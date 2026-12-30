@@ -10,6 +10,7 @@
 # email or ticket either - the extras move below the table instead of beside it.
 
 BeforeAll {
+    . (Join-Path $PSScriptRoot '../../Modules/CIPPCore/Public/Tools/Protect-CIPPResultPassword.ps1')
     Add-Type -AssemblyName System.Web -ErrorAction SilentlyContinue
 
     $BackendRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
@@ -33,11 +34,11 @@ BeforeAll {
     # The shape Push-ExecScheduledCommand hands over for a New-CIPPUserTask run: one row, because
     # Select-Object * promotes the returned hashtable's keys to properties.
     function New-EnvelopeResult {
-        $Lines = [System.Collections.Generic.List[string]]::new()
+        $Lines = [System.Collections.Generic.List[object]]::new()
         @(
             'Created New User.'
             'Username: starter@contoso.com'
-            'Password: https://pwpush.example/p/abc'
+            [pscustomobject]@{ resultText = 'Password: https://pwpush.example/p/abc'; copyField = 'https://pwpush.example/p/abc'; state = 'success' }
             'Successfully added Starter to group Retail'
         ) | ForEach-Object { $Lines.Add($_) }
 

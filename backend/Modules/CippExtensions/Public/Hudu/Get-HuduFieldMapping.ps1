@@ -24,12 +24,17 @@ function Get-HuduFieldMapping {
             FieldLabel = 'Asset Layout for M365 Devices'
             FieldType  = 'Layouts'
         }
+        [PSCustomObject]@{
+            FieldName  = 'Licenses'
+            FieldLabel = 'Asset Layout for M365 Licenses'
+            FieldType  = 'Layouts'
+        }
     )
 
     $Table = Get-CIPPTable -TableName Extensionsconfig
     try {
         $Configuration = (Get-CIPPAzDataTableEntity @Table).config | ConvertFrom-Json -ea stop
-        Connect-HuduAPI -configuration $Configuration
+        Connect-HuduAPI
 
         try {
             $AssetLayouts = Get-HuduAssetLayouts -ErrorAction Stop | Select-Object @{Name = 'FieldType' ; Expression = { 'Layouts' } }, @{Name = 'value'; Expression = { $_.id } }, name, fields
@@ -42,7 +47,7 @@ function Get-HuduFieldMapping {
             }
 
             Write-Warning "Could not get Hudu Asset Layouts, error: $Message"
-            Write-LogMessage -Message "Could not get Hudu Asset Layouts, error: $Message " -Level Error -tenant 'CIPP' -API 'HuduMapping'
+            Write-LogMessage -Message "Could not get Hudu Asset Layouts, error: $Message " -sev 'Error' -tenant 'CIPP' -API 'HuduMapping'
             $AssetLayouts = @(@{FieldType = 'Layouts'; name = "Could not get Hudu Asset Layouts, $Message"; value = -1 })
         }
     } catch {
@@ -54,7 +59,7 @@ function Get-HuduFieldMapping {
         }
 
         Write-Warning "Could not get Hudu Asset Layouts, error: $Message"
-        Write-LogMessage -Message "Could not get Hudu Asset Layouts, error: $Message " -Level Error -tenant 'CIPP' -API 'HuduMapping'
+        Write-LogMessage -Message "Could not get Hudu Asset Layouts, error: $Message " -sev 'Error' -tenant 'CIPP' -API 'HuduMapping'
         $AssetLayouts = @(@{FieldType = 'Layouts'; name = "Could not get Hudu Asset Layouts, $Message"; value = -1 })
     }
 

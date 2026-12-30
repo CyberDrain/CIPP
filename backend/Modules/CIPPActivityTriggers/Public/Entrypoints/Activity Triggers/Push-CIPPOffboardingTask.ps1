@@ -24,6 +24,8 @@ function Push-CIPPOffboardingTask {
 
         # Check if cmdlet exists
         if ($ExecutionContext.InvokeCommand.GetCommand($Cmdlet, 'Function').ModuleName -ne 'CIPPCore') {
+            # The offboarding cmdlets log their own failures; this is the one failure nothing else records.
+            Write-LogMessage -headers $Item.Parameters.Headers -API ($Item.Parameters.APIName ?? 'Offboard user') -tenant $Item.Parameters.tenantFilter -message "Offboarding step $Cmdlet does not exist and was not run" -Sev 'Error'
             throw "Cmdlet $Cmdlet does not exist"
         }
 
@@ -36,7 +38,7 @@ function Push-CIPPOffboardingTask {
             # (group removal, for one), so a returned error line counts as a failed step.
             $Lines = @($Result | ForEach-Object { [string]($_.resultText ?? $_) })
             $StepStatus = if (@($Lines | Where-Object { $_ -match '^\s*(Error|Failed)\b' }).Count -gt 0) { 'failed' } else { 'succeeded' }
-            Set-CIPPAsyncDeploymentStep @Step -StepStatus $StepStatus -Message ($Lines -join "`n")
+            Set-CIPPAsyncDeploymentStep @Step -StepStatus $StepStatus -Message (Protect-CIPPResultPassword -Results $Result -Text ($Lines -join "`n"))
         }
         return $Result
 

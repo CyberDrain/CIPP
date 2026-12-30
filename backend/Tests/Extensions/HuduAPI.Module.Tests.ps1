@@ -9,7 +9,10 @@ BeforeAll {
         CFZTNA = [pscustomobject]@{ Enabled = $true; ClientId = 'pester-client' }
     }
 
-    function Get-ExtensionAPIKey { param($Extension) if ($Extension -eq 'CFZTNA') { 'pester-cf-secret' } else { $script:ApiKey } }
+    function Get-CIPPTable { param($TableName) @{} }
+    function Get-CIPPAzDataTableEntity { [pscustomobject]@{ config = ($script:Configuration | ConvertTo-Json -Depth 5) } }
+    $script:KeyAddress = @{}
+    function Get-ExtensionAPIKey { param($Extension, $Address) $script:KeyAddress[$Extension] = $Address; if ($Extension -eq 'CFZTNA') { 'pester-cf-secret' } else { $script:ApiKey } }
 
     function Get-RecordedCall([string]$Method, [string]$Path) {
         @($script:Calls | Where-Object { $_.Method -eq $Method -and $_.Path -eq $Path })
@@ -53,11 +56,16 @@ Describe 'HuduAPI requests' {
         Mock -ModuleName HuduAPI Set-Content {}
         Mock -ModuleName HuduAPI Invoke-RestMethod {
             $RequestUri = [uri]"$Uri"
+            # The real cmdlet keeps headers passed with a session on that session and sends them again
+            foreach ($Name in $Headers.Keys) { $WebSession.Headers[$Name] = "$($Headers[$Name])" }
+            $Sent = @{}
+            foreach ($Name in $WebSession.Headers.Keys) { $Sent[$Name] = $WebSession.Headers[$Name] }
             $script:Calls.Add([pscustomobject]@{
                     Method     = "$Method".ToUpper()
+                    Host       = $RequestUri.Host
                     Path       = $RequestUri.AbsolutePath
                     Query      = [System.Web.HttpUtility]::ParseQueryString($RequestUri.Query)
-                    Headers    = $Headers
+                    Headers    = $Sent
                     Body       = $(if ($Body) { $Body | ConvertFrom-Json })
                     WebSession = $WebSession
                 })
@@ -75,7 +83,7 @@ Describe 'HuduAPI requests' {
             }
         }
 
-        Connect-HuduAPI -Configuration $script:Configuration
+        Connect-HuduAPI
         $script:Calls.Clear()
     }
 
@@ -92,13 +100,47 @@ Describe 'HuduAPI requests' {
     It 'sends the Cloudflare Access headers on every request when enabled' {
         $script:Configuration.Hudu.CFEnabled = $true
         try {
-            Connect-HuduAPI -Configuration $script:Configuration
+            Connect-HuduAPI
             $null = Get-HuduAppInfo
             $script:Calls[-1].Headers.'CF-Access-Client-Id' | Should -Be 'pester-client'
             $script:Calls[-1].Headers.'CF-Access-Client-Secret' | Should -Be 'pester-cf-secret'
+            $script:KeyAddress.Hudu | Should -Be 'https://pester.huducloud.com'
+            $script:KeyAddress.CFZTNA | Should -Be 'https://pester.huducloud.com'
         } finally {
             $script:Configuration.Hudu.CFEnabled = $false
-            InModuleScope HuduAPI { $Script:Int_HuduCustomHeaders = $null }
+        }
+    }
+
+    It 'stops sending the Cloudflare Access headers once the option is turned off' {
+        $script:Configuration.Hudu.CFEnabled = $true
+        try { Connect-HuduAPI } finally { $script:Configuration.Hudu.CFEnabled = $false }
+        $script:Calls.Clear()
+
+        Connect-HuduAPI
+        $null = Get-HuduAppInfo
+
+        foreach ($Call in $script:Calls) {
+            $Call.Headers.Keys | Should -Not -Contain 'CF-Access-Client-Id'
+            $Call.Headers.Keys | Should -Not -Contain 'CF-Access-Client-Secret'
+        }
+        $script:Calls.Count | Should -Be 2
+    }
+
+    It 'sends only the newly stored key after the stored address and key change' {
+        $script:Configuration.Hudu.BaseURL = 'https://pester2.huducloud.com'
+        $script:ApiKey = 'pester-hudu-key-9876543210'
+        try {
+            Connect-HuduAPI
+
+            foreach ($Call in $script:Calls) {
+                $Call.Host | Should -Be 'pester2.huducloud.com'
+                $Call.Headers.'x-api-key' | Should -Be 'pester-hudu-key-9876543210'
+            }
+            $script:Calls.Count | Should -Be 1
+            $script:Calls[0].Path | Should -Be '/api/v1/api_info'
+        } finally {
+            $script:Configuration.Hudu.BaseURL = 'https://pester.huducloud.com'
+            $script:ApiKey = 'pester-hudu-key-0123456789'
         }
     }
 
@@ -227,4 +269,20 @@ Describe 'HuduAPI requests' {
         $Post[0].Body.relation.toable_type | Should -Be 'Asset'
         $Post[0].Body.relation.toable_id | Should -Be 2
     }
+
+    It 'New-HuduRelation builds the object type lookup once' {
+        $null = New-HuduRelation -FromableType 'Asset' -FromableID 1 -ToableType 'Asset' -ToableID 2 -ErrorAction Stop
+        $Lookup = & (Get-Module HuduAPI) { $script:ObjectTypeLookup }
+        $null = New-HuduRelation -FromableType 'Asset' -FromableID 1 -ToableType 'Asset' -ToableID 3 -ErrorAction Stop
+
+        $Lookup | Should -Not -BeNullOrEmpty
+        [object]::ReferenceEquals($Lookup, (& (Get-Module HuduAPI) { $script:ObjectTypeLookup })) | Should -BeTrue
+    }
 }
+
+Describe 'Connect-HuduAPI configuration source' {
+    It 'takes no caller-supplied configuration, so the key only goes to the stored Hudu URL' {
+        { Connect-HuduAPI -Configuration ([pscustomobject]@{ Hudu = [pscustomobject]@{ BaseURL = 'https://attacker.example' } }) } | Should -Throw
+    }
+}
+

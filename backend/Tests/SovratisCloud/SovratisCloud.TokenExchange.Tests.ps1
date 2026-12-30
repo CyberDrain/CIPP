@@ -18,6 +18,8 @@ BeforeAll {
     foreach ($File in Get-ChildItem -Path (Join-Path $BackendRoot 'Modules/SovratisCloud') -Include *.ps1 -Recurse) { . $File.FullName }
 
     function Get-CippKeyVaultName { 'kv' }
+    # The endpoint only accepts a redirect_uri on the host of this instance (see $script:Code below)
+    function Get-CIPPHostname { param($Headers) "cipp" }
     function Get-CIPPAuthentication { $true }
     function Get-CippKeyVaultSecret { param($VaultName, $Name, [switch]$AsPlainText) }
     function Get-CIPPSAMCertificate { param([switch]$SkipCache) throw 'the SAM certificate must never be used for a sovereign cloud' }

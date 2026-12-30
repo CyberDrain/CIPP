@@ -14,12 +14,13 @@ function Invoke-ExecGraphExplorerPreset {
     $Username = ([System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($Headers.'x-ms-client-principal')) | ConvertFrom-Json).userDetails
 
     $Action = $Request.Body.action ?? ''
+    if ($Action -isnot [string]) { $Action = '' }
 
     Write-Information ($Request.Body | ConvertTo-Json -Depth 10)
 
     switch ($Action) {
         'Copy' {
-            $Id = $Request.Body.preset.id ? $Request.Body.preset.id : (New-Guid).Guid
+            $Id = (New-Guid).Guid
         }
         'Save' {
             $Id = $Request.Body.preset.id
@@ -96,7 +97,7 @@ function Invoke-ExecGraphExplorerPreset {
                 }
                 $Success = $true
             } else {
-                Write-Host "username in table: $($Entity.Owner). Username in request: $Username"
+                Write-Information "username in table: $($Entity.Owner). Username in request: $Username"
                 $Message = 'Error: You can only modify your own presets.'
                 $Success = $false
             }

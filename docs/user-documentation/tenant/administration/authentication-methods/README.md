@@ -15,7 +15,7 @@ Each row is one of the derived types of the Graph resource `authenticationMethod
 
 ## Table Actions
 
-<table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>Enable Policy</td><td>Enables the selected authentication method for the tenant.</td><td>true</td></tr><tr><td>Disable Policy</td><td>Disables the selected authentication method for the tenant.</td><td>true</td></tr><tr><td>Deploy to Custom Group</td><td>Scopes the method to one or more groups chosen from the tenant's group list. The groups selected replace whatever the method was previously scoped to.</td><td>true</td></tr><tr><td>Assign to All Users</td><td>Scopes the method to every user in the tenant, replacing any existing targeting.</td><td>false</td></tr><tr><td>Configure</td><td>Opens a form of settings for the selected method, including the groups excluded from it. Greyed out when the method is disabled.</td><td>false</td></tr><tr><td>More Info</td><td>Opens the Extended Info flyout with the full details for the selected row.</td><td>false</td></tr></tbody></table>
+<table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>Enable Policy</td><td>Enables the selected authentication method for the tenant. Greyed out for Password.</td><td>true</td></tr><tr><td>Disable Policy</td><td>Disables the selected authentication method for the tenant. Greyed out for Password.</td><td>true</td></tr><tr><td>Deploy to Custom Group</td><td>Scopes the method to one or more groups chosen from the tenant's group list. The groups selected replace whatever the method was previously scoped to. Greyed out for Password.</td><td>true</td></tr><tr><td>Assign to All Users</td><td>Scopes the method to every user in the tenant, replacing any existing targeting. Greyed out for Password.</td><td>false</td></tr><tr><td>Configure</td><td>Opens a form of settings for the selected method, including the groups excluded from it. Greyed out when the method is disabled.</td><td>false</td></tr><tr><td>More Info</td><td>Opens the Extended Info flyout with the full details for the selected row.</td><td>false</td></tr></tbody></table>
 
 {% hint style="warning" %}
 Both targeting actions replace the method's include targets rather than adding to them. Deploying to a custom group on a method currently scoped to all users removes the all-users scope, so anyone outside the chosen groups loses the method.
@@ -23,11 +23,11 @@ Both targeting actions replace the method's include targets rather than adding t
 
 ## Method Settings
 
-**Configure** shows only the settings that apply to the selected method, pre-filled with the method's current values. Every method has **Exclude group(s)**; the other settings depend on the method.
+**Configure** shows only the settings that apply to the selected method, pre-filled with the method's current values. Every method except Password has **Exclude group(s)**; the other settings depend on the method. Password is the base credential, so CIPP never changes its state or who it applies to: its only setting is the preview password change option below.
 
 | Method                  | Setting                                                         | Description                                                                                                                |
 | ----------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| All methods             | Exclude group(s)                                                | Groups excluded from the method. The groups selected replace the current exclusions, and clearing the field removes them.  |
+| All except Password     | Exclude group(s)                                                | Groups excluded from the method. The groups selected replace the current exclusions, and clearing the field removes them.  |
 | Temporary Access Pass   | One-time use only                                               | Whether a pass is consumed by its first use, rather than remaining valid until it expires.                                 |
 | Temporary Access Pass   | Minimum lifetime (minutes)                                      | The shortest lifetime an administrator may set when issuing a pass.                                                        |
 | Temporary Access Pass   | Maximum lifetime (minutes)                                      | The longest lifetime an administrator may set when issuing a pass.                                                         |
@@ -43,6 +43,7 @@ Both targeting actions replace the method's include targets rather than adding t
 | FIDO2                   | Enforce attestation                                             | Whether security keys must prove their make and model before they can be registered.                                       |
 | FIDO2                   | Allow self-service registration                                 | Whether users may register their own security keys.                                                                        |
 | Voice                   | Allow office phone registration                                 | Whether users may register an office number as well as a mobile for voice call verification.                               |
+| Password                | Allow password change after secure sign-in (Preview)            | Turns on Microsoft's preview setting that lets users change their password after a secure sign-in. It is a Microsoft preview, so some tenants do not offer it yet. |
 | SMS                     | Use for sign-in                                                 | Whether SMS may be used to sign in, rather than only as a second factor. Applies to every group the method is targeted at. |
 
 {% hint style="info" %}

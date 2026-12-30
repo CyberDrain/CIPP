@@ -45,9 +45,14 @@ import { useSettings } from '../../hooks/use-settings'
 import { parseCippDate } from '../../utils/parse-cipp-date'
 import { isEqual } from 'lodash' // Import lodash for deep comparison
 import { useLicenseBackfill } from '../../hooks/use-license-backfill'
-import { booleanEqualsFilterFn, licenseIncludesFilterFn } from '../../utils/get-cipp-filter-variant'
+import {
+  booleanEqualsFilterFn,
+  licenseExcludesFilterFn,
+  licenseIncludesFilterFn,
+} from '../../utils/get-cipp-filter-variant'
 import { useTableViewMode, useIsNarrowForTables } from '../../hooks/use-breakpoint'
 import { CippMobileCardList } from './CippMobileCardList'
+import { tableSearchFilterFn } from '../../utils/table-search'
 import { CippPageActionsFab } from '../CippComponents/CippPageActionsFab'
 import CippDataTableButton from './CippDataTableButton'
 import { CippTableCardButton } from './CippTableCardButton'
@@ -61,6 +66,7 @@ import {
 } from './util-subTables'
 import { attachParentRow, getRowTenant } from '../../utils/resolve-row-templates'
 import { isMultiTenant, isMultiTenantScope } from '../../utils/tenant-selection'
+import { getShowTenantNames, useTenantNames } from '../../utils/tenant-display-names'
 import {
   dispatchRowOpen,
   partitionRowMenuActions,
@@ -259,6 +265,7 @@ export const SORTING_FNS = {
 }
 
 const FILTER_FNS = {
+  tableSearch: tableSearchFilterFn,
   // TanStack has no built-in "includes" filter fn (only "includesString"); columns built by
   // get-cipp-filter-variant.js use this name, so it must be registered here to resolve.
   includes: (row, columnId, value) => {
@@ -269,6 +276,7 @@ const FILTER_FNS = {
     return String(rowValue).toLowerCase().includes(String(value).toLowerCase())
   },
   licenseIncludes: licenseIncludesFilterFn,
+  licenseExcludes: licenseExcludesFilterFn,
   booleanEquals: booleanEqualsFilterFn,
   notContains: (row, columnId, value) => {
     const rowValue = row.getValue(columnId)
@@ -279,7 +287,7 @@ const FILTER_FNS = {
     const stringValue = String(rowValue)
     if (
       stringValue.includes('[object Object]') ||
-      !stringValue.toLowerCase().includes(value.toLowerCase())
+      !stringValue.toLowerCase().includes(String(value).toLowerCase())
     ) {
       return true
     } else {
@@ -312,6 +320,7 @@ const MRT_LOCALIZATION_OVERRIDES = {
   filterNotContains: 'Does Not Contain',
   filterRegex: 'Regex',
   filterLicenseIncludes: 'Includes',
+  filterLicenseExcludes: 'Does Not Include',
   filterBooleanEquals: 'Equals',
   filterCustom: 'Custom',
 }
@@ -390,6 +399,30 @@ const resolveColumnFilterFnName = (col) => {
 
 const MUI_TABLE_HEAD_CELL_PROPS = {
   sx: {
+    // Header controls take no width until hovered (sorting shows while a column is sorted) and labels stay on one
+    // line, so hovering never resizes the header or moves the table
+    '& .Mui-TableHeadCell-Content-Wrapper': {
+      whiteSpace: 'nowrap',
+    },
+    '& .Mui-TableHeadCell-Content-Actions, &[aria-sort="none"] .MuiTableSortLabel-root': {
+      width: 0,
+      minWidth: 0,
+      overflow: 'hidden',
+      opacity: 0,
+    },
+    '&:hover .Mui-TableHeadCell-Content-Actions, &:focus-within .Mui-TableHeadCell-Content-Actions': {
+      width: 'auto',
+      minWidth: 'auto',
+      overflow: 'visible',
+      opacity: 1,
+    },
+    // MRT's own unsorted sort label: flex 0 0 at 3ch, dimmed
+    '&[aria-sort="none"]:hover .MuiTableSortLabel-root, &[aria-sort="none"]:focus-within .MuiTableSortLabel-root': {
+      width: '3ch',
+      minWidth: 'auto',
+      overflow: 'visible',
+      opacity: 0.3,
+    },
     '& .MuiTableCell-root': {
       padding: '8px 16px',
     },
@@ -588,66 +621,53 @@ const mergeCaseInsensitive = (obj1, obj2) => {
       merged[key] = obj2[key]
     }
   }
+  // Graph rejects $expand on advanced ($count) directory queries that filter or search.
+  const overrides = Object.keys(obj2).map((k) => k.toLowerCase())
+  const isCount = Object.keys(merged).some(
+    (k) => k.toLowerCase() === '$count' && merged[k]
+  )
+  if (
+    isCount &&
+    (overrides.includes('$filter') || overrides.includes('$search')) &&
+    !overrides.includes('$expand')
+  ) {
+    for (const k of Object.keys(merged)) {
+      if (k.toLowerCase() === '$expand') delete merged[k]
+    }
+  }
   return merged
 }
 
 // ── Module-level render helpers for filter mode menus ──────────────────────
-function renderGlobalFilterModeMenuItemsFn({
-  internalFilterOptions,
-  onSelectFilterMode,
-}) {
-  const customFilterOptions = [
-    {
-      option: 'regex',
-      label: 'Regex',
-      symbol: '(.*)',
-    },
-  ]
-
-  customFilterOptions.forEach((filterOption) => {
-    if (
-      !internalFilterOptions.some(
-        (option) => option.option === filterOption.option
-      )
-    ) {
-      internalFilterOptions.push(filterOption)
-    }
-  })
-
-  return internalFilterOptions.map((filterOption) => (
-    <MenuItem
-      key={filterOption.option}
-      onClick={() => onSelectFilterMode(filterOption.option)}
-      sx={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: '0.5rem',
-      }}
-    >
-      <span style={{ width: '20px', textAlign: 'center' }}>
-        {filterOption.symbol}
-      </span>
-      <ListItemText>{filterOption.label}</ListItemText>
-    </MenuItem>
-  ))
-}
-
 function renderColumnFilterModeMenuItemsFn({
+  column,
   internalFilterOptions,
   onSelectFilterMode,
 }) {
-  const customFilterOptions = [
-    {
-      option: 'notContains',
-      label: 'Not Contains',
-      symbol: '!*',
-    },
-    {
-      option: 'regex',
-      label: 'Regex',
-      symbol: '(.*)',
-    },
-  ]
+  // A column that lists its own modes (e.g. Assigned Licenses) only gets those; the text modes
+  // below throw on its array filter value.
+  const columnModes = column?.columnDef?.columnFilterModeOptions
+  const customFilterOptions = columnModes
+    ? columnModes
+        .filter((mode) => !internalFilterOptions.some(({ option }) => option === mode))
+        .map((mode) => ({
+          option: mode,
+          label:
+            MRT_LOCALIZATION_OVERRIDES[`filter${mode[0].toUpperCase()}${mode.slice(1)}`] ?? mode,
+          symbol: '',
+        }))
+    : [
+        {
+          option: 'notContains',
+          label: 'Not Contains',
+          symbol: '!*',
+        },
+        {
+          option: 'regex',
+          label: 'Regex',
+          symbol: '(.*)',
+        },
+      ]
 
   const combinedFilterOptions = [
     ...internalFilterOptions,
@@ -721,6 +741,9 @@ export const CippDataTable = (props) => {
     cellRenderers,
     persistenceKey,
     parentRow,
+    // The page's main table: it follows ?search= and ?open=<row id> in the URL. Tables in
+    // drawers and dialogs leave it off so a link does not leak into them.
+    deepLink = false,
   } = props
 
   // Create a map of column IDs to their filterType for quick lookup.
@@ -781,13 +804,21 @@ export const CippDataTable = (props) => {
   const [columnFilterFns, setColumnFilterFns] = useState({})
   const waitingBool = api?.url ? true : false
 
+  const router = useRouter()
+  const linkedSearch =
+    deepLink && typeof router.query?.search === 'string'
+      ? router.query.search
+      : ''
+  const linkedRowId =
+    deepLink && typeof router.query?.open === 'string' ? router.query.open : ''
+  const linkedRowOpened = useRef(false)
   const [activeFilters, setActiveFilters] = useState({ graph: null, table: null })
-  const [searchValue, setSearchValue] = useState('')
+  const [searchValue, setSearchValue] = useState(linkedSearch)
+  const [searchMode, setSearchMode] = useState('contains')
   const restoredFiltersRef = useRef(new Set())
   const searchFocusRef = useRef(null)
 
   const settings = useSettings()
-  const router = useRouter()
   const routerPageName = router.pathname.split('/').slice(1).join('/')
   const pageName = persistenceKey ?? (isInDialog ? '' : routerPageName)
   // The user's saved column selection for this page. Always layered over a full default
@@ -797,6 +828,10 @@ export const CippDataTable = (props) => {
   const preferredColumnVisibility = pageName
     ? settings?.columnDefaults?.[pageName]
     : undefined
+  const savedColumnOrder = pageName ? settings?.columnOrderDefaults?.[pageName] : undefined
+  const tenantNames = useTenantNames(getShowTenantNames(settings, pageName))
+  // Per-page choice from the table's Columns menu, else the global preference
+  const absoluteDates = Boolean(settings?.absoluteDatePages?.[pageName] ?? settings?.absoluteDates)
 
   // 'cards' below the md breakpoint (or when forced via settings/prop), 'table' otherwise.
   // simple tables always resolve to 'table'.
@@ -1024,15 +1059,19 @@ export const CippDataTable = (props) => {
       return
     }
 
-    const schemaKey = computeSchemaKey(usedData)
+    const dataKey = computeSchemaKey(usedData)
+    const schemaKey = `${dataKey}|${tenantNames ? 'names' : ''}|${absoluteDates ? 'dates' : ''}`
     // Skip expensive column generation if the schema hasn't changed.
     if (schemaKey === prevSchemaKeyRef.current && usedColumns.length > 0) {
       return
     }
+    // A display toggle rebuilds the cells only; the user's visibility, order and sorting stay.
+    const displayOnly =
+      usedColumns.length > 0 && prevSchemaKeyRef.current.startsWith(`${dataKey}|`)
     prevSchemaKeyRef.current = schemaKey
 
     // Inlined, the column closures would keep this render's scope and, through usedColumns, every earlier one.
-    const apiColumns = /*#__NOINLINE__*/ utilColumnsFromAPI(usedData)
+    const apiColumns = /*#__NOINLINE__*/ utilColumnsFromAPI(usedData, tenantNames, absoluteDates)
 
     // Apply custom filterFn to columns that have filterType === 'equal'
     const enhancedApiColumns = apiColumns.map((col) => {
@@ -1100,7 +1139,11 @@ export const CippDataTable = (props) => {
             ...subTableIds,
           ]),
         ]
-        setColumnOrder(orderColumnsBySelection(allIds, finalResolvedColumns))
+        setColumnOrder(
+          orderColumnsBySelection(allIds, [
+            ...new Set([...(savedColumnOrder ?? []), ...finalResolvedColumns]),
+          ])
+        )
       }
     } else {
       const providedColumnKeys = new Set(
@@ -1126,6 +1169,18 @@ export const CippDataTable = (props) => {
         }
       }
     }
+    if (displayOnly) {
+      setUsedColumns(finalColumns)
+      return
+    }
+    if (configuredSimpleColumns.length === 0 && savedColumnOrder?.length) {
+      setColumnOrder(
+        orderColumnsBySelection(
+          finalColumns.map((col) => col.id).filter(Boolean),
+          savedColumnOrder
+        )
+      )
+    }
     // Saved preferred columns win over the defaults above. Fields the preference never
     // saw (a different tenant's schema) keep the default computed for this table.
     if (
@@ -1147,6 +1202,8 @@ export const CippDataTable = (props) => {
     filterTypeMap,
     subTables,
     preferredColumnVisibility,
+    tenantNames,
+    absoluteDates,
   ])
 
   // Previous-value refs for the guards below: CippDataTable is the single owner of this
@@ -1548,6 +1605,23 @@ export const CippDataTable = (props) => {
     setContextRow(null)
   }, [])
 
+  // ?open=<row id> opens that row's drawer once the row has loaded, once per visit.
+  useEffect(() => {
+    if (
+      !linkedRowId ||
+      linkedRowOpened.current ||
+      !offCanvas ||
+      !Array.isArray(memoizedData)
+    ) {
+      return
+    }
+    const match = memoizedData.find((row) => String(row?.id) === linkedRowId)
+    if (match) {
+      linkedRowOpened.current = true
+      openRowOffCanvas(match)
+    }
+  }, [linkedRowId, memoizedData, offCanvas, openRowOffCanvas])
+
   const handleRowOpenNewTab = useCallback(
     (rowOriginal) => {
       const actionRow = getActionRow(rowOriginal)
@@ -1942,6 +2016,8 @@ export const CippDataTable = (props) => {
               setActiveFilters={setActiveFilters}
               searchValue={searchValue}
               setSearchValue={setSearchValue}
+              searchMode={searchMode}
+              setSearchMode={setSearchMode}
               restoredFiltersRef={restoredFiltersRef}
               searchFocusRef={searchFocusRef}
             />
@@ -1979,6 +2055,7 @@ export const CippDataTable = (props) => {
       headerShowsSource,
       activeFilters,
       searchValue,
+      searchMode,
       pagingStopped,
     ]
   )
@@ -1988,6 +2065,7 @@ export const CippDataTable = (props) => {
     enableRowVirtualization: true,
     enableColumnVirtualization: true,
     enableColumnResizing: true,
+    enableColumnOrdering: true,
     columnResizeMode: 'onChange',
     rowVirtualizerOptions: {
       overscan: 5,
@@ -2038,9 +2116,7 @@ export const CippDataTable = (props) => {
     renderTopToolbar,
     sortingFns: SORTING_FNS,
     filterFns: FILTER_FNS,
-    globalFilterFn: 'contains',
-    enableGlobalFilterModes: true,
-    renderGlobalFilterModeMenuItems: renderGlobalFilterModeMenuItemsFn,
+    globalFilterFn: 'tableSearch',
     renderColumnFilterModeMenuItems: renderColumnFilterModeMenuItemsFn,
     localization: MRT_LOCALIZATION_OVERRIDES,
     muiSelectCheckboxProps: MUI_SELECT_CHECKBOX_PROPS,
@@ -2299,6 +2375,8 @@ export const CippDataTable = (props) => {
                 setActiveFilters={setActiveFilters}
                 searchValue={searchValue}
                 setSearchValue={setSearchValue}
+                searchMode={searchMode}
+                setSearchMode={setSearchMode}
                 restoredFiltersRef={restoredFiltersRef}
               />
               <CippMobileCardList

@@ -4,8 +4,8 @@ function Get-CIPPSharePointSiteUsageRows {
         Builds SharePoint site listing and usage rows from SPO admin RLD plus Graph enrichment.
 
     .DESCRIPTION
-        Active sites and usage metrics come from SPO admin RenderAdminListData. Graph getAllSites
-        supplies webId and composite ids; an optional Get-CIPPSPOSite pass adds file-level archive
+        Active sites and usage metrics come from SPO admin RenderAdminListData, read once per geo
+        on Multi-Geo tenants. Graph getAllSites supplies webId, composite ids and the geo hosts; an optional Get-CIPPSPOSite pass adds file-level archive
         fields; a Graph lists bulk pass fills AutoMapUrl. Used by the site usage cache collector
         and the live Invoke-ListSites SharePoint path.
 
@@ -33,15 +33,12 @@ function Get-CIPPSharePointSiteUsageRows {
     $ReportRefreshDate = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
 
     $SharePointInfo = Get-SharePointAdminLink -Public $false -tenantFilter $TenantFilter
-    $AdminRows = @(Get-CIPPSPOAdminListData -TenantFilter $TenantFilter -AdminUrl $SharePointInfo.AdminUrl -Type SharePoint -RowLimit 5000 -ViewFields @(
-            'Title', 'SiteUrl', 'SiteId', 'StorageUsed', 'StorageQuota', 'NumOfFiles', 'TemplateName', 'TimeCreated', 'SiteOwnerName', 'SiteOwnerEmail', 'LastActivityOn'
-        ))
 
     $GraphBulk = New-GraphBulkRequest -tenantid $TenantFilter -Requests @(
         @{
             id     = 'listAllSites'
             method = 'GET'
-            url    = "sites/getAllSites?`$filter=isPersonalSite eq false&`$select=id,createdDateTime,displayName,isPersonalSite,webUrl,sharepointIds&`$top=999"
+            url    = "sites/getAllSites?`$filter=isPersonalSite eq false&`$select=id,createdDateTime,displayName,isPersonalSite,webUrl,sharepointIds,siteCollection&`$top=999"
         }
     ) -asapp $true
     $SitesResponse = @($GraphBulk | Where-Object { $_.id -eq 'listAllSites' }) | Select-Object -First 1
@@ -54,6 +51,11 @@ function Get-CIPPSharePointSiteUsageRows {
 
     $GraphBySiteId = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::OrdinalIgnoreCase)
     $GraphByWebUrl = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    # Each geo of a Multi-Geo tenant has its own host and admin centre; getAllSites spans them all.
+    $AdminUrlByHost = @{}
+    $DataLocationByHost = @{}
+    $AdminUrls = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    [void]$AdminUrls.Add($SharePointInfo.AdminUrl)
     foreach ($GraphSite in @($SitesResponse.body.value)) {
         if ($null -eq $GraphSite) { continue }
         $Guid = [string]$GraphSite.sharepointIds.siteId
@@ -62,8 +64,20 @@ function Get-CIPPSharePointSiteUsageRows {
         }
         if (-not [string]::IsNullOrWhiteSpace($GraphSite.webUrl)) {
             $GraphByWebUrl[$GraphSite.webUrl.TrimEnd('/').ToLowerInvariant()] = $GraphSite
+            $SiteHost = ([uri]$GraphSite.webUrl).Host
+            if (-not $AdminUrlByHost.ContainsKey($SiteHost)) {
+                $AdminUrlByHost[$SiteHost] = (Get-SharePointAdminLink -Public $false -tenantFilter $TenantFilter -SiteUrl $GraphSite.webUrl).AdminUrl
+                [void]$AdminUrls.Add($AdminUrlByHost[$SiteHost])
+            }
+            if ($GraphSite.siteCollection.dataLocationCode) { $DataLocationByHost[$SiteHost] = $GraphSite.siteCollection.dataLocationCode }
         }
     }
+
+    $AdminRows = @(foreach ($GeoAdminUrl in $AdminUrls) {
+            Get-CIPPSPOAdminListData -TenantFilter $TenantFilter -AdminUrl $GeoAdminUrl -Type SharePoint -RowLimit 5000 -ViewFields @(
+                'Title', 'SiteUrl', 'SiteId', 'StorageUsed', 'StorageQuota', 'NumOfFiles', 'TemplateName', 'TimeCreated', 'SiteOwnerName', 'SiteOwnerEmail', 'LastActivityOn', 'ArchiveStatus'
+            )
+        })
 
     $RequestId = 0
     $MissingSiteRequests = foreach ($Row in $AdminRows) {
@@ -87,13 +101,13 @@ function Get-CIPPSharePointSiteUsageRows {
     $ArchiveByUrl = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::OrdinalIgnoreCase)
     if ($IncludeArchive) {
         try {
-            foreach ($SpoSite in @(Get-CIPPSPOSite -TenantFilter $TenantFilter -UseCertificate -Properties 'ArchivedFileDiskUsed', 'AllowFileArchive')) {
-                if ([string]::IsNullOrWhiteSpace($SpoSite.Url)) { continue }
-                $ArchiveByUrl[$SpoSite.Url.TrimEnd('/').ToLowerInvariant()] = @{
-                    archivedFileDiskUsedBytes = $SpoSite.ArchivedFileDiskUsed
-                    allowFileArchive          = $SpoSite.AllowFileArchive
-                }
-            }
+            Get-CIPPSPOSite -TenantFilter $TenantFilter -UseCertificate -Properties 'ArchivedFileDiskUsed', 'AllowFileArchive' | & { process {
+                    if ([string]::IsNullOrWhiteSpace($_.Url)) { return }
+                    $ArchiveByUrl[$_.Url.TrimEnd('/').ToLowerInvariant()] = @{
+                        archivedFileDiskUsedBytes = $_.ArchivedFileDiskUsed
+                        allowFileArchive          = $_.AllowFileArchive
+                    }
+                } }
         } catch {
             if ($_.Exception.Data['SPOAccessDenied']) {
                 Write-LogMessage -API $LogApi -tenant $TenantFilter -message $_.Exception.Message -sev Warning
@@ -140,6 +154,15 @@ function Get-CIPPSharePointSiteUsageRows {
             displayName     = $(if ($RowTitle) { $RowTitle } elseif ($GraphSite) { $GraphSite.displayName } else { $SiteGuid })
             webUrl          = $(if ($RowUrl) { $RowUrl } elseif ($GraphSite) { $GraphSite.webUrl } else { $null })
             isPersonalSite  = $false
+            archiveStatus   = switch ([string]$Row.ArchiveStatus) {
+                '' { 'active' }
+                'NotArchived' { 'active' }
+                'RecentlyArchived' { 'archived' }
+                'FullyArchived' { 'archived' }
+                'Reactivating' { 'reactivating' }
+                default { 'unknown' }
+            }
+            dataLocation    =$(if ($RowUrl -and $DataLocationByHost.Count -gt 0) { $DataLocationByHost[([uri]$RowUrl).Host] } else { $null })
             AutoMapUrl      = ''
         }
 
@@ -168,31 +191,37 @@ function Get-CIPPSharePointSiteUsageRows {
                 reportRefreshDate       = $ReportRefreshDate
             })
     }
+    # The rows are built: free the source enumerations before the per-site lists pass.
+    $AdminRows = $GraphBulk = $SitesResponse = $GraphBySiteId = $GraphByWebUrl = $ArchiveByUrl = $null
 
     $RequestId = 0
-    $ListRequests = foreach ($Site in $SiteListing) {
-        if (-not $Site.sharepointIds.siteId) { continue }
-        @{
-            id     = $RequestId++
-            method = 'GET'
-            url    = "sites/$($Site.sharepointIds.siteId)/lists?`$select=id,list,parentReference"
-        }
-    }
+    $ListRequests = @(foreach ($Site in $SiteListing) {
+            if (-not $Site.sharepointIds.siteId) { continue }
+            @{
+                id     = $RequestId++
+                method = 'GET'
+                url    = "sites/$($Site.sharepointIds.siteId)/lists?`$select=id,list,parentReference"
+            }
+        })
 
     $ListIdBySiteKey = @{}
-    if (@($ListRequests).Count -gt 0) {
-        try {
-            foreach ($List in @((New-GraphBulkRequest -tenantid $TenantFilter -scope 'https://graph.microsoft.com/.default' -Requests @($ListRequests) -asapp $true).body.value)) {
-                if ($List.list.template -ne 'DocumentLibrary') { continue }
-                $ParentSiteId = $List.parentReference.siteId
-                if (-not $ParentSiteId) { continue }
-                foreach ($Key in ([string]$ParentSiteId -split ',')) {
-                    if ($Key -and -not $ListIdBySiteKey.ContainsKey($Key)) { $ListIdBySiteKey[$Key] = $List.id }
+    try {
+        # In chunks, so every site's list catalogue is never held at once
+        for ($Index = 0; $Index -lt $ListRequests.Count; $Index += 1000) {
+            $Chunk = $ListRequests[$Index..([Math]::Min($Index + 999, $ListRequests.Count - 1))]
+            foreach ($Response in New-GraphBulkRequest -tenantid $TenantFilter -scope 'https://graph.microsoft.com/.default' -Requests $Chunk -asapp $true) {
+                foreach ($List in $Response.body.value) {
+                    if ($List.list.template -ne 'DocumentLibrary') { continue }
+                    $ParentSiteId = $List.parentReference.siteId
+                    if (-not $ParentSiteId) { continue }
+                    foreach ($Key in ([string]$ParentSiteId -split ',')) {
+                        if ($Key -and -not $ListIdBySiteKey.ContainsKey($Key)) { $ListIdBySiteKey[$Key] = $List.id }
+                    }
                 }
             }
-        } catch {
-            Write-LogMessage -Message "Error getting auto map urls for SharePoint site usage: $($_.Exception.Message)" -Sev 'Error' -tenant $TenantFilter -API $LogApi -LogData (Get-CippException -Exception $_)
         }
+    } catch {
+        Write-LogMessage -Message "Error getting auto map urls for SharePoint site usage: $($_.Exception.Message)" -Sev 'Error' -tenant $TenantFilter -API $LogApi -LogData (Get-CippException -Exception $_)
     }
 
     foreach ($Site in $SiteListing) {

@@ -14,18 +14,17 @@ function Convert-CIPPBaselineResolvedEntity {
     [CmdletBinding()]
     param(
         $Entity,
-        $Definitions,
+        # Definitions keyed by name (Get-CIPPBaselineDefinition).
+        [hashtable]$DefinitionByName,
         # Optional { param($Partition, $Id) -> displayName or $null } lookup. Rows written
         # before the prepare ran (Conflict, license-skip) carry the RAW template id as
         # their displayName - this resolves it to the template's real name for the label.
         [scriptblock]$ResolveTemplateName
     )
 
-    $ParseJson = { param($Value) if ($Value) { try { $Value | ConvertFrom-Json -ErrorAction Stop } catch { $null } } else { $null } }
-
     $StandardName = $Entity.StandardName ?? ($Entity.RowKey -split '-')[0]
     $BaseName = ($StandardName -split '#')[0]
-    $Definition = $Definitions | Where-Object { $_.name -eq $BaseName } | Select-Object -First 1
+    $Definition = $DefinitionByName[$BaseName]
     # Multi-instance standards all share one definition label - the row label carries the
     # instance's identity so ten instances are ten distinguishable rows: the task name for
     # manual tasks, the deployed template's displayName for identity-carrying standards.
@@ -33,12 +32,15 @@ function Convert-CIPPBaselineResolvedEntity {
     # families whose graded Expected is presence-shaped carry no name there, so the
     # identity variable is read from the effective Inheritance entry instead - that is
     # the configured template reference itself.
-    $Manual = & $ParseJson $Entity.Manual
-    $ExpectedParsed = & $ParseJson $Entity.ExpectedValue
+    # An unparseable column reads as $null; running out of memory is not a bad value.
+    $Manual = if ($Entity.Manual) { try { [CIPP.CippJson]::ConvertFromJson($Entity.Manual) } catch [System.OutOfMemoryException] { throw } catch { $null } } else { $null }
+    $ExpectedParsed = if ($Entity.ExpectedValue) { try { [CIPP.CippJson]::ConvertFromJson($Entity.ExpectedValue) } catch [System.OutOfMemoryException] { throw } catch { $null } } else { $null }
+    $Inheritance = @(if ($Entity.Inheritance) { try { [CIPP.CippJson]::ConvertFromJson($Entity.Inheritance) } catch [System.OutOfMemoryException] { throw } catch { $null } } else { $null })
     $IdentitySuffix = if ($Manual.taskName) { $Manual.taskName }
     elseif ($Definition.instanceIdentity) {
         $FromVariables = if ($Entity.Inheritance) {
-            $Effective = @(& $ParseJson $Entity.Inheritance) | Where-Object { $_.effective } | Select-Object -First 1
+            $Effective = $null
+            foreach ($Tier in $Inheritance) { if ($Tier.effective) { $Effective = $Tier; break } }
             $Value = $Effective.value.$($Definition.instanceIdentity)
             # .value ?? works on option objects AND hashtable-shaped rows alike; plain
             # strings have no .value and fall through.
@@ -64,16 +66,16 @@ function Convert-CIPPBaselineResolvedEntity {
         secureScoreImpact   = $Definition.secureScoreImpact ?? 0
         templateId          = $Entity.TemplateId
         expectedValue       = $ExpectedParsed
-        currentValue        = & $ParseJson $Entity.CurrentValue
+        currentValue        = if ($Entity.CurrentValue) { try { [CIPP.CippJson]::ConvertFromJson($Entity.CurrentValue) } catch [System.OutOfMemoryException] { throw } catch { $null } } else { $null }
         compliant           = [bool]$Entity.Compliant
         pendingVerification = [bool]$Entity.PendingVerification
         licenseAvailable    = if ($null -ne $Entity.LicenseAvailable) { [bool]$Entity.LicenseAvailable } else { $true }
         sourceScope         = $Entity.SourceScope
         sourceTemplate      = $Entity.SourceTemplate ?? $Entity.SourceScope
         stage               = $(if ($Entity.StageName) { $Entity.StageName } elseif ($Entity.Stage) { "Stage $($Entity.Stage)" } else { $null })
-        inheritance         = @(& $ParseJson $Entity.Inheritance)
-        acceptedPaths       = (& $ParseJson $Entity.AcceptedPaths) ?? [PSCustomObject]@{}
-        diff                = @(& $ParseJson $Entity.Diff)
+        inheritance         = $Inheritance
+        acceptedPaths       = $(if ($Entity.AcceptedPaths) { try { [CIPP.CippJson]::ConvertFromJson($Entity.AcceptedPaths) } catch [System.OutOfMemoryException] { throw } catch { $null } } else { $null }) ?? [PSCustomObject]@{}
+        diff                = @(if ($Entity.Diff) { try { [CIPP.CippJson]::ConvertFromJson($Entity.Diff) } catch [System.OutOfMemoryException] { throw } catch { $null } } else { $null })
         manual              = $Manual
         status              = $Entity.Status
         deviationReason     = $Entity.DeviationReason

@@ -7,6 +7,10 @@ When you start a **CIPP subscription**, you can either:
 
 If you decide to **migrate** from a self-hosted instance to our **hosted** environment, follow these steps:
 
+{% hint style="warning" %}
+Self-hosted instances still on the Function App and Static Web App infrastructure are no longer supported and no longer receive updates. Either move to the hosted environment with the steps below, or keep self-hosting by moving to the new infrastructure, see [migrating-to-the-new-infrastructure.md](migrating-to-the-new-infrastructure.md "mention").
+{% endhint %}
+
 ***
 
 ### 1. Back Up Your Self-Hosted Instance

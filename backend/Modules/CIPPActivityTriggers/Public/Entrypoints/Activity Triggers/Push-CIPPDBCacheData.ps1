@@ -19,20 +19,31 @@ function Push-CIPPDBCacheData {
     #>
     [CmdletBinding()]
     param($Item)
-    Write-Host "Building cache task list for tenant: $($Item.TenantFilter)"
+    Write-Information "Building cache task list for tenant: $($Item.TenantFilter)"
     $TenantFilter = $Item.TenantFilter
     $QueueId = $Item.QueueId
+
+    $Access = Get-CIPPTokenPrewarm -TenantFilter $TenantFilter
+    if (-not $Access.Graph) {
+        Write-Information "Skipping cache collection for $TenantFilter, CIPP cannot get a Graph token"
+        return @()
+    }
 
     try {
         $Licensed = @{}
         $Tasks = foreach ($Entry in (Get-CIPPDBCacheSchedule).GetEnumerator()) {
+            $Service = $Entry.Value.Service ?? 'Graph'
+            if (-not $Access[$Service]) {
+                Write-Information "Skipping $($Entry.Key) data collection for $TenantFilter - CIPP cannot get a token for $Service"
+                continue
+            }
             $License = $Entry.Value.License
             if ($License) {
                 if (-not $Licensed.ContainsKey($License)) {
                     $Licensed[$License] = Test-CIPPStandardLicense -StandardName "$($License)LicenseCheck" -TenantFilter $TenantFilter -Preset $License -SkipLog
                 }
                 if (-not $Licensed[$License]) {
-                    Write-Host "Skipping $($Entry.Key) data collection for $TenantFilter - no $License license"
+                    Write-Information "Skipping $($Entry.Key) data collection for $TenantFilter - no $License license"
                     continue
                 }
             }

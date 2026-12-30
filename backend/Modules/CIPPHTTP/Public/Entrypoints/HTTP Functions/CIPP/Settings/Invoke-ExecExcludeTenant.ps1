@@ -14,18 +14,18 @@ Function Invoke-ExecExcludeTenant {
 
     # $username = $Request.Headers.'x-ms-client-principal-name'
     $Username = $Headers.'x-ms-client-principal-name' ?? ([System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($Headers.'x-ms-client-principal')) | ConvertFrom-Json).userDetails
-    Write-Host ($Username | ConvertTo-Json -Depth 10)
+    Write-Information ($Username | ConvertTo-Json -Depth 10)
     $Date = (Get-Date).ToString('yyyy-MM-dd')
     $TenantsTable = Get-CippTable -tablename Tenants
     $StatusCode = [HttpStatusCode]::OK
 
     if ($Request.Query.List) {
         $ExcludedFilter = "PartitionKey eq 'Tenants' and Excluded eq true"
-        $ExcludedTenants = Get-CIPPAzDataTableEntity @TenantsTable -Filter $ExcludedFilter
+        $ExcludedTenants = Get-CIPPAzDataTableEntity @TenantsTable -Filter $ExcludedFilter | Select-CippAllowedTenantData -TenantProperty 'customerId'
         Write-LogMessage -API $APIName -headers $Headers -message 'got excluded tenants list' -Sev 'Debug'
         $body = @($ExcludedTenants)
     } elseif ($Request.Query.ListAll) {
-        $ExcludedTenants = Get-CIPPAzDataTableEntity @TenantsTable -Filter "PartitionKey eq 'Tenants'" | Sort-Object -Property displayName
+        $ExcludedTenants = Get-CIPPAzDataTableEntity @TenantsTable -Filter "PartitionKey eq 'Tenants'" | Select-CippAllowedTenantData -TenantProperty 'customerId' | Sort-Object -Property displayName
         # [SOVRATIS OVERRIDE START]
         # CloudEnvironment lives in TenantProperties, so add it to every row for the tenant tables. Default is Global.
         $SovratisCloudMap = Get-SovratisCloudEnvironmentMap

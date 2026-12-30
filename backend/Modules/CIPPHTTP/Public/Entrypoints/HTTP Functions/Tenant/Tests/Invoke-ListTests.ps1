@@ -171,41 +171,41 @@ function Invoke-ListTests {
                 }
             }
 
-            # Add descriptions from markdown files to each test result
-            $MdFileLookup = [System.Collections.Generic.Dictionary[string, string]]::new([System.StringComparer]::OrdinalIgnoreCase)
-            foreach ($MdPath in [System.IO.Directory]::EnumerateFiles($TestsRootPath, '*.md', [System.IO.SearchOption]::AllDirectories)) {
-                $MdKey = [System.IO.Path]::GetFileNameWithoutExtension($MdPath)
-                if (-not $MdFileLookup.ContainsKey($MdKey)) {
-                    $MdFileLookup[$MdKey] = $MdPath
-                }
-            }
-
-            foreach ($TestResult in $TestResultsData.TestResults) {
-                $MdFile = $null
-                [void]$MdFileLookup.TryGetValue(('Invoke-CippTest{0}' -f $TestResult.RowKey), [ref]$MdFile)
-
-                if ($MdFile) {
+            # Descriptions from the markdown beside each test. They only change with a release, so each worker reads them once.
+            if (-not $script:CippTestDescriptions) {
+                $Descriptions = [System.Collections.Generic.Dictionary[string, string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+                $SeenKeys = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+                foreach ($MdPath in [System.IO.Directory]::EnumerateFiles($TestsRootPath, '*.md', [System.IO.SearchOption]::AllDirectories)) {
+                    $MdKey = [System.IO.Path]::GetFileNameWithoutExtension($MdPath)
+                    if (-not $SeenKeys.Add($MdKey)) { continue }
                     try {
-                        $MdContent = [System.IO.File]::ReadAllText($MdFile)
+                        $MdContent = [System.IO.File]::ReadAllText($MdPath)
                         if ($MdContent) {
                             $Description = ($MdContent -split '<!--- Results --->')[0].Trim()
-                            $Description = ($Description -split '%TestResult%')[0].Trim()
-                            $TestResult | Add-Member -NotePropertyName 'Description' -NotePropertyValue $Description -Force
+                            $Descriptions[$MdKey] = ($Description -split '%TestResult%')[0].Trim()
                         }
                     } catch {
                         #Test
                     }
+                }
+                $script:CippTestDescriptions = $Descriptions
+            }
+
+            foreach ($TestResult in $TestResultsData.TestResults) {
+                $Description = $null
+                if ($script:CippTestDescriptions.TryGetValue(('Invoke-CippTest{0}' -f $TestResult.RowKey), [ref]$Description)) {
+                    $TestResult.PSObject.Properties.Remove('Description')
+                    $TestResult.PSObject.Properties.Add([psnoteproperty]::new('Description', $Description))
                 }
 
                 if ($TestResult.TestType -eq 'Custom') {
                     $ScriptGuid = ($TestResult.RowKey -replace '^CustomScript-', '')
                     if (-not [string]::IsNullOrWhiteSpace($ScriptGuid) -and $CustomScriptMetadataLookup.ContainsKey($ScriptGuid)) {
                         $CustomMetadata = $CustomScriptMetadataLookup[$ScriptGuid]
-                        $TestResult | Add-Member -NotePropertyMembers ([ordered]@{
-                                Description      = ($CustomMetadata.Description)
-                                ReturnType       = ($CustomMetadata.ReturnType)
-                                MarkdownTemplate = ($CustomMetadata.MarkdownTemplate)
-                            }) -Force
+                        foreach ($Name in 'Description', 'ReturnType', 'MarkdownTemplate') {
+                            $TestResult.PSObject.Properties.Remove($Name)
+                            $TestResult.PSObject.Properties.Add([psnoteproperty]::new($Name, $CustomMetadata.$Name))
+                        }
                     }
                 }
             }
@@ -249,11 +249,12 @@ function Invoke-ListTests {
         } else {
             $TestResultsData | Add-Member -NotePropertyName 'TestCounts' -NotePropertyValue $TestCounts -Force
 
-            $SecureScoreData = New-CIPPDbRequest -TenantFilter $TenantFilter -Type 'SecureScore'
+            # Only what the dashboard's secure score and MFA cards read; full rows are on ListDBCache and ListMFAUsers
+            $SecureScoreData = New-CIPPDbRequest -TenantFilter $TenantFilter -Type 'SecureScore' -Fields 'createdDateTime', 'currentScore', 'maxScore'
             if ($SecureScoreData) {
                 $TestResultsData | Add-Member -NotePropertyName 'SecureScore' -NotePropertyValue @($SecureScoreData) -Force
             }
-            $MFAStateData = New-CIPPDbRequest -TenantFilter $TenantFilter -Type 'MFAState'
+            $MFAStateData = New-CIPPDbRequest -TenantFilter $TenantFilter -Type 'MFAState' -Fields 'AccountEnabled', 'PerUser', 'MFARegistration', 'MFAMethods', 'CoveredByCA', 'CoveredBySD'
             if ($MFAStateData) {
                 $TestResultsData | Add-Member -NotePropertyName 'MFAState' -NotePropertyValue @($MFAStateData) -Force
             }

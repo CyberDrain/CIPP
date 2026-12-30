@@ -19,7 +19,7 @@ Tenant and device information uses custom fields, which you create yourself in N
 | Enable Integration                                         | Turns the integration on. Every other setting, the **Test** and **Force Sync** buttons, and the **Tenant Mapping** and **Field Mapping** tabs remain unavailable until this is enabled and saved.              |
 | Please enter your NinjaOne Instance hostname               | The hostname of your NinjaOne instance, such as `app.ninjarmm.com`, `eu.ninjarmm.com`, `oc.ninjarmm.com`, `ca.ninjarmm.com` or `us2.ninjarmm.com`. Enter the hostname only, without a scheme or trailing path. |
 | NinjaOne API Client ID                                     | The Client ID of the API application created in NinjaOne.                                                                                                                                                      |
-| NinjaOne API Client Secret                                 | The client secret of that application. Stored securely and masked once saved.                                                                                                                                  |
+| NinjaOne API Client Secret                                 | The client secret of that application. Stored securely and masked once saved. If you change the instance hostname, enter the secret again in the same save.                                                                                                                                 |
 | Sync Licenses (Requires NinjaOne Documentation)            | Creates a document per licence in each tenant, using a CIPP-managed document template.                                                                                                                         |
 | Sync Users (Requires NinjaOne Documentation)               | Creates a document per user in each tenant, using a CIPP-managed document template.                                                                                                                            |
 | Only Sync Licensed Users (Requires NinjaOne Documentation) | Restricts user synchronisation to users holding a licence. This applies to both the user documents and the tenant-level user summary field.                                                                    |
@@ -31,6 +31,7 @@ Tenant and device information uses custom fields, which you create yourself in N
 | NinjaOne Ticket Priority                                   | Optional. Sets the priority on every CIPP-generated ticket: None, Low, Medium or High. Leave blank to send no priority.                                                                                        |
 | Link Tickets to affected Users                             | Sets the ticket requester to the organisation's end user or contact whose email matches the affected user. Unmatched users are noted in the ticket and it is raised without a requester.                        |
 | Consolidate Tickets                                        | Adds repeat alerts with the same title as a comment on the existing open ticket instead of raising a new one. Resolved and closed tickets get a new ticket.                                                     |
+| Close tickets when the alert clears                        | When an alert stops finding anything on two runs in a row, CIPP adds a comment to the ticket it raised for that alert and sets it to Resolved. Tickets someone already resolved or closed are left alone, and tickets raised per affected user are not closed. Appears once **Consolidate Tickets** is enabled. |
 
 ## Preparing NinjaOne
 
@@ -117,7 +118,7 @@ Work through the **Tenant Mapping** and **Field Mapping** tabs described below. 
 The **Tenant Mapping** tab pairs each CIPP tenant with a NinjaOne organisation. Only mapped tenants are synchronised, so this is what determines the scope of the integration.
 
 {% hint style="warning" %}
-Saving on the **Tenant Mapping** and **Field Mapping** tabs requires a role with unrestricted tenant access, meaning **Allowed Tenants** left as `AllTenants` with nothing in **Blocked Tenants**. A role scoped to particular tenants or tenant groups can read the existing mappings but is refused when it selects **Submit** or **Automap Companies**. See [roles.md](../../../setup/setting-up-cipp/roles.md "mention").
+Saving the integration settings, and saving on the **Tenant Mapping** and **Field Mapping** tabs, requires a role with unrestricted tenant access, meaning **Allowed Tenants** left as `AllTenants` with nothing in **Blocked Tenants**. A role scoped to particular tenants or tenant groups can read the existing settings and mappings but is refused when it selects **Submit** or **Automap Companies**. See [roles.md](../../../setup/setting-up-cipp/roles.md "mention").
 {% endhint %}
 
 To map manually, choose a tenant, choose the NinjaOne organisation under **Select NinjaOne Company**, and select the add button. **Automap Companies** matches automatically. Manual mappings are only written when you select **Submit**.
@@ -191,7 +192,7 @@ On the NinjaOne integration page in CIPP, turn on **Enable Ticketing**, choose t
 {% step %}
 ### Connect as a technician
 
-Select **Connect NinjaOne** and sign in to NinjaOne in the popup. The page then reports that ticketing is signed in and when. **Disconnect** removes the sign-in; **Reconnect** replaces it, for example when the technician leaves. Tickets are created by the technician who connected, so a dedicated NinjaOne technician account makes CIPP's tickets easy to tell apart.
+Select **Connect NinjaOne** and sign in to NinjaOne in the popup. The page then reports that ticketing is signed in and when. **Disconnect** removes the sign-in; **Reconnect** replaces it, for example when the technician leaves. Saving a different instance hostname or API client ID also removes the sign-in, and the save result says so: select **Connect NinjaOne** again afterwards. Tickets are created by the technician who connected, so a dedicated NinjaOne technician account makes CIPP's tickets easy to tell apart.
 {% endstep %}
 {% endstepper %}
 
@@ -262,11 +263,11 @@ From then on CIPP reads the column names back from each scan group and uploads o
 
 Run **Sync Now** for a tenant from the **Tenant Mapping** table, then check the CIPP logbook for `NinjaOneSync` entries for that tenant:
 
-| Logbook message | Meaning |
+| Logbook message contains | Meaning |
 | --- | --- |
 | `CVE sync complete` | The upload was processed by NinjaOne. |
-| `CVE sync skipped — scan group '...' not found` | No scan group has that exact name. Check the prefix and the tenant's default domain name. |
-| `CVE sync — no vulnerability data returned` | CIPP holds no vulnerability data for the tenant. Check the tenant's Defender for Endpoint licensing and the first step. |
+| `scan group '...' not found` | No scan group has that exact name. Check the prefix and the tenant's default domain name. |
+| `no vulnerability data returned` | CIPP holds no vulnerability data for the tenant. Check the tenant's Defender for Endpoint licensing and the first step. |
 {% endstep %}
 {% endstepper %}
 

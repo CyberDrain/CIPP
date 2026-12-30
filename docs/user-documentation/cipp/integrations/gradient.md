@@ -15,7 +15,7 @@ Gradient maintain their own version of this guide, which will usually be more cu
 | Setting                                            | Description                                                                                                                                    |
 | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | Enable Integration                                 | Turns the integration on. The remaining settings and the **Test** and **Force Sync** buttons stay unavailable until this is enabled and saved. |
-| Gradient Vendor API Key                            | The vendor key generated against your custom integration in Synthesize.                                                                        |
+| Gradient Vendor API Key                            | The vendor key generated against your custom integration in Synthesize. Stored securely and masked once saved.                                 |
 | Gradient Partner API Key                           | The partner key generated alongside it. Stored securely and masked once saved; leave blank on later saves to keep the existing value.          |
 | Enable sending all license information to Gradient | Allows CIPP to push licence counts to Gradient. Without this, no synchronisation takes place, whether scheduled or triggered manually.         |
 

@@ -120,6 +120,7 @@ export const CippBecPhishingSpreadDialog = ({
               </Stack>
               <CippDataTable
                 noCard={true}
+                isInDialog={true}
                 hideTitle={true}
                 title="Recipients"
                 data={result.Recipients}

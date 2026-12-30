@@ -1,6 +1,6 @@
 # Contact Templates
 
-Contact templates hold the details of a mail contact so the same contact can be created in many tenants without retyping it. Templates are not tied to a tenant. They are applied either from the **Deploy Contact Template** drawer or through the **Deploy Mail Contact Template** standard.
+Contact templates hold the details of a mail contact so the same contact can be created in many tenants without retyping it. Templates are not tied to a tenant. They are applied either from the **Deploy Contact Template** drawer or through the **Deploy Mail Contact Template** standard. The page is the **Templates** tab of [README.md](../contacts/README.md "mention").
 
 {% hint style="success" %}
 Contact templates can be deployed via Standards to streamline the addition of basic contact information for all of your clients, for example you want to deploy helpdesk@mymsp.com to all of your clients to make it easier for them to have the correct email for your support. Use the standard "Deploy Mail Contact Template".
@@ -35,14 +35,14 @@ A contact that already exists is skipped, not updated. Changing a template and d
 
 ## Table Details
 
-| Column       | Description                                                                                                                 |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| Display Name | The name the contact is created with. This is also the name the template is listed under when you select it for deployment. |
-| Email        | The external address the contact routes to.                                                                                 |
-| Company Name | The company recorded on the contact.                                                                                        |
-| Job Title    | The job title recorded on the contact.                                                                                      |
-| Hidefrom GAL | Whether the contact is hidden from the Global Address List when it is created.                                              |
-| GUID         | The identifier CIPP stores the template under. Standards reference the template by this value.                              |
+| Column        | Description                                                                                                                 |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Display Name  | The name the contact is created with. This is also the name the template is listed under when you select it for deployment. |
+| Email         | The external address the contact routes to.                                                                                 |
+| Company Name  | The company recorded on the contact.                                                                                        |
+| Job Title     | The job title recorded on the contact.                                                                                      |
+| Hide from GAL | Whether the contact is hidden from the Global Address List when it is created.                                              |
+| GUID          | The identifier CIPP stores the template under. Standards reference the template by this value.                              |
 
 ## Table Actions
 

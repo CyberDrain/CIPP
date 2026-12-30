@@ -2,6 +2,7 @@
 # managed device in their parameters, and the link also works when only NinjaOne ticketing is on.
 
 BeforeAll {
+    . (Join-Path $PSScriptRoot '../../Modules/CIPPCore/Public/Tools/Protect-CIPPResultPassword.ps1')
     $BackendRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
 
     function Get-CippTable { param([string]$TableName) }

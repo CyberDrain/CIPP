@@ -32,12 +32,24 @@ function Invoke-ExecGetBaselineWhatIfReportPdf {
         # Optional. Show the "How The Rollout Works" section (the remaining waves and when they
         # arrive). A boolean; defaults to true.
         $RolloutStages = $Request.Body.sectionConfig.rolloutStages
+        # Optional. Show the "Available With Better Licensing" section (baseline protections skipped
+        # because the tenant is not licensed for them). A boolean; defaults to false.
+        $LicenseGaps = $Request.Body.sectionConfig.licenseGaps
+        # Optional. Add a detailed section for each wave after the tenant's current one (what the
+        # baseline will set, not yet checked against the tenant). A boolean; defaults to false.
+        $LaterWaves = $Request.Body.sectionConfig.laterWaves
         # Only a real boolean is accepted: a string would read as true ([bool]'false' is $true).
         if ($null -ne $AlreadyAligned -and $AlreadyAligned -isnot [bool]) {
             return ([HttpResponseContext]@{ StatusCode = [HttpStatusCode]::BadRequest; Body = 'sectionConfig.alreadyAligned must be true or false.' })
         }
         if ($null -ne $RolloutStages -and $RolloutStages -isnot [bool]) {
             return ([HttpResponseContext]@{ StatusCode = [HttpStatusCode]::BadRequest; Body = 'sectionConfig.rolloutStages must be true or false.' })
+        }
+        if ($null -ne $LicenseGaps -and $LicenseGaps -isnot [bool]) {
+            return ([HttpResponseContext]@{ StatusCode = [HttpStatusCode]::BadRequest; Body = 'sectionConfig.licenseGaps must be true or false.' })
+        }
+        if ($null -ne $LaterWaves -and $LaterWaves -isnot [bool]) {
+            return ([HttpResponseContext]@{ StatusCode = [HttpStatusCode]::BadRequest; Body = 'sectionConfig.laterWaves must be true or false.' })
         }
 
         # Optional. The GUIDs of baselines NOT assigned to the tenant, whose additions are shown in the
@@ -71,45 +83,27 @@ function Invoke-ExecGetBaselineWhatIfReportPdf {
 
         # Stored CA/Intune templates keyed by template id: standards not checked yet and simulated
         # baselines carry only the template id, so the stored template supplies the policy content.
-        # Ordinal, as the client's lookup objects are: an @{} literal would match an id of another case.
-        $CaByGuid = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::Ordinal)
-        $IntuneByGuid = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::Ordinal)
+        $Resolvers = @{}
         if (@($Rows | Where-Object { $_.status -eq 'No Data' }).Count -gt 0 -or $SimulatedTemplates.Count -gt 0) {
-            $TemplatesTable = Get-CippTable -tablename 'templates'
-            foreach ($Template in @(Get-CIPPAzDataTableEntity @TemplatesTable -Filter "PartitionKey eq 'CATemplate'")) {
-                try {
-                    $Content = $Template.JSON | ConvertFrom-Json -Depth 100 -ErrorAction Stop
-                    $CaByGuid["$($Template.RowKey)"] = $Content
-                    if ($Template.GUID) { $CaByGuid["$($Template.GUID)"] = $Content }
-                } catch {
-                    Write-Information "Baseline report: skipped unreadable CA template $($Template.RowKey): $($_.Exception.Message)"
-                }
-            }
-            foreach ($Template in @(Get-CIPPAzDataTableEntity @TemplatesTable -Filter "PartitionKey eq 'IntuneTemplate'")) {
-                try {
-                    # Stored Intune templates name the policy in 'Displayname'.
-                    $IntuneByGuid["$($Template.RowKey)"] = @{ displayName = ($Template.JSON | ConvertFrom-Json -Depth 100 -ErrorAction Stop).Displayname }
-                } catch {
-                    Write-Information "Baseline report: skipped unreadable Intune template $($Template.RowKey): $($_.Exception.Message)"
-                }
-            }
+            $Resolvers = Get-CippBaselineReportTemplateLookup
         }
 
         $TenantName = Get-CippReportTenantName -TenantFilter $TenantFilter -BrandingPresetId $BrandingPresetId
         $Report = Build-CippBaselineWhatIfReportTree -Data @{
             TenantName         = $TenantName
+            DateFormat         = Get-CippReportDateFormat -BrandingPresetId $BrandingPresetId
             tenant             = @{ rows = $Rows }
             stageStates        = $StageStates
             assignedTemplates  = $AssignedTemplates
             simulatedTemplates = @($SimulatedTemplates)
             catalog            = @(Get-CIPPBaselineDefinition)
-            resolvers          = @{ caByGuid = $CaByGuid; intuneByGuid = $IntuneByGuid }
-            sectionConfig      = @{ alreadyAligned = ($AlreadyAligned ?? $true); rolloutStages = ($RolloutStages ?? $true) }
+            resolvers          = $Resolvers
+            sectionConfig      = @{ alreadyAligned = ($AlreadyAligned ?? $true); rolloutStages = ($RolloutStages ?? $true); licenseGaps = ($LicenseGaps ?? $false); laterWaves = ($LaterWaves ?? $false) }
         }
 
         $Bytes = ConvertTo-CippReportPdf -Blocks $Report.Blocks -Variables $Report.Variables -TenantName $TenantName -TenantFilter $TenantFilter `
             -ReportName 'Security Baseline Report' -BrandingPresetId $BrandingPresetId
-        $FileName = ("Baseline_Report_$TenantFilter" -replace '[^a-zA-Z0-9_\-]', '_') + '.pdf'
+        $FileName = ConvertTo-CippReportFileName -Name "Baseline_Report_$TenantFilter" -Extension 'pdf'
         return ([HttpResponseContext]@{
                 StatusCode  = [HttpStatusCode]::OK
                 ContentType = 'application/pdf'

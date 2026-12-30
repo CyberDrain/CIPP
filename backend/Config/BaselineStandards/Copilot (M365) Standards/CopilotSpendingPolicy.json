@@ -1,0 +1,79 @@
+{
+  "name": "CopilotSpendingPolicy",
+  "label": "Set Copilot Spending Policy",
+  "cat": "Copilot (M365) Standards",
+  "tag": [],
+  "impact": "Medium Impact",
+  "helpText": "Sets the monthly and per-user Copilot credit limits, governed services and alert emails for all users. A limit of 0 blocks use.",
+  "executiveText": "Keeps usage-based Copilot charges within an agreed budget, so pay-as-you-go use cannot cause unexpected bills.",
+  "docsDescription": "Grades the all-users spending policy with the configured name, or the first all-users policy when none has that name: the credit limits, the governed services, and the alert thresholds and recipients when set. Remediation creates the policy when the tenant has none.",
+  "impactColour": "warning",
+  "addedDate": "2026-10-31",
+  "powershellEquivalent": "Graph: POST/PATCH copilot/costManagement/spendingPolicies",
+  "recommendedBy": [],
+  "requiredCapabilities": [],
+  "disabledFeatures": {
+    "report": false,
+    "warn": false,
+    "remediate": false
+  },
+  "secureScoreImpact": 0,
+  "compare": "subset",
+  "variables": {
+    "PolicyName": {
+      "label": "Policy name (10-64 letters, digits and spaces)",
+      "type": "textField",
+      "required": true,
+      "default": "CIPP Copilot spending policy"
+    },
+    "PeriodLimit": {
+      "label": "Monthly credit limit (blank for unlimited)",
+      "type": "textField",
+      "default": "0"
+    },
+    "PerUserLimit": {
+      "label": "Monthly credit limit per user (blank for unlimited)",
+      "type": "textField",
+      "default": "0"
+    },
+    "Services": {
+      "label": "Governed services",
+      "type": "autoComplete",
+      "multiple": true,
+      "creatable": true,
+      "required": true,
+      "options": [
+        {
+          "label": "Cowork",
+          "value": "cowork"
+        },
+        {
+          "label": "Work IQ",
+          "value": "workIQ"
+        }
+      ]
+    },
+    "AlertThresholds": {
+      "label": "Alert thresholds, such as 80% or 5000 credits (percentages need a monthly limit)",
+      "type": "textField",
+      "omitWhenBlank": true
+    },
+    "AlertRecipients": {
+      "label": "Alert recipients (alerts need at least one, unless the policy already has some)",
+      "type": "autoComplete",
+      "multiple": true,
+      "creatable": true,
+      "omitWhenBlank": true
+    }
+  },
+  "read": {
+    "requiredCaches": [
+      "CopilotSpendingPolicies"
+    ],
+    "cacheType": "CopilotSpendingPolicies"
+  },
+  "prepare": "Get-CIPPBaselineCopilotSpendingPolicyState",
+  "remediate": {
+    "executor": "CopilotSpendingPolicy"
+  }
+}

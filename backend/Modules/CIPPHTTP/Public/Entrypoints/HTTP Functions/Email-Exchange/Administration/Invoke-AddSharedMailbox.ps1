@@ -21,11 +21,16 @@ function Invoke-AddSharedMailbox {
     try {
 
         $Email = "$($MailboxObject.username)@$($MailboxObject.domain)"
-        $BodyToShip = [pscustomobject] @{
-            displayName        = $MailboxObject.displayName
-            name               = $MailboxObject.username
-            primarySMTPAddress = $Email
+        $BodyToShip = @{
+            DisplayName        = $MailboxObject.displayName
+            Name               = $MailboxObject.username
+            PrimarySmtpAddress = $Email
             Shared             = $true
+        }
+        # Optional mailbox Name and Alias, for when the username is already another mailbox's name
+        if (-not [string]::IsNullOrWhiteSpace($MailboxObject.alias)) {
+            $BodyToShip.Name = $MailboxObject.alias.Trim()
+            $BodyToShip.Alias = $BodyToShip.Name
         }
         $AddSharedRequest = New-ExoRequest -tenantid $Tenant -cmdlet 'New-Mailbox' -cmdParams $BodyToShip
         $Results.Add("Successfully created shared mailbox: $Email.")

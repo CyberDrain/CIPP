@@ -6,6 +6,7 @@
 # -name header alone, which is the app id for API clients.
 
 BeforeAll {
+    . (Join-Path $PSScriptRoot '../../Modules/CIPPCore/Public/Tools/Protect-CIPPResultPassword.ps1')
     $RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
     $FunctionPath = Join-Path $RepoRoot 'Modules/CIPPCore/Public/Send-CIPPScheduledTaskAlert.ps1'
     Add-Type -AssemblyName System.Web

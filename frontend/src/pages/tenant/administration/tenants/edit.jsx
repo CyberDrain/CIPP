@@ -59,6 +59,7 @@ const Page = () => {
         RemoveGroups: false,
         RemoveGroupOwnership: false,
         RemoveRoles: false,
+        RemoveManager: false,
         HideFromGAL: false,
         RemoveLicenses: false,
         removeCalendarInvites: false,
@@ -114,6 +115,7 @@ const Page = () => {
       RemoveGroups: false,
       RemoveGroupOwnership: false,
       RemoveRoles: false,
+      RemoveManager: false,
       HideFromGAL: false,
       RemoveLicenses: false,
       removeCalendarInvites: false,
@@ -275,6 +277,7 @@ const Page = () => {
                   <CippOffboardingDefaultSettings
                     formControl={offboardingFormControl}
                     title="Tenant Offboarding Defaults"
+                    tenantFilter={id}
                   />
 
                   <Box sx={{ mt: 2 }}>

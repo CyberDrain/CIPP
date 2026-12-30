@@ -486,6 +486,7 @@ export const CippUserReportedMessagesTable = () => {
           {getMessageTraceDetails.isSuccess && (
             <CippDataTable
               noCard={true}
+              isInDialog={true}
               title="Message Trace Details"
               simpleColumns={traceDetailColumns}
               data={traceDetails ?? []}

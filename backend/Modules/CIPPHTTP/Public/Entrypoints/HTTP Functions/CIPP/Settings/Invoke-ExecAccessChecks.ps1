@@ -22,6 +22,13 @@ function Invoke-ExecAccessChecks {
     # body - reading only the query left both empty and returned an empty result for every Type.
     $Type = $Request.Query.Type ?? $Request.Body.Type
 
+    if ($Type -ne 'Tenants' -and @(Test-CIPPAccess -Request $Request -TenantList) -notcontains 'AllTenants') {
+        return ([HttpResponseContext]@{
+                StatusCode = [HttpStatusCode]::Forbidden
+                Body       = 'Access to this CIPP API endpoint is not allowed, the Permissions and GDAP checks require access to all tenants.'
+            })
+    }
+
     # Trigger a fresh run of the check instead of serving the cached result. The run repopulates
     # the cache and the response only acknowledges it, so a follow-up call without SkipCache is
     # what returns the updated result.
@@ -147,7 +154,24 @@ function Invoke-ExecAccessChecks {
                 # Full-list only: queue a background re-check when the cache is stale or a refresh
                 # was requested. A single tenant refreshes synchronously in the branch above.
                 if (-not $TenantId -and ($SkipCache -or $LastRun -lt $4HoursAgo)) {
-                    $Message = Test-CIPPAccessTenant -Headers $Request.Headers
+                    # The page reads this list from several components at once; an ETag-checked claim lets only one of them queue the run.
+                    # Two minutes covers the gap until the run stores its first result, which makes the cache fresh again.
+                    $RunClaim = Get-CIPPAzDataTableEntity @Table -Filter "PartitionKey eq 'TenantAccessRun' and RowKey eq 'Queued'"
+                    if (-not $RunClaim -or $RunClaim.Timestamp -lt [DateTimeOffset]::UtcNow.AddMinutes(-2)) {
+                        $Claimed = try {
+                            if ($RunClaim) {
+                                Update-CIPPAzDataTableEntity @Table -Entity @{ PartitionKey = 'TenantAccessRun'; RowKey = 'Queued'; ETag = $RunClaim.ETag }
+                            } else {
+                                Add-CIPPAzDataTableEntity @Table -Entity @{ PartitionKey = 'TenantAccessRun'; RowKey = 'Queued' }
+                            }
+                            $true
+                        } catch {
+                            $false
+                        }
+                        if ($Claimed) {
+                            $Message = Test-CIPPAccessTenant -Headers $Request.Headers
+                        }
+                    }
                 }
             }
         }

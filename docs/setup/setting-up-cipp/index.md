@@ -30,7 +30,7 @@ Start by signing up for the €99/month subscription through our [secure checkou
 {% step %}
 #### Azure Subscription
 
-You’ll need an **active Azure Subscription** where your CIPP resources (Function Apps, Static Web Apps, Key Vault, etc.) will live. If you’re new to Azure, check out [Azure’s free trial](https://azure.microsoft.com/free/) or confirm your existing subscription’s permissions
+You’ll need an **active Azure Subscription** where your CIPP resources (a Web App and its App Service Plan, a Storage Account, and a Key Vault) will live. If you’re new to Azure, check out [Azure’s free trial](https://azure.microsoft.com/free/) or confirm your existing subscription’s permissions
 {% endstep %}
 
 {% step %}
@@ -38,7 +38,7 @@ You’ll need an **active Azure Subscription** where your CIPP resources (Functi
 
 For the installation and maintenance of CIPP, we assume you’re comfortable with:
 
-* **Azure Web Apps**: [Learn more](https://learn.microsoft.com/azure/azure-functions/)
+* **Azure Web Apps**: [Learn more](https://learn.microsoft.com/azure/app-service/)
 * **Azure Key Vault**: [Learn more](https://learn.microsoft.com/azure/key-vault/general/)
 * **Azure Cost Management**: [Learn more](https://learn.microsoft.com/azure/cost-management-billing/)
 * **Azure Storage** (Tables, Blobs, Files): [Learn more](https://learn.microsoft.com/azure/storage/)

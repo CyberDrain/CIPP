@@ -67,6 +67,18 @@ describe('utilColumnsFromAPI', () => {
     expect(size('RequestedAt')).toBeLessThan(250)
   })
 
+  it('renders exact dates in date cells when asked, keeping the Never label', () => {
+    const data = [{ createdDateTime: '2026-10-08T01:02:03Z' }, { createdDateTime: 0 }]
+    const cell = (absoluteDates, row) =>
+      utilColumnsFromAPI(data, null, absoluteDates)
+        .find((column) => column.id === 'createdDateTime')
+        .Cell({ row: { original: row } })
+
+    expect(cell(true, data[0])).toBe(new Date('2026-10-08T01:02:03Z').toLocaleString())
+    expect(cell(false, data[0])).not.toBe(cell(true, data[0]))
+    expect(cell(true, data[1])).toEqual(cell(false, data[1]))
+  })
+
   it('generates columns for nested object properties', () => {
     const data = [
       { info: { city: 'Seattle', state: 'WA' }, name: 'Test' },
@@ -75,6 +87,28 @@ describe('utilColumnsFromAPI', () => {
     const ids = columns.map((c) => c.id)
     expect(ids).toContain('info.city')
     expect(ids).toContain('info.state')
+  })
+
+  it('shows tenant names in tenant columns only when a name map is given', () => {
+    const data = [
+      { Tenant: 'Contoso.onmicrosoft.com', Tenants: ['contoso.onmicrosoft.com', 'unknown.com'], mail: 'contoso.onmicrosoft.com' },
+    ]
+    const names = new Map([['contoso.onmicrosoft.com', 'Contoso Billing']])
+    const value = (columns, id) => columns.find((c) => c.id === id).accessorFn(data[0])
+
+    const named = utilColumnsFromAPI(data, names)
+    expect(value(named, 'Tenant')).toBe('Contoso Billing')
+    expect(value(named, 'Tenants')).toBe('Contoso Billing, unknown.com')
+    expect(value(named, 'mail')).toBe('contoso.onmicrosoft.com')
+    expect(value(utilColumnsFromAPI(data), 'Tenant')).toBe('Contoso.onmicrosoft.com')
+
+    const byId = [{ TenantId: 'AAAA-1111', tenantId: 'unknown-id' }]
+    const idColumns = utilColumnsFromAPI(byId, new Map([['aaaa-1111', 'Contoso Billing']]))
+    expect(idColumns.find((c) => c.id === 'TenantId').accessorFn(byId[0])).toBe('Contoso Billing')
+    expect(idColumns.find((c) => c.id === 'tenantId').accessorFn(byId[0])).toBe('unknown-id')
+
+    const picked = [{ Tenant: { label: 'contoso.onmicrosoft.com', value: 'contoso.onmicrosoft.com', type: 'Tenant' } }]
+    expect(utilColumnsFromAPI(picked, names)[0].accessorFn(picked[0])).toBe('Contoso Billing')
   })
 
   it('returns empty array for empty data', () => {

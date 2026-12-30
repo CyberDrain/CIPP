@@ -11,10 +11,23 @@ function Invoke-CIPPOffboardingJob {
         # Live-progress job created by the caller; when set, the user's status row is kept up to date
         [string]$DeploymentId,
         # Zero-based indices of the steps to run again (a step re-run); empty runs every selected task
-        [int[]]$StepIndexes = @()
+        [int[]]$StepIndexes = @(),
+        # ScheduledTasks RowKey of the offboarding run a step re-run belongs to (its own task is TaskInfo)
+        [string]$OffboardingTaskId
     )
 
     try {
+        $RequestedDeploymentId, $DeploymentId = $DeploymentId, ''
+        $TenantLookup = $null
+        if ($RequestedDeploymentId) {
+            try { $TenantLookup = Get-CIPPTenantLookup -ErrorAction Stop } catch { $TenantLookup = $null }
+            if ($TenantLookup -and (Test-CIPPAsyncDeploymentOwner -JobId $RequestedDeploymentId -Source 'Offboarding' -TenantFilter $TenantFilter -TenantLookup $TenantLookup)) {
+                $DeploymentId = $RequestedDeploymentId
+            } else {
+                Write-LogMessage -API $APIName -tenant $TenantFilter -message "Live progress is not shown for the offboarding of $Username : job id $RequestedDeploymentId belongs to another tenant or another kind of job, or could not be checked." -sev Warning
+            }
+        }
+
         if ($Options -is [string]) {
             $Options = $Options | ConvertFrom-Json
         }
@@ -31,6 +44,12 @@ function Invoke-CIPPOffboardingJob {
         if (-not (Test-CIPPHtmlIsEmpty -Html ([string]$Options.OOO))) {
             $OooMessage = Get-CIPPTextReplacement -TenantFilter $TenantFilter -Text $Options.OOO
         }
+
+        # With a OneDrive copy, licences are removed only once the copy has finished.
+        $OneDriveCopySelected = @($Options.OneDriveCopyTo | Where-Object { $_ }).Count -gt 0 -or -not [string]::IsNullOrWhiteSpace([string]($Options.OneDriveCopyLibrary.library.value ?? $Options.OneDriveCopyLibrary.library))
+
+        # Licence removal is deferred to a later task, so it is told to keep the licences assigned here.
+        $AddLicenseSkuIds = @($Options.AddLicenses | ForEach-Object { [string]($_.value ?? $_) } | Where-Object { $_ })
 
         # Build dynamic batch of offboarding tasks based on selected options
         $Batch = [System.Collections.Generic.List[object]]::new()
@@ -143,6 +162,18 @@ function Invoke-CIPPOffboardingJob {
                 }
             }
             @{
+                Title      = 'Remove manager'
+                Condition  = { $Options.RemoveManager -eq $true }
+                Cmdlet     = 'Remove-CIPPUserManager'
+                Parameters = @{
+                    UserID       = $UserID
+                    Username     = $Username
+                    TenantFilter = $TenantFilter
+                    APIName      = $APIName
+                    Headers      = $Headers
+                }
+            }
+            @{
                 Title      = 'Remove all rules'
                 Condition  = { $Options.RemoveRules -eq $true }
                 Cmdlet     = 'Remove-CIPPMailboxRule'
@@ -242,6 +273,21 @@ function Invoke-CIPPOffboardingJob {
                     SharingCapability = 'Disabled'
                     APIName           = $APIName
                     Headers           = $Headers
+                }
+            }
+            @{
+                Title      = 'Copy OneDrive to user(s)'
+                Condition  = { $OneDriveCopySelected }
+                Cmdlet     = 'Invoke-CIPPOffboardingOneDriveCopy'
+                Parameters = @{
+                    TenantFilter   = $TenantFilter
+                    Username       = $Username
+                    Recipients     = $Options.OneDriveCopyTo
+                    Library        = $Options.OneDriveCopyLibrary
+                    OperationId    = $null
+                    RetryShortCopy = $false
+                    APIName        = $APIName
+                    Headers        = $Headers
                 }
             }
             @{
@@ -359,16 +405,58 @@ function Invoke-CIPPOffboardingJob {
                 }
             }
             @{
+                # Runs before removal so the user's licences can still be read.
+                Title      = 'Schedule Sherweb licence decreases'
+                Condition  = { $Options.RemoveLicenses -eq $true -and $Options.SherwebDecrease -eq $true }
+                Cmdlet     = 'Add-CIPPSherwebLicenseDecrease'
+                Parameters = @{
+                    UserID       = $UserID
+                    Username     = $Username
+                    TenantFilter = $TenantFilter
+                    KeepLicenses = $AddLicenseSkuIds
+                    APIName      = $APIName
+                    Headers      = $Headers
+                }
+            }
+            @{
                 Title      = 'Remove licenses'
-                Condition  = { $Options.RemoveLicenses -eq $true }
+                Condition  = { $Options.RemoveLicenses -eq $true -and -not $OneDriveCopySelected }
                 Cmdlet     = 'Remove-CIPPLicense'
                 Parameters = @{
                     userid       = $UserID
                     username     = $Username
                     tenantFilter = $TenantFilter
+                    KeepLicenses = $AddLicenseSkuIds
                     APIName      = $APIName
                     Schedule     = $true
                     Headers      = $Headers
+                }
+            }
+            @{
+                Title      = 'Remove licenses (after the OneDrive copy completes)'
+                Condition  = { $Options.RemoveLicenses -eq $true -and $OneDriveCopySelected }
+                Cmdlet     = 'Remove-CIPPLicenseAfterOneDriveCopy'
+                Parameters = @{
+                    userid           = $UserID
+                    username         = $Username
+                    tenantFilter     = $TenantFilter
+                    CopyOperationId  = $null
+                    KeepLicenses     = $AddLicenseSkuIds
+                    APIName          = $APIName
+                    Headers          = $Headers
+                }
+            }
+            @{
+                Title      = 'Assign licences'
+                Condition  = { $AddLicenseSkuIds.Count -gt 0 }
+                Cmdlet     = 'Set-CIPPUserLicense'
+                Parameters = @{
+                    UserId            = $UserID
+                    UserPrincipalName = $Username
+                    TenantFilter      = $TenantFilter
+                    AddLicenses       = $AddLicenseSkuIds
+                    APIName           = $APIName
+                    Headers           = $Headers
                 }
             }
             @{
@@ -431,6 +519,64 @@ function Invoke-CIPPOffboardingJob {
 
         Write-Information "Built batch of $($Batch.Count) offboarding tasks for $Username"
 
+        # Record what is about to be stripped so onboarding can offer it back. Full runs only; never blocks the offboarding.
+        if ($StepIndexes.Count -eq 0 -and @($Batch | Where-Object { $_.Cmdlet -in 'Remove-CIPPGroups', 'Remove-CIPPLicense', 'Remove-CIPPLicenseAfterOneDriveCopy', 'Remove-CIPPUserRoles' }).Count -gt 0) {
+            try {
+                $null = Save-CIPPOffboardingSnapshot -TenantFilter $TenantFilter -UserID $UserID -Username $Username -APIName $APIName -Headers $Headers
+            } catch {
+                Write-Information "Offboarding snapshot failed for $Username : $($_.Exception.Message)"
+            }
+        }
+
+        # The copy's id is saved on the offboarding task so a licence-step-only re-run waits for this offboarding's copy, never another.
+        $CopyStepIndex = -1
+        $GateStepIndex = -1
+        for ($i = 0; $i -lt $Batch.Count; $i++) {
+            if ($Batch[$i].Cmdlet -eq 'Invoke-CIPPOffboardingOneDriveCopy') { $CopyStepIndex = $i }
+            if ($Batch[$i].Cmdlet -eq 'Remove-CIPPLicenseAfterOneDriveCopy') { $GateStepIndex = $i }
+        }
+        if ($CopyStepIndex -ge 0 -or $GateStepIndex -ge 0) {
+            $RunsCopyStep = $CopyStepIndex -ge 0 -and ($StepIndexes.Count -eq 0 -or $StepIndexes -contains $CopyStepIndex)
+            $RunsGateStep = $GateStepIndex -ge 0 -and ($StepIndexes.Count -eq 0 -or $StepIndexes -contains $GateStepIndex)
+            $OwnerTask = $null
+            if ($OffboardingTaskId -and ($RunsCopyStep -or $RunsGateStep)) {
+                $TaskTable = Get-CippTable -tablename 'ScheduledTasks'
+                $SafeOwnerTaskId = $OffboardingTaskId -replace "'", "''"
+                $OwnerTask = @(Get-CIPPAzDataTableEntity @TaskTable -Filter "PartitionKey eq 'ScheduledTask' and RowKey eq '$SafeOwnerTaskId'" -ErrorAction Stop)[0]
+                $OwnerUsername = try { ([string]$OwnerTask.Parameters | ConvertFrom-Json).Username } catch { $null }
+                try { $TenantLookup ??= Get-CIPPTenantLookup -ErrorAction Stop } catch { $TenantLookup = $null }
+                # Only an offboarding of this tenant and user is used; any other id counts as not given.
+                if (-not $TenantLookup -or -not $OwnerTask -or $OwnerTask.Command -ne 'Invoke-CIPPOffboardingJob' -or [string]($TenantLookup[[string]$OwnerTask.Tenant].customerId ?? $OwnerTask.Tenant) -ne [string]($TenantLookup[$TenantFilter].customerId ?? $TenantFilter) -or [string]$OwnerUsername -ne $Username) {
+                    Write-LogMessage -API $APIName -tenant $TenantFilter -message "Task $OffboardingTaskId could not be matched to an offboarding of $Username in this tenant, so no OneDrive copy is recorded on it or read from it." -sev Warning
+                    $OffboardingTaskId = $OwnerTask = $null
+                }
+            }
+            $OwnerTaskId = if ($OffboardingTaskId) { $OffboardingTaskId } elseif ($StepIndexes.Count -eq 0) { [string]$TaskInfo.RowKey }
+            $OneDriveCopyOperationId = $null
+            if ($RunsCopyStep) {
+                $OneDriveCopyOperationId = [guid]::NewGuid().ToString()
+                if ($OwnerTaskId) {
+                    try {
+                        $TaskTable = Get-CippTable -tablename 'ScheduledTasks'
+                        $null = Update-AzDataTableEntity -Force @TaskTable -Entity @{ PartitionKey = 'ScheduledTask'; RowKey = [string]$OwnerTaskId; OneDriveCopyOperationId = $OneDriveCopyOperationId }
+                    } catch {
+                        Write-LogMessage -API $APIName -tenant $TenantFilter -message "Could not record OneDrive copy $OneDriveCopyOperationId on the offboarding task for $Username; re-running only the licence step will not find it: $($_.Exception.Message)" -sev Warning
+                    }
+                }
+            } elseif ($RunsGateStep -and $OwnerTaskId) {
+                if ([string]$OwnerTask.OneDriveCopyOperationId -match '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$') {
+                    $OneDriveCopyOperationId = [string]$OwnerTask.OneDriveCopyOperationId
+                } else {
+                    Write-LogMessage -API $APIName -tenant $TenantFilter -message "No OneDrive copy is recorded for this offboarding of $Username, so the licence step will keep the licences." -sev Warning
+                }
+            }
+            if ($CopyStepIndex -ge 0) {
+                $Batch[$CopyStepIndex].Parameters.OperationId = $OneDriveCopyOperationId
+                $Batch[$CopyStepIndex].Parameters.RetryShortCopy = [bool]$RunsGateStep
+            }
+            if ($GateStepIndex -ge 0) { $Batch[$GateStepIndex].Parameters.CopyOperationId = $OneDriveCopyOperationId }
+        }
+
         # Live progress: the wizard pre-created a queued row per user under this job id. Replace it with
         # the real step list and stamp every task with its step, so the workers (which run in parallel)
         # each report to their own step.
@@ -480,6 +626,7 @@ function Invoke-CIPPOffboardingJob {
         # order. Start-CIPPOrchestrator probes the Craft bridge arity, so on a Craft too old to know
         # Sequential it logs a warning and falls back to fan-out rather than failing — safe here because the
         # grant steps are already idempotent (they read the ACE back), so the ordering is belt-and-suspenders.
+        # On fan-out the OneDrive copy and its licence step can run out of order; both fail closed and keep the licences.
         $InputObject = [PSCustomObject]@{
             OrchestratorName = "OffboardingUser_$($Username)_$TenantFilter"
             Batch            = @($Batch)

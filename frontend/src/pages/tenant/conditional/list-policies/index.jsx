@@ -9,13 +9,28 @@ import { CippCAPolicyCoverageDrawer } from "../../../../components/CippComponent
 import { CippCAPolicyImpactDrawer } from "../../../../components/CippComponents/CippCAPolicyImpactDrawer";
 import { PermissionButton } from "../../../../utils/permissions";
 import { useSettings } from "../../../../hooks/use-settings.js";
+import { TEMPLATE_CAPTURE_FIELDS } from "../../../../components/CippComponents/CippIntunePolicyActions";
+import { useCippReportDB } from "../../../../components/CippComponents/CippReportDBControls";
 
 // Page Component
 const Page = () => {
   const pageTitle = "Conditional Access";
-  const apiUrl = "/api/ListConditionalAccessPolicies";
   const cardButtonPermissions = ["Tenant.ConditionalAccess.ReadWrite"];
   const tenant = useSettings().currentTenant;
+
+  const reportDB = useCippReportDB({
+    apiUrl: "/api/ListConditionalAccessPolicies",
+    queryKey: "Conditional Access Policies",
+    cacheName: "ConditionalAccessPolicies",
+    syncTitle: "Sync Conditional Access Policies Report",
+    apiData: { manualPagination: true },
+    allowToggle: true,
+    defaultCached: false,
+    allowAllTenantsLive: true,
+    allowAllTenantSync: true,
+    serverPagination: true,
+    cacheColumns: [],
+  });
 
   // Actions configuration
   const actions = [
@@ -77,6 +92,7 @@ const Page = () => {
       },
       hideBulk: true,
       confirmText: `Are you sure you want to create a template based on "[displayName]"?`,
+      fields: TEMPLATE_CAPTURE_FIELDS,
       icon: <CippIcons.Book />,
       color: "info",
     },
@@ -240,27 +256,32 @@ const Page = () => {
   ];
 
   return (
-    <CippTablePage
-      cardButton={
-        <Box sx={{ display: "flex", gap: 1 }}>
-          <CippCADeployDrawer requiredPermissions={cardButtonPermissions} />
-          <CippApiLogsDrawer
-            apiFilter="Conditional|CA Policy|CATemplate|CAPolicy"
-            buttonText="View Logs"
-            title="Conditional Access Logs"
-            PermissionButton={PermissionButton}
-            tenantFilter={tenant}
-          />
-        </Box>
-      }
-      title={pageTitle}
-      apiUrl={apiUrl}
-      apiData={{ manualPagination: true }}
-      apiDataKey="Results"
-      actions={actions}
-      offCanvas={offCanvas}
-      simpleColumns={simpleColumns}
-    />
+    <>
+      <CippTablePage
+        cardButton={
+          <Box sx={{ display: "flex", gap: 1 }}>
+            <CippCADeployDrawer requiredPermissions={cardButtonPermissions} />
+            <CippApiLogsDrawer
+              apiFilter="Conditional|CA Policy|CATemplate|CAPolicy"
+              buttonText="View Logs"
+              title="Conditional Access Logs"
+              PermissionButton={PermissionButton}
+              tenantFilter={tenant}
+            />
+          </Box>
+        }
+        title={pageTitle}
+        dataSourceControls={reportDB.controls}
+        apiUrl={reportDB.resolvedApiUrl}
+        apiData={reportDB.resolvedApiData}
+        apiDataKey="Results"
+        queryKey={reportDB.resolvedQueryKey}
+        actions={actions}
+        offCanvas={offCanvas}
+        simpleColumns={simpleColumns}
+      />
+      {reportDB.syncDialog}
+    </>
   );
 };
 

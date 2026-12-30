@@ -1,0 +1,104 @@
+{
+  "version": "2026.12.14",
+  "lists": {
+    "aws": {
+      "label": "Amazon Web Services (AWS)",
+      "source": "https://raw.githubusercontent.com/gripebomb/m365-entra-ip-block-lists/0dba363b956644bfe0bdc2efff4e0195d29bfa27/lists/providers/aws.txt",
+      "upstreamSource": "https://ip-ranges.amazonaws.com/ip-ranges.json",
+      "upstreamUpdated": "2026-02-12",
+      "licence": "MIT, (c) gripebomb",
+      "count": 8039,
+      "sha256": "1289E83C2AD9F7AE4CA3A819BD0814A7B81F64238D35ABD4C88DBB13839E9336"
+    },
+    "digitalocean": {
+      "label": "DigitalOcean",
+      "source": "https://raw.githubusercontent.com/gripebomb/m365-entra-ip-block-lists/0dba363b956644bfe0bdc2efff4e0195d29bfa27/lists/providers/digitalocean.txt",
+      "upstreamSource": "https://www.digitalocean.com/geo/google.csv",
+      "upstreamUpdated": "2026-02-12",
+      "licence": "MIT, (c) gripebomb",
+      "count": 1097,
+      "sha256": "16B9D736B47A6EB47DF5B64ECEFB3EAA35A87AEFAA3F764D7998274641940517"
+    },
+    "hetzner": {
+      "label": "Hetzner",
+      "source": "https://raw.githubusercontent.com/gripebomb/m365-entra-ip-block-lists/0dba363b956644bfe0bdc2efff4e0195d29bfa27/lists/providers/hetzner.txt",
+      "upstreamSource": "https://bgp.he.net/AS24940#_prefixes",
+      "upstreamUpdated": "2026-02-12",
+      "licence": "MIT, (c) gripebomb",
+      "count": 82,
+      "sha256": "5CF9F7C01F21BE05D38B1155E50C99BF242587A7A38F1592738E904DB851DB29"
+    },
+    "hostinger": {
+      "label": "Hostinger",
+      "source": "https://raw.githubusercontent.com/gripebomb/m365-entra-ip-block-lists/0dba363b956644bfe0bdc2efff4e0195d29bfa27/lists/providers/hostinger.txt",
+      "upstreamSource": null,
+      "upstreamUpdated": "2026-02-12",
+      "licence": "MIT, (c) gripebomb",
+      "count": 860,
+      "sha256": "B1D182E831C200AD4809670D009110F31CFF8E6C741A322CA0337A08FF29E784"
+    },
+    "linode": {
+      "label": "Linode (Akamai)",
+      "source": "https://raw.githubusercontent.com/gripebomb/m365-entra-ip-block-lists/0dba363b956644bfe0bdc2efff4e0195d29bfa27/lists/providers/linode.txt",
+      "upstreamSource": "https://geoip.linode.com/",
+      "upstreamUpdated": "2026-02-12",
+      "licence": "MIT, (c) gripebomb",
+      "count": 5413,
+      "sha256": "6BAE35BAC219EC587F6DF2F2E03F2C67192FB90A34238896648F4DA55353E28A"
+    },
+    "ovh": {
+      "label": "OVH",
+      "source": "https://raw.githubusercontent.com/gripebomb/m365-entra-ip-block-lists/0dba363b956644bfe0bdc2efff4e0195d29bfa27/lists/providers/ovh.txt",
+      "upstreamSource": null,
+      "upstreamUpdated": "2026-02-12",
+      "licence": "MIT, (c) gripebomb",
+      "count": 600,
+      "sha256": "C7B9536978A21B0C0D7A2F56808833FF103E668D89F529C6750CEF3AEC348275"
+    },
+    "protonvpn": {
+      "label": "Proton VPN",
+      "source": "https://raw.githubusercontent.com/gripebomb/m365-entra-ip-block-lists/0dba363b956644bfe0bdc2efff4e0195d29bfa27/lists/providers/protonvpn.txt",
+      "upstreamSource": "https://protonvpn.com/vpn-servers",
+      "upstreamUpdated": "2026-02-12",
+      "licence": "MIT, (c) gripebomb",
+      "count": 830,
+      "sha256": "7ED9C439F48A0A48115595B9AA24DFBBBB9B7F5642D3CA2E8AF97675BEE6A45E"
+    },
+    "tor-exit-nodes": {
+      "label": "Tor exit nodes",
+      "source": "https://raw.githubusercontent.com/gripebomb/m365-entra-ip-block-lists/0dba363b956644bfe0bdc2efff4e0195d29bfa27/lists/providers/tor-exit-nodes.txt",
+      "upstreamSource": "https://check.torproject.org/exit-addresses",
+      "upstreamUpdated": "2026-02-12",
+      "licence": "MIT, (c) gripebomb",
+      "count": 1343,
+      "sha256": "B3DD3FEF5AB287989847662313AAD5D72E3A4E664841B49C1F261D78C665A2B8"
+    },
+    "vpn": {
+      "label": "Commercial VPN providers",
+      "source": "https://raw.githubusercontent.com/gripebomb/m365-entra-ip-block-lists/0dba363b956644bfe0bdc2efff4e0195d29bfa27/lists/providers/vpn.txt",
+      "upstreamSource": "https://raw.githubusercontent.com/X4BNet/lists_vpn/main/output/vpn/ipv4.txt",
+      "upstreamUpdated": "2026-02-12",
+      "licence": "MIT, (c) gripebomb",
+      "count": 11386,
+      "sha256": "BF4E5FBF19746D1524FAB9730548EED1C46871ED6706F12B224CF6681E8C39FB"
+    },
+    "vultr": {
+      "label": "Vultr",
+      "source": "https://raw.githubusercontent.com/gripebomb/m365-entra-ip-block-lists/0dba363b956644bfe0bdc2efff4e0195d29bfa27/lists/providers/vultr.txt",
+      "upstreamSource": "https://geofeed.constant.com/?text",
+      "upstreamUpdated": "2026-02-12",
+      "licence": "MIT, (c) gripebomb",
+      "count": 444,
+      "sha256": "A1F5F1169AE5391D14393F8656C4977AAF12B900B8BA6B4A128935B9593B93C1"
+    },
+    "spamhaus": {
+      "label": "Spamhaus DROP (hijacked and criminal networks)",
+      "source": "https://www.spamhaus.org/drop/drop_v4.json and drop_v6.json",
+      "upstreamSource": "https://www.spamhaus.org/blocklists/do-not-route-or-peer/",
+      "upstreamUpdated": "2026-12-14",
+      "licence": "(c) 2026 The Spamhaus Project SLU. Use is subject to https://www.spamhaus.org/blocklists/drop-fair-use-policy/",
+      "count": 1845,
+      "sha256": "897C9545954E7701D757AE8159876DA3007EA68F92414BA7442A814A599A53F7"
+    }
+  }
+}

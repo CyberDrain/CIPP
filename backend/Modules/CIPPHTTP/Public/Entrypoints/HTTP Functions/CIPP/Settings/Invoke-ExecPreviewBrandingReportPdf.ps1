@@ -18,18 +18,18 @@ function Invoke-ExecPreviewBrandingReportPdf {
 
     $ReportNames = @{
         executive = 'Executive Summary'; reportBuilder = 'Quarterly Security Review'; shadowAI = 'Shadow AI Report'
-        bec = 'BEC Analysis Report'; becSummary = 'BEC Executive Summary'; sharing = 'Sharing Report'; permissions = 'Permissions Report'; mailFlow = 'Mail Flow Report'
+        bec = 'BEC Analysis Report'; becSummary = 'BEC Executive Summary'; nhi = 'NHI Compromise Report'; nhiSummary = 'NHI Executive Summary'; sharing = 'Sharing Report'; permissions = 'Permissions Report'; mailFlow = 'Mail Flow Report'
         storage = 'Storage Report'
         licensing = 'Licensing Report'
         baseline = 'Security Baseline Report'
         domain = 'Domain Security Assessment'
     }
-    # Report types that reuse another type's sample file (the BEC C-suite summary is the same
-    # investigation as the full report, rendered from the same sample, just a shorter variant).
-    $SampleAliases = @{ becSummary = 'bec' }
+    # Report types that reuse another type's sample file (a C-suite summary is the same investigation as
+    # the full report, rendered from the same sample, just a shorter variant).
+    $SampleAliases = @{ becSummary = 'bec'; nhiSummary = 'nhi' }
 
     try {
-        # Which report to preview: executive, reportBuilder, shadowAI, bec, becSummary, sharing, permissions, mailFlow, storage, licensing, baseline or domain.
+        # Which report to preview: executive, reportBuilder, shadowAI, bec, becSummary, nhi, nhiSummary, sharing, permissions, mailFlow, storage, licensing, baseline or domain.
         $ReportType = [string]($Request.Body.reportType ?? 'executive')
         if (-not $ReportNames.ContainsKey($ReportType)) {
             return ([HttpResponseContext]@{ StatusCode = [HttpStatusCode]::BadRequest; Body = "Unknown report type '$ReportType'. Use one of: $($ReportNames.Keys -join ', ')." })
@@ -46,12 +46,24 @@ function Invoke-ExecPreviewBrandingReportPdf {
             'name' { 'Contoso Ltd (sample data)' }
             default { 'Contoso (sample data)' }
         }
-        $Data = @{ TenantName = $TenantName } + $Sample
+        $DateFormat = Get-CippReportDateFormat -Branding ($Branding ?? (Get-CIPPBrandingSettings))
+        # Samples hold ISO dates so the preview follows the date format under edit.
+        $TrendPoints = switch ($SampleType) {
+            'executive' {
+                foreach ($Device in $Sample.Devices) { $Device.lastSync = Format-CippReportDate -Date ([datetime]$Device.lastSync) -Style Medium -DateFormat $DateFormat }
+                $Sample.SecureScore.trend
+            }
+            'reportBuilder' { foreach ($Block in $Sample.blocks) { if ($Block['chartKind'] -eq 'trend') { $Block.chartData } } }
+        }
+        foreach ($Point in $TrendPoints) { $Point.label = Format-CippReportDate -Date ([datetime]$Point.label) -Style MonthDay -DateFormat $DateFormat }
+        $Data = @{ TenantName = $TenantName; DateFormat = $DateFormat } + $Sample
         $Report = switch ($ReportType) {
             'reportBuilder' { @{ Blocks = @($Sample.blocks); Variables = @{} } }
             'shadowAI' { Build-CippShadowAIReportTree -Data $Data }
-            'bec' { Build-CippBecReportTree -UserData $Sample.userData -BecData $Sample.becData -TenantName $TenantName -Variant full }
-            'becSummary' { Build-CippBecReportTree -UserData $Sample.userData -BecData $Sample.becData -TenantName $TenantName -Variant summary }
+            'bec' { Build-CippBecReportTree -UserData $Sample.userData -BecData $Sample.becData -TenantName $TenantName -Variant full -DateFormat $DateFormat }
+            'becSummary' { Build-CippBecReportTree -UserData $Sample.userData -BecData $Sample.becData -TenantName $TenantName -Variant summary -DateFormat $DateFormat }
+            'nhi' { Build-CippNhiReportTree -NhiData $Sample.nhiData -Containment $Sample.containment -TenantName $TenantName -DateFormat $DateFormat }
+            'nhiSummary' { Build-CippNhiReportTree -NhiData $Sample.nhiData -Containment $Sample.containment -TenantName $TenantName -Variant summary -DateFormat $DateFormat }
             'sharing' { Build-CippSharingReportTree -Data $Data }
             'permissions' { Build-CippPermissionsReportTree -Data $Data }
             'mailFlow' { Build-CippMailFlowReportTree -Data $Data }

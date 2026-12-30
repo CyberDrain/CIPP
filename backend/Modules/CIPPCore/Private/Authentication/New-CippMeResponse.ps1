@@ -76,16 +76,16 @@ function New-CippMeResponse {
     }
 
     # Hosted payment status checks — shown to all users (no permission gating)
-    if ($env:cipp_hosted_subscription_ended) {
+    if ([System.Environment]::GetEnvironmentVariable('cipp_hosted_subscription_ended')) {
         $MeResponse['hostedSubscriptionEnded'] = $true
     }
-    if ($env:cipp_hosted_failed_payments) {
+    if ([System.Environment]::GetEnvironmentVariable('cipp_hosted_failed_payments')) {
         $MeResponse['hostedFailedPayments'] = $true
     }
     # CyberDrain-hosted instance (CIPP_HOSTED is set by the hosted deployment templates).
     # Lets the frontend point at the management portal for anything the instance's own
     # identity cannot do, such as custom domains on the shared App Service plan.
-    $MeResponse['hosted'] = $env:CIPP_HOSTED -eq 'true'
+    $MeResponse['hosted'] = [System.Environment]::GetEnvironmentVariable('CIPP_HOSTED') -eq 'true'
     # CIPP-NG (container web app on an App Service plan) versus a legacy function app plus
     # static web app - the backend page shows different resources for each.
     $MeResponse['ng'] = $env:CIPPNG -eq 'true'
@@ -113,7 +113,7 @@ function New-CippMeResponse {
         # scope, so an unconfigured instance doesn't hit storage on every poll.
         $NowUnix = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
         $LastAttempt = [int64]0
-        $null = [int64]::TryParse($env:CippMeAuthReloadAt, [ref]$LastAttempt)
+        $null = [int64]::TryParse([System.Environment]::GetEnvironmentVariable('CippMeAuthReloadAt'), [ref]$LastAttempt)
         if (($NowUnix - $LastAttempt) -ge 30) {
             $env:CippMeAuthReloadAt = [string]$NowUnix
             $null = Get-CIPPAuthentication
@@ -123,12 +123,62 @@ function New-CippMeResponse {
     $MeResponse['initialSetupComplete'] = $SamState.Complete
     $MeResponse['samAppPresent'] = $SamState.HasAppId
 
+    # Technician name for the JIT Admin %cipptechnician*% template variables: the sign-in token's
+    # claims when they carry it, else the partner tenant's cached user, else Graph. Misses are cached
+    # too: a multi-tenant SSO user who is not in the partner tenant would 404 on every /me.
+    $ClaimName = $ClaimGiven = $ClaimSurname = $null
+    foreach ($Claim in @($User.claims)) {
+        switch ($Claim.typ) {
+            'name' { $ClaimName = $Claim.val }
+            { $_ -in 'given_name', 'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/givenname' } { $ClaimGiven = $Claim.val }
+            { $_ -in 'family_name', 'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/surname' } { $ClaimSurname = $Claim.val }
+        }
+    }
+    if ($ClaimGiven -and $ClaimSurname) {
+        $MeResponse['userProfile'] = @{ displayName = $ClaimName ?? "$ClaimGiven $ClaimSurname"; givenName = $ClaimGiven; surname = $ClaimSurname }
+    } elseif ($SamState.Complete -and $HasAnyPermission -and $User.userDetails) {
+        if (-not $script:CippUserProfileCache -or $script:CippUserProfileCache.PSBase.Count -ge 500) {
+            $script:CippUserProfileCache = @{}
+        }
+        $CachedProfile = $script:CippUserProfileCache[$User.userDetails]
+        if (-not $CachedProfile -or $CachedProfile.Expires -le [DateTime]::UtcNow) {
+            $FoundUser = $null
+            # The partner tenant's Users cache holds the technician when the partner tenant is managed
+            if ($User.userId -match '^[0-9a-fA-F-]{36}$') {
+                try {
+                    $PartnerTenant = Get-Tenants -TenantFilter $env:TenantID
+                    if ($PartnerTenant.defaultDomainName) {
+                        $DbTable = Get-CippTable -tablename 'CippReportingDB'
+                        $DbFilter = "PartitionKey eq '{0}' and RowKey eq 'Users-{1}'" -f (ConvertTo-CIPPODataFilterValue -Value $PartnerTenant.defaultDomainName -Type String), $User.userId.ToLowerInvariant()
+                        $DbRow = Get-CIPPAzDataTableEntity @DbTable -Filter $DbFilter -Property PartitionKey, RowKey, Data
+                        if ($DbRow.Data) { $FoundUser = [CIPP.CippJson]::ConvertFromJson($DbRow.Data, [string[]]@('displayName', 'givenName', 'surname')) }
+                    }
+                } catch {
+                    Write-Information "Could not read the cached user profile for $($User.userDetails): $($_.Exception.Message)"
+                }
+            }
+            if (-not $FoundUser) {
+                try {
+                    $FoundUser = New-GraphGetRequest -uri "https://graph.microsoft.com/v1.0/users/$([uri]::EscapeDataString($User.userDetails))?`$select=displayName,givenName,surname" -NoAuthCheck $true -AsApp $true
+                } catch {
+                    Write-Information "Could not resolve the user profile for $($User.userDetails): $($_.Exception.Message)"
+                }
+            }
+            $UserProfile = if ($FoundUser) { @{ displayName = $FoundUser.displayName; givenName = $FoundUser.givenName; surname = $FoundUser.surname } }
+            $CachedProfile = @{ Profile = $UserProfile; Expires = [DateTime]::UtcNow.AddMinutes(15) }
+            $script:CippUserProfileCache[$User.userDetails] = $CachedProfile
+        }
+        if ($CachedProfile.Profile) {
+            $MeResponse['userProfile'] = $CachedProfile.Profile
+        }
+    }
+
     # Forced SSO migration: non-dismissible prompt when migration env var is set.
     # Suppressed until initial setup (SAM app) is complete — the setup wizard has
     # to run first, and ExecSSOSetup needs the SAM app to create the CIPP-SSO
     # registration.
     $InitialSetupComplete = $SamState.Complete
-    if ($env:CIPP_SSO_MIGRATION_APPID -and $CanManageAppSettings -and $InitialSetupComplete) {
+    if ([System.Environment]::GetEnvironmentVariable('CIPP_SSO_MIGRATION_APPID') -and $CanManageAppSettings -and $InitialSetupComplete) {
         $MeResponse['forceSsoMigration'] = @{
             appId  = $env:CIPP_SSO_MIGRATION_APPID
             status = 'pending'

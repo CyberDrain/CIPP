@@ -22,6 +22,8 @@ function Invoke-CIPPStandardPerUserMFA {
             "Essential 8 (1173)"
             "Essential 8 (1401)"
             "NIST CSF 2.0 (PR.AA-03)"
+            "MFARegistrationV2"
+            "AdminMFAV2"
         EXECUTIVETEXT
             Requires all employees to use multi-factor authentication for enhanced account security, significantly reducing the risk of unauthorized access from compromised passwords. This fundamental security measure protects against the majority of account-based attacks and is essential for maintaining strong cybersecurity posture.
         ADDEDCOMPONENT
@@ -52,13 +54,13 @@ function Invoke-CIPPStandardPerUserMFA {
         Write-LogMessage -API 'Standards' -Tenant $Tenant -Message "Could not get the PerUserMFA state for $Tenant. Error: $ErrorMessage" -Sev Error
         return
     }
-    $UsersWithoutMFA = $GraphRequest | Where-Object -Property perUserMfaState -NE 'enforced' | Select-Object -Property userPrincipalName, displayName, accountEnabled, perUserMfaState
+    $UsersWithoutMFA = $GraphRequest | Where-Object -Property perUserMfaState -NE 'enforced' | Select-Object -Property id, userPrincipalName, displayName, accountEnabled, perUserMfaState
 
     if ($Settings.remediate -eq $true) {
         $UpdateDB = $false
         if (($UsersWithoutMFA | Measure-Object).Count -gt 0) {
             try {
-                $MFAMessage = Set-CIPPPerUserMFA -TenantFilter $Tenant -UserId @($UsersWithoutMFA.userPrincipalName) -State 'enforced'
+                $MFAMessage = Set-CIPPPerUserMFA -TenantFilter $Tenant -UserId @($UsersWithoutMFA.id) -State 'enforced'
                 Write-LogMessage -API 'Standards' -tenant $tenant -message $MFAMessage -sev Info
                 $UpdateDB = $true
             } catch {

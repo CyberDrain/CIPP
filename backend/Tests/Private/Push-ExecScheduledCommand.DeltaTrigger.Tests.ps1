@@ -6,6 +6,7 @@
 # that only ExecutionMode 'once' or a genuinely non-recurring task reaches a terminal state.
 
 BeforeAll {
+    . (Join-Path $PSScriptRoot '../../Modules/CIPPCore/Public/Tools/Protect-CIPPResultPassword.ps1')
     $RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
     $FunctionPath = Get-ChildItem -Path (Join-Path $RepoRoot 'Modules') -Recurse -Filter 'Push-ExecScheduledCommand.ps1' -File -ErrorAction SilentlyContinue |
         Select-Object -First 1 -ExpandProperty FullName
@@ -13,6 +14,7 @@ BeforeAll {
 
     function Get-CippTable { param($tablename) }
     function Get-AzDataTableEntity { param($Context, $Filter) }
+    function Get-CIPPAzDataTableEntity { param($Context, $Filter) }
     function Update-AzDataTableEntity { param($Context, $Entity, [switch]$Force) }
     function Add-CIPPAzDataTableEntity { param($Context, $Entity, [switch]$Force) }
     function Get-DeltaQueryUrl { param($TenantFilter, $PartitionKey) }
@@ -20,11 +22,11 @@ BeforeAll {
     function Test-DeltaQueryConditions { param($Query, $Trigger, $TenantFilter, $LastTrigger) }
     function Get-CippException { param($Exception) }
     function Write-LogMessage { param($API, $tenant, $tenantid, $message, $sev, $LogData, $headers) }
-    function Set-CippScheduledTaskContext { param($TaskId, $AlertReNotify, $AlertRun) }
+    function Set-CippScheduledTaskContext { param($TaskId, $AlertReNotify, $AlertRun, $PrivilegedUserRestricted) }
     function Set-CippUserAgentContext { param($Headers, $Source, $TaskId) }
     function Get-Tenants { param($TenantFilter, [switch]$IncludeErrors) }
     function Get-CIPPSchedulerBlockedCommands { }
-    function Send-CIPPScheduledTaskAlert { param($Results, $TaskInfo, $TenantFilter, $TaskType, $Attachments) }
+    function Send-CIPPScheduledTaskAlert { param($Results, $TaskInfo, $TenantFilter, $TaskType, $Attachments, $RawResults) }
     # The executor only runs functions from the CIPP modules, so the command lives in a module of that name.
     $null = New-Module -Name CIPPCore -ScriptBlock { function Clear-CIPPImmutableID { param($UserID, $TenantFilter, $APIName) } } | Import-Module -Force -PassThru
 
@@ -35,7 +37,7 @@ BeforeAll {
     function Get-UnixNow { [int64](([datetime]::UtcNow) - (Get-Date '1/1/1970')).TotalSeconds }
 
     function New-DeltaTask {
-        param([string]$Recurrence = '15m', [string]$ExecutionMode = 'once', [int64]$ScheduledTime = (Get-UnixNow))
+        param([string]$Recurrence = '15m', [string]$ExecutionMode = 'once', [int64]$ScheduledTime = (Get-UnixNow), [string]$ExecutePerResource = 'true')
         [pscustomobject]@{
             PartitionKey  = 'ScheduledTask'
             RowKey        = 'task-1'
@@ -46,18 +48,18 @@ BeforeAll {
             ScheduledTime = "$ScheduledTime"
             Command       = 'Clear-CIPPImmutableID'
             Parameters    = '{}'
-            Trigger       = "{`"Type`":`"DeltaQuery`",`"DeltaResource`":`"users`",`"ResourceFilter`":[`"user-1`"],`"EventType`":`"deleted`",`"ExecutePerResource`":true,`"ExecutionMode`":`"$ExecutionMode`"}"
+            Trigger       = "{`"Type`":`"DeltaQuery`",`"DeltaResource`":`"users`",`"ResourceFilter`":[`"user-1`"],`"EventType`":`"deleted`",`"ExecutePerResource`":$ExecutePerResource,`"ExecutionMode`":`"$ExecutionMode`"}"
         }
     }
 
     function Invoke-Task {
-        param($Task)
+        param($Task, $Parameters = [pscustomobject]@{ TenantFilter = 'contoso.com'; UserID = 'user-1' })
         $script:Writes = [System.Collections.Generic.List[object]]::new()
         $script:Escaped = $null
         try {
             $null = Push-ExecScheduledCommand -Item ([pscustomobject]@{
                     Command      = $Task.Command
-                    Parameters   = [pscustomobject]@{ TenantFilter = 'contoso.com'; UserID = 'user-1' }
+                    Parameters   = $Parameters
                     TaskInfo     = $Task
                     FunctionName = 'ExecScheduledCommand'
                 })
@@ -87,6 +89,7 @@ Describe 'Push-ExecScheduledCommand delta trigger' {
         Mock -CommandName Get-Tenants -MockWith { [pscustomobject]@{ customerId = 'customer-guid' } }
         Mock -CommandName Get-CippException -MockWith { @{ NormalizedError = $Exception.Exception.Message } }
         Mock -CommandName Get-AzDataTableEntity -MockWith { [pscustomobject]@{ TaskState = 'Pending' } }
+        Mock -CommandName Get-CIPPAzDataTableEntity -MockWith { [pscustomobject]@{ TaskState = 'Pending' } }
         Mock -CommandName Get-DeltaQueryUrl -MockWith { 'https://graph/deltalink' }
         Mock -CommandName New-GraphDeltaQuery -MockWith { @{ value = @() } }
         Mock -CommandName Test-DeltaQueryConditions -MockWith { @{ ConditionsMet = $false; MatchedData = @() } }
@@ -200,6 +203,17 @@ Describe 'Push-ExecScheduledCommand delta trigger' {
             $Final = Invoke-Task -Task (New-DeltaTask -ExecutionMode 'always')
 
             $Final.TaskState | Should -Be 'Planned'
+        }
+
+        It 'replaces every %variable% parameter when the command runs <Mode>' -ForEach @(
+            @{ Mode = 'once per matched resource'; ExecutePerResource = 'true' }
+            @{ Mode = 'once for the batch'; ExecutePerResource = 'false' }
+        ) {
+            Mock -CommandName Test-DeltaQueryConditions -MockWith { @{ ConditionsMet = $true; MatchedData = @([pscustomobject]@{ id = 'user-1'; displayName = 'Bob' }) } }
+
+            $null = Invoke-Task -Task (New-DeltaTask -ExecutePerResource $ExecutePerResource) -Parameters ([pscustomobject]@{ TenantFilter = 'contoso.com'; UserID = '%id%'; APIName = '%displayName%' })
+
+            Should -Invoke Clear-CIPPImmutableID -Times 1 -Exactly -ParameterFilter { $UserID -eq 'user-1' -and $APIName -eq 'Bob' }
         }
     }
 }

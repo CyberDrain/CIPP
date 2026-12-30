@@ -14,6 +14,10 @@ import { ApiGetCall } from '../../api/ApiCall'
 import { useSettings } from '../../hooks/use-settings'
 import { useQueryClient } from '@tanstack/react-query'
 import { useWatch } from 'react-hook-form'
+import {
+  filterCspSubscriptionsByLicence,
+  getSingleCspLicenceMatch,
+} from '../../utils/filter-csp-subscriptions'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/router'
 
@@ -84,6 +88,19 @@ const CippAddEditUser = (props) => {
     refetchOnMount: false,
     refetchOnReconnect: false,
   })
+  // One CSP provider is active at a time; External CSP posts its SKU as cspLicense.
+  const isExternalCsp =
+    integrationSettings?.data?.ExternalCSP?.Enabled === true
+  const cspLicenceLabel = isExternalCsp ? 'CSP' : 'Sherweb'
+  const cspTermsParty = isExternalCsp ? 'your CSP provider' : 'Sherweb'
+  // The Microsoft licences being bought: selected with no seats left.
+  const selectedLicences = useWatch({
+    control: formControl.control,
+    name: 'licenses',
+  })
+  const licencesToBuy = (Array.isArray(selectedLicences) ? selectedLicences : [])
+    .filter((licence) => licence?.label?.includes('(0 available)'))
+    .map((licence) => licence.value)
 
   // Get all groups the is the user is a member of
   const userGroups = ApiGetCall({
@@ -487,6 +504,7 @@ const CippAddEditUser = (props) => {
     applyField('companyName', template.companyName)
     applyField('department', template.department)
     applyField('mobilePhone', template.mobilePhone)
+    applyField('Autopassword', template.Autopassword === true, false)
     applyField('MustChangePass', template.MustChangePass === true, false)
     applyField('perUserMfa', template.perUserMfa === true, false)
 
@@ -564,6 +582,10 @@ const CippAddEditUser = (props) => {
       toAutoCompleteOptions(template.sharePointSiteRole, sharePointSiteRoleOptions)[0] ?? null,
       null
     )
+    applyField('setManager', toAutoCompleteOptions(template.setManager)[0] ?? null, null)
+    if (userSettingsDefaults?.userAttributes?.some((attribute) => attribute.value === 'sponsor')) {
+      applyField('setSponsor', toAutoCompleteOptions(template.setSponsor)[0] ?? null, null)
+    }
 
     // Custom user attributes. On a switch, clear every known attribute field
     // first so attributes the new template doesn't define don't linger, then
@@ -835,7 +857,8 @@ const CippAddEditUser = (props) => {
           showRefresh={true}
         />
       </Grid>
-      {integrationSettings?.data?.Sherweb?.Enabled === true && (
+      {(integrationSettings?.data?.Sherweb?.Enabled === true ||
+        isExternalCsp) && (
         <>
           <CippFormCondition
             formControl={formControl}
@@ -860,8 +883,9 @@ const CippAddEditUser = (props) => {
             >
               <Grid size={{ xs: 12 }}>
                 <Alert severity="info">
-                  This will Purchase a new Sherweb License for the user,
-                  according to the terms and conditions with Sherweb. When the
+                  This will Purchase a new {cspLicenceLabel} License for the
+                  user, according to the terms and conditions with{' '}
+                  {cspTermsParty}. When the
                   license becomes available, CIPP will assign the license to
                   this user.
                 </Alert>
@@ -869,16 +893,42 @@ const CippAddEditUser = (props) => {
               <Grid size={{ xs: 12 }}>
                 <CippFormComponent
                   type="autoComplete"
+                  // Options are filtered when they load, so remount when the licences change.
+                  key={`csp-${licencesToBuy.join(',')}`}
+                  noOptionsText={`No ${cspLicenceLabel} subscriptions found for this tenant. Only licences the tenant already has with ${cspTermsParty} can be purchased here.`}
                   api={{
-                    queryKey: `SKU-${tenantDomain}`,
+                    // Add Subscription caches the full catalogue under SKU-<tenant>.
+                    queryKey: `CurrentSKU-${tenantDomain}`,
                     url: '/api/ListCSPsku',
                     data: { currentSkuOnly: true },
+                    showRefresh: true,
                     labelField: (option) =>
-                      `${option?.productName} (${option?.sku})`,
+                      `${option?.productName ?? option?.name} (${option?.sku})`,
                     valueField: 'sku',
+                    // External CSP providers can tag subscriptions with the Microsoft skuId.
+                    ...(isExternalCsp && {
+                      dataFilter: (options) => {
+                        const match = getSingleCspLicenceMatch(
+                          options,
+                          licencesToBuy
+                        )
+                        if (match) {
+                          formControl.setValue('cspLicense', match)
+                        }
+                        return filterCspSubscriptionsByLicence(
+                          options,
+                          licencesToBuy
+                        )
+                      },
+                    }),
                   }}
-                  label="Sherweb License"
-                  name="sherwebLicense"
+                  label={`${cspLicenceLabel} License`}
+                  name={isExternalCsp ? 'cspLicense' : 'sherwebLicense'}
+                  // Without a SKU the backend assigns straight away instead of purchasing.
+                  required={true}
+                  validators={{
+                    required: `Select the ${cspLicenceLabel} licence to purchase, or turn off the purchase switch`,
+                  }}
                   formControl={formControl}
                 />
               </Grid>

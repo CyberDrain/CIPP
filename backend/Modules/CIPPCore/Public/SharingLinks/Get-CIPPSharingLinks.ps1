@@ -14,6 +14,8 @@ function Get-CIPPSharingLinks {
     $SafeTenant = ConvertTo-CIPPODataFilterValue -Value $TenantFilter -Type String
     $Table = Get-CippTable -tablename 'CippSharingLinks'
     foreach ($Row in @(Get-CIPPAzDataTableEntity @Table -Filter "PartitionKey eq '$SafeTenant'")) {
+        # Rows cached before the scan skipped "People with existing access" links.
+        if ($Row.linkScope -eq 'existingAccess') { continue }
         [PSCustomObject]@{
             id                   = $Row.id
             siteId               = $Row.siteId

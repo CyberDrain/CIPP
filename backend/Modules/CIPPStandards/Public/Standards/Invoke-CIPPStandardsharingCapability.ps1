@@ -13,9 +13,11 @@ function Invoke-CIPPStandardsharingCapability {
         CAT
             SharePoint Standards
         TAG
-            "CIS M365 5.0 (7.2.3)"
+            "CIS M365 7.0.0 (7.2.3)"
             "CISA (MS.AAD.14.1v1)"
             "CISA (MS.SPO.1.1v1)"
+        APPLIESTOTEST
+            "CIS_7_2_3"
         EXECUTIVETEXT
             Defines the organization's default policy for sharing files and folders in SharePoint and OneDrive, balancing collaboration needs with security requirements. This fundamental setting determines whether employees can share with external users, anonymous links, or only internal colleagues.
         ADDEDCOMPONENT

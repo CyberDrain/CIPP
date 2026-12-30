@@ -11,6 +11,13 @@ describe('getCippFormatting (text mode)', () => {
     expect(getCippFormatting(null, 'storageUsedInBytes', 'text')).toBe('No data')
   })
 
+  it('formats the app package size with adaptive units, not always GB (#1562)', () => {
+    expect(getCippFormatting(2097152, 'packageSizeInBytes', 'text')).toBe('2.0 MB')
+    expect(getCippFormatting(536870912, 'packageSizeInBytes', 'text')).toBe('512.0 MB')
+    expect(getCippFormatting(5368709120, 'packageSizeInBytes', 'text')).toBe('5.0 GB')
+    expect(getCippFormatting(null, 'packageSizeInBytes', 'text')).toBe('—')
+  })
+
   it('formats percentage columns with a % suffix', () => {
     expect(getCippFormatting(75, 'alignmentScore', 'text')).toBe('75%')
     expect(getCippFormatting(42, 'combinedAlignmentScore', 'text')).toBe('42%')
@@ -133,6 +140,19 @@ describe('getCippFormatting (component mode)', () => {
     expect(colorOf('Unknown')).toBe('default')
     expect(getCippFormatting('Stale', 'GroupStatus').props.label).toBe('Stale')
     expect(getCippFormatting('Stale', 'GroupStatus', 'text')).toBe('Stale')
+  })
+
+  it('shows domain analyser findings as a table, with older string results as a chip', () => {
+    const findings = [{ Check: 'DKIM', Finding: 'DKIM Not Configured', Points: 20 }]
+    const table = getCippFormatting(findings, 'ScoreExplanation')
+    expect(table.props.data).toEqual(findings)
+    expect(getCippFormatting('No SPF Record Found', 'ScoreExplanation').props.label).toBe('No SPF Record Found')
+    expect(getCippFormatting([], 'ScoreExplanation', 'text')).toBe('No issues')
+  })
+
+  it('shows the DMARC subdomain policy like the action policy', () => {
+    expect(getCippFormatting('Reject', 'DMARCSubdomainPolicy').props.label).toBe('Reject')
+    expect(getCippFormatting('', 'DMARCSubdomainPolicy', 'text')).toBe('No DMARC Action')
   })
 })
 

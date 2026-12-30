@@ -24,7 +24,7 @@ const globalAdminPhrase = (rowOrRows) => {
   return isGlobalAdmin(rowOrRows) ? principalLabel(rowOrRows) : null
 }
 
-const justificationField = {
+export const justificationField = {
   type: 'textField',
   name: 'Justification',
   label: 'Justification (recorded on the PIM request and in the logbook)',
@@ -47,7 +47,7 @@ const eligibilityDurationField = {
   validators: { required: 'Select how long the eligibility lasts' },
 }
 
-const activeDurationField = {
+export const activeDurationField = {
   type: 'autoComplete',
   name: 'Duration',
   label: 'Active for',
@@ -66,7 +66,7 @@ const activeDurationField = {
   validators: { required: 'Select how long the assignment stays active' },
 }
 
-const customEndField = {
+export const customEndField = {
   type: 'datePicker',
   name: 'EndDateTime',
   label: 'Active until',
@@ -90,9 +90,11 @@ const baseData = {
  * Shared by the Role Assignments page and the user view's Admin Roles card, so both surfaces
  * offer exactly the same secure-direction set: convert permanent -> eligible, grant a time-bound
  * active assignment, extend/renew, remove. Nothing here can create a permanent assignment.
+ * removalOnly returns just the two removal actions, for pages that only take access away.
  */
 export const useCippRoleAssignmentActions = ({
   relatedQueryKeys = ['ListRoleAssignments*'],
+  removalOnly = false,
 } = {}) => {
   const { checkPermissions } = usePermissions()
   const canWriteRole = checkPermissions(['Identity.Role.ReadWrite'])
@@ -102,7 +104,7 @@ export const useCippRoleAssignmentActions = ({
     TimeZone: `!${Intl.DateTimeFormat().resolvedOptions().timeZone}`,
   }
 
-  return [
+  const changeActions = [
     {
       label: 'Convert to eligible',
       type: 'POST',
@@ -175,6 +177,9 @@ export const useCippRoleAssignmentActions = ({
         new Date(row.EndDateTime) < new Date() &&
         isDirect(row),
     },
+  ]
+
+  const removalActions = [
     {
       label: 'Remove assignment',
       type: 'POST',
@@ -224,4 +229,6 @@ export const useCippRoleAssignmentActions = ({
       hideCondition: (row) => row?.PIMCapable !== false,
     },
   ]
+
+  return removalOnly ? removalActions : [...changeActions, ...removalActions]
 }

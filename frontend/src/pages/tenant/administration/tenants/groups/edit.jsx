@@ -3,9 +3,10 @@ import { useForm } from "react-hook-form";
 import { ApiGetCall } from "../../../../../api/ApiCall";
 import { useEffect } from "react";
 import { useRouter } from "next/router";
-import { Box } from "@mui/material";
+import { Alert, Box, Card, Container } from "@mui/material";
 import CippFormPage from "../../../../../components/CippFormPages/CippFormPage";
 import CippAddEditTenantGroups from "../../../../../components/CippComponents/CippAddEditTenantGroups";
+import CippCustomVariables from "../../../../../components/CippComponents/CippCustomVariables";
 
 const Page = () => {
   const router = useRouter();
@@ -18,6 +19,9 @@ const Page = () => {
     url: id ? `/api/ListTenantGroups?groupId=${id}` : null,
     queryKey: id ? `TenantGroupProperties_${id}` : null,
   });
+
+  const cannotManage = groupDetails.data?.CanManageGroups === false;
+  const isOnboardingGroup = groupDetails.data?.Results?.[0]?.Name === "Excluded onboarded tenants";
 
   useEffect(() => {
     if (groupDetails.isSuccess && groupDetails.data) {
@@ -101,6 +105,8 @@ const Page = () => {
                     ? "Custom Variable"
                     : rule.property === "gdapRelationshipAge"
                     ? "GDAP Relationship Age (days)"
+                    : rule.property === "mailProvider"
+                    ? "Mail Provider"
                     : rule.property,
                 value: rule.property,
                 type:
@@ -116,6 +122,8 @@ const Page = () => {
                     ? "customVariable"
                     : rule.property === "gdapRelationshipAge"
                     ? "gdapAge"
+                    : rule.property === "mailProvider"
+                    ? "mailProvider"
                     : "unknown",
               },
               operator: {
@@ -190,28 +198,52 @@ const Page = () => {
   };
 
   return (
-    <CippFormPage
-      title={`Tenant Group${
-        groupDetails.isSuccess && groupDetails?.data?.Results?.[0]?.Name
-          ? ` - ${groupDetails.data.Results[0].Name}`
-          : ""
-      }`}
-      backButtonTitle="Tenant Groups"
-      formControl={formControl}
-      postUrl="/api/ExecTenantGroup"
-      queryKey={[`TenantGroupProperties_${id}`, "TenantGroupListPage"]}
-      customDataformatter={customDataFormatter}
-      formPageType="Edit"
-    >
-      <Box sx={{ width: "100%" }}>
-        <CippAddEditTenantGroups
-          formControl={formControl}
-          title="Tenant Group"
-          backButtonTitle="Tenant Groups"
-          hideSubmitButton={true}
-        />
-      </Box>
-    </CippFormPage>
+    <>
+      <CippFormPage
+        title={`Tenant Group${
+          groupDetails.isSuccess && groupDetails?.data?.Results?.[0]?.Name
+            ? ` - ${groupDetails.data.Results[0].Name}`
+            : ""
+        }`}
+        backButtonTitle="Tenant Groups"
+        formControl={formControl}
+        postUrl="/api/ExecTenantGroup"
+        queryKey={[`TenantGroupProperties_${id}`, "TenantGroupListPage"]}
+        customDataformatter={customDataFormatter}
+        formPageType={cannotManage ? "View" : "Edit"}
+        hideSubmit={cannotManage}
+      >
+        <Box sx={{ width: "100%" }}>
+          {cannotManage && (
+            <Alert severity="info" sx={{ mb: 2 }}>
+              You can view this group, but its settings, rules and bulk membership can only be
+              changed by an administrator. To add or remove a single tenant, open that tenant's Edit
+              Tenant page.
+            </Alert>
+          )}
+          {isOnboardingGroup && !cannotManage && (
+            <Alert severity="info" sx={{ mb: 2 }}>
+              Managed by tenant onboarding. Remove a tenant to apply All Tenants standards and baselines to it again.
+            </Alert>
+          )}
+          <CippAddEditTenantGroups
+            membersOnly={isOnboardingGroup}
+            formControl={formControl}
+            title="Tenant Group"
+            backButtonTitle="Tenant Groups"
+            hideSubmitButton={true}
+          />
+        </Box>
+      </CippFormPage>
+      {/* Outside the form page: the variable dialogs submit their own forms. */}
+      {id && (
+        <Container maxWidth="lg" sx={{ pb: 4 }}>
+          <Card>
+            <CippCustomVariables id={`group:${id}`} />
+          </Card>
+        </Container>
+      )}
+    </>
   );
 };
 

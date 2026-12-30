@@ -122,7 +122,8 @@ const forefrontHeaderMapping = {
 const parseForefrontHeader = (header) => {
   const fields = header.split(";");
   return fields.map((field) => {
-    const [key, value] = field.split(":");
+    const [key, ...rest] = field.split(":");
+    const value = rest.length ? rest.join(":") : undefined;
     return { key: key.trim(), value: value?.trim() };
   });
 };

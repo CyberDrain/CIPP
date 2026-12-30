@@ -3,6 +3,7 @@ function Get-ClassicAPIToken($tenantID, $Resource) {
     .FUNCTIONALITY
     Internal
     #>
+
     # [SOVRATIS OVERRIDE START]
     Assert-SovratisServiceSupported -Service Admin -TenantFilter $TenantID
     # [SOVRATIS OVERRIDE END]

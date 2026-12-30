@@ -55,7 +55,7 @@ BeforeAll {
             Username = 'sseck@contoso.com'
             Password = 'Correct-Horse-Battery'
             User     = [pscustomobject]@{ id = 'user-guid' }
-            Results  = @('Created New User.', 'Username: sseck@contoso.com', 'Password: Correct-Horse-Battery') + $Extra
+            Results  = @('Created New User.', 'Username: sseck@contoso.com', [pscustomobject]@{ resultText = 'Password: Correct-Horse-Battery'; copyField = 'Correct-Horse-Battery'; state = 'success' }) + $Extra
             CopyFrom = [pscustomobject]@{ Success = @(); Error = @() }
         }
     }

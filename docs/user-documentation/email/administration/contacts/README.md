@@ -6,7 +6,11 @@ description: View & Edit Contacts in your M365 tenants
 
 This page lists the Exchange Online mail contacts in the selected tenant. Mail contacts are external recipients that appear in the Global Address List but have no mailbox in the tenant, so they are the usual way of publishing a supplier, a helpdesk address, or a shared inbox belonging to another organisation. Contacts can be created one at a time or pushed out in bulk from a saved template.
 
+The **Templates** tab at the top of the page opens [README.md](../contacts-template/README.md "mention").
+
 ## Action Buttons
+
+**Add Contact** and **Bulk Add Contacts** are only shown when a single tenant is selected. **Deploy Contact Template** is always available.
 
 <details>
 

@@ -8,6 +8,7 @@
 BeforeAll {
     $RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
     Add-Type -Path (Join-Path $RepoRoot 'Shared/CIPPSharp/bin/CIPPSharp.dll')
+    . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/ConvertTo-CIPPTableKey.ps1')
 
     # --- in-memory table storage -------------------------------------------------------------
     function Get-CippTable { param($tablename) @{ TableName = $tablename } }
@@ -473,6 +474,25 @@ Describe 'Per-drive sharing-links scan' {
             $DriveState.DeltaLink | Should -Be 'https://graph.microsoft.com/beta/drives/b!driveone/root/delta?token=fresh'
             $DriveState.LastScanId | Should -Be $ScanId
             $DriveState.LastFullScanUtc | Should -Not -BeNullOrEmpty
+        }
+
+        It 'skips the "People with existing access" link every item carries' {
+            $ScanId = 'scan-full-existing'
+            Initialize-TestScan -ScanId $ScanId -TotalSites 1
+            Mock New-GraphBulkRequest {
+                foreach ($Request in @($Requests)) {
+                    $Permissions = @(
+                        [pscustomobject]@{ id = 'perm-real'; roles = @('read'); link = [pscustomobject]@{ scope = 'organization'; type = 'view'; webUrl = 'https://share/real' } }
+                        [pscustomobject]@{ id = 'perm-existing'; roles = @('read'); link = [pscustomobject]@{ scope = 'existingAccess'; type = 'unknown'; webUrl = 'https://share/existing' } }
+                    )
+                    [pscustomobject]@{ id = $Request.id; status = 200; body = [pscustomobject]@{ value = $Permissions } }
+                }
+            }
+
+            Invoke-SiteAndDrives -SiteItem (New-SiteItem -ScanId $ScanId -IsPersonalSite $true)
+
+            Get-CacheRowKeys | Should -Contain 'b!driveone_01ITEMA_perm-real'
+            Get-CacheRowKeys | Should -Not -Contain 'b!driveone_01ITEMA_perm-existing'
         }
 
         It 'only finalises when the last site completes' {

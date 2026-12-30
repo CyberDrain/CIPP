@@ -1,19 +1,27 @@
 import { CippPropertyListCard } from '../../components/CippCards/CippPropertyListCard'
 import CippFormComponent from '../../components/CippComponents/CippFormComponent'
 import { Box, Chip, Typography } from '@mui/material'
+import { useWatch } from 'react-hook-form'
 import { Grid } from '@mui/system'
+import { CippOneDriveCopyAlert, CippOneDriveCopyLibraryPicker } from './CippOneDriveCopyLibraryPicker'
 
 export const CippOffboardingDefaultSettings = (props) => {
-  const { formControl, defaultsSource = null, title = 'Offboarding Default Settings' } = props
+  // tenantFilter is only passed by the tenant editors: a document library belongs to one tenant.
+  const { formControl, defaultsSource = null, title = 'Offboarding Default Settings', tenantFilter } = props
+  const defaultLibrary = useWatch({
+    control: formControl.control,
+    name: 'offboardingDefaults.OneDriveCopyLibrary.library',
+  })
 
   const getSourceChip = () => {
-    // Only show the chip if defaultsSource is explicitly provided (for wizard/preferences, not tenant config)
+    // Only show the chip if defaultsSource is explicitly provided
     if (!defaultsSource) return null
 
     const sourceConfig = {
       tenant: { label: 'Using Tenant Defaults', color: 'primary' },
       user: { label: 'Using User Defaults', color: 'info' },
       allUsers: { label: 'Using All Users Defaults', color: 'default' },
+      enforced: { label: 'Set by your administrator', color: 'default' },
       none: { label: 'Using Default Settings', color: 'default' },
     }
 
@@ -75,6 +83,16 @@ export const CippOffboardingDefaultSettings = (props) => {
               <CippFormComponent
                 type="switch"
                 name="offboardingDefaults.RemoveRoles"
+                formControl={formControl}
+              />
+            ),
+          },
+          {
+            label: 'Remove manager',
+            value: (
+              <CippFormComponent
+                type="switch"
+                name="offboardingDefaults.RemoveManager"
                 formControl={formControl}
               />
             ),
@@ -272,6 +290,47 @@ export const CippOffboardingDefaultSettings = (props) => {
               fullWidth
               formControl={formControl}
             />
+            {tenantFilter && (
+              <>
+                <Typography variant="subtitle2" sx={{ mt: 2, mb: 1 }}>
+                  Copy leavers' OneDrive to a document library
+                </Typography>
+                <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
+                  Pre-selects this library in the offboarding wizard.
+                </Typography>
+                <CippOneDriveCopyLibraryPicker
+                  name="offboardingDefaults.OneDriveCopyLibrary"
+                  formControl={formControl}
+                  tenantFilter={tenantFilter}
+                />
+                {defaultLibrary?.value && <CippOneDriveCopyAlert />}
+                <Typography variant="subtitle2" sx={{ mt: 2, mb: 1 }}>
+                  Assign licences to leavers
+                </Typography>
+                <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5 }}>
+                  Pre-selects these licences in the offboarding wizard. They are kept when Remove
+                  Licenses is on.
+                </Typography>
+                <CippFormComponent
+                  type="autoComplete"
+                  name="offboardingDefaults.AddLicenses"
+                  label="Assign licences"
+                  placeholder="Leave blank if not needed"
+                  formControl={formControl}
+                  multiple={true}
+                  creatable={false}
+                  api={{
+                    tenantFilter: tenantFilter,
+                    url: '/api/ListLicenses',
+                    labelField: (option) => option.displayName || option.skuPartNumber,
+                    valueField: 'skuId',
+                    data: { IncludeExcluded: true },
+                    queryKey: 'ListLicenses-OffboardingDefault',
+                    showRefresh: true,
+                  }}
+                />
+              </>
+            )}
             <Typography variant="subtitle2" sx={{ mt: 2, mb: 1.5 }}>
               Send results to
             </Typography>

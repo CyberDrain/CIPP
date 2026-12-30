@@ -176,6 +176,7 @@ BeforeAll {
     function Write-LogMessage { param($message, $API, $tenant, $sev, $user, $LogData) }
 
     . (Join-Path $AuthDir 'Test-CippRoleTenantScope.ps1')
+    . (Join-Path $AuthDir '../Get-CIPPTenantLookup.ps1')
     . (Join-Path $AuthDir 'Test-CIPPAccess.ps1')
     . (Join-Path $AuthDir 'Assert-CippTenantAccess.ps1')
     . (Join-Path $AuthDir 'Get-CippAccessScopeRule.ps1')
@@ -198,7 +199,7 @@ BeforeAll {
         AnyWrite   = 'AddThingApp'
     }
     $script:CIPPFunctionPermissions = @{
-        'Invoke-ExecResetPass'     = @{ Role = 'Identity.User.ReadWrite'; Functionality = 'Entrypoint' }
+        'Invoke-ExecResetPass'     = @{ Role = 'Identity.User.ReadWrite,Identity.PrivilegedUser.ReadWrite'; Functionality = 'Entrypoint' }
         'Invoke-ListUsers'         = @{ Role = 'Identity.User.Read'; Functionality = 'Entrypoint' }
         'Invoke-ExecStandardThing' = @{ Role = 'Tenant.Standards.ReadWrite'; Functionality = 'Entrypoint' }
         'Invoke-ExecSuperThing'    = @{ Role = 'CIPP.SuperAdmin.ReadWrite'; Functionality = 'Entrypoint' }
@@ -325,7 +326,7 @@ Describe 'Test-CIPPAccess with combined roles' {
             @{ Roles = @('w-g12-no2'); Op = 'Write'; Filter = 'group:g12'; Expect = "Your role 'w-g12-no2' excludes a tenant in the tenant group 'group:g12'." }
             @{ Roles = @('w-t1-blockep'); Op = 'Write'; Filter = 'tenant-1'; Expect = "Your role 'w-t1-blockep' blocks ExecResetPass on t1.example.com." }
             @{ Roles = @('w-t1-blockep'); Op = 'Write'; Filter = $null; Expect = "Your role 'w-t1-blockep' blocks ExecResetPass." }
-            @{ Roles = @('r-t2'); Op = 'Write'; Filter = 'tenant-2'; Expect = 'Access to this CIPP API endpoint is not allowed, you do not have the required permission: Identity.User.ReadWrite' }
+            @{ Roles = @('r-t2'); Op = 'Write'; Filter = 'tenant-2'; Expect = 'Access to this CIPP API endpoint is not allowed, you do not have the required permission: Identity.User.ReadWrite or Identity.PrivilegedUser.ReadWrite' }
         ) {
             { Test-CIPPAccess -Request (New-RoleRequest -Roles $Roles -Op $Op -Filter $Filter) } | Should -Throw -ExpectedMessage $Expect
         }
@@ -393,6 +394,121 @@ Describe 'Test-CIPPAccess with combined roles' {
         }
     }
 
+    Context 'an endpoint listing several permissions' {
+        It 'is granted by a custom role holding only the second one, on that role''s tenants' {
+            $script:RoleDefs['priv-t1'] = New-Role 'priv-t1' @('Identity.PrivilegedUser.ReadWrite') @('tenant-1')
+            Get-AccessDecision -Roles 'priv-t1' -Op 'Write' -Filter 'tenant-1' | Should -Be 'allow'
+            Get-AccessDecision -Roles 'priv-t1' -Op 'Write' -Filter 'tenant-2' | Should -Be 'deny'
+            Get-AccessDecision -Roles 'priv-t1' -Op 'Read' -Filter 'tenant-1' | Should -Be 'deny'
+        }
+
+        It 'is granted by a base role that excludes the first one but not the second' {
+            $Saved = $script:CIPPBaseRoles
+            try {
+                $script:CIPPBaseRoles = [pscustomobject]@{ editor = [pscustomobject]@{ include = @('*.ReadWrite'); exclude = @('Identity.User.*') } }
+                Get-AccessDecision -Roles 'editor' -Op 'Write' -Filter 'tenant-1' | Should -Be 'allow'
+                $script:CIPPBaseRoles = [pscustomobject]@{ editor = [pscustomobject]@{ include = @('*.ReadWrite'); exclude = @('Identity.*') } }
+                Get-AccessDecision -Roles 'editor' -Op 'Write' -Filter 'tenant-1' | Should -Be 'deny'
+            } finally {
+                $script:CIPPBaseRoles = $Saved
+            }
+        }
+    }
+
+    Context 'stored tenant entry shapes' {
+        BeforeAll {
+            # Every shape a role row can hold: customerId, default or initial domain, a tenant selector
+            # object with or without addedFields, an entry naming no tenant, and one naming two tenants.
+            $T2Obj = [pscustomobject]@{ type = 'Tenant'; value = 't2.example.com'; label = 'T2 (t2.example.com)'; addedFields = [pscustomobject]@{ defaultDomainName = 't2.example.com'; customerId = 'tenant-2' } }
+            $T2Bare = [pscustomobject]@{ type = 'Tenant'; value = 't2.example.com'; label = 'T2' }
+            $Mixed = [pscustomobject]@{ type = 'Tenant'; value = 't1.example.com'; addedFields = [pscustomobject]@{ customerId = 'tenant-2' } }
+            $script:Shapes = [ordered]@{
+                id      = 'tenant-2'
+                domain  = 't2.example.com'
+                initial = 't2.onmicrosoft.com'
+                object  = $T2Obj
+                bare    = $T2Bare
+                junk    = 'junk'
+                gone    = '99999999-9999-9999-9999-999999999999'
+                mixed   = $Mixed
+            }
+            foreach ($Key in $script:Shapes.Keys) {
+                # Single-element arrays, as Get-CIPPRolePermissions returns them
+                $script:RoleDefs["a-$Key"] = New-Role "a-$Key" $RW @(, $script:Shapes[$Key])
+                $script:RoleDefs["b-$Key"] = New-Role "b-$Key" $RW @('AllTenants') @(, $script:Shapes[$Key])
+            }
+        }
+
+        It 'an allowed <Shape> entry -> decision on t1/t2 <T1>/<T2>, tenant list <List>' -ForEach @(
+            @{ Shape = 'id'; T1 = 'deny'; T2 = 'allow'; List = @('tenant-2') }
+            @{ Shape = 'domain'; T1 = 'deny'; T2 = 'allow'; List = @('tenant-2') }
+            @{ Shape = 'initial'; T1 = 'deny'; T2 = 'allow'; List = @('tenant-2') }
+            @{ Shape = 'object'; T1 = 'deny'; T2 = 'allow'; List = @('tenant-2') }
+            @{ Shape = 'bare'; T1 = 'deny'; T2 = 'allow'; List = @('tenant-2') }
+            @{ Shape = 'junk'; T1 = 'deny'; T2 = 'deny'; List = @() }
+            @{ Shape = 'gone'; T1 = 'deny'; T2 = 'deny'; List = @() }
+            @{ Shape = 'mixed'; T1 = 'deny'; T2 = 'deny'; List = @() }
+        ) {
+            foreach ($Filter in @('tenant-1', 't1.example.com')) { Get-AccessDecision -Roles "a-$Shape" -Op 'Write' -Filter $Filter | Should -Be $T1 }
+            foreach ($Filter in @('tenant-2', 't2.example.com')) { Get-AccessDecision -Roles "a-$Shape" -Op 'Write' -Filter $Filter | Should -Be $T2 }
+            Get-ScopeList -Roles "a-$Shape" -Op 'Write' | Should -Be $List
+        }
+
+        It 'a blocked <Shape> entry -> decision on t1/t2 <T1>/<T2>, tenant list <List>' -ForEach @(
+            @{ Shape = 'id'; T1 = 'allow'; T2 = 'deny'; List = @('tenant-1', 'tenant-3') }
+            @{ Shape = 'domain'; T1 = 'allow'; T2 = 'deny'; List = @('tenant-1', 'tenant-3') }
+            @{ Shape = 'initial'; T1 = 'allow'; T2 = 'deny'; List = @('tenant-1', 'tenant-3') }
+            @{ Shape = 'object'; T1 = 'allow'; T2 = 'deny'; List = @('tenant-1', 'tenant-3') }
+            @{ Shape = 'bare'; T1 = 'allow'; T2 = 'deny'; List = @('tenant-1', 'tenant-3') }
+            @{ Shape = 'junk'; T1 = 'allow'; T2 = 'allow'; List = @('tenant-1', 'tenant-2', 'tenant-3') }
+            @{ Shape = 'gone'; T1 = 'allow'; T2 = 'allow'; List = @('tenant-1', 'tenant-2', 'tenant-3') }
+            @{ Shape = 'mixed'; T1 = 'deny'; T2 = 'deny'; List = @('tenant-3') }
+        ) {
+            foreach ($Filter in @('tenant-1', 't1.example.com')) { Get-AccessDecision -Roles "b-$Shape" -Op 'Write' -Filter $Filter | Should -Be $T1 }
+            foreach ($Filter in @('tenant-2', 't2.example.com')) { Get-AccessDecision -Roles "b-$Shape" -Op 'Write' -Filter $Filter | Should -Be $T2 }
+            Get-AccessDecision -Roles "b-$Shape" -Op 'Read' -Filter 'tenant-3' | Should -Be 'allow'
+            Get-ScopeList -Roles "b-$Shape" -Op 'Write' | Should -Be $List
+        }
+
+        It 'a blocked domain says which role excludes the tenant' {
+            { Test-CIPPAccess -Request (New-RoleRequest -Roles @('b-domain') -Op 'Write' -Filter 't2.example.com') } | Should -Throw -ExpectedMessage "Your role 'b-domain' excludes t2.example.com."
+        }
+
+        It 'a cached rule still blocks a tenant that its blocked domain names once that tenant appears' {
+            $script:RoleDefs['b-later'] = New-Role 'b-later' $RW @('AllTenants') @('t4.example.com')
+            Get-ScopeList -Roles 'b-later' -Op 'Write' | Should -Be @('tenant-1', 'tenant-2', 'tenant-3')
+            $Saved = $script:Tenants
+            try {
+                $script:Tenants = @($Saved; [pscustomobject]@{ customerId = 'tenant-4'; defaultDomainName = 't4.example.com' })
+                Get-ScopeList -Roles 'b-later' -Op 'Write' | Should -Be @('tenant-1', 'tenant-2', 'tenant-3')
+                Get-AccessDecision -Roles 'b-later' -Op 'Write' -Filter 'tenant-4' | Should -Be 'deny'
+            } finally {
+                $script:Tenants = $Saved
+            }
+        }
+
+        It 'resolves the scope rule outside the request scope' {
+            $script:CippAllowedTenantsStorage = [System.Threading.AsyncLocal[object]]::new()
+            $script:CippAllowedTenantsStorage.Value = @('tenant-1')
+            $script:SeenScope = 'unset'
+            Mock Get-Tenants { $script:SeenScope = $script:CippAllowedTenantsStorage.Value; $script:Tenants }
+            try {
+                Get-ScopeList -Roles 'a-domain' -Op 'Write' | Should -Be @('tenant-2')
+                $script:SeenScope | Should -BeNullOrEmpty
+                $script:CippAllowedTenantsStorage.Value | Should -Be @('tenant-1')
+            } finally {
+                $script:CippAllowedTenantsStorage = $null
+            }
+        }
+
+        It 'does not change the stored role entries' {
+            $null = Get-ScopeList -Roles 'b-object' -Op 'Write'
+            $null = Get-AccessDecision -Roles 'b-object' -Op 'Write' -Filter 'tenant-2'
+            $script:RoleDefs['b-object'].BlockedTenants[0] | Should -Be $script:Shapes.object
+            $script:RoleDefs['b-object'].BlockedTenants[0].addedFields.customerId | Should -Be 'tenant-2'
+        }
+    }
+
     Context 'the tenant list for a request' {
         It '<Roles> -> <Op> tenant list is <Expect>' -ForEach $script:ListCases {
             Get-ScopeList -Roles $Roles -Op $Op | Should -Be $Expect
@@ -408,7 +524,7 @@ Describe 'Endpoint permission names' {
         # The dispatcher compares with an unanchored -match, so a name that contains another one would grant it.
         $ModulesRoot = Join-Path (Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))) 'Modules'
         $Roles = Get-ChildItem $ModulesRoot -Recurse -Filter 'Invoke-*.ps1' | ForEach-Object {
-            if ((Get-Content $_.FullName -Raw) -match '\.ROLE\s*\r?\n\s*([A-Za-z0-9.]+)') { $Matches[1] }
+            if ((Get-Content $_.FullName -Raw) -match '\.ROLE\s*\r?\n\s*([A-Za-z0-9., ]+)') { ($Matches[1] -split ',').Trim().Where({ $_ }) }
         } | Sort-Object -Unique
         $Roles.Count | Should -BeGreaterThan 50
         $Collisions = foreach ($Required in $Roles) {

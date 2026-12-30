@@ -5,6 +5,7 @@
 # step, so a webhook that returned 500 is as visible as a cmdlet that failed.
 
 BeforeAll {
+    . (Join-Path $PSScriptRoot '../../Modules/CIPPCore/Public/Tools/Protect-CIPPResultPassword.ps1')
     $RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
     $FunctionPath = Join-Path $RepoRoot 'Modules/CIPPActivityTriggers/Public/Entrypoints/Activity Triggers/Push-CIPPOffboardingComplete.ps1'
     if (-not (Test-Path $FunctionPath)) { throw "Could not locate Push-CIPPOffboardingComplete.ps1 at $FunctionPath" }
@@ -15,7 +16,7 @@ BeforeAll {
     function Write-LogMessage { param($API, $tenant, $message, $sev, $headers, $LogData) }
     function Write-Information { param($MessageData) }
     function Get-CippException { param($Exception) @{ NormalizedError = "$Exception" } }
-    function Send-CIPPScheduledTaskAlert { param($Results, $TaskInfo, $TenantFilter, $TaskType) }
+    function Send-CIPPScheduledTaskAlert { param($Results, $TaskInfo, $TenantFilter, $TaskType, $RawResults) }
     function Get-CIPPAsyncDeployment { param($JobId) }
     function Set-CIPPAsyncDeploymentStatus { param($JobId, $Name, $Status, $Logs) }
     function Add-CIPPAsyncDeploymentStep { param($JobId, $Name, $Title, $StepStatus, $Message, $Kind) }

@@ -5,6 +5,7 @@ import React, {
   useMemo,
   useRef,
   useCallback,
+  useId,
 } from 'react'
 import { CippIcons } from '../../utils/icon-registry'
 import { createPortal } from 'react-dom'
@@ -27,6 +28,11 @@ import {
   DialogTitle,
   DialogContent,
   DialogActions,
+  TextField,
+  Popper,
+  Paper,
+  List,
+  ListItemButton,
 } from '@mui/material'
 import { PDFExportButton, exportRowsToPdf } from '../pdfExportButton'
 import { CSVExportButton, exportRowsToCsv } from '../csvExportButton'
@@ -50,6 +56,16 @@ import { Stack } from '@mui/system'
 import { CippMobileTableControls } from './CippMobileTableControls'
 import { CippTableFilterSheet } from './CippTableFilterSheet'
 import { useSheetHandoff } from '../../hooks/use-sheet-handoff'
+import { getShowTenantNames, isTenantColumn } from '../../utils/tenant-display-names'
+import { isCippDateColumn } from '../../utils/get-cipp-formatting'
+import { applyColumnOrder } from './util-subTables'
+import {
+  SEARCH_MODES,
+  applySearchSuggestion,
+  countMoreSuggestionValues,
+  getSearchSuggestions,
+  searchFilter,
+} from '../../utils/table-search'
 import {
   ModernSearchContainer,
   ModernSearchInput,
@@ -107,6 +123,8 @@ export const CIPPTableToptoolbar = React.memo(
     setActiveFilters,
     searchValue = '',
     setSearchValue,
+    searchMode = 'contains',
+    setSearchMode,
     restoredFiltersRef,
     searchFocusRef,
     persistenceKey,
@@ -117,6 +135,17 @@ export const CIPPTableToptoolbar = React.memo(
     const [columnsAnchor, setColumnsAnchor] = useState(null)
     const [exportAnchor, setExportAnchor] = useState(null)
     const [actionMenuAnchor, setActionMenuAnchor] = useState(null)
+    const [searchModeAnchor, setSearchModeAnchor] = useState(null)
+    // Search suggestions: where the caret is, whether the list is open and which entry is highlighted
+    const [searchCaret, setSearchCaret] = useState(0)
+    const [suggestOpen, setSuggestOpen] = useState(false)
+    const [activeSuggestion, setActiveSuggestion] = useState(0)
+    // bumped as a large column's values finish counting between keystrokes
+    const [countedChunks, setCountedChunks] = useState(0)
+    const searchContainerRef = useRef(null)
+    const suggestionListId = useId()
+    // name typed in the Save search dialog; null while it is closed
+    const [saveSearchName, setSaveSearchName] = useState(null)
     const [mobileFilterSheetOpen, setMobileFilterSheetOpen] = useState(false)
     // table branch's own handoff instance — the cards branch (CippMobileTableControls) owns a separate one
     const mobileFilterSheet = useSheetHandoff(() => setMobileFilterSheetOpen(false))
@@ -143,6 +172,11 @@ export const CIPPTableToptoolbar = React.memo(
     const [filterCanvasVisible, setFilterCanvasVisible] = useState(false)
     const presetKey = (filter) => filter?.id ?? filter?.filterName
     const pageName = persistenceKey ?? (isInDialog ? '' : router.pathname.split('/').slice(1).join('/'))
+    const showTenantNames = getShowTenantNames(settings, pageName)
+    const absoluteDates = Boolean(
+      settings?.absoluteDatePages?.[pageName] ?? settings?.absoluteDates
+    )
+    const [columnSearch, setColumnSearch] = useState('')
     const [useCompactMode, setUseCompactMode] = useState(false)
     const toolbarRef = useRef(null)
     const leftContainerRef = useRef(null)
@@ -155,9 +189,14 @@ export const CIPPTableToptoolbar = React.memo(
         actions
           // customComponent actions are single-row dialogs; the bulk path renders CippApiDialog
           // unconditionally, so admitting one here produces an empty dialog with no API behind it.
-          ?.filter((action) => !action.link && !action?.hideBulk && !action?.customComponent)
+          // One that also carries a url is posted in bulk, without its component.
+          ?.filter(
+            (action) =>
+              !action.link && !action?.hideBulk && (!action?.customComponent || action.url)
+          )
           ?.map((action) => ({
             ...action,
+            customComponent: undefined,
             // bulkFilterEligible actions run against the eligible subset of the selection:
             // available when ANY selected row qualifies, and dispatch filters the rest out.
             // The default stays all-or-nothing (every selected row must qualify).
@@ -171,20 +210,44 @@ export const CIPPTableToptoolbar = React.memo(
     }
 
     const selectedRows = table.getSelectedRowModel().rows
-    const hasSelection =
-      table.getIsSomeRowsSelected() || table.getIsAllRowsSelected()
+    // Selection survives search and filter changes, so bulk actions can include rows that are off screen.
+    const visibleRowIds = new Set(table.getPrePaginationRowModel().rows.map((row) => row.id))
+    const hiddenSelectedRows = selectedRows.filter((row) => !visibleRowIds.has(row.id))
+    const clearHiddenSelection = () =>
+      table.setRowSelection((prev) => {
+        const next = { ...prev }
+        for (const row of hiddenSelectedRows) delete next[row.id]
+        return next
+      })
+    // TanStack's some/all-selected helpers compare against the filtered rows, so they read false
+    // when hidden selections make the count reach the visible row count.
+    const hasSelection = selectedRows.length > 0
     // Built-in export actions should only appear when the page opts in and rows are selected.
     const builtInBulkExportAvailable =
       showBulkExportAction && exportEnabled && selectedRows.length > 0
     const customBulkActions = getBulkActions(actions, selectedRows)
     const showBulkActionsButton = hasSelection && customBulkActions.length > 0
 
+    // Selected rows in the order the table shows them; selected rows the current filter hides go last
+    const getSelectedRowsInScreenOrder = () => {
+      const position = new Map(
+        table
+          .getPrePaginationRowModel()
+          .rows.map((row, index) => [row.id, index])
+      )
+      return [...table.getSelectedRowModel().rows].sort(
+        (a, b) =>
+          (position.get(a.id) ?? position.size) -
+          (position.get(b.id) ?? position.size)
+      )
+    }
+
     const handleExportSelectedToCsv = () => {
       if (!selectedRows.length) {
         return
       }
       exportRowsToCsv({
-        rows: selectedRows,
+        rows: getSelectedRowsInScreenOrder(),
         columns: usedColumns,
         reportName: `${title}`,
         columnVisibility,
@@ -196,7 +259,7 @@ export const CIPPTableToptoolbar = React.memo(
         return
       }
       exportRowsToPdf({
-        rows: selectedRows,
+        rows: getSelectedRowsInScreenOrder(),
         columns: usedColumns,
         reportName: `${title}`,
         columnVisibility,
@@ -279,6 +342,9 @@ export const CIPPTableToptoolbar = React.memo(
       setActionData({
         data: selectedData,
         action: action,
+        hiddenRows: new Set(
+          selectedData.filter((_, index) => !visibleRowIds.has(eligibleRows[index].id))
+        ),
         ready: true,
       })
       createDialog.handleOpen()
@@ -400,6 +466,14 @@ export const CIPPTableToptoolbar = React.memo(
       usedColumns?.length,
     ])
 
+    // A search the page was opened with (?search=) filters the rows as if it had been typed.
+    useEffect(() => {
+      if (searchValue && !table.getState().globalFilter) {
+        table.setGlobalFilter(searchFilter(searchValue, searchMode))
+      }
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [table])
+
     // Restore last used filter on mount if persistFilters is enabled (non-graph filters).
     // Once-per-page like the graph slot above: keying this on isFetching used to re-arm the
     // 100ms timer on every fetch settle (once per page of an auto-paginated load), clobbering
@@ -414,7 +488,9 @@ export const CIPPTableToptoolbar = React.memo(
         settings.lastUsedFilters[pageName] &&
         table &&
         usedColumns.length > 0 &&
-        !restoredFiltersRef.current.has(restorationKey)
+        !restoredFiltersRef.current.has(restorationKey) &&
+        // A search the page was opened with wins over the saved filter
+        !searchValue
       ) {
         // Use setTimeout to ensure the table is fully rendered
         const timeoutId = setTimeout(() => {
@@ -427,9 +503,11 @@ export const CIPPTableToptoolbar = React.memo(
 
           if (last.type === 'global') {
             restoredFiltersRef.current.add(restorationKey)
-            table.setGlobalFilter(last.value)
-            // Keep the visible search box in sync with the filter it now represents
+            const mode = last.mode ?? 'contains'
+            table.setGlobalFilter(searchFilter(last.value, mode))
+            // Keep the visible search box and mode in sync with the filter they now represent
             setSearchValue(typeof last.value === 'string' ? last.value : '')
+            setSearchMode(mode)
             setActiveFilters((prev) => ({
               ...prev,
               table: { id: last.id, name: last.name, type: last.type },
@@ -495,11 +573,21 @@ export const CIPPTableToptoolbar = React.memo(
 
         // Defer the heavy table.setGlobalFilter call.
         searchDebounceRef.current = setTimeout(() => {
-          table.setGlobalFilter(value)
+          table.setGlobalFilter(searchFilter(value, searchMode))
         }, 200)
       },
-      [table]
+      [table, searchMode]
     )
+
+    const searchModeLabel = SEARCH_MODES.find((m) => m.mode === searchMode)?.label ?? 'Contains'
+
+    const handleSearchModeChange = (mode) => {
+      if (searchDebounceRef.current) {
+        clearTimeout(searchDebounceRef.current)
+      }
+      setSearchMode(mode)
+      table.setGlobalFilter(searchFilter(searchValue, mode))
+    }
 
  
 //fixes search popping oiut of focus
@@ -526,6 +614,61 @@ export const CIPPTableToptoolbar = React.memo(
       }
     }, [searchFocusRef])
 
+    const suggestionRows = suggestOpen ? table.getPreFilteredRowModel().rows : null
+    const suggestionResult = useMemo(() => {
+      if (!suggestionRows) return null
+      const columns = table
+        .getAllLeafColumns()
+        .filter((column) => column.accessorFn && !column.id.startsWith('mrt-'))
+        .map((column) => ({
+          id: column.id,
+          header:
+            typeof column.columnDef.header === 'string' ? column.columnDef.header : column.id,
+        }))
+      return getSearchSuggestions(searchValue, searchCaret, columns, suggestionRows, searchMode)
+      // countedChunks: recount the list once more of the column has been counted
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [suggestionRows, searchValue, searchCaret, searchMode, table, countedChunks])
+    const suggestions = suggestionResult?.items.length ? suggestionResult : null
+    useEffect(() => {
+      const ids = suggestionResult?.counting
+      if (!ids) return undefined
+      const timer = setTimeout(() => {
+        countMoreSuggestionValues(suggestionRows, ids)
+        setCountedChunks((n) => n + 1)
+      }, 0)
+      return () => clearTimeout(timer)
+    }, [suggestionResult, suggestionRows])
+    const highlighted = suggestions
+      ? Math.min(activeSuggestion, suggestions.items.length - 1)
+      : 0
+
+    const acceptSuggestion = (item) => {
+      const next = applySearchSuggestion(searchValue, suggestions, item)
+      handleSearchChange({ target: { value: next.query } })
+      setSearchCaret(next.caret)
+      setActiveSuggestion(0)
+      requestAnimationFrame(() =>
+        searchInputRef.current?.setSelectionRange(next.caret, next.caret)
+      )
+    }
+
+    const handleSearchKeyDown = (event) => {
+      if (!suggestions) return
+      const count = suggestions.items.length
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault()
+        const step = event.key === 'ArrowDown' ? 1 : -1
+        setActiveSuggestion((highlighted + step + count) % count)
+      } else if (event.key === 'Enter' || event.key === 'Tab') {
+        event.preventDefault()
+        acceptSuggestion(suggestions.items[highlighted])
+      } else if (event.key === 'Escape') {
+        event.preventDefault()
+        setSuggestOpen(false)
+      }
+    }
+
     // Clean up debounce timer on unmount.
     useEffect(() => {
       return () => {
@@ -551,11 +694,18 @@ export const CIPPTableToptoolbar = React.memo(
         }
         return updatedVisibility
       })
+      if (Array.isArray(originalSimpleColumns)) {
+        table.setColumnOrder(applyColumnOrder(table.getState().columnOrder, originalSimpleColumns))
+      }
       if (pageName) {
         settings.handleUpdate({
           columnDefaults: {
             ...settings?.columnDefaults,
             [pageName]: {},
+          },
+          columnOrderDefaults: {
+            ...settings?.columnOrderDefaults,
+            [pageName]: [],
           },
         })
       }
@@ -563,6 +713,10 @@ export const CIPPTableToptoolbar = React.memo(
     }
 
     const resetToPreferedVisibility = () => {
+      const savedOrder = settings?.columnOrderDefaults?.[pageName]
+      if (savedOrder?.length) {
+        table.setColumnOrder(applyColumnOrder(table.getState().columnOrder, savedOrder))
+      }
       const preferred = settings?.columnDefaults?.[pageName]
       if (preferred && Object.keys(preferred).length > 0) {
         // Layer the saved selection over the current map. Replacing it would leave every
@@ -589,6 +743,12 @@ export const CIPPTableToptoolbar = React.memo(
           columnDefaults: {
             ...settings?.columnDefaults,
             [pageName]: columnVisibility,
+          },
+          columnOrderDefaults: {
+            ...settings?.columnOrderDefaults,
+            [pageName]: table
+              .getState()
+              .columnOrder.filter((id) => !String(id).startsWith('mrt-')),
           },
         })
       }
@@ -707,7 +867,7 @@ export const CIPPTableToptoolbar = React.memo(
       return Object.fromEntries([...ids].map((id) => [id, 'contains']))
     }, [filters])
 
-    const setTableFilter = (filter, filterType, filterName, presetId) => {
+    const setTableFilter = (filter, filterType, filterName, presetId, mode = 'contains') => {
       if (filterType === 'global' || filterType === undefined) {
         if (activeFilters.table?.type === 'column') {
           table.resetColumnFilters()
@@ -718,7 +878,8 @@ export const CIPPTableToptoolbar = React.memo(
           clearTimeout(searchDebounceRef.current)
         }
         setSearchValue(typeof filter === 'string' ? filter : '')
-        table.setGlobalFilter(filter)
+        setSearchMode(mode)
+        table.setGlobalFilter(searchFilter(filter, mode))
         setActiveFilters((prev) => ({
           ...prev,
           table: {
@@ -734,6 +895,7 @@ export const CIPPTableToptoolbar = React.memo(
             name: filterName,
             type: 'global',
             value: filter,
+            mode,
           },
         }))
       }
@@ -794,6 +956,7 @@ export const CIPPTableToptoolbar = React.memo(
           clearTimeout(searchDebounceRef.current)
         }
         setSearchValue('')
+        setSearchMode('contains')
         if (api?.data) {
           setGraphFilterData({})
           resetToDefaultVisibility()
@@ -880,7 +1043,7 @@ export const CIPPTableToptoolbar = React.memo(
       if (activeFilters[layer]?.id === presetKey(filter)) {
         clearFilterSlot(layer)
       } else {
-        setTableFilter(filter.value, filter.type, filter.filterName, filter.id)
+        setTableFilter(filter.value, filter.type, filter.filterName, filter.id, filter.mode)
       }
     }
 
@@ -940,8 +1103,40 @@ export const CIPPTableToptoolbar = React.memo(
     const graphPresetItems = filterList?.filter((f) => f.type === 'graph') ?? []
     // Raw { id, value } column filters (e.g. ?filters= from a dashboard link) only seed the
     // table; without a filterName they are not presets and would render as blank menu items.
-    const tablePresetItems =
-      filterList?.filter((f) => f.type !== 'graph' && f.filterName) ?? []
+    // Searches a user saved on this page, kept in their browser settings
+    const savedSearches = (pageName && settings.savedSearches?.[pageName]) || []
+    const setSavedSearches = (list) =>
+      settings.handleUpdate({
+        savedSearches: { ...settings.savedSearches, [pageName]: list },
+      })
+    const saveCurrentSearch = () => {
+      const saved = {
+        id: `saved-${Date.now()}`,
+        filterName: saveSearchName.trim(),
+        value: searchValue,
+        mode: searchMode,
+        type: 'global',
+        saved: true,
+      }
+      setSavedSearches([...savedSearches, saved])
+      setActiveFilters((prev) => ({
+        ...prev,
+        table: { id: saved.id, name: saved.filterName, type: 'global' },
+      }))
+      persistFilterSlots((cur) => ({ ...cur, table: { ...saved, name: saved.filterName } }))
+      setSaveSearchName(null)
+    }
+    const deleteSavedSearch = (filter) => {
+      setSavedSearches(savedSearches.filter((f) => f.id !== filter.id))
+      if (activeFilters.table?.id === filter.id) {
+        setActiveFilters((prev) => ({ ...prev, table: null }))
+        persistFilterSlots((cur) => ({ ...cur, table: null }))
+      }
+    }
+    const tablePresetItems = [
+      ...(filterList?.filter((f) => f.type !== 'graph' && f.filterName) ?? []),
+      ...savedSearches,
+    ]
     const showFilterSections =
       graphPresetItems.length > 0 && tablePresetItems.length > 0
     const activeSlotCount =
@@ -965,13 +1160,29 @@ export const CIPPTableToptoolbar = React.memo(
             </Box>
           }
         />
+        {filter.saved && (
+          <Tooltip title="Delete saved search">
+            <IconButton
+              size="small"
+              edge="end"
+              aria-label={`Delete saved search ${filter.filterName}`}
+              onClick={(event) => {
+                event.stopPropagation()
+                deleteSavedSearch(filter)
+              }}
+              sx={{ ml: 1 }}
+            >
+              <CippIcons.Delete fontSize="small" />
+            </IconButton>
+          </Tooltip>
+        )}
       </MenuItem>
     )
 
     // count + button share this gate whether rendered inline or portaled into the header
     const bulkActionsContent = (
       <>
-        {(table.getIsAllRowsSelected() || table.getIsSomeRowsSelected()) && (
+        {hasSelection && (
           <Typography
             variant="body2"
             sx={{
@@ -982,7 +1193,36 @@ export const CIPPTableToptoolbar = React.memo(
             }}
           >
             {table.getSelectedRowModel().rows.length} rows selected
+            {hiddenSelectedRows.length > 0 && (
+              <>
+                ,{' '}
+                <Tooltip title="Selected but hidden by the current search or filter. Bulk actions still include them.">
+                  <Box component="span" sx={{ color: 'warning.main', fontWeight: 500 }}>
+                    {hiddenSelectedRows.length} hidden
+                  </Box>
+                </Tooltip>
+              </>
+            )}
           </Typography>
+        )}
+
+        {hiddenSelectedRows.length > 0 && (
+          <Button
+            onClick={clearHiddenSelection}
+            variant="outlined"
+            color="warning"
+            size="small"
+            sx={{
+              flexShrink: 0,
+              whiteSpace: 'nowrap',
+              minWidth: 'auto',
+              height: '32px',
+              fontSize: { xs: '12px', md: '14px' },
+              mr: 1,
+            }}
+          >
+            Clear hidden
+          </Button>
         )}
 
         {showBulkActionsButton && (
@@ -1162,15 +1402,106 @@ export const CIPPTableToptoolbar = React.memo(
             )}
 
             {/* Search Input */}
-            <ModernSearchContainer elevation={0}>
-              <CippIcons.Search sx={{ color: 'text.secondary', fontSize: 20 }} />
+            <ModernSearchContainer elevation={0} ref={searchContainerRef}>
+              <Tooltip title={`Search: ${searchModeLabel}`}>
+                <IconButton
+                  size="small"
+                  aria-label="Search options"
+                  onClick={(event) => setSearchModeAnchor(event.currentTarget)}
+                  sx={{
+                    p: 0.25,
+                    color: searchMode === 'contains' ? 'text.secondary' : 'primary.main',
+                  }}
+                >
+                  <CippIcons.Search sx={{ fontSize: 20 }} />
+                </IconButton>
+              </Tooltip>
               <ModernSearchInput
-                placeholder="Search..."
+                placeholder={
+                  searchMode === 'contains' ? 'Search...' : `Search (${searchModeLabel})...`
+                }
                 value={searchValue}
-                onChange={handleSearchChange}
+                onChange={(event) => {
+                  handleSearchChange(event)
+                  setSearchCaret(event.target.selectionStart ?? event.target.value.length)
+                  setSuggestOpen(true)
+                  setActiveSuggestion(0)
+                }}
+                onSelect={(event) => setSearchCaret(event.target.selectionStart ?? 0)}
+                onKeyDown={handleSearchKeyDown}
+                onFocus={() => setSuggestOpen(true)}
+                onBlur={() => setSuggestOpen(false)}
                 inputRef={searchInputRef}
+                inputProps={{
+                  role: 'combobox',
+                  'aria-label': 'Search',
+                  'aria-autocomplete': 'list',
+                  'aria-expanded': Boolean(suggestions),
+                  'aria-controls': suggestions ? suggestionListId : undefined,
+                  'aria-activedescendant': suggestions
+                    ? `${suggestionListId}-${highlighted}`
+                    : undefined,
+                }}
               />
             </ModernSearchContainer>
+            <Popper
+              open={Boolean(suggestions)}
+              anchorEl={searchContainerRef.current}
+              placement="bottom-start"
+              sx={{ zIndex: (theme) => theme.zIndex.modal }}
+            >
+              <Paper elevation={8} sx={{ mt: 0.5, minWidth: 240, maxWidth: 420 }}>
+                <List dense role="listbox" id={suggestionListId} aria-label="Search suggestions">
+                  {suggestions?.items.map((item, index) => (
+                    <ListItemButton
+                      key={item.key}
+                      id={`${suggestionListId}-${index}`}
+                      role="option"
+                      aria-selected={index === highlighted}
+                      selected={index === highlighted}
+                      // keep focus in the search box
+                      onMouseDown={(event) => {
+                        event.preventDefault()
+                        acceptSuggestion(item)
+                      }}
+                    >
+                      <ListItemText
+                        primary={item.label}
+                        slotProps={{ primary: { noWrap: true } }}
+                      />
+                      <Typography
+                        variant="caption"
+                        sx={{ color: 'text.secondary', ml: 2, flexShrink: 0 }}
+                      >
+                        {item.detail}
+                      </Typography>
+                    </ListItemButton>
+                  ))}
+                </List>
+              </Paper>
+            </Popper>
+            <Menu
+              anchorEl={searchModeAnchor}
+              open={Boolean(searchModeAnchor)}
+              onClose={() => setSearchModeAnchor(null)}
+              slotProps={{ paper: { sx: { mt: 1, borderRadius: 2 } } }}
+            >
+              {SEARCH_MODES.map(({ mode, label }) => (
+                <MenuItem
+                  key={mode}
+                  selected={mode === searchMode}
+                  onClick={() => {
+                    setSearchModeAnchor(null)
+                    handleSearchModeChange(mode)
+                  }}
+                >
+                  <ListItemIcon>
+                    {mode === searchMode && <CippIcons.Check fontSize="small" />}
+                  </ListItemIcon>
+                  <ListItemText primary={label} />
+                </MenuItem>
+              ))}
+            </Menu>
 
             {/* Desktop Buttons - always render for measurement, hide when in compact mode */}
             {!mdDown && (
@@ -1213,50 +1544,6 @@ export const CIPPTableToptoolbar = React.memo(
                 >
                   Columns
                 </ModernButton>
-                <Menu
-                  anchorEl={columnsAnchor}
-                  open={Boolean(columnsAnchor)}
-                  onClose={() => setColumnsAnchor(null)}
-                  slotProps={{
-                    paper: { sx: {
-                      mt: 1,
-                      borderRadius: 2,
-                      minWidth: 250,
-                      maxHeight: 400,
-                    } },
-                  }}
-                >
-                  <MenuItem onClick={resetToPreferedVisibility}>
-                    <ListItemText primary="Reset to preferred columns" />
-                  </MenuItem>
-                  <MenuItem onClick={saveAsPreferedColumns}>
-                    <ListItemText primary="Save as preferred columns" />
-                  </MenuItem>
-                  <MenuItem onClick={resetToDefaultVisibility}>
-                    <ListItemText primary="Delete preferred columns" />
-                  </MenuItem>
-                  <Divider />
-                  {table
-                    .getAllColumns()
-                    .filter((column) => !column.id.startsWith('mrt-'))
-                    .map((column) => (
-                      <MenuItem
-                        key={column.id}
-                        onClick={() =>
-                          setColumnVisibility({
-                            ...columnVisibility,
-                            [column.id]: !column.getIsVisible(),
-                          })
-                        }
-                      >
-                        <Checkbox
-                          checked={Boolean(column.getIsVisible())}
-                          size="small"
-                        />
-                        <ListItemText primary={getCippTranslation(column.id)} />
-                      </MenuItem>
-                    ))}
-                </Menu>
 
                 {/* Export Button */}
                 {exportEnabled && (
@@ -1418,6 +1705,17 @@ export const CIPPTableToptoolbar = React.memo(
               >
                 <ListItemText primary="Reset all filters" />
               </MenuItem>
+              {pageName && (
+                <MenuItem
+                  disabled={!searchValue.trim()}
+                  onClick={() => {
+                    setFiltersAnchor(null)
+                    setSaveSearchName(searchValue.trim())
+                  }}
+                >
+                  <ListItemText primary="Save current search" />
+                </MenuItem>
+              )}
               {api?.url === '/api/ListGraphRequest' && (
                 <MenuItem
                   onClick={() => {
@@ -1448,11 +1746,49 @@ export const CIPPTableToptoolbar = React.memo(
               )}
             </Menu>
 
+            <Dialog
+              open={saveSearchName !== null}
+              onClose={() => setSaveSearchName(null)}
+              fullWidth
+              maxWidth="xs"
+            >
+              <DialogTitle>Save search</DialogTitle>
+              <DialogContent>
+                <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
+                  Saves "{searchValue}" ({searchModeLabel}) to this page's Filters menu in this
+                  browser.
+                </Typography>
+                <TextField
+                  autoFocus
+                  fullWidth
+                  label="Name"
+                  value={saveSearchName ?? ''}
+                  onChange={(event) => setSaveSearchName(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' && saveSearchName?.trim()) saveCurrentSearch()
+                  }}
+                />
+              </DialogContent>
+              <DialogActions>
+                <Button onClick={() => setSaveSearchName(null)}>Cancel</Button>
+                <Button
+                  variant="contained"
+                  disabled={!saveSearchName?.trim()}
+                  onClick={saveCurrentSearch}
+                >
+                  Save
+                </Button>
+              </DialogActions>
+            </Dialog>
+
             {/* Columns Menu */}
             <Menu
               anchorEl={columnsAnchor}
               open={Boolean(columnsAnchor)}
-              onClose={() => setColumnsAnchor(null)}
+              onClose={() => {
+                setColumnsAnchor(null)
+                setColumnSearch('')
+              }}
               slotProps={{
                 paper: { sx: {
                   mt: 1,
@@ -1471,10 +1807,57 @@ export const CIPPTableToptoolbar = React.memo(
               <MenuItem onClick={resetToDefaultVisibility}>
                 <ListItemText primary="Delete preferred columns" />
               </MenuItem>
+              {pageName && usedColumns.some((column) => isTenantColumn(column.id)) && (
+                <MenuItem
+                  onClick={() =>
+                    settings.handleUpdate({
+                      tenantNamePages: {
+                        ...settings?.tenantNamePages,
+                        [pageName]: !showTenantNames,
+                      },
+                    })
+                  }
+                >
+                  <Checkbox checked={showTenantNames} size="small" />
+                  <ListItemText primary="Show tenant names instead of domains" />
+                </MenuItem>
+              )}
+              {pageName && usedColumns.some((column) => isCippDateColumn(column.id)) && (
+                <MenuItem
+                  onClick={() =>
+                    settings.handleUpdate({
+                      absoluteDatePages: {
+                        ...settings?.absoluteDatePages,
+                        [pageName]: !absoluteDates,
+                      },
+                    })
+                  }
+                >
+                  <Checkbox checked={absoluteDates} size="small" />
+                  <ListItemText primary="Show exact dates instead of relative dates" />
+                </MenuItem>
+              )}
               <Divider />
+              {/* stopPropagation keeps MUI's menu type-ahead from taking the keystrokes */}
+              <Box sx={{ px: 1.5, py: 1 }} onKeyDown={(event) => event.stopPropagation()}>
+                <TextField
+                  size="small"
+                  fullWidth
+                  autoFocus
+                  placeholder="Search columns"
+                  value={columnSearch}
+                  onChange={(event) => setColumnSearch(event.target.value)}
+                />
+              </Box>
               {table
                 .getAllColumns()
-                .filter((column) => !column.id.startsWith('mrt-'))
+                .filter(
+                  (column) =>
+                    !column.id.startsWith('mrt-') &&
+                    getCippTranslation(column.id)
+                      .toLowerCase()
+                      .includes(columnSearch.trim().toLowerCase())
+                )
                 .map((column) => (
                   <MenuItem
                     key={column.id}
@@ -1648,7 +2031,7 @@ export const CIPPTableToptoolbar = React.memo(
             mobile filter sheet's export items can click them too */}
         <Box sx={{ display: 'none' }}>
           <PDFExportButton
-            rows={table.getFilteredRowModel().rows}
+            rows={table.getPrePaginationRowModel().rows}
             columns={usedColumns}
             reportName={title}
             columnVisibility={columnVisibility}
@@ -1657,7 +2040,7 @@ export const CIPPTableToptoolbar = React.memo(
           <CSVExportButton
             reportName={title}
             columnVisibility={columnVisibility}
-            rows={table.getFilteredRowModel().rows}
+            rows={table.getPrePaginationRowModel().rows}
             columns={usedColumns}
             data-csv-export={title}
           />
@@ -1729,6 +2112,7 @@ export const CIPPTableToptoolbar = React.memo(
             api={actionData.action}
             row={actionData.data}
             {...actionData.action}
+            hiddenRows={actionData.hiddenRows}
             relatedQueryKeys={[
               ...(queryKeys
                 ? Array.isArray(queryKeys)

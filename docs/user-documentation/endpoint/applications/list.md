@@ -41,7 +41,7 @@ Site-level fields repeat once for every tenant you selected, labelled with that 
 | Account Key      | Your Huntress MSP account key, shared across all tenants in the deployment. |
 | Organization Key | Per tenant. The organisation identifier for that customer.                  |
 
-Huntress guidance on choosing organisation keys is in their article on [account keys, organization keys and agent tags](https://support.huntress.io/hc/en-us/articles/4404012734227-Using-Account-Keys-Organization-Keys-and-Agent-Tags).
+Huntress explains how to choose organisation keys in its [support article on account and organisation keys](https://support.huntress.io/hc/en-us/articles/4404012734227-Using-Account-Keys-Organization-Keys-and-Agent-Tags).
 
 {% hint style="warning" %}
 As of version 11.0.0, CIPP deploys Huntress with Huntress's current install script. Earlier deployments can fail on newer Huntress agents, which Autopilot's Enrollment Status Page reports as `Apps (0x80070001)`. A tenant that already has the Huntress app keeps the install it was deployed with, so remove that app from the tenant and deploy Huntress again from CIPP to pick up the fix.
@@ -124,7 +124,7 @@ Deploys Microsoft 365 Apps using Intune's built-in Office suite deployment.
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Excluded Apps                   | The applications to leave out of the installation. Access, Excel, OneNote, Outlook, PowerPoint, Publisher, Teams, Word, Skype For Business and Bing can each be excluded.                                                   |
 | Update Channel                  | The servicing channel the installation is tied to: Current Channel, Current (Preview), Monthly Enterprise, Semi-Annual Enterprise or Semi-Annual Enterprise (Preview).                                                      |
-| Languages                       | The language packs to install alongside the applications. At least one is required.                                                                                                                                         |
+| Languages                       | The language packs to install alongside the applications. At least one is required. Only the languages Microsoft 365 Apps can be deployed in are offered, for example English (`en-US`) but not English (United Kingdom). |
 | Use Shared Computer Activation  | Licences the installation per session rather than per device, for multi-user machines such as session hosts.                                                                                                                |
 | 64 Bit (Recommended)            | Installs the 64-bit build. Enabled by default.                                                                                                                                                                              |
 | Remove other versions           | Uninstalls existing Office installations as part of the deployment. Enabled by default.                                                                                                                                     |
@@ -162,6 +162,10 @@ Packages a pair of PowerShell scripts as a Win32 application, for anything that 
 | Enforce signature check                             | Requires the scripts to be digitally signed before Intune will run them.                                                                                                                                                                    |
 | Mark for Uninstallation                             | Deploys the application with an uninstall intent, so it is removed from targeted devices instead of installed.                                                                                                                              |
 
+**Win32 App and macOS Package (from an application template)**
+
+Installers and packages are uploaded in [application-templates.md](application-templates.md "mention"), so these types deploy an application saved in a template rather than asking for a file. **Application from a template** lists every Win32 App or macOS Package in your templates, named with the template it belongs to. Leaving the assignment below unset keeps the one saved in the template; choosing one replaces it for this deployment only.
+
 **Assignment Options**
 
 Every application type offers the same assignment choices at the bottom of the form.
@@ -174,6 +178,7 @@ Every application type offers the same assignment choices at the bottom of the f
 | Assign to All Users and Devices | Targets both of the above.                                                                                                                                                                                                          |
 | Assign to Custom Group          | Targets groups. With a single tenant selected this is a picker of that tenant's groups. With several tenants or All Tenants it is a text field taking group display names separated by commas, where `*` may be used as a wildcard. |
 | Exclude group(s)                | Shown for every option except Do Not Assign. The same picker or name field as above, for the groups to exclude.                                                                                                                     |
+| Also make available to all users in Company Portal, so they can reinstall it themselves | Shown for MSP Vendor App, Store App, Chocolatey App, and Custom Application when assigning to All Devices or a custom group, unless the application is marked for uninstallation. Also makes the application Available to All Users, so users can reinstall it from Company Portal. |
 
 {% hint style="info" %}
 With several tenants selected, group names are matched by display name in each tenant, so a wildcard such as `SEC-Workstations*` lets one deployment target similarly named groups in each customer without listing them individually. A picker is only offered for a single tenant because a group belongs to one tenant; picking also avoids a mistyped or renamed exclude group silently matching nothing. Changing the tenant selection clears any picked groups.
@@ -202,7 +207,7 @@ CIPP adds the following columns by resolving each application's assignments agai
 
 ## Table Actions
 
-<table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>Assign to All Users</td><td>Assigns the application to all licensed users in the tenant using the chosen assignment intent, with optional exclusion groups and an optional assignment filter.</td><td>true</td></tr><tr><td>Assign to All Devices</td><td>Assigns the application to all devices in the tenant using the chosen assignment intent, with optional exclusion groups and an optional assignment filter.</td><td>true</td></tr><tr><td>Assign Globally (All Users / All Devices)</td><td>Assigns the application to both all licensed users and all devices in the tenant using the chosen assignment intent, with optional exclusion groups and an optional assignment filter.</td><td>true</td></tr><tr><td>Assign to Custom Group</td><td>Assigns the application to specific groups, or excludes specific groups from it, using the chosen assignment intent and an optional assignment filter. Selecting Exclude together with Replace and no groups clears all existing exclusions while leaving the included assignments in place.</td><td>true</td></tr><tr><td>Save as Template</td><td>Saves the selected application(s) as a named application template that can be redeployed to other tenants from Application Templates. Greyed out for anything other than a Microsoft Office or Microsoft Edge deployment, because every other template type is rebuilt from a package or a script at deployment and a Win32 application's uploaded installer content stays inside Intune. Rebuild one of those as a Custom Application whose install script fetches the installer.</td><td>true</td></tr><tr><td>Delete Application</td><td>Removes the application from Intune for the tenant. This also removes its assignments, and the application will be uninstalled or stop being offered depending on how it was assigned.</td><td>true</td></tr><tr><td>More Info</td><td>Opens the Extended Info flyout with the full details for the selected row.</td><td>false</td></tr></tbody></table>
+<table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>View Application</td><td>Opens the <a data-mention href="app.md">app.md</a> page for the application, where you can see and remove its individual assignments.</td><td>false</td></tr><tr><td>Assign to All Users</td><td>Assigns the application to all licensed users in the tenant using the chosen assignment intent, with optional exclusion groups and an optional assignment filter.</td><td>true</td></tr><tr><td>Assign to All Devices</td><td>Assigns the application to all devices in the tenant using the chosen assignment intent, with optional exclusion groups and an optional assignment filter.</td><td>true</td></tr><tr><td>Assign Globally (All Users / All Devices)</td><td>Assigns the application to both all licensed users and all devices in the tenant using the chosen assignment intent, with optional exclusion groups and an optional assignment filter.</td><td>true</td></tr><tr><td>Assign to Custom Group</td><td>Assigns the application to specific groups, or excludes specific groups from it, using the chosen assignment intent and an optional assignment filter. Selecting Exclude together with Replace and no groups clears all existing exclusions while leaving the included assignments in place.</td><td>true</td></tr><tr><td>Save as Template</td><td>Saves the selected application(s) as a named application template that can be redeployed to other tenants from Application Templates. Greyed out for anything other than a Microsoft Office or Microsoft Edge deployment, because every other template type is rebuilt from a package or a script at deployment and a Win32 application's uploaded installer content stays inside Intune. Rebuild one of those as a Custom Application whose install script fetches the installer.</td><td>true</td></tr><tr><td>Remove All Assignments</td><td>Removes every assignment from the application, including exclusions, so it is no longer offered or pushed. Devices that already have the application generally keep it installed; assign it with the Uninstall intent to remove it from them. Android Enterprise dedicated, fully managed and corporate-owned work profile devices are the exception: they uninstall an app whose Required assignment is removed. Refused for an application that a policy set assigns; remove it from the policy set first. To remove a single assignment, use the <a data-mention href="app.md">app.md</a> page.</td><td>true</td></tr><tr><td>Delete Application</td><td>Removes the application from Intune for the tenant. This also removes its assignments, and the application will be uninstalled or stop being offered depending on how it was assigned. Turn on <strong>Remove supersedence and dependency links before deleting</strong> when Intune blocks deletion because the application is linked to another app.</td><td>true</td></tr><tr><td>More Info</td><td>Opens the Extended Info flyout with the full details for the selected row.</td><td>false</td></tr></tbody></table>
 
 {% hint style="info" %}
 Every assignment action offers an assignment mode. **Append** keeps the existing assignments and adds or overwrites only the targets you selected. **Replace** overwrites existing assignments, and for Assign to Custom Group it replaces only the direction you chose (include or exclude) and leaves the other direction intact. Include + Replace also removes any All Users or All Devices targets, so the picked groups become the only include targets; Exclude + Replace keeps them.
@@ -211,5 +216,31 @@ Every assignment action offers an assignment mode. **Append** keeps the existing
 {% hint style="warning" %}
 Choosing the Uninstall intent creates an uninstall assignment, which will remove the application from the targeted devices rather than simply unassigning it.
 {% endhint %}
+
+## Deployment Status
+
+The **More Info** flyout begins with a **Deployment Status** section, showing how the application has deployed in the same way as the Device status and User status pages in the Microsoft Intune admin center. The section has a **Devices** tab and a **Users** tab, each labelled with its number of rows, and above the table a chip for each status counts how many rows are in it.
+
+**Devices**
+
+| Column              | Description                                                                                               |
+| ------------------- | --------------------------------------------------------------------------------------------------------- |
+| Device Name         | The name of the device.                                                                                   |
+| User Principal Name | The user associated with the device's status.                                                             |
+| Status              | The installation state of the application on the device, for example installed, failed or not installed.  |
+| Status Detail       | Intune's explanation of the installation state, followed by the error code where the installation failed. |
+| Platform            | The device's platform.                                                                                    |
+| Last Reported       | When the device last reported its status.                                                                 |
+
+**Users**
+
+| Column              | Description                                                                                                                                             |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| User Principal Name | The user's sign-in name.                                                                                                                                |
+| User Name           | The user's display name.                                                                                                                                |
+| Status              | The user's overall result: Failed if any of their devices failed, otherwise Install pending, Not installed, Installed or Not applicable, in that order. |
+| Status Detail       | How many of the user's devices are installed, failed, pending, not installed and not applicable.                                                        |
+| Device Count        | The number of the user's devices the application applies to.                                                                                            |
+| Last Reported       | When the user's status was last reported. Empty where Intune does not report it.                                                                        |
 
 {% include "../../../../.gitbook/includes/feature-request.md" %}

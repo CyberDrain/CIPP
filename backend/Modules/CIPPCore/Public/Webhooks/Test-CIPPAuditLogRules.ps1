@@ -1,4 +1,8 @@
 function Test-CIPPAuditLogRules {
+    <#
+    .FUNCTIONALITY
+        Internal
+    #>
     [CmdletBinding()]
     param(
         [Parameter(Mandatory = $true)]
@@ -30,6 +34,7 @@ function Test-CIPPAuditLogRules {
         )
         $script:PartnerUpnRegex = [regex]'user_([0-9a-f]{32})@([^@]+\.onmicrosoft\.com)'
         $script:KeyDescriptionRegex = [regex]'\[KeyIdentifier=(?<Id>[^,\]]*),KeyType=(?<Type>[^,\]]*),KeyUsage=(?<Usage>[^,\]]*)'
+        $script:AppOwnerRegex = [regex]'"AppOwnerOrganizationId"\s*:\s*"(?<Id>[0-9a-fA-F-]{36})"'
         $script:PartnerExchangeRegex = [regex]'([^\\]+\.onmicrosoft\.com)\\tenant:\s*([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}),\s*object:\s*([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})'
 
         # Helper function to map GUIDs and partner UPNs to user objects (Optimized with hashtable lookups)
@@ -124,7 +129,7 @@ function Test-CIPPAuditLogRules {
                         if ($HexId.Length -eq 32) {
                             # Convert hex string to GUID format
                             $Guid = "$($HexId.Substring(0,8))-$($HexId.Substring(8,4))-$($HexId.Substring(12,4))-$($HexId.Substring(16,4))-$($HexId.Substring(20,12))"
-                            Write-Information "Found partner UPN format: $PropValue with GUID: $Guid and tenant: $TenantDomain"
+                            if ($DebugPreference -ne 'SilentlyContinue') { Write-Debug "Found partner UPN format: $PropValue with GUID: $Guid and tenant: $TenantDomain" }
 
                             # O(1) hashtable lookup instead of O(n) loop
                             if ($PartnerUserLookup.ContainsKey($Guid)) {
@@ -145,7 +150,7 @@ function Test-CIPPAuditLogRules {
                         $CustomerTenantDomain = $Match.Groups[1].Value
                         $PartnerTenantGuid = $Match.Groups[2].Value
                         $ObjectGuid = $Match.Groups[3].Value
-                        Write-Information "Found partner exchange format: customer tenant $CustomerTenantDomain, partner tenant $PartnerTenantGuid, object $ObjectGuid"
+                        if ($DebugPreference -ne 'SilentlyContinue') { Write-Debug "Found partner exchange format: customer tenant $CustomerTenantDomain, partner tenant $PartnerTenantGuid, object $ObjectGuid" }
 
                         # O(1) hashtable lookup
                         if ($PartnerUserLookup.ContainsKey($ObjectGuid)) {
@@ -545,11 +550,14 @@ function Test-CIPPAuditLogRules {
                     $script:AuditRuleListCache.Remove($CachedTenant)
                 }
             }
-            $ExcludedUsers = Get-CIPPAzDataTableEntity @AuditLogUserExclusions -Filter "PartitionKey eq '$TenantFilter'"
+            $ListTenantLookup = Get-CIPPTenantLookup
+            $ExcludedUsers = @(foreach ($Key in (Get-CIPPTenantPartitionKey -TenantFilter $TenantFilter -Lookup $ListTenantLookup).All) {
+                    Get-CIPPAzDataTableEntity @AuditLogUserExclusions -Filter "PartitionKey eq '$($Key -replace "'", "''")'"
+                })
             # Trusted and Blocked entries, single addresses and CIDR ranges alike. Blocked ones matter
             # here only because the most specific range wins: a blocked address inside a trusted
             # range must stay untrusted.
-            $IPListEntries = @(Get-CIPPIPAllowBlockList -TenantFilter $TenantFilter)
+            $IPListEntries = @(Get-CIPPIPAllowBlockList -TenantFilter $TenantFilter -Lookup $ListTenantLookup)
             $script:AuditRuleListCache[$TenantFilter] = [PSCustomObject]@{
                 Expires       = $ListNow.AddMinutes(2)
                 ExcludedUsers = $ExcludedUsers
@@ -652,6 +660,10 @@ function Test-CIPPAuditLogRules {
                             if ($Prop.Value -in $ExtendedPropertiesIgnoreList) { continue }
                             if ([string]::IsNullOrEmpty($Prop.Name)) { continue }
                             $Flattened[$Prop.Name] = $Prop.Value
+                            if ($Prop.Name -eq 'additionalDetails') {
+                                $OwnerMatch = $script:AppOwnerRegex.Match([string]$Prop.Value)
+                                if ($OwnerMatch.Success -and $MicrosoftTenantIds.Contains($OwnerMatch.Groups['Id'].Value)) { $Flattened['CIPPMicrosoftApp'] = 'true' }
+                            }
                         }
                     }
                     if ($Source.DeviceProperties) {
@@ -818,7 +830,9 @@ function Test-CIPPAuditLogRules {
                     if ($TenantFilter -in $Config.Excluded.value) {
                         continue
                     }
-                    $conditions = $Config.Conditions | ConvertFrom-Json | Where-Object { $_.Input.value -ne '' }
+                    $conditions = @($Config.Conditions | ConvertFrom-Json | Where-Object { $_.Input.value -ne '' })
+                    # Resolved after the blank filter so a variable that is empty for this tenant matches nothing instead of dropping the condition.
+                    $conditions = Get-CIPPTextReplacement -TenantFilter $TenantFilter -Text ([CIPP.CippJson]::ToJson($conditions, 10) ?? (ConvertTo-Json -InputObject $conditions -Depth 10 -Compress)) -EscapeForJson | ConvertFrom-Json
                     $actions = $Config.Actions
                     $CIPPClause = [System.Collections.Generic.List[string]]::new()
 
@@ -842,6 +856,9 @@ function Test-CIPPAuditLogRules {
                         AlertComment       = $Config.AlertComment
                         CustomSubject      = $Config.CustomSubject
                         PsaTicketPriority  = $Config.PsaTicketPriority
+                        RuleId             = $Config.RuleId
+                        Severity           = $Config.Severity
+                        SeverityEscalation = $Config.SeverityEscalation
                         HasGeoCondition    = $HasGeoCondition
                         ExcludedUserKeys   = $LocationExcludedUserKeys
                     }
@@ -908,6 +925,9 @@ function Test-CIPPAuditLogRules {
                                     CIPPAlertComment      = $clause.AlertComment
                                     CIPPCustomSubject     = $clause.CustomSubject
                                     CIPPPsaTicketPriority = $clause.PsaTicketPriority
+                                    CIPPRuleId            = $clause.RuleId
+                                    CIPPSeverity          = $clause.Severity
+                                    CIPPSeverityEscalation = $clause.SeverityEscalation
                                 }) -Force -ErrorAction SilentlyContinue
                             $MatchedRules.Add($clause.CIPPClause -join ' and ')
                             $item

@@ -31,11 +31,13 @@ BeforeAll {
     function Get-CIPPAzDataTableEntity { param($Filter) }
     function Add-CIPPAzDataTableEntity { param($Entity, [switch]$Force) }
     function Remove-AzDataTableEntity { param($Entity, [switch]$Force) }
+    function Get-CIPPTenantLookup { @{} }
     function Get-CIPPTextReplacement { param($TenantFilter, $Text) $Text }
     function Get-NormalizedError { param($Message) "$Message" }
 
     . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Get-CIPPIntuneCompareExclusions.ps1')
     . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Compare-CIPPIntuneObject.ps1')
+    . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Get-CIPPTenantPartitionKey.ps1')
     . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Get-CIPPEnrollmentTimeDeviceMembershipTarget.ps1')
     . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Set-CIPPEnrollmentTimeDeviceMembershipTarget.ps1')
     . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Remove-CIPPEnrollmentTimeDeviceMembershipMarker.ps1')
@@ -693,6 +695,8 @@ Describe 'Get-CIPPBaselineDevicePrepProfileState' {
         Mock New-GraphPostRequest { [PSCustomObject]@{ id = 'dpp-new'; validationSucceeded = $true } }
         Mock Add-CIPPAzDataTableEntity { }
         Mock Remove-AzDataTableEntity { }
+        Mock Get-CIPPAzDataTableEntity { }
+        Mock Get-CIPPAzDataTableEntity { [PSCustomObject]@{ PartitionKey = $script:Tenant; RowKey = 'dpp-1'; GroupId = 'device-group-1' } } -ParameterFilter { $Filter -like "*RowKey eq 'dpp-1'" }
         $Remediate = [PSCustomObject]@{ profileName = 'CIPP Device Prep'; assignTo = 'none'; deviceGroupName = 'DPP Devices'; timeout = 90 }
         Invoke-CIPPBaselineDevicePrepProfile -Remediate $Remediate -TenantFilter $script:Tenant -Current ([PSCustomObject]@{ policyId = 'dpp-1'; settingsCorrect = $false })
         Should -Invoke New-GraphPostRequest -Times 1 -Exactly -ParameterFilter {
@@ -761,6 +765,19 @@ Describe 'Get-CIPPBaselineDeployCheckChromeExtensionState' {
         Should -Invoke New-GraphPostRequest -Times 0 -Exactly -ParameterFilter { $type -eq 'DELETE' }
         # The engine records this run as Compliant only if the executor says nothing changed.
         $Skipped.Changed | Should -Be $false
+
+        # Third run: same fingerprint but the app has no assignments (an earlier assignment
+        # failed) - assign it again instead of skipping it as compliant. Nothing is deleted.
+        Mock New-GraphGetRequest {
+            if ($uri -like '*/assignments') { @() }
+            elseif ($uri -like '*mobileApps*') { @([PSCustomObject]@{ id = 'app-1'; displayName = 'Check by CyberDrain - Browser Extension'; description = $script:DeployedDescription; '@odata.type' = '#microsoft.graph.win32LobApp' }) }
+            else { @() }
+        }
+        $Assigned = Invoke-CIPPBaselineDeployCheckChromeExtension -Remediate $Remediate -TenantFilter $script:Tenant -Current $null
+        Should -Invoke Set-CIPPAssignedApplication -Times 1 -Exactly -ParameterFilter { $ApplicationId -eq 'app-1' -and $GroupName -eq 'AllDevices' }
+        Should -Invoke Add-CIPPW32ScriptApplication -Times 1 -Exactly
+        Should -Invoke New-GraphPostRequest -Times 0 -Exactly -ParameterFilter { $type -eq 'DELETE' }
+        $Assigned.Changed | Should -Not -Be $false
     }
 }
 

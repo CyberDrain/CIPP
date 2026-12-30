@@ -285,7 +285,7 @@ function Get-CIPPTenantAlignment {
 
                         if ($CATemplate.'TemplateList-Tags') {
                             foreach ($Tag in $CATemplate.'TemplateList-Tags') {
-                                Write-Host "Processing CA Tag: $($Tag.value)"
+                                Write-Information "Processing CA Tag: $($Tag.value)"
                                 $CAActions = if ($CATemplate.action) { $CATemplate.action } else { @() }
                                 $CAReportingEnabled = ($CAActions | Where-Object { $_.value -and ($_.value.ToLower() -eq 'report' -or $_.value.ToLower() -eq 'remediate') }).Count -gt 0
                                 $TagValue = if ($Tag.value) { $Tag.value } else { $Tag }
@@ -443,7 +443,8 @@ function Get-CIPPTenantAlignment {
                         }
 
                         $IsCompliant = ($Value -eq $true) -or ($StandardObject.CurrentValue -and $StandardObject.CurrentValue -eq $StandardObject.ExpectedValue)
-                        $IsLicenseMissing = ($Value -is [string] -and $Value -like 'License Missing:*')
+                        # Template standards record their own licence message, so trust the stored flag, not only the text.
+                        $IsLicenseMissing = ($StandardObject.LicenseAvailable -eq $false) -or ($Value -is [string] -and $Value -like 'License Missing:*')
 
                         $ComplianceStatus = if ($IsReportingDisabled) {
                             'Reporting Disabled'

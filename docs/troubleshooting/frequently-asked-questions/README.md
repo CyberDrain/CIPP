@@ -33,7 +33,7 @@ Use a superadmin admin account browse to CIPP -> Advanced -> Container Managemen
 
 <summary>Is hosted CIPP faster?</summary>
 
-Yes. Hosted CIPP is maintained by an expert team of Azure Administrators and runs using different infrastructure than self-hosted CIPP. Hosted CIPP is about 100% faster than self-hosted thanks to ongoing maintenance and better specifications used thanks to scale.
+Yes. Hosted CIPP is maintained by an expert team of Azure Administrators. Hosted CIPP is about 100% faster than self-hosted thanks to ongoing maintenance and better specifications used thanks to scale.
 
 </details>
 
@@ -116,16 +116,7 @@ Performance issues in CIPP are not expected. If your performance appears impacte
 
 <summary>Can I add Conditional Access to my CIPP App?</summary>
 
-To add Conditional Access to CIPP, follow the below steps:
-
-1. Go to your [Conditional Access Policies](https://portal.azure.com/#blade/Microsoft_AAD_IAM/ConditionalAccessBlade/Policies)
-2. Select which users to apply the policy to, default suggestion is _"All Users"_
-3. Select **CIPP-SSO** as the included app under "Cloud Apps or actions"
-4. Configure any condition you want. For example, Trusted Locations, specific IPs, specific platforms.
-5. At Access Controls you must enable _Grant, with MFA access_.
-6. Select **Save**
-
-Your app is now protected with Conditional Access.
+Yes. Create a policy that targets the **CIPP-SSO** enterprise app, which is what your technicians sign in through. The settings are in [#your-cipp-sign-in-policy](../../setup/installation/conditionalaccess.md#your-cipp-sign-in-policy "mention").
 
 </details>
 
@@ -415,11 +406,14 @@ GDAP delegated access is also bounded by the roles in each relationship. If a ro
 
 **Q: How long does it typically take for new standards to be applied to a tenant?**
 
-**A:** It usually takes between 0 to 3 hours for new standards to be applied to a tenant. This timeframe depends on the scheduling of a cron job that automatically initiates the application of standards.
+**A:** Up to 12 hours. Baselines and classic Standards each run on a schedule twice a day, so a new or changed standard is applied on the next scheduled run.
 
-**Q: Can I apply standards immediately instead of waiting for the cron job?**
+**Q: Can I apply standards immediately instead of waiting for the next scheduled run?**
 
-**A:** Yes, you can apply standards immediately by clicking the "Run Now" buttons located in the top right corner of the interface. This action bypasses the scheduled cron job and applies the standards right away.
+**A:** Yes. Where you go depends on whether the **Baselines** flag is on in [features.md](../../user-documentation/cipp/settings/features.md "mention").
+
+* **Baselines on:** use **Run Baseline Now** on [templates.md](../../user-documentation/tenant/baselines/templates.md "mention") to run a baseline against one covered tenant or every tenant it is assigned to. To push only some standards, for example a handful of Conditional Access templates, select their rows on [alignment.md](../../user-documentation/tenant/baselines/alignment.md "mention") and use **Remediate Now**.
+* **Baselines off:** use **Run Template Now** on the [templates](../../user-documentation/tenant/standards/alignment/templates/ "mention") page.
 
 </details>
 

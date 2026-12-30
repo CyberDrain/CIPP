@@ -21,7 +21,7 @@ BeforeAll {
             $rowKey = $Matches[2]
             return @($script:TableRows | Where-Object { $_.PartitionKey -eq $tenant -and $_.RowKey -eq $rowKey })
         }
-        if ($Filter -match "PartitionKey eq '([^']+)' and startswith\(RowKey, '([^']+)'\)") {
+        if ($Filter -match "PartitionKey eq '([^']+)' and RowKey ge '([^']+)' and RowKey lt '[^']+'") {
             $tenant = $Matches[1]
             $prefix = $Matches[2]
             return @($script:TableRows | Where-Object { $_.PartitionKey -eq $tenant -and $_.RowKey.StartsWith($prefix) })
@@ -113,5 +113,35 @@ Describe 'Get-CIPPSharePointLibraryCopyOperation' {
         $Result.Status | Should -Be 'Completed'
         $Result.CopyJobInfos.Count | Should -Be 1
         ($script:TableRows | Measure-Object).Count | Should -Be 1
+    }
+
+    It 'keeps a new row under the operation''s own keys when the entity names other keys' {
+        Set-CIPPSharePointLibraryCopyOperation -TenantFilter 'contoso.com' -OperationId 'op-1' -Entity @{
+            PartitionKey = 'fabrikam.com'
+            RowKey       = 'op-9'
+            Status       = 'Processing'
+        }
+
+        ($script:TableRows | Measure-Object).Count | Should -Be 1
+        $script:TableRows[0].PartitionKey | Should -Be 'contoso.com'
+        $script:TableRows[0].RowKey | Should -Be 'op-1'
+        $script:TableRows[0].Status | Should -Be 'Processing'
+    }
+
+    It 'keeps a status update on the operation''s own row when the entity names other keys' {
+        $script:TableRows = @(
+            [pscustomobject]@{ PartitionKey = 'contoso.com'; RowKey = 'op-1'; CopyJobInfos = '[{"JobId":"a"}]'; Status = 'Processing' }
+            [pscustomobject]@{ PartitionKey = 'fabrikam.com'; RowKey = 'op-9'; CopyJobInfos = '[{"JobId":"b"}]'; Status = 'Processing' }
+        )
+
+        Set-CIPPSharePointLibraryCopyOperation -TenantFilter 'contoso.com' -OperationId 'op-1' -Entity @{
+            partitionkey = 'fabrikam.com'
+            rowkey       = 'op-9'
+            Status       = 'Completed'
+        }
+
+        ($script:TableRows | Measure-Object).Count | Should -Be 2
+        $script:TableRows.Where({ $_.PartitionKey -eq 'contoso.com' }).Status | Should -Be 'Completed'
+        $script:TableRows.Where({ $_.PartitionKey -eq 'fabrikam.com' }).Status | Should -Be 'Processing'
     }
 }

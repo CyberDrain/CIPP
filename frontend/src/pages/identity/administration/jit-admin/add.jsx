@@ -23,9 +23,12 @@ const Page = () => {
   const isSpecificTenant = !!selectedTenant?.value && selectedTenant.value !== 'AllTenants'
   const [selectedTemplate, setSelectedTemplate] = useState(null)
   const { filterRoles } = useJitAllowedRoles()
-  // Already fetched by the layout, so this only reads the cache. Feeds %cipptechnician% below.
+  // Already fetched by the layout, so this only reads the cache. Feeds %cipptechnician*% below.
   const me = ApiGetCall({ url: '/api/me', queryKey: 'authmecipp' })
-  const technicianUpn = me.data?.clientPrincipal?.userDetails
+  const technician = {
+    upn: me.data?.clientPrincipal?.userDetails,
+    ...me.data?.userProfile,
+  }
 
   const jitAdminTemplates = ApiGetCall({
     url: selectedTenant
@@ -245,7 +248,7 @@ const Page = () => {
     formControl.setValue('UseTAP', template.generateTAPByDefault ?? false, { shouldDirty: true })
     formControl.setValue(
       'reason',
-      resolveJitTemplateVariables(template.reasonTemplate, technicianUpn) || '',
+      resolveJitTemplateVariables(template.reasonTemplate, technician) || '',
       { shouldDirty: true }
     )
     formControl.setValue('enableVacationMode', template.defaultVacationMode ?? false, {
@@ -267,21 +270,21 @@ const Page = () => {
     if (template.defaultFirstName) {
       formControl.setValue(
         'firstName',
-        resolveJitTemplateVariables(template.defaultFirstName, technicianUpn),
+        resolveJitTemplateVariables(template.defaultFirstName, technician),
         { shouldDirty: true }
       )
     }
     if (template.defaultLastName) {
       formControl.setValue(
         'lastName',
-        resolveJitTemplateVariables(template.defaultLastName, technicianUpn),
+        resolveJitTemplateVariables(template.defaultLastName, technician),
         { shouldDirty: true }
       )
     }
     if (template.defaultUserName) {
       formControl.setValue(
         'userName',
-        resolveJitTemplateVariables(template.defaultUserName, technicianUpn),
+        resolveJitTemplateVariables(template.defaultUserName, technician),
         { shouldDirty: true }
       )
     }

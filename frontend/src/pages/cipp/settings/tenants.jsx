@@ -55,8 +55,7 @@ const Page = () => {
       data: { tenantFilter: "customerId" },
       confirmText: "Are you sure you want to refresh the CPV permissions for [displayName]?",
       multiPost: false,
-      condition: (row) =>
-        !(row.isPartnerTenantRow === true || row.displayName?.startsWith("*Partner Tenant")) && row.delegatedPrivilegeStatus !== "directTenant",
+      condition: (row) => row.delegatedPrivilegeStatus !== "directTenant",
     },
     {
       label: "Re-authenticate Connection",
@@ -259,11 +258,11 @@ const Page = () => {
           },
         ]}
         api={{
-          url: "/api/ListTenants",
+          url: "/api/ExecTenantRefresh",
           confirmText:
             "This will refresh the tenant and update the tenant details. This can be used to force a tenant to reappear in the list. Run this with no Tenant Filter to refresh all tenants.",
-          type: "GET",
-          data: { TriggerRefresh: "!true" },
+          type: "POST",
+          data: {},
           replacementBehaviour: "removeNulls",
           relatedQueryKeys: ["tenants-table", "TenantSelector"],
         }}

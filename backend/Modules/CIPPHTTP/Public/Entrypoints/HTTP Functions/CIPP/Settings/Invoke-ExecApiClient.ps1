@@ -78,7 +78,7 @@ function Invoke-ExecApiClient {
                     }
                 }
             }
-            $RoleGrant = Test-CippApiClientRoleGrant -Request $Request -Role $RolesToAuthorize
+            $RoleGrant = Test-CippApiClientRoleGrant -Role $RolesToAuthorize
             if (-not $RoleGrant.Allowed) {
                 Write-LogMessage -headers $Request.Headers -API 'ExecApiClient' -message "Blocked API client role assignment: $($RoleGrant.Message)" -Sev 'Warning'
                 $StatusCode = [HttpStatusCode]::Forbidden
@@ -87,6 +87,16 @@ function Invoke-ExecApiClient {
                         state      = 'error'
                     })
                 break
+            }
+            if ([bool]($Request.Body.MCPAllowed ?? $false) -and "$($ExistingClientForAuth.MCPAllowed)" -ne 'True') {
+                try {
+                    Assert-CippTenantAccess -Request $Request -TenantFilter 'AllTenants' -RequiredPermission 'CIPP.AppSettings.ReadWrite'
+                } catch {
+                    Write-LogMessage -headers $Request.Headers -API 'ExecApiClient' -tenant 'Global' -message 'Blocked turning on MCP Access for an API client: no role of the caller holds CIPP.AppSettings.ReadWrite for all tenants.' -Sev 'Warning'
+                    $StatusCode = Get-CippErrorStatusCode -ErrorRecord $_
+                    $Body = @{ Results = @(@{ resultText = 'Turning on MCP Access needs a role that holds CIPP.AppSettings.ReadWrite for all tenants. Ask a CIPP admin to turn it on for this client.'; state = 'error' }) }
+                    break
+                }
             }
 
             if ($Request.Body.ClientId -or $Request.Body.AppName) {
@@ -333,7 +343,7 @@ function Invoke-ExecApiClient {
             } else {
                 # Block resetting the secret of a client whose role outranks the caller;
                 # otherwise an editor could harvest a working superadmin secret.
-                $RoleGrant = Test-CippApiClientRoleGrant -Request $Request -Role ([string]$Client.Role)
+                $RoleGrant = Test-CippApiClientRoleGrant -Role ([string]$Client.Role)
                 if (-not $RoleGrant.Allowed) {
                     Write-LogMessage -headers $Request.Headers -API 'ExecApiClient' -message "Blocked API client secret reset for $($Request.Body.ClientId): $($RoleGrant.Message)" -Sev 'Warning'
                     $StatusCode = [HttpStatusCode]::Forbidden
@@ -405,11 +415,17 @@ function Invoke-ExecApiClient {
         'Delete' {
             try {
                 if ($Request.Body.ClientId) {
-                    $ClientId = $Request.Body.ClientId.value ?? $Request.Body.ClientId
+                    $ClientId = [string]($Request.Body.ClientId.value ?? $Request.Body.ClientId)
+                    if ($ClientId -notmatch '^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$') {
+                        $StatusCode = [HttpStatusCode]::BadRequest
+                        $Body = @{ Results = 'Invalid ClientId.' }
+                        break
+                    }
+                    $ClientId = $ClientId.ToLowerInvariant()
                     # Block deleting a client whose role outranks the caller (tamper/DoS).
                     $ExistingClientForAuth = Get-CIPPAzDataTableEntity @Table -Filter "RowKey eq '$(ConvertTo-CIPPODataFilterValue -Value $ClientId)'"
                     if ($ExistingClientForAuth) {
-                        $RoleGrant = Test-CippApiClientRoleGrant -Request $Request -Role ([string]$ExistingClientForAuth.Role)
+                        $RoleGrant = Test-CippApiClientRoleGrant -Role ([string]$ExistingClientForAuth.Role)
                         if (-not $RoleGrant.Allowed) {
                             Write-LogMessage -headers $Request.Headers -API 'ExecApiClient' -message "Blocked API client deletion for $($ClientId): $($RoleGrant.Message)" -Sev 'Warning'
                             $StatusCode = [HttpStatusCode]::Forbidden
@@ -421,7 +437,7 @@ function Invoke-ExecApiClient {
                         Write-Information "Deleting API Client: $ClientId from Entra"
                         $App = New-GraphGetRequest -uri "https://graph.microsoft.com/v1.0/applications?`$filter=appId eq '$($ClientId)'&`$select=id,appId,web" -NoAuthCheck $true -asapp $true
                         $Id = $App.id
-                        if ($Id -and $App.web.redirectUris -like "*$($env:WEBSITE_SITE_NAME)*" -and $ClientId -notin (Get-CippProtectedAppId)) {
+                        if (@($App).Count -eq 1 -and $Id -and $App.appId -eq $ClientId -and $App.web.redirectUris -like "*$($env:WEBSITE_SITE_NAME)*" -and $App.appId -notin (Get-CippProtectedAppId)) {
                             New-GraphPOSTRequest -uri "https://graph.microsoft.com/v1.0/applications/$Id" -type DELETE -Body '{}' -NoAuthCheck $true -asapp $true
                             Write-Information "Deleted App Registration for $ClientId"
                         } else {
@@ -540,6 +556,14 @@ function Invoke-ExecApiClient {
             if ([string]::IsNullOrWhiteSpace($TargetClientId)) {
                 $StatusCode = [HttpStatusCode]::BadRequest
                 $Body = @{ Results = @{ resultText = 'No ClientId provided.'; state = 'error' } }
+                break
+            }
+            try {
+                Assert-CippTenantAccess -Request $Request -TenantFilter 'AllTenants' -RequiredPermission 'CIPP.AppSettings.ReadWrite'
+            } catch {
+                Write-LogMessage -headers $Request.Headers -API 'ExecApiClient' -tenant 'Global' -message "Blocked MCP redirect URI update for $TargetClientId : no role of the caller holds CIPP.AppSettings.ReadWrite for all tenants." -Sev 'Warning'
+                $StatusCode = Get-CippErrorStatusCode -ErrorRecord $_
+                $Body = @{ Results = @{ resultText = 'Changing MCP connector callbacks needs a role that holds CIPP.AppSettings.ReadWrite for all tenants. Ask a CIPP admin to save them.'; state = 'error' } }
                 break
             }
             # Only ever patch an app registration that is a CIPP-managed, MCP-enabled API client -

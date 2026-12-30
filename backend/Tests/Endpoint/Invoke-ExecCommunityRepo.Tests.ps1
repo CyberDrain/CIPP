@@ -29,6 +29,7 @@ BeforeAll {
 
     . $Exec
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/ConvertTo-CIPPODataFilterValue.ps1')
+    . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/GitHub/Test-CIPPRepoSource.ps1')
     . (Get-ChildItem -Path (Join-Path $RepoRoot 'Modules') -Recurse -Filter 'Get-CippErrorStatusCode.ps1' -File | Select-Object -First 1 -ExpandProperty FullName)
     . $List
 }
@@ -112,7 +113,7 @@ Describe 'Invoke-ExecCommunityRepo ImportTemplate' {
     BeforeAll {
         function Get-GitHubFileContents { param($FullName, $Path, $Branch) }
         function Get-GitHubFileTree { param($FullName, $Branch) }
-        function Import-CommunityTemplate { param($Template, $SHA, $MigrationTable, $LocationData, $Source, $Path, [switch]$Force) }
+        function Import-CommunityTemplate { param($Template, $SHA, $MigrationTable, $LocationData, $Source, $Path, [switch]$Force, [switch]$ManualImport) }
         function Invoke-Import([string]$Path) {
             Invoke-ExecCommunityRepo -Request ([pscustomobject]@{
                     Params  = @{ CIPPEndpoint = 'ExecCommunityRepo' }
@@ -135,13 +136,18 @@ Describe 'Invoke-ExecCommunityRepo ImportTemplate' {
         $Response.StatusCode | Should -Be 200
         Should -Invoke Import-CommunityTemplate -Times 1 -Exactly -ParameterFilter { $Template.RowKey -eq 'ca-1' -and $Path -eq 'CATemplate/Staff_web_filtering.json' }
     }
+
+    It 'marks it as a manual import, so it is not listed as synced' {
+        $null = Invoke-Import 'CATemplate/Staff_web_filtering.json'
+        Should -Invoke Import-CommunityTemplate -Times 1 -Exactly -ParameterFilter { $ManualImport }
+    }
 }
 
 Describe 'Invoke-ExecCommunityRepo ImportTemplate with linked templates' {
     BeforeAll {
         function Get-GitHubFileContents { param($FullName, $Path, $Branch) }
         function Get-GitHubFileTree { param($FullName, $Branch) }
-        function Import-CommunityTemplate { param($Template, $SHA, $MigrationTable, $LocationData, $Source, $Path, [switch]$Force) }
+        function Import-CommunityTemplate { param($Template, $SHA, $MigrationTable, $LocationData, $Source, $Path, [switch]$Force, [switch]$ManualImport) }
         function New-File([string]$Sha, [hashtable]$Entity) { [pscustomobject]@{ sha = $Sha; content = ($Entity | ConvertTo-Json -Depth 5) } }
         function Invoke-Import([string]$Path) {
             Invoke-ExecCommunityRepo -Request ([pscustomobject]@{
@@ -170,11 +176,61 @@ Describe 'Invoke-ExecCommunityRepo ImportTemplate with linked templates' {
         $Response.Body.Results.resultText | Should -BeLike '*Imported 2 linked template(s).'
     }
 
+    It 'marks the linked templates as manual imports too' {
+        $null = Invoke-Import 'CATemplate/Staff_web_filtering.json'
+        Should -Invoke Import-CommunityTemplate -Times 3 -Exactly -ParameterFilter { $ManualImport }
+    }
+
     It 'still imports the template, with a warning, when a linked file is missing' {
         Mock Get-GitHubFileContents { throw 'Not Found' } -ParameterFilter { $Path -eq 'GSAFilteringPolicyTemplate/Block_risky.json' }
         $Response = Invoke-Import 'CATemplate/Staff_web_filtering.json'
         @($script:Imported) | Should -Be @('GSASecurityProfileTemplate/prof-1', 'CATemplate/ca-1')
         $Response.Body.Results.state | Should -Be 'warning'
         $Response.Body.Results.resultText | Should -BeLike '*could not be imported: GSAFilteringPolicyTemplate/Block_risky.json: Not Found'
+    }
+}
+
+Describe 'Invoke-ExecCommunityRepo repository names, ids and paths' {
+    BeforeAll {
+        foreach ($Name in 'Get-GitHubFileContents', 'Get-GitHubFileTree', 'Push-GitHubContent') { . (Join-Path $RepoRoot "Modules/CippExtensions/Public/GitHub/$Name.ps1") }
+        . (Join-Path $RepoRoot 'Modules/CippExtensions/Private/GitHub/ConvertTo-GitHubUriPath.ps1')
+        function Invoke-Action([hashtable]$Body) {
+            Invoke-ExecCommunityRepo -Request ([pscustomobject]@{ Params = @{ CIPPEndpoint = 'ExecCommunityRepo' }; Headers = @{}; Body = [pscustomobject]$Body })
+        }
+    }
+    BeforeEach {
+        Mock Get-CIPPTable { @{ Context = 'ctx' } }
+        Mock Get-CIPPAzDataTableEntity { [pscustomobject]@{ RowKey = '42'; FullName = 'Org/repo'; DefaultBranch = 'main'; ScriptName = 'My test'; Version = 1 } }
+        Mock Add-CIPPAzDataTableEntity { }
+        Mock Invoke-GitHubApiRequest { }
+    }
+
+    It 'answers 400 for <Action> with <Case>' -ForEach @(
+        @{ Action = 'Add'; Case = 'a name that is not owner/repo'; Body = @{ FullName = 'x/../../a/b?' } }
+        @{ Action = 'Add'; Case = 'an id that is not a number'; Body = @{ Id = '1/../../a' } }
+        @{ Action = 'ImportTemplate'; Case = 'a name that is not owner/repo'; Body = @{ FullName = 'o/r/contents/a?x='; Path = 'a.json'; Branch = 'main' } }
+        @{ Action = 'ImportTemplate'; Case = 'a path with a .. segment'; Body = @{ FullName = 'Org/repo'; Path = '../readme'; Branch = 'main' } }
+        @{ Action = 'ImportScript'; Case = 'a name that is not owner/repo'; Body = @{ FullName = 'x/../../a/b?'; Path = 'CustomTests/a.json'; Branch = 'main' } }
+    ) {
+        $Response = Invoke-Action (@{ Action = $Action } + $Body)
+        $Response.StatusCode | Should -Be 400
+        $Response.Body.Results.state | Should -Be 'error'
+        Should -Invoke Invoke-GitHubApiRequest -Times 0 -Exactly
+        Should -Invoke Add-CIPPAzDataTableEntity -Times 0 -Exactly
+    }
+
+    It 'refuses <Action> with <Case>' -ForEach @(
+        @{ Action = 'UploadScript'; Case = 'a name that is not owner/repo'; Body = @{ FullName = 'o/r/a/b?x='; GUID = 'g' } }
+        @{ Action = 'Update'; Case = 'an id that is not a number'; Body = @{ Id = '1/../../a' } }
+    ) {
+        { Invoke-Action (@{ Action = $Action } + $Body) } | Should -Throw -ExceptionType ([System.ArgumentException])
+        Should -Invoke Invoke-GitHubApiRequest -Times 0 -Exactly
+    }
+
+    It 'adds a repository by its id' {
+        Mock Invoke-GitHubApiRequest { [pscustomobject]@{ id = 42; name = 'repo'; full_name = 'owner/repo'; owner = @{ login = 'owner' }; default_branch = 'main'; permissions = @{ push = $false } } }
+        $Response = Invoke-Action @{ Action = 'Add'; Id = 42 }
+        $Response.StatusCode | Should -Be 200
+        Should -Invoke Invoke-GitHubApiRequest -Times 1 -Exactly -ParameterFilter { $Path -eq 'repositories/42' }
     }
 }

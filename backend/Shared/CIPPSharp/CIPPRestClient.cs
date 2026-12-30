@@ -73,7 +73,11 @@ namespace CIPP
             {
                 var b = body[i];
                 if (b == 0x20 || (b >= 0x09 && b <= 0x0D) || (b >= 0x1C && b <= 0x1F)) continue;
-                return b < 0x80 ? (char)b : text().TrimStart().FirstOrDefault();
+                if (b < 0x80) return (char)b;
+                // Decode a small window, not the whole body: binary payloads (blob reads) would otherwise
+                // be decoded in full just to read one character.
+                var window = Encoding.UTF8.GetString(body, i, Math.Min(body.Length - i, 4096)).TrimStart();
+                return window.Length > 0 ? window[0] : text().TrimStart().FirstOrDefault();
             }
             return '\0';
         }
@@ -100,6 +104,8 @@ namespace CIPP
         public string                      Uri                { get; set; } = string.Empty;
         public string                      Method             { get; set; } = "GET";
         public string?                     Body               { get; set; }
+        /// <summary>Raw body (e.g. a blob block); used instead of Body when set.</summary>
+        public byte[]?                     BodyBytes          { get; set; }
         public Dictionary<string, string>? Headers            { get; set; }
         public string?                     ContentType        { get; set; }
         public int                         TimeoutSec         { get; set; } = 100;
@@ -220,11 +226,11 @@ namespace CIPP
     // 3. Tune connection pool parameters independently per destination so
     //    high-volume endpoints (Graph) don't starve low-volume ones (Login).
     //
-    // PORT BUDGET (125 total, targeting ~75 allocated, ~50 buffer)
+    // PORT BUDGET (125 total per Function App instance)
     // -------------------------------------------------------------
     //   Graph          30   microsoft.com graph endpoints
     //   EXO            20   Exchange Online / Outlook endpoints
-    //   Login           5   login.microsoftonline.com (token acquisition)
+    //   Login          20   login.microsoftonline.com (token acquisition; cold multi-tenant fan-out)
     //   AdminPlane      5   admin.microsoft.com, reports, Defender, etc.
     //   Compliance      5   compliance redirect discovery (no-redirect)
     //   PartnerCenter   5   api.partnercenter.microsoft.com
@@ -234,7 +240,7 @@ namespace CIPP
     //   Syncro          5   *.syncromsp.com (PSA tickets, customer mapping)
     //   Default         5   catch-all + absorbs legacy Invoke-RestMethod calls
     //   ─────────────
-    //   Total         101   leaves a 24-port buffer for the Functions host,
+    //   Total         116   leaves a 9-port buffer for the Functions host,
     //                       Durable extension, AppInsights, Azure SDK clients,
     //                       and any stragglers that bypass the pool.
     //
@@ -383,10 +389,9 @@ namespace CIPP
 
         /// <summary>
         /// Login client — token acquisition against login.microsoftonline.com.
-        /// Cap: 5 connections. HTTP/2 disabled — login.microsoftonline.com
-        /// does not benefit from H2 multiplexing for short-lived token
-        /// requests, and tokens are cached aggressively so the steady-state
-        /// rate of requests is low.
+        /// Cap: 20 connections, so a multi-tenant call can fetch its cold tokens
+        /// at once. HTTP/2 disabled — login.microsoftonline.com only speaks
+        /// HTTP/1.1, so each connection carries one token request at a time.
         /// </summary>
         private static HttpClient BuildLoginClient() => new HttpClient(new SocketsHttpHandler
         {
@@ -396,7 +401,7 @@ namespace CIPP
             EnableMultipleHttp2Connections = false,
             AllowAutoRedirect              = true,
             MaxAutomaticRedirections       = 5,
-            MaxConnectionsPerServer        = MaxConn("LoginMaxConnectionsPerServer", 5),
+            MaxConnectionsPerServer        = MaxConn("LoginMaxConnectionsPerServer", 20),
         }) { Timeout = Timeout.InfiniteTimeSpan };
 
         /// <summary>
@@ -762,7 +767,8 @@ namespace CIPP
             bool                        skipErrorCheck     = false,
             int                         timeoutSec         = 100,
             int                         maximumRedirection = -1,
-            CancellationToken           cancellationToken  = default)
+            CancellationToken           cancellationToken  = default,
+            byte[]?                     bodyBytes          = null)
         {
             await EnsureClientsAsync().ConfigureAwait(false);
 
@@ -822,7 +828,14 @@ namespace CIPP
             // from any charset parameter, then re-applies the full value so
             // that 'application/json; charset=utf-8' round-trips correctly.
             // ----------------------------------------------------------
-            if (body is not null)
+            if (bodyBytes is not null)
+            {
+                // No default Content-Type: signed requests (Azure Storage SharedKey) sign exactly what the caller set.
+                request.Content = new ByteArrayContent(bodyBytes);
+                if (!string.IsNullOrWhiteSpace(contentType))
+                    request.Content.Headers.TryAddWithoutValidation("Content-Type", contentType);
+            }
+            else if (body is not null)
             {
                 var effectiveCt   = string.IsNullOrWhiteSpace(contentType)
                     ? "application/json; charset=utf-8"
@@ -1065,7 +1078,8 @@ namespace CIPP
                                               req.ContentType, skipErrorCheck: true,
                                               timeoutSec: req.TimeoutSec,
                                               maximumRedirection: req.MaximumRedirection,
-                                              cancellationToken: cancellationToken).ConfigureAwait(false);
+                                              cancellationToken: cancellationToken,
+                                              bodyBytes: req.BodyBytes).ConfigureAwait(false);
 
                     var retryable = res.StatusCode == 429 || (res.StatusCode >= 500 && res.StatusCode <= 599);
                     if (retryable && attempt <= maxRetries)

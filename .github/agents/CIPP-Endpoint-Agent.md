@@ -14,6 +14,7 @@ Write or change an HTTP endpoint so that it:
 
 - returns the body shape the frontend expects,
 - returns a status code that tells the truth about what happened,
+- records every write and failure in the logbook via `Write-LogMessage`,
 - documents its request contract through code the OpenAPI generator can read.
 
 Status codes are not cosmetic in CIPP:
@@ -65,6 +66,15 @@ function Invoke-ExecThing {
 }
 ```
 
+`.ROLE` can list several permissions separated by commas, and holding any one of them grants the endpoint. The
+first one is the endpoint's main permission: it is the one error messages and the OpenAPI spec name. Use a list to:
+
+- **Move an endpoint to a new permission** without breaking custom roles: list `New.Permission,Old.Permission`, and
+  remove the old one in a later release once roles have been updated.
+- **Add a permission that the endpoint checks itself** (for example `Identity.PrivilegedUser.ReadWrite`, which
+  `Assert-CippPrivilegedUserAccess` reads) so custom roles can grant it. It must imply the main permission, because
+  holding it alone also opens the endpoint.
+
 Response bodies:
 
 - **Action endpoints** (`Add`/`Edit`/`Remove`/`Exec`): `Body = @{ Results = ... }`, where `Results` is a string or
@@ -106,6 +116,30 @@ Rules that follow from the table:
 
 ---
 
+## Logbook
+
+`New-CippCoreRequest` only writes `-Sev Debug` (dropped unless `DebugMode` is enabled), and `Push-ExecScheduledCommand`
+only writes a generic `CIPP`-attributed completion line. Every user-initiated or user-scheduled write must log its own
+outcome with `Write-LogMessage`:
+
+- **Log both success and failure:** call `Write-LogMessage` with `-Sev Info` on every mutating success (including
+  queued multi-tenant jobs), and in every error-handling `catch` (with `-LogData (Get-CippException -Exception $_)`)
+  use `-Sev Error` for a 5xx failure and `-Sev Warning` for refused input or access (4xx). `Error` rows trigger log
+  notifications, so a rejected request must not page anyone.
+- **Always pass `-headers $Headers` and `-tenant $TenantFilter`** (or `'Global'` for instance-wide settings) so the
+  logbook attributes the action to the acting technician and tenant.
+- **Cover every branch:** in `switch` / `if`/`elseif`/`else` endpoints, verify every write branch (`Create`, `Update`,
+  `Delete`, `Cancel`, fallback/handover paths) logs — and no early `return` skips it.
+- **Never gate logging on fragile conditions:** do not wrap `Write-LogMessage` in `if ($Headers)` (null headers fall
+  back to `CIPP`) or `if ($GraphResult)` (`PATCH`/`DELETE` often return 204 / `$null`).
+- **Delegated helpers:** if the endpoint relies on a helper to log, verify *every* branch's helper logs (not just one
+  branch, e.g. a scheduled branch that calls `Add-CIPPScheduledTask`), and keep an error `Write-LogMessage` in the
+  endpoint's own `catch` for failures before the helper is reached. Pass `-Headers $Request.Headers` to the helper so
+  its entries name the technician, and don't log the same success again in the endpoint. Write helpers in `CIPPCore`
+  that can be scheduled directly must log their own writes.
+
+---
+
 ## Helpers that endpoints call
 
 A helper must let its caller tell an input problem apart from an upstream failure:
@@ -136,7 +170,7 @@ $TenantId = $Tenant.customerId ?? $TenantFilter
 ```
 
 Reads match any of the tenant's identifiers, because older rows may hold a domain. Rules and the lookup helper:
-"Storing tenant references" in `.github/copilot-instructions.md`.
+"Storing tenant references" in `AGENTS.md`.
 
 ---
 
@@ -164,6 +198,29 @@ if ($TenantFilter -eq 'AllTenants' -or $UseReportDB) {
   every read uses the report and the endpoint does not read `UseReportDB` at all.
 - The report helper throws `ItemNotFoundException` when a tenant has no cached rows, so the caller gets 404
   "Sync the report data first".
+- A new endpoint over a single cache type reads it inline instead of adding a `Get-CIPP<X>Report` helper nobody else
+  calls. Stamp extra fields with `$Row.PSObject.Properties.Add(...)`, never chained `Add-Member`:
+
+```powershell
+# -ByTenant returns an ordered domain -> rows dictionary for the caller's tenants, read one partition at a time
+$ByTenant = Get-CIPPDbItem -TenantFilter $TenantFilter -Type 'SharePointUsageReport' -ByTenant
+$Body = @(foreach ($Tenant in $ByTenant.Keys) {
+        foreach ($Row in $ByTenant[$Tenant]) {
+            $Parsed = try { [CIPP.CippJson]::ConvertFromJson($Row.Data, $null) } catch { continue }
+            $Parsed.PSObject.Properties.Add([psnoteproperty]::new('Tenant', $Tenant))
+            $Parsed
+        }
+    })
+```
+
+  A single-tenant read without `-ByTenant` also returns the `<Type>-Count` marker row: skip it. Real examples:
+  `Invoke-ListSharepointQuota.ps1`, `Invoke-ListServiceHealthIssues.ps1` (which also collapses the same issue across
+  tenants through a dictionary).
+- Don't hand-roll the AllTenants loop (`Get-Tenants` plus a `-Partition` read per tenant, a closure that tallies
+  failures, a check of the `<Type>-Count` row against the rows read). `-ByTenant` and `Get-CIPPReportPage` already
+  scope to the caller's tenants, skip tenants with nothing cached and page by tenant.
+- Request flags compare with `-eq $true` (`$Request.Query.manualPagination -eq $true`), never `-eq 'true'`;
+  `backend/Tests/Api/EntrypointBooleanFlags.Tests.ps1` fails the build on the string form.
 
 **Graph request cache**, for a Graph endpoint without a CIPPDB type:
 `Get-GraphRequestList -TenantFilter 'AllTenants' -Endpoint '<path>' [-Parameters @{ '$filter' = ... }] [-AsApp $true] -CacheStatus $CacheStatus`.
@@ -194,6 +251,7 @@ selector's `ListTenantGroups?TenantSelector=true` lists no groups and the dispat
   All Tenants path honours the request scope (`Get-Tenants`, `Get-CIPPDbItem -TenantFilter allTenants`,
   `Select-CippAllowedTenantData`). The dispatcher runs it with `tenantFilter=AllTenants` and `tenantGroup` in the query,
   narrowed to the group's tenants. `Test-CIPPAccess` refuses a group on an endpoint without the flag, and on any write.
+  So an endpoint never sees `group:` in `tenantFilter`: don't add `-like 'group:*'` guards.
 - **Frontend:** a page accepts a group with `tenantGroupSupport={true}` on its layout. The selection
   (`settings.currentTenant`) is `'group:<id>'` for a group, so every request built from it uses
   `tenantScope(selection)` from `utils/tenant-selection`, which returns `{ tenantFilter }` or `{ tenantGroup }`.
@@ -202,6 +260,12 @@ selector's `ListTenantGroups?TenantSelector=true` lists no groups and the dispat
   A page that never uses the selected tenant (settings, templates) sets `usesTenant={false}` on its layout: with a
   group selected it is not blocked and runs as it does with All Tenants. Any other page without `tenantGroupSupport`
   shows a "pick a tenant or All Tenants" notice.
+- **Membership:** `EditTenant` adds or removes one tenant for anyone who reaches that tenant, except on groups that
+  scope a custom role (`Get-CippRoleScopeGroupId`), which also need access to the group itself. Group settings and bulk
+  membership (`ExecTenantGroup`) need unrestricted group access. `ListTenantGroups` reports both to the frontend as
+  `MembershipLocked` per group and `CanManageGroups`. `ListTenantGroups?MembershipPicker=true` (Edit Tenant only) and
+  `ListTenantDetails` add name-only entries (`Get-CippTenantGroupStub`) for groups outside the caller's scope that
+  `EditTenant` lets them change; what those two show and what `EditTenant` removes by omission must stay the same set.
 
 ---
 
@@ -237,3 +301,6 @@ selector's `ListTenantGroups?TenantSelector=true` lists no groups and the dispat
 - Pin a helper's new contract with `Should -Throw -ExceptionType ([System.ArgumentException])`, or by asserting its
   per-item `state` results.
 - Always run `Invoke-Pester -Path backend/Tests/Static` (it includes the catch-block guard).
+- Then call the endpoint over HTTP the way the frontend does (`http://127.0.0.1:5196/api/<Name>`), including the
+  no-parameters default case and AllTenants. A passing unit test of the new branch is not proof the default path works.
+- A page that reads the endpoint keys its query on the selected tenant (AGENTS.md §4, "Frontend design rules").

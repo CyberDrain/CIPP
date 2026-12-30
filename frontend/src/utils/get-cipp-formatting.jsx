@@ -6,6 +6,7 @@ import { Box } from '@mui/system'
 import { formatCellText } from '../components/CippTable/CippCellText'
 import { CippCopyToClipBoard } from '../components/CippComponents/CippCopyToClipboard'
 import { getCippLicenseTranslation } from './get-cipp-license-translation'
+import { formatBytes } from './instance-diagnostics'
 import CippDataTableButton from '../components/CippTable/CippDataTableButton'
 
 /**
@@ -38,6 +39,7 @@ import { CollapsibleChipList } from '../components/CippComponents/CollapsibleChi
 import countryList from '../data/countryList.json'
 import { getStandards } from './standards-data'
 import { parseCippDate } from './parse-cipp-date'
+import { archiveStatusLabel } from './sharepoint-archive'
 
 // Helper function to convert country codes to country names
 const getCountryNameFromCode = (countryCode) => {
@@ -81,6 +83,7 @@ const readablePolicyTypeName = (value) => {
 }
 
 const absoluteDateArray = [
+  'uploadedDate',
   'WindowStart',
   'WindowEnd',
   'CreatedUtc',
@@ -142,6 +145,11 @@ const timeAgoArray = [
   'RecordedAt', // Container update history
   'directTenantAuthDate', // Direct tenant service account
   'ServiceAccountLastAuth', // Direct tenant service account
+  'firstSync', // Mailbox mobile devices
+  'lastSyncAttempt', // Mailbox mobile devices
+  'lastSuccessSync', // Mailbox mobile devices
+  'accountOnlyWipeRequestTime', // Mailbox mobile devices
+  'accountOnlyWipeAckTime', // Mailbox mobile devices
 ]
 
 const matchDateTime =
@@ -367,6 +375,7 @@ export const getCippFormatting = (
     cellName === 'fileStreamSizeInBytes' ||
     cellName === 'cleanupReclaimBytes' ||
     cellName === 'versionEstimateBytes' ||
+    cellName === 'packageSizeInBytes' ||
     cellName === 'ArchiveSize'
   ) {
     //convert bytes to GB
@@ -374,6 +383,7 @@ export const getCippFormatting = (
     if (bytes === null || bytes === undefined) {
       if (
         cellName === 'cleanupReclaimBytes' ||
+        cellName === 'packageSizeInBytes' ||
         cellName === 'versionEstimateBytes'
       ) {
         return isText ? '—' : formatCellText('—', isText)
@@ -391,8 +401,15 @@ export const getCippFormatting = (
     ) {
       return isText ? '—' : formatCellText('—', isText)
     }
+    if (cellName === 'packageSizeInBytes') {
+      return formatCellText(formatBytes(bytes), isText)
+    }
     const gb = bytes / 1024 / 1024 / 1024
     return formatCellText(`${gb.toFixed(2)} GB`, isText)
+  }
+
+  if (cellName === 'archiveStatus' && archiveStatusLabel(data) !== data) {
+    return formatCellText(archiveStatusLabel(data), isText)
   }
 
   if (cellName === 'cleanupSignals') {
@@ -586,15 +603,17 @@ export const getCippFormatting = (
     )
   }
 
-  if (cellName === 'ScoreExplanation') {
+  // Findings are {Check, Finding} objects and fall through to the table button; older results are one string.
+  if (cellName === 'ScoreExplanation' && (typeof data === 'string' || (Array.isArray(data) && !data.length))) {
+    const label = typeof data === 'string' ? data : 'No issues'
     return isText ? (
-      data
+      label
     ) : (
-      <Chip variant="outlined" label={data} size="small" color="info" />
+      <Chip variant="outlined" label={label} size="small" color="info" />
     )
   }
 
-  if (cellName === 'DMARCActionPolicy') {
+  if (cellName === 'DMARCActionPolicy' || cellName === 'DMARCSubdomainPolicy') {
     if (data === '') {
       data = 'No DMARC Action'
     }

@@ -6,8 +6,6 @@ description: Review all Conditional Access Policies per tenant
 
 This page lists the Conditional Access policies on the selected tenant, flattened into a single table so you can compare policies at a glance rather than opening each one. CIPP resolves the GUIDs Microsoft stores for users, groups, applications, roles, and named locations into display names, so the table reads as names rather than identifiers.
 
-This page supports the All Tenants view. The first time you select it, CIPP queues a background collection across every tenant and shows a message asking you to check back in a few minutes. Results are cached for an hour, so subsequent loads are immediate.
-
 ## Action Buttons
 
 <details>
@@ -63,7 +61,6 @@ CIPP flattens each policy's nested conditions into single columns and resolves i
 
 | Column                  | Description                                                                     |
 | ----------------------- | ------------------------------------------------------------------------------- |
-| Tenant                  | The tenant the policy belongs to. Most useful in the All Tenants view.          |
 | Display Name            | The name of the policy.                                                         |
 | State                   | Whether the policy is enabled, disabled, or in report-only mode.                |
 | Modified Date Time      | When the policy was last changed.                                               |
@@ -96,6 +93,8 @@ The Extended Info flyout shows the policy's complete raw JSON, including conditi
 ## Template Creation
 
 **Create template based on policy** saves a policy as a reusable template, which then appears in list-template.
+
+To refresh a template after the policy changed in the tenant, turn on **Replace the template with the same name**: the template is updated in place, keeping its package, instead of a second copy being added. Turn on **Keep the variables added to that template** as well to keep any `%variables%` you put in it: each setting that held a variable keeps it, and every other setting takes the tenant's current value. If a setting holding a variable is gone from the policy, the result lists that variable. When two templates have the same name, nothing is saved; rename one first.
 
 Every property of the policy is captured. Inclusions and exclusions are stored in a form CIPP can translate on redeployment, and everything else carries across, including named locations, authentication strengths, and session controls.
 

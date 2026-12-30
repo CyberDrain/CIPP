@@ -3,6 +3,8 @@
   "label": "PIM Role Settings Template",
   "cat": "Templates",
   "tag": [
+    "CIS M365 7.0.0 (5.3.4)",
+    "CIS M365 7.0.0 (5.3.5)",
     "CMMC (AC.L2-3.1.5)",
     "FedRAMP B-D (KSI-IAM-JIT)",
     "NIST SP 800-171 (3.1.5)"
@@ -14,6 +16,10 @@
   "impactColour": "danger",
   "addedDate": "2026-08-23",
   "powershellEquivalent": "Update-MgBetaPolicyRoleManagementPolicyRule",
+  "appliesToTest": [
+    "CIS_5_3_4",
+    "CIS_5_3_5"
+  ],
   "recommendedBy": [
     "CIPP"
   ],

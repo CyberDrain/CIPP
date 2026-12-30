@@ -47,7 +47,7 @@ function Invoke-ListSiteUserAccess {
 
     try {
         # --- Resolve the user and every group they are in, nested groups included ---
-        $User = New-GraphGetRequest -uri "https://graph.microsoft.com/v1.0/users/$UserPrincipalName`?`$select=id,displayName,userPrincipalName,mail,userType" -tenantid $TenantFilter -AsApp $true
+        $User = New-GraphGetRequest -uri "https://graph.microsoft.com/v1.0/users/$([uri]::EscapeDataString($UserPrincipalName))?`$select=id,displayName,userPrincipalName,mail,userType" -tenantid $TenantFilter -AsApp $true
         if (-not $User.id) {
             return ([HttpResponseContext]@{ StatusCode = [HttpStatusCode]::NotFound; Body = @{ 'Results' = "User $UserPrincipalName was not found in this tenant." } })
         }
@@ -85,7 +85,7 @@ function Invoke-ListSiteUserAccess {
 
             # Tenant-wide claims resolve to every internal user.
             if ($LoginName -like 'c:0(.s|true*') { return @{ Route = 'Tenant-wide claim'; Via = 'Everyone (includes external users)' } }
-            if ($LoginName -like '*spo-grid-all-users*') { return @{ Route = 'Tenant-wide claim'; Via = 'Everyone except external users' } }
+            if ($LoginName -like '*spo-grid-all-users*' -and $User.userType -ne 'Guest') { return @{ Route = 'Tenant-wide claim'; Via = 'Everyone except external users' } }
             if ($LoginName -like 'c:0!.s|windows*') { return @{ Route = 'Tenant-wide claim'; Via = 'All Users' } }
 
             # A permission granted straight to this person.
@@ -234,7 +234,7 @@ function Invoke-ListSiteUserAccess {
         $ErrorMessage = Get-CippException -Exception $_
         $Results = "Failed to check access: $($ErrorMessage.NormalizedError)"
         Write-LogMessage -Headers $Request.Headers -API $APIName -tenant $TenantFilter -message $Results -sev Error -LogData $ErrorMessage
-        $StatusCode = [HttpStatusCode]::InternalServerError
+        $StatusCode = Get-CippErrorStatusCode -ErrorRecord $_
     }
 
     return ([HttpResponseContext]@{

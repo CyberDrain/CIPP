@@ -29,6 +29,7 @@ function Push-DomainAnalyserDomain {
         $Resolver = 'Google'
     }
     Set-DnsResolver -Resolver $Resolver
+    Register-CIPPMailProviders
 
     $Domain = $DomainObject.RowKey
     # Microsoft hosts the DNS for onmicrosoft.com domains, so DNSSEC and MTA-STS cannot be configured and are not scored
@@ -50,17 +51,20 @@ function Push-DomainAnalyserDomain {
         ExpectedSPFRecord      = ''
         ActualSPFRecord        = ''
         SPFPassAll             = ''
+        SPFLookupCount         = $null
         ActualMXRecords        = ''
         MXPassTest             = ''
         DMARCPresent           = ''
         DMARCFullPolicy        = ''
         DMARCActionPolicy      = ''
+        DMARCSubdomainPolicy   = ''
         DMARCReportingActive   = ''
         DMARCPercentagePass    = ''
         DNSSECPresent          = ''
         MailProvider           = ''
         DKIMEnabled            = ''
         DKIMRecords            = ''
+        DKIMKeySize            = $null
         MSCNAMEDKIMSelectors   = ''
         EnterpriseEnrollment   = ''
         EnterpriseRegistration = ''
@@ -89,7 +93,9 @@ function Push-DomainAnalyserDomain {
 
     $ScoreDomain = 0
     # Setup Score Explanation
-    $ScoreExplanation = [System.Collections.Generic.List[string]]::new()
+    $ScoreExplanation = [System.Collections.Generic.List[object]]::new()
+    # Points is what the finding costs the score; 0 for checks that are reported but not scored.
+    $Explain = { param($Check, $Finding, $Points = 0) $ScoreExplanation.Add([PSCustomObject]@{ Check = $Check; Finding = $Finding; Points = $Points }) }
 
     #Region MX Check
     $MXRecord = Read-MXRecord -Domain $Domain -ErrorAction Stop
@@ -111,7 +117,7 @@ function Push-DomainAnalyserDomain {
         $Result.MXPassTest = $true
         $ScoreDomain += $Scores.MXRecommended
     } else {
-        $ScoreExplanation.Add('MX record did not pass validation') | Out-Null
+        & $Explain 'MX' 'MX record did not pass validation' $Scores.MXRecommended
     }
 
     if ([string]::IsNullOrEmpty($MXRecord.MailProvider)) {
@@ -127,14 +133,15 @@ function Push-DomainAnalyserDomain {
         $SPFRecord = Read-SpfRecord -Domain $Domain -ErrorAction Stop
         if ($SPFRecord.RecordCount -gt 0) {
             $Result.ActualSPFRecord = $SPFRecord.Record
+            $Result.SPFLookupCount = $SPFRecord.LookupCount
             if ($SPFRecord.RecordCount -eq 1) {
                 $ScoreDomain += $Scores.SPFPresent
             } else {
-                $ScoreExplanation.Add('Multiple SPF records detected') | Out-Null
+                & $Explain 'SPF' 'Multiple SPF records detected' $Scores.SPFPresent
             }
         } else {
             $Result.ActualSPFRecord = 'No SPF Record'
-            $ScoreExplanation.Add('No SPF Record Found') | Out-Null
+            & $Explain 'SPF' 'No SPF Record Found' $Scores.SPFPresent
         }
     } catch {
         $Message = 'SPF Error'
@@ -151,34 +158,53 @@ function Push-DomainAnalyserDomain {
         $ScoreDomain += $Scores.SPFCorrectAll
         $Result.SPFPassAll = $true
     } else {
-        $ScoreExplanation.Add('SPF record did not pass validation') | Out-Null
+        & $Explain 'SPF' 'SPF record did not pass validation' $Scores.SPFCorrectAll
     }
     #EndRegion SPF Check
 
     #Region DMARC Check
     try {
         $DMARCPolicy = Read-DmarcPolicy -Domain $Domain -ErrorAction Stop
+        $Policy = $DMARCPolicy.Policy
+        $SubdomainPolicy = $DMARCPolicy.SubdomainPolicy
 
         if ([string]::IsNullOrEmpty($DMARCPolicy.Record)) {
             $Result.DMARCPresent = $false
-            $ScoreExplanation.Add('No DMARC Records Found') | Out-Null
+            & $Explain 'DMARC' 'No DMARC Records Found' ($Scores.DMARCPresent + $Scores.DMARCSetReject + $Scores.DMARCReportingActive + $Scores.DMARCPercentageGood)
         } else {
             $Result.DMARCPresent = $true
             $ScoreDomain += $Scores.DMARCPresent
 
             $Result.DMARCFullPolicy = $DMARCPolicy.Record
-            if ($DMARCPolicy.Policy -eq 'reject' -and $DMARCPolicy.SubdomainPolicy -eq 'reject') {
+            $Result.DMARCSubdomainPolicy = [cultureinfo]::InvariantCulture.TextInfo.ToTitleCase("$SubdomainPolicy")
+            # A weaker subdomain policy costs the reject bonus, never more: p=reject must not score below p=quarantine.
+            $SubdomainPenalty = 0
+            if ($Policy -eq 'reject') {
                 $Result.DMARCActionPolicy = 'Reject'
-                $ScoreDomain += $Scores.DMARCSetReject
+                if ($SubdomainPolicy -eq 'reject') {
+                    $ScoreDomain += $Scores.DMARCSetReject
+                } else {
+                    $ScoreDomain += $Scores.DMARCSetQuarantine
+                    $SubdomainPenalty = $Scores.DMARCSetReject - $Scores.DMARCSetQuarantine
+                }
             }
-            if ($DMARCPolicy.Policy -eq 'none') {
+            # sp covers every subdomain, including unused ones nobody remembers.
+            if ($Policy -ne 'none' -and $SubdomainPolicy -eq 'none') {
+                & $Explain 'DMARC' 'DMARC subdomain policy is none, so any subdomain can be spoofed. Set sp=reject' $SubdomainPenalty
+            } elseif ($Policy -eq 'reject' -and $SubdomainPolicy -ne 'reject') {
+                & $Explain 'DMARC' "DMARC subdomain policy is only $SubdomainPolicy. Set sp=reject" $SubdomainPenalty
+            }
+            if ($Policy -notin 'none', 'quarantine', 'reject') {
+                & $Explain 'DMARC' 'DMARC policy is missing or not valid. Set p=reject' $Scores.DMARCSetReject
+            }
+            if ($Policy -eq 'none') {
                 $Result.DMARCActionPolicy = 'None'
-                $ScoreExplanation.Add('DMARC is not being enforced') | Out-Null
+                & $Explain 'DMARC' 'DMARC is not being enforced' $Scores.DMARCSetReject
             }
-            if ($DMARCPolicy.Policy -eq 'quarantine') {
+            if ($Policy -eq 'quarantine') {
                 $Result.DMARCActionPolicy = 'Quarantine'
                 $ScoreDomain += $Scores.DMARCSetQuarantine
-                $ScoreExplanation.Add('DMARC Partially Enforced with quarantine') | Out-Null
+                & $Explain 'DMARC' 'DMARC Partially Enforced with quarantine' ($Scores.DMARCSetReject - $Scores.DMARCSetQuarantine)
             }
 
             $ReportEmailCount = $DMARCPolicy.ReportingEmails | Measure-Object | Select-Object -ExpandProperty Count
@@ -187,7 +213,7 @@ function Push-DomainAnalyserDomain {
                 $ScoreDomain += $Scores.DMARCReportingActive
             } else {
                 $Result.DMARCReportingActive = $False
-                $ScoreExplanation.Add('DMARC Reporting not Configured') | Out-Null
+                & $Explain 'DMARC' 'DMARC Reporting not Configured' $Scores.DMARCReportingActive
             }
 
             if ($DMARCPolicy.Percent -eq 100) {
@@ -195,7 +221,7 @@ function Push-DomainAnalyserDomain {
                 $ScoreDomain += $Scores.DMARCPercentageGood
             } else {
                 $Result.DMARCPercentagePass = $false
-                $ScoreExplanation.Add('DMARC Not Checking All Messages') | Out-Null
+                & $Explain 'DMARC' 'DMARC Not Checking All Messages' $Scores.DMARCPercentageGood
             }
         }
     } catch {
@@ -215,7 +241,7 @@ function Push-DomainAnalyserDomain {
             if (-not $IsMicrosoftDomain) { $ScoreDomain = $ScoreDomain + $Scores.DNSSECPresent }
         } else {
             $Result.DNSSECPresent = $false
-            if (-not $IsMicrosoftDomain) { $ScoreExplanation.Add('DNSSEC Not Configured or Enabled') | Out-Null }
+            if (-not $IsMicrosoftDomain) { & $Explain 'DNSSEC' 'DNSSEC Not Configured or Enabled' $Scores.DNSSECPresent }
         }
     } catch {
         $Message = 'DNSSEC Error'
@@ -243,15 +269,23 @@ function Push-DomainAnalyserDomain {
         $DkimRecord = Read-DkimRecord @DkimParams -ErrorAction Stop
 
         $DkimRecordCount = $DkimRecord.Records | Measure-Object | Select-Object -ExpandProperty Count
+        # The weakest key is the one a forger would go after
+        foreach ($DkimEntry in $DkimRecord.Records) {
+            $KeySize = $DkimEntry.PublicKeyInfo.KeySize -as [int]
+            if ($KeySize -gt 0 -and ($null -eq $Result.DKIMKeySize -or $KeySize -lt $Result.DKIMKeySize)) { $Result.DKIMKeySize = $KeySize }
+        }
         $DkimFailCount = $DkimRecord.ValidationFails | Measure-Object | Select-Object -ExpandProperty Count
         #$DkimWarnCount = $DkimRecord.ValidationWarns | Measure-Object | Select-Object -ExpandProperty Count
         if ($DkimRecordCount -gt 0 -and $DkimFailCount -eq 0) {
             $Result.DKIMEnabled = $true
             $ScoreDomain += $Scores.DKIMActiveAndWorking
             $Result.DKIMRecords = $DkimRecord.Records | Select-Object Selector, Record
+            if ($null -ne $Result.DKIMKeySize -and $Result.DKIMKeySize -lt 2048) {
+                & $Explain 'DKIM' "DKIM key is only $($Result.DKIMKeySize) bit. Rotate to a 2048 bit key"
+            }
         } else {
             $Result.DKIMEnabled = $false
-            $ScoreExplanation.Add('DKIM Not Configured') | Out-Null
+            & $Explain 'DKIM' 'DKIM Not Configured' $Scores.DKIMActiveAndWorking
         }
 
         # Persist the selectors the analyser just discovered so GetDkimSelectors reads them from the
@@ -282,14 +316,14 @@ function Push-DomainAnalyserDomain {
                 $Result.EnterpriseEnrollment = 'Correct'
             } elseif ($EnrollmentCNAME -eq 'enterpriseenrollment.manage.microsoft.com') {
                 $Result.EnterpriseEnrollment = 'Legacy'
-                $ScoreExplanation.Add('Enterprise Enrollment CNAME points to legacy endpoint (enterpriseenrollment.manage.microsoft.com)') | Out-Null
+                & $Explain 'Intune Enrollment' 'Enterprise Enrollment CNAME points to legacy endpoint (enterpriseenrollment.manage.microsoft.com)'
             } else {
                 $Result.EnterpriseEnrollment = "Unexpected: $EnrollmentCNAME"
-                $ScoreExplanation.Add('Enterprise Enrollment CNAME points to unexpected target') | Out-Null
+                & $Explain 'Intune Enrollment' 'Enterprise Enrollment CNAME points to unexpected target'
             }
         } else {
             $Result.EnterpriseEnrollment = 'No CNAME'
-            $ScoreExplanation.Add('No Enterprise Enrollment CNAME record found') | Out-Null
+            & $Explain 'Intune Enrollment' 'No Enterprise Enrollment CNAME record found'
         }
     } catch {
         $Result.EnterpriseEnrollment = 'Error'
@@ -305,11 +339,11 @@ function Push-DomainAnalyserDomain {
                 $Result.EnterpriseRegistration = 'Correct'
             } else {
                 $Result.EnterpriseRegistration = "Unexpected: $RegistrationCNAME"
-                $ScoreExplanation.Add('Enterprise Registration CNAME points to unexpected target') | Out-Null
+                & $Explain 'Intune Enrollment' 'Enterprise Registration CNAME points to unexpected target'
             }
         } else {
             $Result.EnterpriseRegistration = 'No CNAME'
-            $ScoreExplanation.Add('No Enterprise Registration CNAME record found') | Out-Null
+            & $Explain 'Intune Enrollment' 'No Enterprise Registration CNAME record found'
         }
     } catch {
         $Result.EnterpriseRegistration = 'Error'
@@ -326,10 +360,10 @@ function Push-DomainAnalyserDomain {
             $Result.AutoDiscover = 'Correct'
         } elseif ($AutoDiscoverFailCount -eq 0) {
             $Result.AutoDiscover = "$($AutoDiscoverRecord.RecordType): $($AutoDiscoverRecord.Record)"
-            $ScoreExplanation.Add("AutoDiscover $($AutoDiscoverRecord.RecordType) record points to unexpected target") | Out-Null
+            & $Explain 'AutoDiscover' "AutoDiscover $($AutoDiscoverRecord.RecordType) record points to unexpected target"
         } else {
             $Result.AutoDiscover = 'No Record'
-            $ScoreExplanation.Add('No AutoDiscover DNS record found') | Out-Null
+            & $Explain 'AutoDiscover' 'No AutoDiscover DNS record found'
         }
     } catch {
         $Result.AutoDiscover = 'Error'
@@ -355,9 +389,9 @@ function Push-DomainAnalyserDomain {
                 'Enforced' { $ScoreDomain = $ScoreDomain + $Scores.MTASTSEnforced }
                 'Testing' {
                     $ScoreDomain = $ScoreDomain + $Scores.MTASTSTesting
-                    $ScoreExplanation.Add('MTA-STS policy is in testing mode') | Out-Null
+                    & $Explain 'MTA-STS' 'MTA-STS policy is in testing mode' ($Scores.MTASTSEnforced - $Scores.MTASTSTesting)
                 }
-                default { $ScoreExplanation.Add("MTA-STS $($Result.MTASTS.ToLower())") | Out-Null }
+                default { & $Explain 'MTA-STS' "MTA-STS $($Result.MTASTS.ToLower())" $Scores.MTASTSEnforced }
             }
         }
     } catch {
@@ -426,7 +460,7 @@ function Push-DomainAnalyserDomain {
     # Final Score
     $Result.Score = $ScoreDomain
     $Result.ScorePercentage = [int](($Result.Score / $Result.MaximumScore) * 100)
-    $Result.ScoreExplanation = ($ScoreExplanation) -join ', '
+    $Result.ScoreExplanation = @($ScoreExplanation)
 
     $Json = (ConvertTo-Json -InputObject $Result -Depth 5 -Compress).ToString()
 

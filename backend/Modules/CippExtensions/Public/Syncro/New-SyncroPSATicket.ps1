@@ -87,7 +87,6 @@ function New-SyncroPSATicket {
 
     $Body = ConvertTo-Json -InputObject $Ticket -Depth 10 -Compress
     Write-Information 'Sending ticket to Syncro'
-    Write-Information $Body
     try {
         if ($PSCmdlet.ShouldProcess('Send ticket to Syncro', 'Create ticket')) {
             $Response = Invoke-SyncroRequest -Configuration $Configuration -Endpoint '/tickets' -Method POST -Body $Body
@@ -107,7 +106,6 @@ function New-SyncroPSATicket {
         }
         Write-LogMessage -message "Failed to send ticket to Syncro: $Message" -API 'SyncroTicket' -sev Error -LogData (Get-CippException -Exception $_)
         Write-Information "Failed to send ticket to Syncro: $Message"
-        Write-Information "Body we tried to ship: $Body"
         return "Failed to send ticket to Syncro: $Message"
     }
 }

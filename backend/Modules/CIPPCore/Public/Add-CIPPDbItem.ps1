@@ -69,10 +69,6 @@ function Add-CIPPDbItem {
         $ShapeSampleSize = 10
         $ShapeMaxFields = 300
 
-        # Cache regex instances so each row pays only the match cost, not regex compilation.
-        # Two passes preserve the original semantics: path/wildcard chars → '_', control chars → stripped.
-        $RowKeyPathRegex = [regex]::new('[/\\#?]')
-        $RowKeyControlRegex = [regex]::new('[\u0000-\u001F\u007F-\u009F]')
         $HasToJson = [bool](('CIPP.CippJson' -as [type])?.GetMethod('ToJson'))
 
         if ($TenantFilter -match '^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$') {
@@ -94,7 +90,8 @@ function Add-CIPPDbItem {
         foreach ($Item in @($InputObject)) {
             if ($null -eq $Item) { continue }
             $ItemId = $Item.ExternalDirectoryObjectId ?? $Item.id ?? $Item.Identity ?? $Item.skuId ?? $Item.userPrincipalName ?? [guid]::NewGuid().ToString()
-            $RowKey = $RowKeyControlRegex.Replace($RowKeyPathRegex.Replace("$Type-$ItemId", '_'), '')
+            # Same as ConvertTo-CIPPTableKey, inlined because it runs per row
+            $RowKey = "$Type-$ItemId" -replace '[/\\#?]', '_' -replace '[\u0000-\u001F\u007F-\u009F]', ''
             if ($SeenInBatch.Add($RowKey)) {
                 # Piping a list into ConvertTo-Json unrolls it, so lists keep the old path
                 $Data = if ($HasToJson -and $Item -isnot [System.Collections.IList]) { [CIPP.CippJson]::ToJson($Item, 100) }
@@ -134,7 +131,7 @@ function Add-CIPPDbItem {
         # Empty collections only clear existing data when the caller explicitly confirms
         # the response was authoritative by passing -ClearOnEmpty.
         if (-not $Count.IsPresent -and -not $Append.IsPresent -and ($TotalProcessed -gt 0 -or $ClearOnEmpty.IsPresent)) {
-            $Filter = "PartitionKey eq '{0}' and RowKey ge '{1}-' and RowKey lt '{1}0'" -f $TenantFilter, $Type
+            $Filter = "PartitionKey eq '{0}' and RowKey ge '{1}-' and RowKey lt '{1}0'" -f (ConvertTo-CIPPODataFilterValue -Value $TenantFilter), (ConvertTo-CIPPODataFilterValue -Value $Type)
 
             # The Timestamp predicate is NARROWING ONLY: it lets the service return candidate
             # orphans instead of every row of this type for the tenant, which at the end of a
@@ -178,7 +175,7 @@ function Add-CIPPDbItem {
             # already recorded is kept rather than wiped.
             $ExistingCount = $null
             if ($Append.IsPresent -or $ShapeFields.PSBase.Count -eq 0) {
-                $Filter = "PartitionKey eq '{0}' and RowKey eq '{1}-Count'" -f $TenantFilter, $Type
+                $Filter = "PartitionKey eq '{0}' and RowKey eq '{1}-Count'" -f (ConvertTo-CIPPODataFilterValue -Value $TenantFilter), (ConvertTo-CIPPODataFilterValue -Value $Type)
                 $ExistingCount = Get-CIPPAzDataTableEntity @Table -Filter $Filter
             }
             if ($Append.IsPresent -and $ExistingCount.DataCount) { $NewCount += [int]$ExistingCount.DataCount }
@@ -193,13 +190,11 @@ function Add-CIPPDbItem {
                 fields    = @(foreach ($Name in $ShapeFields.PSBase.Keys) { @{ name = $Name; type = $ShapeFields[$Name] } })
                 sampledAt = (Get-Date).ToUniversalTime().ToString('o')
             } -Depth 5 -Compress
-            $null = Add-CIPPAzDataTableEntity @Table -Entity @{
-                PartitionKey = $TenantFilter
-                RowKey       = "$Type-Count"
-                DataCount    = [int]$NewCount
-                Type         = $Type
-                Shape        = [string]$ShapeJson
-            } -Force
+            # The CippCounts copy lets count reads skip the data rows; '<Type>|<tenant>' keeps a type's counts together
+            $null = Add-CIPPAzDataTableEntity @Table -Entity @(
+                @{ PartitionKey = $TenantFilter; RowKey = "$Type-Count"; DataCount = [int]$NewCount; Type = $Type; Shape = [string]$ShapeJson }
+                @{ PartitionKey = 'CippCounts'; RowKey = "$Type|$TenantFilter"; Tenant = $TenantFilter; DataCount = [int]$NewCount; Type = $Type; Shape = [string]$ShapeJson }
+            ) -Force
         }
 
         Write-LogMessage -API 'CIPPDbItem' -tenant $TenantFilter -message "Added $TotalProcessed items of type $Type" -sev Debug

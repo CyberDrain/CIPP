@@ -10,6 +10,7 @@
     "mdo_bulkspamaction",
     "mdo_phisspamacation",
     "mdo_highconfidencephishaction",
+    "mdo_bulkthreshold",
     "mdo_quarantineretentionperiod",
     "mdo_zapspam",
     "mdo_zapphish",
@@ -33,6 +34,7 @@
     "EXCHANGE_S_STANDARD",
     "EXCHANGE_S_ENTERPRISE",
     "EXCHANGE_S_STANDARD_GOV",
+    "EXCHANGE_S_DESKLESS",
     "EXCHANGE_S_ENTERPRISE_GOV",
     "EXCHANGE_LITE"
   ],

@@ -96,8 +96,11 @@ export const CippFormTenantSelector = ({
     formControl.setValue(name, expanded, { shouldDirty: true, shouldValidate: true });
   }, [selected, expandGroups, options, formControl, name]);
 
+  // A picked option carries its tenant's defaults into the form, so never offer them from a cached list mid-refetch
+  const tenantListReady = tenantList.isSuccess && !(includeDefaults && tenantList.isFetching);
+
   useEffect(() => {
-    if (tenantList.isSuccess && (!(includeGroups || expandGroups) || tenantGroupList.isSuccess)) {
+    if (tenantListReady && (!(includeGroups || expandGroups) || tenantGroupList.isSuccess)) {
       const tenantData = Array.isArray(tenantList.data)
         ? tenantList.data.map((tenant) => ({
             value: tenant[valueField],
@@ -136,7 +139,15 @@ export const CippFormTenantSelector = ({
 
       setOptions([...tenantData, ...groupData]);
     }
-  }, [tenantList.isSuccess, tenantGroupList.isSuccess, includeGroups, expandGroups, includeDefaults]);
+  }, [
+    tenantListReady,
+    tenantList.data,
+    tenantGroupList.isSuccess,
+    tenantGroupList.data,
+    includeGroups,
+    expandGroups,
+    includeDefaults,
+  ]);
 
   return (
     <CippFormComponent

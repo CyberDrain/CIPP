@@ -55,6 +55,11 @@
     "description": "Authentication methods policy configuration"
   },
   {
+    "type": "DirectoryRecommendationConfiguration",
+    "friendlyName": "Recommendation Settings",
+    "description": "Whether Entra emails admins about new recommendations"
+  },
+  {
     "type": "DirectoryRecommendations",
     "friendlyName": "Directory Recommendations",
     "description": "Azure AD directory recommendations"
@@ -78,6 +83,11 @@
     "type": "CrossTenantAccessPolicy",
     "friendlyName": "Cross-Tenant Access Policy",
     "description": "Cross-tenant access policy configuration"
+  },
+  {
+    "type": "CrossTenantPartners",
+    "friendlyName": "Cross-Tenant Partner Organisations",
+    "description": "Cross-tenant access settings for each partner organisation"
   },
   {
     "type": "DefaultAppManagementPolicy",
@@ -146,6 +156,11 @@
     "description": "All active directory role assignments with their principal, including custom roles and administrative unit scopes"
   },
   {
+    "type": "GDAPAccessAssignments",
+    "friendlyName": "GDAP Access Assignments",
+    "description": "For a partner tenant: the roles each of its security groups holds in customer tenants through active GDAP relationships, and in how many customers"
+  },
+  {
     "type": "AdministrativeUnits",
     "friendlyName": "Administrative Units",
     "description": "Administrative unit ids and names"
@@ -199,6 +214,11 @@
     "type": "DelegatedGrantChanges",
     "friendlyName": "Delegated Grant Changes",
     "description": "Delegated permission grants added in the last 30 days and who added them, a user or an app (Entra ID P1)"
+  },
+  {
+    "type": "LicenseChanges",
+    "friendlyName": "Licence Changes",
+    "description": "Licences added to and removed from users in the last 30 days and who made the change, a user or an app (Entra ID P1)"
   },
   {
     "type": "OAuth2PermissionGrants",
@@ -261,6 +281,11 @@
     "description": "Exchange Online DKIM signing configuration"
   },
   {
+    "type": "ExoActiveSyncOrganizationSettings",
+    "friendlyName": "ActiveSync Organization Settings",
+    "description": "Default access level for new mobile devices (Allow, Block or Quarantine)"
+  },
+  {
     "type": "ExoOrganizationConfig",
     "friendlyName": "Exchange Organization Config",
     "description": "Exchange Online organization configuration"
@@ -316,6 +341,11 @@
     "description": "Exchange Online sharing policies"
   },
   {
+    "type": "ExoOrganizationRelationship",
+    "friendlyName": "Exchange Organization Relationship",
+    "description": "Exchange Online organization relationships (cross-tenant free/busy and MailTips)"
+  },
+  {
     "type": "ExoAdminAuditLogConfig",
     "friendlyName": "Exchange Admin Audit Log Config",
     "description": "Exchange Online admin audit log configuration"
@@ -351,6 +381,11 @@
     "description": "High Volume Email accounts"
   },
   {
+    "type": "MobileDevices",
+    "friendlyName": "Mobile Devices",
+    "description": "Exchange ActiveSync and Outlook mobile devices with their access state"
+  },
+  {
     "type": "CASMailboxes",
     "friendlyName": "CAS Mailboxes",
     "description": "Client Access Server mailbox settings"
@@ -361,9 +396,14 @@
     "description": "Mailboxes with SMTP AUTH explicitly enabled despite the tenant default"
   },
   {
+    "type": "ExoMailboxAuditBypass",
+    "friendlyName": "Mailbox Audit Bypass",
+    "description": "Accounts with mailbox audit bypass enabled, whose actions are not written to mailbox audit logs"
+  },
+  {
     "type": "MailboxMessageConfiguration",
     "friendlyName": "Mailbox Message Configuration",
-    "description": "Default compose font name, size and colour of every user and shared mailbox (collected on demand)"
+    "description": "Outlook on the web compose settings (font, undo send, From/Bcc, read receipts) of every user and shared mailbox (collected on demand)"
   },
   {
     "type": "MailboxUsage",
@@ -493,6 +533,11 @@
     "description": "BitLocker encryption states for managed devices; Windows 365 Cloud PCs are marked encryptedByPlatform"
   },
   {
+    "type": "ManagedDeviceProtectionStates",
+    "friendlyName": "Managed Device Defender State",
+    "description": "Microsoft Defender antivirus state reported by each Intune managed device"
+  },
+  {
     "type": "IntuneAppProtectionPolicies",
     "friendlyName": "Intune App Protection Policies",
     "description": "Intune app protection policies for iOS and Android"
@@ -536,6 +581,16 @@
     "type": "DefenderCVEs",
     "friendlyName": "Defender CVEs",
     "description": "All Defender CVEs for Devices"
+  },
+  {
+    "type": "DefenderMachines",
+    "friendlyName": "Defender Devices",
+    "description": "Devices in Microsoft Defender for Endpoint with their health and antivirus status"
+  },
+  {
+    "type": "DefenderIndicators",
+    "friendlyName": "Defender Indicators",
+    "description": "Custom file, certificate, IP, URL and domain indicators in Microsoft Defender for Endpoint"
   },
   {
     "type": "AdminReportSettings",
@@ -591,6 +646,11 @@
     "type": "CopilotAdminSettings",
     "friendlyName": "Copilot Admin Settings",
     "description": "Microsoft 365 Copilot admin limited mode settings for Teams meetings"
+  },
+  {
+    "type": "CopilotSpendingPolicies",
+    "friendlyName": "Copilot Spending Policies",
+    "description": "Microsoft 365 Copilot spending policies with their credit limits, services, groups and alerts"
   },
   {
     "type": "CopilotPolicySettings",
@@ -747,9 +807,21 @@
     "description": "Advanced delivery URL allow entries for phishing simulations"
   },
   {
+    "type": "ExoSecOpsOverridePolicy",
+    "collectedBy": "ExoSecOpsConfig",
+    "friendlyName": "SecOps Override Policy",
+    "description": "Advanced delivery SecOps mailbox override policy"
+  },
+  {
+    "type": "ExoSecOpsOverrideRule",
+    "collectedBy": "ExoSecOpsConfig",
+    "friendlyName": "SecOps Override Rule",
+    "description": "Advanced delivery SecOps mailbox override rule and the policy it is bound to"
+  },
+  {
     "type": "ComplianceRetentionPolicies",
     "friendlyName": "Retention Compliance Policies",
-    "description": "Microsoft Purview retention compliance policies from the compliance portal"
+    "description": "Microsoft Purview retention compliance policies from the compliance portal, including Teams, Viva Engage and Copilot (app retention) policies"
   },
   {
     "type": "ComplianceRetentionRules",
@@ -823,5 +895,28 @@
     "type": "PlannerUserPolicies",
     "friendlyName": "Planner User Policies",
     "description": "Planner tenant-admin UserPolicy (block deleting tasks not created by self) for each enabled Planner-licensed member; collected on demand by the PlannerBlockTaskDelete baseline"
+  },
+  {
+    "type": "IntegratedApps",
+    "friendlyName": "Integrated Apps",
+    "description": "Microsoft 365 admin center Integrated apps: deployed apps, blocked store apps and org-wide app settings"
+  },
+  {
+    "type": "IntegratedAppsBlocked",
+    "collectedBy": "IntegratedApps",
+    "friendlyName": "Blocked Integrated Apps",
+    "description": "Store apps blocked for the whole organization in Integrated apps"
+  },
+  {
+    "type": "IntegratedAppSettings",
+    "collectedBy": "IntegratedApps",
+    "friendlyName": "Integrated Apps Settings",
+    "description": "Org-wide Integrated apps settings: Microsoft, third-party, certified-only and custom apps"
+  },
+  {
+    "type": "IntegratedAppsOutlook",
+    "collectedBy": "IntegratedApps",
+    "friendlyName": "Integrated Apps Outlook Add-ins",
+    "description": "Outlook add-ins installed for the organization through Exchange Online (Get-App -OrganizationApp)"
   }
 ]

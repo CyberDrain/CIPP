@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { CippIcons } from "../../utils/icon-registry"
 import { Button, Stack } from "@mui/material";
-import { useForm } from "react-hook-form";
+import { useForm, useFormState } from "react-hook-form";
 import { CippOffCanvas } from "./CippOffCanvas";
 import CippFormComponent from "./CippFormComponent";
 import { CippFormDomainSelector } from "./CippFormDomainSelector";
@@ -24,8 +24,11 @@ export const CippSharedMailboxDrawer = ({
       displayName: "",
       username: "",
       domain: null,
+      alias: "",
     },
   });
+
+  const { isValid } = useFormState({ control: formControl.control });
 
   const createSharedMailbox = ApiPostCall({
     urlFromData: true,
@@ -39,6 +42,7 @@ export const CippSharedMailboxDrawer = ({
       displayName: formData.displayName,
       username: formData.username,
       domain: formData.domain?.value,
+      alias: formData.alias,
     };
     createSharedMailbox.mutate({
       url: "/api/AddSharedMailbox",
@@ -53,6 +57,7 @@ export const CippSharedMailboxDrawer = ({
       displayName: "",
       username: "",
       domain: null,
+      alias: "",
     });
   };
 
@@ -64,6 +69,7 @@ export const CippSharedMailboxDrawer = ({
         displayName: "",
         username: "",
         domain: domain,
+        alias: "",
       });
     }
   }, [createSharedMailbox.isSuccess, formControl]);
@@ -90,7 +96,7 @@ export const CippSharedMailboxDrawer = ({
                 variant="contained"
                 color="primary"
                 onClick={handleSubmit}
-                disabled={createSharedMailbox.isPending}
+                disabled={createSharedMailbox.isPending || !isValid}
               >
                 {createSharedMailbox.isPending
                   ? "Creating Mailbox..."
@@ -113,6 +119,7 @@ export const CippSharedMailboxDrawer = ({
               name="displayName"
               formControl={formControl}
               validators={{ required: "Display Name is required" }}
+              required
             />
           </Grid>
 
@@ -123,6 +130,7 @@ export const CippSharedMailboxDrawer = ({
               name="username"
               formControl={formControl}
               validators={{ required: "Username is required" }}
+              required
             />
           </Grid>
           <Grid size={{ md: 6, xs: 12 }}>
@@ -131,6 +139,15 @@ export const CippSharedMailboxDrawer = ({
               name="domain"
               label="Domain"
               required
+            />
+          </Grid>
+          <Grid size={{ xs: 12 }}>
+            <CippFormComponent
+              type="textField"
+              label="Alias (optional)"
+              name="alias"
+              formControl={formControl}
+              helperText="A short unique name for the mailbox, not an email address (no @ or spaces). Only needed when the username is already in use on another domain."
             />
           </Grid>
         </Grid>

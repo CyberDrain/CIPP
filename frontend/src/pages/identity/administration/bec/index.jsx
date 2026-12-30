@@ -16,11 +16,18 @@ import { CippDataTable } from '../../../../components/CippTable/CippDataTable'
 import CippFormComponent from '../../../../components/CippComponents/CippFormComponent'
 import { CippApiResults } from '../../../../components/CippComponents/CippApiResults'
 import { useBecEvidenceDownload } from '../../../../components/CippComponents/CippBecEvidenceDownload'
+import { BECReportDialog } from '../../../../components/BECRemediationReportButton'
 import { CippIcons } from '../../../../utils/icon-registry'
 import { ApiGetCall, ApiPostCall } from '../../../../api/ApiCall'
 import { useSettings } from '../../../../hooks/use-settings'
 import { isMultiTenant, tenantScope } from '../../../../utils/tenant-selection'
-import { BEC_WINDOW_OPTIONS } from '../../../../utils/bec-objectives'
+import { CippFormCondition } from '../../../../components/CippComponents/CippFormCondition'
+import {
+  BEC_WINDOW_CUSTOM,
+  BEC_WINDOW_LICENSE_NOTE,
+  BEC_WINDOW_OPTIONS,
+  becWindowRequest,
+} from '../../../../utils/bec-objectives'
 
 // Columns shown for a single run — used both by the flat "All runs" table and inside a
 // user's run-history drawer, so the two never drift.
@@ -68,8 +75,15 @@ const StartInvestigationDrawer = ({ tenant }) => {
     mode: 'onChange',
     defaultValues: { users: [], windowDays: BEC_WINDOW_OPTIONS[0] },
   })
-  const selectedUsers = useWatch({ control: formControl.control, name: 'users' }) || []
+  const selectedUsers =
+    useWatch({ control: formControl.control, name: 'users' }) || []
   const selectedCount = selectedUsers.length
+  const [pickedWindow, windowStart, windowEnd] = useWatch({
+    control: formControl.control,
+    name: ['windowDays', 'windowStart', 'windowEnd'],
+  })
+  // the request fields for the picked window; null while a custom range has no start
+  const windowFields = becWindowRequest(pickedWindow, windowStart, windowEnd)
   const queue = ApiPostCall({
     relatedQueryKeys: [
       `ListBECReports-${tenant}`,
@@ -87,15 +101,17 @@ const StartInvestigationDrawer = ({ tenant }) => {
     const users = formControl.getValues('users') || []
     const ids = users.map((u) => u?.value ?? u).filter(Boolean)
     if (ids.length === 0) return
-    // How far back to look, in days; empty leaves it to the run.
-    const windowDays = Number(formControl.getValues('windowDays')?.value) || ''
+    if (!windowFields) return
     // One user: open its case workspace and start the run there, so you watch it run.
     if (ids.length === 1) {
       handleClose()
+      const windowQuery = Object.entries(windowFields)
+        .map(([key, value]) => `&${key}=${encodeURIComponent(value)}`)
+        .join('')
       router.push(
         `/identity/administration/bec/case?userId=${encodeURIComponent(ids[0])}&tenantFilter=${encodeURIComponent(
           tenant
-        )}&start=true${windowDays ? `&windowDays=${windowDays}` : ''}`
+        )}&start=true${windowQuery}`
       )
       return
     }
@@ -107,7 +123,7 @@ const StartInvestigationDrawer = ({ tenant }) => {
         data: {
           ...tenantScope(tenant),
           UserIds: ids,
-          ...(windowDays ? { windowDays } : {}),
+          ...windowFields,
         },
       },
       { onSuccess: () => handleClose() }
@@ -140,14 +156,20 @@ const StartInvestigationDrawer = ({ tenant }) => {
         footer={
           <Stack spacing={2}>
             <CippApiResults apiObject={queue} />
-            <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+            <Stack
+              direction="row"
+              spacing={1}
+              sx={{ justifyContent: 'flex-end' }}
+            >
               <Button variant="outlined" onClick={handleClose}>
                 Close
               </Button>
               <Button
                 variant="contained"
                 onClick={handleStart}
-                disabled={queue.isPending || selectedCount === 0}
+                disabled={
+                  queue.isPending || selectedCount === 0 || !windowFields
+                }
               >
                 {queue.isPending
                   ? 'Queuing investigations...'
@@ -196,7 +218,33 @@ const StartInvestigationDrawer = ({ tenant }) => {
             disableClearable
             disabled={queue.isPending}
             options={BEC_WINDOW_OPTIONS}
+            helperText={BEC_WINDOW_LICENSE_NOTE}
           />
+          <CippFormCondition
+            field="windowDays"
+            compareType="valueEq"
+            compareValue={BEC_WINDOW_CUSTOM}
+            formControl={formControl}
+          >
+            <CippFormComponent
+              type="datePicker"
+              name="windowStart"
+              label="Start"
+              formControl={formControl}
+              minutesStep={5}
+              disableFuture
+              disabled={queue.isPending}
+            />
+            <CippFormComponent
+              type="datePicker"
+              name="windowEnd"
+              label="End (leave empty for now)"
+              formControl={formControl}
+              minutesStep={5}
+              disableFuture
+              disabled={queue.isPending}
+            />
+          </CippFormCondition>
         </Stack>
       </CippOffCanvas>
     </>
@@ -209,6 +257,17 @@ const Page = () => {
   const isByUser = viewMode === 'byUser'
   // Renders the report PDFs in-memory and exports, without opening the case.
   const { download } = useBecEvidenceDownload()
+  const reportDialog = (row, { drawerVisible, setDrawerVisible }) => (
+    <BECReportDialog
+      tenantFilter={row.Tenant}
+      caseId={row.CaseId}
+      userId={row.UserId}
+      userName={row.UserPrincipalName}
+      userDisplayName={row.DisplayName}
+      open={drawerVisible}
+      onClose={() => setDrawerVisible(false)}
+    />
+  )
 
   // Grouped mode: the same runs reduced to one row per user (their worst recent level, run count and
   // latest run) and fed to the table via `data` with no apiUrl — the Standards page's grouping pattern.
@@ -277,6 +336,13 @@ const Page = () => {
       multiPost: false,
     },
     {
+      label: 'View PDF report',
+      icon: <CippIcons.PictureAsPdf />,
+      multiPost: false,
+      condition: (row) => row.Status === 'Completed',
+      customComponent: reportDialog,
+    },
+    {
       // The server GET path cannot include the PDFs, so this is client-driven.
       label: 'Download evidence (ZIP, with PDFs)',
       icon: <CippIcons.Archive />,
@@ -327,6 +393,13 @@ const Page = () => {
       icon: <CippIcons.Visibility />,
       link: '/identity/administration/bec/case?userId=[UserId]&caseId=[CaseId]&tenantFilter=[Tenant]',
       multiPost: false,
+    },
+    {
+      label: 'View latest PDF report',
+      icon: <CippIcons.PictureAsPdf />,
+      multiPost: false,
+      condition: (row) => row.Status === 'Completed',
+      customComponent: reportDialog,
     },
     {
       label: 'Download latest evidence (ZIP, with PDFs)',
@@ -429,7 +502,9 @@ const Page = () => {
 }
 
 Page.getLayout = (page) => (
-  <DashboardLayout tenantGroupSupport={true} allTenantsSupport={true}>{page}</DashboardLayout>
+  <DashboardLayout tenantGroupSupport={true} allTenantsSupport={true}>
+    {page}
+  </DashboardLayout>
 )
 
 export default Page

@@ -216,7 +216,7 @@ export function ApiPostCall({ relatedQueryKeys, onResult }) {
 
   const mutation = useMutation({
     mutationFn: async (props) => {
-      const { url, data, bulkRequest, followUps } = props;
+      const { url, data, bulkRequest, followUps, responseType } = props;
       if (followUps?.length) {
         // A failed primary request throws as usual and nothing else is sent. Once it has
         // succeeded, a failed follow-up is reported next to it rather than raised, so the
@@ -263,7 +263,11 @@ export function ApiPostCall({ relatedQueryKeys, onResult }) {
         }
         return results;
       } else {
-        const response = await axios.post(url, data, { headers: await buildVersionedHeaders() });
+        // A Blob body (raw file block) is sent as its own type, not the JSON default.
+        const headers = await buildVersionedHeaders(
+          data instanceof Blob ? { "Content-Type": data.type || "application/octet-stream" } : {},
+        );
+        const response = await axios.post(url, data, { headers, ...(responseType && { responseType }) });
         if (onResult) {
           onResult(response.data); // Emit each result as it arrives
         }

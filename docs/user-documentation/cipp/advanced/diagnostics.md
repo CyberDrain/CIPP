@@ -1,11 +1,9 @@
 # Diagnostics
 
-{% include "../../../.gitbook/includes/ng-note.md" %}
-
 This page runs [Kusto Query Language](https://learn.microsoft.com/en-us/kusto/query/?view=microsoft-fabric) (KQL) queries against your CIPP instance's own Application Insights telemetry, so you can investigate failed tasks, standards runs, and console output without leaving CIPP. The data queried is CIPP's own operational telemetry, not tenant data.
 
 {% hint style="info" %}
-Application Insights must be deployed for your CIPP environment, and the Function App's managed identity needs **Reader** permissions on the Application Insights resource. Without both, queries will fail.
+Application Insights must be connected to your CIPP web app, through an Application Insights resource with the same name as the web app in the same resource group, and the web app's managed identity needs **Reader** permissions on the Application Insights resource. Without Application Insights, queries fail with "Application Insights is not enabled for this instance."
 {% endhint %}
 
 ## Query

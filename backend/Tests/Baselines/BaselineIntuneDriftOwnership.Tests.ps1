@@ -3,12 +3,14 @@
 
 BeforeAll {
     $script:RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
+    Add-Type -Path (Join-Path $script:RepoRoot 'Shared/CIPPSharp/bin/CIPPSharp.dll')
     $Baselines = Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public'
     $env:CIPPRootPath = $script:RepoRoot
 
     function Get-CIPPBaselineWorkItems { param($TenantFilter) }
     function Get-CippTable { param($tablename) @{} }
-    function Get-CIPPAzDataTableEntity { param($Filter) }
+    function Get-CIPPAzDataTableEntity { param($Filter, $Property) }
+    function Get-Tenants { param($TenantFilter) }
     function Get-CIPPDbItem { param($TenantFilter, $Type, [switch]$CountsOnly) }
     function New-CIPPDbRequest { param($TenantFilter, $Type) }
     function Get-CIPPTextReplacement { param($TenantFilter, $Text) $Text }
@@ -86,5 +88,41 @@ Describe 'Detect Conditional Access Drift managed set' {
         Mock Get-CIPPBaselineWorkItems { [PSCustomObject]@{ BaseName = 'DetectConditionalAccessDrift'; Variables = [PSCustomObject]@{} } }
         $State = Get-CIPPBaselineDetectCADriftState -Item ([PSCustomObject]@{}) -TenantFilter $script:Tenant
         @($State.Current.PSObject.Properties.Name).Count | Should -Be 3
+    }
+
+    It 'leaves out policies matching the starts with, contains and ends with ignore entries' {
+        Mock New-CIPPDbRequest {
+            [PSCustomObject]@{ id = '1'; displayName = '[HUNTRESS] Block risky sign-ins'; state = 'enabled' }
+            [PSCustomObject]@{ id = '2'; displayName = 'H Block legacy auth'; state = 'enabled' }
+            [PSCustomObject]@{ id = '3'; displayName = 'Vendor PAM policy'; state = 'enabled' }
+            [PSCustomObject]@{ id = '4'; displayName = 'Require MFA - Partner'; state = 'enabled' }
+            [PSCustomObject]@{ id = '5'; displayName = 'Admin made this'; state = 'enabled' }
+        }
+        Mock Get-CIPPBaselineWorkItems { [PSCustomObject]@{ BaseName = 'DetectConditionalAccessDrift'; Variables = [PSCustomObject]@{} } }
+        $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{
+                ignoreStartsWith = @([PSCustomObject]@{ label = '[huntress]'; value = '[huntress]' })
+                ignoreContains   = @('PAM')
+                ignoreEndsWith   = @('- partner', 'nothing')
+            }
+        }
+        $State = Get-CIPPBaselineDetectCADriftState -Item $Item -TenantFilter $script:Tenant
+        @($State.Current.PSObject.Properties.Name) | Should -Be @('H Block legacy auth', 'Admin made this')
+    }
+
+    It 'leaves out a Vacation Mode travel policy scheduled for this tenant only' {
+        Mock New-CIPPDbRequest {
+            [PSCustomObject]@{ id = '1'; displayName = 'Travel Policy ca@contoso.com - 2026-11-29 - 2026-12-07'; state = 'enabled' }
+            [PSCustomObject]@{ id = '2'; displayName = 'Travel Policy other@fabrikam.com - 2026-11-29 - 2026-12-07'; state = 'enabled' }
+            [PSCustomObject]@{ id = '3'; displayName = 'Admin made this'; state = 'enabled' }
+        }
+        Mock Get-CIPPBaselineWorkItems { [PSCustomObject]@{ BaseName = 'DetectConditionalAccessDrift'; Variables = [PSCustomObject]@{} } }
+        Mock Get-Tenants { [PSCustomObject]@{ customerId = 'cust-1'; defaultDomainName = 'contoso.com'; initialDomainName = 'contoso.onmicrosoft.com' } }
+        Mock Get-CIPPAzDataTableEntity { }
+        Mock Get-CIPPAzDataTableEntity {
+            [PSCustomObject]@{ Tenant = 'cust-1'; Parameters = '{"PolicyName":"Travel Policy ca@contoso.com - 2026-11-29 - 2026-12-07"}' }
+            [PSCustomObject]@{ Tenant = 'fabrikam.com'; Parameters = '{"PolicyName":"Travel Policy other@fabrikam.com - 2026-11-29 - 2026-12-07"}' }
+        } -ParameterFilter { $Filter -like '*Remove-CIPPTravelPolicy*' }
+        $State = Get-CIPPBaselineDetectCADriftState -Item ([PSCustomObject]@{}) -TenantFilter $script:Tenant
+        @($State.Current.PSObject.Properties.Name) | Should -Be @('Travel Policy other@fabrikam.com - 2026-11-29 - 2026-12-07', 'Admin made this')
     }
 }

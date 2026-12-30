@@ -2,7 +2,8 @@ BeforeAll {
     $RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
     $script:OriginalRoot = $env:CIPPRootPath
     $env:CIPPRootPath = $RepoRoot
-    function Search-CIPPBecAuditLog { param($TenantFilter, $StartDate, $EndDate, $Operations, $UserIds, $RecordType, $ObjectIds, $Anchor, $PageSize, $MaxPages) }
+    function Search-CIPPBecAuditLog { param($TenantFilter, $StartDate, $EndDate, $Operations, $UserIds, $RecordType, $ObjectIds, $Anchor, $PageSize, $MaxPages, [switch]$RawAuditData) }
+    Add-Type -Path (Join-Path $RepoRoot 'Shared/CIPPSharp/bin/CIPPSharp.dll')
     function Get-NormalizedError { param($message) $message }
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/BEC/Get-CIPPBecHeuristics.ps1')
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/BEC/New-CIPPBecCollectorResult.ps1')
@@ -13,7 +14,7 @@ BeforeAll {
     $script:Start = [datetime]::new(2026, 8, 13, 0, 0, 0, [System.DateTimeKind]::Utc)
     $script:End = [datetime]::new(2026, 8, 20, 0, 0, 0, [System.DateTimeKind]::Utc)
 
-    # One record the way Search-CIPPBecAuditLog hands it back: AuditData already parsed. MailItemsAccessed
+    # One record the way Search-CIPPBecAuditLog -RawAuditData hands it back: AuditData as JSON. MailItemsAccessed
     # reports its IP as ClientIPAddress; the other mailbox operations use ClientIP.
     function New-Record {
         param(
@@ -46,7 +47,7 @@ BeforeAll {
             Identity  = [guid]::NewGuid().ToString()
             Operation = $Operation
             UserId    = $Actor
-            AuditData = [pscustomobject]$AuditData
+            AuditData = [CIPP.CippJson]::ToJson([pscustomobject]$AuditData, 10)
         }
     }
     function New-Search {

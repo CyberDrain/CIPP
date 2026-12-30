@@ -13,6 +13,8 @@ BeforeAll {
         Select-Object -First 1 -ExpandProperty FullName
     if (-not $HelperPath) { throw 'Could not locate ConvertTo-CippReportPdf.ps1 under Modules/' }
     . $HelperPath
+    . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Tools/Reporting/Format-CippReportDate.ps1')
+    . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Tools/Reporting/Get-CippReportDateFormat.ps1')
     # The wrapper resolves branding itself when none is passed; keep that offline.
     function Get-CIPPBrandingSettings { @{} }
     function Get-CIPPBrandingPreset { param($Id, [switch]$SkipImageData) @() }
@@ -118,6 +120,17 @@ Describe 'ConvertTo-CippReportPdf' {
             $End = @(0..($Pages.Count - 1) | Where-Object { $Pages[$_] -match 'ROWEND' })
             $Start | Should -HaveCount 1
             $End | Should -Be $Start
+        }
+        It 'leaves out the columns of a table too wide for the page instead of failing the report' {
+            # 85 columns on A4 portrait left each under the 6pt gutter and OfficeIMO threw
+            # "Table horizontal cell padding must leave a positive text width."
+            $Headers = 1..85 | ForEach-Object { "col$_" }
+            $md = (@(('| ' + ($Headers -join ' | ') + ' |'), ('| ' + (($Headers | ForEach-Object { '---' }) -join ' | ') + ' |'), ('| ' + (($Headers | ForEach-Object { 'v' }) -join ' | ') + ' |'))) -join "`n"
+            $b = @(@{ type = 'database'; title = 'Devices'; format = 'text'; content = $md })
+            $Bytes = ConvertTo-CippReportPdf -Blocks $b
+            Test-IsPdf $Bytes | Should -BeTrue
+            $Text = @([OfficeIMO.Pdf.PdfDocument]::Load([IO.MemoryStream]::new($Bytes)).Pages | ForEach-Object { $_.ExtractText() }) -join ' '
+            $Text | Should -Match 'more columns that do not fit'
         }
         It 'accepts a pre-serialised JSON block string' {
             $json = ConvertTo-Json -InputObject @(@{ type = 'blank'; content = '<p>json</p>' }) -Depth 10

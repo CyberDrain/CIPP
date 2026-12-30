@@ -15,6 +15,7 @@ import { PropertyList } from '../property-list'
 import { PropertyListItem } from '../property-list-item'
 import { getCippFormatting } from '../../utils/get-cipp-formatting'
 import { LinearProgressWithLabel } from '../linearProgressWithLabel'
+import { CippTimeAgo } from '../CippComponents/CippTimeAgo'
 import { Stack, Grid } from '@mui/system'
 
 export const CippExchangeInfoCard = (props) => {
@@ -31,12 +32,14 @@ export const CippExchangeInfoCard = (props) => {
     {
       // SMTP client auth is inverted: true = disabled (secure), false = enabled (risk),
       // null = unknown. Label spells out the state so a green chip isn't misread as "on".
+      // The backend fills an unset mailbox value from the tenant default and flags it inherited.
       name:
         exchangeData?.SmtpClientAuthenticationDisabled == null
           ? 'SMTP Unknown'
-          : exchangeData?.SmtpClientAuthenticationDisabled === false
-            ? 'SMTP Enabled'
-            : 'SMTP Disabled',
+          : (exchangeData?.SmtpClientAuthenticationDisabled === false
+              ? 'SMTP Enabled'
+              : 'SMTP Disabled') +
+            (exchangeData?.SmtpClientAuthenticationInherited ? ' (tenant default)' : ''),
       enabled: exchangeData?.SmtpClientAuthenticationDisabled === false,
       unknown: exchangeData?.SmtpClientAuthenticationDisabled == null,
       riskWhenEnabled: true,
@@ -120,7 +123,17 @@ export const CippExchangeInfoCard = (props) => {
                     {getCippFormatting(exchangeData?.BlockedForSpam, 'BlockedForSpam')}
                   </Typography>
                 </Grid>
-                <Grid size={{ xs: 12, md: 12 }}>
+                <Grid size={{ xs: 12, md: 4 }}>
+                  <Typography variant="inherit" gutterBottom sx={{
+                    color: "text.primary"
+                  }}>
+                    Focused Inbox:
+                  </Typography>
+                  <Typography variant="inherit">
+                    {getCippFormatting(exchangeData?.FocusedInbox, 'FocusedInbox')}
+                  </Typography>
+                </Grid>
+                <Grid size={{ xs: 12, md: 8 }}>
                   <Typography variant="inherit" gutterBottom sx={{
                     color: "text.primary"
                   }}>
@@ -284,6 +297,14 @@ export const CippExchangeInfoCard = (props) => {
                           : 'N/A'}
                       </Typography>
                     </Grid>
+                    {exchangeData?.ArchiveStatsCachedAt && (
+                      <Grid size={12}>
+                        <Typography variant="caption" color="text.secondary">
+                          Archive size and count cached{' '}
+                          <CippTimeAgo data={exchangeData.ArchiveStatsCachedAt} />, refresh for live
+                        </Typography>
+                      </Grid>
+                    )}
                   </>
                 )}
               </Grid>

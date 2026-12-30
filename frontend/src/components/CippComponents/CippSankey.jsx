@@ -31,20 +31,27 @@ export const CippSankey = ({ data, onNodeClick, onLinkClick }) => {
   // into an unreadable smear. Below md the chart drops its labels and names the nodes in a
   // legend underneath, where there is room to read them and a real tap target per node.
   const isMobile = useIsMobileLayout();
-  const legend = useMemo(() => (isMobile ? nodeTotals(data) : []), [isMobile, data]);
+  // A zero-value link still draws its target as a labelled, zero-height node, so a bucket with
+  // nobody in it looked populated. Drop empty links and the nodes they leave unconnected.
+  const chartData = useMemo(() => {
+    const links = (data?.links ?? []).filter((link) => link.value > 0);
+    const used = new Set(links.flatMap((link) => [link.source, link.target]));
+    return { nodes: (data?.nodes ?? []).filter((node) => used.has(node.id)), links };
+  }, [data]);
+  const legend = useMemo(() => (isMobile ? nodeTotals(chartData) : []), [isMobile, chartData]);
+
+  const tooltipStyle = {
+    background: isDark ? "rgba(33, 33, 33, 0.95)" : "rgba(255, 255, 255, 0.95)",
+    color: isDark ? "#ffffff" : "#000000",
+    border: isDark ? "1px solid #555" : "1px solid #ccc",
+    borderRadius: "4px",
+    boxShadow: "0 2px 8px rgba(0, 0, 0, 0.15)",
+    fontSize: "12px",
+    padding: "8px 12px",
+  };
 
   const theme = {
-    tooltip: {
-      container: {
-        background: isDark ? "rgba(33, 33, 33, 0.95)" : "rgba(255, 255, 255, 0.95)",
-        color: isDark ? "#ffffff" : "#000000",
-        border: isDark ? "1px solid #555" : "1px solid #ccc",
-        borderRadius: "4px",
-        boxShadow: "0 2px 8px rgba(0, 0, 0, 0.15)",
-        fontSize: "12px",
-        padding: "8px 12px",
-      },
-    },
+    tooltip: { container: tooltipStyle },
     labels: {
       text: {
         fontSize: isMobile ? 9 : 12,
@@ -75,7 +82,7 @@ export const CippSankey = ({ data, onNodeClick, onLinkClick }) => {
     >
       <div style={{ flex: 1, minHeight: 0 }}>
         <ResponsiveSankey
-          data={data}
+          data={chartData}
           theme={theme}
           margin={
             isMobile
@@ -115,6 +122,12 @@ export const CippSankey = ({ data, onNodeClick, onLinkClick }) => {
           legends={[]}
           valueFormat={(value) => `${value}`}
           isInteractive={true}
+          // nivo's default node tooltip shows only the name.
+          nodeTooltip={({ node }) => (
+            <div style={tooltipStyle}>
+              <strong>{node.label ?? node.id}</strong>: {node.value}
+            </div>
+          )}
           onClick={(node, event) => {
             if (onNodeClick && node.id) {
               onNodeClick(node);

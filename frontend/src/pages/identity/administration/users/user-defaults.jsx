@@ -8,11 +8,33 @@ import { CippApiDialog } from '../../../../components/CippComponents/CippApiDial
 import countryList from '../../../../data/countryList.json'
 import tabOptions from './tabOptions.json'
 import { useSettings } from '../../../../hooks/use-settings'
+import { useCustomVariableOptions } from '../../../../hooks/use-custom-variables'
+import { isMultiTenant } from '../../../../utils/tenant-selection'
+import {
+  languageOptions,
+  timezoneOptions,
+  workDayOptions,
+  workTimeOptions,
+} from '../../../../utils/get-onboarding-fixes'
 
 const Page = () => {
   const pageTitle = 'User Templates'
   const createDialog = useDialog()
   const userSettings = useSettings()
+  const { options: variableOptions } = useCustomVariableOptions()
+  const sponsorEnabled = userSettings?.userAttributes?.some(
+    (attribute) => attribute.value === 'sponsor'
+  )
+  const sharedTemplateValidator = (example) => ({
+    validate: (value) =>
+      !value ||
+      !isMultiTenant(userSettings.currentTenant) ||
+      /%[^%]+%/.test(value) ||
+      `Templates shared across tenants need a variable, for example ${example}`,
+  })
+
+  const onboardingHelp =
+    'Pre-filled in the User Onboarding wizard when this is the default template.'
 
   const templateFields = [
     {
@@ -292,6 +314,11 @@ const Page = () => {
       type: 'textField',
     },
     {
+      label: 'Create password manually',
+      name: 'Autopassword',
+      type: 'switch',
+    },
+    {
       label: 'Require password change at next logon',
       name: 'MustChangePass',
       type: 'switch',
@@ -318,6 +345,85 @@ const Page = () => {
         name: `defaultAttributes.${attribute.label}.Value`,
         type: 'textField',
       })) || []),
+    {
+      label: 'Manager',
+      name: 'setManager',
+      type: 'textField',
+      autocompleteOptions: variableOptions,
+      validators: sharedTemplateValidator('%salesmanager%'),
+      helperText:
+        "Use a custom variable such as %salesmanager% so each tenant uses its own manager. A user principal name only works in that user's tenant.",
+    },
+    ...(sponsorEnabled
+      ? [
+          {
+            label: 'Sponsor',
+            name: 'setSponsor',
+            type: 'textField',
+            autocompleteOptions: variableOptions,
+            validators: sharedTemplateValidator('%salessponsor%'),
+            helperText:
+              "Use a custom variable such as %salessponsor% so each tenant uses its own sponsor. A user principal name only works in that user's tenant.",
+          },
+        ]
+      : []),
+    {
+      label: 'Pre-provision OneDrive',
+      name: 'provisionOneDrive',
+      type: 'switch',
+      helperText: onboardingHelp,
+    },
+    {
+      label: 'Enable online archive',
+      name: 'enableArchive',
+      type: 'switch',
+      helperText: onboardingHelp,
+    },
+    {
+      label: 'Mailbox language',
+      name: 'mailboxLocale',
+      type: 'autoComplete',
+      options: languageOptions,
+      helperText: onboardingHelp,
+      multiple: false,
+      creatable: false,
+    },
+    {
+      label: 'Time zone',
+      name: 'mailboxTimeZone',
+      type: 'autoComplete',
+      options: timezoneOptions,
+      helperText: `${onboardingHelp} Needs a mailbox language.`,
+      multiple: false,
+      creatable: false,
+    },
+    {
+      label: 'Working days',
+      name: 'workDays',
+      type: 'autoComplete',
+      options: workDayOptions,
+      helperText: `${onboardingHelp} Needs a start and an end.`,
+      multiple: true,
+      creatable: false,
+    },
+    {
+      label: 'Working hours start',
+      name: 'workHoursStart',
+      type: 'autoComplete',
+      options: workTimeOptions,
+      helperText: onboardingHelp,
+      multiple: false,
+      creatable: false,
+    },
+    {
+      label: 'Working hours end',
+      name: 'workHoursEnd',
+      type: 'autoComplete',
+      options: workTimeOptions,
+      helperText: onboardingHelp,
+      multiple: false,
+      creatable: false,
+    },
   ]
 
   // The Add User form caches this list under its own per-tenant key, and AllTenants templates
@@ -331,6 +437,7 @@ const Page = () => {
       url: '/api/AddUserDefaults',
       icon: <CippIcons.Edit />,
       setDefaultValues: true,
+      hideBulk: true,
       data: { GUID: 'GUID', tenantFilter: 'tenantFilter' },
       confirmText: 'Edit the template and click Confirm to save.',
       relatedQueryKeys: templateQueryKeys,
@@ -374,13 +481,23 @@ const Page = () => {
       'country',
       'companyName',
       'department',
+      'Autopassword',
       'MustChangePass',
       'perUserMfa',
+      'provisionOneDrive',
+      'enableArchive',
+      'mailboxLocale',
+      'mailboxTimeZone',
+      'workDays',
+      'workHoursStart',
+      'workHoursEnd',
       'mobilePhone',
       'businessPhones',
       ...(userSettings?.userAttributes
         ?.filter((attribute) => attribute.value !== 'sponsor')
         .map((attribute) => `defaultAttributes.${attribute.label}.Value`) || []),
+      'setManager',
+      ...(sponsorEnabled ? ['setSponsor'] : []),
     ],
     actions: actions,
   }

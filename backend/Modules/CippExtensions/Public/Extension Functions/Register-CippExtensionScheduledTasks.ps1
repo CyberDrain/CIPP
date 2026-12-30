@@ -29,7 +29,8 @@ function Register-CIPPExtensionScheduledTasks {
     $MappedTenants = [System.Collections.Generic.List[string]]::new()
     foreach ($Extension in $Extensions) {
         $ExtensionConfig = $Config.$Extension
-        if ($ExtensionConfig.Enabled -eq $true -or $Extension -eq 'CustomData') {
+        # Hudu syncs every mapped tenant from one daily run (Invoke-HuduExtensionScheduler), so its per-tenant tasks are removed
+        if (($ExtensionConfig.Enabled -eq $true -or $Extension -eq 'CustomData') -and $Extension -ne 'Hudu') {
             if ($Extension -eq 'Sherweb') {
                 # Mapping a tenant for CSP licensing must not enrol it into daily migration checks.
                 # Only schedule migration tasks when automated migration is explicitly enabled; when
@@ -75,14 +76,15 @@ function Register-CIPPExtensionScheduledTasks {
             }
             if ($Extension -eq 'CustomData') {
                 $CustomDataMappingTable = Get-CIPPTable -TableName CustomDataMappings
+                $TenantLookup = Get-CIPPTenantLookup -Tenants $Tenants
                 $Mappings = Get-CIPPAzDataTableEntity @CustomDataMappingTable | ForEach-Object {
                     $Mapping = $_.JSON | ConvertFrom-Json
                     if ($Mapping.sourceType.value -eq 'reportingDb' -or $Mapping.sourceType.value -eq 'extensionSync') {
                         $TenantMappings = if ($Mapping.tenantFilter.value -contains 'AllTenants') {
                             $Tenants
                         } else {
-                            foreach ($TenantMapping in $TenantMappings) {
-                                $TenantMapping | Where-Object { $_.customerId -eq $Mapping.tenantFilter.value -or $_.defaultDomainName -eq $Mapping.tenantFilter.value }
+                            foreach ($Value in @((Expand-CIPPTenantGroups -TenantFilter $Mapping.tenantFilter).value)) {
+                                if ($TenantLookup["$Value"]) { $TenantLookup["$Value"] }
                             }
                         }
                         foreach ($TenantMapping in $TenantMappings) {
@@ -153,7 +155,7 @@ function Register-CIPPExtensionScheduledTasks {
         } else {
             # remove existing scheduled tasks
             $PushTasks | Where-Object { $_.SyncType -eq $Extension } | ForEach-Object {
-                Write-Information "Extension Disabled: Cleaning up scheduled task $($_.Name) for tenant $($_.Tenant)"
+                Write-Information "Cleaning up $Extension scheduled task $($_.Name) for tenant $($_.Tenant)"
                 $Entity = $_ | Select-Object -Property PartitionKey, RowKey
                 Remove-CIPPAzDataTableEntity -Force @ScheduledTasksTable -Entity $Entity
             }

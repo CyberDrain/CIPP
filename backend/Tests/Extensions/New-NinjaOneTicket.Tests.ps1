@@ -42,7 +42,7 @@ BeforeAll {
             }
             if ($Method -eq 'GET') {
                 if (-not $script:MockTicketExists) { throw 'HTTP 404 Not Found' }
-                return @{ id = 1380; status = @{ name = $script:MockStatusName; parentId = $script:MockParentId } }
+                return @{ id = 1380; version = 4; clientId = 9; ticketFormId = 1; subject = 'Repeat'; assignedAppUserId = 22; severity = 'MINOR'; priority = 'MEDIUM'; status = @{ name = $script:MockStatusName; parentId = $script:MockParentId; statusId = 2000 } }
             }
             if ($Uri -like '*/comment') { return @{ id = 7 } }
             @{ id = 1382 }
@@ -101,6 +101,19 @@ Describe 'New-NinjaOneTicket' {
             $Body = (Get-CreateCall).Body | ConvertFrom-Json
             $Body.status | Should -Be '2017'
             $Body.priority | Should -Be 'HIGH'
+        }
+
+        It 'sets severity and priority from the alert severity, ahead of the integration default' {
+            $null = New-NinjaOneTicket -Title 't' -Description 'd' -Client 3 -Severity 'High'
+            $Body = (Get-CreateCall).Body | ConvertFrom-Json
+            $Body.severity | Should -Be 'MAJOR'
+            $Body.priority | Should -Be 'HIGH'
+
+            Set-RestMock
+            $null = New-NinjaOneTicket -Title 't' -Description 'd' -Client 3 -Severity 'Informational'
+            $Body = (Get-CreateCall).Body | ConvertFrom-Json
+            $Body.severity | Should -Be 'NONE'
+            $Body.priority | Should -Be 'LOW'
         }
 
         It 'ignores a HaloPSA priority id passed as the per-alert priority' {
@@ -169,6 +182,13 @@ Describe 'New-NinjaOneTicket' {
             $Body = (Get-CreateCall).Body | ConvertFrom-Json
             $Body.requesterUid | Should -Be 'user-uid'
             $Body.description.htmlBody | Should -Be '<p>d</p>'
+        }
+
+        It 'records the task key without the user, so the alert can close every user ticket it raised' {
+            Mock -CommandName Get-NinjaOneTicketUser -MockWith { [pscustomobject]@{ uid = 'user-uid'; email = 'jane@contoso.com' } }
+            $null = New-NinjaOneTicket -Title 'MFA' -Description '<p>d</p>' -Client 9 -UserUPN 'jane@contoso.com' -ConsolidationKey 'contoso.com|task1|jane@contoso.com'
+            Should -Invoke -CommandName Get-StringHash -Times 1 -ParameterFilter { $String -eq 'contoso.com|task1|jane@contoso.com|jane@contoso.com' }
+            Should -Invoke -CommandName Add-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { $Entity.ConsolidationKey -eq 'contoso.com|task1|jane@contoso.com' }
         }
 
         It 'notes an unmatched user in the description and sends no requester' {
@@ -243,6 +263,22 @@ Describe 'New-NinjaOneTicket' {
             $Json.public | Should -BeFalse
             $Json.htmlBody | Should -Be '<p>again</p>'
             Get-CreateCall | Should -BeNullOrEmpty
+        }
+
+        It 'raises the open ticket to a higher alert severity, keeping the rest of the ticket, and never lowers it' {
+            $Result = New-NinjaOneTicket -Title 'Repeat' -Description '<p>again</p>' -Client 9 -Severity 'Critical'
+            $Result | Should -Be 'Comment added to NinjaOne ticket: 1380'
+            $Update = ($script:Calls | Where-Object { $_.Method -eq 'PUT' }).Body | ConvertFrom-Json
+            $Update.severity | Should -Be 'CRITICAL'
+            $Update.priority | Should -Be 'HIGH'
+            $Update.version | Should -Be 4
+            $Update.status | Should -Be '2000'
+            $Update.assignedAppUserId | Should -Be 22
+
+            Set-RestMock
+            $null = New-NinjaOneTicket -Title 'Repeat' -Description '<p>again</p>' -Client 9 -Severity 'Low'
+            $script:Calls | Where-Object { $_.Method -eq 'PUT' } | Should -BeNullOrEmpty
+            Get-CommentCall | Should -Not -BeNullOrEmpty
         }
 
         It 'raises a new ticket and records it when the existing one is closed' {

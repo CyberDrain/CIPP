@@ -4,6 +4,7 @@
 BeforeAll {
     $RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
     $BaselinesPath = Join-Path $RepoRoot 'Modules/CIPPCore/Public/Baselines'
+    Add-Type -Path (Join-Path $RepoRoot 'Shared/CIPPSharp/bin/CIPPSharp.dll')
     function Get-CippTable { param($tablename) @{ TableName = $tablename } }
     function Get-CIPPAzDataTableEntity { param($TableName, $Filter, $First, $Property) }
     function ConvertTo-CIPPODataFilterValue { param($Value) "$Value" -replace "'", "''" }
@@ -11,6 +12,7 @@ BeforeAll {
     function Get-CIPPBaseline { param($ID) }
     function Get-TenantGroups { }
     function Get-Tenants { param($TenantFilter, [switch]$IncludeErrors) @() }
+    . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/ConvertTo-CIPPTableKey.ps1')
     . (Join-Path $BaselinesPath 'Get-CIPPBaselineAlignment.ps1')
     . (Join-Path $BaselinesPath 'Convert-CIPPBaselineResolvedEntity.ps1')
 
@@ -165,5 +167,28 @@ Describe 'Get-CIPPBaselineAlignment history paging' {
 
         $Expected.Count | Should -BeGreaterThan $Top
         $Paged | Should -Be $Expected
+    }
+
+    It 'sanitizes -Standard for the partition lookup and prefers stored StandardName on read' {
+        Mock Get-CIPPAzDataTableEntity {
+            if ($TableName -eq 'BaselineHistory') {
+                [pscustomobject]@{
+                    PartitionKey = 't1.com_CIS _ CISA_'
+                    RowKey       = '0000000000000000100-stage1'
+                    Timestamp    = 100
+                    RunId        = 'stage1'
+                    StandardName = 'CIS / CISA?'
+                    Mode         = 'stage'
+                    Outcome      = 'Stage Advanced'
+                }
+            }
+        }
+
+        $Result = Get-CIPPBaselineAlignment -TenantFilter 't1.com' -History -Standard @('CIS / CISA?')
+
+        Should -Invoke Get-CIPPAzDataTableEntity -ParameterFilter { $TableName -eq 'BaselineHistory' -and $Filter -eq "PartitionKey eq 't1.com_CIS _ CISA_'" } -Times 1 -Exactly
+        @($Result.events).Count | Should -Be 1
+        $Result.events[0].standardName | Should -Be 'CIS / CISA?'
+        $Result.events[0].standardLabel | Should -Be 'CIS / CISA?'
     }
 }

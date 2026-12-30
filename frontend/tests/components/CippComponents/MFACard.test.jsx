@@ -16,6 +16,7 @@ vi.mock('../../../src/components/CippComponents/CippSankey', () => ({
 }))
 
 import { MFACard } from '../../../src/components/CippComponents/MFACard'
+import { AuthMethodCard } from '../../../src/components/CippComponents/AuthMethodCard'
 
 const user = (overrides) => ({
   AccountEnabled: true,
@@ -62,5 +63,37 @@ describe('MFACard enforcement buckets', () => {
     expect(linkValue('Not registered', 'No enforcement')).toBe(1)
     expect(linkValue('MFA registered', 'No enforcement')).toBe(1)
     expect(linkValue('Not registered', 'Unknown')).toBeUndefined()
+  })
+})
+
+// Per-user MFA "enforced" only means the user is made to register at next sign-in. Counting it as
+// registration reported 99.6% MFA coverage on a tenant where almost nobody had a method.
+describe('per-user MFA is enforcement, not registration', () => {
+  const tenant = [
+    user({ PerUser: 'enforced' }),
+    user({ PerUser: 'enforced' }),
+    user({
+      PerUser: 'enforced',
+      MFARegistration: true,
+      MFAMethods: ['microsoftAuthenticatorPush'],
+    }),
+    user({ PerUser: 'enforced', MFARegistration: null, MFAMethods: [] }),
+  ]
+
+  it('MFACard puts unregistered per-user users under Not registered', () => {
+    renderWithProviders(<MFACard isLoading={false} data={tenant} />)
+
+    expect(linkValue('Enabled users', 'MFA registered')).toBe(2)
+    expect(linkValue('Enabled users', 'Not registered')).toBe(2)
+    expect(linkValue('Not registered', 'Per-user MFA')).toBe(2)
+    expect(linkValue('MFA registered', 'Per-user MFA')).toBe(2)
+  })
+
+  it('AuthMethodCard counts unregistered per-user users as single factor', () => {
+    renderWithProviders(<AuthMethodCard isLoading={false} data={tenant} />)
+
+    expect(linkValue('Users', 'Single factor')).toBe(2)
+    expect(linkValue('Users', 'Multi factor')).toBe(1)
+    expect(linkValue('Users', 'Phishable')).toBe(1)
   })
 })

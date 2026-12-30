@@ -5,7 +5,7 @@ function Get-NinjaOneToken {
         $WebSession
     )
 
-    $ClientSecret = Get-ExtensionAPIKey -Extension 'NinjaOne'
+    $ClientSecret = Get-ExtensionAPIKey -Extension 'NinjaOne' -Address $Configuration.Instance
 
     $body = @{
         grant_type    = 'client_credentials'
@@ -25,7 +25,7 @@ function Get-NinjaOneToken {
         } else {
             $_.Exception.message
         }
-        Write-LogMessage -Message $Message -sev error -API 'NinjaOne'
+        Write-LogMessage -Message $Message -sev Error -API 'NinjaOne'
     }
     return $token
 

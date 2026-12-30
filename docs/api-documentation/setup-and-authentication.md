@@ -8,12 +8,6 @@ description: API Authentication
 
 Before being able to utilise the CIPP API, you need to first configure an API client via [cipp-api.md](../user-documentation/cipp/integrations/cipp-api.md "mention"). Once that is completed, come back to this page. You'll need the integration page still open to reference the necessary fields below for authentication.
 
-{% hint style="warning" %}
-#### Self-Hosted Clients
-
-If you originally deployed CIPP prior to v7.1 you will need to follow the instructions on [#pre-version-7.1-self-hosted-deployments](../user-documentation/cipp/integrations/cipp-api.md#pre-version-7.1-self-hosted-deployments "mention") before configuring your API client.
-{% endhint %}
-
 ## Authentication
 
 CIPP uses OAuth authentication to be able to connect to the API using your Application ID and Secret. You can use the PowerShell example below to connect to the API:
@@ -205,7 +199,7 @@ This module is created and maintained by a community member. With CIPP's rapid d
 
 ## Common Issues
 
-1. If you are calling CIPP from an external automation platform (e.g., n8n, Rewst, Power Automate), make sure your base URL includes the `/api` path (e.g., `https://your-cipp-domain.com/api`). Direct API calls need to target the Azure Functions backend, not the static frontend — without `/api`, your requests will hit the web interface and return HTML instead of the expected JSON responses
+1. If you are calling CIPP from an external automation platform (for example n8n, Rewst, or Power Automate), make sure your base URL includes the `/api` path, for example `https://your-cipp-domain.com/api`. Direct API calls need to target the API, not the web interface: without `/api`, your requests will hit the web interface and return HTML instead of the expected JSON responses
 2.  If you receive 400 (Bad Request) errors when first authenticating or testing your CIPP API connection (e.g. `Invoke-CIPPRestMethod: Response status code does not indicate success: 400 (Bad Request)`) your CIPP API app registration may be missing an Application ID URI.
 
     To fix this, go to **Microsoft Entra ID → App registrations** in your tenant and open the app registration for your CIPP API (not a separate client registration, unless your setup uses one). Navigate to **Expose an API**. If the **Application ID URI** field at the top is empty, click **Add**. Azure will auto-suggest a URI in the format `api://{application-id}`. The default is fine, no need to customise it. Click **Save**.

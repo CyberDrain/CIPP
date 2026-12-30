@@ -11,6 +11,7 @@ function Build-CippDomainReportTree {
     param([Parameter(Mandatory)][hashtable]$Data)
 
     $TenantName = [string]$Data.TenantName
+    $DateFormat = if ($Data.DateFormat) { [string]$Data.DateFormat } else { 'D MMMM YYYY' }
     $DangerC = '#742A2A'; $WarnC = '#744210'; $GoodC = '#22543D'
     $Labels = @{ pass = 'Pass'; warn = 'Needs attention'; fail = 'Fail'; muted = 'Not checked' }
     $Short = @{ pass = 'Pass'; warn = 'Review'; fail = 'Fail'; muted = 'Unknown' }
@@ -54,13 +55,16 @@ function Build-CippDomainReportTree {
         $IsMicrosoftDomain = $Domain -like '*.onmicrosoft.com'
         $Selectors = @($Entry.DkimSelectors | Where-Object { $_ }) -join ', '
 
+        # Results saved before the subdomain policy was stored have no value here and only said Reject when both were
+        $WeakSubdomain = $Result.DMARCActionPolicy -eq 'Reject' -and $Result.DMARCSubdomainPolicy -and $Result.DMARCSubdomainPolicy -ne 'Reject'
         $DmarcTone = if ([string]::IsNullOrEmpty($Result.DMARCPresent)) { 'muted' }
         elseif ($Result.DMARCPresent -ne $true -or $Result.DMARCActionPolicy -eq 'None') { 'fail' }
-        elseif ($Result.DMARCActionPolicy -eq 'Reject' -and $Result.DMARCReportingActive -eq $true -and $Result.DMARCPercentagePass -eq $true) { 'pass' }
+        elseif ($Result.DMARCActionPolicy -eq 'Reject' -and -not $WeakSubdomain -and $Result.DMARCReportingActive -eq $true -and $Result.DMARCPercentagePass -eq $true) { 'pass' }
         else { 'warn' }
         $DmarcAdvice = if ($Result.DMARCPresent -ne $true) { 'Publish a DMARC policy and work towards enforcement.' }
         elseif ($Result.DMARCActionPolicy -eq 'None') { 'Move the policy from monitoring to enforcement.' }
         elseif ($Result.DMARCActionPolicy -in 'Quarantine', '') { 'Move the policy to full rejection.' }
+        elseif ($WeakSubdomain) { 'Extend full rejection to subdomains.' }
         elseif ($Result.DMARCReportingActive -ne $true) { 'Turn on DMARC reporting.' }
         else { 'Apply the policy to all mail.' }
         # What made DMARC grade the way it did; DNSHealth does not flag a missing rua= or pct below 100 itself.
@@ -68,6 +72,7 @@ function Build-CippDomainReportTree {
         elseif ($Result.DMARCActionPolicy -eq 'None') { 'The policy is monitor-only (p=none).' }
         elseif ($Result.DMARCActionPolicy -eq 'Quarantine') { 'The policy is p=quarantine.' }
         elseif ($Result.DMARCActionPolicy -ne 'Reject') { 'The domain and subdomain policies are not both p=reject.' }
+        elseif ($WeakSubdomain) { "The subdomain policy is only sp=$("$($Result.DMARCSubdomainPolicy)".ToLower())." }
         else {
             @(
                 if ($Result.DMARCReportingActive -ne $true) { 'No aggregate report address (rua=) is set.' }
@@ -79,7 +84,7 @@ function Build-CippDomainReportTree {
         $Graded = @(
             @{ Name = 'DMARC'; Tone = $DmarcTone; Fix = $DmarcAdvice; Derived = $DmarcFinding; Action = 'Bring DMARC to an enforcing policy.' }
             @{ Name = 'SPF'; Tone = $(if ($Result.SPFPassAll -eq $true) { 'pass' } else { 'fail' }); Action = 'Publish a valid SPF record.'
-                Fix = $(if ($Result.ScoreExplanation -match 'Multiple SPF') { 'Combine the SPF records into one.' } else { 'Publish a single valid SPF record covering every service that sends mail.' })
+                Fix = $(if ((@($Result.ScoreExplanation | ForEach-Object { $_.Finding ?? $_ }) -join ', ') -match 'Multiple SPF') { 'Combine the SPF records into one.' } else { 'Publish a single valid SPF record covering every service that sends mail.' })
             }
             @{ Name = 'DKIM'; Tone = $(if ([string]::IsNullOrEmpty($Result.DKIMEnabled)) { 'muted' } elseif ($Result.DKIMEnabled -eq $true) { 'pass' } else { 'fail' }); Action = 'Enable DKIM signing.'
                 Fix = 'Enable DKIM signing for every service that sends mail.'
@@ -120,7 +125,7 @@ function Build-CippDomainReportTree {
             IsMicrosoftDomain = $IsMicrosoftDomain
             Selectors         = $Selectors
             Checks            = $Graded
-            Analysed          = $(try { [datetime]$Result.LastRefresh } catch { $null })
+            Analysed          = ConvertTo-CippReportTime -Value $Result.LastRefresh
         }
     }
     $Domains = @($Domains | Sort-Object -Property @{ Expression = 'Pending'; Descending = $false }, Score, Domain)
@@ -129,8 +134,8 @@ function Build-CippDomainReportTree {
     $Microsoft = @($Analysed.Where({ $_.IsMicrosoftDomain }))
     $Dates = @($Analysed.Analysed | Where-Object { $_ } | Sort-Object)
     $DateText = if (-not $Dates) { 'an unknown date' }
-    elseif ($Dates[0].Date -eq $Dates[-1].Date) { $Dates[0].ToString('MMMM d, yyyy', [cultureinfo]'en-US') }
-    else { '{0} to {1}' -f $Dates[0].ToString('MMMM d', [cultureinfo]'en-US'), $Dates[-1].ToString('MMMM d, yyyy', [cultureinfo]'en-US') }
+    elseif ($Dates[0].Date -eq $Dates[-1].Date) { Format-CippReportDate -Date $Dates[0] -DateFormat $DateFormat }
+    else { '{0} to {1}' -f (Format-CippReportDate -Date $Dates[0] -Style LongMonthDay -DateFormat $DateFormat), (Format-CippReportDate -Date $Dates[-1] -DateFormat $DateFormat) }
 
     # One group per check: which domains fail, need attention, pass, are Microsoft-managed or could not be checked.
     $Groups = foreach ($Name in $CheckOrder) {
@@ -255,7 +260,7 @@ function Build-CippDomainReportTree {
             $Result = $d.Result
             $Blocks.Add((New-CippReportHeading -Title "$($d.Domain) ($($d.Score)%)"))
             $Records = @(
-                @{ item = 'Analysed'; value = $(if ($d.Analysed) { $d.Analysed.ToString('MMMM d, yyyy', [cultureinfo]'en-US') }) }
+                @{ item = 'Analysed'; value = $(if ($d.Analysed) { Format-CippReportDate -Date $d.Analysed -DateFormat $DateFormat }) }
                 @{ item = 'Name servers'; value = (@($Result.NSRecords) -join ', ') }
                 @{ item = 'Mail provider'; value = [string]$Result.MailProvider }
                 @{ item = 'MX records'; value = (@($Result.ActualMXRecords | ForEach-Object { "$($_.Priority) $($_.Hostname)" }) -join ', ') }

@@ -88,7 +88,8 @@ function Push-DBCacheSharePointSiteSharingLinks {
     function Test-CIPPExternalIdentity {
         param($Identity, $InternalDomains)
         $LoginName = [string]($Identity.siteUser.loginName ?? $Identity.user.loginName ?? '')
-        if ($LoginName -match '#ext#' -or $LoginName -match 'urn%3aspo%3aguest' -or $LoginName -match 'urn:spo:guest') { return $true }
+        # Same as Test-CIPPSharePointGuestUser -LoginName, inlined because it runs per recipient
+        if ($LoginName -match '#ext#|urn%3aspo%3aguest|urn:spo:guest') { return $true }
         $Email = [string]($Identity.user.email ?? $Identity.user.userPrincipalName ?? $Identity.siteUser.email ?? '')
         if ($Email -match '#EXT#') { return $true }
         if ($Email -and $Email.Contains('@') -and $InternalDomains.Count -gt 0) {
@@ -110,6 +111,8 @@ function Push-DBCacheSharePointSiteSharingLinks {
         foreach ($Permission in @($Permissions)) {
             # Only permissions set on the item itself; inherited ones are reported on their parent.
             if ($Permission.inheritedFrom) { continue }
+            # Every item carries a "People with existing access" link; it grants nothing.
+            if ($Permission.link.scope -eq 'existingAccess') { continue }
 
             if ($Permission.link) {
                 $Recipients = @($Permission.grantedToIdentitiesV2 ?? $Permission.grantedToIdentities)
@@ -117,7 +120,6 @@ function Push-DBCacheSharePointSiteSharingLinks {
                 $Classification = switch ($LinkScope) {
                     'anonymous' { 'Anonymous' }
                     'organization' { 'Internal' }
-                    'existingAccess' { 'Internal' }
                     default {
                         $HasExternal = $false
                         foreach ($Recipient in $Recipients) {
@@ -148,6 +150,7 @@ function Push-DBCacheSharePointSiteSharingLinks {
             $Id = "$($Drive.id)_$($DriveItem.id)_$($Permission.id)"
             $RowsOut.Add(@{
                     PartitionKey         = $TenantFilter
+                    # Same as ConvertTo-CIPPTableKey, inlined because it runs per row
                     RowKey               = ([string]$Id -replace '[/\\#?]', '_' -replace '[\u0000-\u001F\u007F-\u009F]', '')
                     ScanId               = $PassId
                     id                   = $Id
@@ -210,7 +213,7 @@ function Push-DBCacheSharePointSiteSharingLinks {
     $StateTable = Get-CippTable -tablename 'CippSharingLinksState'
     $LinksTable = Get-CippTable -tablename 'CippSharingLinks'
     $SafeTenant = ConvertTo-CIPPODataFilterValue -Value $TenantFilter -Type String
-    $SiteKeySegment = ([string]$SiteId -replace '[/\\#?]', '_' -replace '[\u0000-\u001F\u007F-\u009F]', '')
+    $SiteKeySegment = ConvertTo-CIPPTableKey -Value ([string]$SiteId)
 
     function Get-ScanRow {
         Get-CIPPAzDataTableEntity @StateTable -Filter "PartitionKey eq '$SafeTenant' and RowKey eq 'scan'"
@@ -366,7 +369,7 @@ function Push-DBCacheSharePointSiteSharingLinks {
     # ================================ DRIVE TASK: scan one drive ================================
     $Drive = [PSCustomObject]@{ id = [string]$Item.DriveId; name = [string]$Item.DriveName }
     $ReadRoot = $Item.ReadRoot -ne $false
-    $DriveKeySegment = ([string]$Drive.id -replace '[/\\#?]', '_' -replace '[\u0000-\u001F\u007F-\u009F]', '')
+    $DriveKeySegment = ConvertTo-CIPPTableKey -Value ([string]$Drive.id)
     $CheckpointRowKey = "chk-$SiteKeySegment~$DriveKeySegment"
 
     function Get-DriveCheckpoint {

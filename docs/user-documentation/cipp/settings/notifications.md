@@ -8,6 +8,10 @@ Configure notifications from CIPP.
 
 CIPP provides alert notifications for Tenants and CIPP actions, sent as one combined table in an email or webhook body.
 
+{% hint style="info" %}
+Saving notification settings requires a CIPP role with access to all tenants. A role limited to some tenants can view the settings but cannot change them.
+{% endhint %}
+
 * [alert-configuration](../../tenant/administration/alert-configuration/ "mention") creates notifications regarding changes within a tenant. See that help page for more information on managing those alerts.
 * CIPP Alerts relate to changes initiated via the CIPP platform.
 
@@ -56,7 +60,7 @@ Office 365 connector webhooks in Teams are deprecated as of [March 31, 2026](htt
 {% endhint %}
 
 {% hint style="info" %}
-Custom Webhook Formatting: Need something different for your webhook? Can you write PowerShell? Submit a PR on this repo: [CIPP-API](https://github.com/KelvinTegelaar/CIPP-API/tree/dev).
+Custom Webhook Formatting: Need something different for your webhook? Can you write PowerShell? Submit a PR on the [CIPP repository](https://github.com/CyberDrain/CIPP/tree/dev).
 {% endhint %}
 
 ### Webhook Authentication
@@ -82,6 +86,14 @@ You are optionally able to set authentication on webhooks sent to your automatio
 | Webhook API Key Header Value  | The value for that header. Masked input.                                                                                                                              |
 | Webhook Custom Headers (JSON) | A full JSON object of key/value header pairs. Must be valid JSON. Example: `{"Authorization":"Bearer token","x-api-key":"value"}`. Masked input, stored as a secret.  |
 
+{% hint style="info" %}
+A stored token, password, header value or set of custom headers is kept for the webhook URL it was saved with. If you change the webhook URL, enter the credential for the selected authentication method again in the same save, or set the method to None. Otherwise the save is refused and nothing changes. Stored credentials of the other methods are no longer used after the URL changes, and the result message lists them.
+{% endhint %}
+
+{% hint style="info" %}
+If the [Cloudflare](../integrations/cloudflare.md) integration sends its credentials with webhooks, a changed webhook URL is refused while that option is on. Turn the option off on the Cloudflare integration and save, save the new webhook URL here, then turn the option on again and enter the client secret.
+{% endhint %}
+
 ## Log and Severity Settings
 
 ### Log Alerts
@@ -101,7 +113,7 @@ Selecting these severities will send any [logs](../logs/ "mention") entry that m
 | Setting                                         | Description                                                                                                                                                         |
 | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Receive one email per tenant                    | Toggling on this option will separate emailed alerts by tenant as opposed to sending all matching log entries as a single alert.                                    |
-| Send notifications to configured integration(s) | This will enable notifications to be sent to the integration(s) you have configured.                                                                                |
+| Send to integration                             | Sends alerts to the PSA integration(s) you have configured. An alert with severity escalation can also raise the ticket priority as it escalates; see [alert-configuration](../../tenant/administration/alert-configuration/ "mention"). |
 | Use Standardized Alert Schema                   | Opts the webhook payload into the versioned `schemaVersion: 1.0` envelope. Off by default: existing integrations are unaffected unless this is explicitly enabled.  |
 
 {% hint style="warning" %}
@@ -126,6 +138,8 @@ Previously saved credential values are retained in the form even when the auth t
         ]
 }
 ```
+
+Alerts that have a severity set also carry it in the payload. Scripted alerts add a `severity` field next to `results` in each payload item (`Informational`, `Low`, `Medium`, `High` or `Critical`); when the alert has escalation steps, `configuredSeverity` and `occurrences` sit beside it, so `severity` is the escalated value. The fields are absent when no severity is set, and the schema version stays `1.0`. With the standard payload the escalated values are `Severity` and `Occurrences` next to `TaskInfo`, and `TaskInfo.Severity` is the configured one. Audit log alerts carry `Severity`, `ConfiguredSeverity` and, with escalation, `SeverityOccurrences`.
 
 {% hint style="danger" %}
 Those who are utilising the Rewst crate to handle CIPP notifications should not enable the Standardized Alert Schema as it has not been updated to handle this new format.

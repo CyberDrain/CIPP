@@ -1,11 +1,5 @@
 # CIPP-API & MCP
 
-{% hint style="warning" %}
-Self-hosted clients who originally deployed CIPP prior to v7.1, please see [#pre-version-7.1-self-hosted-deployments](cipp-api.md#pre-version-7.1-self-hosted-deployments "mention") for how to set up and configure your API for use before proceeding with this page.
-
-If you're using a **hosted CIPP instance**, you can follow the instructions below to set up and manage your API clients with no additional steps.
-{% endhint %}
-
 ## **Creating an API Client (App Registration)**
 
 1. Navigate to CIPP > Integrations and click on CIPP-API.
@@ -16,11 +10,11 @@ If you're using a **hosted CIPP instance**, you can follow the instructions belo
    2. If you've already created an App Registration and would like to import it:
       1. Click on Actions > Add Existing Client.
       2. Select the API Client from the list. The CIPP-SAM and CIPP-SSO applications are never offered here and cannot be added, reset or deleted as API clients; manage them from [credentials.md](../advanced/authentication/credentials.md "mention") instead.
-   3. Ensure that you Enable the client in order to save it to the Function App authentication settings.
+   3. Ensure that you Enable the client in order to save it to the CIPP web app's authentication settings.
    4. Optionally set the [#custom-roles](../../../setup/setting-up-cipp/roles.md#custom-roles "mention") and Allowed IP Ranges for additional security.
-   5. Select if you want MCP Access Allowed for this client. Enabling MCP Access sets this client up as an MCP connector app (the app your AI signs in as); CIPP automatically creates and manages a separate shared **CIPP-MCP** resource app that the tokens are issued for. You can enable MCP Access on more than one client. Connectors that sign a user in run with that user's own CIPP role; the client's role and IP range only apply when the client calls with its own secret and no user. MCP Access is only supported on the latest CIPP infrastructure. See [#enable-the-mcp-feature](cipp-api.md#enable-the-mcp-feature "mention") for more information.
+   5. Select if you want MCP Access Allowed for this client. Enabling MCP Access sets this client up as an MCP connector app (the app your AI signs in as); CIPP automatically creates and manages a separate shared **CIPP-MCP** resource app that the tokens are issued for. You can enable MCP Access on more than one client. Connectors that sign a user in run with that user's own CIPP role; the client's role and IP range only apply when the client calls with its own secret and no user. Turning MCP Access on needs a role that holds the `CIPP.AppSettings.ReadWrite` permission for all tenants, as the **admin** and **superadmin** roles do. For other roles the switch is greyed out on a client that does not have MCP Access yet, but they can still edit a client that already has it. MCP Access is only supported on the latest CIPP infrastructure. See [#enable-the-mcp-feature](cipp-api.md#enable-the-mcp-feature "mention") for more information.
    6. Submit the form to create the client. Remember to copy the Application secret to a secure location.
-3. Once you have the API Client(s) configured, click Actions > Save to Azure, this updates the Function App authentication settings with the new Client IDs.
+3. Once you have the API Client(s) configured, click Actions > Save to Azure, this updates the CIPP web app's authentication settings with the new Client IDs.
 
 {% hint style="info" %}
 The IP Range list supports both IPv4 and IPv6 addresses as standalone IP addresses or in CIDR Notation (for example 12.34.56.78/24 or 1.1.1.1).
@@ -28,6 +22,14 @@ The IP Range list supports both IPv4 and IPv6 addresses as standalone IP address
 
 {% hint style="info" %}
 Custom Roles will limit which API endpoints each API Client can access. This can be used to limit all API calls to read only for example.
+{% endhint %}
+
+{% hint style="info" %}
+You can give an API client any role that stays within your own permissions, as long as none of your custom roles limits tenants, blocks endpoints, or blocks the All Tenants view or tenant groups. If one of them does, you can only give a client one of your own custom roles, and that role must block every endpoint your other roles block. The same applies when you change, reset the secret of or delete an existing client. Ask a CIPP admin if a client needs a different role.
+{% endhint %}
+
+{% hint style="info" %}
+API client app registrations and the **CIPP-MCP** app are managed from this page. The application pages under Tenant Administration will not change or delete them.
 {% endhint %}
 
 ## API Usage
@@ -116,7 +118,7 @@ For full authentication examples, usage patterns, and endpoint information, see 
 The CIPP MCP allows you to add CIPP to any AI you use and immediately talk to it in natural language. For example, you can ask "List all tenants with unassigned licences" or "list all users for tenant MySpecialTenant.com". To set up the MCP, follow these instructions:
 
 {% hint style="warning" %}
-**Self-hosted instances must be on the new infrastructure.** The MCP is only available on CIPP's new infrastructure. If you self-host CIPP on the legacy Function App infrastructure, you cannot use it until you migrate. For the steps, see [migrating-to-the-new-infrastructure.md](../../../setup/maintaining-cipp/migrating-to-the-new-infrastructure.md "mention").
+**The MCP needs the new CIPP infrastructure.** An instance still on the old Function App infrastructure, which is no longer supported, has to migrate first. For the steps, see [migrating-to-the-new-infrastructure.md](../../../setup/maintaining-cipp/migrating-to-the-new-infrastructure.md "mention").
 {% endhint %}
 
 {% hint style="warning" %}
@@ -141,7 +143,7 @@ In CIPP: **CIPP → Application Settings → Features** → turn on **MCP Server
 
 ### Create the MCP API Client
 
-Open the [cipp-api.md](cipp-api.md "mention") page and **Create New Client** (or edit an existing one). Set:
+Open the [cipp-api.md](cipp-api.md "mention") page and **Create New Client** (or edit an existing one). Turning **MCP Access Allowed** on needs a role that holds the `CIPP.AppSettings.ReadWrite` permission for all tenants, as the **admin** and **superadmin** roles do. Set:
 
 | Field                  | Value                                                                                            |
 | ---------------------- | ------------------------------------------------------------------------------------------------ |
@@ -227,6 +229,8 @@ Add the provider's callback URL to the **MCP client app** (the API client you fl
 
 CIPP writes each box to the matching Entra platform and always keeps the built-in provider callbacks. A callback under the wrong platform fails at the end of sign-in: a secret-less client under Web returns `AADSTS7000218` / `AADSTS9002327`, and a secret-based client under Mobile & desktop returns `AADSTS700025`. **Allow public client flows** stays **Yes** (Save to Azure sets this).
 
+Saving callbacks needs a role that holds the `CIPP.AppSettings.ReadWrite` permission for all tenants, as the **admin** and **superadmin** roles do; other roles can see the callbacks but not change them. The MCP tab lists every custom callback saved for a client, so check the list from time to time and remove any callback you no longer use.
+
 In Azure instead: **Entra ID → App registrations →** your MCP client app **→ Authentication → Add a platform →** pick **Mobile and desktop applications** (public / PKCE) or **Web** (secret-based) → paste the callback → **Configure**.
 
 </details>
@@ -297,7 +301,7 @@ In your agent: **Tools → Add a tool → Model Context Protocol**. Set:
 Click **Create / Save**. Copilot Studio generates a **Redirect / callback URL**.
 
 - If it's `https://global.consent.azure-apim.net/redirect`, CIPP already registered it on the MCP client app during Save to Azure, so there is nothing to do.
-- If Copilot Studio shows a different (per-connector) URL, add it on the **API Clients** page → **MCP** tab: in that client's section, paste it into the **Web callbacks** box and **Save Redirect URIs**. (In Azure instead: your MCP client app → **Authentication → Add a platform → Web** → paste it → **Configure / Save**.)
+- If Copilot Studio shows a different (per-connector) URL, add it on the **API Clients** page → **MCP** tab: in that client's section, paste it into the **Web callbacks** box and **Save Redirect URIs** (this needs a role that holds `CIPP.AppSettings.ReadWrite` for all tenants, such as **admin**). (In Azure instead: your MCP client app → **Authentication → Add a platform → Web** → paste it → **Configure / Save**.)
 
 {% hint style="warning" %}
 For Copilot Studio the callback goes on the **Web** platform, the opposite of the other AI clients (which use **Mobile and desktop applications**). A secret-based sign-in from a Mobile/desktop registration fails with `AADSTS700025`; a callback that was never added fails with `AADSTS50011`.
@@ -335,51 +339,5 @@ To scope a connector further, add a query string to the MCP URL. The query is no
 {% hint style="warning" %}
 A misspelt tag matches nothing, and the connector comes up advertising zero tools with no error in the client. If a connector suddenly has nothing to offer, check the category spelling first.
 {% endhint %}
-
-## Pre Version 7.1 Self-Hosted Deployments
-
-#### Assign the “Contributor” Role to the Function App
-
-If you're self-hosting and running your own Azure Function App, you'll need to grant it proper access:
-
-{% stepper %}
-{% step %}
-#### Go to [Azure Portal](https://portal.azure.com).
-{% endstep %}
-
-{% step %}
-#### Open the resource group hosting CIPP.
-{% endstep %}
-
-{% step %}
-#### Select the **Function App** (not an offloaded app).
-{% endstep %}
-
-{% step %}
-#### Navigate to **Access control (IAM)** > **+ Add** > **Add role assignment**.
-{% endstep %}
-
-{% step %}
-#### Click on Privileged administrator roles.
-{% endstep %}
-
-{% step %}
-#### Choose:
-
-* **Role:** Contributor
-* **Assign access to:** User, group, or service principal
-* **Select:** The CIPP Function App identity
-
-{% hint style="info" %}
-The **Contributor** role should allow the identity to create and manage all types of Azure resources but does not allow them to grant access to others.
-
-In the **Select** field and type `cipp`. As you begin typing, the list of options will narrow, and you should see the Managed Identity for your Function App.
-{% endhint %}
-{% endstep %}
-
-{% step %}
-#### Click **Save.**
-{% endstep %}
-{% endstepper %}
 
 {% include "../../../../.gitbook/includes/feature-request.md" %}

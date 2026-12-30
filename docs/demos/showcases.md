@@ -1,5 +1,9 @@
 # Showcases
 
+## Managed Baselines
+
+{% @storylane/embed subdomain="app" url="https://app.storylane.io/share/frbdy8cljir8" linkValue="frbdy8cljir8" %}
+
 ## Report Builder
 
 {% @storylane/embed subdomain="app" url="https://app.storylane.io/share/vcrohqu0snfg" linkValue="vcrohqu0snfg" %}

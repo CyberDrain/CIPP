@@ -80,7 +80,7 @@ $excludeAsNonMutating = [System.Collections.Generic.HashSet[string]]::new([Strin
     'Invoke-ExecGeoIPLookup','Invoke-ExecAppInsightsQuery','Invoke-ExecAzBobbyTables','Invoke-ExecBECCheck',
     'Invoke-ExecCompareIntunePolicy','Invoke-ExecListAppId','Invoke-ExecMcp','Invoke-PublicPing',
     'Invoke-ExecUniversalSearch','Invoke-ExecUniversalSearchV2','Invoke-ExecBitlockerSearch',
-    'Invoke-ExecIncidentsList','Invoke-ExecMdoAlertsList','Invoke-ExecAlertsList','Invoke-ExecMailTest','Invoke-ExecAccessChecks',
+    'Invoke-ExecIncidentsList','Invoke-ExecMdoAlertsList','Invoke-ExecAlertsList','Invoke-ExecAccessChecks',
     'Invoke-ExecExtensionTest','Invoke-ExecSamSecretStatus','Invoke-ExecListBackup','Invoke-ExecCACheck',
     'Invoke-ExecGraphRequestProfile','Invoke-ExecDeviceCodeLogon','Invoke-ExecDurableFunctions',
     'Invoke-ExecCippFunction','Invoke-ExecCombinedSetup','Invoke-PublicPhishingCheck','Invoke-ExecAppApproval'

@@ -39,11 +39,14 @@ function Invoke-ExecOffboardTenant {
             if ($Request.Body.RemoveCSPGuestUsers -eq $true) {
                 # Delete guest users who's domains match the CSP tenants
                 try {
+                    $GuestQueryFailed = $false
                     try {
                         $domains = (New-GraphGETRequest -Uri "https://graph.microsoft.com/v1.0/domains?`$select=id" -tenantid $PartnerTenantId -NoAuthCheck:$true).id
-                        $DomainFilter = ($Domains | ForEach-Object { "endswith(mail, '$_')" }) -join ' or '
+                        # Anchor on @ so msp.com does not also match bigmsp.com or sub.msp.com
+                        $DomainFilter = ($Domains | ForEach-Object { "endswith(mail, '@$_')" }) -join ' or '
                         $CSPGuestUsers = (New-GraphGETRequest -Uri "https://graph.microsoft.com/v1.0/users?`$select=id,mail&`$filter=userType eq 'Guest' and ($DomainFilter)&`$count=true" -tenantid $TenantFilter -ComplexFilter)
                     } catch {
+                        $GuestQueryFailed = $true
                         $Errors.Add("Failed to retrieve guest users: $($_.Exception.message)")
                     }
 
@@ -56,11 +59,23 @@ function Invoke-ExecOffboardTenant {
                                 }
                             })
 
-                        $null = New-GraphBulkRequest -Requests $BulkRequests -tenantid $TenantFilter
+                        $DeleteResults = New-GraphBulkRequest -Requests $BulkRequests -tenantid $TenantFilter
+                        $MailById = @{}
+                        foreach ($Guest in $CSPGuestUsers) { $MailById[$Guest.id] = $Guest.mail }
+                        $Removed = 0
+                        foreach ($DeleteResult in $DeleteResults) {
+                            if ([int]$DeleteResult.status -ge 400) {
+                                $Errors.Add("Failed to remove guest user $($MailById[$DeleteResult.id] ?? $DeleteResult.id): $($DeleteResult.body.error.message)")
+                            } else {
+                                $Removed++
+                            }
+                        }
 
-                        $results.Add('Successfully removed guest users')
-                        Write-LogMessage -headers $Headers -API $APIName -message 'CSP Guest users were removed' -Sev 'Info' -tenant $TenantFilter
-                    } else {
+                        if ($Removed -gt 0) {
+                            $results.Add("Successfully removed $Removed guest user(s)")
+                            Write-LogMessage -headers $Headers -API $APIName -message "$Removed CSP Guest users were removed" -Sev 'Info' -tenant $TenantFilter
+                        }
+                    } elseif (!$GuestQueryFailed) {
                         $results.Add('No guest users found to remove')
                     }
                 } catch {
@@ -82,31 +97,33 @@ function Invoke-ExecOffboardTenant {
                         $orgContacts = New-GraphGETRequest -Uri "https://graph.microsoft.com/v1.0/organization?`$select=id,marketingNotificationEmails,securityComplianceNotificationMails,technicalNotificationMails" -tenantid $TenantFilter
 
                     } catch {
-                        throw "Failed to retrieve CSP domains: $($_.Exception.message)"
+                        throw "Failed to retrieve organization contacts: $($_.Exception.message)"
                     }
                 } catch {
                     $errors.Add("$($_.Exception.message)")
                 }
 
-                # foreach through the properties we want to check/update
-                @('marketingNotificationEmails', 'securityComplianceNotificationMails', 'technicalNotificationMails') | ForEach-Object {
-                    $property = $_
-                    $propertyContacts = $orgContacts.($($property))
+                # foreach through the properties we want to check/update, unless the reads above failed
+                if ($orgContacts) {
+                    @('marketingNotificationEmails', 'securityComplianceNotificationMails', 'technicalNotificationMails') | ForEach-Object {
+                        $property = $_
+                        $propertyContacts = $orgContacts.($($property))
 
-                    if ($propertyContacts -and ($propertyContacts | Where-Object { $domains -contains $_.Split('@')[1] })) {
-                        $newPropertyContent = [System.Collections.Generic.List[object]]($propertyContacts | Where-Object { $domains -notcontains $_.Split('@')[1] })
+                        if ($propertyContacts -and ($propertyContacts | Where-Object { $domains -contains $_.Split('@')[1] })) {
+                            $newPropertyContent = [System.Collections.Generic.List[object]]($propertyContacts | Where-Object { $domains -notcontains $_.Split('@')[1] })
 
-                        $patchContactBody = if (!($newPropertyContent)) { "{ `"$($property)`" : [] }" } else { [pscustomobject]@{ $property = $newPropertyContent } | ConvertTo-Json }
+                            $patchContactBody = if (!($newPropertyContent)) { "{ `"$($property)`" : [] }" } else { [pscustomobject]@{ $property = $newPropertyContent } | ConvertTo-Json }
 
-                        try {
-                            $null = New-GraphPostRequest -type PATCH -body $patchContactBody -Uri "https://graph.microsoft.com/v1.0/organization/$($orgContacts.id)" -tenantid $TenantFilter
-                            $Results.Add("Successfully removed notification contacts from $($property): $(($propertyContacts | Where-Object { $domains -contains $_.Split('@')[1] }))")
-                            Write-LogMessage -headers $Headers -API $APIName -message "Contacts were removed from $($property)" -Sev 'Info' -tenant $TenantFilter
-                        } catch {
-                            $Errors.Add("Failed to update property $($property): $($_.Exception.message)")
+                            try {
+                                $null = New-GraphPostRequest -type PATCH -body $patchContactBody -Uri "https://graph.microsoft.com/v1.0/organization/$($orgContacts.id)" -tenantid $TenantFilter
+                                $Results.Add("Successfully removed notification contacts from $($property): $(($propertyContacts | Where-Object { $domains -contains $_.Split('@')[1] }))")
+                                Write-LogMessage -headers $Headers -API $APIName -message "Contacts were removed from $($property)" -Sev 'Info' -tenant $TenantFilter
+                            } catch {
+                                $Errors.Add("Failed to update property $($property): $($_.Exception.message)")
+                            }
+                        } else {
+                            $results.Add("No notification contacts found in $($property)")
                         }
-                    } else {
-                        $results.Add("No notification contacts found in $($property)")
                     }
                 }
                 # TODO Add logic for privacyProfile later - rvdwegen
@@ -149,6 +166,29 @@ function Invoke-ExecOffboardTenant {
                     }
                 } catch {
                     $Errors.Add("Failed to remove the CIPP Quarantine Release Request Alert: $($_.Exception.message)")
+                }
+            }
+
+            if ($Request.Body.RemoveCrossTenantPartner -eq $true) {
+                # Remove the partner's cross-tenant access configuration from the customer tenant; the user sync policy has to go first
+                $PartnerUri = "https://graph.microsoft.com/v1.0/policies/crossTenantAccessPolicy/partners/$PartnerTenantId"
+                try {
+                    try {
+                        $null = New-GraphPostRequest -uri "$PartnerUri/identitySynchronization" -tenantid $TenantFilter -type DELETE -AsApp $true
+                    } catch {
+                        if ($_.Exception.Message -notmatch 'NotFound|not found|does not exist|404') { throw }
+                    }
+                    $null = New-GraphPostRequest -uri $PartnerUri -tenantid $TenantFilter -type DELETE -AsApp $true
+                    $Results.Add("Successfully removed partner organisation $PartnerTenantId from Cross-Tenant Access")
+                    Write-LogMessage -headers $Headers -API $APIName -message "Cross-Tenant Access partner organisation $PartnerTenantId was removed" -Sev 'Info' -tenant $TenantFilter
+                } catch {
+                    if ($_.Exception.Message -match 'NotFound|not found|does not exist|404') {
+                        $Results.Add("Partner organisation $PartnerTenantId was not found in Cross-Tenant Access, nothing to remove")
+                        Write-LogMessage -headers $Headers -API $APIName -message "Cross-Tenant Access partner organisation $PartnerTenantId was not found" -Sev 'Info' -tenant $TenantFilter
+                    } else {
+                        $Errors.Add("Failed to remove partner organisation $PartnerTenantId from Cross-Tenant Access: $($_.Exception.Message)")
+                        Write-LogMessage -headers $Headers -API $APIName -message "Failed to remove Cross-Tenant Access partner organisation $PartnerTenantId" -Sev 'Error' -tenant $TenantFilter -LogData (Get-CippException -Exception $_)
+                    }
                 }
             }
 
@@ -240,6 +280,7 @@ function Invoke-ExecOffboardTenant {
                         Add-CIPPAzDataTableEntity @TenantsTable -Entity $TenantRow -Force | Out-Null
                         $null = Clear-CippTokenCache -TenantFilter $TenantId
                         $Results.Add("$($Tenant.displayName) is still managed via partner $($RemainingPartners[0]) and now uses that partner's credentials")
+                        Write-LogMessage -headers $Headers -API $APIName -message "Tenant $($Tenant.displayName) ($TenantId) handed over to partner $($RemainingPartners[0])" -Sev 'Info' -tenant $TenantFilter
                     } else {
                         Remove-CIPPAzDataTableEntity -Force @TenantsTable -Entity $TenantRow
                         # [SOVRATIS OVERRIDE START]
@@ -256,13 +297,20 @@ function Invoke-ExecOffboardTenant {
             }
         }
 
-        Write-LogMessage -headers $Headers -API $APIName -message 'Offboarding completed' -Sev 'Info' -tenant $TenantFilter
+        if ($Errors.Count -gt 0 -and $Results.Count -eq 0) {
+            Write-LogMessage -headers $Headers -API $APIName -message "Offboarding failed: $($Errors -join '; ')" -Sev 'Error' -tenant $TenantFilter
+        } elseif ($Errors.Count -gt 0) {
+            Write-LogMessage -headers $Headers -API $APIName -message "Offboarding completed with $($Errors.Count) error(s): $($Errors -join '; ')" -Sev 'Warning' -tenant $TenantFilter
+        } else {
+            Write-LogMessage -headers $Headers -API $APIName -message 'Offboarding completed' -Sev 'Info' -tenant $TenantFilter
+        }
         $StatusCode = if ($Tenant -and $TenantId -eq $env:TenantID) { [HttpStatusCode]::BadRequest } else { Get-CippBulkStatusCode -Total ($Results.Count + $Errors.Count) -Failed $Errors.Count }
         $body = [pscustomobject]@{
             'Results' = @($Results)
             'Errors'  = @($Errors)
         }
     } catch {
+        Write-LogMessage -headers $Headers -API $APIName -message "Offboarding failed: $($_.Exception.Message)" -Sev 'Error' -tenant $TenantFilter -LogData (Get-CippException -Exception $_)
         $StatusCode = [HttpStatusCode]::InternalServerError
         $body = $_.Exception.message
     }

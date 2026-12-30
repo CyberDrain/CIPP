@@ -32,7 +32,7 @@ BeforeAll {
 
     # wrappers under test
     $GraphHelper = Join-Path $RepoRoot 'Modules/CIPPCore/Public/GraphHelper'
-    foreach ($Name in 'New-GraphGetRequest', 'New-GraphPOSTRequest', 'New-GraphBulkRequest', 'New-ExoRequest', 'Get-GraphToken', 'Get-ClassicAPIToken', 'New-TeamsRequestV2', 'Clear-CippTokenCache') {
+    foreach ($Name in 'New-GraphGetRequest', 'New-GraphPOSTRequest', 'New-GraphBulkRequest', 'New-ExoRequest', 'Get-GraphToken', 'Get-GraphTokenRequest', 'Assert-CIPPMicrosoftHost', 'Get-ClassicAPIToken', 'New-TeamsRequestV2', 'Clear-CippTokenCache') {
         . (Join-Path $GraphHelper "$Name.ps1")
     }
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/ConvertTo-CIPPODataFilterValue.ps1')
@@ -225,6 +225,78 @@ Describe 'Get-GraphToken cloud routing' {
     }
 }
 
+Describe 'New-GraphMultiTenantBulkRequest cloud routing' {
+    # Upstream fetches uncached tokens here itself, past Get-GraphToken. The form body carries the client secret of the
+    # tenant's cloud, so a request to the wrong authority would leak it.
+    BeforeAll {
+        # The .NET client is static and cannot be mocked: run the real function text against a recording stand-in.
+        class SovratisFakeRestClient {
+            static [System.Collections.Generic.List[object]]$Sent = [System.Collections.Generic.List[object]]::new()
+            static [object[]] SendConcurrent([object]$Requests, [int]$Concurrency, [int]$Retries, [object]$Token) {
+                foreach ($Request in $Requests) { [SovratisFakeRestClient]::Sent.Add($Request) }
+                return @()
+            }
+        }
+        $Text = Get-Content -Raw -Path (Join-Path $GraphHelper 'New-GraphMultiTenantBulkRequest.ps1')
+        $script:ClientCalls = ([regex]::Matches($Text, '\[CIPP\.CIPPRestClient\]')).Count
+        . ([scriptblock]::Create($Text.Replace('[CIPP.CIPPRestClient]', '[SovratisFakeRestClient]')))
+    }
+    BeforeEach {
+        $script:SavedEnv = @{}
+        $Values = @{
+            CertificateAuthMode = $null; ApplicationID = 'sam-app-id'; ApplicationSecret = 'sam-secret'; TenantID = '11111111-2222-3333-4444-555555555555'
+            RefreshToken = 'sam-refresh-token'; SetFromProfile = 'true'; DelosApplicationId = 'delos-app'; DelosApplicationSecret = 'delos-secret'; DelosRefreshToken = 'delos-refresh'
+        }
+        foreach ($Name in $Values.Keys) {
+            $script:SavedEnv[$Name] = [Environment]::GetEnvironmentVariable($Name)
+            [Environment]::SetEnvironmentVariable($Name, $Values[$Name])
+        }
+        $null = [CIPP.CIPPTokenCache]::Clear()
+        [SovratisFakeRestClient]::Sent.Clear()
+        Mock Get-SovratisCloudEnvironment { if ($TenantFilter -eq 'delos.example') { 'DELOS' } else { 'Global' } }
+        Mock Get-CippTable { @{} }
+        Mock Get-CIPPAzDataTableEntity { $null }
+        Mock Get-GraphToken { @{ Authorization = 'Bearer test' } }
+        $script:Both = @(
+            @{ TenantFilter = $Delos; Requests = @(@{ id = '1'; method = 'GET'; url = '/users' }) }
+            @{ TenantFilter = $Global; Requests = @(@{ id = '1'; method = 'GET'; url = '/users' }) }
+        )
+    }
+    AfterEach {
+        $null = [CIPP.CIPPTokenCache]::Clear()
+        foreach ($Name in $script:SavedEnv.Keys) { [Environment]::SetEnvironmentVariable($Name, $script:SavedEnv[$Name]) }
+    }
+
+    It 'runs against the recording client (guards the text replacement)' {
+        $script:ClientCalls | Should -Be 2
+    }
+    It 'sends DELOS credentials only to the DELOS authority, and Global ones only to the Global authority' {
+        $null = New-GraphMultiTenantBulkRequest -TenantRequests $Both
+        $Token = @([SovratisFakeRestClient]::Sent | Where-Object { $_.Uri -like '*/oauth2/v2.0/token' })
+        $Token.Count | Should -Be 2
+        $DelosFetch = @($Token | Where-Object { $_.Body -match 'delos-secret' })
+        $DelosFetch.Count | Should -Be 1
+        $DelosFetch[0].Uri | Should -Be 'https://login.microsoftonline.delos.cloud/delos.example/oauth2/v2.0/token'
+        $DelosFetch[0].Body | Should -Match 'client_id=delos-app'
+        $DelosFetch[0].Body | Should -Match 'graph\.microsoft\.delos\.cloud'
+        $DelosFetch[0].Body | Should -Not -Match 'sam-secret|sam-app-id'
+        $GlobalFetch = @($Token | Where-Object { $_.Body -match 'sam-secret' })
+        $GlobalFetch.Count | Should -Be 1
+        $GlobalFetch[0].Uri | Should -Be 'https://login.microsoftonline.com/global.example/oauth2/v2.0/token'
+    }
+    It 'posts each batch to the Graph host of its tenant' {
+        $null = New-GraphMultiTenantBulkRequest -TenantRequests $Both
+        $Batch = @([SovratisFakeRestClient]::Sent | Where-Object { $_.Uri -like '*/$batch' }).Uri
+        $Batch | Should -Be @('https://graph.microsoft.delos.cloud/beta/$batch', 'https://graph.microsoft.com/beta/$batch')
+    }
+    It 'fetches no DELOS token when its credentials are missing, and still serves the Global tenant' {
+        [Environment]::SetEnvironmentVariable('DelosApplicationSecret', $null)
+        $null = New-GraphMultiTenantBulkRequest -TenantRequests $Both
+        $Token = @([SovratisFakeRestClient]::Sent | Where-Object { $_.Uri -like '*/oauth2/v2.0/token' })
+        $Token.Uri | Should -Be 'https://login.microsoftonline.com/global.example/oauth2/v2.0/token'
+    }
+}
+
 Describe 'SOVRATIS OVERRIDE markers' {
     It 'wraps every hook in a matching START/END pair, in every file type' {
         $RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
@@ -246,7 +318,7 @@ Describe 'SOVRATIS OVERRIDE markers' {
 
     It 'is present in every core wrapper the routing depends on' -ForEach @(
         'New-GraphGetRequest', 'New-GraphPOSTRequest', 'New-GraphBulkRequest', 'New-GraphMultiTenantBulkRequest', 'New-ExoRequest', 'New-ExoBulkRequest',
-        'Get-GraphToken', 'Get-GraphTokenFromCert', 'New-CIPPCertificateAssertion', 'Get-ClassicAPIToken', 'New-TeamsRequestV2'
+        'Get-GraphToken', 'Get-GraphTokenRequest', 'Get-GraphTokenFromCert', 'New-CIPPCertificateAssertion', 'Get-ClassicAPIToken', 'New-TeamsRequestV2'
     ) {
         $RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
         Get-Content -Raw -Path (Join-Path $RepoRoot "Modules/CIPPCore/Public/GraphHelper/$_.ps1") | Should -Match '# \[SOVRATIS OVERRIDE START\]'

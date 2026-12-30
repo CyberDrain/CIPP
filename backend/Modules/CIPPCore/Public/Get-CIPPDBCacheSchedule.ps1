@@ -5,6 +5,7 @@ function Get-CIPPDBCacheSchedule {
     .DESCRIPTION
         An entry with Types is a collection group run by Invoke-CIPPDBCacheCollection; one without is a
         collector (Set-CIPPDBCache<Name>) run as its own task. License is a Test-CIPPStandardLicense preset.
+        Service is the Get-CIPPTokenPrewarm service the entry needs (Graph when not set).
     .FUNCTIONALITY
         Internal
     #>
@@ -32,13 +33,16 @@ function Get-CIPPDBCacheSchedule {
                 'Roles'
                 'RoleDefinitions'
                 'RoleAssignments'
+                'GDAPAccessAssignments'
                 'AdministrativeUnits'
                 'AdminConsentRequestPolicy'
                 'AuthorizationPolicy'
                 'AuthenticationMethodsPolicy'
                 'SecurityDefaults'
                 'DirectoryRecommendations'
+                'DirectoryRecommendationConfiguration'
                 'CrossTenantAccessPolicy'
+                'CrossTenantPartners'
                 'DefaultAppManagementPolicy'
                 'ActivityBasedTimeoutPolicy'
                 'Settings'
@@ -64,7 +68,9 @@ function Get-CIPPDBCacheSchedule {
                 'PermissionGrantPolicies'
                 'CopilotAdminSettings'
                 'CopilotPolicySettings'
+                'CopilotSpendingPolicies'
                 'SelfServicePurchaseProducts'
+                'IntegratedApps'
                 'MoeraDmarc'
                 'DomainAnalyser'
                 'ServiceHealthOverviews'
@@ -75,18 +81,21 @@ function Get-CIPPDBCacheSchedule {
         MFAState                         = @{}
         ExchangeConfig                   = @{
             License = 'Exchange'
+            Service = 'Exchange'
             Types   = @(
                 'ExoAntiPhishPolicies'
                 'ExoMalwareFilterPolicies'
                 'ExoTransportRules'
                 'ExoDkimSigningConfig'
                 'ExoOrganizationConfig'
+                'ExoActiveSyncOrganizationSettings'
                 'ExoAcceptedDomains'
                 'ExoHostedContentFilterPolicy'
                 'ExoHostedOutboundSpamFilterPolicy'
                 'ExoQuarantinePolicy'
                 'ExoRemoteDomain'
                 'ExoSharingPolicy'
+                'ExoOrganizationRelationship'
                 'ExoAdminAuditLogConfig'
                 'ExoPresetSecurityPolicy'
                 'ExoTenantAllowBlockList'
@@ -112,19 +121,23 @@ function Get-CIPPDBCacheSchedule {
                 'ExoMailContacts'
                 'ExoTenantAllowBlockListSpoofItems'
                 'ExoPhishSimConfig'
+                'ExoSecOpsConfig'
             )
         }
         ExchangeData                     = @{
             License = 'Exchange'
+            Service = 'Exchange'
             Types   = @(
                 'CASMailboxes'
+                'ExoMailboxAuditBypass'
                 'MailboxUsage'
                 'MailTrafficSummary'
                 'OfficeActivations'
                 'HVEAccounts'
+                'MobileDevices'
             )
         }
-        Mailboxes                        = @{ License = 'Exchange' }
+        Mailboxes                        = @{ License = 'Exchange'; Service = 'Exchange' }
         ConditionalAccess                = @{
             License = 'Entra'
             Types   = @(
@@ -133,6 +146,7 @@ function Get-CIPPDBCacheSchedule {
                 'AppCredentialChanges'
                 'ServicePrincipalRoleChanges'
                 'DelegatedGrantChanges'
+                'LicenseChanges'
                 'NetworkAccess'
                 'NetworkAccessFiltering'
             )
@@ -165,11 +179,13 @@ function Get-CIPPDBCacheSchedule {
                 'IntuneApplications'
                 'IntuneAssignmentFilters'
                 'ManagedDeviceEncryptionStates'
+                'ManagedDeviceProtectionStates'
                 'IntuneAppProtectionPolicies'
                 'IntuneScripts'
                 'IntuneReusableSettings'
                 'MDEOnboarding'
                 'AutopilotDeploymentProfiles'
+                'AutopilotDeviceModels'
                 'DeviceEnrollmentConfigurations'
                 'IntuneDeviceManagementSettings'
                 'IntuneDataProcessorOnboarding'
@@ -192,13 +208,16 @@ function Get-CIPPDBCacheSchedule {
             )
         }
         Defender                         = @{
-            License = 'DefenderForEndpoint'
+            License = 'DefenderVulnerabilityManagement'
             Types   = @(
                 'DefenderCVEs'
+                'DefenderMachines'
+                'DefenderIndicators'
             )
         }
         DefenderForOffice365             = @{
             License = 'DefenderForOffice365'
+            Service = 'Exchange'
             Types   = @(
                 'ExoSafeLinksPolicies'
                 'ExoSafeAttachmentPolicies'
@@ -208,6 +227,7 @@ function Get-CIPPDBCacheSchedule {
         }
         SharePoint                       = @{
             License = 'SharePoint'
+            Service = 'SharePoint'
             Types   = @(
                 'SPOTenant'
                 'SharePointAdminSettings'
@@ -216,8 +236,8 @@ function Get-CIPPDBCacheSchedule {
                 'OneDriveUsage'
             )
         }
-        SPOSites                         = @{ License = 'SharePoint' }
-        SharePointSiteUsage              = @{ License = 'SharePoint' }
+        SPOSites                         = @{ License = 'SharePoint'; Service = 'SharePoint' }
+        SharePointSiteUsage              = @{ License = 'SharePoint'; Service = 'SharePoint' }
         Teams                            = @{
             License = 'Teams'
             Types   = @(

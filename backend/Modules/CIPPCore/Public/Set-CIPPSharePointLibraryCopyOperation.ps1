@@ -2,6 +2,8 @@ function Set-CIPPSharePointLibraryCopyOperation {
     <#
     .SYNOPSIS
         Persists a SharePointLibraryCopy operation, splitting large handle payloads across rows.
+    .FUNCTIONALITY
+        Internal
     #>
     [CmdletBinding()]
     param(
@@ -12,10 +14,13 @@ function Set-CIPPSharePointLibraryCopyOperation {
         [string]$OperationId,
 
         [Parameter(Mandatory = $true)]
-        [hashtable]$Entity
+        [hashtable]$Entity,
+
+        # Storage table. Other copy features keep their operations apart from the library copy's.
+        [string]$TableName = 'SharePointLibraryCopy'
     )
 
-    $Table = Get-CIPPTable -TableName 'SharePointLibraryCopy'
+    $Table = Get-CIPPTable -TableName $TableName
 
     $SafeTenant = $TenantFilter -replace "'", "''"
     $SafeOp = $OperationId -replace "'", "''"
@@ -29,13 +34,14 @@ function Set-CIPPSharePointLibraryCopyOperation {
             RowKey       = $OperationId
         }
         foreach ($Key in $Entity.Keys) {
+            if ($Key -in 'PartitionKey', 'RowKey') { continue }
             $MergeEntity[$Key] = $Entity[$Key]
         }
         Add-CIPPAzDataTableEntity @Table -Entity ([hashtable]$MergeEntity) -OperationType UpsertMerge
         return
     }
 
-    $ChunkRows = @(Get-CIPPAzDataTableEntity @Table -Filter "PartitionKey eq '$SafeTenant' and startswith(RowKey, '$SafeOp`_')")
+    $ChunkRows = @(Get-CIPPAzDataTableEntity @Table -Filter "PartitionKey eq '$SafeTenant' and RowKey ge '$SafeOp`_' and RowKey lt '$SafeOp``'")
     $Existing = @($PrimaryExisting) + @($ChunkRows) | Where-Object { $_ }
 
     foreach ($Row in $Existing) {
@@ -55,6 +61,7 @@ function Set-CIPPSharePointLibraryCopyOperation {
     }
 
     foreach ($Key in $Entity.Keys) {
+        if ($Key -in 'PartitionKey', 'RowKey') { continue }
         $BaseEntity[$Key] = $Entity[$Key]
     }
 

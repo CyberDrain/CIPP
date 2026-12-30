@@ -21,11 +21,56 @@ function Invoke-ExecAssignPolicy {
     $ExcludeGroupIdsRaw = $Request.Body.ExcludeGroupIds
     $ExcludeGroupNamesRaw = $Request.Body.ExcludeGroupNames
     $GroupIdsRaw = $Request.Body.GroupIds
+    # Group display names to assign to (array or comma-separated); resolved to group ids when no GroupIds are given
     $GroupNamesRaw = $Request.Body.GroupNames
     $AssignmentMode = $Request.Body.assignmentMode
     $AssignmentDirection = $Request.Body.assignmentDirection
     $AssignmentFilterName = $Request.Body.AssignmentFilterName
     $AssignmentFilterType = $Request.Body.AssignmentFilterType
+
+    if (-not $TenantFilter) {
+        return ([HttpResponseContext]@{ StatusCode = [HttpStatusCode]::BadRequest; Body = @{ Results = 'tenantFilter is required' } })
+    }
+    if ("$ID" -cnotmatch '^[A-Za-z0-9_-]+\z') {
+        return ([HttpResponseContext]@{ StatusCode = [HttpStatusCode]::BadRequest; Body = @{ Results = 'ID is required and can only contain letters, numbers, hyphens and underscores' } })
+    }
+    $PolicyTypes = [System.Collections.Generic.HashSet[string]]::new([string[]]@(
+            'deviceConfigurations'
+            'windowsDriverUpdateProfiles'
+            'windowsFeatureUpdateProfiles'
+            'windowsQualityUpdatePolicies'
+            'windowsQualityUpdateProfiles'
+            'hardwareConfigurations'
+            'groupPolicyConfigurations'
+            'configurationPolicies'
+            'deviceCompliancePolicies'
+            'intents'
+            'deviceEnrollmentConfigurations'
+            'deviceManagementScripts'
+            'deviceShellScripts'
+            'deviceHealthScripts'
+            'mobileAppConfigurations'
+            'managedAppPolicies'
+            'androidManagedAppProtection'
+            'androidManagedAppProtections'
+            'iosManagedAppProtection'
+            'iosManagedAppProtections'
+            'windowsManagedAppProtection'
+            'windowsManagedAppProtections'
+            'defaultManagedAppProtections'
+            'mdmWindowsInformationProtectionPolicy'
+            'mdmWindowsInformationProtectionPolicies'
+            'windowsInformationProtectionPolicy'
+            'windowsInformationProtectionPolicies'
+            'targetedManagedAppConfiguration'
+            'targetedManagedAppConfigurations'
+        ), [System.StringComparer]::OrdinalIgnoreCase)
+    if (-not $PolicyTypes.Contains("$Type")) {
+        return ([HttpResponseContext]@{ StatusCode = [HttpStatusCode]::BadRequest; Body = @{ Results = "'$Type' is not a supported Intune policy type" } })
+    }
+    if (-not [string]::IsNullOrWhiteSpace($PlatformType) -and "$PlatformType" -cnotmatch '^device(App)?Management\z') {
+        return ([HttpResponseContext]@{ StatusCode = [HttpStatusCode]::BadRequest; Body = @{ Results = 'platformType must be deviceManagement or deviceAppManagement' } })
+    }
 
     # Standardize GroupIds input (can be array or comma-separated string)
     function Get-StandardizedList {
@@ -78,6 +123,21 @@ function Invoke-ExecAssignPolicy {
     }
 
     $Results = try {
+        # As GroupName, a group called 'AllDevices' or 'On' would hit the broad-target switch and assign tenant-wide
+        if (-not $AssignTo -and @($GroupIds).Count -eq 0 -and @($GroupNames).Count -gt 0) {
+            $TenantGroups = New-GraphGetRequest -uri 'https://graph.microsoft.com/beta/groups?$select=id,displayName&$top=999' -tenantid $TenantFilter
+            $GroupIds = foreach ($Name in $GroupNames) {
+                $Match = @($TenantGroups.Where({ $_.displayName -eq $Name }))
+                if ($Match.Count -eq 0) {
+                    throw [System.Management.Automation.ItemNotFoundException]::new("Group '$Name' was not found. Policy not assigned.")
+                }
+                if ($Match.Count -gt 1) {
+                    throw [System.ArgumentException]::new("Group name '$Name' matches $($Match.Count) groups; send GroupIds instead. Policy not assigned.")
+                }
+                $Match[0].id
+            }
+        }
+
         if ($AssignTo -or @($GroupIds).Count -gt 0 -or @($ExcludeGroupIds).Count -gt 0 -or -not [string]::IsNullOrWhiteSpace($ExcludeGroup) -or $IsClearExclusions) {
             $params = @{
                 PolicyId       = $ID
@@ -132,7 +192,7 @@ function Invoke-ExecAssignPolicy {
         }
     } catch {
         "$($_.Exception.Message)"
-        $StatusCode = [HttpStatusCode]::InternalServerError
+        $StatusCode = Get-CippErrorStatusCode -ErrorRecord $_
     }
 
 

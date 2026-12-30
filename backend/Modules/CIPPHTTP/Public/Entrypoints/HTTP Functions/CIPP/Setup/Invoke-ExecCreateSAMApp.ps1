@@ -11,6 +11,14 @@ function Invoke-ExecCreateSAMApp {
 
     $APIName = $Request.Params.CIPPEndpoint
     $Headers = $Request.Headers
+
+    if (@(Test-CIPPAccess -Request $Request -TenantList) -notcontains 'AllTenants') {
+        return ([HttpResponseContext]@{
+                StatusCode = [HttpStatusCode]::Forbidden
+                Body       = [pscustomobject]@{ 'Results' = 'Creating the CIPP application registration requires access to all tenants.'; severity = 'failed' }
+            })
+    }
+
     $KV = Get-CippKeyVaultName
     $StatusCode = [HttpStatusCode]::OK
 
@@ -28,7 +36,7 @@ function Invoke-ExecCreateSAMApp {
             $AppId = (Invoke-RestMethod "https://graph.microsoft.com/v1.0/applications?`$filter=displayName eq 'CIPP-SAM'" -Headers @{ authorization = "Bearer $($Token.access_token)" } -Method GET -ContentType 'application/json').value | Select-Object -Last 1
             #Check if the appId has the redirect URI, if not, add it.
             if ($AppId) {
-                Write-Host "Found existing app: $($AppId.id). Reusing."
+                Write-Information "Found existing app: $($AppId.id). Reusing."
                 $state = 'updated'
                 #remove the entire web object from the app registration
                 $SamManifestFile = Get-Item (Join-Path $env:CIPPRootPath 'Config\SAMManifest.json')

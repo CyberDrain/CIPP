@@ -39,7 +39,9 @@ export const MFACard = ({ data, isLoading }) => {
       const enforcementUnknown =
         (!coveredByCA && user.CoveredByCA !== "Not Enforced") || user.CoveredBySD == null;
 
-      if (hasRegistered || perUserEnabled) {
+      // Per-user MFA enforces registration, it is not one. It only stands in for registration when
+      // the registration report could not be read.
+      if (hasRegistered || (perUserEnabled && user.MFARegistration == null)) {
         registeredUsers++;
         if (perUserEnabled) {
           registeredPerUser++;
@@ -54,7 +56,9 @@ export const MFACard = ({ data, isLoading }) => {
         }
       } else {
         notRegisteredUsers++;
-        if (coveredByCA) {
+        if (perUserEnabled) {
+          notRegisteredPerUser++;
+        } else if (coveredByCA) {
           notRegisteredCA++;
         } else if (coveredBySD) {
           notRegisteredSD++;

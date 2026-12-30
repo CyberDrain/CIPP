@@ -39,6 +39,8 @@ BeforeAll {
     $PrivateAuthDir = Join-Path $RepoRoot 'Modules/CIPPCore/Private/Authentication'
 
     . $ScopeHelperPath
+    . (Join-Path $AuthDir 'Expand-CippScopeTenantItem.ps1')
+    . (Join-Path $AuthDir '../Get-CIPPTenantLookup.ps1')
     . $FunctionPath
     . (Join-Path $AuthDir 'Test-CippAllTenantsBlocked.ps1')
     . (Join-Path $PrivateAuthDir 'New-CippMeResponse.ps1')
@@ -706,6 +708,29 @@ Describe 'Test-CIPPAccess scope-rule permutations' {
         }
         Test-CIPPAccess -Request (New-UserRequest -UserRoles @('customrole')) -GroupList | Should -Be @('group-a', 'group-b')
     }
+
+    # 'All tenants except' sees groups through the tenants it reaches; it never gains a group to target.
+    It '<Case>: -GroupsByTenant is <Expect>, -GroupList is <Groups>' -ForEach @(
+        @{ Case = 'all tenants except one'; Rule = @{ AllowAllTenants = $true; BlockedTenants = @('tenant-b') }; Expect = $true; Groups = @() }
+        @{ Case = 'all tenants except one, tenant groups blocked'; Rule = @{ AllowAllTenants = $true; BlockedTenants = @('tenant-b'); BlockTenantGroups = $true }; Expect = $false; Groups = @() }
+        @{ Case = 'all tenants except one, endpoint blocked'; Rule = @{ AllowAllTenants = $true; BlockedTenants = @('tenant-b'); BlockedEndpoints = @('ExecResetPass') }; Expect = $false; Groups = @() }
+        @{ Case = 'explicit tenants and groups'; Rule = @{ AllowedTenants = @('tenant-a'); AllowedGroups = @('group-a') }; Expect = $false; Groups = @('group-a') }
+        @{ Case = 'unrestricted'; Rule = @{ Unrestricted = $true }; Expect = $false; Groups = @('AllGroups') }
+    ) {
+        $Fields = @{ Permissions = @('Identity.User.ReadWrite'); Unrestricted = $false; AllowAllTenants = $false; AllowedTenants = @(); BlockedTenants = @(); AllowedGroups = @(); BlockedEndpoints = @() }
+        foreach ($Key in $Rule.Keys) { $Fields[$Key] = $Rule[$Key] }
+        $script:TestRule = [pscustomobject]$Fields
+        Mock -CommandName Get-CippAccessScopeRule -MockWith { $script:TestRule }
+        Test-CIPPAccess -Request (New-UserRequest -UserRoles @('customrole')) -GroupsByTenant | Should -Be $Expect
+        @(Test-CIPPAccess -Request (New-UserRequest -UserRoles @('customrole')) -GroupList) | Should -Be $Groups
+    }
+
+    It '-GroupsByTenant is false for <Roles>, which see every group' -ForEach @(
+        @{ Roles = @('admin') }
+        @{ Roles = @('editor') }
+    ) {
+        Test-CIPPAccess -Request (New-UserRequest -UserRoles $Roles) -GroupsByTenant | Should -BeFalse
+    }
 }
 
 Describe 'Test-CIPPAccess IP quirks' {
@@ -847,6 +872,13 @@ Describe 'Test-CIPPAccess tenant group requests' {
             $Result[0] | Should -Be 't2'
         }
 
+        It 'keeps the required permission when a tenant group narrows the list' {
+            $Request = New-UserRequest -CIPPEndpoint 'ListUsers' -UserRoles @('scopedrole') -Query @{ tenantFilter = 'AllTenants' }
+            @(Test-CIPPAccess -Request $Request -TenantList -RequiredPermission 'CIPP.AppSettings.ReadWrite').Count | Should -Be 0
+            $Request.Query.tenantGroup = 'g1'
+            @(Test-CIPPAccess -Request $Request -TenantList -RequiredPermission 'CIPP.AppSettings.ReadWrite').Count | Should -Be 0
+        }
+
         It 'returns no tenants when none of the role''s tenants are in the group' {
             Mock Expand-CIPPTenantGroups { [pscustomobject]@{ addedFields = [pscustomobject]@{ customerId = 't7' } } }
             $Result = @(Test-CIPPAccess -Request (New-UserRequest -CIPPEndpoint 'ListUsers' -UserRoles @('scopedrole') -Query @{ tenantFilter = 'AllTenants'; tenantGroup = 'g1' }) -TenantList)
@@ -880,5 +912,124 @@ Describe 'Test-CIPPAccess tenant group requests' {
     It 'lets an unrestricted custom role read through any group' {
         Test-CIPPAccess -Request (New-UserRequest -CIPPEndpoint 'ListUsers' -UserRoles @('openrole') -Query @{ tenantFilter = 'AllTenants'; tenantGroup = 'g2' }) |
             Should -BeTrue
+    }
+}
+
+Describe 'New-CippMeResponse userProfile' {
+    BeforeAll {
+        Add-Type -Path (Join-Path $RepoRoot 'Shared/CIPPSharp/bin/CIPPSharp.dll')
+        function New-GraphGetRequest { param($uri, $NoAuthCheck, $AsApp) }
+        function Get-CIPPAuthentication { }
+        function Get-Tenants { param($TenantFilter, [switch]$IncludeErrors) }
+        function Get-CippTable { param($tablename) @{ Context = $tablename } }
+        function Get-CIPPAzDataTableEntity { param($Context, $Filter, $Property) }
+        function ConvertTo-CIPPODataFilterValue { param($Value, $Type) $Value }
+        $script:MeUser = [pscustomobject]@{
+            identityProvider = 'aad'
+            userId           = '00000000-0000-0000-0000-000000000001'
+            userDetails      = 'jane.doe@contoso.com'
+            userRoles        = @('editor')
+        }
+        function Invoke-Me { (New-CippMeResponse -User $script:MeUser -IPAllowed $true -IPAddress '1.2.3.4' -Impersonation $null -AccessTimings @{}).Body | ConvertFrom-Json }
+    }
+
+    BeforeEach {
+        $script:SavedEnv = @{}
+        foreach ($Name in 'ApplicationID', 'TenantID', 'RefreshToken', 'CIPPNG', 'CippMeAuthReloadAt') {
+            $script:SavedEnv[$Name] = [System.Environment]::GetEnvironmentVariable($Name)
+        }
+        $env:ApplicationID = 'real-app-id'
+        $env:TenantID = 'real-tenant-id'
+        $env:RefreshToken = 'real-refresh-token'
+        $env:CIPPNG = 'true'
+        $env:CippMeAuthReloadAt = $null
+        $script:CippUserProfileCache = $null
+        $script:MeUser.PSObject.Properties.Remove('claims')
+        Mock -CommandName Get-CippAllowedPermissions -MockWith { @('Identity.User.Read') }
+        Mock -CommandName Get-Tenants -MockWith { $null }
+    }
+
+    AfterEach {
+        foreach ($Name in $script:SavedEnv.Keys) {
+            [System.Environment]::SetEnvironmentVariable($Name, $script:SavedEnv[$Name])
+        }
+        $script:CippUserProfileCache = $null
+    }
+
+    It 'returns the technician name from the partner tenant and caches it' {
+        Mock -CommandName New-GraphGetRequest -MockWith { [pscustomobject]@{ displayName = 'Jane Doe'; givenName = 'Jane'; surname = 'Doe' } }
+
+        $First = Invoke-Me
+        $Second = Invoke-Me
+
+        $First.userProfile.displayName | Should -Be 'Jane Doe'
+        $First.userProfile.givenName | Should -Be 'Jane'
+        $First.userProfile.surname | Should -Be 'Doe'
+        $Second.userProfile.displayName | Should -Be 'Jane Doe'
+        Should -Invoke -CommandName New-GraphGetRequest -Times 1 -Exactly
+    }
+
+    It 'still answers /me without a profile when the lookup fails, and does not retry on every call' {
+        Mock -CommandName New-GraphGetRequest -MockWith { throw 'Resource does not exist' }
+
+        $First = Invoke-Me
+        $null = Invoke-Me
+
+        $First.clientPrincipal.userDetails | Should -Be 'jane.doe@contoso.com'
+        $First.PSObject.Properties['userProfile'] | Should -BeNullOrEmpty
+        Should -Invoke -CommandName New-GraphGetRequest -Times 1 -Exactly
+    }
+
+    It 'takes the name from the sign-in token when it carries given and family name' {
+        $script:MeUser.PSObject.Properties.Add([psnoteproperty]::new('claims', @(
+                    [pscustomobject]@{ typ = 'name'; val = 'Jane Doe' }
+                    [pscustomobject]@{ typ = 'given_name'; val = 'Jane' }
+                    [pscustomobject]@{ typ = 'family_name'; val = 'Doe' }
+                )))
+        Mock -CommandName New-GraphGetRequest -MockWith { throw 'must not be called' }
+
+        $Me = Invoke-Me
+
+        $Me.userProfile.displayName | Should -Be 'Jane Doe'
+        $Me.userProfile.givenName | Should -Be 'Jane'
+        $Me.userProfile.surname | Should -Be 'Doe'
+        Should -Invoke -CommandName Get-Tenants -Times 0
+        Should -Invoke -CommandName New-GraphGetRequest -Times 0
+    }
+
+    It 'reads the partner tenant cache when the token only carries the display name' {
+        $script:MeUser.PSObject.Properties.Add([psnoteproperty]::new('claims', @([pscustomobject]@{ typ = 'name'; val = 'Jane Doe' })))
+        Mock -CommandName Get-Tenants -MockWith { [pscustomobject]@{ defaultDomainName = 'partner.onmicrosoft.com' } } -ParameterFilter { $TenantFilter -eq 'real-tenant-id' }
+        Mock -CommandName Get-CIPPAzDataTableEntity -MockWith { [pscustomobject]@{ Data = '{"id":"x","displayName":"Jane Doe","givenName":"Jane","surname":"Doe"}' } }
+        Mock -CommandName New-GraphGetRequest -MockWith { throw 'must not be called' }
+
+        $Me = Invoke-Me
+
+        $Me.userProfile.givenName | Should -Be 'Jane'
+        $Me.userProfile.surname | Should -Be 'Doe'
+        Should -Invoke -CommandName Get-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter {
+            $Filter -eq "PartitionKey eq 'partner.onmicrosoft.com' and RowKey eq 'Users-00000000-0000-0000-0000-000000000001'"
+        }
+        Should -Invoke -CommandName New-GraphGetRequest -Times 0
+    }
+
+    It 'falls back to Graph when the partner tenant cache has no row for the technician' {
+        Mock -CommandName Get-Tenants -MockWith { [pscustomobject]@{ defaultDomainName = 'partner.onmicrosoft.com' } }
+        Mock -CommandName Get-CIPPAzDataTableEntity -MockWith { $null }
+        Mock -CommandName New-GraphGetRequest -MockWith { [pscustomobject]@{ displayName = 'Jane Doe'; givenName = 'Jane'; surname = 'Doe' } }
+
+        $Me = Invoke-Me
+
+        $Me.userProfile.surname | Should -Be 'Doe'
+        Should -Invoke -CommandName New-GraphGetRequest -Times 1 -Exactly
+    }
+
+    It 'skips the lookup before initial setup is complete' {
+        $env:RefreshToken = $null
+        Mock -CommandName New-GraphGetRequest -MockWith { throw 'must not be called' }
+
+        $null = Invoke-Me
+
+        Should -Invoke -CommandName New-GraphGetRequest -Times 0
     }
 }

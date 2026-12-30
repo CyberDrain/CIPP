@@ -79,7 +79,7 @@ Function Invoke-ExecExtensionSync {
                     }
                     #Write-Host ($InputObject | ConvertTo-Json)
                     $InstanceId = Start-CIPPOrchestrator -InputObject $InputObject
-                    Write-Host "Started permissions orchestration with ID = '$InstanceId'"
+                    Write-Information "Started permissions orchestration with ID = '$InstanceId'"
                     $Results = [pscustomobject]@{'Results' = "NinjaOne Synchronization Queuing $(($TenantsToProcess | Measure-Object).count) Tenants" }
 
                 }
@@ -110,8 +110,7 @@ Function Invoke-ExecExtensionSync {
                         $Results = [pscustomobject]@{'Results' = 'Tenant was not found.' }
                     }
                 } else {
-                    Register-CIPPExtensionScheduledTasks -Reschedule -Extensions 'Hudu'
-                    $Results = [pscustomobject]@{'Results' = 'Extension sync tasks have been rescheduled and will start within 15 minutes' }
+                    $Results = [pscustomobject]@{'Results' = (Invoke-HuduExtensionScheduler -Force -Headers $Request.Headers) }
                 }
             } catch {
                 $StatusCode = [HttpStatusCode]::InternalServerError

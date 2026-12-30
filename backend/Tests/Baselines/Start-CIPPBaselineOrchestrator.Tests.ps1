@@ -47,9 +47,36 @@ Describe 'Start-CIPPBaselineOrchestrator' {
         Should -Invoke Start-CIPPOrchestrator -Times 1 -ParameterFilter { $InputObject.OrchestratorName -eq 'BaselineCA_contoso.com' }
     }
 
+    It 'returns the count and the queue id with -PassThru' {
+        $Run = Start-CIPPBaselineOrchestrator -TenantFilter 'contoso.com' -Mode 'compare' -TriggeredBy 'tester' -PassThru
+        $Run.Queued | Should -Be 4
+        $Run.QueueId | Should -Be 'queue-1'
+    }
+
+    It 'returns zero and no queue id with -PassThru when nothing resolves' {
+        Mock Get-CIPPBaselineWorkItems { }
+        $Run = Start-CIPPBaselineOrchestrator -TenantFilter 'contoso.com' -Mode 'compare' -TriggeredBy 'tester' -PassThru
+        $Run.Queued | Should -Be 0
+        $Run.QueueId | Should -BeNullOrEmpty
+        Should -Invoke Start-CIPPOrchestrator -Times 0
+    }
+
+    It 'returns the same shape with -PassThru when the scheduled run is skipped' {
+        $Run = Start-CIPPBaselineOrchestrator -PassThru
+        $Run.Queued | Should -Be 0
+        $Run.QueueId | Should -BeNullOrEmpty
+        Should -Invoke Start-CIPPOrchestrator -Times 0
+    }
+
     It 'keeps a compare in one run' {
         Start-CIPPBaselineOrchestrator -TenantFilter 'contoso.com' -Mode 'compare' -TriggeredBy 'tester' -Force | Should -Be 4
         Should -Invoke Start-CIPPOrchestrator -Times 1 -ParameterFilter { $InputObject.OrchestratorName -eq 'BaselineRun_compare' -and @($InputObject.Batch).Count -eq 4 }
+    }
+
+    It 'gives only the first item of each tenant that tenant''s check count' {
+        Mock Start-CIPPOrchestrator { $script:Batch = $InputObject.Batch }
+        $null = Start-CIPPBaselineOrchestrator -Mode 'compare' -TriggeredBy 'tester'
+        @(foreach ($Entry in $script:Batch) { "$($Entry.RunCheckCount)" }) | Should -Be @('3', '', '1', '')
     }
 }
 

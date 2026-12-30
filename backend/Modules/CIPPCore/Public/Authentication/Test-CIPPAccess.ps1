@@ -1,17 +1,25 @@
 function Test-CIPPAccess {
+    <#
+    .FUNCTIONALITY
+        Internal
+    #>
     param(
         $Request,
         [switch]$TenantList,
         [switch]$GroupList,
+        # Whether the caller may also see (never target) groups holding a tenant it reaches
+        [switch]$GroupsByTenant,
         # Tenants or tenant-group selectors to check instead of the ones the request names; checked even on AnyTenant endpoints
         $TenantFilter,
+        # Permission to check in place of the endpoint's own, for an action that needs more than its endpoint does
+        [string]$RequiredPermission,
         # Internal: the role's tenant list before a requested tenant group narrows it
         [switch]$IgnoreTenantGroup
     )
     # A requested tenant group narrows the tenant list to the caller's tenants in that group, so the router's
     # request scope and every endpoint that asks for the list follow the group
     if ($TenantList.IsPresent -and $Request.Query.tenantGroup -and -not $IgnoreTenantGroup.IsPresent) {
-        $RoleTenants = @(Test-CIPPAccess -Request $Request -TenantList -IgnoreTenantGroup)
+        $RoleTenants = @(Test-CIPPAccess -Request $Request -TenantList -IgnoreTenantGroup -RequiredPermission $RequiredPermission)
         $Members = @(@(Expand-CIPPTenantGroups -TenantFilter @([PSCustomObject]@{ type = 'Group'; value = $Request.Query.tenantGroup })).addedFields.customerId | Where-Object { $_ })
         if ($RoleTenants -contains 'AllTenants') { return $Members }
         return @($Members.Where({ $RoleTenants -contains $_ }))
@@ -66,6 +74,11 @@ function Test-CIPPAccess {
                 Write-Warning "Function '$FunctionName' not found"
             }
         }
+        if ($RequiredPermission) { $APIRole = $RequiredPermission }
+        # '.ROLE A,B': either permission grants the endpoint; A is the one messages name.
+        $APIRoles = @(@("$APIRole" -split ',').ForEach({ $_.Trim() }).Where({ $_ }))
+        if ($APIRoles.Count -eq 0) { $APIRoles = @($null) }
+        $APIRole = $APIRoles[0]
         $swHelp.Stop()
         $AccessTimings['GetHelp'] = $swHelp.Elapsed.TotalMilliseconds
     }
@@ -73,7 +86,7 @@ function Test-CIPPAccess {
     # A tenant group runs the endpoint's All Tenants path narrowed to the group, so only an endpoint whose All Tenants
     # path honours the request scope may accept one, by declaring '.FUNCTIONALITY Entrypoint,TenantGroup'.
     $TenantGroup = $Request.Query.tenantGroup
-    if ($TenantGroup -and -not $TenantList.IsPresent -and -not $GroupList.IsPresent -and -not $PSBoundParameters.ContainsKey('TenantFilter')) {
+    if ($TenantGroup -and -not $TenantList.IsPresent -and -not $GroupList.IsPresent -and -not $GroupsByTenant.IsPresent -and -not $PSBoundParameters.ContainsKey('TenantFilter')) {
         if ($Functionality -notmatch '\bTenantGroup\b') {
             $Message = if ($APIRole -like '*.Read') { "This view doesn't support tenant groups. Pick a tenant or All Tenants." } else { 'A tenant group can only be used to view data. Pick a single tenant to make changes.' }
             throw [System.ArgumentException]::new($Message)
@@ -245,6 +258,9 @@ function Test-CIPPAccess {
             if ($GroupList.IsPresent) {
                 return @('AllGroups')
             }
+            if ($GroupsByTenant.IsPresent) {
+                return $false
+            }
         }
 
         $CustomRoles = $User.userRoles | ForEach-Object {
@@ -267,20 +283,14 @@ function Test-CIPPAccess {
     # Check base role permissions before continuing to custom roles
     if ($null -ne $BaseRole) {
         $BaseRoleAllowed = $false
-        foreach ($Include in $BaseRole.Value.include) {
-            if ($APIRole -like $Include) {
+        foreach ($Candidate in $APIRoles) {
+            if (@($BaseRole.Value.include).Where({ $Candidate -like $_ }, 'First').Count -gt 0 -and @($BaseRole.Value.exclude).Where({ $Candidate -like $_ }, 'First').Count -eq 0) {
                 $BaseRoleAllowed = $true
                 break
             }
         }
-        foreach ($Exclude in $BaseRole.Value.exclude) {
-            if ($APIRole -like $Exclude) {
-                $BaseRoleAllowed = $false
-                break
-            }
-        }
         if (!$BaseRoleAllowed) {
-            throw "Access to this CIPP API endpoint is not allowed, the '$($BaseRole.Name)' base role does not have the required permission: $APIRole"
+            throw "Access to this CIPP API endpoint is not allowed, the '$($BaseRole.Name)' base role does not have the required permission: $($APIRoles -join ' or ')"
         }
     }
 
@@ -295,7 +305,7 @@ function Test-CIPPAccess {
             # storage read at all, and it only needs the tenant table when a rule actually says
             # 'all tenants except', because that is the one case where the answer depends on
             # which tenants currently exist.
-            if ($TenantList.IsPresent -or $GroupList.IsPresent) {
+            if ($TenantList.IsPresent -or $GroupList.IsPresent -or $GroupsByTenant.IsPresent) {
                 $swScopeRules = [System.Diagnostics.Stopwatch]::StartNew()
                 $ScopeRules = foreach ($CustomRole in $CustomRoles) {
                     try {
@@ -311,13 +321,19 @@ function Test-CIPPAccess {
                 # permission contribute, and a granting role that blocks it takes away every
                 # tenant (or group) it reaches - the same rules as the per-request decision.
                 $Endpoint = $Request.Params.CIPPEndpoint
-                $GrantingRules = @(foreach ($Rule in $ScopeRules) { if (-not $APIRole -or @($Rule.Permissions).Where({ $_ -match $APIRole }, 'First').Count -gt 0) { $Rule } })
+                $GrantingRules = @(foreach ($Rule in $ScopeRules) { if (-not $APIRole -or @($Rule.Permissions).Where({ $Held = $_; $APIRoles.Where({ $Held -match $_ }, 'First').Count -gt 0 }, 'First').Count -gt 0) { $Rule } })
                 $AllowingRules = @($GrantingRules.Where({ $_.BlockedEndpoints -notcontains $Endpoint }))
                 $BlockingRules = @($GrantingRules.Where({ $_.BlockedEndpoints -contains $Endpoint }))
 
                 if ($AllowingRules.Count -eq 0 -or $BlockingRules.Where({ $_.Unrestricted }, 'First').Count -gt 0) {
                     # No role grants this endpoint anywhere it is not blocked: entitled to nothing
+                    if ($GroupsByTenant.IsPresent) { return $false }
                     return @()
+                }
+
+                # 'All tenants except' reaches tenants, not groups: it may see a group holding a tenant it reaches, but never target one
+                if ($GroupsByTenant.IsPresent) {
+                    return ($AllowingRules.Where({ -not $_.Unrestricted -and $_.AllowAllTenants -and -not $_.BlockTenantGroups }, 'First').Count -gt 0)
                 }
 
                 if ($TenantList.IsPresent) {
@@ -332,7 +348,8 @@ function Test-CIPPAccess {
                     $Reach = {
                         param($Rule)
                         if ($Rule.Unrestricted) { return $Tenants.customerId }
-                        $AllowedForRule = if ($Rule.AllowAllTenants) { $Tenants.customerId } else { $Rule.AllowedTenants }
+                        # Blocked entries that named no tenant when the rule was built stay raw, so match the domain too
+                        $AllowedForRule = if ($Rule.AllowAllTenants) { $Tenants.Where({ $Rule.BlockedTenants -notcontains $_.defaultDomainName }).customerId } else { $Rule.AllowedTenants }
                         @($AllowedForRule).Where({ $Rule.BlockedTenants -notcontains $_ })
                     }
                     $Blocked = @(foreach ($Rule in $BlockingRules) { & $Reach $Rule })
@@ -404,9 +421,9 @@ function Test-CIPPAccess {
                 # Only a role that grants the endpoint's permission can allow or block it, and it
                 # has to cover the tenant itself: a permission from one role never combines with
                 # another role's tenants, so the order the roles arrive in cannot change the answer.
-                $GrantingRoles = @(foreach ($Role in $PermissionSet) { if (@($Role.Permissions).Where({ $_ -match $APIRole }, 'First').Count -gt 0) { $Role } })
+                $GrantingRoles = @(foreach ($Role in $PermissionSet) { if (@($Role.Permissions).Where({ $Held = $_; $APIRoles.Where({ $Held -match $_ }, 'First').Count -gt 0 }, 'First').Count -gt 0) { $Role } })
                 if ($GrantingRoles.Count -eq 0) {
-                    throw "Access to this CIPP API endpoint is not allowed, you do not have the required permission: $APIRole"
+                    throw "Access to this CIPP API endpoint is not allowed, you do not have the required permission: $($APIRoles -join ' or ')"
                 }
 
                 # Block pass: deny wins wherever a granting role that blocks this endpoint reaches.
@@ -504,6 +521,9 @@ function Test-CIPPAccess {
     # A built-in role with no custom role limiting it sees every group, as it sees every tenant.
     if ($GroupList.IsPresent) {
         return @('AllGroups')
+    }
+    if ($GroupsByTenant.IsPresent) {
+        return $false
     }
     $AccessTotalSw.Stop()
     $AccessTimings['Total'] = $AccessTotalSw.Elapsed.TotalMilliseconds

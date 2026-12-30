@@ -1,6 +1,6 @@
 # Sensitive Info Type Templates
 
-Sensitive Information Type templates are saved detection patterns held in CIPP rather than in a tenant, so a custom type you have settled on can be deployed to any number of customers without rebuilding it each time. Templates get here in three ways: capture one from a live type with **Create template based on SIT** on the Sensitive Information Types page, author one from JSON in the deploy drawer, or import one from a community repository.
+Sensitive Information Type templates are saved detection patterns held in CIPP rather than in a tenant, so a custom type you have settled on can be deployed to any number of customers without rebuilding it each time. Templates get here in two ways: capture one from a live type with **Create template based on SIT** on the Sensitive Information Types page, or import one from a community repository. The deploy drawer deploys JSON you enter without saving it as a template.
 
 ## Action Buttons
 

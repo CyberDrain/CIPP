@@ -35,7 +35,9 @@ function New-ExoRequest {
         [switch]$AsApp,
         [switch]$UseCertificate,
         # Emit each page as @{ Value } as it arrives instead of returning every page at the end
-        [switch]$StreamPages
+        [switch]$StreamPages,
+        # Send the body as given, for callers that have already filled in the tenant's variables
+        [switch]$SkipTextReplacement
     )
     if ((Get-AuthorisedRequest -TenantID $tenantid) -or $NoAuthCheck -eq $True) {
         if ($Compliance.IsPresent) {
@@ -62,7 +64,7 @@ function New-ExoRequest {
                 Parameters = $Params
             }
         }
-        $ExoBody = Get-CIPPTextReplacement -TenantFilter $tenantid -Text $ExoBody -EscapeForJson
+        if (-not $SkipTextReplacement) { $ExoBody = Get-CIPPTextReplacement -TenantFilter $tenantid -Text $ExoBody -EscapeForJson }
 
         $Tenant = @(Get-Tenants -IncludeErrors -TenantFilter $tenantid)[0]
         if (-not $Tenant -and $NoAuthCheck -eq $true) {
@@ -108,20 +110,21 @@ function New-ExoRequest {
                 $URL = "$Resource/adminapi/$ApiVersion/$($tenant.customerId)/EXOBanner('AutogenSession')?Version=$ModuleVersion"
                 Invoke-CIPPRestMethod -ResponseHeadersVariable ComplianceHeaders -MaximumRedirection 0 -ErrorAction SilentlyContinue -Uri $URL -Headers $Headers -SkipHttpErrorCheck | Out-Null
                 $RedirectedHost = ([System.Uri]($ComplianceHeaders.Location | Select-Object -First 1)).Host
-                $RedirectedHostname = '{0}.ps.compliance.protection.outlook.com' -f ($RedirectedHost -split '\.' | Select-Object -First 1)
-                $Resource = "https://$($RedirectedHostname)"
-                # [SOVRATIS OVERRIDE START]
-                # the redirect host is rebuilt with the Global suffix; map it to the tenant's cloud
-                $Resource = Resolve-SovratisUri -Uri $Resource -TenantFilter $tenantid
-                # [SOVRATIS OVERRIDE END]
-                try {
-                    $null = [System.Uri]$Resource
-                    $Tenant | Add-Member -MemberType NoteProperty -Name ComplianceUrl -Value $Resource
-                    $TenantTable = Get-CIPPTable -tablename 'Tenants'
-                    Add-CIPPAzDataTableEntity @TenantTable -Entity $Tenant -Force
-                } catch {
-                    Write-Error "Failed to get the Compliance URL for $($tenant.defaultDomainName), invalid URL - check the Anchor and try again."
-                    return
+                if ($RedirectedHost) {
+                    $RedirectedHostname = '{0}.ps.compliance.protection.outlook.com' -f ($RedirectedHost -split '\.' | Select-Object -First 1)
+                    $Resource = "https://$($RedirectedHostname)"
+                    # [SOVRATIS OVERRIDE START]
+                    # the redirect host is rebuilt with the Global suffix; map it to the tenant's cloud
+                    $Resource = Resolve-SovratisUri -Uri $Resource -TenantFilter $tenantid
+                    # [SOVRATIS OVERRIDE END]
+                    try {
+                        $null = [System.Uri]$Resource
+                        $Tenant | Add-Member -MemberType NoteProperty -Name ComplianceUrl -Value $Resource
+                        $TenantTable = Get-CIPPTable -tablename 'Tenants'
+                        Add-CIPPAzDataTableEntity @TenantTable -Entity $Tenant -Force
+                    } catch {
+                        throw "Could not save the Microsoft Purview address for $($Tenant.defaultDomainName). Check CIPP storage and try again."
+                    }
                 }
             } else {
                 $Resource = $Tenant.ComplianceUrl
@@ -187,6 +190,6 @@ function New-ExoRequest {
             return $ReturnedData.value
         }
     } else {
-        Write-Error (Get-AuthorisedRequestError -TenantID $tenantid -Context 'Exchange request')
+        throw (Get-AuthorisedRequestError -TenantID $tenantid -Context 'Exchange request')
     }
 }

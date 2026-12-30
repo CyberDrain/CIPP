@@ -173,7 +173,7 @@ function Invoke-CIPPStandardMailboxRecipientLimits {
                 Write-LogMessage -API 'Standards' -tenant $Tenant -message "Updating recipient limits to $($Settings.RecipientLimit) for $($MailboxesToUpdate.Count) mailboxes" -sev Info -LogData $MailboxChanges
 
                 # Create batch requests for mailbox updates
-                $UpdateRequests = foreach ($Mailbox in $MailboxesToUpdate) {
+                $UpdateRequests = @(foreach ($Mailbox in $MailboxesToUpdate) {
                     @{
                         CmdletInput = @{
                             CmdletName = 'Set-Mailbox'
@@ -183,7 +183,7 @@ function Invoke-CIPPStandardMailboxRecipientLimits {
                             }
                         }
                     }
-                }
+                })
 
                 # Execute batch update
                 $null = New-ExoBulkRequest -tenantid $Tenant -cmdletArray $UpdateRequests

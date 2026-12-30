@@ -36,13 +36,13 @@ Describe 'Chocolatey Intune package' {
 Describe 'Chocolatey package exit codes' {
     BeforeDiscovery {
         $Cases = @(
-            @{ Script = 'Install.ps1'; Action = 'install'; Code = 0; Expected = 0 }
-            @{ Script = 'Install.ps1'; Action = 'install'; Code = 42; Expected = 42 }
-            @{ Script = 'Install.ps1'; Action = 'install'; Code = 3010; Expected = 3010 }
-            @{ Script = 'Install.ps1'; Action = 'install'; Code = 1641; Expected = 1641 }
-            @{ Script = 'Install.ps1'; Action = 'install'; Code = 1618; Expected = 1618 }
-            @{ Script = 'Install.ps1'; Action = 'upgrade'; Code = 0; Expected = 0; Installed = 'probe 1.0' }
-            @{ Script = 'Install.ps1'; Action = 'upgrade'; Code = 42; Expected = 42; Installed = 'probe 1.0' }
+            @{ Script = 'Install.ps1'; Action = 'upgrade'; Code = 0; Expected = 0 }
+            @{ Script = 'Install.ps1'; Action = 'upgrade'; Code = 42; Expected = 42 }
+            @{ Script = 'Install.ps1'; Action = 'upgrade'; Code = 3010; Expected = 3010 }
+            @{ Script = 'Install.ps1'; Action = 'upgrade'; Code = 1641; Expected = 1641 }
+            @{ Script = 'Install.ps1'; Action = 'upgrade'; Code = 1618; Expected = 1618 }
+            # the custom source must reach choco as --source and its value, two arguments
+            @{ Script = 'Install.ps1'; Action = 'upgrade'; Code = 0; Expected = 0; Source = 'https://feed.example/my feed' }
             @{ Script = 'Uninstall.ps1'; Action = 'uninstall'; Code = 0; Expected = 0 }
             @{ Script = 'Uninstall.ps1'; Action = 'uninstall'; Code = 42; Expected = 42 }
             @{ Script = 'Uninstall.ps1'; Action = 'uninstall'; Code = 3010; Expected = 3010 }
@@ -52,24 +52,25 @@ Describe 'Chocolatey package exit codes' {
     }
 
     BeforeAll {
-        # A stand-in for choco.exe: lists FAKE_LIST, returns FAKE_CODE for the verb FAKE_VERB and 99 for any other.
+        # A stand-in for choco.exe: lists FAKE_LIST, returns FAKE_CODE for the verb FAKE_VERB and 99 for any other,
+        # and 98 when FAKE_SOURCE is set but is not the argument right after --source.
         $script:Drive = Join-Path $TestDrive 'drive'
         $Choco = Join-Path (New-Item -ItemType Directory -Path (Join-Path $script:Drive 'ProgramData/chocolatey/bin')) 'choco.exe'
         if ($IsWindows) {
-            Set-Content (Join-Path $TestDrive 'choco.cs') 'using System; class P { static string E(string n) { return Environment.GetEnvironmentVariable(n); } static int Main(string[] a) { if (a[0] == "list") { Console.WriteLine(E("FAKE_LIST")); return 0; } return a[0] == E("FAKE_VERB") ? int.Parse(E("FAKE_CODE")) : 99; } }'
+            Set-Content (Join-Path $TestDrive 'choco.cs') 'using System; class P { static string E(string n) { return Environment.GetEnvironmentVariable(n); } static int Main(string[] a) { if (a[0] == "list") { Console.WriteLine(E("FAKE_LIST")); return 0; } string s = E("FAKE_SOURCE"); if (!string.IsNullOrEmpty(s) && Array.IndexOf(a, s) != Array.IndexOf(a, "--source") + 1) { return 98; } return a[0] == E("FAKE_VERB") ? int.Parse(E("FAKE_CODE")) : 99; } }'
             $null = & (Join-Path $env:windir 'Microsoft.NET\Framework64\v4.0.30319\csc.exe') /nologo "/out:$Choco" (Join-Path $TestDrive 'choco.cs')
             $script:PowerShell = Join-Path $env:windir 'System32\WindowsPowerShell\v1.0\powershell.exe'
             $script:Arguments = '-ExecutionPolicy Bypass'
         } else {
-            [IO.File]::WriteAllText($Choco, "#!/bin/sh`n[ `"`$1`" = list ] && { echo `"`$FAKE_LIST`"; exit 0; }`n[ `"`$1`" = `"`$FAKE_VERB`" ] && exit `"`$FAKE_CODE`"`nexit 99`n")
+            [IO.File]::WriteAllText($Choco, "#!/bin/sh`n[ `"`$1`" = list ] && { echo `"`$FAKE_LIST`"; exit 0; }`nif [ -n `"`$FAKE_SOURCE`" ]; then ok=; prev=; for a in `"`$@`"; do [ `"`$prev`" = --source ] && [ `"`$a`" = `"`$FAKE_SOURCE`" ] && ok=1; prev=`$a; done; [ -z `"`$ok`" ] && exit 98; fi`n[ `"`$1`" = `"`$FAKE_VERB`" ] && exit `"`$FAKE_CODE`"`nexit 99`n")
             chmod +x $Choco
             $script:PowerShell = 'pwsh'
             $script:Arguments = '-NoProfile -Command' # what powershell.exe assumes when neither is given
         }
         $Choco | Should -Exist
 
-        function Invoke-PackagedScript($Script, $Action, $Code, $Installed, $Drive = $script:Drive) {
-            $Start = [Diagnostics.ProcessStartInfo]::new($script:PowerShell, "$script:Arguments .\$Script -Packagename 'probe'")
+        function Invoke-PackagedScript($Script, $Action, $Code, $Installed, $Drive = $script:Drive, $Source) {
+            $Start = [Diagnostics.ProcessStartInfo]::new($script:PowerShell, "$script:Arguments .\$Script -Packagename 'probe'$(if ($Source) { " -CustomRepo '$Source'" })")
             $Start.WorkingDirectory = $script:Package
             $Start.RedirectStandardOutput = $Start.RedirectStandardError = $true
             $null = $Start.Environment.Remove('PSModulePath')
@@ -77,6 +78,7 @@ Describe 'Chocolatey package exit codes' {
             $Start.Environment['FAKE_VERB'] = $Action
             $Start.Environment['FAKE_CODE'] = "$Code"
             $Start.Environment['FAKE_LIST'] = "$Installed"
+            $Start.Environment['FAKE_SOURCE'] = "$Source"
             $Process = [Diagnostics.Process]::Start($Start)
             $null = $Process.StandardError.ReadToEndAsync()
             $null = $Process.StandardOutput.ReadToEnd()
@@ -86,7 +88,7 @@ Describe 'Chocolatey package exit codes' {
     }
 
     It '<Script> exits <Expected> when choco <Action> returns <Code>' -ForEach $Cases {
-        Invoke-PackagedScript $Script $Action $Code $Installed | Should -Be $Expected
+        Invoke-PackagedScript $Script $Action $Code $Installed -Source $Source | Should -Be $Expected
     }
 
     It '<_> exits 1 when choco.exe is missing' -ForEach 'Install.ps1', 'Uninstall.ps1' {

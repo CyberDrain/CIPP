@@ -71,6 +71,7 @@ CmdletsToExport = @(
     'Get-AzDataTable'
     'Get-AzDataTableEntity'
     'Get-AzDataTableLargeEntity'
+    'Get-AzDataTableStatistic'
     'Get-AzDataTableSupportedEntityType'
     'Remove-AzDataTableEntity'
     'Remove-AzDataTableLargeEntity'

@@ -250,6 +250,8 @@ ENV DOTNET_GCHeapHardLimit=0xC0000000
 # and PowerShell telemetry opt-outs are inherited from the CRAFT base image.
 ENV WEBSITES_ENABLE_APP_SERVICE_STORAGE=true
 ENV CIPPNG=true
+# Per-table request counts for the hourly table statistics flush
+ENV AZBOBBYTABLES_STATISTICS=1
 
 # Runtime config
 COPY build/config/appsettings.Development.json /app/appsettings.Production.json

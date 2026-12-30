@@ -1,6 +1,6 @@
 # Diagnostics
 
-The Diagnostics page answers the question "why did my instance misbehave, and what was happening at the time". A sample of the container's own log is taken every five minutes and reduced into a health record, so the page can look back over days rather than only at the current moment. It turns those samples into a set of health checks, a timeline of requests, egress, heap and worker pressure, a list of restart and out-of-memory events, and a breakdown of which API clients the traffic came from. Samples are kept for 14 days, which covers the longest window the page offers.
+The Diagnostics page answers the question "why did my instance misbehave, and what was happening at the time". A sample of the container's own log is taken every five minutes and reduced into a health record, so the page can look back over days rather than only at the current moment. It turns those samples into a set of health checks, a timeline of requests, egress, heap and worker pressure, a list of restart and out-of-memory events, a breakdown of which API clients the traffic came from, and how much each storage table is read and written. Samples are kept for 14 days, which covers the longest window the page offers.
 
 Immediately after a new instance is deployed there is nothing to show, and the page says so. It fills in as the instance keeps running.
 
@@ -9,7 +9,7 @@ Immediately after a new instance is deployed there is nothing to show, and the p
 | Control | Description                                                                                                                  |
 | ------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | Window  | Sets the period every section reports on: 6h, 24h, 3d, 7d, or 14d. The page opens on 24h.                                     |
-| Refresh | Reloads the checks and the timeline for the selected window. A spinner beside the window buttons shows while data is loading. |
+| Refresh | Reloads every section for the selected window.           A spinner beside the window buttons shows while data is loading. |
 
 ## Checks
 
@@ -69,5 +69,22 @@ Every API client seen in the window, busiest first, whether or not anything went
 | Share % | That client's share of all API calls in the window. |
 
 Selecting a row shows the log lines for that client, with their timestamp, level and message.
+
+## Storage Activity
+
+How much the instance read from and wrote to each of its storage tables in the window, the table written to most first. Use it to find which feature is behind a storage account that keeps growing or a jump in storage costs. It covers only table names and amounts, never what is stored in them. The counts are saved every 15 minutes and kept for 90 days, so the latest activity appears after the next save.
+
+The **Storage Timeline** above the table shows the same activity hour by hour: how much data was written to tables and how many requests were sent, split by the four busiest tables, with the rest grouped as **Other tables**. Use it to see when a table was busy and match that to what ran at the time.
+
+| Column    | Description                                                                                   |
+| --------- | --------------------------------------------------------------------------------------------- |
+| Table     | The storage table.                                                                            |
+| Requests  | How many requests CIPP sent to it.                                                            |
+| Written   | How much data CIPP sent to it. A table that is written to heavily is the usual cause of growth. |
+| Read      | How much data CIPP read back from it.                                                         |
+| Errors    | Requests that failed.                                                                         |
+| Throttled | Requests the storage account turned away because it was busy.                                 |
+
+Selecting a row breaks the table's numbers down by operation: **GET** reads, **PUT**, **MERGE**, **POST** and **BATCH** write (BATCH sends many rows in one request), and **DELETE** and **BATCH-DELETE** remove rows. Deletes are counted as requests but not as data written.
 
 {% include "../../../../../.gitbook/includes/feature-request.md" %}

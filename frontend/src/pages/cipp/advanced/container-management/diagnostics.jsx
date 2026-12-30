@@ -250,6 +250,141 @@ const ApiClientsCard = ({ buckets, hours, egressClients, isFetching, refreshFunc
   );
 };
 
+const StorageActivityCard = ({ hours }) => {
+  const theme = useTheme();
+  const storageQuery = ApiGetCall({
+    url: "/api/ListInstanceDiagnostics",
+    data: { Action: "Storage", Hours: String(hours) },
+    queryKey: `InstanceDiagnosticsStorage-${hours}`,
+  });
+  const rows = useMemo(
+    () =>
+      (storageQuery.data?.Results?.Tables ?? []).map((t) => ({
+        Table: t.Table,
+        Requests: t.Requests,
+        Written: formatBytes(t.BytesSent),
+        Read: formatBytes(t.BytesReceived),
+        Errors: t.Errors,
+        Throttled: t.Throttled,
+        Methods: (t.Methods ?? []).map((m) => ({
+          Operation: m.Method,
+          Requests: m.Requests,
+          Written: formatBytes(m.BytesSent),
+          Read: formatBytes(m.BytesReceived),
+          Errors: m.Errors,
+          Throttled: m.Throttled,
+        })),
+      })),
+    [storageQuery.data]
+  );
+
+  // Tables stand in for clients so the hourly totals stack the same way as API requests.
+  const hourBuckets = useMemo(
+    () =>
+      (storageQuery.data?.Results?.Hours ?? []).map((h) => ({
+        Bucket: h.Hour,
+        Clients: (h.Tables ?? []).map((t) => ({
+          AppId: t.Table,
+          AppName: t.Table,
+          BytesSent: t.BytesSent,
+          Requests: t.Requests,
+        })),
+      })),
+    [storageQuery.data]
+  );
+  const writtenSeries = useMemo(
+    () => buildStackedSeries(hourBuckets, { valueKey: "BytesSent" }),
+    [hourBuckets]
+  );
+  // Same table order as the written chart, so a table keeps its colour in both.
+  const requestSeries = useMemo(
+    () =>
+      buildStackedSeries(hourBuckets, {
+        valueKey: "Requests",
+        order: writtenSeries.series.map((s) => s.AppId),
+      }),
+    [hourBuckets, writtenSeries]
+  );
+  const writtenData = useMemo(
+    () =>
+      writtenSeries.data.map(({ Bucket, ...values }) => {
+        const row = { t: bucketEpoch(Bucket) };
+        for (const [key, value] of Object.entries(values)) {
+          row[key] = Math.round(((Number(value) || 0) / 1048576) * 100) / 100;
+        }
+        return row;
+      }),
+    [writtenSeries]
+  );
+  const requestData = useMemo(
+    () =>
+      requestSeries.data.map(({ Bucket, ...values }) => ({ ...values, t: bucketEpoch(Bucket) })),
+    [requestSeries]
+  );
+  const hourAxis = {
+    type: "number",
+    dataKey: "t",
+    scale: "time",
+    domain: ["dataMin - 1800000", "dataMax + 1800000"],
+    tickFormatter: (value) => formatChartTime(value, hours),
+    tick: { fontSize: 11 },
+    tickMargin: 8,
+  };
+
+  return (
+    <>
+      {hourBuckets.length > 0 && (
+        <Card>
+          <CardHeader
+            title="Storage Timeline"
+            avatar={<CippIcons.Timeline color="primary" />}
+            slotProps={{ title: { variant: "h6" } }}
+          />
+          <CardContent sx={{ pt: 0 }}>
+            <Grid container spacing={2}>
+              <TableHourChart
+                title="Data Written to Tables / hour"
+                data={writtenData}
+                series={writtenSeries.series}
+                unit="MB"
+                xAxis={hourAxis}
+                theme={theme}
+              />
+              <TableHourChart
+                title="Table Requests / hour"
+                data={requestData}
+                series={requestSeries.series}
+                xAxis={hourAxis}
+                theme={theme}
+              />
+            </Grid>
+          </CardContent>
+        </Card>
+      )}
+      <CippDataTable
+        title="Storage Activity"
+        data={rows}
+        simpleColumns={["Table", "Requests", "Written", "Read", "Errors", "Throttled"]}
+        isFetching={storageQuery.isFetching}
+        refreshFunction={storageQuery.refetch}
+        offCanvasOnRowClick={true}
+        offCanvas={{
+          size: "lg",
+          title: "Operations on this table",
+          children: (row) => (
+            <CippDataTable
+              noCard
+              title="Operations"
+              data={row.Methods ?? []}
+              simpleColumns={["Operation", "Requests", "Written", "Read", "Errors", "Throttled"]}
+            />
+          ),
+        }}
+      />
+    </>
+  );
+};
+
 // primary and warning are both orange in the CIPP theme, so they never sit side by side.
 const CLIENT_COLOR_KEYS = ["primary", "info", "success", "secondary"];
 
@@ -408,6 +543,40 @@ const PoolChart = ({ data, xAxis, theme: t }) => (
   </SubChart>
 );
 
+const TableHourChart = ({ title, data, series, unit, xAxis, theme: t }) => (
+  <SubChart title={title}>
+    <BarChart data={data} margin={{ left: 0, right: 12, top: 10, bottom: 10 }}>
+      <CartesianGrid strokeDasharray="3 3" stroke={t.palette.divider} />
+      <XAxis {...xAxis} />
+      <YAxis tick={{ fontSize: 11 }} tickMargin={4} unit={unit} />
+      <RechartsTooltip
+        {...chartTooltipStyle(t)}
+        formatter={(value, name) => [unit ? `${value} ${unit}` : value, name]}
+      />
+      <Legend />
+      {series.map((s, i) => (
+        <Bar
+          key={s.AppId}
+          dataKey={s.AppId}
+          name={s.AppName}
+          stackId="tables"
+          maxBarSize={14}
+          fill={clientColor(t, i)}
+        />
+      ))}
+      {data.some((row) => row.Other > 0) && (
+        <Bar
+          dataKey="Other"
+          name="Other tables"
+          stackId="tables"
+          maxBarSize={14}
+          fill={t.palette.grey[500]}
+        />
+      )}
+    </BarChart>
+  </SubChart>
+);
+
 const Page = () => {
   const theme = useTheme();
   const titleClaimed = useTitleClaimedByTabPicker("Diagnostics");
@@ -537,6 +706,7 @@ const Page = () => {
   const handleRefresh = () => {
     queryClient.invalidateQueries({ queryKey: [`InstanceDiagnosticsChecks-${hours}`] });
     queryClient.invalidateQueries({ queryKey: [`InstanceDiagnosticsTimeline-${hours}`] });
+    queryClient.invalidateQueries({ queryKey: [`InstanceDiagnosticsStorage-${hours}`] });
   };
 
   const isEmpty =
@@ -655,6 +825,8 @@ const Page = () => {
               </>
             )}
 
+            {/* ── Storage activity ── */}
+            <StorageActivityCard hours={hours} />
           </Stack>
         </Container>
       </Box>

@@ -65,6 +65,7 @@ services:
       - AzureWebJobsStorage=DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://cipp-azurite:10000/devstoreaccount1;QueueEndpoint=http://cipp-azurite:10001/devstoreaccount1;TableEndpoint=http://cipp-azurite:10002/devstoreaccount1;
       - NonLocalHostAzurite=true
       - CIPPNG=true
+      - AZBOBBYTABLES_STATISTICS=1
       - COMMIT_SHA=-unknown
       # B2 sim: WEBSITE_SKU=Basic + cpus:2 resolve the {Basic,Cpu2} SkuProfile to
       # 6+8=14 runspaces (prod on B2); explicit 6/8 guarantees it. Drop for light dev.

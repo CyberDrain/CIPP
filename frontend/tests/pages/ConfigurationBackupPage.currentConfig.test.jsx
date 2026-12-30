@@ -104,6 +104,10 @@ describe('Configuration backup page - current schedule selection', () => {
     expect(screen.queryByRole('button', { name: 'Remove Backup Schedule' })).not.toBeInTheDocument()
   })
 
+  it('is a tenant page: with a tenant group selected its layout must not run it as All Tenants', () => {
+    expect(Page.getLayout(<div />).props.usesTenant).not.toBe(false)
+  })
+
   it('does not hand the add drawer a new onSuccess per render, which refetches the schedules forever', () => {
     scheduled = getResult({ data: [task('all-row', 'AllTenants', 'All tenants backup')] })
     const Host = () => {

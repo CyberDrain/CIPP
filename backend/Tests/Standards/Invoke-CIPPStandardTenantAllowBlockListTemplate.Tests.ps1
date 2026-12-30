@@ -19,7 +19,7 @@ Describe 'Invoke-CIPPStandardTenantAllowBlockListTemplate report and alert' {
         Mock Write-LogMessage { }
         Mock Get-CIPPAzDataTableEntity { }
         Mock Get-CIPPAzDataTableEntity { [pscustomobject]@{ JSON = '{"templateName":"Kept","entries":"bad.example","listType":"Sender","listMethod":"Block"}' } } -ParameterFilter { $Filter -like "*'tpl-kept'" }
-        Mock New-ExoRequest { [pscustomobject]@{ Value = 'bad.example' } }
+        Mock New-ExoRequest { [pscustomobject]@{ Value = 'bad.example'; Action = 'Block' } }
         $script:Kept = [pscustomobject]@{ label = 'Kept'; value = 'tpl-kept' }
         $script:Deleted = [pscustomobject]@{ label = 'Deleted'; value = 'tpl-gone' }
         $script:Settings = [pscustomobject]@{ TenantAllowBlockListTemplate = @($script:Kept); remediate = $false; alert = $true; report = $true }
@@ -48,5 +48,62 @@ Describe 'Invoke-CIPPStandardTenantAllowBlockListTemplate report and alert' {
         Should -Invoke Set-CIPPStandardsCompareField -Times 0 -Exactly
         Should -Invoke Write-StandardsAlert -Times 0 -Exactly
         Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $sev -eq 'Error' -and $message -like '*HTTP 503*' }
+    }
+}
+
+Describe 'Invoke-CIPPStandardTenantAllowBlockListTemplate entry actions' {
+    BeforeEach {
+        $Template = @{ templateName = 'Block bad sender'; listType = 'Sender'; listMethod = 'Block'; entries = 'bad@example.com' } | ConvertTo-Json
+        Mock Get-CIPPAzDataTableEntity { [pscustomobject]@{ JSON = $Template } }
+        Mock Set-CIPPStandardsCompareField { }
+        Mock Write-StandardsAlert { }
+        Mock Write-LogMessage { }
+        $script:Settings = @{ TenantAllowBlockListTemplate = @{ value = 'template-1' }; report = $true; alert = $true }
+    }
+
+    It 'reports a Block entry the tenant holds as Allow as not applied' {
+        Mock New-ExoRequest { [pscustomobject]@{ Value = 'bad@example.com'; Action = 'Allow' } }
+
+        Invoke-CIPPStandardTenantAllowBlockListTemplate -Tenant 'contoso.com' -Settings $script:Settings
+
+        Should -Invoke Set-CIPPStandardsCompareField -Times 1 -Exactly -ParameterFilter { $CurrentValue -like '*Missing: bad@example.com (currently Allow)*' }
+        Should -Invoke Write-StandardsAlert -Times 1 -Exactly
+    }
+
+    It 'reports the entry as present when it is on the list with the template action' {
+        Mock New-ExoRequest { [pscustomobject]@{ Value = 'bad@example.com'; Action = 'Block' } }
+
+        Invoke-CIPPStandardTenantAllowBlockListTemplate -Tenant 'contoso.com' -Settings $script:Settings
+
+        Should -Invoke Set-CIPPStandardsCompareField -Times 1 -Exactly -ParameterFilter { $CurrentValue -eq 'All template entries are present' }
+        Should -Invoke Write-StandardsAlert -Times 0 -Exactly
+    }
+
+    It 'warns instead of adding when remediating an entry the tenant holds with the other action' {
+        Mock New-ExoRequest { if ($cmdlet -eq 'Get-TenantAllowBlockListItems') { [pscustomobject]@{ Value = 'bad@example.com'; Action = 'Allow' } } }
+        $script:Settings.remediate = $true
+
+        Invoke-CIPPStandardTenantAllowBlockListTemplate -Tenant 'contoso.com' -Settings $script:Settings
+
+        Should -Invoke New-ExoRequest -Times 0 -Exactly -ParameterFilter { $cmdlet -eq 'New-TenantAllowBlockListItems' }
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $sev -eq 'Warning' -and $message -like '*bad@example.com to Block*other action*' }
+        Should -Invoke Write-LogMessage -Times 0 -Exactly -ParameterFilter { $message -like '*already exist*' }
+    }
+
+    It 'adds a missing entry when remediating' {
+        Mock New-ExoRequest { }
+        $script:Settings.remediate = $true
+
+        Invoke-CIPPStandardTenantAllowBlockListTemplate -Tenant 'contoso.com' -Settings $script:Settings
+
+        Should -Invoke New-ExoRequest -Times 1 -Exactly -ParameterFilter { $cmdlet -eq 'New-TenantAllowBlockListItems' -and $cmdParams.Block -eq $true -and $cmdParams.Entries -contains 'bad@example.com' }
+    }
+
+    It 'reports a missing entry' {
+        Mock New-ExoRequest { }
+
+        Invoke-CIPPStandardTenantAllowBlockListTemplate -Tenant 'contoso.com' -Settings $script:Settings
+
+        Should -Invoke Set-CIPPStandardsCompareField -Times 1 -Exactly -ParameterFilter { $CurrentValue -like '*Missing: bad@example.com' }
     }
 }

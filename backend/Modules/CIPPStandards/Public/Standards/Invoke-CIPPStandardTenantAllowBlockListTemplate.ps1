@@ -65,7 +65,7 @@ function Invoke-CIPPStandardTenantAllowBlockListTemplate {
 
     if ($Settings.remediate -eq $true) {
         # Track entries submitted across templates to handle overlapping entries without relying on Exchange replication
-        $SubmittedEntries = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.HashSet[string]]]::new([System.StringComparer]::OrdinalIgnoreCase)
+        $SubmittedEntries = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.Dictionary[string, string]]]::new([System.StringComparer]::OrdinalIgnoreCase)
 
         foreach ($TemplateData in $ResolvedTemplates) {
             try {
@@ -74,22 +74,27 @@ function Invoke-CIPPStandardTenantAllowBlockListTemplate {
 
                 # Get existing entries to avoid duplicate errors that block the entire batch
                 if (-not $SubmittedEntries.ContainsKey($ListType)) {
-                    $SubmittedEntries[$ListType] = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+                    $SubmittedEntries[$ListType] = [System.Collections.Generic.Dictionary[string, string]]::new([System.StringComparer]::OrdinalIgnoreCase)
                     try {
                         $ExistingItems = New-ExoRequest -tenantid $Tenant -cmdlet 'Get-TenantAllowBlockListItems' -cmdParams @{
                             ListType = $ListType
                         }
                         foreach ($Item in @($ExistingItems)) {
-                            [void]$SubmittedEntries[$ListType].Add($Item.Value)
+                            $SubmittedEntries[$ListType][[string]$Item.Value] = [string]$Item.Action
                         }
                     } catch {
                         # If we can't fetch existing items, continue with empty set
                     }
                 }
 
-                $NewEntries = @($Entries | Where-Object { -not $SubmittedEntries[$ListType].Contains($_) })
+                $NewEntries = @($Entries | Where-Object { -not $SubmittedEntries[$ListType].ContainsKey($_) })
+                $ConflictingEntries = @($Entries | Where-Object { $SubmittedEntries[$ListType].ContainsKey($_) -and $SubmittedEntries[$ListType][$_] -ne $TemplateData.listMethod })
+                if ($ConflictingEntries.Count -gt 0) {
+                    Write-LogMessage -API 'Standards' -tenant $Tenant -message "Tenant Allow/Block List template '$($TemplateData.templateName)' could not set $($ConflictingEntries -join ', ') to $($TemplateData.listMethod) for $Tenant because they are already on the list with the other action. Remove them first." -sev 'Warning'
+                }
 
                 if ($NewEntries.Count -eq 0) {
+                    if ($ConflictingEntries.Count -gt 0) { continue }
                     Write-LogMessage -API 'Standards' -tenant $Tenant -message "All entries from Tenant Allow/Block List template '$($TemplateData.templateName)' already exist for $Tenant" -sev 'Info'
                     continue
                 }
@@ -113,7 +118,7 @@ function Invoke-CIPPStandardTenantAllowBlockListTemplate {
 
                 New-ExoRequest @ExoParams
                 foreach ($Entry in $NewEntries) {
-                    [void]$SubmittedEntries[$ListType].Add($Entry)
+                    $SubmittedEntries[$ListType][$Entry] = [string]$TemplateData.listMethod
                 }
                 Write-LogMessage -API 'Standards' -tenant $Tenant -message "Successfully deployed Tenant Allow/Block List template '$($TemplateData.templateName)' with entries: $($NewEntries -join ', ')" -sev 'Info'
             } catch {
@@ -132,8 +137,13 @@ function Invoke-CIPPStandardTenantAllowBlockListTemplate {
             Write-LogMessage -API 'Standards' -tenant $Tenant -message "Could not read the Tenant Allow/Block List. Keeping the previous compliance result. Error: $($_.Exception.Message)" -sev 'Error'
             return
         }
-        $ExistingValues = @($ExistingItems | Select-Object -ExpandProperty Value)
-        $MissingEntries = @($Entries | Where-Object { $ExistingValues -notcontains $_ })
+        $ExistingActions = @{}
+        foreach ($Item in @($ExistingItems)) { $ExistingActions[[string]$Item.Value] = [string]$Item.Action }
+        # An entry only counts when it is on the list with the template's action; Exchange will not add the other action on top
+        $MissingEntries = @(foreach ($Entry in $Entries) {
+                $CurrentAction = $ExistingActions[$Entry]
+                if (-not $CurrentAction) { $Entry } elseif ($CurrentAction -ne $TemplateData.listMethod) { "$Entry (currently $CurrentAction)" }
+            })
         if ($MissingEntries.Count -gt 0) {
             [PSCustomObject]@{
                 TemplateName   = $TemplateData.templateName

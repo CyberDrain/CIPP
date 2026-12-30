@@ -8,7 +8,7 @@ function Set-CIPPUser {
 
     $Results = [System.Collections.Generic.List[object]]::new()
     $licenses = ($UserObj.licenses).value
-    $Aliases = if ($UserObj.AddedAliases) { ($UserObj.AddedAliases) -split '\s' }
+    $Aliases = $UserObj.AddedAliases -split '\s' | Where-Object { $_ }
     $AddToGroups = $UserObj.AddToGroups
     $RemoveFromGroups = $UserObj.RemoveFromGroups
 

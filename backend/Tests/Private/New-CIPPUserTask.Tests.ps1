@@ -82,6 +82,15 @@ Describe 'New-CIPPUserTask' {
         }
     }
 
+    Context 'Aliases' {
+        It 'leaves out an empty line after the last alias' {
+            Mock -CommandName Add-CIPPAlias -MockWith { "Added Aliases: $($Aliases -join ',')" }
+            $UserObj = New-TestUserObj | Add-Member -NotePropertyName AddedAliases -NotePropertyValue "new@contoso.com`n" -PassThru
+
+            (New-CIPPUserTask -UserObj $UserObj).Results | Should -Contain 'Added Aliases: new@contoso.com'
+        }
+    }
+
     Context 'Shared calendar onboarding' {
         It 'schedules one calendar permission task per shared calendar, with the invitation flag set' {
             $UserObj = New-TestUserObj -SharedCalendars @(

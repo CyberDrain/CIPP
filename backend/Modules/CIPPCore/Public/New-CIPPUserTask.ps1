@@ -61,8 +61,9 @@ function New-CIPPUserTask {
     }
 
     try {
-        if ($UserObj.AddedAliases) {
-            $AliasResults = Add-CIPPAlias -User $CreationResults.Username -Aliases ($UserObj.AddedAliases -split '\s') -UserPrincipalName $CreationResults.Username -TenantFilter $UserObj.tenantFilter -APIName $APIName -Headers $Headers
+        $Aliases = $UserObj.AddedAliases -split '\s' | Where-Object { $_ }
+        if ($Aliases) {
+            $AliasResults = Add-CIPPAlias -User $CreationResults.Username -Aliases $Aliases -UserPrincipalName $CreationResults.Username -TenantFilter $UserObj.tenantFilter -APIName $APIName -Headers $Headers
             $Results.Add($AliasResults)
         }
     } catch {

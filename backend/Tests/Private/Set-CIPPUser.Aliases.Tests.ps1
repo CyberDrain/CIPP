@@ -53,4 +53,10 @@ Describe 'User aliases' {
         { Add-CIPPAlias -User 'user@contoso.com' -Aliases 'new@contoso.com', 'taken@contoso.com' -TenantFilter 'contoso.com' } | Should -Throw '*already exists*'
         $script:Mail | Should -Be 'user@contoso.com'
     }
+
+    It 'Edit User ignores an empty line after the last alias' {
+        $Result = Set-CIPPUser -UserObj (New-TestUserObj "new@contoso.com`n")
+        $script:Tried | Should -Be @('new@contoso.com', 'user@contoso.com')
+        $Result.Results | Should -Contain 'Success. Added aliases to user.'
+    }
 }

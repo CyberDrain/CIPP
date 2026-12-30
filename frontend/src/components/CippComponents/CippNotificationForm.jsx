@@ -12,6 +12,8 @@ import { useSettings } from "../../hooks/use-settings";
 export const CippNotificationForm = ({
   formControl,
   showTestButton = true,
+  // For a wizard step, which is mounted again on Back: load the saved config once per form.
+  loadOnce = false,
 }) => {
   const notificationDialog = useDialog();
   const settings = useSettings();
@@ -60,9 +62,14 @@ export const CippNotificationForm = ({
     { label: "Custom Headers (JSON)", value: "CustomHeaders" },
   ];
 
+  // Loading only once must not pick up a cached answer that is still being refreshed.
+  const configReady =
+    listNotificationConfig.isSuccess && !(loadOnce && listNotificationConfig.isFetching);
+
   // Load notification config data into form
   useEffect(() => {
-    if (listNotificationConfig.isSuccess) {
+    if (loadOnce && formControl.getValues("HIDDEN_notificationConfigLoaded")) return;
+    if (configReady) {
       const logsToInclude = listNotificationConfig.data?.logsToInclude
         ?.map((log) => logTypes.find((logType) => logType.value === log))
         .filter(Boolean);
@@ -90,9 +97,10 @@ export const CippNotificationForm = ({
         webhookAuthHeaderName: listNotificationConfig.data?.webhookAuthHeaderName,
         webhookAuthHeaderValue: listNotificationConfig.data?.webhookAuthHeaderValue,
         webhookAuthHeaders: listNotificationConfig.data?.webhookAuthHeaders,
+        ...(loadOnce && { HIDDEN_notificationConfigLoaded: true }),
       });
     }
-  }, [listNotificationConfig.isSuccess, listNotificationConfig.dataUpdatedAt]);
+  }, [configReady, listNotificationConfig.dataUpdatedAt]);
 
   return (
     <>

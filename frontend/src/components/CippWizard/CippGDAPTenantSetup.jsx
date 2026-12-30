@@ -24,9 +24,6 @@ import { CippCopyToClipBoard } from "../CippComponents/CippCopyToClipboard";
 
 export const CippGDAPTenantSetup = (props) => {
   const { formControl, currentStep, onPreviousStep, onNextStep } = props;
-  const [inviteGenerated, setInviteGenerated] = useState(false);
-  const [inviteAccepted, setInviteAccepted] = useState(false);
-  const [inviteData, setInviteData] = useState(null);
   const [createDefaults, setCreateDefaults] = useState(false);
 
   formControl.register("GDAPInviteAccepted", {
@@ -45,6 +42,15 @@ export const CippGDAPTenantSetup = (props) => {
     control: formControl.control,
     name: "gdapTemplate",
   });
+
+  // Back mounts this step again, so the invite and its tick are kept in the wizard's form.
+  const [inviteData, relationshipId, accepted] = useWatch({
+    control: formControl.control,
+    name: ["HIDDEN_GDAPInvite", "GDAPRelationshipId", "GDAPInviteAccepted"],
+  });
+  // Clearing the relationship, here or by choosing another tenant type, drops this invite.
+  const inviteGenerated = Boolean(inviteData) && inviteData.RowKey === relationshipId;
+  const inviteAccepted = inviteGenerated && accepted === true;
 
   const templateList = ApiGetCall({
     url: "/api/ExecGDAPRoleTemplate",
@@ -77,22 +83,21 @@ export const CippGDAPTenantSetup = (props) => {
     });
   };
 
+  const handleNewInvite = () => {
+    generateInvite.reset();
+    formControl.unregister(["GDAPInviteAccepted", "GDAPRelationshipId"]);
+  };
+
   useEffect(() => {
     if (generateInvite.isSuccess && generateInvite.data) {
       const invite = generateInvite.data?.data?.Invite || generateInvite.data?.Invite;
       if (invite) {
-        setInviteGenerated(true);
-        setInviteData(invite);
+        formControl.setValue("HIDDEN_GDAPInvite", invite);
         // Store the relationship ID for the next step
         formControl.setValue("GDAPRelationshipId", invite.RowKey);
       }
     }
   }, [generateInvite.isSuccess, generateInvite.data, formControl]);
-
-  useEffect(() => {
-    formControl.setValue("GDAPInviteAccepted", inviteAccepted);
-    formControl.trigger("GDAPInviteAccepted");
-  }, [inviteAccepted, formControl]);
 
   return (
     <Stack spacing={3}>
@@ -194,7 +199,7 @@ export const CippGDAPTenantSetup = (props) => {
         </>
       )}
 
-      {inviteGenerated && inviteData && (
+      {inviteGenerated && (
         <>
           <Alert severity="success">
             <Typography variant="body2">
@@ -253,11 +258,20 @@ export const CippGDAPTenantSetup = (props) => {
               control={
                 <Checkbox
                   checked={inviteAccepted}
-                  onChange={(e) => setInviteAccepted(e.target.checked)}
+                  onChange={(e) =>
+                    formControl.setValue("GDAPInviteAccepted", e.target.checked, {
+                      shouldValidate: true,
+                    })
+                  }
                 />
               }
               label="This invite has been accepted in the customer tenant, and we're ready to proceed with onboarding."
             />
+          </Box>
+          <Box>
+            <Button variant="outlined" size="small" onClick={handleNewInvite}>
+              Create a different invite
+            </Button>
           </Box>
         </>
       )}

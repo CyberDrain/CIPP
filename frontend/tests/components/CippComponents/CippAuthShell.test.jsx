@@ -114,8 +114,14 @@ describe('CippAuthShell', () => {
   it('renders the brand lockup and tagline, with no link in the panel', () => {
     renderWithTheme(<CippAuthShell title="Access Denied" />)
 
-    expect(screen.getByRole('img', { name: 'CIPP' })).toHaveAttribute('src', '/logo.png')
-    expect(screen.getByText('CyberDrain Improved Partner Portal')).toBeInTheDocument()
+    // [SOVRATIS OVERRIDE START]
+    // upstream: expect(screen.getByRole('img', { name: 'CIPP' })).toHaveAttribute('src', '/logo.png')
+    expect(screen.getByRole('img', { name: 'Sovratis' })).toHaveAttribute('src', '/banner-logo_245x36.png')
+    // [SOVRATIS OVERRIDE END]
+    // [SOVRATIS OVERRIDE START]
+    // upstream: expect(screen.getByText('CyberDrain Improved Partner Portal')).toBeInTheDocument()
+    expect(screen.getByText('Sovratis Sovereign Cloud Manager')).toBeInTheDocument()
+    // [SOVRATIS OVERRIDE END]
     // the panel must stay link-free: unauthenticated.js asserts no Login link
     // survives in the return-to-home case
     expect(screen.queryByRole('link')).not.toBeInTheDocument()

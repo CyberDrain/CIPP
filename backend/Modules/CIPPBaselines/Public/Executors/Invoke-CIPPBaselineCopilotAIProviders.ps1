@@ -14,5 +14,10 @@ function Invoke-CIPPBaselineCopilotAIProviders {
 
     $Changes = $Current.changes
     if (-not $Changes -or $Changes.PSBase.Count -eq 0) { return }
-    $null = Set-CIPPCopilotAIProvider -TenantFilter $TenantFilter -APIName 'Baselines' @Changes
+
+    $Params = @{ TenantFilter = $TenantFilter; APIName = 'Baselines'; Access = @{}; Groups = $Current.groups ?? @{} }
+    foreach ($Key in $Changes.PSBase.Keys) {
+        if ($Key -eq 'anthropicHosting') { $Params.AnthropicHosting = $Changes[$Key] } else { $Params.Access[$Key] = $Changes[$Key] }
+    }
+    $null = Set-CIPPCopilotAIProvider @Params
 }

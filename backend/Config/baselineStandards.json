@@ -4709,10 +4709,10 @@
     "tag": [
       "ASD Blueprint (microsoft-365/copilot/settings/data-access)"
     ],
-    "helpText": "Controls who can use models run by Anthropic and OpenAI in Copilot, and whether EU tenants may use Anthropic models hosted outside the EU. Setting Anthropic to All users accepts Microsoft's terms for Anthropic models on behalf of the tenant. Settings left on Do not configure are not checked or changed.",
-    "docsDescription": "Grades the Anthropic and OpenAI settings under AI providers operating as Microsoft subprocessors in the Microsoft 365 admin center. The hosting setting only exists for tenants in the EU Data Boundary and is skipped elsewhere. Setting a provider to all users or no users replaces a selection of specific users and groups.",
+    "helpText": "Controls who can use each AI provider's models in Copilot: Microsoft subprocessors such as Anthropic, OpenAI and SpaceXAI, external providers, and other model families. EU tenants can also choose whether Anthropic models hosted outside the EU are allowed. Allowing a provider accepts Microsoft's terms for it on behalf of the tenant. Settings left on Do not configure are not checked or changed.",
+    "docsDescription": "Grades each provider under AI providers operating as Microsoft subprocessors and AI providers operating as independent processors in the Microsoft 365 admin center. A provider Microsoft does not offer a tenant, and the EU-only hosting setting outside the EU, are skipped there. Specific groups aligns only when exactly the named groups are selected; setting all users, no users or specific groups replaces any earlier selection.",
     "executiveText": "Keeps control over which outside AI companies process company data in Copilot, supporting privacy and data residency commitments.",
-    "label": "Set Copilot AI subprocessors (Anthropic and OpenAI)",
+    "label": "Set Copilot AI providers",
     "impact": "Medium Impact",
     "impactColour": "warning",
     "addedDate": "2026-12-18",
@@ -4745,9 +4745,28 @@
           {
             "label": "No users",
             "value": "noUsers"
+          },
+          {
+            "label": "Specific groups",
+            "value": "selectedGroups"
           }
         ],
         "default": ""
+      },
+      {
+        "name": "standards.CopilotAIProviders.anthropicAccessGroups",
+        "type": "textField",
+        "label": "Group name(s)",
+        "omitWhenBlank": true,
+        "helperText": "Exact group names or IDs, separated by commas. Where one is missing in a tenant, this setting is not changed there.",
+        "condition": {
+          "field": "anthropicAccess",
+          "compareType": "valueEq",
+          "compareValue": "selectedGroups"
+        },
+        "validators": {
+          "required": "Enter a group name"
+        }
       },
       {
         "name": "standards.CopilotAIProviders.anthropicHosting",
@@ -4791,9 +4810,406 @@
           {
             "label": "No users",
             "value": "noUsers"
+          },
+          {
+            "label": "Specific groups",
+            "value": "selectedGroups"
           }
         ],
         "default": ""
+      },
+      {
+        "name": "standards.CopilotAIProviders.openAIAccessGroups",
+        "type": "textField",
+        "label": "Group name(s)",
+        "omitWhenBlank": true,
+        "helperText": "Exact group names or IDs, separated by commas. Where one is missing in a tenant, this setting is not changed there.",
+        "condition": {
+          "field": "openAIAccess",
+          "compareType": "valueEq",
+          "compareValue": "selectedGroups"
+        },
+        "validators": {
+          "required": "Enter a group name"
+        }
+      },
+      {
+        "name": "standards.CopilotAIProviders.spaceXAIAccess",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Who can use models run by SpaceXAI in Copilot",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Do not configure",
+            "value": ""
+          },
+          {
+            "label": "All users",
+            "value": "allUsers"
+          },
+          {
+            "label": "No users",
+            "value": "noUsers"
+          },
+          {
+            "label": "Specific groups",
+            "value": "selectedGroups"
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.CopilotAIProviders.spaceXAIAccessGroups",
+        "type": "textField",
+        "label": "Group name(s)",
+        "omitWhenBlank": true,
+        "helperText": "Exact group names or IDs, separated by commas. Where one is missing in a tenant, this setting is not changed there.",
+        "condition": {
+          "field": "spaceXAIAccess",
+          "compareType": "valueEq",
+          "compareValue": "selectedGroups"
+        },
+        "validators": {
+          "required": "Enter a group name"
+        }
+      },
+      {
+        "name": "standards.CopilotAIProviders.anthropicRetentionAccess",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Who can use Anthropic preview models with data retention (external provider) in Copilot",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Do not configure",
+            "value": ""
+          },
+          {
+            "label": "All users",
+            "value": "allUsers"
+          },
+          {
+            "label": "No users",
+            "value": "noUsers"
+          },
+          {
+            "label": "Specific groups",
+            "value": "selectedGroups"
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.CopilotAIProviders.anthropicRetentionAccessGroups",
+        "type": "textField",
+        "label": "Group name(s)",
+        "omitWhenBlank": true,
+        "helperText": "Exact group names or IDs, separated by commas. Where one is missing in a tenant, this setting is not changed there.",
+        "condition": {
+          "field": "anthropicRetentionAccess",
+          "compareType": "valueEq",
+          "compareValue": "selectedGroups"
+        },
+        "validators": {
+          "required": "Enter a group name"
+        }
+      },
+      {
+        "name": "standards.CopilotAIProviders.mistralAccess",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Who can use Mistral AI services (external provider) in Copilot",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Do not configure",
+            "value": ""
+          },
+          {
+            "label": "All users",
+            "value": "allUsers"
+          },
+          {
+            "label": "No users",
+            "value": "noUsers"
+          },
+          {
+            "label": "Specific groups",
+            "value": "selectedGroups"
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.CopilotAIProviders.mistralAccessGroups",
+        "type": "textField",
+        "label": "Group name(s)",
+        "omitWhenBlank": true,
+        "helperText": "Exact group names or IDs, separated by commas. Where one is missing in a tenant, this setting is not changed there.",
+        "condition": {
+          "field": "mistralAccess",
+          "compareType": "valueEq",
+          "compareValue": "selectedGroups"
+        },
+        "validators": {
+          "required": "Enter a group name"
+        }
+      },
+      {
+        "name": "standards.CopilotAIProviders.spaceXAIExternalAccess",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Who can use SpaceXAI services (external provider) in Copilot",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Do not configure",
+            "value": ""
+          },
+          {
+            "label": "All users",
+            "value": "allUsers"
+          },
+          {
+            "label": "No users",
+            "value": "noUsers"
+          },
+          {
+            "label": "Specific groups",
+            "value": "selectedGroups"
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.CopilotAIProviders.spaceXAIExternalAccessGroups",
+        "type": "textField",
+        "label": "Group name(s)",
+        "omitWhenBlank": true,
+        "helperText": "Exact group names or IDs, separated by commas. Where one is missing in a tenant, this setting is not changed there.",
+        "condition": {
+          "field": "spaceXAIExternalAccess",
+          "compareType": "valueEq",
+          "compareValue": "selectedGroups"
+        },
+        "validators": {
+          "required": "Enter a group name"
+        }
+      },
+      {
+        "name": "standards.CopilotAIProviders.mistralOpenWeightAccess",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Who can use Mistral open-weight models in Copilot",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Do not configure",
+            "value": ""
+          },
+          {
+            "label": "All users",
+            "value": "allUsers"
+          },
+          {
+            "label": "No users",
+            "value": "noUsers"
+          },
+          {
+            "label": "Specific groups",
+            "value": "selectedGroups"
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.CopilotAIProviders.mistralOpenWeightAccessGroups",
+        "type": "textField",
+        "label": "Group name(s)",
+        "omitWhenBlank": true,
+        "helperText": "Exact group names or IDs, separated by commas. Where one is missing in a tenant, this setting is not changed there.",
+        "condition": {
+          "field": "mistralOpenWeightAccess",
+          "compareType": "valueEq",
+          "compareValue": "selectedGroups"
+        },
+        "validators": {
+          "required": "Enter a group name"
+        }
+      },
+      {
+        "name": "standards.CopilotAIProviders.museAccess",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Who can use Muse models in Copilot",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Do not configure",
+            "value": ""
+          },
+          {
+            "label": "All users",
+            "value": "allUsers"
+          },
+          {
+            "label": "No users",
+            "value": "noUsers"
+          },
+          {
+            "label": "Specific groups",
+            "value": "selectedGroups"
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.CopilotAIProviders.museAccessGroups",
+        "type": "textField",
+        "label": "Group name(s)",
+        "omitWhenBlank": true,
+        "helperText": "Exact group names or IDs, separated by commas. Where one is missing in a tenant, this setting is not changed there.",
+        "condition": {
+          "field": "museAccess",
+          "compareType": "valueEq",
+          "compareValue": "selectedGroups"
+        },
+        "validators": {
+          "required": "Enter a group name"
+        }
+      },
+      {
+        "name": "standards.CopilotAIProviders.beamAccess",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Who can use Beam models in Copilot",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Do not configure",
+            "value": ""
+          },
+          {
+            "label": "All users",
+            "value": "allUsers"
+          },
+          {
+            "label": "No users",
+            "value": "noUsers"
+          },
+          {
+            "label": "Specific groups",
+            "value": "selectedGroups"
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.CopilotAIProviders.beamAccessGroups",
+        "type": "textField",
+        "label": "Group name(s)",
+        "omitWhenBlank": true,
+        "helperText": "Exact group names or IDs, separated by commas. Where one is missing in a tenant, this setting is not changed there.",
+        "condition": {
+          "field": "beamAccess",
+          "compareType": "valueEq",
+          "compareValue": "selectedGroups"
+        },
+        "validators": {
+          "required": "Enter a group name"
+        }
+      },
+      {
+        "name": "standards.CopilotAIProviders.nemotronAccess",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Who can use Nemotron models in Copilot",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Do not configure",
+            "value": ""
+          },
+          {
+            "label": "All users",
+            "value": "allUsers"
+          },
+          {
+            "label": "No users",
+            "value": "noUsers"
+          },
+          {
+            "label": "Specific groups",
+            "value": "selectedGroups"
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.CopilotAIProviders.nemotronAccessGroups",
+        "type": "textField",
+        "label": "Group name(s)",
+        "omitWhenBlank": true,
+        "helperText": "Exact group names or IDs, separated by commas. Where one is missing in a tenant, this setting is not changed there.",
+        "condition": {
+          "field": "nemotronAccess",
+          "compareType": "valueEq",
+          "compareValue": "selectedGroups"
+        },
+        "validators": {
+          "required": "Enter a group name"
+        }
+      },
+      {
+        "name": "standards.CopilotAIProviders.deepSeekAccess",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Who can use Copilot-1 DeepSeek models in Copilot",
+        "omitWhenBlank": true,
+        "options": [
+          {
+            "label": "Do not configure",
+            "value": ""
+          },
+          {
+            "label": "All users",
+            "value": "allUsers"
+          },
+          {
+            "label": "No users",
+            "value": "noUsers"
+          },
+          {
+            "label": "Specific groups",
+            "value": "selectedGroups"
+          }
+        ],
+        "default": ""
+      },
+      {
+        "name": "standards.CopilotAIProviders.deepSeekAccessGroups",
+        "type": "textField",
+        "label": "Group name(s)",
+        "omitWhenBlank": true,
+        "helperText": "Exact group names or IDs, separated by commas. Where one is missing in a tenant, this setting is not changed there.",
+        "condition": {
+          "field": "deepSeekAccess",
+          "compareType": "valueEq",
+          "compareValue": "selectedGroups"
+        },
+        "validators": {
+          "required": "Enter a group name"
+        }
       }
     ]
   },

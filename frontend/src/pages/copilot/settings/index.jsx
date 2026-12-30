@@ -4,22 +4,17 @@ import { CippIcons } from '../../../utils/icon-registry'
 import { CippTablePage } from '../../../components/CippComponents/CippTablePage.jsx'
 import { useSettings } from '../../../hooks/use-settings'
 
+// Every AI provider row (anthropicAccess, openAIAccess, spaceXAIAccess, ...) takes the same values
+const isProviderAccess = (row) => /Access$/.test(row.settingId ?? '')
+
 // Settings from the admin center's AI provider and flex routing pages, with the values each accepts
 const aiProviderOptions = {
-  anthropicAccess: [
-    { label: 'All users', value: 'allUsers' },
-    { label: 'No users', value: 'noUsers' },
-  ],
   anthropicHosting: [
     { label: 'Models hosted within the EU', value: 'withinEU' },
     {
       label: 'Models hosted within and outside the EU',
       value: 'withinAndOutsideEU',
     },
-  ],
-  openAIAccess: [
-    { label: 'All users', value: 'allUsers' },
-    { label: 'No users', value: 'noUsers' },
   ],
   flexRouting: [
     { label: 'Allowed', value: 'allowed' },
@@ -40,12 +35,14 @@ const Page = () => {
       icon: <CippIcons.Cog6ToothIcon />,
       data: { settingId: 'settingId' },
       condition: (row) =>
+        !isProviderAccess(row) &&
         ![
           'microsoft.copilot.allowwebsearch',
           'microsoft.copilot.imagegeneration',
           ...Object.keys(aiProviderOptions),
         ].includes(row.settingId),
       hideCondition: (row) =>
+        isProviderAccess(row) ||
         [
           'microsoft.copilot.allowwebsearch',
           'microsoft.copilot.imagegeneration',
@@ -76,7 +73,8 @@ const Page = () => {
       icon: <CippIcons.Cog6ToothIcon />,
       data: { settingId: 'settingId' },
       condition: (row) => row.settingId === 'microsoft.copilot.imagegeneration',
-      hideCondition: (row) => row.settingId !== 'microsoft.copilot.imagegeneration',
+      hideCondition: (row) =>
+        row.settingId !== 'microsoft.copilot.imagegeneration',
       fields: [
         {
           type: 'autoComplete',
@@ -102,7 +100,8 @@ const Page = () => {
       icon: <CippIcons.Cog6ToothIcon />,
       data: { settingId: 'settingId' },
       condition: (row) => row.settingId === 'microsoft.copilot.allowwebsearch',
-      hideCondition: (row) => row.settingId !== 'microsoft.copilot.allowwebsearch',
+      hideCondition: (row) =>
+        row.settingId !== 'microsoft.copilot.allowwebsearch',
       fields: [
         {
           type: 'autoComplete',
@@ -133,6 +132,33 @@ const Page = () => {
       confirmText: "Set '[setting]' to the selected state?",
       relatedQueryKeys: [queryKey],
     },
+    {
+      label: 'Set Status',
+      type: 'POST',
+      url: '/api/ExecCopilotSettings',
+      icon: <CippIcons.Cog6ToothIcon />,
+      data: { settingId: 'settingId' },
+      condition: isProviderAccess,
+      hideCondition: (row) => !isProviderAccess(row),
+      hideBulk: true,
+      fields: [
+        {
+          type: 'autoComplete',
+          name: 'value',
+          label: 'Desired state',
+          multiple: false,
+          creatable: false,
+          options: [
+            { label: 'All users', value: 'allUsers' },
+            { label: 'No users', value: 'noUsers' },
+          ],
+          validators: { required: 'Choose a state' },
+        },
+      ],
+      confirmText:
+        "Set '[setting]' to the selected state? This replaces any selected users and groups. Allowing all users accepts Microsoft's terms for this provider on behalf of the tenant.",
+      relatedQueryKeys: [queryKey],
+    },
     ...Object.entries(aiProviderOptions).map(([settingId, options]) => ({
       label: 'Set Status',
       type: 'POST',
@@ -154,15 +180,7 @@ const Page = () => {
           validators: { required: 'Choose a state' },
         },
       ],
-      confirmText: `Set '[setting]' to the selected state?${
-        settingId === 'anthropicAccess' || settingId === 'openAIAccess'
-          ? ' This replaces any selected users and groups.'
-          : ''
-      }${
-        settingId === 'anthropicAccess'
-          ? " Allowing all users accepts Microsoft's terms for Anthropic models on behalf of the tenant."
-          : ''
-      }`,
+      confirmText: "Set '[setting]' to the selected state?",
       relatedQueryKeys: [queryKey],
     })),
   ]

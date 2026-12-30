@@ -1,10 +1,11 @@
 function Get-CIPPCopilotAIProvider {
     <#
     .SYNOPSIS
-        Reads who can use Anthropic and OpenAI models in Copilot, where Anthropic models are hosted, and whether flex routing is allowed.
+        Reads who can use each AI provider in Copilot, where Anthropic models are hosted, and whether flex routing is allowed.
     .DESCRIPTION
         These settings only exist in the Microsoft 365 admin center API, which refuses app-only tokens.
-        anthropicHosting and flexRouting are 'notApplicable' on tenants outside the EU Data Boundary.
+        anthropicHosting and flexRouting are 'notApplicable' on tenants outside the EU Data Boundary, and a provider
+        Microsoft does not offer the tenant is 'notApplicable'.
     .FUNCTIONALITY
         Internal
     #>
@@ -16,9 +17,8 @@ function Get-CIPPCopilotAIProvider {
 
     $Request = @{ tenantid = $TenantFilter; scope = 'https://admin.microsoft.com/.default'; NoPagination = $true }
     $Providers = (New-GraphGetRequest @Request -uri 'https://admin.microsoft.com/admin/api/settings/company/copilotpolicy/copilot3pmodels').CopilotModelsSettings
+    if (-not $Providers) { throw 'Microsoft did not return the Copilot AI provider settings for this tenant.' }
     $Anthropic = @($Providers).Where({ $_.Identifier -eq 'P_bbef1ffa-25db-4bb9-870d-afb22f41a4e9' }, 'First')[0]
-    if (-not $Anthropic) { throw 'Microsoft did not return the Anthropic setting for this tenant.' }
-    $OpenAI = @($Providers).Where({ $_.Identifier -eq 'P_f3b6cc45-2449-496f-b679-29bd6d01ee82' }, 'First')[0]
 
     $FlexRouting = try {
         $Flex = New-GraphGetRequest @Request -uri 'https://admin.microsoft.com/admin/api/settings/euflex'
@@ -31,16 +31,18 @@ function Get-CIPPCopilotAIProvider {
         }
     }
 
-    $Access = foreach ($Provider in $Anthropic, $OpenAI) {
-        if (-not $Provider) { 'unreadable' } elseif ($Provider.EnabledForAllUsers -eq $true) { 'allUsers' } elseif (@($Provider.Entities).Where({ $_ }).Count -gt 0) { 'selectedUsers' } else { 'noUsers' }
-    }
-
-    [PSCustomObject]@{
+    $State = [ordered]@{
         # A fixed id keeps one cache row per tenant; without it the re-check after a fix reads the old row.
         id               = 'CopilotAIProviders'
-        anthropicAccess  = $Access[0]
-        anthropicHosting = if ($null -eq $Anthropic.AllowAllAnthropicModels) { 'notApplicable' } elseif ($Anthropic.AllowAllAnthropicModels) { 'withinAndOutsideEU' } else { 'withinEU' }
-        openAIAccess     = $Access[1]
+        anthropicHosting = if (-not $Anthropic -or $null -eq $Anthropic.AllowAllAnthropicModels) { 'notApplicable' } elseif ($Anthropic.AllowAllAnthropicModels) { 'withinAndOutsideEU' } else { 'withinEU' }
         flexRouting      = $FlexRouting
     }
+    foreach ($Entry in Get-CIPPCopilotAIProviderCatalog) {
+        $Provider = @($Providers).Where({ $_.Identifier -eq $Entry.Id }, 'First')[0]
+        $Entities = @(@($Provider.Entities).Where({ $_ }))
+        $State[$Entry.Key] = if (-not $Provider) { 'notApplicable' } elseif ($Provider.EnabledForAllUsers -eq $true) { 'allUsers' } elseif ($Entities.Count -gt 0) { 'selectedUsers' } else { 'noUsers' }
+        # The selected users and groups: entityId and entityType (User or Group)
+        $State["$($Entry.Key)Entities"] = $Entities
+    }
+    [PSCustomObject]$State
 }

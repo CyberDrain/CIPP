@@ -1,9 +1,11 @@
 function Set-CIPPCopilotAIProvider {
     <#
     .SYNOPSIS
-        Sets who can use Anthropic and OpenAI models in Copilot, where Anthropic models are hosted, and whether flex routing is allowed.
+        Sets who can use each AI provider in Copilot, where Anthropic models are hosted, and whether flex routing is allowed.
     .DESCRIPTION
-        Only the settings passed are changed. Returns one message per change.
+        Only the settings passed are changed. Access maps a provider key from Get-CIPPCopilotAIProviderCatalog to allUsers,
+        noUsers or selectedGroups; Groups maps each selectedGroups key to its groups (objects with id and displayName).
+        Returns one message per change.
     .FUNCTIONALITY
         Internal
     #>
@@ -11,12 +13,10 @@ function Set-CIPPCopilotAIProvider {
     param(
         [Parameter(Mandatory = $true)]
         [string]$TenantFilter,
-        [ValidateSet('allUsers', 'noUsers')]
-        [string]$AnthropicAccess,
+        [hashtable]$Access = @{},
+        [hashtable]$Groups = @{},
         [ValidateSet('withinEU', 'withinAndOutsideEU')]
         [string]$AnthropicHosting,
-        [ValidateSet('allUsers', 'noUsers')]
-        [string]$OpenAIAccess,
         [ValidateSet('allowed', 'blocked', 'default')]
         [string]$FlexRouting,
         [string]$APIName = 'Set Copilot AI Provider',
@@ -25,23 +25,32 @@ function Set-CIPPCopilotAIProvider {
 
     $Request = @{ tenantid = $TenantFilter; scope = 'https://admin.microsoft.com/.default' }
 
-    if ($AnthropicAccess -or $AnthropicHosting -or $OpenAIAccess) {
+    $Catalog = Get-CIPPCopilotAIProviderCatalog
+    foreach ($Key in $Access.Keys) {
+        if ($Key -notin $Catalog.Key) { throw [System.ArgumentException]::new("Unknown Copilot AI provider setting: $Key") }
+        if ($Access[$Key] -notin 'allUsers', 'noUsers', 'selectedGroups') { throw [System.ArgumentException]::new("Choose allUsers, noUsers or selectedGroups for $Key.") }
+        if ($Access[$Key] -eq 'selectedGroups' -and @($Groups[$Key]).Where({ $_.id }).Count -eq 0) { throw [System.ArgumentException]::new("Name at least one group for $Key.") }
+    }
+
+    if ($Access.Count -gt 0 -or $AnthropicHosting) {
         $Uri = 'https://admin.microsoft.com/admin/api/settings/company/copilotpolicy/copilot3pmodels'
         $Providers = @((New-GraphGetRequest @Request -uri $Uri -NoPagination $true).CopilotModelsSettings)
-        $Wanted = @(
-            @{ Name = 'Anthropic'; Id = 'P_bbef1ffa-25db-4bb9-870d-afb22f41a4e9'; Access = $AnthropicAccess; Hosting = $AnthropicHosting }
-            @{ Name = 'OpenAI'; Id = 'P_f3b6cc45-2449-496f-b679-29bd6d01ee82'; Access = $OpenAIAccess }
-        )
-        foreach ($Item in $Wanted) {
+        foreach ($Entry in $Catalog) {
+            $Item = @{ Name = $Entry.Label; Access = $Access[$Entry.Key]; Hosting = $Entry.Key -eq 'anthropicAccess' ? $AnthropicHosting : $null }
             if (-not $Item.Access -and -not $Item.Hosting) { continue }
-            $Provider = $Providers.Where({ $_.Identifier -eq $Item.Id }, 'First')[0]
-            if (-not $Provider) { throw "Microsoft did not return the $($Item.Name) setting for this tenant." }
+            $Provider = $Providers.Where({ $_.Identifier -eq $Entry.Id }, 'First')[0]
+            if (-not $Provider) { throw [System.ArgumentException]::new("Microsoft does not offer the setting '$($Entry.Label)' to this tenant.") }
 
             $Changes = @(
-                if ($Item.Access) {
+                if ($Item.Access -eq 'selectedGroups') {
+                    $Selected = @($Groups[$Entry.Key]).Where({ $_.id })
+                    $Provider.EnabledForAllUsers = $false
+                    $Provider.Entities = @(foreach ($Group in $Selected) { [PSCustomObject]@{ entityId = "$($Group.id)"; entityType = 'Group' } })
+                    "$($Item.Name) set to the groups $(@(foreach ($Group in $Selected) { $Group.displayName ?? $Group.id }) -join ', ')"
+                } elseif ($Item.Access) {
                     $Provider.EnabledForAllUsers = $Item.Access -eq 'allUsers'
                     $Provider.Entities = @()
-                    "$($Item.Name) models in Copilot set to $($Item.Access -eq 'allUsers' ? 'all users' : 'no users')"
+                    "$($Item.Name) set to $($Item.Access -eq 'allUsers' ? 'all users' : 'no users')"
                 }
                 if ($Item.Hosting) {
                     if ($null -eq $Provider.AllowAllAnthropicModels) {

@@ -23949,7 +23949,7 @@
         "tags": [
           "Tenant > AI"
         ],
-        "description": "Sets a single Microsoft 365 Copilot policy setting to Enabled (1), Disabled (0) or Not configured (cleared).\nAlso sets anthropicAccess and openAIAccess (allUsers, noUsers), anthropicHosting (withinEU, withinAndOutsideEU) and\nflexRouting (allowed, blocked, default).",
+        "description": "Sets a single Microsoft 365 Copilot policy setting to Enabled (1), Disabled (0) or Not configured (cleared).\nAlso sets who can use each Copilot AI provider (anthropicAccess, openAIAccess, spaceXAIAccess and the other provider\nsettings: allUsers, noUsers), anthropicHosting (withinEU, withinAndOutsideEU) and flexRouting (allowed, blocked, default).",
         "requestBody": {
           "required": true,
           "content": {
@@ -70271,7 +70271,7 @@
         "tags": [
           "CIPP > Settings"
         ],
-        "description": "Self diagnostics for this instance. Checks turns the recorded InstanceHealth samples\ninto a pass/warn/fail list with a suggested fix per finding; Timeline returns the raw\nbuckets plus the restart and out-of-memory events, with the API clients that were\nbusiest in the hour leading up to each event; Storage returns the table storage requests and\nbytes per table and method over the window, and per table for each hour. Requires SuperAdmin access.",
+        "description": "Self diagnostics for this instance. Checks turns the recorded InstanceHealth samples\ninto a pass/warn/fail list with a suggested fix per finding; Timeline returns the raw\nbuckets plus the restart and out-of-memory events, with the API clients that were\nbusiest in the hour leading up to each event; Storage returns the table storage requests and\nbytes per table and method over the window, and per table and method for each 15 minutes (each hour over 3 days,\neach 3 hours beyond). Requires SuperAdmin access.",
         "parameters": [
           {
             "name": "Action",

@@ -732,6 +732,7 @@ export const CippRoleAddEdit = ({ selectedRole }) => {
                   type="multiple"
                   allTenants={true}
                   name="allowedTenants"
+                  required={false}
                   fullWidth={true}
                   includeGroups={true}
                   helperText="Select the tenants that users should have access to with this role."
@@ -751,6 +752,7 @@ export const CippRoleAddEdit = ({ selectedRole }) => {
                     type="multiple"
                     allTenants={false}
                     name="blockedTenants"
+                    required={false}
                     fullWidth={true}
                     includeGroups={true}
                     helperText="Select tenants that this role should not have access to."

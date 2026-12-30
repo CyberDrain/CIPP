@@ -1345,6 +1345,7 @@ const AlertWizard = () => {
                                 allTenants={false}
                                 includeGroups={true}
                                 name="excludedTenants"
+                                required={false}
                                 helperText="Optional. Tenants selected here are skipped even if they fall within the included tenants or group."
                               />
                             </Grid>
@@ -1727,6 +1728,7 @@ const AlertWizard = () => {
                                 allTenants={false}
                                 includeGroups={true}
                                 name="excludedTenants"
+                                required={false}
                                 helperText="Optional. Tenants selected here are skipped even if they fall within the included tenants or group."
                               />
                             </Grid>

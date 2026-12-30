@@ -26,14 +26,9 @@ export const CippFormTenantSelector = ({
   // Offer tenant groups that add their member tenants to the selection, so the form still sends
   // plain tenants. For endpoints that store group selectors themselves, use includeGroups instead.
   const expandGroups = type !== "single" && !includeGroups;
-  const validators = () => {
-    if (required) {
-      return {
-        required: { value: true, message: "This field is required" },
-      };
-    }
-    return {};
-  };
+  const validators = required
+    ? { required: { value: true, message: "This field is required" } }
+    : {};
   const currentTenant = useSettings()?.currentTenant;
 
   // Build the API URL with query parameters to support tenant specific offboarding config

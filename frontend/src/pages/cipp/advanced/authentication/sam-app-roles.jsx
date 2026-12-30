@@ -87,7 +87,12 @@ const Page = () => {
               return { value: role.ObjectId, label: role.Name };
             })}
           />
-          <CippFormTenantSelector formControl={formControl} name="Tenants" allTenants={true} />
+          <CippFormTenantSelector
+            formControl={formControl}
+            name="Tenants"
+            allTenants={true}
+            required={false}
+          />
         </Stack>
       </CardContent>
     </CippFormPage>

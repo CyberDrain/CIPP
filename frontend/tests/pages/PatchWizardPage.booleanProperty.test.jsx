@@ -88,6 +88,23 @@ describe('Edit Properties wizard - Show in Address List', () => {
     })
   })
 
+  it('still shows and sends the property after Back, also when another is added', async () => {
+    const user = userEvent.setup()
+    await openProperties(user)
+    await pick(user, 'Show in Address List')
+    await chooseShowInAddressList(user, 'No')
+    await confirm(user)
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+
+    expect(
+      screen.getByRole('combobox', { name: 'Show in Address List' })
+    ).toHaveTextContent('No')
+
+    await pick(user, 'Job Title')
+    await confirm(user)
+    expect(await submitted(user)).toMatchObject({ showInAddressList: false })
+  })
+
   it('confirms an untouched property as Not set and sends nothing for it', async () => {
     const user = userEvent.setup()
     await openProperties(user)

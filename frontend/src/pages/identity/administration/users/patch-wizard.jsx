@@ -347,7 +347,10 @@ const UsersDisplayStep = (props) => {
 // Step 2: Property selection and input
 const PropertySelectionStep = (props) => {
   const { onNextStep, onPreviousStep, formControl, currentStep, users } = props
-  const [selectedProperties, setSelectedProperties] = useState([])
+  // Back remounts this step, so start from what the form still holds.
+  const [selectedProperties, setSelectedProperties] = useState(
+    () => formControl.getValues('selectedProperties') ?? []
+  )
 
   // Get unique tenant domains from users
   const tenantDomains =

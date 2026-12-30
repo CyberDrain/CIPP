@@ -80,7 +80,12 @@ function New-CIPPTemplateRun {
                 }
 
                 if (!$ExistingTemplate -or $UpdateNeeded) {
-                    $Template = (Get-GitHubFileContents -FullName $TemplateSettings.templateRepo.value -Branch $TemplateSettings.templateRepoBranch.value -Path $File.path).content | ConvertFrom-Json
+                    $Content = (Get-GitHubFileContents -FullName $TemplateSettings.templateRepo.value -Branch $TemplateSettings.templateRepoBranch.value -Path $File.path).content
+                    if (-not (Test-Json -Json $Content -ErrorAction SilentlyContinue)) {
+                        "Template $($File.name) was not imported: the file is not strict JSON (comments and trailing commas are not allowed)."
+                        continue
+                    }
+                    $Template = $Content | ConvertFrom-Json
                     if ($RepoTypes) {
                         $FileType = if ($Template.RowKey) {
                             switch -Wildcard ($Template.PartitionKey) {
@@ -95,7 +100,14 @@ function New-CIPPTemplateRun {
                             continue
                         }
                     }
-                    $ImportResult = Import-CommunityTemplate -Template $Template -SHA $File.sha -MigrationTable $MigrationTable -LocationData $LocationData -Source $TemplateSettings.templateRepo.value -Path $File.path
+                    # One refused file must not stop the rest of the library
+                    try {
+                        $ImportResult = Import-CommunityTemplate -Template $Template -SHA $File.sha -MigrationTable $MigrationTable -LocationData $LocationData -Source $TemplateSettings.templateRepo.value -Path $File.path
+                    } catch {
+                        Write-LogMessage -API 'Community Repo' -tenant $TenantFilter -message "Template $($File.name) from $($TemplateSettings.templateRepo.value) was not imported: $($_.Exception.Message)" -sev Warning
+                        "Template $($File.name) was not imported: $($_.Exception.Message)"
+                        continue
+                    }
                     if ($ImportResult) {
                         Write-Information $ImportResult
                         $ImportResult

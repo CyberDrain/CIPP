@@ -141,6 +141,26 @@ Describe 'Invoke-ExecCommunityRepo ImportTemplate' {
         $null = Invoke-Import 'CATemplate/Staff_web_filtering.json'
         Should -Invoke Import-CommunityTemplate -Times 1 -Exactly -ParameterFilter { $ManualImport }
     }
+
+    # The catalog preview uses the browser's strict parser, so a file it would show as empty is refused
+    It 'refuses a file with <Case>, which the preview cannot show' -ForEach @(
+        @{ Case = 'a trailing comment'; Content = '{"RowKey":"ca-1","PartitionKey":"CATemplate","JSON":"{}"} // hidden' }
+        @{ Case = 'a trailing comma'; Content = '{"RowKey":"ca-1","PartitionKey":"CATemplate","JSON":"{}",}' }
+    ) {
+        Mock Get-GitHubFileContents { [pscustomobject]@{ sha = 'sha-x'; content = $Content } }
+        $Response = Invoke-Import 'CATemplate/Lenient.json'
+        $Response.StatusCode | Should -Be 400
+        Should -Invoke Import-CommunityTemplate -Times 0 -Exactly
+    }
+
+    It 'refuses a baseline file that sits outside the BaselineTemplate folder' {
+        function Import-CIPPBaselineTemplate { param($Baseline, $FullName, $Branch, $SHA, $Path, $User, [switch]$Force) }
+        Mock Import-CIPPBaselineTemplate { }
+        Mock Get-GitHubFileContents { [pscustomobject]@{ sha = 'sha-b'; content = '{"TemplateType":"BaselineTemplate","templateName":"Set Timezone","assignedTenants":[{"value":"AllTenants"}]}' } }
+        $Response = Invoke-Import 'IntuneTemplate/Set_Timezone.json'
+        $Response.StatusCode | Should -Be 400
+        Should -Invoke Import-CIPPBaselineTemplate -Times 0 -Exactly
+    }
 }
 
 Describe 'Invoke-ExecCommunityRepo ImportTemplate with linked templates' {

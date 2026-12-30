@@ -57,6 +57,18 @@ Describe 'New-CIPPTemplateRun repository library' {
         Should -Invoke Import-CommunityTemplate -Times 1 -Exactly
     }
 
+    It 'skips a refused or non-strict file and still imports the rest' {
+        Mock Get-GitHubFileTree { [pscustomobject]@{ tree = @('Refused', 'Lenient', 'Good').ForEach({ [pscustomobject]@{ path = "IntuneTemplate/$_.json"; sha = "sha-$_" } }) } }
+        Mock Get-GitHubFileContents { [pscustomobject]@{ content = '{"RowKey":"tpl-1","PartitionKey":"IntuneTemplate","JSON":"{}"} // hidden' } } -ParameterFilter { $Path -eq 'IntuneTemplate/Lenient.json' }
+        Mock Import-CommunityTemplate { throw [System.ArgumentException]::new('It was not imported.') } -ParameterFilter { $Path -eq 'IntuneTemplate/Refused.json' }
+
+        $Results = New-CIPPTemplateRun -TemplateSettings (Get-StoredLibrarySettings -FullName 'Contoso/Our-Templates') -TenantFilter 'No tenant'
+
+        @($Results -like '*was not imported*').Count | Should -Be 2
+        Should -Invoke Import-CommunityTemplate -Times 1 -Exactly -ParameterFilter { $Path -eq 'IntuneTemplate/Good.json' }
+        Should -Invoke Import-CommunityTemplate -Times 0 -Exactly -ParameterFilter { $Path -eq 'IntuneTemplate/Lenient.json' }
+    }
+
     It 'imports nothing for a stored library whose repository is not registered' {
         $Results = New-CIPPTemplateRun -TemplateSettings (Get-StoredLibrarySettings -FullName 'someone/their-templates') -TenantFilter 'a.example'
 

@@ -9,14 +9,14 @@ function Import-CIPPBaselineTemplate {
         through the untouched Import-CommunityTemplate path (which preserves the file's
         own RowKey/GUID - critical, because the baseline's standard instances reference
         templates by exactly those ids). Only then is the baseline itself created via
-        New-CIPPBaseline; a first import keeps the exported placeholder assignment
+        New-CIPPBaseline; a first import always gets the placeholder assignment
         ('Exported Template') so the operator must consciously assign real tenants.
+        Tenants named in the file are ignored.
         Re-imports dedupe by (Source, templateName) on the rollout row with the same
         SHA-guard semantics as template imports: same blob sha -> skip unless -Force;
         a match updates the existing baseline in place (same GUID) so triage and
         resolved rows survive an upstream update. An update keeps the baseline's
-        exclusions, alerting and schedule settings, and its assignments unless the
-        file names tenants of its own.
+        assignments, exclusions, alerting and schedule settings.
         Missing referenced files fall back to a tree lookup by sanitized display name
         under the partition folder; still-missing ones are reported, never fatal.
     .FUNCTIONALITY
@@ -45,8 +45,8 @@ function Import-CIPPBaselineTemplate {
     }
     $ExistingAssigned = @(if ($Existing.assignedTo) { $Existing.assignedTo | ConvertFrom-Json })
     $ExistingExcluded = @(if ($Existing.excludedTo) { $Existing.excludedTo | ConvertFrom-Json })
-    # The import can replace the baseline's assignments and changes what its existing tenants get, so a restricted caller needs both in scope (as AddBaseline)
-    $OutOfScope = @(Get-CIPPBaselineOutOfScopeAssignment -Assignments @($Baseline.assignedTenants; $ExistingAssigned) | Select-Object -Unique)
+    # The import changes what the baseline's existing tenants get, so a restricted caller needs them in scope (as AddBaseline)
+    $OutOfScope = @(Get-CIPPBaselineOutOfScopeAssignment -Assignments $ExistingAssigned | Select-Object -Unique)
     if ($OutOfScope.Count -gt 0) {
         throw [System.UnauthorizedAccessException]::new("Your role can't import this baseline, because it is assigned to tenants outside your access: $($OutOfScope -join ', ').")
     }
@@ -86,6 +86,7 @@ function Import-CIPPBaselineTemplate {
                 $Failures.Add("$($Reference.displayName) ($($Reference.partition)) was not found in the repository")
                 continue
             }
+            if (-not (Test-Json -Json $File.content -ErrorAction SilentlyContinue)) { throw 'the file is not strict JSON (comments and trailing commas are not allowed)' }
             $Content = $File.content | ConvertFrom-Json -Depth 100
             # A baseline import is started by a user, so it may update templates they imported by hand
             $null = Import-CommunityTemplate -Template $Content -SHA $File.sha -Source $FullName -Path $FilePath -Force:$Force -ManualImport
@@ -95,9 +96,8 @@ function Import-CIPPBaselineTemplate {
         }
     }
 
-    $Assigned = @(if (-not $CanAssign) {
-            @{ label = 'Exported Template'; value = 'Exported Template'; type = 'Tenant' }
-        } elseif ($ExistingAssigned.Count -gt 0 -and @($Baseline.assignedTenants).Where($IsTenant).Count -eq 0) { $ExistingAssigned } else { $Baseline.assignedTenants })
+    # Tenants are assigned in CIPP, never by the repo file
+    $Assigned = @(if ($ExistingAssigned.Count -gt 0) { $ExistingAssigned } else { @{ label = 'Exported Template'; value = 'Exported Template'; type = 'Tenant' } })
     $Payload = [PSCustomObject]@{
         GUID                 = $(if ($Existing) { $Existing.RowKey } else { $null })
         templateName         = "$($Baseline.templateName)"

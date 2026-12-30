@@ -205,7 +205,14 @@ function Invoke-ExecCommunityRepo {
             try {
                 $Template = Get-GitHubFileContents -FullName $FullName -Path $Path -Branch $Branch
 
+                # The catalog preview parses strict JSON; a file it cannot show is not imported
+                $NotStrictJson = 'is not strict JSON (comments and trailing commas are not allowed), so it was not imported.'
+                if (-not (Test-Json -Json $Template.content -ErrorAction SilentlyContinue)) { throw [System.ArgumentException]::new("'$Path' $NotStrictJson") }
                 $Content = $Template.content | ConvertFrom-Json
+                # The catalog names a baseline after its folder, so a baseline file anywhere else is shown as a different type
+                if ($Content.TemplateType -eq 'BaselineTemplate' -and ("$Path" -split '/')[0] -ne 'BaselineTemplate') {
+                    throw [System.ArgumentException]::new("'$Path' is a baseline outside the BaselineTemplate folder, so the catalog shows it as a different type. It was not imported.")
+                }
                 if ($Content.TemplateType -eq 'BaselineTemplate') {
                     # Baseline files carry a referencedTemplates manifest: the importer
                     # fetches every related template from this repo first (the same
@@ -240,6 +247,7 @@ function Invoke-ExecCommunityRepo {
                     foreach ($Linked in @($LinkedManifest).Where({ $_.path })) {
                         try {
                             $LinkedFile = Get-GitHubFileContents -FullName $FullName -Path $Linked.path -Branch $Branch
+                            if (-not (Test-Json -Json $LinkedFile.content -ErrorAction SilentlyContinue)) { throw "the file $NotStrictJson" }
                             $null = Import-CommunityTemplate -Template ($LinkedFile.content | ConvertFrom-Json) -SHA $LinkedFile.sha -Source $FullName -Path $Linked.path -Force:$Force -ManualImport
                             $LinkedImported++
                         } catch {

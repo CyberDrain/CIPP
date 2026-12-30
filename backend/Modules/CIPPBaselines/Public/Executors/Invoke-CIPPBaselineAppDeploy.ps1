@@ -105,7 +105,7 @@ function Invoke-CIPPBaselineAppDeploy {
                     continue
                 }
                 $CleanManifest = $ApplicationManifest | ConvertTo-Json -Depth 10 | ConvertFrom-Json
-                foreach ($Property in @('appId', 'id', 'createdDateTime', 'deletedDateTime', 'createdByAppId', 'publisherDomain', 'servicePrincipalLockConfiguration', 'identifierUris', 'applicationIdUris', 'signInActivity', 'lastSignInDateTime', 'daysSinceLastSignIn', 'lastCredentialSignInDateTime', 'unusedCredentialCount', 'credentialUse', 'applicationTemplateId', 'isHardDeleteProtectionEnabled')) {
+                foreach ($Property in @('appId', 'id', 'createdDateTime', 'deletedDateTime', 'createdByAppId', 'publisherDomain', 'servicePrincipalLockConfiguration', 'identifierUris', 'applicationIdUris', 'keyCredentials', 'passwordCredentials', 'signInActivity', 'lastSignInDateTime', 'daysSinceLastSignIn', 'lastCredentialSignInDateTime', 'unusedCredentialCount', 'credentialUse', 'applicationTemplateId', 'isHardDeleteProtectionEnabled')) {
                     $CleanManifest.PSObject.Properties.Remove($Property)
                 }
                 # Graph rejects both on create; redirectUriSettings carries the URIs and their indexes.

@@ -33,6 +33,10 @@ function Import-CommunityTemplate {
             if ($Template.PartitionKey -eq 'JITRoleTemplate') {
                 throw [System.UnauthorizedAccessException]::new('JIT role templates limit which admin roles a CIPP role can assign, so they can only be created on the JIT Role Templates page.')
             }
+            # The catalog names a CIPP template's type after its folder, so the file must sit in the folder of the type it writes
+            if ($Path -and ("$Path" -split '/')[0] -ne "$($Template.PartitionKey)") {
+                throw [System.ArgumentException]::new("'$Path' is a $($Template.PartitionKey) file outside the $($Template.PartitionKey) folder, so the catalog shows it as a different type. It was not imported.")
+            }
 
             # Support both objects and json string in repo (support pretty printed json in repo)
             if (Test-Json $Template.JSON -ErrorAction SilentlyContinue) {
@@ -50,6 +54,10 @@ function Import-CommunityTemplate {
             $Existing = Get-CIPPAzDataTableEntity @Table -Filter "RowKey eq '$(ConvertTo-CIPPODataFilterValue -Value $Template.RowKey)' and PartitionKey eq '$(ConvertTo-CIPPODataFilterValue -Value $Template.PartitionKey)'" -ErrorAction SilentlyContinue
 
             if ($Existing) {
+                # A repo file that reuses the id of a template shipped with CIPP, made in CIPP or taken from another repository never replaces it
+                if ("$($Existing.Source)" -ne "$Source") {
+                    throw [System.ArgumentException]::new("Template '$($Template.RowKey)' already exists and did not come from '$Source', so it was not overwritten. Delete the existing template first if you want this one.")
+                }
                 if ($Existing.ManualImport -eq $true -and -not $ManualImport -and -not $Force) {
                     $StatusMessage = "Template '$($Template.RowKey)' was imported manually and is not updated by the sync. Skipping import."
                     Write-Information $StatusMessage
@@ -96,15 +104,15 @@ function Import-CommunityTemplate {
                 # Assigned standards templates run on a schedule, so assigning tenants needs the standards permission ($null = scheduled sync)
                 $CallerPermissions = Get-CippRequestAllowedPermissions
                 $Assigned = @($NewJSON.tenantFilter | Where-Object { "$($_.value ?? $_)" -notin @('', 'Template Tenant') })
-                if ($null -ne $CallerPermissions -and $CallerPermissions -notcontains 'Tenant.Standards.ReadWrite' -and $Assigned.Count -gt 0) {
-                    if ($Existing) {
-                        throw [System.UnauthorizedAccessException]::new("Your role can't update standards template '$($Template.RowKey)', because it is assigned to tenants and you don't have Tenant.Standards.ReadWrite.")
-                    }
+                if (-not $Existing) {
+                    # Tenants are assigned in CIPP, never by the repo file
                     $NewJSON | Add-Member -NotePropertyName tenantFilter -NotePropertyValue @(@{ label = 'Template Tenant'; value = 'Template Tenant' }) -Force
                     $NewJSON | Add-Member -NotePropertyName excludedTenants -NotePropertyValue @() -Force
+                } elseif ($null -ne $CallerPermissions -and $CallerPermissions -notcontains 'Tenant.Standards.ReadWrite' -and $Assigned.Count -gt 0) {
+                    throw [System.UnauthorizedAccessException]::new("Your role can't update standards template '$($Template.RowKey)', because it is assigned to tenants and you don't have Tenant.Standards.ReadWrite.")
                 }
 
-                # The row keeps either the file's tenants or the existing row's, so a restricted caller needs all of them in scope
+                # An update keeps the existing row's tenants, so a restricted caller needs all of them in scope
                 $OutOfScope = @(Get-CIPPBaselineOutOfScopeAssignment -Assignments @($NewJSON.tenantFilter) | Select-Object -Unique)
                 if ($OutOfScope.Count -gt 0) {
                     throw [System.UnauthorizedAccessException]::new("Your role can't import this template, because it is assigned to tenants outside your access: $($OutOfScope -join ', ').")
@@ -112,6 +120,11 @@ function Import-CommunityTemplate {
             }
 
             if ($Template.PartitionKey -eq 'AppApprovalTemplate') {
+                # Same rule as saving one in CIPP: a template must not bring its own app credentials
+                $ForbiddenProperties = @(foreach ($Name in 'keyCredentials', 'passwordCredentials') { if ($null -ne $NewJSON.ApplicationManifest.$Name) { $Name } })
+                if ($ForbiddenProperties.Count -gt 0) {
+                    throw [System.ArgumentException]::new("Application template '$($Template.RowKey)' was not imported, because its manifest contains $($ForbiddenProperties -join ' and ').")
+                }
                 # Extract the Permission Set name,id,permissions from the JSON and add to the AppPermissions table
                 $AppPermissionsTable = Get-CIPPTable -TableName 'AppPermissions'
                 $SafeSetId = ConvertTo-CIPPODataFilterValue -Value $NewJSON.PermissionSetId
@@ -439,7 +452,7 @@ function Import-CommunityTemplate {
             }
         }
     } catch {
-        if ($_.Exception -is [System.UnauthorizedAccessException]) { throw }
+        if ($_.Exception -is [System.UnauthorizedAccessException] -or $_.Exception -is [System.ArgumentException]) { throw }
         $StatusMessage = "Community template import failed. Error: $($_.Exception.Message)"
         Write-Warning $StatusMessage
         Write-Information $_.InvocationInfo.PositionMessage

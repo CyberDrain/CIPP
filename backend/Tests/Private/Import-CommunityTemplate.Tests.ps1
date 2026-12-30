@@ -53,6 +53,7 @@ Describe 'Import-CommunityTemplate direct-write path' {
                     RowKey       = '7f3a91c2-4d1e-4b8a-9c3f-2e5d6a8b1f04'
                     PartitionKey = 'IntuneTemplate'
                     SHA          = 'abc123'
+                    Source       = 'owner/repo'
                     JSON         = (@{ Displayname = 'Baseline'; Description = 'Edited in CIPP' } | ConvertTo-Json -Compress)
                 }
             }
@@ -82,6 +83,7 @@ Describe 'Import-CommunityTemplate direct-write path' {
                     RowKey       = '7f3a91c2-4d1e-4b8a-9c3f-2e5d6a8b1f04'
                     PartitionKey = 'IntuneTemplate'
                     SHA          = 'abc123'
+                    Source       = 'owner/repo'
                     JSON         = (@{ Displayname = 'Baseline' } | ConvertTo-Json -Compress)
                 }
             }
@@ -138,7 +140,7 @@ Describe 'Import-CommunityTemplate direct-write path' {
             @{ Case = 'new'; Existing = $null }
             @{ Case = 'updated'; Existing = @{ SHA = 'old123'; CompleteSnapshotHash = 'f00d' } }
         ) {
-            $script:Existing = if ($Existing) { [PSCustomObject]@{ RowKey = '3c1d5e7f-9a2b-4c6d-8e0f-1a2b3c4d5e6f'; PartitionKey = 'DlpCompliancePolicyTemplate'; SHA = $Existing.SHA; CompleteSnapshotHash = $Existing.CompleteSnapshotHash; JSON = '{"name":"Finance DLP"}' } }
+            $script:Existing = if ($Existing) { [PSCustomObject]@{ RowKey = '3c1d5e7f-9a2b-4c6d-8e0f-1a2b3c4d5e6f'; PartitionKey = 'DlpCompliancePolicyTemplate'; SHA = $Existing.SHA; Source = 'owner/repo'; CompleteSnapshotHash = $Existing.CompleteSnapshotHash; JSON = '{"name":"Finance DLP"}' } }
             Mock Get-CIPPAzDataTableEntity { $script:Existing }
             $script:Stored = $null
             Mock Add-CIPPAzDataTableEntity { $script:Stored = $Entity }
@@ -164,6 +166,7 @@ Describe 'Import-CommunityTemplate direct-write path' {
                     RowKey       = '7f3a91c2-4d1e-4b8a-9c3f-2e5d6a8b1f04'
                     PartitionKey = 'IntuneTemplate'
                     SHA          = 'abc123'
+                    Source       = 'owner/repo'
                     JSON         = (@{ Displayname = 'Baseline' } | ConvertTo-Json -Compress)
                 }
             }
@@ -215,13 +218,6 @@ Describe 'Import-CommunityTemplate direct-write path' {
         }
         AfterEach { $script:CippAllowedTenantsStorage = $null }
 
-        It 'refuses a restricted caller whose access does not cover them, and writes nothing' {
-            $script:CippAllowedTenantsStorage = [System.Threading.AsyncLocal[object]]::new()
-            $script:CippAllowedTenantsStorage.Value = @('tenant-1')
-            { Import-CommunityTemplate -Template $script:Template -SHA 'abc123' -Source 'owner/repo' } | Should -Throw -ExceptionType ([System.UnauthorizedAccessException])
-            $script:Written | Should -BeNullOrEmpty
-        }
-
         It 'imports an exported file with the placeholder tenant for a restricted caller' {
             $script:CippAllowedTenantsStorage = [System.Threading.AsyncLocal[object]]::new()
             $script:CippAllowedTenantsStorage.Value = @('tenant-1')
@@ -230,9 +226,9 @@ Describe 'Import-CommunityTemplate direct-write path' {
             $script:Written | Should -Not -BeNullOrEmpty
         }
 
-        It 'imports them unchanged for an unrestricted caller' {
+        It 'replaces them with the placeholder, also for an unrestricted caller and the scheduled sync' {
             $null = Import-CommunityTemplate -Template $script:Template -SHA 'abc123' -Source 'owner/repo'
-            ($script:Written.JSON | ConvertFrom-Json).tenantFilter.value | Should -Be 'victim.onmicrosoft.com'
+            ($script:Written.JSON | ConvertFrom-Json).tenantFilter.value | Should -Be 'Template Tenant'
         }
     }
 
@@ -249,7 +245,7 @@ Describe 'Import-CommunityTemplate direct-write path' {
         It 'refuses a restricted caller when the existing row targets tenants outside their access' {
             Mock Get-CIPPAzDataTableEntity {
                 [PSCustomObject]@{
-                    RowKey = '9a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9'; PartitionKey = 'StandardsTemplateV2'; SHA = 'old'
+                    RowKey = '9a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9'; PartitionKey = 'StandardsTemplateV2'; SHA = 'old'; Source = 'owner/repo'
                     JSON = (@{ templateName = 'Baseline'; tenantFilter = @(@{ value = 'AllTenants'; label = 'All Tenants' }) } | ConvertTo-Json -Compress)
                 }
             }
@@ -260,7 +256,7 @@ Describe 'Import-CommunityTemplate direct-write path' {
         It 'updates it for a restricted caller when every existing tenant is in their access' {
             Mock Get-CIPPAzDataTableEntity {
                 [PSCustomObject]@{
-                    RowKey = '9a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9'; PartitionKey = 'StandardsTemplateV2'; SHA = 'old'
+                    RowKey = '9a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9'; PartitionKey = 'StandardsTemplateV2'; SHA = 'old'; Source = 'owner/repo'
                     JSON = (@{ templateName = 'Baseline'; tenantFilter = @(@{ value = 'mine.onmicrosoft.com'; label = 'Mine' }) } | ConvertTo-Json -Compress)
                 }
             }
@@ -289,7 +285,7 @@ Describe 'Import-CommunityTemplate direct-write path' {
         It 'cannot replace an existing standards template that is assigned to tenants' {
             Mock Get-CIPPAzDataTableEntity {
                 [PSCustomObject]@{
-                    RowKey = '9a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9'; PartitionKey = 'StandardsTemplateV2'; SHA = 'old'
+                    RowKey = '9a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9'; PartitionKey = 'StandardsTemplateV2'; SHA = 'old'; Source = 'owner/repo'
                     JSON = (@{ templateName = 'Baseline'; tenantFilter = @(@{ value = 'mine.onmicrosoft.com'; label = 'Mine' }) } | ConvertTo-Json -Compress)
                 }
             }
@@ -300,7 +296,7 @@ Describe 'Import-CommunityTemplate direct-write path' {
         It 'can update an existing standards template that is still unassigned' {
             Mock Get-CIPPAzDataTableEntity {
                 [PSCustomObject]@{
-                    RowKey = '9a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9'; PartitionKey = 'StandardsTemplateV2'; SHA = 'old'
+                    RowKey = '9a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9'; PartitionKey = 'StandardsTemplateV2'; SHA = 'old'; Source = 'owner/repo'
                     JSON = (@{ templateName = 'Baseline'; tenantFilter = @(@{ value = 'Template Tenant'; label = 'Template Tenant' }) } | ConvertTo-Json -Compress)
                 }
             }
@@ -316,15 +312,59 @@ Describe 'Import-CommunityTemplate direct-write path' {
     }
 
     Context 'a caller with Tenant.Standards.ReadWrite' {
-        It 'keeps the file''s tenants on a new standards template' {
+        It 'still gets a new standards template unassigned' {
             Mock Get-CippRequestAllowedPermissions { , @('Tenant.Standards.ReadWrite') }
             Mock Get-CIPPAzDataTableEntity { $null }
             $script:Written = $null
             Mock Add-CIPPAzDataTableEntity { $script:Written = $Entity }
             $Template = Get-RepoStandardsTemplate
-            $Template.JSON = (@{ templateName = 'Baseline'; tenantFilter = @(@{ value = 'AllTenants'; label = 'All Tenants' }) } | ConvertTo-Json -Compress)
+            $Template.JSON = (@{ templateName = 'Baseline'; tenantFilter = @(@{ value = 'AllTenants'; label = 'All Tenants' }); excludedTenants = @(@{ value = 'mine.onmicrosoft.com' }) } | ConvertTo-Json -Compress)
             $null = Import-CommunityTemplate -Template $Template -SHA 'abc123' -Source 'owner/repo'
-            ($script:Written.JSON | ConvertFrom-Json).tenantFilter.value | Should -Be 'AllTenants'
+            $JSON = $script:Written.JSON | ConvertFrom-Json
+            $JSON.tenantFilter.value | Should -Be 'Template Tenant'
+            @($JSON.excludedTenants).Count | Should -Be 0
+        }
+    }
+
+    Context 'a file that is not what the catalog shows' {
+        BeforeEach {
+            Mock Get-CIPPAzDataTableEntity { $null }
+            Mock Add-CIPPAzDataTableEntity {}
+        }
+
+        It 'refuses a CIPP template stored outside the folder of its own type' -ForEach @(
+            @{ Path = 'IntuneTemplate/Set_Timezone.json' }, @{ Path = 'Set_Timezone.json' }, @{ Path = 'Policies/StandardsTemplateV2/Set_Timezone.json' }
+        ) {
+            { Import-CommunityTemplate -Template (Get-RepoStandardsTemplate) -SHA 'abc123' -Source 'owner/repo' -Path $Path } | Should -Throw -ExceptionType ([System.ArgumentException])
+            Should -Invoke Add-CIPPAzDataTableEntity -Times 0 -Exactly
+        }
+
+        It 'imports it from its own folder' {
+            $null = Import-CommunityTemplate -Template (Get-RepoStandardsTemplate) -SHA 'abc123' -Source 'owner/repo' -Path 'StandardsTemplateV2/Baseline.json'
+            Should -Invoke Add-CIPPAzDataTableEntity -Times 1 -Exactly
+        }
+
+        It 'refuses to replace a template that did not come from this repository' -ForEach @(
+            @{ Case = 'shipped with CIPP or made in CIPP'; ExistingSource = $null }, @{ Case = 'another repository'; ExistingSource = 'other/repo' }
+        ) {
+            $script:ExistingSource = $ExistingSource
+            Mock Get-CIPPAzDataTableEntity {
+                [PSCustomObject]@{ RowKey = '7f3a91c2-4d1e-4b8a-9c3f-2e5d6a8b1f04'; PartitionKey = 'IntuneTemplate'; Source = $script:ExistingSource; JSON = '{"Displayname":"Baseline"}' }
+            }
+            { Import-CommunityTemplate -Template (Get-RepoTemplate) -SHA 'abc123' -Source 'owner/repo' -Force -ManualImport } | Should -Throw -ExceptionType ([System.ArgumentException])
+            Should -Invoke Add-CIPPAzDataTableEntity -Times 0 -Exactly
+        }
+
+        It 'refuses an application template whose manifest carries credentials' -ForEach @(
+            @{ Property = 'keyCredentials' }, @{ Property = 'passwordCredentials' }
+        ) {
+            $Template = [PSCustomObject]@{
+                RowKey       = '5d2c8e1a-7b3f-4a6c-9e0d-1f2a3b4c5d6e'
+                PartitionKey = 'AppApprovalTemplate'
+                JSON         = (@{ AppType = 'ApplicationManifest'; ApplicationManifest = @{ displayName = 'App'; $Property = @(@{ displayName = 'x' }) } } | ConvertTo-Json -Depth 5 -Compress)
+            }
+            { Import-CommunityTemplate -Template $Template -SHA 'abc123' -Source 'owner/repo' } | Should -Throw -ExceptionType ([System.ArgumentException])
+            Should -Invoke Add-CIPPAzDataTableEntity -Times 0 -Exactly
         }
     }
 
@@ -347,6 +387,7 @@ Describe 'Import-CommunityTemplate direct-write path' {
                     RowKey       = '7f3a91c2-4d1e-4b8a-9c3f-2e5d6a8b1f04'
                     PartitionKey = 'IntuneTemplate'
                     SHA          = 'abc123'
+                    Source       = 'owner/repo'
                     Package      = 'Baseline Package'
                     JSON         = (@{ Displayname = 'Baseline' } | ConvertTo-Json -Compress)
                 }
@@ -445,7 +486,7 @@ Describe 'Import-CommunityTemplate manual import marker' {
         # The CIPP-format path finds the row by RowKey, so this also covers a template renamed in CIPP
         It 'is not overwritten by a caller without the switch (CIPP format)' {
             Mock Get-CIPPAzDataTableEntity {
-                [pscustomobject]@{ RowKey = '7f3a91c2-4d1e-4b8a-9c3f-2e5d6a8b1f04'; PartitionKey = 'IntuneTemplate'; SHA = 'abc123'; ManualImport = $true; JSON = '{"Displayname":"Renamed in CIPP"}' }
+                [pscustomobject]@{ RowKey = '7f3a91c2-4d1e-4b8a-9c3f-2e5d6a8b1f04'; PartitionKey = 'IntuneTemplate'; SHA = 'abc123'; Source = 'owner/repo'; ManualImport = $true; JSON = '{"Displayname":"Renamed in CIPP"}' }
             }
             Import-CommunityTemplate -Template (Get-RepoTemplate) -SHA 'def456' -Source 'owner/repo' | Should -BeLike '*imported manually*'
             Should -Invoke Add-CIPPAzDataTableEntity -Times 0 -Exactly
@@ -453,7 +494,7 @@ Describe 'Import-CommunityTemplate manual import marker' {
 
         It 'is updated when the user imports it again from the catalog (CIPP format)' {
             Mock Get-CIPPAzDataTableEntity {
-                [pscustomobject]@{ RowKey = '7f3a91c2-4d1e-4b8a-9c3f-2e5d6a8b1f04'; PartitionKey = 'IntuneTemplate'; SHA = 'abc123'; ManualImport = $true; JSON = '{"Displayname":"Baseline"}' }
+                [pscustomobject]@{ RowKey = '7f3a91c2-4d1e-4b8a-9c3f-2e5d6a8b1f04'; PartitionKey = 'IntuneTemplate'; SHA = 'abc123'; Source = 'owner/repo'; ManualImport = $true; JSON = '{"Displayname":"Baseline"}' }
             }
             $null = Import-CommunityTemplate -Template (Get-RepoTemplate) -SHA 'def456' -Source 'owner/repo' -ManualImport
             $script:Written.SHA | Should -Be 'def456'
@@ -462,7 +503,7 @@ Describe 'Import-CommunityTemplate manual import marker' {
 
         It 'is overwritten when -Force is passed (CIPP format)' {
             Mock Get-CIPPAzDataTableEntity {
-                [pscustomobject]@{ RowKey = '7f3a91c2-4d1e-4b8a-9c3f-2e5d6a8b1f04'; PartitionKey = 'IntuneTemplate'; SHA = 'abc123'; ManualImport = $true; JSON = '{"Displayname":"Baseline"}' }
+                [pscustomobject]@{ RowKey = '7f3a91c2-4d1e-4b8a-9c3f-2e5d6a8b1f04'; PartitionKey = 'IntuneTemplate'; SHA = 'abc123'; Source = 'owner/repo'; ManualImport = $true; JSON = '{"Displayname":"Baseline"}' }
             }
             $null = Import-CommunityTemplate -Template (Get-RepoTemplate) -SHA 'def456' -Source 'owner/repo' -Force
             Should -Invoke Add-CIPPAzDataTableEntity -Times 1 -Exactly
@@ -498,7 +539,7 @@ Describe 'Import-CommunityTemplate manual import marker' {
     Context 'the catalog updates a template the sync owns' {
         It 'stays unmarked (CIPP format)' {
             Mock Get-CIPPAzDataTableEntity {
-                [pscustomobject]@{ RowKey = '7f3a91c2-4d1e-4b8a-9c3f-2e5d6a8b1f04'; PartitionKey = 'IntuneTemplate'; SHA = 'abc123'; JSON = '{"Displayname":"Baseline"}' }
+                [pscustomobject]@{ RowKey = '7f3a91c2-4d1e-4b8a-9c3f-2e5d6a8b1f04'; PartitionKey = 'IntuneTemplate'; SHA = 'abc123'; Source = 'owner/repo'; JSON = '{"Displayname":"Baseline"}' }
             }
             $null = Import-CommunityTemplate -Template (Get-RepoTemplate) -SHA 'def456' -Source 'owner/repo' -ManualImport
             $script:Written.SHA | Should -Be 'def456'
@@ -591,7 +632,7 @@ Describe 'Import-CommunityTemplate write access' {
     It 'refuses to overwrite an existing template for a caller who may not change shared templates' {
         Mock Test-CippTemplateWriteAccess { $false }
         Mock Get-CIPPAzDataTableEntity {
-            [PSCustomObject]@{ RowKey = '7f3a91c2-4d1e-4b8a-9c3f-2e5d6a8b1f04'; PartitionKey = 'IntuneTemplate'; SHA = 'abc123'; JSON = '{}' }
+            [PSCustomObject]@{ RowKey = '7f3a91c2-4d1e-4b8a-9c3f-2e5d6a8b1f04'; PartitionKey = 'IntuneTemplate'; SHA = 'abc123'; Source = 'owner/repo'; JSON = '{}' }
         }
 
         { Import-CommunityTemplate -Template (Get-RepoTemplate) -SHA 'def456' -Source 'owner/repo' } | Should -Throw -ExceptionType ([System.UnauthorizedAccessException])

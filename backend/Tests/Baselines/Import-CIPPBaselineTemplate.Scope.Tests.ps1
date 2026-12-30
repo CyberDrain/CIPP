@@ -1,5 +1,5 @@
-# A community baseline import replaces the baseline's assignments with the file's, so a tenant-restricted
-# caller may only import it when both the file's and the existing baseline's tenants are in their access.
+# A community baseline import never assigns tenants: a new baseline arrives with the placeholder and an update keeps
+# the baseline's own assignments, so a tenant-restricted caller may only update one whose tenants are in their access.
 
 BeforeAll {
     $RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
@@ -30,9 +30,9 @@ Describe 'Import-CIPPBaselineTemplate tenant scope' {
     }
     AfterAll { $script:CippAllowedTenantsStorage = $null }
 
-    It 'refuses a file assigned to a tenant outside the caller''s access' {
-        { Import-Baseline @{ value = 'victim.com'; label = 'Victim' } } | Should -Throw -ExceptionType ([System.UnauthorizedAccessException])
-        Should -Invoke New-CIPPBaseline -Times 0
+    It 'ignores the tenants a file names' -ForEach @(@{ Assigned = @{ value = 'victim.com'; label = 'Victim' } }, @{ Assigned = @{ value = 'AllTenants' } }) {
+        $null = Import-Baseline $Assigned
+        Should -Invoke New-CIPPBaseline -Times 1 -ParameterFilter { @($Baseline.assignedTenants).Count -eq 1 -and $Baseline.assignedTenants.value -eq 'Exported Template' }
     }
 
     It 'refuses an update to a baseline assigned outside the caller''s access' {
@@ -46,10 +46,10 @@ Describe 'Import-CIPPBaselineTemplate tenant scope' {
         Should -Invoke New-CIPPBaseline -Times 1
     }
 
-    It 'keeps the file''s assignments for an unrestricted caller' {
+    It 'ignores them for an unrestricted caller and the scheduled sync too' {
         $script:CippAllowedTenantsStorage.Value = $null
-        $null = Import-Baseline @{ value = 'victim.com' }
-        Should -Invoke New-CIPPBaseline -Times 1 -ParameterFilter { $Baseline.assignedTenants.value -eq 'victim.com' }
+        $null = Import-Baseline @{ value = 'AllTenants' }
+        Should -Invoke New-CIPPBaseline -Times 1 -ParameterFilter { $Baseline.assignedTenants.value -eq 'Exported Template' }
     }
 }
 
@@ -86,9 +86,9 @@ Describe 'Import-CIPPBaselineTemplate update' {
         $script:Saved.disableScheduledRuns | Should -BeTrue
     }
 
-    It 'takes the file''s assignments when it names tenants' {
+    It 'keeps the assignments when the file names tenants' {
         $null = Import-Baseline @{ value = 'victim.com' }
-        $script:Saved.assignedTenants.value | Should -Be 'victim.com'
+        $script:Saved.assignedTenants.value | Should -Be 'mine.com'
     }
 
     It 'keeps the assignments when the file has none or a plain-string placeholder' -ForEach @(
@@ -134,10 +134,10 @@ Describe 'Import-CIPPBaselineTemplate without the baselines permission' {
         $script:Saved.assignedTenants.value | Should -Be 'Exported Template'
     }
 
-    It 'keeps the file''s tenants for a caller with the permission' {
+    It 'imports a new baseline unassigned for a caller with the permission too' {
         $script:CallerPermissions = @('CIPP.TemplateLibrary.ReadWrite', 'Tenant.Baselines.ReadWrite')
         $null = Import-Baseline @{ value = 'victim.com' }
-        $script:Saved.assignedTenants.value | Should -Be 'victim.com'
+        $script:Saved.assignedTenants.value | Should -Be 'Exported Template'
     }
 }
 

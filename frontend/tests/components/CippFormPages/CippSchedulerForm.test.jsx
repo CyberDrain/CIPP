@@ -261,4 +261,21 @@ describe('CippSchedulerForm submit', () => {
     expect(Recurrence.value).toBe('15m')
     expect(Trigger.ResourceFilter).toEqual(['user-1'])
   })
+
+  it('carries unsaved changes into the advanced parameters JSON when a task is edited', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<Form taskId="task-1" />)
+    const userId = await screen.findByRole('textbox', { name: /UserId/ })
+    await user.clear(userId)
+    await user.type(userId, 'other@contoso.com')
+    await user.click(
+      screen.getByRole('switch', { name: 'Use advanced parameters' })
+    )
+    await user.click(screen.getByRole('button', { name: 'Edit Schedule' }))
+
+    expect(await submitted()).toEqual({
+      UserId: 'other@contoso.com',
+      AutoMap: false,
+    })
+  })
 })

@@ -657,23 +657,10 @@ const CippSchedulerForm = (props) => {
         return
       }
 
-      // Get the original task parameters if we're editing (to preserve complex objects)
-      let parametersToUse = null
-      if ((taskId || router.query.id) && scheduledTaskList.isSuccess) {
-        const task = scheduledTaskList.data.find(
-          (task) => task.RowKey === (taskId || router.query.id)
-        )
-        if (task?.Parameters) {
-          parametersToUse = task.Parameters
-        }
-      }
-
-      // If we don't have original task parameters, use current form parameters
-      if (!parametersToUse) {
-        parametersToUse = omitUnsetSwitches(
-          formControl.getValues('parameters') ?? {}
-        )
-      }
+      // An edited task's stored parameters are loaded into the form, so this covers them too
+      const parametersToUse = omitUnsetSwitches(
+        formControl.getValues('parameters') ?? {}
+      )
 
       // Add null check to prevent error when no parameters exist
       if (parametersToUse && typeof parametersToUse === 'object') {

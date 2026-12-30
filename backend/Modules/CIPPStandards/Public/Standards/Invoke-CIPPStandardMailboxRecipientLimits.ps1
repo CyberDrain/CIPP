@@ -79,6 +79,11 @@ function Invoke-CIPPStandardMailboxRecipientLimits {
     )
 
     $Mailboxes = New-ExoBulkRequest -tenantid $Tenant -cmdletArray $Requests
+    $ReadError = @($Mailboxes).Where({ $_.error }, 'First')
+    if ($ReadError) {
+        Write-LogMessage -API 'Standards' -Tenant $Tenant -Message "Could not get the MailboxRecipientLimits state for $Tenant. Error: $(Get-NormalizedError -Message $ReadError.error)" -Sev Error
+        return
+    }
 
     # Skip processing entirely if no mailboxes returned - most performant approach
     $MailboxResults = @()

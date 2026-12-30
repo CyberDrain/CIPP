@@ -72,7 +72,8 @@ function Remove-CIPPLicense {
                     $IsM365Group = $LicenseGroup.groupTypes -contains 'Unified'
                     if ($LicenseGroup.mailEnabled -and -not $IsM365Group) {
                         $ExoRemoveRequests.Add(@{
-                                CmdletInput = @{
+                                OperationGuid = $LicenseGroup.id
+                                CmdletInput   = @{
                                     CmdletName = 'Remove-DistributionGroupMember'
                                     Parameters = @{
                                         Identity                        = $LicenseGroup.id
@@ -81,7 +82,7 @@ function Remove-CIPPLicense {
                                     }
                                 }
                             })
-                        $ExoGroups.Add($LicenseGroup)
+                        $ExoGroups.Add(@{ OperationGuid = $LicenseGroup.id; displayName = $LicenseGroup.displayName })
                     } else {
                         $GraphRemoveRequests.Add(@{
                                 id     = $LicenseGroup.id
@@ -110,13 +111,13 @@ function Remove-CIPPLicense {
 
                 if ($ExoRemoveRequests.Count -gt 0) {
                     $RawExoRequest = New-ExoBulkRequest -tenantid $tenantFilter -cmdletArray @($ExoRemoveRequests)
-                    $LastError = $RawExoRequest | Select-Object -Last 1
-                    foreach ($ExoGroup in $ExoGroups) {
-                        if (!$LastError -or ($LastError.error -and $LastError.target -notcontains $User.id)) {
+                    foreach ($ExoResult in Resolve-CippExoBulkResult -Response $RawExoRequest -Operations $ExoGroups) {
+                        $ExoGroup = $ExoResult.Operation
+                        if ($ExoResult.Success) {
                             Write-LogMessage -headers $Headers -API $APIName -message "Removed $($User.displayName) from mail-enabled license group $($ExoGroup.displayName)" -Sev 'Info' -tenant $TenantFilter
                             "Removed $($User.displayName) from mail-enabled license group $($ExoGroup.displayName)"
                         } else {
-                            Write-LogMessage -headers $Headers -API $APIName -message "Failed to remove $($User.displayName) from mail-enabled license group $($ExoGroup.displayName). This is likely because its a Dynamic Group or synced with active directory." -Sev 'Error' -tenant $TenantFilter
+                            Write-LogMessage -headers $Headers -API $APIName -message "Failed to remove $($User.displayName) from mail-enabled license group $($ExoGroup.displayName). Error: $($ExoResult.ErrorMessage)" -Sev 'Error' -tenant $TenantFilter
                             "Failed to remove $($User.displayName) from mail-enabled license group $($ExoGroup.displayName)."
                         }
                     }

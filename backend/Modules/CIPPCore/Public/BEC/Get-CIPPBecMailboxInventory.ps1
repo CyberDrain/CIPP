@@ -10,9 +10,8 @@ function Get-CIPPBecMailboxInventory {
         the folder permissions for those folder ids and, for room/equipment mailboxes, the resource
         delegates.
 
-        Every sub-request is stamped with an OperationGuid and validated individually: New-ExoBulkRequest
-        swallows transport failures, so a missing or errored part is reported as incomplete rather than
-        read as "no delegations".
+        Every sub-request is stamped with an OperationGuid and validated individually, so a missing or
+        errored part is reported as incomplete rather than read as "no delegations".
     .PARAMETER TenantFilter
         Tenant default domain name.
     .PARAMETER UserPrincipalName

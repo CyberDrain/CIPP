@@ -354,6 +354,11 @@ const Page = () => {
     }
   }, [permissionsDialog.open, calendarPermissionsDialog.open, contactPermissionsDialog.open])
 
+  // Nothing filled in for one user may stay on screen for the next. Runs before the loads below.
+  useEffect(() => {
+    formControl.reset()
+  }, [userId, formControl])
+
   useEffect(() => {
     if (oooRequest.isSuccess) {
       formControl.setValue('ooo.ExternalMessage', oooRequest.data?.ExternalMessage)
@@ -1867,6 +1872,7 @@ const Page = () => {
                       isCollapsible={true}
                     />
                     <CippExchangeSettingsForm
+                      key={userId}
                       userId={userId}
                       currentSettings={userRequest.data?.[0]}
                       isFetching={userRequest.isFetching}

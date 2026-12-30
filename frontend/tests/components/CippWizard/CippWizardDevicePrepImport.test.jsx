@@ -19,6 +19,23 @@ vi.mock('../../../src/api/ApiCall', () => ({
   ApiGetCallWithPagination: vi.fn(() => ({ data: undefined, isFetching: false })),
 }))
 
+// jsdom has no layout, so the real table's virtualizer renders no rows to delete
+vi.mock('../../../src/components/CippTable/CippDataTable', async (importOriginal) => {
+  const { CippDataTable } = await importOriginal()
+  return {
+    CippDataTable: (props) => (
+      <>
+        <CippDataTable {...props} />
+        {props.data.map((row) => (
+          <button key={row.serialNumber} onClick={() => props.actions[0].customFunction(row)}>
+            delete {row.serialNumber}
+          </button>
+        ))}
+      </>
+    ),
+  }
+})
+
 // The three the device prep wizard passes — a corporate identifier is exactly this triplet.
 const fields = [
   {
@@ -150,5 +167,14 @@ describe('CippWizardDevicePrepImport CSV import', () => {
 
     expect(await screen.findByText(/could not be imported/)).toBeInTheDocument()
     expect(screen.getByText(/Duplicate device/)).toBeInTheDocument()
+  }, 30000)
+
+  it('deletes the chosen device, not the last one', async () => {
+    await uploadCsv('Dell,XPS 13,SN001\nDell,XPS 13,SN002\nDell,XPS 13,SN003\n')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'delete SN001' }))
+    expect(screen.queryByRole('button', { name: 'delete SN001' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'delete SN002' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'delete SN003' })).toBeInTheDocument()
   }, 30000)
 })

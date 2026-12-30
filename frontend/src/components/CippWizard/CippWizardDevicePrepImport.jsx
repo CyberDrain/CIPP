@@ -56,10 +56,8 @@ export const CippWizardDevicePrepImport = (props) => {
 
   const handleRemoveItem = (row) => {
     if (row === undefined) return false
-    const index = tableData?.findIndex((item) => item === row)
-    const newTableData = [...tableData]
-    newTableData.splice(index, 1)
-    setTableData(newTableData)
+    // Compare with the rows the table was given, the form holds copies of them
+    setTableData((rows) => rows.filter((item) => item !== row))
   }
 
   const collectRowErrors = (rows) => {

@@ -46,6 +46,7 @@ const Page = () => {
           allowExternal: templateData.allowExternal,
           aliases: templateData.aliases,
           hideFromGAL: templateData.hideFromGAL,
+          subscribeMembers: templateData.subscribeMembers,
           licenses: templateData.licenses || [],
           owners: templateData.owners || [],
           tenantFilter: userSettingsDefaults.currentTenant,

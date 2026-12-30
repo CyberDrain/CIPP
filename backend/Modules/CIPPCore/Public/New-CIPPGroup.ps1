@@ -142,6 +142,11 @@ function New-CIPPGroup {
                 $BodyParams.mailEnabled = $true
             }
 
+            if ($GroupObject.subscribeMembers -and $NormalizedGroupType -eq 'M365') {
+                # Set on creation: Exchange may not know the new group yet, so a follow-up Set-UnifiedGroup fails
+                $BodyParams | Add-Member -NotePropertyName 'resourceBehaviorOptions' -NotePropertyValue @('SubscribeNewGroupMembers')
+            }
+
             if ($NormalizedGroupType -eq 'AzureRole' -and ($GroupObject.owners -or $GroupObject.members) -and (Test-CippPrivilegedUserRestricted)) {
                 throw 'A role-assignable group can only be created with owners or members by a role with the Identity.PrivilegedUser.ReadWrite permission. Create it without them.'
             }
@@ -204,16 +209,6 @@ function New-CIPPGroup {
                         Write-Warning "Failed to assign licenses to group $($GroupObject.displayName): $($_.Exception.Message)"
                     }
                 }
-            }
-
-            if ($GroupObject.subscribeMembers) {
-                #Waiting for group to become available in Exo.
-                Start-Sleep -Seconds 10
-                $SubParams = @{
-                    Identity                  = $GraphRequest.id
-                    'autoSubscribeNewMembers' = $true
-                }
-                $null = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Set-UnifiedGroup' -cmdParams $SubParams
             }
         } else {
             # Handle Exchange Online groups (Distribution, DynamicDistribution)

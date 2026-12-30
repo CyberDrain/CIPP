@@ -17,6 +17,7 @@ const groupOptions = [
   { label: "Security Group", value: "generic" },
   { label: "Distribution Group", value: "distribution" },
   { label: "Azure Role Group", value: "azureRole" },
+  { label: "Microsoft 365 Group", value: "m365" },
   { label: "Mail Enabled Security Group", value: "security" },
 ];
 
@@ -71,6 +72,7 @@ export const CippDeployGroupTemplateDrawer = ({
         formControl.setValue("licenses", t.licenses || [], { shouldValidate: true });
         formControl.setValue("aliases", t.aliases, { shouldValidate: true });
         formControl.setValue("hideFromGAL", t.hideFromGAL, { shouldValidate: true });
+        formControl.setValue("subscribeMembers", t.subscribeMembers, { shouldValidate: true });
       }, 100);
     }
   }, [watcher]);
@@ -166,6 +168,7 @@ export const CippDeployGroupTemplateDrawer = ({
                   licenses: "licenses",
                   aliases: "aliases",
                   hideFromGAL: "hideFromGAL",
+                  subscribeMembers: "subscribeMembers",
                 },
                 showRefresh: true,
               }}

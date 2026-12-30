@@ -41,21 +41,20 @@ Function Invoke-EditContact {
             'CountryOrRegion'     = $contactInfo.CountryOrRegion
             'Company'             = $contactInfo.Company
             'WebPage'             = $contactInfo.website
+            'MobilePhone'         = $contactInfo.mobilePhone
+            'Phone'               = $contactInfo.phone
         }
 
-        # Add only non-null/non-empty properties
+        # A field submitted blank is cleared, except these. Fields left out of the request stay as they are.
+        $NeverCleared = @('DisplayName', 'WindowsEmailAddress', 'CountryOrRegion')
+        $BodyNames = @{ StateOrProvince = 'State'; WebPage = 'website' }
+        $BodyProperties = $contactInfo.PSObject.Properties.Name
         foreach ($Property in $ContactPropertyMap.GetEnumerator()) {
             if (![string]::IsNullOrWhiteSpace($Property.Value)) {
                 $bodyForSetContact[$Property.Key] = $Property.Value
+            } elseif ($Property.Key -notin $NeverCleared -and $BodyProperties -contains ($BodyNames[$Property.Key] ?? $Property.Key)) {
+                $bodyForSetContact[$Property.Key] = $null
             }
-        }
-
-        $BodyProperties = $contactInfo.PSObject.Properties.Name
-        if ($BodyProperties -contains 'mobilePhone') {
-            $bodyForSetContact['MobilePhone'] = if ([string]::IsNullOrWhiteSpace($contactInfo.mobilePhone)) { $null } else { $contactInfo.mobilePhone }
-        }
-        if ($BodyProperties -contains 'phone') {
-            $bodyForSetContact['Phone'] = if ([string]::IsNullOrWhiteSpace($contactInfo.phone)) { $null } else { $contactInfo.phone }
         }
 
         # Update contact only if we have properties to set beyond Identity
@@ -79,9 +78,11 @@ Function Invoke-EditContact {
             $MailContactParams.HiddenFromAddressListsEnabled = [bool]$contactInfo.hidefromGAL
         }
 
-        # Add MailTip if provided
+        # A blank MailTip clears it
         if (![string]::IsNullOrWhiteSpace($contactInfo.mailTip)) {
             $MailContactParams.MailTip = $contactInfo.mailTip
+        } elseif ($BodyProperties -contains 'mailTip') {
+            $MailContactParams.MailTip = $null
         }
 
         # Update mail contact only if we have properties to set beyond Identity

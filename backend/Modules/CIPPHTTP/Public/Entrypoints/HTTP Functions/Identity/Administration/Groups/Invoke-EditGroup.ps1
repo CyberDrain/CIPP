@@ -111,11 +111,11 @@ function Invoke-EditGroup {
     }
 
     if ($AddMembers) {
-        $AddMembers | ForEach-Object {
+        foreach ($AddMember in $AddMembers) {
             try {
                 # Add to group user action and edit group page sends in different formats, so we need to handle both
-                $Member = $_.addedFields.userPrincipalName ?? $_.value ?? $_
-                $MemberID = $_.value
+                $Member = $AddMember.addedFields.userPrincipalName ?? $AddMember.value ?? $AddMember
+                $MemberID = $AddMember.value
                 if (!$MemberID) {
                     $MemberID = (New-GraphGetRequest -uri "https://graph.microsoft.com/beta/users/$Member" -tenantid $TenantId).id
                 }
@@ -157,7 +157,9 @@ function Invoke-EditGroup {
                         })
                 }
             } catch {
-                Write-Warning "Error in AddMembers: $($_.Exception.Message)"
+                $Message = "Failed to add member $Member to $($GroupName) group: $($_.Exception.Message)"
+                $Results.Add("Error - $Message")
+                Write-LogMessage -headers $Headers -API $APIName -tenant $TenantId -message $Message -Sev 'Error' -LogData (Get-CippException -Exception $_)
             }
         }
     }

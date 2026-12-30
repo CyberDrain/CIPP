@@ -49,6 +49,9 @@ function Invoke-AddGroupTemplate {
         $description = $Request.Body.description ?? $Request.Body.Description
         $MembershipRules = ([string]::IsNullOrEmpty($Request.Body.membershipRules) -or $Request.Body.membershipRules -eq 'membershipRule') ? $null : $Request.Body.membershipRules
 
+        # Subscribe members to receive group emails, Microsoft 365 groups only
+        $SubscribeMembers = $Request.Body.subscribeMembers -eq $true
+
         $object = [PSCustomObject]@{
             displayName     = $displayName
             description     = $description
@@ -61,6 +64,7 @@ function Invoke-AddGroupTemplate {
             hideFromGAL     = $Request.Body.hideFromGAL
             # Sign-in names (variables allowed) or enterprise app application IDs, resolved in each tenant
             owners          = $Request.Body.owners
+            subscribeMembers = $SubscribeMembers
             GUID            = $GUID
         } | ConvertTo-Json -Depth 10
         $Table = Get-CippTable -tablename 'templates'

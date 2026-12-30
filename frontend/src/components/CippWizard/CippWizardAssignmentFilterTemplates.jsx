@@ -38,8 +38,12 @@ export const CippWizardAssignmentFilterTemplates = (props) => {
   const platformOptions =
     assignmentFilterManagementType === "apps" ? APP_PLATFORM_OPTIONS : DEVICE_PLATFORM_OPTIONS;
 
+  // Back remounts this step: apply a template once per selection, so edits are not overwritten.
   useEffect(() => {
-    if (templateSelection?.value) {
+    const templateId = templateSelection?.value ?? null;
+    if (formControl.getValues("HIDDEN_appliedTemplate") === templateId) return;
+    formControl.setValue("HIDDEN_appliedTemplate", templateId);
+    if (templateId) {
       const { addedFields } = templateSelection;
 
       formControl.setValue(

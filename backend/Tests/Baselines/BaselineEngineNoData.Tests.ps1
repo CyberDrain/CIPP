@@ -222,3 +222,37 @@ Describe 'Engine: compare-only mode persists nothing' {
         Should -Invoke Set-CIPPBaselineResult -Times 1 -Exactly -ParameterFilter { $Result.Status -eq 'Skipped - No License' }
     }
 }
+
+Describe 'Engine: a sensitive information type that cannot be read' {
+    BeforeAll {
+        function New-ExoRequest { param($tenantid, $cmdlet, $cmdParams, [switch]$Compliance) }
+        function New-CIPPSitRulePackXml { param($Name, $Description, $Pattern, $Confidence, $PatternsProximity, $Locale, $PublisherName) '<RulePackage/>' }
+        function Set-CIPPSensitiveInfoType { param($TenantFilter, $Template, $APIName, $Headers) }
+        . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Compare-CIPPSensitiveInfoType.ps1')
+        . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/PrepareHooks/Get-CIPPBaselineSensitiveInfoTypeTemplateState.ps1')
+        . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/Executors/Invoke-CIPPBaselineSensitiveInfoTypeTemplate.ps1')
+        $script:SitDefinition = Get-Content (Join-Path $script:RepoRoot 'Config/BaselineStandards/Templates/SensitiveInfoTypeTemplate.json') -Raw | ConvertFrom-Json
+    }
+
+    It 'records an Error instead of a fix that was never written' {
+        Mock Get-CIPPBaselineDefinition { $script:SitDefinition }
+        Mock Get-CIPPAzDataTableEntity { }
+        Mock Get-CIPPAzDataTableEntity { [PSCustomObject]@{ JSON = '{"Name":"Employee ID","Pattern":"\\d{6}"}' } } -ParameterFilter { $Filter -like "*'SensitiveInfoTypeTemplate'*'tpl-1'" }
+        Mock Set-CIPPBaselineResult {}
+        Mock Write-LogMessage {}
+        Mock Set-CIPPSensitiveInfoType {}
+        Mock New-ExoRequest { throw 'HTTP 503' }
+        $Item = New-EngineItem
+        $Item.Standard = 'SensitiveInfoTypeTemplate#tpl-1'
+        $Item.BaseName = 'SensitiveInfoTypeTemplate'
+        $Item.Variables = [PSCustomObject]@{ sensitiveInfoTypeTemplate = 'tpl-1' }
+
+        $Result = Invoke-CIPPBaselineStandard -Item $Item -Mode 'run'
+
+        $Result.Status | Should -Be 'Error'
+        $Result.Compliant | Should -BeFalse
+        Should -Invoke Set-CIPPSensitiveInfoType -Times 0 -Exactly
+        Should -Invoke Set-CIPPBaselineResult -Times 1 -Exactly -ParameterFilter { $Detail -like "Error:*'Employee ID'*HTTP 503*" }
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $Sev -eq 'Error' }
+    }
+}

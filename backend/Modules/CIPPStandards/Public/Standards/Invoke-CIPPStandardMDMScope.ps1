@@ -52,11 +52,19 @@ function Invoke-CIPPStandardMDMScope {
         return
     }
 
-    $StateIsCorrect = ($CurrentInfo.termsOfUseUrl -eq 'https://portal.manage.microsoft.com/TermsofUse.aspx') -and
-    ($CurrentInfo.discoveryUrl -eq 'https://enrollment.manage.microsoft.com/enrollmentserver/discovery.svc') -and
-    ($CurrentInfo.complianceUrl -eq 'https://portal.manage.microsoft.com/?portalAction=Compliance') -and
+    $DefaultUrls = @{
+        termsOfUseUrl = 'https://portal.manage.microsoft.com/TermsofUse.aspx'
+        discoveryUrl  = 'https://enrollment.manage.microsoft.com/enrollmentserver/discovery.svc'
+        complianceUrl = 'https://portal.manage.microsoft.com/?portalAction=Compliance'
+    }
+    # Other groups may be included as well, so only the wanted group decides.
+    $GroupIncluded = [bool]$Settings.customGroup -and $CurrentInfo.includedGroups.displayName -contains $Settings.customGroup
+
+    $StateIsCorrect = ($CurrentInfo.termsOfUseUrl -eq $DefaultUrls.termsOfUseUrl) -and
+    ($CurrentInfo.discoveryUrl -eq $DefaultUrls.discoveryUrl) -and
+    ($CurrentInfo.complianceUrl -eq $DefaultUrls.complianceUrl) -and
     ($CurrentInfo.appliesTo -eq $Settings.appliesTo) -and
-    ($Settings.appliesTo -ne 'selected' -or ($CurrentInfo.includedGroups.displayName -contains $Settings.customGroup))
+    ($Settings.appliesTo -ne 'selected' -or $GroupIncluded)
 
     $CompareField = [PSCustomObject]@{
         termsOfUseUrl = $CurrentInfo.termsOfUseUrl
@@ -77,11 +85,7 @@ function Invoke-CIPPStandardMDMScope {
                 asApp        = $false
                 type         = 'PATCH'
                 AddedHeaders = @{'Accept-Language' = 0 }
-                Body         = @{
-                    'termsOfUseUrl' = 'https://portal.manage.microsoft.com/TermsofUse.aspx'
-                    'discoveryUrl'  = 'https://enrollment.manage.microsoft.com/enrollmentserver/discovery.svc'
-                    'complianceUrl' = 'https://portal.manage.microsoft.com/?portalAction=Compliance'
-                } | ConvertTo-Json
+                Body         = $DefaultUrls | ConvertTo-Json
             }
 
             try {
@@ -114,25 +118,26 @@ function Invoke-CIPPStandardMDMScope {
                     Write-LogMessage -API 'Standards' -tenant $tenant -message "Failed to assign $($Settings.appliesTo) to MDM Scope." -sev Error -LogData $ErrorMessage
                 }
             } else {
-                $GroupID = (New-GraphGetRequest -Uri "https://graph.microsoft.com/beta/groups?`$top=999&`$select=id,displayName&`$filter=displayName eq '$($Settings.customGroup)'" -tenantid $tenant -asApp $true).id
-                $GraphParam = @{
-                    tenantid     = $tenant
-                    Uri          = 'https://graph.microsoft.com/beta/policies/mobileDeviceManagementPolicies/0000000a-0000-0000-c000-000000000000/includedGroups/$ref'
-                    ContentType  = 'application/json; charset=utf-8'
-                    asApp        = $false
-                    type         = 'POST'
-                    AddedHeaders = @{'Accept-Language' = 0 }
-                    Body         = @{
-                        '@odata.id' = "https://graph.microsoft.com/odata/groups('$GroupID')"
-                    } | ConvertTo-Json
-                }
-
                 try {
+                    $SafeGroupName = [uri]::EscapeDataString((ConvertTo-CIPPODataFilterValue -Value $Settings.customGroup))
+                    $GroupID = (New-GraphGetRequest -Uri "https://graph.microsoft.com/beta/groups?`$top=999&`$select=id,displayName&`$filter=displayName eq '$SafeGroupName'" -tenantid $tenant -asApp $true).id
+                    if (-not $GroupID) { throw 'No group with that name was found in the tenant.' }
+                    $GraphParam = @{
+                        tenantid     = $tenant
+                        Uri          = 'https://graph.microsoft.com/beta/policies/mobileDeviceManagementPolicies/0000000a-0000-0000-c000-000000000000/includedGroups/$ref'
+                        ContentType  = 'application/json; charset=utf-8'
+                        asApp        = $false
+                        type         = 'POST'
+                        AddedHeaders = @{'Accept-Language' = 0 }
+                        Body         = @{
+                            '@odata.id' = "https://graph.microsoft.com/odata/groups('$GroupID')"
+                        } | ConvertTo-Json
+                    }
                     New-GraphPostRequest @GraphParam
                     Write-LogMessage -API 'Standards' -tenant $tenant -message "Successfully assigned $($Settings.customGroup) to MDM Scope" -sev Info
                 } catch {
                     $ErrorMessage = Get-NormalizedError -Message $_.Exception.Message
-                    Write-LogMessage -API 'Standards' -tenant $tenant -message "Failed to assign $($Settings.customGroup) to MDM Scope" -sev Error -LogData $ErrorMessage
+                    Write-LogMessage -API 'Standards' -tenant $tenant -message "Failed to assign $($Settings.customGroup) to MDM Scope. Error: $ErrorMessage" -sev Error -LogData $ErrorMessage
                 }
             }
         }
@@ -149,12 +154,15 @@ function Invoke-CIPPStandardMDMScope {
 
     if ($Settings.report -eq $true) {
         $CurrentValue = @{
-            appliesTo   = $CurrentInfo.appliesTo
-            customGroup = $CurrentInfo.includedGroups.displayName ?? ''
+            termsOfUseUrl = $CurrentInfo.termsOfUseUrl
+            discoveryUrl  = $CurrentInfo.discoveryUrl
+            complianceUrl = $CurrentInfo.complianceUrl
+            appliesTo     = $CurrentInfo.appliesTo
         }
-        $ExpectedValue = @{
-            appliesTo   = $Settings.appliesTo
-            customGroup = $Settings.customGroup ?? ''
+        $ExpectedValue = $DefaultUrls + @{ appliesTo = $Settings.appliesTo }
+        if ($Settings.appliesTo -eq 'selected') {
+            $CurrentValue.customGroupIncluded = $GroupIncluded
+            $ExpectedValue.customGroupIncluded = $true
         }
         Set-CIPPStandardsCompareField -FieldName 'standards.MDMScope' -CurrentValue $CurrentValue -ExpectedValue $ExpectedValue -TenantFilter $Tenant
     }

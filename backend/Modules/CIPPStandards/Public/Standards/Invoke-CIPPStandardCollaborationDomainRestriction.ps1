@@ -65,8 +65,9 @@ function Invoke-CIPPStandardCollaborationDomainRestriction {
 
     $DomainPolicy = $Definition.B2BManagementPolicy.InvitationsAllowedAndBlockedDomainsPolicy
     $CurrentDomains = [PSCustomObject]@{
-        allowedDomains = @($DomainPolicy.AllowedDomains)
-        blockedDomains = @($DomainPolicy.BlockedDomains)
+        # A missing policy or key reads as $null, and @($null) counts as one domain.
+        allowedDomains = @($DomainPolicy.AllowedDomains).Where({ $_ })
+        blockedDomains = @($DomainPolicy.BlockedDomains).Where({ $_ })
     }
     $HasRestrictions = ($CurrentDomains.allowedDomains.Count -gt 0) -or ($CurrentDomains.blockedDomains.Count -gt 0)
 
@@ -135,16 +136,13 @@ function Invoke-CIPPStandardCollaborationDomainRestriction {
     }
 
     if ($Settings.report -eq $true) {
-        $CurrentValue = @{
-            hasRestrictions = $HasRestrictions
-            allowedDomains  = $CurrentDomains.allowedDomains -join ', '
-            blockedDomains  = $CurrentDomains.blockedDomains -join ', '
-        }
-        $ExpectedValue = @{
-            hasRestrictions = $true
-        }
+        # Compliance compares both values as text, so they need the same keys and the same order.
         if ($DesiredDomains.Count -gt 0) {
-            $ExpectedValue.allowedDomains = $DesiredDomains -join ', '
+            $CurrentValue = @{ allowedDomains = $CurrentAllowed -join ', ' }
+            $ExpectedValue = @{ allowedDomains = $DesiredSorted -join ', ' }
+        } else {
+            $CurrentValue = @{ hasRestrictions = $HasRestrictions }
+            $ExpectedValue = @{ hasRestrictions = $true }
         }
 
         Set-CIPPStandardsCompareField -FieldName 'standards.CollaborationDomainRestriction' -CurrentValue $CurrentValue -ExpectedValue $ExpectedValue -TenantFilter $Tenant

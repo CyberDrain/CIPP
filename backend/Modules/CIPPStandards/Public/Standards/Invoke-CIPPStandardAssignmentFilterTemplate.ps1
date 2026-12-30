@@ -52,14 +52,7 @@ function Invoke-CIPPStandardAssignmentFilterTemplate {
     $Filter = "PartitionKey eq 'AssignmentFilterTemplate' and (RowKey eq '$($Settings.TemplateList.value -join "' or RowKey eq '")')"
     $AssignmentFilterTemplates = (Get-CIPPAzDataTableEntity @Table -Filter $Filter).JSON | ConvertFrom-Json
 
-    $ExpectedValue = [PSCustomObject]@{ state = 'Configured correctly' }
-    $MissingFilters = $AssignmentFilterTemplates | Where-Object {
-        $CheckExisting = $existingFilters | Where-Object { $_.displayName -eq $_.displayName }
-        if (!$CheckExisting) {
-            $_.displayName
-        }
-    }
-    $CurrentValue = if ($MissingFilters.Count -eq 0) { [PSCustomObject]@{'state' = 'Configured correctly' } } else { [PSCustomObject]@{'MissingFilters' = @($MissingFilters) } }
+    $CreatedFilters = [System.Collections.Generic.List[string]]::new()
 
     if ($Settings.remediate -eq $true) {
         foreach ($Template in $AssignmentFilterTemplates) {
@@ -81,6 +74,7 @@ function Invoke-CIPPStandardAssignmentFilterTemplate {
                         Write-Information "Failed to create assignment filter $($filterobj.displayName): $($Result.Message)"
                         continue
                     }
+                    $CreatedFilters.Add($filterobj.displayName)
                 } else {
                     $ActionType = 'update'
 
@@ -127,13 +121,15 @@ function Invoke-CIPPStandardAssignmentFilterTemplate {
         }
     }
     if ($Settings.report -eq $true) {
-        # Check if all filters.displayName are in the existingFilters, if not $fieldvalue should contain all missing filters, else it should be true.
-        $MissingFilters = foreach ($Filter in $AssignmentFilterTemplates) {
-            $CheckExisting = $existingFilters | Where-Object { $_.displayName -eq $Filter.displayName }
-            if (!$CheckExisting) {
-                $Filter.displayName
-            }
-        }
+        $MissingFilters = @(foreach ($Filter in $AssignmentFilterTemplates) {
+                # New-GraphPostRequest fills in %variables% on create, so the tenant holds the resolved name.
+                $FilterName = Get-CIPPTextReplacement -TenantFilter $Tenant -Text $Filter.displayName
+                if ($FilterName -notin $existingFilters.displayName -and $Filter.displayName -notin $CreatedFilters) {
+                    $FilterName
+                }
+            })
+        $ExpectedValue = [PSCustomObject]@{ state = 'Configured correctly' }
+        $CurrentValue = if ($MissingFilters.Count -eq 0) { $ExpectedValue } else { [PSCustomObject]@{ MissingFilters = $MissingFilters } }
 
         Set-CIPPStandardsCompareField -FieldName 'standards.AssignmentFilterTemplate' -CurrentValue $CurrentValue -ExpectedValue $ExpectedValue -Tenant $Tenant
     }

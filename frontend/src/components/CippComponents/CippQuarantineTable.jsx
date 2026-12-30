@@ -14,6 +14,7 @@ import { CippMessageViewer } from './CippMessageViewer.jsx'
 import { CippQuarantineDetails } from './CippQuarantineDetails.jsx'
 import { CippDataTable } from '../CippTable/CippDataTable'
 import { ApiGetCall, ApiPostCall } from '../../api/ApiCall'
+import { getCippError } from '../../utils/get-cipp-error'
 import { useSettings } from '../../hooks/use-settings'
 import { isMultiTenant } from '../../utils/tenant-selection'
 
@@ -434,6 +435,18 @@ export const CippQuarantineTable = ({ entityType = 'Email' }) => {
     'Tenant',
   ]
 
+  const messageDialogContent = (request, render) => {
+    if (request.isSuccess) return render(request.data)
+    if (request.isError) {
+      return (
+        <Typography variant="body2" color="error">
+          {getCippError(request.error)}
+        </Typography>
+      )
+    }
+    return <Skeleton variant="rectangular" height={400} />
+  }
+
   return (
     <>
       <CippTablePage
@@ -464,14 +477,9 @@ export const CippQuarantineTable = ({ entityType = 'Email' }) => {
           </IconButton>
         </DialogTitle>
         <DialogContent dividers>
-          {getMessageContents.isSuccess ? (
-            <CippMessageViewer
-              emailSource={getMessageContents?.data?.Message}
-              emlBase64={getMessageContents?.data?.EmlBase64}
-            />
-          ) : (
-            <Skeleton variant="rectangular" height={400} />
-          )}
+          {messageDialogContent(getMessageContents, (data) => (
+            <CippMessageViewer emailSource={data?.Message} emlBase64={data?.EmlBase64} />
+          ))}
         </DialogContent>
       </Dialog>
       <Dialog
@@ -491,7 +499,7 @@ export const CippQuarantineTable = ({ entityType = 'Email' }) => {
           </IconButton>
         </DialogTitle>
         <DialogContent dividers>
-          {getMessageHeaders.isSuccess ? (
+          {messageDialogContent(getMessageHeaders, (data) => (
             <Typography
               component="pre"
               variant="body2"
@@ -501,11 +509,9 @@ export const CippQuarantineTable = ({ entityType = 'Email' }) => {
                 wordBreak: 'break-all',
               }}
             >
-              {getMessageHeaders?.data?.Header}
+              {data?.Header}
             </Typography>
-          ) : (
-            <Skeleton variant="rectangular" height={400} />
-          )}
+          ))}
         </DialogContent>
       </Dialog>
       <Dialog
@@ -529,6 +535,12 @@ export const CippQuarantineTable = ({ entityType = 'Email' }) => {
             <Typography variant="body1" sx={{ py: 4 }}>
               <CircularProgress size={20} color="inherit" sx={{ mr: 1 }} />{' '}
               Loading message trace details...
+            </Typography>
+          )}
+          {getMessageTraceDetails.isError && (
+            <Typography variant="body2" color="error">
+              {getMessageTraceDetails.error?.response?.data?.Metadata?.Error ??
+                getCippError(getMessageTraceDetails.error)}
             </Typography>
           )}
           {getMessageTraceDetails.isSuccess && (

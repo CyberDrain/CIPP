@@ -6,9 +6,10 @@ import CippFormPage from "../../../../../components/CippFormPages/CippFormPage";
 import CippFormSkeleton from "../../../../../components/CippFormPages/CippFormSkeleton";
 import { useSettings } from "../../../../../hooks/use-settings";
 import { Grid } from "@mui/system";
-import { Divider } from "@mui/material";
+import { Alert, Divider } from "@mui/material";
 import CippFormComponent from "../../../../../components/CippComponents/CippFormComponent";
 import { ApiGetCall } from "../../../../../api/ApiCall";
+import { getCippError } from "../../../../../utils/get-cipp-error";
 
 const RetentionPolicy = () => {
   const userSettingsDefaults = useSettings();
@@ -30,12 +31,16 @@ const RetentionPolicy = () => {
     url: `/api/ExecManageRetentionPolicies?tenantFilter=${userSettingsDefaults.currentTenant}${isEdit ? `&name=${encodeURIComponent(name)}` : ''}`,
     queryKey: `RetentionPolicy-${name}-${userSettingsDefaults.currentTenant}`,
     waiting: isEdit,
+    staleTime: 0,
+    refetchOnReconnect: false,
   });
 
   // Get available retention tags
   const retentionTagsRequest = ApiGetCall({
     url: `/api/ExecManageRetentionTags?tenantFilter=${userSettingsDefaults.currentTenant}`,
     queryKey: `RetentionTags-ForManagement${userSettingsDefaults.currentTenant}`,
+    staleTime: 0,
+    refetchOnReconnect: false,
   });
 
   const availableTags = useMemo(() => {
@@ -51,13 +56,13 @@ const RetentionPolicy = () => {
 
   // Pre-fill form when editing
   useEffect(() => {
-    if (isEdit && existingPolicyRequest.isSuccess && existingPolicyRequest.data && availableTags.length > 0) {
+    if (isEdit && existingPolicyRequest.isSuccess && existingPolicyRequest.data && retentionTagsRequest.isSuccess) {
       const policy = existingPolicyRequest.data;
       
-      // Map tag names to tag objects for the form
+      // The tag list leaves out system tags. Keep those by name, a save removes every tag that is not sent
       const selectedTags = policy.RetentionPolicyTagLinks.map(tagName => 
-        availableTags.find(tag => tag.value === tagName)
-      ).filter(Boolean);
+        availableTags.find(tag => tag.value === tagName) ?? { label: tagName, value: tagName }
+      );
 
       formControl.reset({
         tenantFilter: userSettingsDefaults.currentTenant,
@@ -69,19 +74,29 @@ const RetentionPolicy = () => {
     isEdit, 
     existingPolicyRequest.isSuccess, 
     existingPolicyRequest.data, 
+    retentionTagsRequest.isSuccess,
     availableTags,
     userSettingsDefaults.currentTenant,
     formControl
   ]);
 
+  // An unloaded form holds no tags, and saving that would remove every tag from the policy
+  const requests = isEdit ? [existingPolicyRequest, retentionTagsRequest] : [retentionTagsRequest];
+  // A cancelled or paused read leaves an older cached copy behind, which counts as a success
+  const isLoaded = requests.every(
+    (request) => request.isSuccess && request.isFetchedAfterMount && !request.isFetching
+  );
+  const loadError = requests.find((request) => request.isError && !request.isFetching)?.error;
+
   return (
     <CippFormPage
       formControl={formControl}
-      queryKey={isEdit ? `RetentionPolicy-${name}` : "AddRetentionPolicy"}
+      queryKey={`RetentionPolicies-${userSettingsDefaults.currentTenant}`}
       title={isEdit ? `Retention Policy: ${name}` : "Retention Policy"}
       formPageType={isEdit ? "Edit" : "Add"}
       postUrl="/api/ExecManageRetentionPolicies"
       resetForm={false}
+      hideSubmit={!isLoaded}
       customDataformatter={(values) => {
         // Extract tag names from the selected tag objects
         const tagNames = values.RetentionPolicyTagLinks?.map(tag => 
@@ -108,10 +123,9 @@ const RetentionPolicy = () => {
         }
       }}
     >
-      {((existingPolicyRequest.isLoading && isEdit) || retentionTagsRequest.isLoading) && (
-        <CippFormSkeleton layout={[2, 2, 1]} />
-      )}
-      {(!isEdit || !existingPolicyRequest.isLoading) && !retentionTagsRequest.isLoading && (
+      {!isLoaded && !loadError && <CippFormSkeleton layout={[2, 2, 1]} />}
+      {loadError && <Alert severity="error">{getCippError(loadError)}</Alert>}
+      {isLoaded && (
         <Grid container spacing={2}>
           {/* Policy Name */}
           <Grid size={{ md: 12, xs: 12 }}>

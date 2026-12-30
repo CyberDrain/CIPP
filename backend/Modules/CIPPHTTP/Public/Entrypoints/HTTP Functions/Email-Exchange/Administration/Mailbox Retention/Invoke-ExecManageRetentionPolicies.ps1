@@ -99,28 +99,17 @@ Function Invoke-ExecManageRetentionPolicies {
                         continue
                     }
 
-                    if ($Policy.AddTags) {
-                        $newTagsList = [System.Collections.ArrayList]::new()
-                        if ($currentTags) {
-                            foreach ($tag in $currentTags) { $null = $newTagsList.Add($tag) }
-                        }
-                        foreach ($tag in $Policy.AddTags) {
-                            if ($tag -notin $newTagsList) { $null = $newTagsList.Add($tag) }
-                        }
-                        $cmdParams.RetentionPolicyTagLinks = @($newTagsList)
+                    $newTagsList = [System.Collections.ArrayList]::new()
+                    foreach ($tag in $currentTags) {
+                        if ($tag -notin $Policy.RemoveTags) { $null = $newTagsList.Add($tag) }
                     }
-
-                    if ($Policy.RemoveTags) {
-                        $newTagsList = [System.Collections.ArrayList]::new()
-                        if ($currentTags) {
-                            foreach ($tag in $currentTags) {
-                                if ($tag -notin $Policy.RemoveTags) { $null = $newTagsList.Add($tag) }
-                            }
-                        }
-                        $cmdParams.RetentionPolicyTagLinks = @($newTagsList)
+                    foreach ($tag in $Policy.AddTags) {
+                        if ($tag -notin $newTagsList) { $null = $newTagsList.Add($tag) }
                     }
-                } elseif ($Policy.RetentionPolicyTagLinks) {
-                    $cmdParams.RetentionPolicyTagLinks = $Policy.RetentionPolicyTagLinks
+                    $cmdParams.RetentionPolicyTagLinks = @($newTagsList)
+                } elseif ($null -ne $Policy.RetentionPolicyTagLinks) {
+                    # An empty list removes every tag
+                    $cmdParams.RetentionPolicyTagLinks = @($Policy.RetentionPolicyTagLinks)
                 }
 
                 Add-BulkCmdlet -CmdletName 'Set-RetentionPolicy' -Parameters $cmdParams -ExpectedResult "Successfully modified retention policy: $($Policy.Identity)" -Operation 'Modify' -Identity $Policy.Identity

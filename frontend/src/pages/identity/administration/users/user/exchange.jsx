@@ -895,6 +895,7 @@ const Page = () => {
                   },
                 ]}
                 actionItems={mailboxPermissionActions}
+                data={data}
               />
             )
           },
@@ -1090,6 +1091,7 @@ const Page = () => {
                     confirmText: 'Are you sure you want to remove this calendar permission?',
                     multiPost: false,
                     relatedQueryKeys: `CalendarPermissions-${userId}`,
+                    condition: () => data.User !== 'Default' && data.User !== 'Anonymous',
                   },
                 ]}
               />
@@ -1226,6 +1228,7 @@ const Page = () => {
                     confirmText: 'Are you sure you want to remove this contact permission?',
                     multiPost: false,
                     relatedQueryKeys: `ContactPermissions-${userId}`,
+                    condition: () => data.User !== 'Default' && data.User !== 'Anonymous',
                   },
                 ]}
               />
@@ -1257,6 +1260,7 @@ const Page = () => {
       hideCondition: (row) => row?.Enabled,
       confirmText: 'Are you sure you want to enable this mailbox rule?',
       multiPost: false,
+      relatedQueryKeys: `MailboxRules-${userId}`,
     },
     {
       label: 'Disable Mailbox Rule',
@@ -1278,6 +1282,7 @@ const Page = () => {
       hideCondition: (row) => !row?.Enabled,
       confirmText: 'Are you sure you want to disable this mailbox rule?',
       multiPost: false,
+      relatedQueryKeys: `MailboxRules-${userId}`,
     },
     {
       label: 'Remove Mailbox Rule',
@@ -1348,55 +1353,8 @@ const Page = () => {
                 cardSx={{ p: 0, m: -2 }}
                 title="Rule Details"
                 propertyItems={properties}
-                actionItems={[
-                  {
-                    label: 'Enable Mailbox Rule',
-                    type: 'POST',
-                    icon: <CippIcons.PlayArrow />,
-                    url: '/api/ExecSetMailboxRule',
-                    data: {
-                      ruleId: data?.Identity,
-                      userPrincipalName: graphUserRequest.data?.[0]?.userPrincipalName,
-                      ruleName: data?.Name,
-                      Enable: true,
-                      tenantFilter: userSettingsDefaults.currentTenant,
-                    },
-                    hideCondition: () => data?.Enabled,
-                    confirmText: 'Are you sure you want to enable this mailbox rule?',
-                    multiPost: false,
-                  },
-                  {
-                    label: 'Disable Mailbox Rule',
-                    type: 'POST',
-                    icon: <CippIcons.Block />,
-                    url: '/api/ExecSetMailboxRule',
-                    data: {
-                      ruleId: data?.Identity,
-                      userPrincipalName: graphUserRequest.data?.[0]?.userPrincipalName,
-                      ruleName: data?.Name,
-                      Disable: true,
-                      tenantFilter: userSettingsDefaults.currentTenant,
-                    },
-                    hideCondition: () => !data?.Enabled,
-                    confirmText: 'Are you sure you want to disable this mailbox rule?',
-                    multiPost: false,
-                  },
-                  {
-                    label: 'Remove Mailbox Rule',
-                    type: 'POST',
-                    icon: <CippIcons.Delete />,
-                    url: '/api/ExecRemoveMailboxRule',
-                    data: {
-                      ruleId: data?.Identity,
-                      ruleName: data?.Name,
-                      userPrincipalName: graphUserRequest.data?.[0]?.userPrincipalName,
-                      tenantFilter: userSettingsDefaults.currentTenant,
-                    },
-                    confirmText: 'Are you sure you want to remove this mailbox rule?',
-                    multiPost: false,
-                    relatedQueryKeys: `MailboxRules-${userId}`,
-                  },
-                ]}
+                actionItems={mailboxRuleActions}
+                data={data}
               />
             )
           },
@@ -1603,6 +1561,7 @@ const Page = () => {
                   },
                 ]}
                 actionItems={junkEmailConfigActions}
+                data={data}
               />
             )
           },
@@ -1755,6 +1714,7 @@ const Page = () => {
                   },
                 ]}
                 actionItems={proxyAddressActions}
+                data={data}
               />
             )
           },

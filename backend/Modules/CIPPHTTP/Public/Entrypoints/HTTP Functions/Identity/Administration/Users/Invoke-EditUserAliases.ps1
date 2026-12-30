@@ -25,6 +25,7 @@ Function Invoke-EditUserAliases {
     }
 
     $Results = [System.Collections.Generic.List[object]]::new()
+    $Changes = [System.Collections.Generic.List[object]]::new()
     $Aliases = if ($UserObj.AddedAliases) { ($UserObj.AddedAliases -split ',').ForEach({ $_.Trim() }) }
     $RemoveAliases = if ($UserObj.RemovedAliases) { ($UserObj.RemovedAliases -split ',').ForEach({ $_.Trim() }) }
 
@@ -34,7 +35,7 @@ Function Invoke-EditUserAliases {
             $CurrentMailbox = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-Mailbox' -cmdParams @{ Identity = $UserObj.id } -UseSystemMailbox $true
 
             if (-not $CurrentMailbox) {
-                throw 'Could not find mailbox for user'
+                throw [System.Management.Automation.ItemNotFoundException]::new('Could not find mailbox for user')
             }
 
             $CurrentProxyAddresses = @($CurrentMailbox.EmailAddresses)
@@ -62,7 +63,7 @@ Function Invoke-EditUserAliases {
 
                 if (-not $ExistingAddress) {
                     Write-Information "Available addresses: $($CurrentProxyAddresses -join ', ')"
-                    throw "Cannot set primary address. Address $($PrimaryAddress -replace '^SMTP:', '') not found in user's addresses."
+                    throw [System.ArgumentException]::new("Cannot set primary address. Address $($PrimaryAddress -replace '^SMTP:', '') not found in user's addresses.")
                 }
 
                 # Convert all current SMTP addresses to lowercase (secondary)
@@ -81,8 +82,7 @@ Function Invoke-EditUserAliases {
                 # Add the new primary address at the beginning
                 $NewProxyAddresses = @($PrimaryAddress) + $NewProxyAddresses
 
-                Write-LogMessage -API $APIName -tenant $TenantFilter -headers $Headers -message "Set primary address for $($CurrentMailbox.DisplayName)" -Sev Info
-                $Results.Add('Success. Set new primary address.')
+                $Changes.Add(@{ Log = "Set primary address for $($CurrentMailbox.DisplayName)"; Result = 'Success. Set new primary address.' })
             }
 
             # Remove specified aliases
@@ -97,8 +97,7 @@ Function Invoke-EditUserAliases {
                         $_.ToLower() -ne $Alias.ToLower()
                     }
                 }
-                Write-LogMessage -API $ApiName -tenant $TenantFilter -headers $Headers -message "Removed Aliases from $($CurrentMailbox.DisplayName)" -Sev Info
-                $Results.Add('Success. Removed specified aliases from user.')
+                $Changes.Add(@{ Log = "Removed Aliases from $($CurrentMailbox.DisplayName)"; Result = 'Success. Removed specified aliases from user.' })
             }
 
             # Add new aliases
@@ -116,8 +115,7 @@ Function Invoke-EditUserAliases {
                 }
                 if ($AliasesToAdd.Count -gt 0) {
                     $NewProxyAddresses = $NewProxyAddresses + $AliasesToAdd
-                    Write-LogMessage -API $ApiName -tenant ($TenantFilter) -headers $Headers -message "Added Aliases to $($CurrentMailbox.DisplayName)" -Sev Info
-                    $Results.Add('Success. Added new aliases to user.')
+                    $Changes.Add(@{ Log = "Added Aliases to $($CurrentMailbox.DisplayName)"; Result = 'Success. Added new aliases to user.' })
                 }
             }
 
@@ -127,17 +125,23 @@ Function Invoke-EditUserAliases {
                 EmailAddresses = $NewProxyAddresses
             }
             $null = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Set-Mailbox' -cmdParams $Params -UseSystemMailbox $true
+            foreach ($Change in $Changes) {
+                Write-LogMessage -API $APIName -tenant $TenantFilter -headers $Headers -message $Change.Log -Sev Info
+                $Results.Add($Change.Result)
+            }
         } else {
             $Results.Add('No alias changes specified.')
         }
+        $StatusCode = [HttpStatusCode]::OK
     } catch {
         $ErrorMessage = Get-CippException -Exception $_
-        Write-LogMessage -API $ApiName -tenant ($TenantFilter) -headers $Headers -message "Alias management failed. $($ErrorMessage.NormalizedError)" -Sev Error -LogData $ErrorMessage
+        $StatusCode = Get-CippErrorStatusCode -ErrorRecord $_
+        Write-LogMessage -API $ApiName -tenant ($TenantFilter) -headers $Headers -message "Alias management failed. $($ErrorMessage.NormalizedError)" -Sev ([int]$StatusCode -ge 500 ? 'Error' : 'Warning') -LogData $ErrorMessage
         $Results.Add("Failed to manage aliases: $($ErrorMessage.NormalizedError)")
     }
 
     return ([HttpResponseContext]@{
-            StatusCode = [HttpStatusCode]::OK
+            StatusCode = $StatusCode
             Body       = @{'Results' = @($Results) }
         })
 }

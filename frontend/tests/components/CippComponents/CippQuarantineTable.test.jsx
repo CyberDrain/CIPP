@@ -119,4 +119,37 @@ describe('CippQuarantineTable', () => {
     const expectedStart = Math.floor(new Date(fiveDaysAgo).getTime() / 1000) - 86400
     expect(Math.abs(data.startDate - expectedStart)).toBeLessThan(60)
   })
+
+  it.each([
+    ['Preview Message', '/api/ListMailQuarantineMessage'],
+    ['View Message Headers', '/api/ListMailQuarantineMessageHeader'],
+  ])('%s shows the Exchange error instead of loading forever', async (label, url) => {
+    const failed = getResult({
+      isSuccess: false,
+      isError: true,
+      error: { response: { data: 'The message has expired' } },
+    })
+    const idle = getResult()
+    api.get = (opts) => (opts.url === url && opts.waiting ? failed : idle)
+    renderWithProviders(<CippQuarantineTable entityType="Email" />)
+
+    const action = tableProps.current.actions.find((entry) => entry.label === label)
+    await act(async () => action.customFunction(quarantineRow))
+
+    expect(screen.getByText('The message has expired')).toBeInTheDocument()
+  })
+
+  it('shows why the message trace failed instead of an empty dialog', async () => {
+    api.get = () => getResult()
+    api.post = postResult({
+      isError: true,
+      error: { response: { data: { Results: [], Metadata: { Error: 'Trace refused' } } } },
+    })
+    renderWithProviders(<CippQuarantineTable entityType="Email" />)
+
+    const trace = tableProps.current.actions.find((entry) => entry.label === 'View Message Trace')
+    await act(async () => trace.customFunction(quarantineRow))
+
+    expect(screen.getByText('Trace refused')).toBeInTheDocument()
+  })
 })

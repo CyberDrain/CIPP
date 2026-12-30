@@ -16,12 +16,14 @@ CIPP can change settings in every tenant you manage, so protect it as carefully 
 ### CIPP Sign-in
 
 * [ ] Create a Conditional Access policy that targets `CIPP-SSO` and requires phishing-resistant MFA. Add a compliant device or named location where your team can support it. See [conditionalaccess.md](../installation/conditionalaccess.md "mention").
+* [ ] Exclude your break-glass accounts from the `CIPP-SSO` policy, so a mistake in it cannot lock those accounts out too. See [#your-cipp-sign-in-policy](../installation/conditionalaccess.md#your-cipp-sign-in-policy "mention").
 * [ ] Leave **Multi-tenant mode** off unless your staff sign in from another tenant. If you need it, list the tenants that are allowed to sign in. See [sso.md](../../user-documentation/cipp/advanced/authentication/sso.md "mention").
 
 ### Roles
 
 * [ ] Keep `admin` and `superadmin` to the few people who need them. Custom roles do not restrict either one. See [how-cipp-evaluates-roles.md](../resources/how-cipp-evaluates-roles.md "mention").
 * [ ] Give everyone else `editor` or `readonly`, and use a custom role to limit what they can do and which tenants they can reach. See [roles.md](../setting-up-cipp/roles.md "mention").
+* [ ] Do not rely on the **Allowed IP Range** of a role to protect `superadmin` users. Role IP ranges never apply to anyone who holds `superadmin`, even if they also hold a role that has one. Use the `CIPP-SSO` policy to limit where they sign in from.
 * [ ] Assign `superadmin` by hand to at least two people, so one departure cannot lock you out. Review the list regularly and remove anyone who has left. See [cipp-users.md](../../user-documentation/cipp/advanced/authentication/cipp-users.md "mention").
 * [ ] Map roles to Entra groups where you can. When someone leaves the group, they lose the role in CIPP within about 15 minutes. See [cipp-roles](../../user-documentation/cipp/advanced/authentication/cipp-roles/ "mention").
 * [ ] Limit who can change the membership of those groups, because adding someone to a group gives them its role.
@@ -30,6 +32,7 @@ CIPP can change settings in every tenant you manage, so protect it as carefully 
 ### Partner Tenant Access
 
 * [ ] Compare your GDAP roles with the recommended list, and avoid granting CIPP more than it needs. See [recommended-roles.md](recommended-roles.md "mention").
+* [ ] If your own tenant is in CIPP, check which CIPP users can reach it. Anyone who is not limited to certain tenants by a custom role can, and custom roles do not limit `admin` or `superadmin`. See [owntenant.md](../installation/owntenant.md "mention").
 * [ ] Read the emergency steps before you need them, and keep a copy somewhere you can reach without CIPP. See [emergency-access-revocation.md](emergency-access-revocation.md "mention").
 
 ### Alerts

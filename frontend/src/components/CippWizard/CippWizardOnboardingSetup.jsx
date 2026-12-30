@@ -187,7 +187,7 @@ export const CippWizardOnboardingSetup = ({ formControl, tenant, note }) => {
             <CippFormUserSelector
               formControl={formControl}
               name={`${SETUP_FIELD}.calendarUsers`}
-              label="Give access to the calendar"
+              label="Give others access to this user's calendar"
               placeholder="Leave blank if not needed"
               multiple={true}
               valueField="userPrincipalName"

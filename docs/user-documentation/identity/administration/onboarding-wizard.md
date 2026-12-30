@@ -36,7 +36,7 @@ Select one user and CIPP scans the account. Each finding is listed with the fix 
 {% step %}
 ### Re-entitle (existing users)
 
-Choose the licences and groups the user gets back, any **Mailbox and OneDrive setup** options, and whether to run now or on a scheduled date.
+Choose the licences and groups the user gets back, the shared mailboxes, shared calendars and SharePoint sites they get access to, any **Mailbox and OneDrive setup** options, and whether to run now or on a scheduled date.
 {% endstep %}
 
 {% step %}
@@ -89,6 +89,18 @@ A group that grants admin roles to its members is only added when you have permi
 The snapshot is saved when the Offboarding Wizard removes a user's groups, licences or admin roles. Users offboarded before this feature was available, or outside CIPP, have no snapshot. Snapshots are kept for one year.
 {% endhint %}
 
+### Shared mailboxes, calendars and SharePoint sites
+
+Offered whichever way the licences and groups are chosen. Choosing a user template fills these in from the template; anything you change afterwards is kept. The offboarding snapshot does not record them.
+
+| Option                                    | Description                                                                                                                                                                         |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shared Mailboxes, Shared Mailbox Permissions | Gives the user the chosen permissions on each shared mailbox: Full Access by default, with or without automapping, Send As or Send on Behalf. Several can be given together. |
+| Shared Calendars, Shared Calendar Permission | Gives the user the chosen permission on the calendar of each shared mailbox, Editor by default, and sends them a sharing invitation. |
+| SharePoint Sites, SharePoint Site Role    | Adds the user to each site as a member, owner or visitor. Members by default. |
+
+Only shared mailboxes of the tenant can be chosen. When the user's own mailbox is not ready yet, for example because the licence is assigned in the same job, that access is given 15 minutes later as its own job.
+
 ## Mailbox and OneDrive setup
 
 Offered for new and existing users. Leave an option empty to skip it.
@@ -105,7 +117,7 @@ For a new user, the tenant's default [user template](user-defaults.md "mention")
 | Enable online archive                     | Turns on the archive mailbox.                                                                                            |
 | Give others Full Access to this user's mailbox (automap) or (no automap) | Gives the selected people Full Access to the user's mailbox. With **automap**, Outlook adds the mailbox for them automatically; with **no automap** they add it themselves. A person picked in both gets the automap version. |
 | Give others Send As on this user's mailbox, Give others Send on Behalf on this user's mailbox | Gives the selected people that right on the user's mailbox. |
-| Give access to the calendar               | Gives the selected people the chosen permission level on the user's calendar.                                            |
+| Give others access to this user's calendar | Gives the selected people the chosen permission level on the user's calendar.                                            |
 
 {% hint style="info" %}
 For a new user these options run 15 to 30 minutes after the user is created, because the mailbox and OneDrive do not exist straight away. When the creation is scheduled, they run 15 minutes after the scheduled date. Until then they show as waiting in the same progress as the creation, and a step that fails, for example because the mailbox was not ready yet, can be run again from there or from the table on this page.

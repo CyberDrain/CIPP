@@ -225,6 +225,121 @@ describe('getOnboardingFixes', () => {
     ])
   })
 
+  it('gives the user shared mailbox, shared calendar and SharePoint site access in either mode', () => {
+    const shared = {
+      sharedMailboxes: [{ label: 'Info (info@contoso.com)', value: 'info@contoso.com' }],
+      sharedMailboxPermission: [
+        { label: 'Full Access', value: 'FullAccess' },
+        { label: 'Full Access (no Automapping)', value: 'FullAccessNoAutoMap' },
+        { label: 'Send As', value: 'SendAs' },
+      ],
+      sharedCalendars: ['rota@contoso.com'],
+      sharedCalendarPermission: { label: 'Reviewer', value: 'Reviewer' },
+      sharePointSites: [
+        {
+          label: 'Sales (https://contoso.sharepoint.com/sites/Sales)',
+          value: 'https://contoso.sharepoint.com/sites/Sales',
+          addedFields: {
+            rootWebTemplate: 'Group',
+            ownerPrincipalName: 'sales@contoso.com',
+          },
+        },
+      ],
+      sharePointSiteRole: { label: 'Visitors', value: 'Visitors' },
+    }
+    const expected = [
+      {
+        Key: 'GrantSharedMailboxAccess',
+        Params: {
+          Items: [
+            {
+              Mailbox: 'info@contoso.com',
+              AccessRights: ['FullAccess', 'SendAs'],
+              AutoMap: false,
+            },
+          ],
+        },
+      },
+      {
+        Key: 'GrantSharedCalendarAccess',
+        Params: {
+          Items: [{ Mailbox: 'rota@contoso.com', Permissions: 'Reviewer' }],
+        },
+      },
+      {
+        Key: 'AddSharePointSites',
+        Params: {
+          Items: [
+            {
+              URL: 'https://contoso.sharepoint.com/sites/Sales',
+              Role: 'Visitors',
+              SharePointType: 'Group',
+              GroupId: 'sales@contoso.com',
+            },
+          ],
+        },
+      },
+    ]
+    expect(
+      getOnboardingFixes({ reentitle: { mode: 'template', ...shared } })
+    ).toEqual(expected)
+    expect(
+      getOnboardingFixes({
+        reentitle: { mode: 'snapshot', ...shared },
+        snapshot: {},
+      })
+    ).toEqual(expected)
+  })
+
+  it('falls back to Full Access with automapping, Editor and Members when no level was picked', () => {
+    expect(
+      getOnboardingFixes({
+        reentitle: {
+          mode: 'template',
+          sharedMailboxes: ['info@contoso.com'],
+          sharedMailboxPermission: [],
+          sharedCalendars: ['info@contoso.com'],
+          sharedCalendarPermission: null,
+          sharePointSites: [
+            { value: 'https://contoso.sharepoint.com/sites/Sales' },
+          ],
+        },
+      })
+    ).toEqual([
+      {
+        Key: 'GrantSharedMailboxAccess',
+        Params: {
+          Items: [
+            {
+              Mailbox: 'info@contoso.com',
+              AccessRights: ['FullAccess'],
+              AutoMap: true,
+            },
+          ],
+        },
+      },
+      {
+        Key: 'GrantSharedCalendarAccess',
+        Params: {
+          Items: [{ Mailbox: 'info@contoso.com', Permissions: 'Editor' }],
+        },
+      },
+      {
+        Key: 'AddSharePointSites',
+        Params: {
+          Items: [
+            {
+              URL: 'https://contoso.sharepoint.com/sites/Sales',
+              Role: 'Members',
+              SharePointType: undefined,
+              GroupId: undefined,
+            },
+          ],
+        },
+      },
+    ])
+  })
+
   it('returns nothing when nothing is selected', () => {
     expect(
       getOnboardingFixes({

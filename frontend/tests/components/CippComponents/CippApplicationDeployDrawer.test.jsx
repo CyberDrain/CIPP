@@ -106,4 +106,31 @@ describe('CippApplicationDeployDrawer', () => {
     await waitFor(() => expect(api.post.mutate).toHaveBeenCalledTimes(1))
     expect(api.post.mutate.mock.calls[0][0].url).toBe('/api/AddOfficeApp')
   }, 60000)
+
+  // the sections of the other types share these switches, and clear them when hidden
+  it('installs Chocolatey and custom apps as system unless switched off for that type', async () => {
+    const user = await openDrawer()
+    const system = () => screen.getByRole('switch', { name: /Install as system/i })
+    const restart = () => screen.getByRole('switch', { name: 'Disable Restart' })
+
+    await pick(user, 'Select Application Type', 'Store App')
+    expect(system()).toBeChecked()
+
+    await pick(user, 'Select Application Type', 'Custom Application')
+    expect(system()).toBeChecked()
+    expect(restart()).toBeChecked()
+    await user.click(system())
+    await user.click(restart())
+
+    await pick(user, 'Select Application Type', 'Chocolatey App')
+    await user.type(screen.getByRole('textbox', { name: 'Chocolatey Package Name' }), 'notes')
+    await user.type(screen.getByRole('textbox', { name: 'Application Name' }), 'Notes')
+    await deploy(user)
+
+    await waitFor(() => expect(api.post.mutate).toHaveBeenCalledTimes(1))
+    expect(api.post.mutate.mock.calls[0][0]).toMatchObject({
+      url: '/api/AddChocoApp',
+      data: { InstallAsSystem: true, DisableRestart: true },
+    })
+  }, 60000)
 })

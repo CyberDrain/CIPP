@@ -36408,6 +36408,66 @@
         "x-cipp-role": "Identity.User.ReadWrite"
       }
     },
+    "/api/ExecMobileConfigImport": {
+      "post": {
+        "summary": "Convert a macOS configuration profile into an Intune settings catalog policy",
+        "operationId": "ExecMobileConfigImport",
+        "tags": [
+          "Endpoint > MEM"
+        ],
+        "description": "Converts an uploaded .mobileconfig file (XML or signed) into a macOS settings catalog policy. Payloads the\nsettings catalog cannot hold in full are returned unchanged as a custom configuration profile. Returns both\nwith every setting that moved and every key that could not; nothing is saved or deployed.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "content": {
+                    "type": "string",
+                    "description": "The .mobileconfig file, base64 encoded"
+                  },
+                  "fileName": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "content"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Endpoint.MEM.ReadWrite",
+        "x-cipp-any-tenant": true
+      }
+    },
     "/api/ExecModifyCalPerms": {
       "post": {
         "summary": "ExecModifyCalPerms",

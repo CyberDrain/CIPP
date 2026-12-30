@@ -40,6 +40,20 @@ From the result, **Save as template** adds the policy to this list so it can be 
 
 </details>
 
+<details>
+
+<summary>Import macOS profile</summary>
+
+Turns a macOS configuration profile (`.mobileconfig`) into a Settings Catalog policy, for example the profiles security and remote access vendors publish for their Mac agents (privacy permissions, system extensions, background items, network filters and notifications). Signed profiles are accepted. Upload the file and choose **Convert profile**; to import the result straight into a tenant, also select one.
+
+Apple payloads convert to their Settings Catalog equivalents, and so do Microsoft Defender, Edge, Office, AutoUpdate, OneDrive and Outlook preferences, whether the profile sets them as their own payload or through Custom Settings. A payload only moves when every key in it converts. Any other payload stays in a custom profile exactly as it is in the file, so nothing is lost and no setting ends up in two policies. Payloads stay behind when Intune has no Settings Catalog equivalent (for example a vendor's own preference domain, kernel extensions or certificates), or when a key or value in them has none. The **Payloads** table shows where each payload went, and **Why payloads stay in the custom profile** lists each key or value that kept one behind.
+
+A few keys are left out on purpose, with a note on their row: comments on privacy permission entries, the iPhone-only **ShowInCarPlay** notification setting, and **FilterBrowsers** when it is set to false, which is Apple's default.
+
+**Save as template** and **Import to** work as they do for Group Policy, separately for the Settings Catalog policy and for the custom profile. **Import to** appears once a tenant is selected, and creates the policy without assignments.
+
+</details>
+
 {% @storylane/embed subdomain="app" url="https://app.storylane.io/share/939rpjvy23oy" linkValue="939rpjvy23oy" %}
 
 ## Filters

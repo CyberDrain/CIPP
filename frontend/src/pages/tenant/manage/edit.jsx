@@ -3,7 +3,8 @@ import { CippIcons } from '../../../utils/icon-registry'
 import { HeaderedTabbedLayout } from '../../../layouts/HeaderedTabbedLayout'
 import { useForm, useFormState, useWatch } from 'react-hook-form'
 import { ApiGetCall, ApiPostCall } from '../../../api/ApiCall'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import isEqual from 'lodash/isEqual'
 import { useRouter } from 'next/router'
 import CippFormComponent from '../../../components/CippComponents/CippFormComponent'
 import {
@@ -37,6 +38,28 @@ const isAllOff = (value) =>
     ? Object.values(value).every(isAllOff)
     : !value || value === '<p></p>'
 
+// Parts of a form that hold several separate fields
+const FIELD_SETS = ['offboardingDefaults', 'vacationDefaults', 'postExecution']
+
+// The Out of Office editor rewrites the stored HTML when it loads, so compare its text only
+const isSameValue = (key, a, b) => {
+  const text = (html) => String(html ?? '').split(/<[^>]*>|\s+/).join('')
+  return key === 'OOO' ? text(a) === text(b) : isEqual(a, b) || (isAllOff(a) && isAllOff(b))
+}
+
+// What is on screen, with the server values that are new in the fields without unsaved input
+const keepUnsaved = (current, loaded, server) =>
+  Object.fromEntries(
+    Object.keys({ ...server, ...current }).map((key) => {
+      const [now, before, next] = [current?.[key], loaded?.[key], server?.[key]]
+      if (FIELD_SETS.includes(key)) return [key, keepUnsaved(now, before, next)]
+      const isNew = !isEqual(next, before) && isSameValue(key, now, before)
+      return [key, isNew ? next : now]
+    })
+  )
+
+const hasGroup = (groups, { Id }) => groups.some((g) => g.Id === Id)
+
 const Page = () => {
   const router = useRouter()
   const { templateId } = router.query
@@ -60,6 +83,12 @@ const Page = () => {
   const clearOffboardingDefaults = offboardingReset && isAllOff(offboardingValues)
 
   const [groupTableData, setGroupTableData] = useState([])
+
+  // What each card last loaded or saved, to tell unsaved input from server values
+  const loaded = useRef({})
+  const markSaved = (card, values) => {
+    if (loaded.current.tenant === currentTenant) loaded.current[card] = values
+  }
 
   const allGroups = ApiGetCall({
     url: '/api/ListTenantGroups?MembershipPicker=true',
@@ -136,9 +165,24 @@ const Page = () => {
       currentTenant && !isMultiTenant(currentTenant) ? `TenantProperties_${currentTenant}` : null,
   })
 
+  // Input typed for one tenant never counts as unsaved for the next. Runs before the load below.
+  useEffect(() => {
+    loaded.current = {}
+  }, [currentTenant])
+
   useEffect(() => {
     if (tenantDetails.isSuccess && tenantDetails.data && !isMultiTenant(currentTenant)) {
-      formControl.reset({
+      const isNewTenant = loaded.current.tenant !== currentTenant
+      if (isNewTenant) loaded.current = { tenant: currentTenant, groups: [] }
+      const load = (form, card, server) => {
+        form.reset(
+          isNewTenant ? server : keepUnsaved(form.getValues(), loaded.current[card], server),
+          { keepErrors: !isNewTenant }
+        )
+        loaded.current[card] = server
+      }
+
+      load(formControl, 'properties', {
         customerId: currentTenant,
         Alias: tenantDetails?.data?.customProperties?.Alias ?? '',
       })
@@ -146,19 +190,27 @@ const Page = () => {
       // Build group table from current memberships, cross-referencing full group data for GroupType
       const currentGroups = tenantDetails.data.Groups || []
       const allGroupsData = allGroups.data?.Results || []
-      setGroupTableData(
-        currentGroups.map((g) => {
-          const full = allGroupsData.find((ag) => ag.Id === g.Id)
-          return {
-            Id: g.Id,
-            Name: g.Name,
-            Description: full?.Description || '',
-            GroupType: full?.GroupType || 'static',
-            MembershipLocked: full?.MembershipLocked === true,
-            Membership: groupMembership(full ?? g),
-          }
-        })
-      )
+      const serverGroups = currentGroups.map((g) => {
+        const full = allGroupsData.find((ag) => ag.Id === g.Id)
+        return {
+          Id: g.Id,
+          Name: g.Name,
+          Description: full?.Description || '',
+          GroupType: full?.GroupType || 'static',
+          MembershipLocked: full?.MembershipLocked === true,
+          Membership: groupMembership(full ?? g),
+        }
+      })
+      // Groups added or removed here but not saved yet stay that way
+      const loadedGroups = loaded.current.groups
+      setGroupTableData((prev) => {
+        const shown = isNewTenant ? [] : prev
+        return [
+          ...serverGroups.filter((g) => hasGroup(shown, g) || !hasGroup(loadedGroups, g)),
+          ...shown.filter((g) => !hasGroup(loadedGroups, g) && !hasGroup(serverGroups, g)),
+        ]
+      })
+      loaded.current.groups = serverGroups
 
       // Set up offboarding defaults with default values
       const tenantOffboardingDefaults = tenantDetails.data?.customProperties?.OffboardingDefaults
@@ -203,8 +255,8 @@ const Page = () => {
         offboardingDefaults = { offboardingDefaults: defaultOffboardingValues }
       }
 
-      offboardingFormControl.reset(offboardingDefaults)
-      setOffboardingReset(false)
+      load(offboardingFormControl, 'offboarding', offboardingDefaults)
+      if (isNewTenant) setOffboardingReset(false)
 
       let storedVacation = {}
       try {
@@ -212,7 +264,7 @@ const Page = () => {
       } catch {
         storedVacation = {}
       }
-      vacationFormControl.reset({
+      load(vacationFormControl, 'vacation', {
         vacationDefaults: {
           PolicyId: [],
           createTravelPolicy: false,
@@ -380,7 +432,7 @@ const Page = () => {
                   variant="contained"
                   color="primary"
                   startIcon={<CippIcons.Save />}
-                  onClick={formControl.handleSubmit((values) => {
+                  onClick={() => formControl.handleSubmit((values) => {
                     const formattedValues = {
                       tenantAlias: values.Alias,
                       tenantGroups: groupTableData.map((g) => ({
@@ -389,11 +441,16 @@ const Page = () => {
                       })),
                       customerId: tenantDetails.data?.id,
                     }
-                    updateTenant.mutate({
-                      url: '/api/EditTenant',
-                      data: formattedValues,
-                    })
-                  })}
+                    updateTenant.mutate(
+                      { url: '/api/EditTenant', data: formattedValues },
+                      {
+                        onSuccess: () => {
+                          markSaved('properties', { Alias: values.Alias })
+                          markSaved('groups', groupTableData)
+                        },
+                      }
+                    )
+                  })()}
                   disabled={updateTenant.isPending || !isFormValid || tenantDetails.isFetching}
                 >
                   {updateTenant.isPending ? 'Saving...' : 'Save Changes'}
@@ -503,7 +560,7 @@ const Page = () => {
                   variant="contained"
                   color="primary"
                   startIcon={<CippIcons.Save />}
-                  onClick={offboardingFormControl.handleSubmit((values) => {
+                  onClick={() => offboardingFormControl.handleSubmit((values) => {
                     const offboardingSettings = values.offboardingDefaults || values
                     const formattedValues = {
                       customerId: tenantDetails.data?.id || currentTenant,
@@ -512,9 +569,14 @@ const Page = () => {
                     }
                     updateOffboardingDefaults.mutate(
                       { url: '/api/EditTenantOffboardingDefaults', data: formattedValues },
-                      { onSuccess: () => setOffboardingReset(false) }
+                      {
+                        onSuccess: () => {
+                          markSaved('offboarding', values)
+                          setOffboardingReset(false)
+                        },
+                      }
                     )
-                  })}
+                  })()}
                   disabled={
                     updateOffboardingDefaults.isPending ||
                     !isOffboardingFormValid ||
@@ -593,7 +655,7 @@ const Page = () => {
                     variant="contained"
                     color="primary"
                     startIcon={<CippIcons.Save />}
-                    onClick={vacationFormControl.handleSubmit((values) => {
+                    onClick={() => vacationFormControl.handleSubmit((values) => {
                       updateVacationDefaults.mutate({
                         url: '/api/EditTenantVacationDefaults',
                         data: {
@@ -608,8 +670,8 @@ const Page = () => {
                           })),
                         },
                         },
-                      })
-                    })}
+                      }, { onSuccess: () => markSaved('vacation', values) })
+                    })()}
                     disabled={updateVacationDefaults.isPending || tenantDetails.isFetching}
                   >
                     {updateVacationDefaults.isPending ? 'Saving...' : 'Save Changes'}

@@ -52,50 +52,12 @@ function Compare-CIPPIntuneObject {
         # property this compare deliberately ignores.
         $defaultExcludeProperties = @(Get-CIPPIntuneCompareExclusions -AppProtection:($CompareType -contains 'AppProtection'))
 
-        $excludeProps = $defaultExcludeProperties + $ExcludeProperties
+        $excludeProps = [System.Collections.Generic.HashSet[string]]::new([string[]]@($defaultExcludeProperties + $ExcludeProperties), [System.StringComparer]::InvariantCultureIgnoreCase)
         $result = [System.Collections.Generic.List[PSObject]]::new()
 
-        function ShouldSkipProperty {
-            param (
-                [string]$PropertyName
-            )
-            return ($PropertyName -like '*@OData*' -or
-                $PropertyName -like '#microsoft.graph*' -or
-                $excludeProps -contains $PropertyName)
-        }
-
-        function ShouldCompareAsUnorderedSet {
-            param (
-                [string]$PropertyPath
-            )
-            # Properties that should be compared as sets (order doesn't matter)
-            $unorderedSetPatterns = @(
-                'includeGroups',
-                'excludeGroups',
-                'includeUsers',
-                'excludeUsers',
-                'includeApplications',
-                'excludeApplications',
-                'includeRoles',
-                'excludeRoles',
-                'includePlatforms',
-                'excludePlatforms',
-                'includeLocations',
-                'excludeLocations',
-                'includeDevices',
-                'excludeDevices',
-                'includeGuestOrExternalUserTypes',
-                'excludeGuestOrExternalUserTypes',
-                'NotifyUser'
-            )
-
-            foreach ($pattern in $unorderedSetPatterns) {
-                if ($PropertyPath -match "\.$pattern(\.\d+)?$" -or $PropertyPath -eq $pattern) {
-                    return $true
-                }
-            }
-            return $false
-        }
+        # Properties that should be compared as sets (order doesn't matter)
+        $unorderedSetNames = 'includeGroups|excludeGroups|includeUsers|excludeUsers|includeApplications|excludeApplications|includeRoles|excludeRoles|includePlatforms|excludePlatforms|includeLocations|excludeLocations|includeDevices|excludeDevices|includeGuestOrExternalUserTypes|excludeGuestOrExternalUserTypes|NotifyUser'
+        $unorderedSetPattern = "\.(?:$unorderedSetNames)(\.\d+)?$|^(?:$unorderedSetNames)$"
 
         function Compare-ObjectsRecursively {
             param (
@@ -152,9 +114,8 @@ function Compare-CIPPIntuneObject {
                 }
                 return
             }
-            $NumericTypes = @([int], [long], [double], [decimal], [int16], [byte], [single])
-            $Object1IsNumber = @($NumericTypes | Where-Object { $Object1 -is $_ }).Count -gt 0
-            $Object2IsNumber = @($NumericTypes | Where-Object { $Object2 -is $_ }).Count -gt 0
+            $Object1IsNumber = $Object1 -is [int] -or $Object1 -is [long] -or $Object1 -is [double] -or $Object1 -is [decimal] -or $Object1 -is [int16] -or $Object1 -is [byte] -or $Object1 -is [single]
+            $Object2IsNumber = $Object2 -is [int] -or $Object2 -is [long] -or $Object2 -is [double] -or $Object2 -is [decimal] -or $Object2 -is [int16] -or $Object2 -is [byte] -or $Object2 -is [single]
             if ($Object1IsNumber -and $Object2IsNumber) {
                 if ($Object1 -ne $Object2) {
                     $result.Add([PSCustomObject]@{
@@ -176,25 +137,25 @@ function Compare-CIPPIntuneObject {
             }
 
             # Short-circuit recursion for primitive types
-            $primitiveTypes = @([string], [int], [long], [bool], [double], [decimal], [datetime], [timespan], [guid] )
-            foreach ($type in $primitiveTypes) {
-                if ($Object1 -is $type -and $Object2 -is $type) {
-                    if ($Object1 -ne $Object2) {
-                        $result.Add([PSCustomObject]@{
-                                Property      = $PropertyPath
-                                ExpectedValue = $Object1
-                                ReceivedValue = $Object2
-                            })
-                    }
-                    return
+            if (($Object1 -is [string] -and $Object2 -is [string]) -or ($Object1 -is [bool] -and $Object2 -is [bool]) -or
+                ($Object1 -is [datetime] -and $Object2 -is [datetime]) -or ($Object1 -is [timespan] -and $Object2 -is [timespan]) -or
+                ($Object1 -is [guid] -and $Object2 -is [guid])) {
+                if ($Object1 -ne $Object2) {
+                    $result.Add([PSCustomObject]@{
+                            Property      = $PropertyPath
+                            ExpectedValue = $Object1
+                            ReceivedValue = $Object2
+                        })
                 }
+                return
             }
 
             if ($Object1 -is [System.Collections.IDictionary]) {
-                $allKeys = @($Object1.Keys) + @($Object2.Keys) | Select-Object -Unique
+                $seenKeys = [System.Collections.Generic.HashSet[object]]::new()
+                $allKeys = foreach ($key in @($Object1.Keys) + @($Object2.Keys)) { if ($seenKeys.Add($key)) { $key } }
 
                 foreach ($key in $allKeys) {
-                    if (ShouldSkipProperty -PropertyName $key) { continue }
+                    if ("$key" -like '*@OData*' -or "$key" -like '#microsoft.graph*' -or $excludeProps.Contains("$key")) { continue }
 
                     $newPath = if ($PropertyPath) { "$PropertyPath.$key" } else { $key }
 
@@ -218,7 +179,7 @@ function Compare-CIPPIntuneObject {
                 }
             } elseif ($Object1 -is [Array] -or $Object1 -is [System.Collections.IList]) {
                 # Check if this array should be compared as an unordered set
-                if (ShouldCompareAsUnorderedSet -PropertyPath $PropertyPath) {
+                if ($PropertyPath -match $unorderedSetPattern) {
                     # For unordered sets, compare contents regardless of order
                     if ($Object1.Count -ne $Object2.Count) {
                         # Different lengths - report the actual values so a technician
@@ -288,33 +249,27 @@ function Compare-CIPPIntuneObject {
                 }
 
                 # Safely get property names - ensure objects are not arrays before accessing PSObject.Properties
-                $allPropertyNames = @()
+                $allPropertyNames = [System.Collections.Generic.List[string]]::new()
                 try {
-                    if (-not ($Object1 -is [Array] -or $Object1 -is [System.Collections.IList])) {
-                        $allPropertyNames += $Object1.PSObject.Properties | Select-Object -ExpandProperty Name
-                    }
-                    if (-not ($Object2 -is [Array] -or $Object2 -is [System.Collections.IList])) {
-                        $allPropertyNames += $Object2.PSObject.Properties | Select-Object -ExpandProperty Name
-                    }
-                    $allPropertyNames = $allPropertyNames | Select-Object -Unique
+                    $properties1 = $Object1.PSObject.Properties
+                    $properties2 = $Object2.PSObject.Properties
+                    $seenNames = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+                    foreach ($property in $properties1) { if ($seenNames.Add($property.Name)) { $allPropertyNames.Add($property.Name) } }
+                    foreach ($property in $properties2) { if ($seenNames.Add($property.Name)) { $allPropertyNames.Add($property.Name) } }
                 } catch {
                     return
                 }
 
                 foreach ($propName in $allPropertyNames) {
-                    if (ShouldSkipProperty -PropertyName $propName) { continue }
+                    if ($propName -like '*@OData*' -or $propName -like '#microsoft.graph*' -or $excludeProps.Contains($propName)) { continue }
 
                     $newPath = if ($PropertyPath) { "$PropertyPath.$propName" } else { $propName }
                     # Safely check if properties exist - ensure objects are not arrays
                     $prop1Exists = $false
                     $prop2Exists = $false
                     try {
-                        if (-not ($Object1 -is [Array] -or $Object1 -is [System.Collections.IList])) {
-                            $prop1Exists = $Object1.PSObject.Properties.Name -contains $propName
-                        }
-                        if (-not ($Object2 -is [Array] -or $Object2 -is [System.Collections.IList])) {
-                            $prop2Exists = $Object2.PSObject.Properties.Name -contains $propName
-                        }
+                        $prop1Exists = $null -ne $properties1[$propName]
+                        $prop2Exists = $null -ne $properties2[$propName]
                     } catch {
                         continue
                     }
@@ -326,8 +281,8 @@ function Compare-CIPPIntuneObject {
                                 ($Object2 -is [Array] -or $Object2 -is [System.Collections.IList])) {
                                 continue
                             }
-                            $val1 = $Object1.$propName
-                            $val2 = $Object2.$propName
+                            $val1 = $properties1[$propName].Value
+                            $val2 = $properties2[$propName].Value
                             $val1IsEmpty = ($null -eq $val1 -or $val1 -eq '' -or ($val1 -is [Array] -and $val1.Count -eq 0))
                             $val2IsEmpty = ($null -eq $val2 -or $val2 -eq '' -or ($val2 -is [Array] -and $val2.Count -eq 0))
                             if ($val1IsEmpty -and $val2IsEmpty) {
@@ -349,7 +304,7 @@ function Compare-CIPPIntuneObject {
                         }
                     } elseif ($prop1Exists) {
                         try {
-                            $val = $Object1.$propName
+                            $val = $properties1[$propName].Value
                             # Intune adds some properties as 'notConfigured' on its own: on one side only that is no setting at all.
                             $valIsEmpty = ($null -eq $val -or $val -eq '' -or ($val -is [Array] -and $val.Count -eq 0) -or ($val -is [string] -and $val -eq 'notConfigured'))
                             if (-not $valIsEmpty) {
@@ -364,7 +319,7 @@ function Compare-CIPPIntuneObject {
                         }
                     } else {
                         try {
-                            $val = $Object2.$propName
+                            $val = $properties2[$propName].Value
                             $valIsEmpty = ($null -eq $val -or $val -eq '' -or ($val -is [Array] -and $val.Count -eq 0) -or ($val -is [string] -and $val -eq 'notConfigured'))
                             if (-not $valIsEmpty) {
                                 $result.Add([PSCustomObject]@{

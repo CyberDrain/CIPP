@@ -14,7 +14,7 @@ import {
 } from '@mui/material'
 import { CippIcons } from '../../utils/icon-registry'
 import { Grid, Stack } from '@mui/system'
-import { useWatch } from 'react-hook-form'
+import { useFormState, useWatch } from 'react-hook-form'
 import CippFormComponent from '../CippComponents/CippFormComponent'
 import { CippFormTenantSelector } from '../CippComponents/CippFormTenantSelector'
 import { CippFormCondition } from '../CippComponents/CippFormCondition'
@@ -41,6 +41,9 @@ const CippSchedulerForm = (props) => {
   const selectedCommand = useWatch({
     control: formControl.control,
     name: 'command',
+  })
+  const { errors, isSubmitted, isSubmitSuccessful } = useFormState({
+    control: formControl.control,
   })
   const [addedConditions, setAddedConditions] = useState([{ id: 0 }])
   const [isResourcePickerDisabled, setIsResourcePickerDisabled] =
@@ -80,9 +83,26 @@ const CippSchedulerForm = (props) => {
     ],
   })
 
-  const handleSubmit = () => {
-    const values = formControl.getValues()
+  // An untouched switch reads false; sending that would override the command's own default.
+  // A required one has no default, so its false is sent.
+  const omitUnsetSwitches = (parameters) => {
+    const id = taskId || router.query.id
+    const task = id && scheduledTaskList.data?.find((task) => task.RowKey === id)
+    const required = selectedCommand?.addedFields?.Parameters?.filter(
+      (param) => param.Required
+    ).map((param) => param.Name)
+    const keep = [
+      ...Object.keys(task?.Parameters ?? {}),
+      ...(required ?? []),
+    ].map((key) => key.toLowerCase())
+    return Object.fromEntries(
+      Object.entries(parameters).filter(
+        ([key, value]) => value !== false || keep.includes(key.toLowerCase())
+      )
+    )
+  }
 
+  const handleSubmit = (values) => {
     // In advanced mode the JSON is the parameters; the hidden standard fields hold stale nulls
     if (values.advancedParameters && values.RawJsonParameters) {
       try {
@@ -90,6 +110,8 @@ const CippSchedulerForm = (props) => {
       } catch {
         return
       }
+    } else if (values.parameters) {
+      values.parameters = omitUnsetSwitches(values.parameters)
     }
 
     // Extract values from string array parameters
@@ -638,7 +660,9 @@ const CippSchedulerForm = (props) => {
 
       // If we don't have original task parameters, use current form parameters
       if (!parametersToUse) {
-        parametersToUse = formControl.getValues('parameters')
+        parametersToUse = omitUnsetSwitches(
+          formControl.getValues('parameters') ?? {}
+        )
       }
 
       // Add null check to prevent error when no parameters exist
@@ -1285,7 +1309,9 @@ const CippSchedulerForm = (props) => {
                         <CippFormComponent
                           type="switch"
                           name={`parameters.${param.Name}`}
-                          label={param.Name}
+                          label={
+                            param.Required ? `${param.Name} *` : param.Name
+                          }
                           formControl={formControl}
                           helperText={param.Description}
                         />
@@ -1389,10 +1415,7 @@ const CippSchedulerForm = (props) => {
           sx={{ mt: 2, display: 'flex', justifyContent: 'flex-end' }}
         >
           <Button
-            onClick={() => {
-              formControl.trigger()
-              handleSubmit()
-            }}
+            onClick={formControl.handleSubmit(handleSubmit)}
             disabled={postCall.isPending}
             variant="contained"
             color="primary"
@@ -1407,6 +1430,13 @@ const CippSchedulerForm = (props) => {
           </Button>
         </Grid>
         <Grid size={{ xs: 12 }}>
+          {isSubmitted &&
+            !isSubmitSuccessful &&
+            Object.keys(errors).length > 0 && (
+              <Alert severity="error">
+                The task is not saved. Correct the fields marked in red above.
+              </Alert>
+            )}
           <CippApiResults apiObject={postCall} />
         </Grid>
       </Grid>

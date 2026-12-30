@@ -595,7 +595,7 @@ const AlertWizard = () => {
               typeof alert.RawAlert.Parameters === 'string'
                 ? JSON.parse(alert.RawAlert.Parameters)
                 : alert.RawAlert.Parameters
-            if (params.InputValue) {
+            if (params.InputValue != null) {
               if (usedCommand.multipleInput) {
                 // Load multiple input values from InputValue object
                 usedCommand.inputs.forEach((input) => {

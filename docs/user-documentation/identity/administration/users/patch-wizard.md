@@ -20,7 +20,7 @@ The wizard will not continue with an empty list.
 {% step %}
 ### Select Properties
 
-**Properties to update** is a multi-select listing everything that can be changed, with a **Select All** entry at the top. Each property you tick adds its own input below, and the input matches the property: a text box for most, a switch for **Show in Address List**, a user picker for **Manager** and **Sponsor**, and a domain picker for **UPN Domain Suffix**.
+**Properties to update** is a multi-select listing everything that can be changed, with a **Select All** entry at the top. Each property you tick adds its own input below, and the input matches the property: a text box for most, a Yes or No list for **Show in Address List**, a user picker for **Manager** and **Sponsor**, and a domain picker for **UPN Domain Suffix**.
 {% endstep %}
 
 {% step %}
@@ -48,7 +48,7 @@ The properties and the values you set are listed together, followed by the users
 | Postal Code             | `postalCode`            |                                                                                                                                                                     |
 | Preferred Data Location | `preferredDataLocation` | Only has an effect in a multi-geo tenant, where it decides which region the user's data is stored in.                                                               |
 | Preferred Language      | `preferredLanguage`     | A language code such as `en-GB`, not a language name.                                                                                                               |
-| Show in Address List    | `showInAddressList`     | A switch rather than a text value. See the note below on setting it to No.                                                                                          |
+| Show in Address List    | `showInAddressList`     | Yes or No, chosen from a list.                                                                                                                                      |
 | Sponsor                 | `sponsor`               | A directory relationship, set separately in the same way as Manager. The chosen user is added as a sponsor, and any sponsor the user already has is kept.           |
 | State/Province          | `state`                 |                                                                                                                                                                     |
 | Street Address          | `streetAddress`         |                                                                                                                                                                     |
@@ -63,8 +63,6 @@ Usage Location, Country, Preferred Language and Preferred Data Location are plai
 
 {% hint style="warning" %}
 A property with no value entered is skipped rather than cleared, so the wizard can set and change properties but cannot empty them. To clear a property across several users, use the edit.md page one user at a time, where emptying a field you have edited does clear it.
-
-**Show in Address List** is the exception worth watching. The switch only contributes a value once it has been touched, so setting the property to No means toggling it on and then off again. Leaving it untouched sends nothing at all.
 {% endhint %}
 
 {% hint style="danger" %}

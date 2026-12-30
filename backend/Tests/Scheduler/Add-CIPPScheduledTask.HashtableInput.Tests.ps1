@@ -75,6 +75,22 @@ Describe 'Add-CIPPScheduledTask hashtable input' {
         $Stored.InputValue[0].value | Should -Be '00000003-0000-0000-c000-000000000000'
     }
 
+    It 'stores false and 0 parameters and still drops empty ones' {
+        $Body = '{"AutoMap":false,"InputValue":0,"Empty":"","Missing":null,"List":[],"message":"hi"}' | ConvertFrom-Json
+        Add-CIPPScheduledTask -Task ([pscustomobject]@{
+                Name          = 'False and zero'
+                Command       = @{ value = 'Write-LogMessage' }
+                TenantFilter  = 'contoso.onmicrosoft.com'
+                Parameters    = $Body
+                ScheduledTime = $script:Future
+            })
+
+        $Stored = $script:CapturedEntity.Parameters | ConvertFrom-Json -AsHashtable
+        $Stored.Keys | Sort-Object | Should -Be @('AutoMap', 'InputValue', 'message')
+        $Stored.AutoMap | Should -BeExactly $false
+        $Stored.InputValue | Should -BeExactly 0
+    }
+
     It 'stores ScheduledTime as a string when re-queuing with RunNow' {
         Mock -CommandName Get-CIPPAzDataTableEntity -MockWith {
             [pscustomobject]@{ PartitionKey = 'ScheduledTask'; RowKey = 'abc'; Name = 'Existing'; ScheduledTime = $script:Future; TaskState = 'Completed' }

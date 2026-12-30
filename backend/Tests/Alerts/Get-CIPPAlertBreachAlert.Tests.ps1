@@ -108,6 +108,39 @@ Describe 'Breach alert' {
         $script:Captured.Count | Should -Be 0
     }
 
+    Context 'password-only switch' {
+        BeforeEach {
+            $script:Feed = @(
+                New-BreachRow -Email 'neither@contoso.com' -Source 'Odido.nl' -Date '2026-02-12'
+                New-BreachRow -Email 'flagged@contoso.com' -Source 'Odido.nl' -Date '2026-02-12'
+                New-BreachRow -Email 'class@contoso.com' -Source 'Last.fm' -Date '2012-03-22'
+            )
+            $script:Feed[1].has_password = $true
+            $script:Feed[2].DataClasses = @('Email addresses', 'Passwords')
+        }
+
+        It 'reports only breaches with either password signal when on, and still stores every breach' {
+            Get-CippAlertBreachAlert -InputValue $true -TenantFilter 'contoso.onmicrosoft.com'
+            $script:Captured.Email | Should -Be @('flagged@contoso.com', 'class@contoso.com')
+            Should -Invoke Add-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { @($Entity)[0].sum -eq 3 }
+        }
+
+        It 'reports every breach when the switch is <Name>' -ForEach @(
+            @{ Name = 'off'; Params = @{ InputValue = $false } }
+            @{ Name = 'missing, as on alerts saved before it existed'; Params = @{} }
+        ) {
+            Get-CippAlertBreachAlert @Params -TenantFilter 'contoso.onmicrosoft.com'
+            $script:Captured.Count | Should -Be 3
+        }
+
+        It 'reports an empty run when no breach exposed a password, so open items resolve' {
+            $script:Feed = @($script:Feed[0])
+            Get-CippAlertBreachAlert -InputValue $true -TenantFilter 'contoso.onmicrosoft.com'
+            $script:Traced | Should -Be 1
+            $script:Captured.Count | Should -Be 0
+        }
+    }
+
     It 'does not report a run when the feed lookup fails' {
         Mock Get-BreachInfo { throw 'geoipdb unavailable' }
         Get-CippAlertBreachAlert -TenantFilter 'contoso.onmicrosoft.com'

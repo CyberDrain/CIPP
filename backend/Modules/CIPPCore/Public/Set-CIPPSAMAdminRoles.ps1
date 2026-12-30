@@ -44,7 +44,12 @@ function Set-CIPPSAMAdminRoles {
         }
     }
 
-    if (($SAMRoles | Measure-Object).Count -gt 0 -and ($Tenants -contains $TenantFilter -or $Tenants -contains 'AllTenants' -or ($Tenants | Measure-Object).Count -eq 0)) {
+    # Tenants are saved by domain, callers pass the customerId
+    $Tenant = Get-Tenants -TenantFilter $TenantFilter -IncludeErrors
+    $TenantKeys = @($TenantFilter, $Tenant.customerId, $Tenant.defaultDomainName, $Tenant.initialDomainName)
+    $IsSelected = @($Tenants).Where({ $_ -in $TenantKeys }).Count -gt 0
+
+    if (($SAMRoles | Measure-Object).Count -gt 0 -and ($IsSelected -or $Tenants -contains 'AllTenants' -or ($Tenants | Measure-Object).Count -eq 0)) {
         $InitialRequests = @(
             [PSCustomObject]@{
                 id     = 'memberOf'

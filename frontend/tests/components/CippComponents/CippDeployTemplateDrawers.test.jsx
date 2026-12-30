@@ -59,6 +59,16 @@ describe('Deploy Contact Template drawer', () => {
     )
     expect(captured.fields.TemplateList.api.queryKey).not.toBe(connectorKey)
   })
+
+  it('reads the list that adding, editing or deleting a template reloads', () => {
+    render(<CippDeployContactTemplateDrawer />)
+
+    // Without excludeTenantFilter the picker adds the tenant to its key, and the reload misses it
+    expect(captured.fields.TemplateList.api).toMatchObject({
+      queryKey: 'Contact Templates',
+      excludeTenantFilter: true,
+    })
+  })
 })
 
 describe('Deploy Group Template drawer', () => {

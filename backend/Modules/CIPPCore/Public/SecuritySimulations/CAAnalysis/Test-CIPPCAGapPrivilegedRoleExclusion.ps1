@@ -38,12 +38,15 @@ function Test-CIPPCAGapPrivilegedRoleExclusion {
         $ExcludedLower = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
         foreach ($Entry in $ExcludedHighPriv) { $null = $ExcludedLower.Add($Entry.id) }
 
+        $TargetsAllApps = @($Policy.conditions.applications.includeApplications) -contains 'All'
         $CoveringPolicy = $null
         foreach ($Other in @($Context.Policies)) {
             if ($Other.id -eq $Policy.id -or $Other.state -eq 'disabled') { continue }
             $OtherUsers = $Other.conditions.users
             $EnforcesMfa = (@($Other.grantControls.builtInControls) -contains 'mfa') -or ($null -ne $Other.grantControls.authenticationStrength)
             if (-not $EnforcesMfa) { continue }
+            # a policy for some applications is no cover for an exemption from one for every application
+            if ($TargetsAllApps -and @($Other.conditions.applications.includeApplications) -notcontains 'All') { continue }
             $IncludeRoles = @($OtherUsers.includeRoles | ForEach-Object { "$_".ToLowerInvariant() })
             $IncludesViaRoles = @($ExcludedLower | Where-Object { $IncludeRoles -notcontains $_.ToLowerInvariant() }).Count -eq 0
             $OtherExcludeRoles = @($OtherUsers.excludeRoles | ForEach-Object { "$_".ToLowerInvariant() })
@@ -61,7 +64,6 @@ function Test-CIPPCAGapPrivilegedRoleExclusion {
         $RequiresMfa = ($Controls -contains 'mfa') -or ($null -ne $Policy.grantControls.authenticationStrength)
         $Blocks = $Controls -contains 'block'
         $TargetsSecurityRegistration = @($Policy.conditions.applications.includeUserActions) -contains $RegisterSecurityInfo
-        $TargetsAllApps = @($Policy.conditions.applications.includeApplications) -contains 'All'
 
         $Severity = if ($HasCritical) { 'Critical' } else { 'High' }
         if ($TargetsSecurityRegistration) {
@@ -83,7 +85,7 @@ function Test-CIPPCAGapPrivilegedRoleExclusion {
         } elseif ($CoveringPolicy) {
             " A separate policy that covers these roles, $($CoveringPolicy.displayName), is report-only and does not enforce anything."
         } else {
-            ' No other policy requires multifactor authentication from these roles, so the exemption leaves them without that protection.'
+            ' No other policy requires multifactor authentication from these roles for all of the same applications, so the exemption leaves them without that protection.'
         }
 
         $TitleSuffix = ''

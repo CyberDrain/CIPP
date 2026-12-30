@@ -11,14 +11,14 @@ BeforeAll {
     $script:UserAdmin = 'fe930be7-5e62-47db-91af-98c3a49a38b1'
 
     function New-MfaPolicy {
-        param([string]$Name, [string]$State = 'enabled', [string[]]$IncludeUsers = @(), [string[]]$IncludeRoles = @(), [string[]]$ExcludeRoles = @())
+        param([string]$Name, [string]$State = 'enabled', [string[]]$IncludeUsers = @(), [string[]]$IncludeRoles = @(), [string[]]$ExcludeRoles = @(), [string[]]$Apps = @('All'))
         [pscustomobject]@{
             id            = $Name
             displayName   = $Name
             state         = $State
             conditions    = [pscustomobject]@{
                 users        = [pscustomobject]@{ includeUsers = $IncludeUsers; includeRoles = $IncludeRoles; excludeRoles = $ExcludeRoles }
-                applications = [pscustomobject]@{ includeApplications = @('All'); includeUserActions = @() }
+                applications = [pscustomobject]@{ includeApplications = $Apps; includeUserActions = @() }
             }
             grantControls = [pscustomobject]@{ builtInControls = @('mfa'); authenticationStrength = $null }
         }
@@ -72,6 +72,20 @@ Describe 'Test-CIPPCAGapPrivilegedRoleExclusion' {
         $Finding = @(Get-Finding -Policies $Trial, $script:ReportOnly)
         $Finding[0].severity | Should -Be 'Info'
         $Finding[0].description | Should -Match 'MFA for admins \(trial\) \(report-only\), does appear to cover'
+    }
+
+    It 'reports an exemption from an all-apps policy when the other policy covers a single app' {
+        $Portal = New-MfaPolicy -Name 'MFA for admin portals' -IncludeRoles $script:UserAdmin -Apps 'MicrosoftAdminPortals'
+        $Finding = @(Get-Finding -Policies $script:Main, $Portal)
+        $Finding[0].severity | Should -Be 'High'
+        $Finding[0].title | Should -Be '1 privileged role(s) exempt from this policy'
+        $Finding[0].description | Should -Match 'from these roles for all of the same applications'
+    }
+
+    It 'accepts an all-apps policy as cover for an exemption from a single-app policy' {
+        $Portal = New-MfaPolicy -Name 'MFA for admin portals' -IncludeUsers 'All' -ExcludeRoles $script:UserAdmin -Apps 'MicrosoftAdminPortals'
+        $Finding = @(Get-Finding -Policies $Portal, $script:Enforced)
+        $Finding[0].severity | Should -Be 'Info'
     }
 
     It 'still reports an exemption no other policy covers' {

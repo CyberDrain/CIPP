@@ -67,6 +67,7 @@ function Start-UserSyncTimer {
         # Fetch members of each role group from the partner tenant
         # Use transitiveMembers to catch nested group memberships
         $UserRoleMap = @{} # UPN -> HashSet of auto roles
+        $UnreadRoles = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
 
         foreach ($GroupId in $RoleGroupIds) {
             try {
@@ -101,8 +102,9 @@ function Start-UserSyncTimer {
                     }
                 }
             } catch {
+                foreach ($Role in $GroupToRoles[$GroupId]) { [void]$UnreadRoles.Add($Role) }
                 $ErrorData = Get-CippException -Exception $_
-                Write-LogMessage -API $ApiName -tenant 'none' -message "Failed to fetch members of group $GroupId : $($ErrorData.NormalizedError)" -sev Warning -LogData $ErrorData
+                Write-LogMessage -API $ApiName -tenant 'none' -message "Failed to fetch members of group $GroupId, keeping its users' roles from the last sync: $($ErrorData.NormalizedError)" -sev Warning -LogData $ErrorData
             }
         }
 
@@ -119,6 +121,22 @@ function Start-UserSyncTimer {
                 $ExistingLookup[$Key] = [System.Collections.Generic.List[object]]::new()
             }
             $ExistingLookup[$Key].Add($Existing)
+        }
+
+        # A group that could not be read keeps the roles it gave at the last sync, rather than removing them.
+        if ($UnreadRoles.Count -gt 0) {
+            foreach ($Existing in $ExistingUsers) {
+                if (-not $Existing.AutoRoles) { continue }
+                try { $PreviousRoles = @($Existing.AutoRoles | ConvertFrom-Json -ErrorAction Stop) } catch { continue }
+                $Key = $Existing.RowKey.ToLower()
+                foreach ($Role in $PreviousRoles) {
+                    if (-not $UnreadRoles.Contains($Role)) { continue }
+                    if (-not $UserRoleMap.ContainsKey($Key)) {
+                        $UserRoleMap[$Key] = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+                    }
+                    [void]$UserRoleMap[$Key].Add($Role)
+                }
+            }
         }
 
         $Now = (Get-Date).ToUniversalTime().ToString('o')

@@ -181,3 +181,48 @@ Describe 'Start-UserSyncTimer - B2B guest keying' {
         }
     }
 }
+
+Describe 'Start-UserSyncTimer - a role group that cannot be read' {
+    BeforeEach {
+        $script:AccessGroups = @(
+            [pscustomobject]@{ PartitionKey = 'AccessRoleGroups'; RowKey = 'editor'; GroupId = 'grp-editor' }
+            [pscustomobject]@{ PartitionKey = 'AccessRoleGroups'; RowKey = 'readonly'; GroupId = 'grp-readonly' }
+        )
+        $script:ExistingUsers = @(
+            [pscustomobject]@{ PartitionKey = 'User'; RowKey = 'auto@contoso.com'; Roles = '["editor"]'; AutoRoles = '["editor"]'; ManualRoles = '[]'; Source = 'Auto' }
+            [pscustomobject]@{ PartitionKey = 'User'; RowKey = 'both@contoso.com'; Roles = '["editor","readonly"]'; AutoRoles = '["editor"]'; ManualRoles = '["readonly"]'; Source = 'Both' }
+            [pscustomobject]@{ PartitionKey = 'User'; RowKey = 'left@contoso.com'; Roles = '["readonly"]'; AutoRoles = '["readonly"]'; ManualRoles = '[]'; Source = 'Auto' }
+        )
+
+        Mock -CommandName Write-LogMessage -MockWith { }
+        Mock -CommandName Add-CIPPAzDataTableEntity -MockWith { }
+        Mock -CommandName Remove-CIPPAzDataTableEntity -MockWith { }
+        Mock -CommandName Get-CIPPAzDataTableEntity -MockWith {
+            switch ($TableName) {
+                'AccessRoleGroups' { return $script:AccessGroups }
+                'CustomRoles' { return @() }
+                'allowedUsers' { return $script:ExistingUsers }
+                default { return @() }
+            }
+        }
+        Mock -CommandName New-GraphGetRequest -MockWith {
+            if ($uri -like '*grp-editor*') { throw 'Request_ResourceNotFound' }
+            return @([pscustomobject]@{ '@odata.type' = '#microsoft.graph.user'; userPrincipalName = 'new@contoso.com'; accountEnabled = $true })
+        }
+        $null = Start-UserSyncTimer
+    }
+
+    It 'keeps the auto user it can no longer confirm' {
+        Should -Invoke Remove-CIPPAzDataTableEntity -Times 0 -Exactly -ParameterFilter { $Entity.RowKey -eq 'auto@contoso.com' }
+        Should -Invoke Add-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { $Entity.RowKey -eq 'auto@contoso.com' -and $Entity.AutoRoles -eq '["editor"]' -and $Entity.Source -eq 'Auto' }
+    }
+
+    It 'keeps the auto role of a user who also has manual roles' {
+        Should -Invoke Add-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { $Entity.RowKey -eq 'both@contoso.com' -and $Entity.Roles -eq '["editor","readonly"]' -and $Entity.Source -eq 'Both' }
+    }
+
+    It 'still removes users who left a group it could read, and adds new members' {
+        Should -Invoke Remove-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { $Entity.RowKey -eq 'left@contoso.com' }
+        Should -Invoke Add-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { $Entity.RowKey -eq 'new@contoso.com' -and $Entity.Roles -eq '["readonly"]' }
+    }
+}

@@ -46,15 +46,19 @@ function Push-StoreMailboxRules {
             }
         }
 
+        $Unread, $AllRules = $AllRules.Where({ $_.UnreadMailboxes }, 'Split')
+
         Write-Information "Aggregated $($AllRules.Count) total mailbox rules"
 
         # Store all rules
         if ($AllRules.Count -gt 0) {
             $AllRules | Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'MailboxRules' -AddCount
             Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message "Cached $($AllRules.Count) mailbox rules" -sev Info
+        } elseif ($Unread.Count -gt 0) {
+            Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message "$(($Unread.UnreadMailboxes | Measure-Object -Sum).Sum) mailboxes could not be read for mailbox rules and the rest have none; preserving the previous cache" -sev Warning
         } else {
-            # Store empty result to indicate successful check with no rules
-            @() | Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'MailboxRules' -AddCount
+            # Every mailbox answered and none has a rule
+            @() | Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'MailboxRules' -AddCount -ClearOnEmpty
             Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message 'No mailbox rules found to cache' -sev Info
         }
 

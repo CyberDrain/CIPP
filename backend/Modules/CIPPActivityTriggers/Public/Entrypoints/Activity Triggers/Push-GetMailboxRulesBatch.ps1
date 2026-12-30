@@ -31,7 +31,8 @@ function Push-GetMailboxRulesBatch {
             }
         }
 
-        $Rules = @(New-ExoBulkRequest -tenantid $TenantFilter -cmdletArray @($Request) -MaxConcurrency 16).Where({ $_.Identity })
+        $Results = @(New-ExoBulkRequest -tenantid $TenantFilter -cmdletArray @($Request) -MaxConcurrency 16)
+        $Rules = $Results.Where({ $_.Identity })
 
         Write-Information "Retrieved $($Rules.Count) rules from batch $BatchNumber/$TotalBatches"
 
@@ -45,6 +46,12 @@ function Push-GetMailboxRulesBatch {
             }
             return , $RulesWithMetadata
         } else {
+            # A mailbox that could not be read comes back as an error row, or not at all, and looks like one without rules
+            $Answered = [System.Collections.Generic.HashSet[string]]::new([string[]]@($Results.Where({ -not $_.error }).OperationGuid), [System.StringComparer]::OrdinalIgnoreCase)
+            $Unread = @($Mailboxes).Where({ -not $Answered.Contains($_) }).Count
+            # Tells Push-StoreMailboxRules that this batch does not prove the tenant has no rules
+            if ($Unread -gt 0) { return , @([PSCustomObject]@{ UnreadMailboxes = $Unread }) }
+
             Write-Information "No rules found in batch $BatchNumber/$TotalBatches"
             return , @()
         }

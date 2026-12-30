@@ -4,7 +4,7 @@ function Resolve-CIPPGroupOwner {
         Resolves group owners to directory object ids in a tenant
     .DESCRIPTION
         Each owner is a directory object id, an enterprise app's application ID or a user's sign-in name, as a string
-        or a { label, value } option. Throws naming every owner the tenant does not have.
+        or a { label, value } option, variables allowed. Throws naming every owner the tenant does not have.
     .FUNCTIONALITY
         Internal
     #>
@@ -14,7 +14,7 @@ function Resolve-CIPPGroupOwner {
         [string]$TenantFilter
     )
 
-    $Names = @(foreach ($Owner in @($Owners)) { "$($Owner.value ?? $Owner)".Trim() }).Where({ $_ })
+    $Names = @(foreach ($Owner in @($Owners)) { (Get-CIPPTextReplacement -TenantFilter $TenantFilter -Text "$($Owner.value ?? $Owner)").Trim() }).Where({ $_ })
     if ($Names.Count -eq 0) { return }
     $Requests = for ($i = 0; $i -lt $Names.Count; $i++) {
         if ($Names[$i] -as [guid]) {

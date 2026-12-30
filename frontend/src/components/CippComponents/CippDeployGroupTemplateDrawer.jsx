@@ -73,6 +73,7 @@ export const CippDeployGroupTemplateDrawer = ({
         formControl.setValue("aliases", t.aliases, { shouldValidate: true });
         formControl.setValue("hideFromGAL", t.hideFromGAL, { shouldValidate: true });
         formControl.setValue("subscribeMembers", t.subscribeMembers, { shouldValidate: true });
+        formControl.setValue("owners", t.owners || [], { shouldValidate: true });
       }, 100);
     }
   }, [watcher]);
@@ -169,6 +170,7 @@ export const CippDeployGroupTemplateDrawer = ({
                   aliases: "aliases",
                   hideFromGAL: "hideFromGAL",
                   subscribeMembers: "subscribeMembers",
+                  owners: "owners",
                 },
                 showRefresh: true,
               }}
@@ -221,6 +223,30 @@ export const CippDeployGroupTemplateDrawer = ({
                 name="allowExternal"
                 label="Allow external emails to the group"
                 formControl={formControl}
+              />
+            </Grid>
+          </CippFormCondition>
+          <CippFormCondition
+            field="groupType"
+            compareType="isOneOf"
+            compareValue={["azureRole", "generic", "m365", "dynamic"]}
+            formControl={formControl}
+          >
+            <Grid size={12}>
+              <CippFormComponent
+                type="autoComplete"
+                name="owners"
+                label="Owners"
+                formControl={formControl}
+                multiple={true}
+                creatable={true}
+                options={[
+                  {
+                    label: "Intune Provisioning Client",
+                    value: "f1346770-5b25-470b-88bd-d5744ab7952c",
+                  },
+                ]}
+                helperText="Type a user's sign-in name (variables allowed, e.g. admin@%tenantfilter%) or an enterprise app's application ID."
               />
             </Grid>
           </CippFormCondition>

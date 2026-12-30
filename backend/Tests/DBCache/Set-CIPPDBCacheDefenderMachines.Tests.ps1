@@ -119,11 +119,11 @@ Describe 'Set-CIPPDBCacheDefenderMachines' {
     }
 
     It 'maps Defender antivirus modes' {
-        $Modes = @('0', '1', '2', '3', '4', '5', '')
+        $Modes = @('0', '1', '2', '3', '4', '5', '', '-', '-1', '6')
         Set-Page $script:MachinesUri @(foreach ($Mode in $Modes) { New-Machine "m$Mode" })
         Set-Page $script:AvUri @(foreach ($Mode in $Modes) { New-Av "m$Mode" -Mode $Mode })
         Set-CIPPDBCacheDefenderMachines -TenantFilter 'contoso.com'
-        $script:Write.Rows.avMode | Should -Be @('Active', 'Passive', 'Disabled', 'Other', 'EDR Blocked', 'Passive Audit', 'Other')
+        $script:Write.Rows.avMode | Should -Be @('Active', 'Passive', 'Disabled', 'Other', 'EDR Blocked', 'Passive Audit', 'Other', 'Other', 'Other', 'Other')
     }
 
     It 'keeps the freshest duplicate antivirus record whatever the order, deciding on <Name>' -ForEach @(

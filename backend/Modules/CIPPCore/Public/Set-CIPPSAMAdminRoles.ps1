@@ -136,7 +136,7 @@ function Set-CIPPSAMAdminRoles {
             $LogMessage = @{
                 'API'      = 'Set-CIPPSAMAdminRoles'
                 'tenant'   = $TenantFilter
-                'tenantid' = (Get-Tenants -TenantFilter $TenantFilter -IncludeErrors).custom
+                'tenantid' = $Tenant.customerId
                 'message'  = ''
                 'LogData'  = $ActionLogs
             }

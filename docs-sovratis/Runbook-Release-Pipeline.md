@@ -63,7 +63,7 @@ az webapp config set -n <webapp> -g <rg> --generic-configurations '{\"acrUseMana
 
 ### 4. Turn off the upstream workflows you do not want
 
-The fork inherited about 30 workflows. At minimum disable the ones that build or push images or sync to CyberDrain repositories: `release-container`, `dev-container`, `nightly-container`, `preview-container`, `preview-cleanup`, `sync-legacy-backend-repository`, `sync-legacy-frontend-repository`, and the scheduled `update-*` jobs. In the GitHub UI: Actions > workflow > "..." > Disable. (Left unchanged in the repository on purpose, to keep the upstream diff small.)
+The fork inherited about 30 workflows. At minimum disable the ones that build or push images: `release-container`, `dev-container`, `nightly-container`, `preview-container`, `preview-cleanup`, and the scheduled `update-*` jobs. In the GitHub UI: Actions > workflow > "..." > Disable. (Left unchanged in the repository on purpose, to keep the upstream diff small.)
 
 ## Releasing
 

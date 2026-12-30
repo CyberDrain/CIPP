@@ -41,7 +41,7 @@ const modeConfig = {
   Standards: {
     label: 'Standards',
     types: ['StandardsTemplate', 'StandardsTemplateV2'],
-    tenantSource: true,
+    tenantSource: false,
     relatedQueryKeys: ['listStandardTemplates'],
   },
   ReportBuilder: {
@@ -123,9 +123,7 @@ export const CippPolicyImportDrawer = ({
     url:
       mode === 'ConditionalAccess'
         ? `/api/ListConditionalAccessPolicies?TenantFilter=${tenantFilter?.value || ''}`
-        : mode === 'Standards'
-          ? `/api/listStandardTemplates?TenantFilter=${tenantFilter?.value || ''}`
-          : `/api/ListIntunePolicy?type=ESP&TenantFilter=${tenantFilter?.value || ''}`,
+        : `/api/ListIntunePolicy?type=ESP&TenantFilter=${tenantFilter?.value || ''}`,
     queryKey: `TenantPolicies-${mode}-${tenantFilter?.value || 'none'}`,
     waiting: sourceMode === 'tenant' && !!tenantFilter?.value,
   })
@@ -160,16 +158,6 @@ export const CippPolicyImportDrawer = ({
             tenantFilter: tenantFilter?.value,
             ...captureOptions,
             ...policyData,
-          },
-        })
-      } else if (mode === 'Standards') {
-        // For Standards templates, clone the template
-        importPolicy.mutate({
-          url: '/api/AddStandardsTemplate',
-          data: {
-            tenantFilter: tenantFilter?.value,
-            templateId: policy.GUID,
-            clone: true,
           },
         })
       } else {
@@ -316,16 +304,15 @@ export const CippPolicyImportDrawer = ({
                   allTenants={false}
                   type="single"
                 />
-                {mode !== 'Standards' &&
-                  TEMPLATE_CAPTURE_FIELDS.map(({ condition, ...field }) =>
-                    condition ? (
-                      <CippFormCondition key={field.name} {...condition} formControl={formControl}>
-                        <CippFormComponent {...field} formControl={formControl} />
-                      </CippFormCondition>
-                    ) : (
-                      <CippFormComponent key={field.name} {...field} formControl={formControl} />
-                    )
-                  )}
+                {TEMPLATE_CAPTURE_FIELDS.map(({ condition, ...field }) =>
+                  condition ? (
+                    <CippFormCondition key={field.name} {...condition} formControl={formControl}>
+                      <CippFormComponent {...field} formControl={formControl} />
+                    </CippFormCondition>
+                  ) : (
+                    <CippFormComponent key={field.name} {...field} formControl={formControl} />
+                  )
+                )}
               </Box>
 
               <TextField
@@ -438,13 +425,7 @@ export const CippPolicyImportDrawer = ({
         <DialogContent>
           <CippJsonView
             object={viewingPolicy || {}}
-            type={
-              mode === 'ConditionalAccess'
-                ? 'conditionalaccess'
-                : mode === 'Standards'
-                  ? 'standards'
-                  : 'intune'
-            }
+            type={mode === 'ConditionalAccess' ? 'conditionalaccess' : 'intune'}
             defaultOpen={true}
           />
         </DialogContent>

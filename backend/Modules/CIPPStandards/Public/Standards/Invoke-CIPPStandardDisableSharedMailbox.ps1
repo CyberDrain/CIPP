@@ -85,9 +85,9 @@ function Invoke-CIPPStandardDisableSharedMailbox {
             try {
                 $BulkResults = New-GraphBulkRequest -tenantid $Tenant -Requests @($BulkRequests)
 
-                for ($i = 0; $i -lt $BulkResults.Count; $i++) {
-                    $result = $BulkResults[$i]
-                    $Mailbox = $SharedMailboxList[$i]
+                # Graph returns batch replies in any order
+                foreach ($result in $BulkResults) {
+                    $Mailbox = $SharedMailboxList[[int]$result.id]
 
                     if ($result.status -eq 200 -or $result.status -eq 204) {
                         Write-LogMessage -API 'Standards' -tenant $Tenant -message "Entra account for shared mailbox $($Mailbox.DisplayName) ($($Mailbox.ExternalDirectoryObjectId)) disabled." -sev Info

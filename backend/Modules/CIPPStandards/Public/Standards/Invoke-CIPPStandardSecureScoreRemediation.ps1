@@ -151,9 +151,9 @@ function Invoke-CIPPStandardSecureScoreRemediation {
                 $BulkResults = New-GraphBulkRequest -tenantid $Tenant -Requests @($BulkRequests)
 
                 $UpdatedControls = [System.Collections.Generic.List[string]]::new()
-                for ($i = 0; $i -lt $BulkResults.Count; $i++) {
-                    $result = $BulkResults[$i]
-                    $Control = $ControlsNeedingUpdate[$i]
+                # Graph returns batch replies in any order
+                foreach ($result in $BulkResults) {
+                    $Control = $ControlsNeedingUpdate[[int]$result.id - 1]
 
                     if ($result.status -eq 200 -or $result.status -eq 204) {
                         $UpdatedControls.Add("$($Control.ControlName) -> $($Control.State)")

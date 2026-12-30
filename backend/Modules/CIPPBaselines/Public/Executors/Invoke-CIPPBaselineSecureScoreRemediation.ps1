@@ -40,12 +40,12 @@ function Invoke-CIPPBaselineSecureScoreRemediation {
         })
     $Results = New-GraphBulkRequest -tenantid $TenantFilter -Requests @($Requests)
     $Failures = 0
-    for ($i = 0; $i -lt @($Results).Count; $i++) {
-        $Result = @($Results)[$i]
+    # Graph returns batch replies in any order
+    foreach ($Result in $Results) {
         if ($Result.status -notin @(200, 204)) {
             $Failures++
             $ErrorText = $(if ($Result.body.error.message) { "$($Result.body.error.message)" } else { "status $($Result.status)" })
-            Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "Secure score control '$($Controls[$i].Control)' write failed: $ErrorText" -Sev 'Error'
+            Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "Secure score control '$($Controls[[int]$Result.id - 1].Control)' write failed: $ErrorText" -Sev 'Error'
         }
     }
     if ($Failures -ge $Controls.Count) { throw "Every secure score control write failed for $TenantFilter - see the log for the first error." }

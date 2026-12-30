@@ -48,8 +48,8 @@ function Invoke-CIPPStandardUserPreferredLanguage {
     if ($Settings.remediate -eq $true) {
         $UpdateDB = $false
         if (($IncorrectUsers | Measure-Object).Count -gt 0) {
-            try {
-                foreach ($user in $IncorrectUsers) {
+            foreach ($user in $IncorrectUsers) {
+                try {
                     $cmdParams = @{
                         tenantid    = $Tenant
                         uri         = "https://graph.microsoft.com/beta/users/$($user.userPrincipalName)"
@@ -63,10 +63,10 @@ function Invoke-CIPPStandardUserPreferredLanguage {
                     $null = New-GraphPOSTRequest @cmdParams
                     Write-LogMessage -API 'Standards' -tenant $Tenant -message "Preferred language for $($user.userPrincipalName) has been set to $preferredLanguage" -sev Info
                     $UpdateDB = $true
+                } catch {
+                    $ErrorMessage = Get-NormalizedError -Message $_.Exception.Message
+                    Write-LogMessage -API 'Standards' -tenant $Tenant -message "Failed to set preferred language to $preferredLanguage for $($user.userPrincipalName). Error: $ErrorMessage" -sev Error -LogData $ErrorMessage
                 }
-            } catch {
-                $ErrorMessage = Get-NormalizedError -Message $_.Exception.Message
-                Write-LogMessage -API 'Standards' -tenant $Tenant -message "Failed to set preferred language to $preferredLanguage for all users." -sev Error -LogData $ErrorMessage
             }
 
             # Refresh user cache after remediation only if changes were made

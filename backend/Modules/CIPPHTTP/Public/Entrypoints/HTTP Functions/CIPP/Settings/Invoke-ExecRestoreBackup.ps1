@@ -93,6 +93,12 @@ function Invoke-ExecRestoreBackup {
                         $Value = $Property.Value
                         $Entity[$Property.Name] = if ($null -ne $Value -and $AzureTableTypes -contains $Value.GetType()) { $Value } else { [string]$Value }
                     }
+                    # [SOVRATIS OVERRIDE START]
+                    # Backups hold envelopes for protected properties; the write below encrypts, so open them first.
+                    # A row that cannot be decrypted is reported as skipped instead of being stored unusable.
+                    $Entity = ConvertFrom-SovratisBackupEntity -Table $_.table -Entity $Entity
+                    if ($null -eq $Entity) { $null = $SkippedTables.Add([string]$_.table); return }
+                    # [SOVRATIS OVERRIDE END]
                     $Table = Get-CippTable -tablename $_.table
                     # Rows of an older backup may be the parts of a split entity; they are written as they are.
                     Add-CIPPAzDataTableEntity @Table -Entity $Entity -Force

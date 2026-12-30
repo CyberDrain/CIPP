@@ -11,6 +11,7 @@
         'Invoke-SovratisEncryption'
         'Protect-SovratisEntity'
         'Unprotect-SovratisEntity'
+        'ConvertFrom-SovratisBackupEntity'
         'Get-SovratisEncryptionPolicy'
         'Initialize-SovratisRootKey'
     )

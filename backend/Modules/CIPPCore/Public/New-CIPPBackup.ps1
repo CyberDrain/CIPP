@@ -144,7 +144,12 @@ function New-CIPPBackup {
                     if ($BackupTable -eq 'ScheduledTasks') {
                         Get-CIPPAzDataTableEntity @Table -Filter "TaskState ne 'Completed'" -Stream | & $Emit
                     } else {
-                        Get-CIPPAzDataTableEntity @Table -Stream | & $Emit
+                        # [SOVRATIS OVERRIDE START]
+                        # Reads through the wrapper are decrypted. Encrypt protected properties again, so that a backup blob
+                        # never holds them in clear. Pass-through for every table that is not in Config/EncryptionPolicy.json.
+                        # upstream: Get-CIPPAzDataTableEntity @Table -Stream | & $Emit
+                        Get-CIPPAzDataTableEntity @Table -Stream | Protect-SovratisEntity -Table $BackupTable | & $Emit
+                        # [SOVRATIS OVERRIDE END]
                     }
                 }
                 # GDAP tenants are rebuilt from the partner's relationships; exclusions and direct tenants

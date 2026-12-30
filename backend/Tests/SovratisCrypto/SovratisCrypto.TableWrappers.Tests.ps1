@@ -66,6 +66,29 @@ Describe 'Table wrappers with SovratisCrypto hooks' {
         $script:Raw['ApiClients|ApiClients|app1'].Row.Role = 'superadmin'
         @(Get-CIPPAzDataTableEntity @T -ErrorAction SilentlyContinue).Count | Should -Be 0
     }
+    It 'restores a backed-up envelope to the same clear values, encrypted once' {
+        $T = Get-CippTable -tablename 'ApiClients'
+        $Clear = @{ PartitionKey = 'ApiClients'; RowKey = 'app1'; AppName = 'Reporter'; Role = 'readonly'; IPRange = '["10.0.0.0/8"]' }
+        Add-CIPPAzDataTableEntity @T -Entity $Clear -Force
+        # what New-CIPPBackup writes: read through the wrapper, protected again
+        $Backup = Get-CIPPAzDataTableEntity @T | Protect-SovratisEntity -Table 'ApiClients'
+        $Backup.Role | Should -BeLike 'sov1.*'; $Backup.IPRange | Should -BeLike 'sov1.*'
+        $Row = @{}; foreach ($P in $Backup.PSObject.Properties) { $Row[$P.Name] = $P.Value }
+        $script:Raw = @{}
+        Add-CIPPAzDataTableEntity @T -Entity (ConvertFrom-SovratisBackupEntity -Table 'ApiClients' -Entity $Row) -Force
+        $script:Raw['ApiClients|ApiClients|app1'].Row.Role | Should -BeLike 'sov1.*'
+        $R = Get-CIPPAzDataTableEntity @T
+        $R.Role | Should -Be 'readonly'; $R.IPRange | Should -Be '["10.0.0.0/8"]'
+    }
+    It 'passes clear backup rows and other tables through the restore hook' {
+        (ConvertFrom-SovratisBackupEntity -Table 'ApiClients' -Entity @{ PartitionKey = 'ApiClients'; RowKey = 'a'; Role = 'readonly' }).Role | Should -Be 'readonly'
+        (ConvertFrom-SovratisBackupEntity -Table 'Config' -Entity @{ PartitionKey = 'c'; RowKey = 'a'; Role = 'sov1.x' }).Role | Should -Be 'sov1.x'
+    }
+    It 'drops a backup row whose envelope was moved to another client' {
+        $E = @{ PartitionKey = 'ApiClients'; RowKey = 'app1'; Role = 'superadmin' } | Protect-SovratisEntity -Table 'ApiClients'
+        $Moved = @{ PartitionKey = 'ApiClients'; RowKey = 'app2'; Role = $E.Role }
+        ConvertFrom-SovratisBackupEntity -Table 'ApiClients' -Entity $Moved -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
+    }
     It 'carries -Count through unchanged' {
         function Get-AzDataTableLargeEntity { param($Context, $Filter, $Property, $First, $Skip, $Sort, [switch]$Count, $MaxRetries) 7 }
         (Get-CIPPAzDataTableEntity -Context ([pscustomobject]@{ TableName = 'CippReportingDB' }) -Count) | Should -Be 7

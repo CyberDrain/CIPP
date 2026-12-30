@@ -59,7 +59,7 @@ Breach data reaches CIPP in two ways, on demand from the lookup pages and on a s
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Tenant Breach Lookup | Runs a breach search across every domain in the selected tenant and stores the results for later viewing.                                                                   |
 | Breach Lookup        | Checks a single email address or domain on demand.                                                                                                                          |
-| Breach alert         | The **Alert on (new) potentially breached passwords** alert runs a tenant breach search on its schedule and raises an alert when new breaches are found since the last run. |
+| Breach alert         | The **Alert on (new) breached accounts** alert runs a tenant breach search on its schedule and raises an alert when new breaches are found since the last run. |
 
 {% hint style="info" %}
 A tenant breach search runs as a background job and can take up to 24 hours to complete, so the confirmation message means the search has been queued rather than finished. Results appear on the Tenant Breach Lookup page once available.

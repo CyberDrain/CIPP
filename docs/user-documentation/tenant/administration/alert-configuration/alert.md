@@ -187,7 +187,7 @@ The **Alert on Rogue Apps detected** alert checks tenants against a list of know
 {% endhint %}
 
 {% hint style="info" %}
-The **Alert on (new) potentially breached passwords** alert reports every known breach that includes an address in the tenant's domains, also when no password was exposed. Turn on **Only alert when a password was exposed** to report only breaches where the feed has a password for the account, or where the breached service leaked passwords. Turning it on closes open alerts that do not match, and turning it off again notifies about those once more. Use one setting per tenant: two breach alerts that cover the same tenant with different settings share their history, so they keep notifying about breaches you already know. The [tenant-breach-lookup.md](../../../tools/dark-web-tools/tenant-breach-lookup.md "mention") page always shows every breach.
+The **Alert on (new) breached accounts** alert reports every known breach that includes an address in the tenant's domains, also when no password was exposed. Turn on **Only alert when a password was exposed** to report only breaches where the feed has a password for the account, or where the breached service leaked passwords. Turning it on closes open alerts that do not match, and turning it off again notifies about those once more. Use one setting per tenant: two breach alerts that cover the same tenant with different settings share their history, so they keep notifying about breaches you already know. The [tenant-breach-lookup.md](../../../tools/dark-web-tools/tenant-breach-lookup.md "mention") page always shows every breach.
 {% endhint %}
 
 {% hint style="info" %}

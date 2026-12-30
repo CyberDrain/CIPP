@@ -130,6 +130,12 @@ function Invoke-CIPPBecIPReview {
             New-CIPPBecCollectorResult -Data @() -Error "Mailbox activity failed: $((Get-NormalizedError -message $_.Exception.Message))"
         }
         & $KeepHeld ($Activity.Error ?? (& $CapFailure $Activity)) $Activity.Summary.Records $Results.MailActivitySummary.Records
+        # the new rows need who acted (which the verdicts weigh) and, after the analysis, where from, as the first run stamps them
+        $PartnerUsers = try { Get-CIPPPartnerUserLookup } catch { Write-Information "BEC IP review: partner user lookup unavailable: $($_.Exception.Message)"; @{} }
+        foreach ($Row in $Activity.Data) {
+            $Who = Resolve-CIPPAuditActor -Actor ([string]$Row.Actor) -PartnerUserLookup $PartnerUsers
+            $Row | Add-Member -NotePropertyMembers ([ordered]@{ ActorKind = $Who.Kind; ActorResolved = $Who.Actor }) -Force
+        }
         & $Mark 'MailActivity' $Activity
         & $Set 'MailActivity' @($Activity.Data)
         & $Set 'MailActivitySummary' $Activity.Summary
@@ -139,6 +145,13 @@ function Invoke-CIPPBecIPReview {
         $Current = 3
         & $Step 3 'running' 'In progress'
         $Analysis = Invoke-CIPPBecIPAnalysis -TenantFilter $TenantFilter -UserId $UserId -UserPrincipalName $UserName -Results $Results -Heuristics $Heuristics -WindowStart $StartDate -WindowEnd $EndDate -UsageLocation $UsageLocation -Anchor $UserName -Baseline $Results.IPBaseline -KnownPeers @($Results.IPPeers) -Overrides $CaseOverrides -ExtraPeers $ExtraPeers -TechnicianIPs $TechnicianIPs -TravelWindows @($Results.TravelWindows | Where-Object { $_ })
+        foreach ($Row in $Results.MailActivity) {
+            $Geo = $Analysis.Geo[[string]$Row.ClientIP]
+            $Country = $Geo.CountryOrRegion
+            $Foreign = if (-not $UsageLocation -or [string]::IsNullOrWhiteSpace($Country) -or $Country -eq 'Unknown') { $null }
+            else { $Country -ne $UsageLocation -and -not (Find-CIPPBecApprovedTravel -TravelWindows $Results.TravelWindows -Country $Country -When $Row.FirstSeen) }
+            $Row | Add-Member -NotePropertyMembers ([ordered]@{ Country = $Country; City = $Geo.City; ForeignLocation = $Foreign }) -Force
+        }
         & $Mark 'SignInBaseline' $Analysis.Baseline
         & $Mark 'IPGuidance' $Analysis.Guidance
         & $Mark 'IPPeers' $Analysis.PeersResult

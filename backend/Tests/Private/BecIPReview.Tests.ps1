@@ -20,11 +20,12 @@ BeforeAll {
     function Get-CIPPTable { param($TableName) @{ TableName = $TableName } }
     function Get-CIPPAzDataTableEntity { param($Filter, $Property, $TableName) }
     function Get-CIPPTenantLookup { @{} }
+    function Get-CIPPPartnerUserLookup { @{} }
     function Write-LogMessage { param($headers, $API, $tenant, $message, $sev, $LogData) }
     function Get-NormalizedError { param($message) $message }
     function Get-CippException { param($Exception) [pscustomobject]@{ NormalizedError = [string]$Exception.Exception.Message } }
     $env:CIPPRootPath = $RepoRoot
-    foreach ($File in @('ConvertTo-CIPPODataFilterValue.ps1', 'Authentication/ConvertTo-CIPPIPRange.ps1', 'BEC/ConvertTo-CIPPBecHostAddress.ps1', 'BEC/New-CIPPBecCollectorResult.ps1', 'BEC/Get-CIPPBecHeuristics.ps1', 'BEC/Get-CIPPBecErrorInfo.ps1', 'BEC/Get-CIPPBecScore.ps1', 'BEC/Get-CIPPBecAnalysisWindow.ps1', 'BEC/Set-CIPPBecIPVerdictStamp.ps1', 'BEC/Get-CIPPBecCorrelatedUserPeers.ps1', 'BEC/Invoke-CIPPBecIPReview.ps1')) {
+    foreach ($File in @('ConvertTo-CIPPODataFilterValue.ps1', 'Authentication/ConvertTo-CIPPIPRange.ps1', 'BEC/ConvertTo-CIPPBecHostAddress.ps1', 'BEC/New-CIPPBecCollectorResult.ps1', 'BEC/Get-CIPPBecHeuristics.ps1', 'BEC/Get-CIPPBecErrorInfo.ps1', 'BEC/Get-CIPPBecScore.ps1', 'BEC/Get-CIPPBecAnalysisWindow.ps1', 'BEC/Set-CIPPBecIPVerdictStamp.ps1', 'BEC/Get-CIPPBecCorrelatedUserPeers.ps1', 'BEC/Find-CIPPBecApprovedTravel.ps1', 'AuditLogs/Resolve-CIPPAuditActor.ps1', 'BEC/Invoke-CIPPBecIPReview.ps1')) {
         . (Join-Path $RepoRoot "Modules/CIPPCore/Public/$File")
     }
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/AsyncDeployment/Test-CIPPAsyncDeploymentOwner.ps1')
@@ -129,6 +130,35 @@ Describe 'Invoke-CIPPBecIPReview' {
         $script:Saved.Properties.LastIPReviewAt | Should -Not -BeNullOrEmpty
         @($script:Steps | Where-Object Status -EQ 'succeeded').Index | Should -Be @(0..5)
         $script:FinalStatus | Should -Be 'succeeded'
+    }
+
+    It 'puts the actor and location back on the re-read mailbox activity, so foreign access still scores' {
+        Mock Get-CIPPBecReport {
+            $Case = New-Case
+            $Case.Results | Add-Member -NotePropertyName TravelWindows -NotePropertyValue @([pscustomobject]@{ PolicyName = 'Trip'; Countries = @('NZ'); Start = '2026-09-17T00:00:00Z'; End = '2026-09-18T00:00:00Z' })
+            $Case
+        }
+        Mock Get-CIPPBecMailActivity {
+            $Row = { param($IP, $Actor) [pscustomobject]@{ Operation = 'MailItemsAccessed'; ClientIP = $IP; Actor = $Actor; Count = 1; FirstSeen = '2026-09-17T10:00:00Z' } }
+            $R = New-CIPPBecCollectorResult -Data @((& $Row '198.51.100.7' 'victim@contoso.com'), (& $Row '203.0.113.10' 'user_0123456789abcdef0123456789abcdef@contoso.onmicrosoft.com'), (& $Row '192.0.2.5' 'victim@contoso.com'), (& $Row '' 'victim@contoso.com'))
+            $R | Add-Member -NotePropertyMembers @{ Summary = [pscustomobject]@{ Records = 4 }; Records = @() } -Force
+            $R
+        }
+        Mock Invoke-CIPPBecIPAnalysis {
+            $script:KindsJudged = @($Results.MailActivity.ActorKind)
+            $Result = New-CIPPBecCollectorResult -Data @()
+            [pscustomobject]@{
+                Baseline = $Result; Guidance = $Result; PeersResult = $Result; Peers = @{}; Verdicts = @()
+                Geo = @{ '198.51.100.7' = @{ CountryOrRegion = 'NL'; City = 'Rotterdam' }; '203.0.113.10' = @{ CountryOrRegion = 'AU'; City = 'Perth' }; '192.0.2.5' = @{ CountryOrRegion = 'NZ'; City = 'Napier' } }
+            }
+        }
+        $null = Invoke-CIPPBecIPReview -TenantFilter 'contoso.com' -CaseId 'BEC-1'
+        $Rows = $script:Saved.Results.MailActivity
+        $Rows.Country | Should -Be @('NL', 'AU', 'NZ', $null)
+        $Rows[0].City | Should -Be 'Rotterdam'
+        $Rows.ForeignLocation | Should -Be @($true, $false, $false, $null) -Because 'NZ is covered by an approved trip and an unknown place is not foreign'
+        $script:KindsJudged | Should -Be @('User', 'Partner', 'User', 'User') -Because 'the verdicts weigh who acted'
+        ($script:Saved.Results.Score.Breakdown | Where-Object Signal -EQ 'SuspiciousMailActivity').Count | Should -Be 1
     }
 
     It 'reviews a case over its exact stored window, not ExtractedAt minus whole days' {

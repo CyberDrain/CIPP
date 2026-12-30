@@ -185,15 +185,13 @@ export const CippSharePointVersionCleanupFields = ({
 
   const siteProps = ApiGetCall({
     url: '/api/ListSiteProperties',
-    data: { ...tenantScope(tenantFilter), SiteUrl: siteUrl },
+    data: { ...tenantScope(tenantFilter), SiteUrl: siteUrl, InvalidateCIPPCache: true },
     queryKey: `VersionCleanupPolicy-${tenantFilter}-${siteUrl}`,
     waiting: canLoadPolicy,
+    staleTime: 0,
   })
 
-  const props =
-    siteProps.data && typeof siteProps.data === 'object' && !Array.isArray(siteProps.data)
-      ? siteProps.data
-      : null
+  const props = siteProps.data?.Results
   const policyLabel = formatVersionPolicy(props)
   const policyError =
     typeof siteProps.data === 'string'
@@ -236,7 +234,7 @@ export const CippSharePointVersionCleanupFields = ({
               Sync policy trims existing versions to this site&apos;s current version limits.
               Select a single site to preview those limits here.
             </Typography>
-          ) : siteProps.isFetching && !props ? (
+          ) : siteProps.isFetching ? (
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
               <CircularProgress size={16} />
               <Typography variant="body2">Loading this site&apos;s version policy…</Typography>

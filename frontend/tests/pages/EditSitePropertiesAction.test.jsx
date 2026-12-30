@@ -68,6 +68,7 @@ const site = (name, rootWebTemplate = 'Communication site') => ({
 })
 const alpha = site('Alpha')
 const bravo = site('Bravo')
+const team = site('Team', 'Group')
 
 const pages = [
   ['SharePoint', SharePointPage, 'Edit Site'],
@@ -90,7 +91,7 @@ const Host = ({ Page, label, row }) => {
       <button onClick={() => queryClient.invalidateQueries()}>refetch</button>
       {action && (
         <CippApiDialog
-          createDialog={{ open: true, handleClose: () => {} }}
+          createDialog={{ open: true, handleClose: () => setAction(null) }}
           title={label}
           api={action}
           row={row}
@@ -229,5 +230,61 @@ describe.each(pages)('Edit site on the %s page', (_, Page, label) => {
     const { dialog } = await openDialog(Page, label, alpha)
     await dialog.findByText(/Failed to load site properties/)
     expect(dialog.getByRole('button', { name: 'Confirm' })).toBeDisabled()
+  })
+
+  it('shows and sends what was saved when the same site is opened again', async () => {
+    let sharing = 'ExternalUserSharingOnly'
+    axios.get.mockImplementation(async (url, { params }) => ({
+      data:
+        url === '/api/ListSiteProperties'
+          ? {
+              Results: {
+                ...properties('Alpha', params.SiteUrl),
+                SharingCapability: sharing,
+              },
+            }
+          : [],
+    }))
+    const { user, dialog } = await openDialog(Page, label, alpha)
+    await waitFor(() =>
+      expect(dialog.getByRole('button', { name: 'Confirm' })).toBeEnabled()
+    )
+    await user.click(dialog.getByRole('button', { name: 'Close' }))
+
+    sharing = 'Disabled'
+    await user.click(screen.getByText('open'))
+    const reopened = within(await screen.findByRole('dialog'))
+    const confirm = reopened.getByRole('button', { name: 'Confirm' })
+    await waitFor(() => expect(confirm).toBeEnabled())
+    await user.click(confirm)
+    await waitFor(() => expect(posted()).toHaveLength(1))
+    expect(posted()[0].SharingCapability).toBe('Disabled')
+  })
+})
+
+describe('Bulk edit of a group-connected and another site', () => {
+  const hiddenForGroupSites = [
+    'SharingDomainRestrictionMode',
+    'OverrideTenantAnonymousLinkExpirationPolicy',
+    'InheritVersionPolicyFromTenant',
+  ]
+  // the first site decides which fields the dialog shows
+  it.each([
+    ['leaves out settings the dialog hides', [team, bravo], []],
+    ['sends settings the dialog shows', [bravo, team], hiddenForGroupSites],
+  ])('%s for the other site', async (_, rows, sent) => {
+    loadsProperties()
+    const { user, dialog } = await openDialog(SharePointPage, 'Edit Site', rows)
+    const confirm = dialog.getByRole('button', { name: 'Confirm' })
+    await waitFor(() => expect(confirm).toBeEnabled())
+    await user.click(confirm)
+
+    await waitFor(() => expect(posted()).toHaveLength(2))
+    const sentTo = (site) => {
+      const body = posted().find((b) => b.SiteUrl === site.webUrl)
+      return hiddenForGroupSites.filter((key) => key in body)
+    }
+    expect(sentTo(bravo)).toEqual(sent)
+    expect(sentTo(team)).toEqual([])
   })
 })

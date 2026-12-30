@@ -141,6 +141,9 @@ Describe '<Name> shared template writes' -ForEach @(
     @{ Name = 'Invoke-RemoveJITRoleTemplate'; Path = 'Identity/Administration/Users/Invoke-RemoveJITRoleTemplate.ps1'; Partition = 'JITRoleTemplate'; Writer = 'Remove-AzDataTableEntity' }
     @{ Name = 'Invoke-AddCustomScript'; Path = 'Tools/Custom-Scripts/Invoke-AddCustomScript.ps1'; Partition = 'CustomScript'; Writer = 'Add-CIPPAzDataTableEntity'; Body = @{ ScriptGuid = '11111111-1111-1111-1111-111111111111'; Action = 'DisableScript' } }
     @{ Name = 'Invoke-RemoveCustomScript'; Path = 'Tools/Custom-Scripts/Invoke-RemoveCustomScript.ps1'; Partition = 'CustomScript'; Writer = 'Remove-CIPPAzDataTableEntity'; Body = @{ ScriptGuid = '11111111-1111-1111-1111-111111111111' } }
+    @{ Name = 'Invoke-ExecSharePointTemplate'; Path = 'Teams-Sharepoint/Invoke-ExecSharePointTemplate.ps1'; Partition = 'SharePointTemplate'; Writer = 'Add-CIPPAzDataTableEntity'; Body = @{ Action = 'Save'; TemplateId = '11111111-1111-1111-1111-111111111111'; templateName = 'x' } }
+    @{ Name = 'Invoke-ExecSharePointTemplate'; Path = 'Teams-Sharepoint/Invoke-ExecSharePointTemplate.ps1'; Partition = 'SharePointTemplate'; Writer = 'Remove-CIPPAzDataTableEntity'; Body = @{ Action = 'Delete'; TemplateId = '11111111-1111-1111-1111-111111111111' } }
+    @{ Name = 'Invoke-ExecSharePointTemplate'; Path = 'Teams-Sharepoint/Invoke-ExecSharePointTemplate.ps1'; Partition = 'SharePointTemplate'; Writer = 'Remove-CIPPAzDataTableEntity'; Body = @{ Action = @('Delete', 'Get'); TemplateId = '11111111-1111-1111-1111-111111111111' } }
 ) {
     BeforeAll { . Import-Endpoint $Path }
     BeforeEach {
@@ -188,6 +191,35 @@ Describe 'Tenant-restricted callers creating templates' {
     It 'saves a template with no GUID' {
         (Invoke-Endpoint 'Invoke-AddTransportTemplate' @{ name = 'x' }).StatusCode | Should -Be 200
         Should -Invoke Add-CIPPAzDataTableEntity -Times 1
+    }
+}
+
+Describe 'Invoke-ExecSharePointTemplate for a tenant-restricted caller' {
+    BeforeAll { . Import-Endpoint 'Teams-Sharepoint/Invoke-ExecSharePointTemplate.ps1' }
+    BeforeEach {
+        $script:CallerPermissions = @('Sharepoint.Admin.ReadWrite')
+        $script:Rows = @([pscustomobject]@{ PartitionKey = 'SharePointTemplate'; RowKey = $script:TemplateId; JSON = '{"templateName":"x"}'; Timestamp = [DateTimeOffset]::UtcNow })
+        Set-CallerScope @('tenant-1')
+        Mock Add-CIPPAzDataTableEntity { }
+    }
+    AfterAll { $script:CippAllowedTenantsStorage = $null }
+
+    It 'saves a new template' {
+        (Invoke-Endpoint 'Invoke-ExecSharePointTemplate' @{ Action = 'Save'; templateName = 'x' }).StatusCode | Should -Be 200
+        Should -Invoke Add-CIPPAzDataTableEntity -Times 1 -Exactly
+    }
+
+    It 'still reads templates' {
+        Mock Get-CIPPAzDataTableEntity { $script:Rows }
+        $Response = Invoke-Endpoint 'Invoke-ExecSharePointTemplate' @{ Action = 'Get' }
+        $Response.StatusCode | Should -Be 200
+        ($Response.Body | ConvertFrom-Json).TemplateId | Should -Be $script:TemplateId
+    }
+
+    It 'logs a refused delete as a warning' {
+        Mock Write-LogMessage { }
+        (Invoke-Endpoint 'Invoke-ExecSharePointTemplate' @{ Action = 'Delete'; TemplateId = $script:TemplateId }).StatusCode | Should -Be 403
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $Sev -eq 'Warning' -and $tenant -eq 'Global' }
     }
 }
 

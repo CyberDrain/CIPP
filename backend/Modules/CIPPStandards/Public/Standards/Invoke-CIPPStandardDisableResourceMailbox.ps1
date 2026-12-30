@@ -86,9 +86,9 @@ function Invoke-CIPPStandardDisableResourceMailbox {
             try {
                 $BulkResults = New-GraphBulkRequest -tenantid $Tenant -Requests @($BulkRequests)
 
-                for ($i = 0; $i -lt $BulkResults.Count; $i++) {
-                    $result = $BulkResults[$i]
-                    $Mailbox = $ResourceMailboxList[$i]
+                # Graph returns batch replies in any order
+                foreach ($result in $BulkResults) {
+                    $Mailbox = $ResourceMailboxList[[int]$result.id]
 
                     if ($result.status -eq 200 -or $result.status -eq 204) {
                         Write-LogMessage -API 'Standards' -tenant $Tenant -message "Entra account for $($Mailbox.RecipientTypeDetails), $($Mailbox.DisplayName), $($Mailbox.UserPrincipalName) disabled." -sev Info

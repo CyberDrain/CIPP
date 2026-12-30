@@ -13,6 +13,7 @@ BeforeAll {
     function Get-CIPPAzDataTableEntity { param($Filter) }
     function Add-CIPPAzDataTableEntity { param($Entity, [switch]$Force) }
     function Get-CippException { param($Exception) @{ NormalizedError = "$($Exception.Exception.Message)" } }
+    function Get-CIPPTextReplacement { param($TenantFilter, $Text) $Text.Replace('%tenantfilter%', $TenantFilter) }
     function Test-CippPrivilegedUserRestricted { $false }
     . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Resolve-CIPPGroupOwner.ps1')
     . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/New-CIPPGroup.ps1')
@@ -55,6 +56,10 @@ Describe 'Group owners' {
     It 'names every owner the tenant does not have' {
         { Resolve-CIPPGroupOwner -TenantFilter $script:Tenant -Owners @('missing@contoso.com', 'admin@contoso.com', '11111111-1111-1111-1111-111111111111') } |
             Should -Throw '*not found in the tenant: missing@contoso.com, 11111111-1111-1111-1111-111111111111'
+    }
+
+    It 'fills in variables in a sign-in name' {
+        Resolve-CIPPGroupOwner -TenantFilter 'contoso.com' -Owners @('admin@%tenantfilter%') | Should -Be 'user-1'
     }
 
     It 'makes no lookups without owners' {

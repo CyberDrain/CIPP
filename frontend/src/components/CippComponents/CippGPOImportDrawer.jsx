@@ -97,15 +97,13 @@ export const CippGPOImportDrawer = ({
       >
         <Stack spacing={3}>
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            Export a Group Policy object as an XML report, either in Group
-            Policy Management (right-click the GPO, Save Report, XML) or with{' '}
+            In Group Policy Management, right-click the GPO and choose Save
+            Report as XML, or run{' '}
             <code>
               Get-GPOReport -Name &apos;GPO name&apos; -ReportType Xml -Path
               gpo.xml
             </code>
-            . CIPP checks it against Intune in the tenant you choose and builds
-            a settings catalog policy from the settings Intune supports. Nothing
-            is saved or deployed until you choose to.
+            .
           </Typography>
           <CippFormTenantSelector
             formControl={formControl}

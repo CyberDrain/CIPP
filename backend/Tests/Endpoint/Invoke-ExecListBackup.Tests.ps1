@@ -22,6 +22,7 @@ BeforeAll {
     function Test-CIPPAccess { param($Request, [switch]$TenantList) }
     function New-CIPPAzStorageRequest { [CmdletBinding()] param($Service, $Resource) }
 
+    . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Get-CIPPTenantLookup.ps1')
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Authentication/Select-CippAllowedTenantData.ps1')
     $Endpoint = Join-Path $RepoRoot 'Modules/CIPPHTTP/Public/Entrypoints/HTTP Functions/CIPP/Core/Invoke-ExecListBackup.ps1'
     $Accelerators = [psobject].Assembly.GetType('System.Management.Automation.TypeAccelerators')

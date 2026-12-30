@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { Fragment, useCallback, useState } from "react";
 import { CippIcons } from "../../utils/icon-registry";
 import {
   Box,
@@ -11,13 +11,8 @@ import {
   MenuItem,
   Typography,
 } from "@mui/material";
-import { useDispatch } from "react-redux";
-import axios from "axios";
-import { buildVersionedHeaders } from "../../utils/cippVersion";
-import { showToast } from "../../store/toasts";
-import { getCippError } from "../../utils/get-cipp-error";
-import { ConfirmationDialog } from "../confirmation-dialog";
 import { CippApiDialog } from "./CippApiDialog";
+import { useIsMutating } from "@tanstack/react-query";
 import { useDialog } from "../../hooks/use-dialog";
 import { ADD_CLIENT_SECRET_DEFAULTS, ADD_CLIENT_SECRET_FIELDS } from "./AppRegistrationActions.jsx";
 
@@ -46,16 +41,18 @@ export const CippCredentialExpandList = ({
   canAdd = false,
   onAdded,
 }) => {
-  const dispatch = useDispatch();
   const [menuAnchor, setMenuAnchor] = useState(null);
   const [menuCred, setMenuCred] = useState(null);
-  const [pendingKeyId, setPendingKeyId] = useState(null);
-  const [removalConfirmOpen, setRemovalConfirmOpen] = useState(false);
-  const [credPendingRemoval, setCredPendingRemoval] = useState(null);
-  const [removalSubmitting, setRemovalSubmitting] = useState(false);
   const addDialog = useDialog();
   const rotateDialog = useDialog();
   const [rotateCred, setRotateCred] = useState(null);
+  const removeDialog = useDialog();
+  const [removeCred, setRemoveCred] = useState(null);
+  const isRemoving =
+    useIsMutating({
+      predicate: ({ state: { variables } }) =>
+        variables?.data?.Action === "Remove" && variables.data.Id === graphObjectId,
+    }) > 0;
 
   const canAddSecret = canAdd && credentialType === "password";
   const canRotate = canRemove && credentialType === "password";
@@ -70,86 +67,14 @@ export const CippCredentialExpandList = ({
       ? "Remove this client secret? Applications using it will stop authenticating."
       : "Remove this certificate credential?";
 
-  const executeRemove = useCallback(
-    async (cred) => {
-      if (!cred?.keyId || !graphObjectId || !tenantFilter) {
-        return;
-      }
-      const keyId = cred.keyId;
-      setPendingKeyId(keyId);
-      try {
-        const response = await axios.post(
-          "/api/ExecManageAppCredentials",
-          {
-            tenantFilter,
-            Action: "Remove",
-            AppType: appType,
-            CredentialType: credentialType,
-            KeyId: keyId,
-            Id: graphObjectId,
-          },
-          { headers: await buildVersionedHeaders() },
-        );
-        const result = response.data?.Results;
-        const msg = result?.resultText || "Credential removed.";
-        const isError = result?.state === "error";
-        dispatch(
-          showToast({
-            title: isError ? "Error" : "Success",
-            message: msg,
-            toastError: isError ? new Error(msg) : undefined,
-          }),
-        );
-        if (!isError && typeof onRemoved === "function") {
-          onRemoved();
-        }
-      } catch (e) {
-        dispatch(
-          showToast({
-            title: "Error",
-            message: getCippError(e),
-            toastError: e,
-          }),
-        );
-      } finally {
-        setPendingKeyId(null);
-      }
-    },
-    [graphObjectId, tenantFilter, credentialType, appType, dispatch, onRemoved],
-  );
-
-  const openRemovalConfirm = useCallback(() => {
+  const openRemove = useCallback(() => {
     if (!menuCred) {
       return;
     }
-    const c = menuCred;
+    setRemoveCred(menuCred);
     closeMenu();
-    setCredPendingRemoval(c);
-    setRemovalConfirmOpen(true);
-  }, [menuCred, closeMenu]);
-
-  const handleConfirmRemoval = useCallback(async () => {
-    const cred = credPendingRemoval;
-    if (!cred) {
-      return;
-    }
-    setRemovalSubmitting(true);
-    try {
-      await executeRemove(cred);
-      setRemovalConfirmOpen(false);
-      setCredPendingRemoval(null);
-    } finally {
-      setRemovalSubmitting(false);
-    }
-  }, [credPendingRemoval, executeRemove]);
-
-  const handleCancelRemoval = useCallback(() => {
-    if (removalSubmitting) {
-      return;
-    }
-    setRemovalConfirmOpen(false);
-    setCredPendingRemoval(null);
-  }, [removalSubmitting]);
+    removeDialog.handleOpen();
+  }, [menuCred, closeMenu, removeDialog]);
 
   const openRotate = useCallback(() => {
     if (!menuCred) {
@@ -222,6 +147,45 @@ export const CippCredentialExpandList = ({
     />
   ) : null;
 
+  const removeCredentialDialog = canRemove ? (
+    <CippApiDialog
+      // Removing a certificate rewrites the app's whole list, so a second removal must wait for the first.
+      createDialog={{
+        ...removeDialog,
+        handleClose: () => !isRemoving && removeDialog.handleClose(),
+      }}
+      title={credentialType === "password" ? "Remove client secret" : "Remove certificate"}
+      dialogAfterEffect={() => {
+        if (typeof onRemoved === "function") {
+          onRemoved();
+        }
+      }}
+      row={{ id: graphObjectId, Tenant: tenantFilter, keyId: removeCred?.keyId }}
+      api={{
+        type: "POST",
+        url: "/api/ExecManageAppCredentials",
+        data: {
+          tenantFilter: `!${tenantFilter}`,
+          Id: "id",
+          AppType: `!${appType}`,
+          Action: "!Remove",
+          CredentialType: `!${credentialType}`,
+          KeyId: "keyId",
+        },
+      }}
+      confirmText={removalMessage}
+    />
+  ) : null;
+
+  // The key keeps an open dialog and its result when the list becomes empty or gets its first entry.
+  const dialogs = (
+    <Fragment key="dialogs">
+      {addSecretDialog}
+      {rotateSecretDialog}
+      {removeCredentialDialog}
+    </Fragment>
+  );
+
   if (!credentials.length) {
     return (
       <Box sx={{ py: 2, px: 3 }}>
@@ -231,7 +195,7 @@ export const CippCredentialExpandList = ({
         }}>
           No {credentialType === "password" ? "secrets" : "certificates"} configured.
         </Typography>
-        {addSecretDialog}
+        {dialogs}
       </Box>
     );
   }
@@ -242,7 +206,6 @@ export const CippCredentialExpandList = ({
       <List dense disablePadding>
         {credentials.map((cred, idx) => {
           const keyId = cred.keyId;
-          const busy = pendingKeyId === keyId;
           return (
             <ListItem
               key={keyId || idx}
@@ -252,7 +215,6 @@ export const CippCredentialExpandList = ({
                   <IconButton
                     edge="end"
                     aria-label="credential actions"
-                    disabled={busy}
                     onClick={(e) => {
                       setMenuAnchor(e.currentTarget);
                       setMenuCred(cred);
@@ -277,30 +239,14 @@ export const CippCredentialExpandList = ({
       {canRemove && (
         <Menu anchorEl={menuAnchor} open={Boolean(menuAnchor)} onClose={closeMenu}>
           {canRotate && (
-            <MenuItem onClick={openRotate} disabled={Boolean(pendingKeyId)}>
-              Rotate
-            </MenuItem>
+            <MenuItem onClick={openRotate}>Rotate</MenuItem>
           )}
-          <MenuItem
-            onClick={openRemovalConfirm}
-            disabled={Boolean(pendingKeyId)}
-            sx={{ color: "error.main" }}
-          >
+          <MenuItem onClick={openRemove} sx={{ color: "error.main" }}>
             Remove
           </MenuItem>
         </Menu>
       )}
-      <ConfirmationDialog
-        open={removalConfirmOpen}
-        title={credentialType === "password" ? "Remove client secret" : "Remove certificate"}
-        message={removalMessage}
-        variant="warning"
-        confirmLoading={removalSubmitting}
-        onCancel={handleCancelRemoval}
-        onConfirm={handleConfirmRemoval}
-      />
-      {addSecretDialog}
-      {rotateSecretDialog}
+      {dialogs}
     </Box>
   );
 };

@@ -553,6 +553,7 @@ const CippStandardsSideBar = ({
                 <CippFormTenantSelector
                   label="Excluded Tenants"
                   name="excludedTenants"
+                  required={false}
                   allTenants={false}
                   formControl={formControl}
                   includeGroups={true}

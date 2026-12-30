@@ -10,12 +10,16 @@ function Add-CIPPAlias {
     )
 
     try {
-        foreach ($Alias in $Aliases) {
-            Write-Information "Adding alias $Alias to $User"
-            New-GraphPostRequest -uri "https://graph.microsoft.com/beta/users/$User" -tenantid $TenantFilter -type 'patch' -body "{`"mail`": `"$Alias`"}" -verbose
+        try {
+            foreach ($Alias in $Aliases) {
+                Write-Information "Adding alias $Alias to $User"
+                New-GraphPostRequest -uri "https://graph.microsoft.com/beta/users/$User" -tenantid $TenantFilter -type 'patch' -body "{`"mail`": `"$Alias`"}" -verbose
+            }
+        } finally {
+            # Each patch makes the alias the primary address, so put it back even when one is refused
+            Write-Information "Resetting primary alias to $User"
+            New-GraphPostRequest -uri "https://graph.microsoft.com/beta/users/$User" -tenantid $TenantFilter -type 'patch' -body "{`"mail`": `"$User`"}" -verbose
         }
-        Write-Information "Resetting primary alias to $User"
-        New-GraphPostRequest -uri "https://graph.microsoft.com/beta/users/$User" -tenantid $TenantFilter -type 'patch' -body "{`"mail`": `"$User`"}" -verbose
         Write-LogMessage -headers $Headers -API $APIName -tenant $($TenantFilter) -message "Added alias $($Alias) to $($UserPrincipalName)" -Sev 'Info'
         return ("Added Aliases: $($Aliases -join ',')")
     } catch {

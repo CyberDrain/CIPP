@@ -34,7 +34,7 @@ export const CippGDAPTraceDialog = ({ createDialog, row, title = "Trace GDAP Acc
   const apiCall = ApiGetCall({
     url: apiRequest.url,
     queryKey: apiRequest.queryKey,
-    enabled: apiRequest.waiting && !!apiRequest.url,
+    waiting: apiRequest.waiting,
     refetchOnMount: false,
     refetchOnReconnect: false,
   });
@@ -75,7 +75,7 @@ export const CippGDAPTraceDialog = ({ createDialog, row, title = "Trace GDAP Acc
     }
   };
 
-  const isLoading = apiCall.isFetching || apiCall.isPending;
+  const isLoading = apiCall.isFetching;
   const error = apiCall.isError ? apiCall.error?.response?.data?.Error || apiCall.error?.message : null;
   const data = apiCall.isSuccess ? (apiCall.data?.data || apiCall.data) : null;
 

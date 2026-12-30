@@ -152,9 +152,9 @@ function Invoke-CIPPStandardDisableGuests {
             try {
                 $BulkResults = New-GraphBulkRequest -tenantid $tenant -Requests @($BulkRequests)
 
-                for ($i = 0; $i -lt $BulkResults.Count; $i++) {
-                    $result = $BulkResults[$i]
-                    $guest = $GuestsToDisable[$i]
+                # Graph returns batch replies in any order
+                foreach ($result in $BulkResults) {
+                    $guest = $GuestsToDisable[[int]$result.id]
 
                     if ($result.status -eq 200 -or $result.status -eq 204) {
                         $DisabledCount++

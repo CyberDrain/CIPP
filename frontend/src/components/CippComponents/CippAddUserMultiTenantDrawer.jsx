@@ -1,14 +1,14 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Alert, Button, Stack } from '@mui/material'
 import { Grid } from '@mui/system'
-import { useForm, useFormState } from 'react-hook-form'
+import { useForm, useFormState, useWatch } from 'react-hook-form'
 import { CippIcons } from '../../utils/icon-registry'
 import { CippOffCanvas } from './CippOffCanvas'
 import CippFormComponent from './CippFormComponent'
 import { CippFormTenantSelector } from './CippFormTenantSelector'
 import { CippApiResults } from './CippApiResults'
 import { useSettings } from '../../hooks/use-settings'
-import { ApiPostCall } from '../../api/ApiCall'
+import { ApiGetCall, ApiPostCall } from '../../api/ApiCall'
 import countryList from '../../data/countryList.json'
 
 export const CippAddUserMultiTenantDrawer = ({
@@ -26,6 +26,45 @@ export const CippAddUserMultiTenantDrawer = ({
   }
   const formControl = useForm({ mode: 'onChange', defaultValues })
   const { isValid } = useFormState({ control: formControl.control })
+  const selectedTenants = useWatch({
+    control: formControl.control,
+    name: 'tenants',
+  })
+
+  // Cached per-tenant sync status; own key so it does not overwrite the dashboard's wider select.
+  const organizationCache = ApiGetCall({
+    url: '/api/ListDBCache',
+    data: {
+      tenantFilter: 'AllTenants',
+      type: 'Organization',
+      select: 'onPremisesSyncEnabled',
+    },
+    queryKey: 'AddUserMultiTenant-Organization',
+    waiting: drawerVisible,
+  })
+
+  const hybridTenantSet = useMemo(() => {
+    const rows = Array.isArray(organizationCache.data?.Results)
+      ? organizationCache.data.Results
+      : []
+    return new Set(
+      rows
+        .filter((row) => row?.onPremisesSyncEnabled === true && row?.Tenant)
+        .map((row) => String(row.Tenant).toLowerCase())
+    )
+  }, [organizationCache.data])
+
+  const selectedHybridTenants = useMemo(
+    () =>
+      (Array.isArray(selectedTenants) ? selectedTenants : []).filter((t) =>
+        hybridTenantSet.has(String(t?.value ?? '').toLowerCase())
+      ),
+    [selectedTenants, hybridTenantSet]
+  )
+
+  const hybridTenantNames = selectedHybridTenants
+    .map((t) => t.label || t.value)
+    .join(', ')
 
   const createUsers = ApiPostCall({ relatedQueryKeys: ['Users-*'] })
 
@@ -103,6 +142,16 @@ export const CippAddUserMultiTenantDrawer = ({
               label="Tenants"
             />
           </Grid>
+          {selectedHybridTenants.length > 0 && (
+            <Grid size={{ xs: 12 }}>
+              <Alert severity="warning">
+                Directory synchronisation (Microsoft Entra Connect / Cloud Sync)
+                is enabled for: {hybridTenantNames}. Users in hybrid tenants are
+                normally created in on-premises Active Directory. Continuing
+                here will create cloud-only accounts.
+              </Alert>
+            </Grid>
+          )}
           <Grid size={{ xs: 12, sm: 6 }}>
             <CippFormComponent
               type="textField"

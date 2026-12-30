@@ -49,6 +49,14 @@ function Start-UpdatePermissionsOrchestrator {
         $SAMRolesTable = Get-CIPPTable -TableName SAMRoles
         $SAMRoles = Get-CIPPAzDataTableEntity @SAMRolesTable
         Write-Information "SAM Roles last updated at $($SAMRoles.Timestamp.DateTime)"
+        $SAMRoleTenants = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+        if ($SAMRoles.Tenants) {
+            try {
+                foreach ($Item in ($SAMRoles.Tenants | ConvertFrom-Json -ErrorAction Stop)) { $null = $SAMRoleTenants.Add("$($Item.value ?? $Item)") }
+            } catch {
+                Write-Information "Could not read the SAM roles tenant list: $($_.Exception.Message)"
+            }
+        }
 
         $Tenants = $Tenants | ForEach-Object {
             $CPVRow = $CPVRows | Where-Object -Property Tenant -EQ $_.customerId
@@ -57,8 +65,10 @@ function Start-UpdatePermissionsOrchestrator {
             # No status or Failed status: retry after 1 day, Success: retry after 7 days
             $RetryDays = if (!$CPVRow.LastStatus -or $CPVRow.LastStatus -eq 'Failed') { -1 } else { -7 }
             $NeedsRetry = $CPVRow.Timestamp.DateTime -le (Get-Date).AddDays($RetryDays).ToUniversalTime()
+            # Same rule as Set-CIPPSAMAdminRoles: All Tenants or an empty list means every tenant
+            $GetsSAMRoles = $SAMRoleTenants.Count -eq 0 -or $SAMRoleTenants.Contains('AllTenants') -or $SAMRoleTenants.Contains("$($_.customerId)") -or $SAMRoleTenants.Contains("$($_.defaultDomainName)") -or $SAMRoleTenants.Contains("$($_.initialDomainName)")
 
-            if (!$CPVRow -or $env:ApplicationID -notin $CPVRow.applicationId -or $SAMPermissions.Timestamp -gt $CPVRow.Timestamp.DateTime -or $NeedsRetry -or !$_.defaultDomainName -or ($SAMroles.Timestamp.DateTime -gt $CPVRow.Timestamp.DateTime -and ($SAMRoles.Tenants -contains $_.defaultDomainName -or $SAMRoles.Tenants.value -contains $_.defaultDomainName -or $SAMRoles.Tenants -contains 'AllTenants' -or $SAMRoles.Tenants.value -contains 'AllTenants'))) {
+            if (!$CPVRow -or $env:ApplicationID -notin $CPVRow.applicationId -or $SAMPermissions.Timestamp -gt $CPVRow.Timestamp.DateTime -or $NeedsRetry -or !$_.defaultDomainName -or ($SAMRoles.Timestamp.DateTime -gt $CPVRow.Timestamp.DateTime -and $GetsSAMRoles)) {
                 $_
             }
         }

@@ -18,6 +18,7 @@ import { CippCopyToClipBoard } from './CippCopyToClipboard'
 import { CippCodeBlock } from './CippCodeBlock'
 import React from 'react'
 import { CippTableDialog } from './CippTableDialog'
+import { exportRowsToCsv } from '../csvExportButton'
 import { CippJobProgress, formatJobProgressText } from './CippJobProgress'
 import { useDialog } from '../../hooks/use-dialog'
 import { mergeRow, useCraftJobEvents } from '../../hooks/use-craft-events'
@@ -309,22 +310,14 @@ export const CippApiResults = (props) => {
     if (!finalResults?.length) return
 
     const baseName = document.title.toLowerCase().replace(/[^a-z0-9]/g, '-')
-    const fileName = `${baseName}-results.csv`
-
-    const headers = Object.keys(finalResults[0])
-    const rows = finalResults.map((item) =>
-      headers.map((header) => `"${item[header] || ''}"`).join(',')
-    )
-    const csvContent = [headers.join(','), ...rows].join('\n')
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.setAttribute('href', url)
-    link.setAttribute('download', fileName)
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-  }, [finalResults, apiObject])
+    exportRowsToCsv({
+      // visible and groupIndex only drive the alerts on screen
+      rows: finalResults.map(({ visible, groupIndex, details, ...row }) =>
+        details ? { ...row, details } : row
+      ),
+      reportName: `${baseName}-results`,
+    })
+  }, [finalResults])
 
   const hasVisibleResults = finalResults.some((r) => r.visible)
   const actionGroups = [...new Set(finalResults.map((r) => r.groupIndex ?? r.id))]

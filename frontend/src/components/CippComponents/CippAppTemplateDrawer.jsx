@@ -104,6 +104,13 @@ export const CippAppTemplateDrawer = ({
     name: 'appType',
   })
 
+  // Several types have these switches, and the hidden sections clear them for the visible one.
+  // Child effects run first, so this restores the default after that.
+  useEffect(() => {
+    formControl.setValue('InstallAsSystem', true)
+    formControl.setValue('DisableRestart', true)
+  }, [applicationType?.value, formControl])
+
   // True while a package upload or packaging is running
   const [packageBusy, setPackageBusy] = useState(false)
 

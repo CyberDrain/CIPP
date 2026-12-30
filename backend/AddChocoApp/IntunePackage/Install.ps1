@@ -38,38 +38,28 @@ try {
     }
 
     try {
-        $localprograms = & "$chocoPath" list --localonly
-        $CustomRepoString = if ($CustomRepo) { "--source $customrepo" } else { $null }
-        $CustomArgsArray = if ($CustomArguments) { $CustomArguments -split '\s+' } else { @() }
-        
-        if ($localprograms -like "*$Packagename*" ) {
-            Write-Host "Upgrading $packagename"
-            if ($CustomArgsArray.Count -gt 0) {
-                & "$chocoPath" upgrade $Packagename $CustomRepoString $CustomArgsArray
-            } else {
-                & "$chocoPath" upgrade $Packagename $CustomRepoString
-            }
-        }
-        else {
-            Write-Host "Installing $packagename"
-            if ($CustomArgsArray.Count -gt 0) {
-                & "$chocoPath" install $Packagename -y $CustomRepoString $CustomArgsArray
-            } else {
-                & "$chocoPath" install $Packagename -y $CustomRepoString
-            }
-        }
+        $SourceArgs = @(if ($CustomRepo) { '--source', $CustomRepo })
+        $CustomArgsArray = @(if ($CustomArguments) { $CustomArguments -split '\s+' })
+        # upgrade also installs a package that is missing, on every Chocolatey version
+        Write-Host "Installing or upgrading $Packagename"
+        & "$chocoPath" upgrade $Packagename -y $SourceArgs $CustomArgsArray
+        $ExitCode = $LASTEXITCODE
         Write-Host 'Completed.'
     }
     catch {
         Write-Host "Install/upgrade error: $($_.Exception.Message)"
+        $ExitCode = 1
     }
 
 }
 catch {
     Write-Host "Error encountered: $($_.Exception.Message)"
+    $ExitCode = 1
 }
 finally {
     if ($Trace) { Stop-Transcript }
 }
 
-exit $?
+# Intune runs this without -File, where exit alone turns every non-zero code into 1.
+$host.SetShouldExit($ExitCode)
+exit $ExitCode

@@ -102,24 +102,29 @@ function Invoke-CippWebhookProcessing {
                     Set-CIPPSignInState -TenantFilter $TenantFilter -User $Data.UserId -AccountEnabled $false -APIName 'Alert Engine' -Headers 'Alert Engine'
                 } catch {
                     Write-Information "Failed to disable user $($Data.UserId)`: $($_.Exception.Message)"
+                    if ($_.Exception.Message -match 'AD Sync enabled') {
+                        # The account was blocked; the throw is the helper's way of flagging a synced account
+                        "Sign-in blocked in Entra ID for $($Data.UserId), but the account is directory-synced: disable it on-premises too or the next sync re-enables it."
+                    } else { $_.Exception.Message }
                 }
             }
             'becremediate' {
                 # Same dispatcher as the BEC page's containment: the rule's BecActions selection, or - for a
                 # rule that predates selectable containment - the four steps this action always ran. Automation
                 # confirms Critical actions by design. The password never enters the alert payload.
-                $Username = (New-GraphGetRequest -uri "https://graph.microsoft.com/beta/users/$($Data.UserId)" -tenantid $TenantFilter).UserPrincipalName
                 $BecActionsRaw = try { $Data.CIPPBecActions | ConvertFrom-Json -ErrorAction Stop } catch { @() }
                 $BecActions = @($BecActionsRaw | ForEach-Object { if ($_ -and $_.PSObject.Properties['value']) { $_.value } else { $_ } } | Where-Object { $_ })
                 if ($BecActions.Count -eq 0) { $BecActions = @('ResetPassword', 'DisableAccount', 'RevokeSessions', 'DisableInboxRules') }
                 try {
+                    # A partner technician, an app or a deleted account is not in the tenant: say so in the alert instead of losing it.
+                    $Username = (New-GraphGetRequest -uri "https://graph.microsoft.com/beta/users/$($Data.UserId)" -tenantid $TenantFilter).UserPrincipalName
                     $ContainmentRows = Invoke-CIPPBecContainment -TenantFilter $TenantFilter -UserId $Data.UserId -UserPrincipalName $Username -Actions $BecActions -Confirmed -Redacted -Headers 'Alert Engine' -APIName 'Alert Engine'
                     foreach ($Row in @($ContainmentRows)) { "$($Row.Action) ($($Row.state)): $($Row.resultText)" }
+                    if ($ContainmentRows.state -notcontains 'error') { "Completed BEC Remediate for $Username" }
                 } catch {
-                    Write-Information "BEC containment failed for $Username`: $($_.Exception.Message)"
-                    "BEC containment failed for $Username`: $($_.Exception.Message)"
+                    Write-Information "BEC containment failed for $($Data.UserId)`: $($_.Exception.Message)"
+                    "BEC containment failed for $($Data.UserId)`: $($_.Exception.Message)"
                 }
-                "Completed BEC Remediate for $Username"
             }
             <#'cippcommand' {
                 $CommandSplat = @{}

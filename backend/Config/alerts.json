@@ -803,9 +803,14 @@
   },
   {
     "name": "BreachAlert",
-    "label": "Alert on (new) potentially breached passwords. Generates an alert if a password is found to be breached.",
+    "label": "Alert on (new) breached accounts. Generates an alert when an address in the tenant's domains is found in a breach.",
     "recommendedRunInterval": "7d",
-    "minimumRunInterval": "1d"
+    "minimumRunInterval": "1d",
+    "requiresInput": true,
+    "inputType": "switch",
+    "inputLabel": "Only alert when a password was exposed (off: alert on every breach)",
+    "inputName": "PasswordOnly",
+    "description": "Reports every known breach that includes an address in the tenant's domains. Turn on the switch to report only breaches where the feed has a password for the account, or where the breached service leaked passwords."
   },
   {
     "name": "LicensedUsersWithRoles",
@@ -1029,7 +1034,7 @@
         "inputName": "HoursBack"
       }
     ],
-    "description": "Monitors for emails reported by users through Outlook's built-in Report Phishing feature. Alerts when new user-reported email threat submissions are found in Microsoft Defender. Requires ThreatSubmission.ReadWrite.All permission."
+    "description": "Alerts when a user reports an email as phishing with the built-in Report button in Outlook. Junk, not junk and phishing simulation reports are left out. Reports are read from the tenant's audit log, where they can take up to two hours to appear."
   },
   {
     "name": "NewShadowAITool",

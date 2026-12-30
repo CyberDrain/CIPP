@@ -76,4 +76,27 @@ Describe 'Invoke-AddTransportRule variables' {
         }
         Should -Invoke New-ExoRequest -Times 1 -Exactly -ParameterFilter { $cmdlet -eq $Expected -and $cmdParams.Identity -eq 'Tag' }
     }
+
+    It 'deploys to the other tenants when <Step> fails for one tenant' -ForEach @(
+        @{ Step = 'reading the rules'; Command = 'New-ExoRequest'; Filter = { $tenantid -eq 'fabrikam.com' } }
+        @{ Step = 'resolving the template'; Command = 'Get-CIPPTextReplacement'; Filter = { $TenantFilter -eq 'fabrikam.com' } }
+    ) {
+        Mock $Command { throw 'no Exchange Online' } -ParameterFilter $Filter
+        $Request = [pscustomobject]@{
+            Params  = @{ CIPPEndpoint = 'AddTransportRule' }
+            Headers = @{}
+            Body    = [pscustomobject]@{
+                PowerShellCommand = '{"name":"Tag","Comments":"%tenantname%"}'
+                selectedTenants   = @('contoso.com', 'fabrikam.com', 'tailspin.com').ForEach({ [pscustomobject]@{ value = $_ } })
+            }
+        }
+        $Response = Invoke-AddTransportRule -Request $Request -TriggerMetadata $null
+        $Response.StatusCode | Should -Be 207
+        $Response.Body.Results | Should -Be @(
+            'Successfully created transport rule for contoso.com.'
+            'Failed to create transport rule for fabrikam.com: no Exchange Online'
+            'Successfully created transport rule for tailspin.com.'
+        )
+        Should -Invoke New-ExoRequest -Times 1 -Exactly -ParameterFilter { $cmdlet -eq 'New-TransportRule' -and $tenantid -eq 'tailspin.com' }
+    }
 }

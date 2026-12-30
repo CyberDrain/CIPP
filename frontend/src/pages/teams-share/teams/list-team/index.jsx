@@ -36,6 +36,25 @@ const Page = () => {
       icon: <CippIcons.Edit />,
     },
     {
+      label: "Archive Team",
+      type: "POST",
+      url: "/api/ExecTeamAction",
+      icon: <CippIcons.Archive />,
+      data: { TeamID: "id", Action: "!Archive" },
+      confirmText:
+        "Archive [displayName]? Members can still read archived teams, but nobody can post or make changes until they are unarchived.",
+      multiPost: false,
+    },
+    {
+      label: "Unarchive Team",
+      type: "POST",
+      url: "/api/ExecTeamAction",
+      icon: <CippIcons.Unarchive />,
+      data: { TeamID: "id", Action: "!Unarchive" },
+      confirmText: "Unarchive [displayName]? Members can post and make changes again.",
+      multiPost: false,
+    },
+    {
       label: "Delete Team",
       type: "POST",
       url: "/api/ExecGroupsDelete",

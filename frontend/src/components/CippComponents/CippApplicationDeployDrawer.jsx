@@ -49,6 +49,18 @@ export const CippApplicationDeployDrawer = ({
     name: 'appType',
   })
 
+  // Several types have these switches, and the hidden sections clear them for the visible one.
+  // Child effects run first, so this restores the default after that.
+  useEffect(() => {
+    formControl.setValue('InstallAsSystem', true)
+    formControl.setValue('DisableRestart', true)
+  }, [applicationType?.value, formControl])
+
+  const customXml = useWatch({
+    control: formControl.control,
+    name: 'useCustomXml',
+  })
+
   const searchQuerySelection = useWatch({
     control: formControl.control,
     name: 'packageSearch',
@@ -141,12 +153,7 @@ export const CippApplicationDeployDrawer = ({
     />
   )
 
-  const handleSubmit = () => {
-    const formData = formControl.getValues()
-    if (isPackageApp && !formData.templateApp?.value) {
-      formControl.trigger('templateApp')
-      return
-    }
+  const handleSubmit = (formData) => {
     const formattedData = singleTenant ? applyPickedGroups(formData) : { ...formData }
     formattedData.tenantFilter = 'allTenants' //added to prevent issues with location check. temp fix
     formattedData.selectedTenants = selectedTenants.map((tenant) => ({
@@ -190,7 +197,7 @@ export const CippApplicationDeployDrawer = ({
               <Button
                 variant="contained"
                 color="primary"
-                onClick={handleSubmit}
+                onClick={formControl.handleSubmit(handleSubmit)}
                 disabled={deployApplication.isPending}
               >
                 {deployApplication.isPending
@@ -696,7 +703,7 @@ export const CippApplicationDeployDrawer = ({
                 ]}
                 multiple={false}
                 formControl={formControl}
-                validators={{ required: 'Please select an update channel' }}
+                validators={{ required: !customXml && 'Please select an update channel' }}
               />
             </Grid>
             <Grid size={{ xs: 12 }}>
@@ -710,7 +717,7 @@ export const CippApplicationDeployDrawer = ({
                 }))}
                 multiple={true}
                 formControl={formControl}
-                validators={{ required: 'Please select at least one language' }}
+                validators={{ required: !customXml && 'Please select at least one language' }}
               />
             </Grid>
             <Grid size={{ xs: 12 }}>
@@ -803,7 +810,7 @@ export const CippApplicationDeployDrawer = ({
                 ]}
                 multiple={false}
                 formControl={formControl}
-                validators={{ required: 'Please select an Edge channel' }}
+                helperText="Stable is used when this is left empty."
               />
             </Grid>
             <Grid size={{ md: 6, xs: 12 }}>

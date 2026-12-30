@@ -7,8 +7,9 @@ function Set-CIPPUser {
     )
 
     $Results = [System.Collections.Generic.List[object]]::new()
+    $UserEdited = $false
     $licenses = ($UserObj.licenses).value
-    $Aliases = if ($UserObj.AddedAliases) { ($UserObj.AddedAliases) -split '\s' }
+    $Aliases = $UserObj.AddedAliases -split '\s' | Where-Object { $_ }
     $AddToGroups = $UserObj.AddToGroups
     $RemoveFromGroups = $UserObj.RemoveFromGroups
 
@@ -93,6 +94,7 @@ function Set-CIPPUser {
         }
         $bodyToShip = ConvertTo-Json -Depth 10 -InputObject $BodyToship -Compress
         $null = New-GraphPostRequest -uri "https://graph.microsoft.com/beta/users/$($UserObj.id)" -tenantid $UserObj.tenantFilter -type PATCH -body $BodyToship -verbose
+        $UserEdited = $true
         $Results.Add( 'Success. The user has been edited.' )
         Write-LogMessage -API $APIName -tenant ($UserObj.tenantFilter) -headers $Headers -message "Edited user $($UserObj.DisplayName) with id $($UserObj.id)" -Sev Info
         if ($UserObj.password) {
@@ -175,10 +177,18 @@ function Set-CIPPUser {
     try {
         if ($Aliases) {
             Write-Information ($Aliases | ConvertTo-Json)
-            foreach ($Alias in $Aliases) {
-                $null = New-GraphPostRequest -uri "https://graph.microsoft.com/beta/users/$($UserObj.id)" -tenantid $UserObj.tenantFilter -type 'patch' -body "{`"mail`": `"$Alias`"}" -Verbose
+            # A primary address equal to the UPN follows a rename that went through, any other primary address stays
+            $CurrentUser = New-GraphGetRequest -uri "https://graph.microsoft.com/beta/users/$($UserObj.id)?`$select=mail,userPrincipalName" -tenantid $UserObj.tenantFilter
+            $SignInName = $UserEdited ? $UserPrincipalName : $CurrentUser.userPrincipalName
+            $PrimaryAddress = $CurrentUser.mail -and $CurrentUser.mail -ne $CurrentUser.userPrincipalName ? $CurrentUser.mail : $SignInName
+            try {
+                foreach ($Alias in $Aliases) {
+                    $null = New-GraphPostRequest -uri "https://graph.microsoft.com/beta/users/$($UserObj.id)" -tenantid $UserObj.tenantFilter -type 'patch' -body "{`"mail`": `"$Alias`"}" -Verbose
+                }
+            } finally {
+                # Each patch makes the alias the primary address, so put it back even when one is refused
+                $null = New-GraphPostRequest -uri "https://graph.microsoft.com/beta/users/$($UserObj.id)" -tenantid $UserObj.tenantFilter -type 'patch' -body "{`"mail`": `"$PrimaryAddress`"}" -Verbose
             }
-            $null = New-GraphPostRequest -uri "https://graph.microsoft.com/beta/users/$($UserObj.id)" -tenantid $UserObj.tenantFilter -type 'patch' -body "{`"mail`": `"$UserPrincipalName`"}" -Verbose
             Write-LogMessage -API $APIName -tenant ($UserObj.tenantFilter) -headers $Headers -message "Added Aliases to $($UserObj.DisplayName)" -Sev Info
             $Results.Add( 'Success. Added aliases to user.')
         }
@@ -190,8 +200,11 @@ function Set-CIPPUser {
         $Results.Add($Message)
     }
 
+    # The sign-in name from the request belongs to this user only when the edit that set it went through
+    $TargetUser = $UserEdited ? $UserPrincipalName : $UserObj.id
+
     if ($UserObj.CopyFrom.value) {
-        $CopyFrom = Set-CIPPCopyGroupMembers -Headers $Headers -CopyFromId $UserObj.CopyFrom.value -UserID $UserPrincipalName -TenantFilter $UserObj.tenantFilter -SkipRoleAssignable:(Test-CippPrivilegedUserRestricted)
+        $CopyFrom = Set-CIPPCopyGroupMembers -Headers $Headers -CopyFromId $UserObj.CopyFrom.value -UserID $TargetUser -TenantFilter $UserObj.tenantFilter -SkipRoleAssignable:(Test-CippPrivilegedUserRestricted)
         # Set-CIPPCopyGroupMembers hands back a single object carrying a Success list and an Error
         # list. Adding that object straight to a string list renders the whole copy as
         # "@{Success=System.Object[]; Error=System.Object[]}", which hides every per-group outcome -
@@ -305,12 +318,12 @@ function Set-CIPPUser {
     }
 
     if ($UserObj.setManager.value) {
-        $ManagerResults = Set-CIPPManager -Users $UserPrincipalName -Manager $UserObj.setManager.value -TenantFilter $UserObj.tenantFilter -Headers $Headers
+        $ManagerResults = Set-CIPPManager -Users $TargetUser -Manager $UserObj.setManager.value -TenantFilter $UserObj.tenantFilter -Headers $Headers
         $Results.Add($ManagerResults.Result)
     }
 
     if ($UserObj.setSponsor.value) {
-        $SponsorResults = Set-CIPPSponsor -Users $UserPrincipalName -Sponsor $UserObj.setSponsor.value -TenantFilter $UserObj.tenantFilter -Headers $Headers
+        $SponsorResults = Set-CIPPSponsor -Users $TargetUser -Sponsor $UserObj.setSponsor.value -TenantFilter $UserObj.tenantFilter -Headers $Headers
         $Results.Add($SponsorResults.Result)
     }
 

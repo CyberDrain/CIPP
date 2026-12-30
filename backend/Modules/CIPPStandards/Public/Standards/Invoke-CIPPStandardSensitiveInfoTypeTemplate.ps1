@@ -52,20 +52,28 @@ function Invoke-CIPPStandardSensitiveInfoTypeTemplate {
 
     # Compare each template against the live SIT's rule pack and remediate only what drifts (or is
     # missing). After a successful remediation, re-compare so the report/alert reflect the fixed state.
+    $ReadFailed = $false
     $Comparisons = foreach ($Template in @($Templates)) {
-        $Comparison = Compare-CIPPSensitiveInfoType -TenantFilter $Tenant -Template $Template
+        try {
+            $Comparison = Compare-CIPPSensitiveInfoType -TenantFilter $Tenant -Template $Template
 
-        if ($Settings.remediate -eq $true -and $Comparison.State -in @('Missing', 'Drift')) {
-            $DeployResult = Set-CIPPSensitiveInfoType -TenantFilter $Tenant -Template $Template -APIName 'Standards'
-            if ($DeployResult -match '^(Created|Updated)') {
-                Write-LogMessage -API 'Standards' -tenant $Tenant -message "Remediated SIT '$($Comparison.Name)' ($($Comparison.State)): $DeployResult" -sev Info
-                $Comparison = Compare-CIPPSensitiveInfoType -TenantFilter $Tenant -Template $Template
-            } else {
-                Write-LogMessage -API 'Standards' -tenant $Tenant -message $DeployResult -sev Error
-                $Comparison | Add-Member -NotePropertyName DeployError -NotePropertyValue "$DeployResult" -Force
+            if ($Settings.remediate -eq $true -and $Comparison.State -in @('Missing', 'Drift')) {
+                $DeployResult = Set-CIPPSensitiveInfoType -TenantFilter $Tenant -Template $Template -APIName 'Standards'
+                if ($DeployResult -match '^(Created|Updated)') {
+                    Write-LogMessage -API 'Standards' -tenant $Tenant -message "Remediated SIT '$($Comparison.Name)' ($($Comparison.State)): $DeployResult" -sev Info
+                    $Comparison = Compare-CIPPSensitiveInfoType -TenantFilter $Tenant -Template $Template
+                } else {
+                    Write-LogMessage -API 'Standards' -tenant $Tenant -message $DeployResult -sev Error
+                    $Comparison | Add-Member -NotePropertyName DeployError -NotePropertyValue "$DeployResult" -Force
+                }
             }
+            $Comparison
+        } catch {
+            # A failed read does not mean the type is missing or drifted.
+            $ReadFailed = $true
+            $ErrorMessage = Get-CippException -Exception $_
+            Write-LogMessage -API 'Standards' -tenant $Tenant -message "Could not compare Sensitive Information Type '$($Template.Name)'. Keeping the previous compliance result. Error: $($ErrorMessage.NormalizedError)" -sev Error -LogData $ErrorMessage
         }
-        $Comparison
     }
 
     # Non-compliant when the SIT is missing, drifted, or the template is invalid. Built-in and in-sync
@@ -74,7 +82,7 @@ function Invoke-CIPPStandardSensitiveInfoTypeTemplate {
 
     if ($Settings.alert -eq $true) {
         if ($NonCompliant.Count -eq 0) {
-            Write-LogMessage -API 'Standards' -tenant $Tenant -message 'All selected Sensitive Information Type templates are deployed and in sync.' -sev Info
+            if (-not $ReadFailed) { Write-LogMessage -API 'Standards' -tenant $Tenant -message 'All selected Sensitive Information Type templates are deployed and in sync.' -sev Info }
         } else {
             $Summary = $NonCompliant | ForEach-Object {
                 if ($_.State -eq 'Drift') {
@@ -90,7 +98,7 @@ function Invoke-CIPPStandardSensitiveInfoTypeTemplate {
         }
     }
 
-    if ($Settings.report -eq $true) {
+    if ($Settings.report -eq $true -and -not $ReadFailed) {
         # Expose the actual drift (per SIT: state + the differing fields with expected vs current values).
         $CurrentValue = @{ NonCompliantSensitiveInfoTypes = $NonCompliant }
         $ExpectedValue = @{ NonCompliantSensitiveInfoTypes = @() }

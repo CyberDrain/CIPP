@@ -294,6 +294,36 @@ describe('getNewUserRequest', () => {
     expect(request.Scheduled).toEqual(Scheduled)
     expect(request.Fixes[0].Params.User.Scheduled).toBeUndefined()
   })
+
+  it('sends the notification settings with the schedule, not inside the user', () => {
+    const postExecution = {
+      webhook: false,
+      email: true,
+      psa: true,
+      push: false,
+    }
+    const request = getNewUserRequest(
+      'contoso.com',
+      {
+        username: 'maria',
+        Domain: 'contoso.com',
+        Scheduled: { enabled: true, date: 1800000000 },
+        postExecution,
+        reference: 'REF-1',
+        PsaTicketId: 42,
+      },
+      {}
+    )
+    expect(request).toMatchObject({
+      postExecution,
+      reference: 'REF-1',
+      PsaTicketId: 42,
+    })
+    const { User } = request.Fixes[0].Params
+    expect(User.postExecution).toBeUndefined()
+    expect(User.reference).toBeUndefined()
+    expect(User.PsaTicketId).toBeUndefined()
+  })
 })
 
 describe('getTemplateSetupDefaults', () => {

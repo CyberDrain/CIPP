@@ -14,8 +14,7 @@ import {
   TextField,
   Checkbox,
   Button,
-  Switch,
-  FormControlLabel,
+  MenuItem,
   Autocomplete,
   Alert,
 } from '@mui/material'
@@ -348,7 +347,10 @@ const UsersDisplayStep = (props) => {
 // Step 2: Property selection and input
 const PropertySelectionStep = (props) => {
   const { onNextStep, onPreviousStep, formControl, currentStep, users } = props
-  const [selectedProperties, setSelectedProperties] = useState([])
+  // Back remounts this step, so start from what the form still holds.
+  const [selectedProperties, setSelectedProperties] = useState(
+    () => formControl.getValues('selectedProperties') ?? []
+  )
 
   // Get unique tenant domains from users
   const tenantDomains =
@@ -429,16 +431,19 @@ const PropertySelectionStep = (props) => {
 
     if (property?.type === 'boolean') {
       return (
-        <FormControlLabel
-          control={
-            <Switch
-              checked={currentValue === true}
-              onChange={(e) => handlePropertyValueChange(propertyName, e.target.checked)}
-            />
-          }
-          label={property.label}
+        <TextField
           key={propertyName}
-        />
+          select
+          fullWidth
+          label={property.label}
+          value={currentValue ?? ''}
+          onChange={(e) => handlePropertyValueChange(propertyName, e.target.value)}
+          variant="filled"
+          size="small"
+        >
+          <MenuItem value={true}>Yes</MenuItem>
+          <MenuItem value={false}>No</MenuItem>
+        </TextField>
       )
     }
 
@@ -562,7 +567,7 @@ const PropertySelectionStep = (props) => {
             const currentValues = formControl.getValues('propertyValues') || {}
             const newValues = {}
             newProperties.forEach((prop) => {
-              if (currentValues[prop]) {
+              if (currentValues[prop] !== undefined) {
                 newValues[prop] = currentValues[prop]
               }
             })
@@ -580,7 +585,7 @@ const PropertySelectionStep = (props) => {
             const currentValues = formControl.getValues('propertyValues') || {}
             const newValues = {}
             newProperties.forEach((prop) => {
-              if (currentValues[prop]) {
+              if (currentValues[prop] !== undefined) {
                 newValues[prop] = currentValues[prop]
               }
             })
@@ -809,7 +814,7 @@ const ConfirmationStep = (props) => {
                   const selectedDomain = value?.label || value?.value || value
                   displayValue = selectedDomain ? `Change domain to: ${selectedDomain}` : 'Not set'
                 } else if (property?.type === 'boolean') {
-                  displayValue = value ? 'Yes' : 'No'
+                  displayValue = { true: 'Yes', false: 'No' }[value] ?? 'Not set'
                 }
 
                 return (

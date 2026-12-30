@@ -22,7 +22,7 @@ BeforeAll {
 
     function New-ExoRequest { param($AvailableCmdlets, $tenantid, $NoAuthCheck, $Compliance) }
 
-    # fake FunctionInfo, endpoint reads Name / Visibility / Parameters
+    # fake FunctionInfo, endpoint reads Name / Visibility / Parameters / ParameterSets
     function New-FakeFunction {
         param($Name)
         [pscustomobject]@{
@@ -31,9 +31,9 @@ BeforeAll {
             Parameters = @{
                 SomeParam = [pscustomobject]@{
                     ParameterType = [pscustomobject]@{ FullName = 'System.String' }
-                    Attributes    = @([pscustomobject]@{ Mandatory = $true })
                 }
             }
+            ParameterSets = @([pscustomobject]@{ Parameters = @([pscustomobject]@{ Name = 'SomeParam'; IsMandatory = $true }) })
         }
     }
 
@@ -134,6 +134,27 @@ Describe 'Invoke-ListFunctionParameters' {
         $response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::OK)
         $response.Body | Should -HaveCount 2
         Should -Invoke Get-Help -Times 2 -Exactly
+    }
+
+    It 'marks a parameter required only when every parameter set demands it' {
+        $env:CIPPRootPath = Join-Path $TestDrive 'sets'
+        $null = New-Item -ItemType Directory -Path $env:CIPPRootPath -Force
+        function Set-CIPPFoo {
+            param(
+                [Parameter(Mandatory, ParameterSetName = 'Single')][string]$UserId,
+                [Parameter(Mandatory, ParameterSetName = 'Bulk')][object[]]$Requests,
+                [Parameter(Mandatory)][string]$Reason,
+                [Parameter(Mandatory, ParameterSetName = 'Single')][Parameter(Mandatory, ParameterSetName = 'Bulk')][string]$Both,
+                [string]$Note
+            )
+        }
+        $Command = Get-Command Set-CIPPFoo
+        Mock -CommandName Get-Command -MockWith { $Command }
+
+        $response = Invoke-Endpoint -Request ([pscustomobject]@{ Query = [pscustomobject]@{ Module = 'CIPPCore' } })
+
+        $response.Body[0].Parameters.Where({ $_.Required }).Name | Sort-Object | Should -Be @('Both', 'Reason')
+        $response.Body[0].Parameters | Should -HaveCount 5
     }
 
     It 'filters out entrypoint functions listed in the cache' {

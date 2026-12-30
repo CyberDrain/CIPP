@@ -53,7 +53,9 @@ function Add-CIPPScheduledTask {
                 $ExistingTask.ScheduledTime = [string]($DueSlot -gt 0 ? $DueSlot : $Now)
                 $ExistingTask.TaskState = 'Planned'
                 Add-CIPPAzDataTableEntity @Table -Entity $ExistingTask -Force
-                Write-LogMessage -headers $Headers -API 'RunNow' -message "Task $($ExistingTask.Name) scheduled to run now" -Sev 'Info' -Tenant $ExistingTask.Tenant
+                # The logbook lists and filters by domain; a task can be stored by customerId
+                $LogDomain = if ($ExistingTask.Tenant -as [guid]) { (Get-Tenants -TenantFilter $ExistingTask.Tenant).defaultDomainName }
+                Write-LogMessage -headers $Headers -API 'RunNow' -message "Task $($ExistingTask.Name) scheduled to run now" -Sev 'Info' -Tenant ($LogDomain ?? $ExistingTask.Tenant)
                 # Add-CippQueueMessage returns $true; without discarding it the caller's Results array shows a bare 'true'
                 $null = Add-CippQueueMessage -Cmdlet 'Start-UserTasksOrchestrator' -Parameters @{
                     TaskId = $RowKey
@@ -115,7 +117,8 @@ function Add-CIPPScheduledTask {
             foreach ($Key in $task.Parameters.PSObject.Properties.Name) {
                 $Param = $task.Parameters.$Key
 
-                if ($null -eq $Param -or $Param -eq '' -or ($Param | Measure-Object).Count -eq 0) {
+                # false and 0 also equal ''
+                if ($null -eq $Param -or ($Param -isnot [ValueType] -and $Param -eq '') -or ($Param | Measure-Object).Count -eq 0) {
                     continue
                 }
 
@@ -363,7 +366,8 @@ function Add-CIPPScheduledTask {
                 Write-Information ($entity | ConvertTo-Json)
                 return "Error - Could not add task: $ErrorMessage"
             }
-            Write-LogMessage -headers $Headers -API 'ScheduledTask' -message "Added task $($entity.Name) with ID $($entity.RowKey)" -Sev 'Info' -Tenant $tenantFilter
+            $LogDomain = if ($entity.Tenant -as [guid]) { (Get-Tenants -TenantFilter $entity.Tenant).defaultDomainName }
+            Write-LogMessage -headers $Headers -API 'ScheduledTask' -message "Added task $($entity.Name) with ID $($entity.RowKey)" -Sev 'Info' -Tenant ($LogDomain ?? $tenantFilter)
 
             # Calculate relative time for next run
             $scheduledEpoch = [int64]$entity.ScheduledTime

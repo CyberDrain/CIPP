@@ -6,8 +6,8 @@ function Invoke-ExecCopilotSettings {
         Tenant.AI.ReadWrite
     .DESCRIPTION
         Sets a single Microsoft 365 Copilot policy setting to Enabled (1), Disabled (0) or Not configured (cleared).
-        Also sets anthropicAccess and openAIAccess (allUsers, noUsers), anthropicHosting (withinEU, withinAndOutsideEU) and
-        flexRouting (allowed, blocked, default).
+        Also sets who can use each Copilot AI provider (anthropicAccess, openAIAccess, spaceXAIAccess and the other provider
+        settings: allUsers, noUsers), anthropicHosting (withinEU, withinAndOutsideEU) and flexRouting (allowed, blocked, default).
     #>
     [CmdletBinding()]
     param($Request, $TriggerMetadata)
@@ -27,11 +27,10 @@ function Invoke-ExecCopilotSettings {
     )
 
     $AIProviderValues = @{
-        anthropicAccess  = @('allUsers', 'noUsers')
         anthropicHosting = @('withinEU', 'withinAndOutsideEU')
-        openAIAccess     = @('allUsers', 'noUsers')
         flexRouting      = @('allowed', 'blocked', 'default')
     }
+    foreach ($Entry in Get-CIPPCopilotAIProviderCatalog) { $AIProviderValues[$Entry.Key] = @('allUsers', 'noUsers') }
     if ($SettingId -and $AIProviderValues.ContainsKey("$SettingId")) {
         if ($Value -notin $AIProviderValues["$SettingId"]) {
             return ([HttpResponseContext]@{
@@ -40,7 +39,7 @@ function Invoke-ExecCopilotSettings {
                 })
         }
         try {
-            $Change = @{ "$SettingId" = "$Value" }
+            $Change = if ($SettingId -in 'anthropicHosting', 'flexRouting') { @{ "$SettingId" = "$Value" } } else { @{ Access = @{ "$SettingId" = "$Value" } } }
             $Results = (Set-CIPPCopilotAIProvider -TenantFilter $TenantFilter -APIName $APIName -Headers $Headers @Change) -join '. '
             $StatusCode = [HttpStatusCode]::OK
         } catch {

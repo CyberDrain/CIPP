@@ -91,21 +91,48 @@ Function Invoke-EditRoomMailbox {
         }
     }
 
+    $Failed = 0
+    $Updated = [System.Collections.Generic.List[string]]::new()
+    $Step = 'Mailbox, Place & Calendar Properties'
+
     try {
         # Batch mailbox, place, and calendar processing together
-        $BulkBatch = @(
-            @{ CmdletInput = @{ CmdletName = 'Set-Mailbox'; Parameters = $UpdateMailboxParams } }
-            @{ CmdletInput = @{ CmdletName = 'Set-Place'; Parameters = $UpdatePlaceParams } }
-            @{ CmdletInput = @{ CmdletName = 'Set-CalendarProcessing'; Parameters = $UpdateCalendarParams } }
-        )
-        $null = New-ExoBulkRequest -tenantid $Tenant -cmdletArray $BulkBatch
-        $Results.Add("Successfully updated room: $($MailboxObject.DisplayName) (Mailbox, Place & Calendar Properties)")
+        $Updates = [ordered]@{
+            'Set-Mailbox'            = @{ Part = 'Mailbox Properties'; Parameters = $UpdateMailboxParams }
+            'Set-Place'              = @{ Part = 'Place Properties'; Parameters = $UpdatePlaceParams }
+            'Set-CalendarProcessing' = @{ Part = 'Calendar Properties'; Parameters = $UpdateCalendarParams }
+        }
+        # Exchange can refuse Set-Place for CIPP, so only send it when there is something to change
+        if ($UpdatePlaceParams.Count -eq 1) { $Updates.Remove('Set-Place') }
+        # A command with an OperationGuid always gets an answer, so a missing one counts as a failure
+        $BulkBatch = foreach ($Cmdlet in $Updates.Keys) {
+            @{ CmdletInput = @{ CmdletName = $Cmdlet; Parameters = $Updates[$Cmdlet].Parameters }; OperationGuid = [guid]::NewGuid().ToString() }
+        }
+        $BulkResults = New-ExoBulkRequest -tenantid $Tenant -cmdletArray $BulkBatch -ReturnWithCommand $true
 
+        foreach ($Cmdlet in $Updates.Keys) {
+            $Part = $Updates[$Cmdlet].Part
+            $Answer = $BulkResults[$Cmdlet] | Select-Object -First 1
+            if ($Answer -and -not $Answer.error) {
+                $Updated.Add($Part)
+                $Results.Add("Successfully updated room: $($MailboxObject.DisplayName) ($Part)")
+            } else {
+                $Failed++
+                $ErrorText = if ($Answer) { Get-NormalizedError -Message $Answer.error } else { 'Exchange did not answer the request.' }
+                $Message = "Failed to update room: $($MailboxObject.DisplayName) ($Part). $ErrorText"
+                Write-LogMessage -headers $Request.Headers -API $APIName -tenant $Tenant -message $Message -Sev 'Error'
+                $Results.Add($Message)
+            }
+        }
+
+        $Step = 'Calendar Configuration'
         # Set-MailboxCalendarConfiguration requires anchor to the room mailbox
         $null = New-ExoRequest -tenantid $Tenant -cmdlet 'Set-MailboxCalendarConfiguration' -cmdParams $UpdateCalendarConfigParams -Anchor $MailboxObject.roomId
-        $Results.Add("Successfully updated room: $($MailboxObject.DisplayName) (Calendar Configuration)")
+        $Updated.Add($Step)
+        $Results.Add("Successfully updated room: $($MailboxObject.DisplayName) ($Step)")
 
         if (![string]::IsNullOrWhiteSpace($DefaultCalendarPermission)) {
+            $Step = 'Default Calendar Permission'
             $CalendarFolder = New-ExoRequest -tenantid $Tenant -cmdlet 'Get-MailboxFolderStatistics' -cmdParams @{
                 Identity    = $MailboxObject.roomId
                 FolderScope = 'Calendar'
@@ -126,19 +153,20 @@ Function Invoke-EditRoomMailbox {
             } -Anchor $MailboxObject.roomId
 
             Sync-CIPPCalendarPermissionCache -TenantFilter $Tenant -MailboxIdentity $MailboxObject.roomId -FolderName 'Calendar' -User 'Default' -Permissions $DefaultCalendarPermission -Action 'Add'
-            $Results.Add("Successfully updated room: $($MailboxObject.DisplayName) (Default Calendar Permission)")
+            $Updated.Add($Step)
+            $Results.Add("Successfully updated room: $($MailboxObject.DisplayName) ($Step)")
         }
-
-        Write-LogMessage -headers $Request.Headers -API $APIName -tenant $Tenant -message "Updated room $($MailboxObject.DisplayName)" -Sev 'Info'
-        $StatusCode = [HttpStatusCode]::OK
-
     } catch {
+        $Failed++
         $ErrorMessage = Get-CippException -Exception $_
-        Write-LogMessage -headers $Request.Headers -API $APIName -tenant $Tenant -message "Failed to update room: $($MailboxObject.DisplayName). Error: $($ErrorMessage.NormalizedError)" -Sev 'Error' -LogData $ErrorMessage
-        $Results.Add("Failed to update Room mailbox $($MailboxObject.userPrincipalName). $($ErrorMessage.NormalizedError)")
-
-        $StatusCode = [HttpStatusCode]::InternalServerError
+        Write-LogMessage -headers $Request.Headers -API $APIName -tenant $Tenant -message "Failed to update room: $($MailboxObject.DisplayName) ($Step). Error: $($ErrorMessage.NormalizedError)" -Sev 'Error' -LogData $ErrorMessage
+        $Results.Add("Failed to update room: $($MailboxObject.DisplayName) ($Step). $($ErrorMessage.NormalizedError)")
     }
+
+    if ($Updated.Count -gt 0) {
+        Write-LogMessage -headers $Request.Headers -API $APIName -tenant $Tenant -message "Updated room $($MailboxObject.DisplayName) ($($Updated -join ', '))" -Sev 'Info'
+    }
+    $StatusCode = Get-CippBulkStatusCode -Total $Results.Count -Failed $Failed
 
     $Body = [pscustomobject]@{ 'Results' = @($Results) }
 

@@ -36,7 +36,8 @@ const Page = () => {
 
   const watchedTenant = useWatch({ control: formControl.control, name: "tenantFilter" });
   const isAllTenants = watchedTenant?.value === "AllTenants" || watchedTenant === "AllTenants";
-  const tenantDomain = watchedTenant?.value;
+  // CA policies are per tenant, so there is nothing to list for an AllTenants template
+  const tenantDomain = isAllTenants ? null : watchedTenant?.value ?? watchedTenant;
   const useRoles = useWatch({ control: formControl.control, name: "defaultUseRoles" });
   const useGroups = useWatch({ control: formControl.control, name: "defaultUseGroups" });
   const defaultUserAction = useWatch({ control: formControl.control, name: "defaultUserAction" });
@@ -47,10 +48,6 @@ const Page = () => {
   const defaultVacationCAPolicy = useWatch({
     control: formControl.control,
     name: "defaultVacationCAPolicy",
-  });
-  const defaultVacationExcludeAuditAlerts = useWatch({
-    control: formControl.control,
-    name: "defaultVacationExcludeAuditAlerts",
   });
 
   // Clear fields when switches are toggled off
@@ -84,18 +81,18 @@ const Page = () => {
     }
   }, [useRoles, useGroups]);
 
-  // Vacation mode defaults only make sense for a specific-tenant template targeting an
-  // existing user (AllTenants templates are forced to "New User" - see the radio options below)
+  // Vacation mode and the audit alert exclusion only make sense for a specific-tenant template
+  // targeting an existing user (AllTenants templates can't use "Existing User")
   useEffect(() => {
     if (isAllTenants || defaultUserAction !== "select") {
       formControl.setValue("defaultVacationMode", false);
+      formControl.setValue("defaultVacationExcludeAuditAlerts", false);
     }
   }, [isAllTenants, defaultUserAction]);
 
   useEffect(() => {
     if (!defaultVacationMode) {
       formControl.setValue("defaultVacationCAPolicy", []);
-      formControl.setValue("defaultVacationExcludeAuditAlerts", false);
     }
   }, [defaultVacationMode]);
 
@@ -482,68 +479,68 @@ const Page = () => {
                       formControl={formControl}
                     />
                     <Box sx={{ color: "text.secondary", fontSize: "0.875rem", mt: 0.5 }}>
-                      Excludes the user from a Conditional Access policy and/or location-based
-                      audit alerts for the same window as the JIT Admin access, plus a 1 hour
-                      buffer.
+                      Excludes the user from the selected Conditional Access policies for the same
+                      window as the JIT Admin access, plus a 1 hour buffer.
                     </Box>
-                    <CippFormCondition
-                      formControl={formControl}
-                      field="defaultVacationMode"
-                      compareType="is"
-                      compareValue={true}
-                      clearOnHide={false}
-                    >
-                      <Grid container spacing={2} sx={{ mt: 0.5 }}>
-                        <Grid size={{ xs: 12 }}>
-                          <CippFormComponent
-                            type="autoComplete"
-                            label={
-                              tenantDomain
-                                ? `Conditional Access Policies in ${tenantDomain}`
-                                : "Select a tenant first"
-                            }
-                            name="defaultVacationCAPolicy"
-                            api={
-                              tenantDomain
-                                ? {
-                                    queryKey: `ListConditionalAccessPolicies-${tenantDomain}`,
-                                    url: "/api/ListGraphRequest",
-                                    data: {
-                                      tenantFilter: tenantDomain,
-                                      Endpoint: "conditionalAccess/policies",
-                                      AsApp: true,
-                                    },
-                                    dataKey: "Results",
-                                    labelField: (option) => `${option.displayName}`,
-                                    valueField: "id",
-                                    showRefresh: true,
-                                  }
-                                : null
-                            }
-                            multiple={true}
-                            creatable={false}
-                            formControl={formControl}
-                            disabled={!tenantDomain}
-                          />
-                        </Grid>
-                        <Grid size={{ xs: 12 }}>
-                          <CippFormComponent
-                            type="switch"
-                            label="Exclude from location-based audit log alerts"
-                            name="defaultVacationExcludeAuditAlerts"
-                            formControl={formControl}
-                          />
-                        </Grid>
-                        {!defaultVacationCAPolicy?.length && !defaultVacationExcludeAuditAlerts && (
-                          <Grid size={{ xs: 12 }}>
-                            <Box sx={{ color: "error.main", fontSize: "0.875rem" }}>
-                              Select at least one Conditional Access policy or enable audit alert
-                              exclusion.
-                            </Box>
-                          </Grid>
-                        )}
+                  </Grid>
+                  <CippFormCondition
+                    formControl={formControl}
+                    field="defaultVacationMode"
+                    compareType="is"
+                    compareValue={true}
+                    clearOnHide={false}
+                  >
+                    <Grid size={{ xs: 12 }}>
+                      <CippFormComponent
+                        type="autoComplete"
+                        label={
+                          tenantDomain
+                            ? `Conditional Access Policies in ${tenantDomain}`
+                            : "Select a specific tenant first"
+                        }
+                        name="defaultVacationCAPolicy"
+                        api={
+                          tenantDomain
+                            ? {
+                                queryKey: `ListConditionalAccessPolicies-${tenantDomain}`,
+                                url: "/api/ListGraphRequest",
+                                data: {
+                                  tenantFilter: tenantDomain,
+                                  Endpoint: "conditionalAccess/policies",
+                                  AsApp: true,
+                                },
+                                dataKey: "Results",
+                                labelField: (option) => `${option.displayName}`,
+                                valueField: "id",
+                                showRefresh: true,
+                              }
+                            : null
+                        }
+                        multiple={true}
+                        creatable={false}
+                        formControl={formControl}
+                        disabled={!tenantDomain}
+                      />
+                    </Grid>
+                    {!defaultVacationCAPolicy?.length && (
+                      <Grid size={{ xs: 12 }}>
+                        <Box sx={{ color: "error.main", fontSize: "0.875rem" }}>
+                          Select at least one Conditional Access policy.
+                        </Box>
                       </Grid>
-                    </CippFormCondition>
+                    )}
+                  </CippFormCondition>
+                  <Grid size={{ xs: 12 }}>
+                    <CippFormComponent
+                      type="switch"
+                      label="Exclude from location-based audit log alerts"
+                      name="defaultVacationExcludeAuditAlerts"
+                      formControl={formControl}
+                    />
+                    <Box sx={{ color: "text.secondary", fontSize: "0.875rem", mt: 0.5 }}>
+                      Suppresses location-based audit log alerts for the user for the same window
+                      as the JIT Admin access, plus a 1 hour buffer.
+                    </Box>
                   </Grid>
                 </>
               )}

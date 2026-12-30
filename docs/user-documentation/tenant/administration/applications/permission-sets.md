@@ -6,7 +6,7 @@ Sets are created by hand from this page, and also automatically by the **Create 
 
 ## Page Actions
 
-**Add Permission Set** opens a drawer for building a new set. Give the set a name, then use the permission builder to choose the permissions it should contain. Microsoft Graph is added as the default service principal, and further service principals can be added as needed. Some service principals publish no permissions at all, and so offer nothing to select.
+**Add Permission Set** opens a drawer for building a new set. Give the set a name, then use the permission builder to choose the permissions it should contain. Microsoft Graph is added as the default service principal, and further service principals can be added as needed. Some service principals publish no permissions at all, and so offer nothing to select. Press **Save Changes** in each service principal's section before you press **Save**: a warning above **Save** names the sections with changes it would leave out.
 
 ## Table Details
 

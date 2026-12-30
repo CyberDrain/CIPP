@@ -102,9 +102,9 @@ function Invoke-CIPPStandardTeamsDisableResourceAccounts {
             try {
                 $BulkResults = New-GraphBulkRequest -tenantid $Tenant -Requests @($BulkRequests)
 
-                for ($i = 0; $i -lt $BulkResults.Count; $i++) {
-                    $Result = $BulkResults[$i]
-                    $Account = $EnabledResourceAccounts[$i]
+                # Graph returns batch replies in any order
+                foreach ($Result in $BulkResults) {
+                    $Account = $EnabledResourceAccounts[[int]$Result.id]
 
                     if ($Result.status -eq 200 -or $Result.status -eq 204) {
                         Write-LogMessage -API 'Standards' -tenant $Tenant -message "Blocked sign-in for Teams resource account $($Account.DisplayName) ($($Account.UserPrincipalName))." -sev Info

@@ -598,6 +598,7 @@ Describe 'Test-CIPPAuditLogRules -EvaluateOnly directory load' {
         @{ CippField = 'CIPPActor'; Reads = 0 }
         @{ CippField = 'CIPPActorType'; Reads = 0 }
         @{ CippField = 'CIPPAddedKeys'; Reads = 0 }
+        @{ CippField = 'CIPPASName'; Reads = 0 }
         # Users excluded from location alerts are matched on their mapped CIPPUserKey.
         @{ CippField = 'CIPPGeoLocation'; Reads = 1 }
     ) {

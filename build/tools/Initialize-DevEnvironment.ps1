@@ -3,6 +3,8 @@ Write-Host 'Initializing development environment...' -ForegroundColor Green
 $CippRoot = Join-Path (Get-Item $PSScriptRoot).Parent.Parent.FullName 'backend'
 write-host "CIPP backend root: $CippRoot" -ForegroundColor Green
 $env:CIPPRootPath = $CippRoot
+# Read once when AzBobbyTables loads, as the container image sets it
+$env:AZBOBBYTABLES_STATISTICS = '1'
 
 $SettingsPath = Join-Path $PSScriptRoot 'local.settings.json'
 try {

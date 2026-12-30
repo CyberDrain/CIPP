@@ -30,7 +30,7 @@ Toggles the Usage column in the table. Leaving it off keeps the page quicker to 
 
 <summary>Create Default Groups</summary>
 
-Creates a predefined set of dynamic tenant groups provided by CIPP, intended as ready made starting points for standards templates. Any group whose name already exists is skipped rather than overwritten, so it is safe to run more than once. You are asked to confirm before the groups are created.
+Creates a predefined set of dynamic tenant groups provided by CIPP, intended as ready made starting points for standards templates. A default group that already exists is skipped rather than overwritten, even if you edited or renamed it, so it is safe to run more than once. You are asked to confirm before the groups are created.
 
 | Name                                      | What it matches                                                                                                                 |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |

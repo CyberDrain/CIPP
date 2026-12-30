@@ -97,9 +97,10 @@ function Invoke-ListCopilotSettings {
         Write-LogMessage -API 'CopilotSettings' -tenant $TenantFilter -message "Could not read the Copilot AI provider and flex routing settings. Error: $($ErrorMessage.NormalizedError)" -Sev 'Error' -LogData $ErrorMessage
     }
     $AIProviderSettings = @(
-        @{ setting = 'Anthropic Models in Copilot'; id = 'anthropicAccess' }
-        @{ setting = 'Anthropic Model Hosting'; id = 'anthropicHosting' }
-        @{ setting = 'OpenAI-Operated Models in Copilot'; id = 'openAIAccess' }
+        foreach ($Entry in Get-CIPPCopilotAIProviderCatalog) {
+            @{ setting = $Entry.Label; id = $Entry.Key }
+            if ($Entry.Key -eq 'anthropicAccess') { @{ setting = 'Anthropic Model Hosting'; id = 'anthropicHosting' } }
+        }
         @{ setting = 'Flex Routing Outside the EU at Peak Times'; id = 'flexRouting' }
     )
     $AIProviderStates = @{
@@ -110,13 +111,14 @@ function Invoke-ListCopilotSettings {
         withinAndOutsideEU = 'Within and outside the EU'
         allowed            = 'Allowed'
         blocked            = 'Not allowed'
-        notApplicable      = 'Not available outside the EU'
     }
     $AIProviderResults = foreach ($Setting in $AIProviderSettings) {
         $Value = $AIProvider.($Setting.id)
+        # A provider Microsoft does not offer this tenant is not listed
+        if ($Value -eq 'notApplicable' -and $Setting.id -like '*Access') { continue }
         [PSCustomObject]@{
             setting   = $Setting.setting
-            state     = $AIProviderStates["$Value"] ?? 'Unable to read'
+            state     = $Value -eq 'notApplicable' ? 'Not available outside the EU' : ($AIProviderStates["$Value"] ?? 'Unable to read')
             value     = $Value
             settingId = $Setting.id
         }

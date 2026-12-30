@@ -77,6 +77,7 @@ Microsoft documents every log's properties in the [Management Activity API schem
 | `CIPPGeoLocation` | The two-letter country code of the record's IP address, `Reserved` for a private address, or `Unknown` when it cannot be looked up. |
 | `CIPPBadRepIP` | `True` when the IP address belongs to a known VPN, proxy or anonymiser, otherwise `False`; `Reserved` or `Unknown` as for `CIPPGeoLocation`. |
 | `CIPPHostedIP` | `True` when the IP address belongs to a hosting provider, otherwise `False`; `Reserved` or `Unknown` as for `CIPPGeoLocation`. |
+| `CIPPASName` | The name of the network (ASN) the IP address belongs to, such as `CLOUDFLARENET`; `Reserved` or `Unknown` as for `CIPPGeoLocation`. Add it with Not In to a `CIPPBadRepIP` or `CIPPHostedIP` alert to leave out networks you trust, such as a content filter. This leaves out every address on that network. A saved log shows it as **Network name**. |
 | `CIPPIPDetected` | The IP address that was looked up, with any port removed. |
 | `CIPPActor` | Every identity in the record's `Actor` list, as one text value, so you can test who acted. |
 | `CIPPActorType`, `CIPPTargetType` | `User`, `ServicePrincipal` or `Application`: the kind of identity that acted, and the kind acted on. |
@@ -87,7 +88,7 @@ Microsoft documents every log's properties in the [Management Activity API schem
 | `CIPPDateUtc` | The date in UTC, as `YYYY-MM-DD`. |
 
 {% hint style="info" %}
-Location fields are filled in for every record CIPP checks in full; each distinct IP address is looked up once per batch. A record from an address listed as **Trusted** in the tenant's IP list gets no location, so `CIPPGeoLocation` conditions never match it, and neither do records from a private or unknown address. A user excluded from location alerts (for example while on holiday) is skipped by every alert with a `CIPPGeoLocation` condition; the exclusion is matched on `CIPPUserKey`. Neither applies to `CIPPBadRepIP` or `CIPPHostedIP`, so pair those with a `CIPPGeoLocation` condition when trusted addresses and exclusions should count.
+Location fields are filled in for every record CIPP checks in full; each distinct IP address is looked up once per batch. A record from an address listed as **Trusted** in the tenant's IP list gets no location, so `CIPPGeoLocation` conditions never match it, and neither do records from a private or unknown address. A user excluded from location alerts (for example while on holiday) is skipped by every alert with a `CIPPGeoLocation` condition; the exclusion is matched on `CIPPUserKey`. Neither applies to `CIPPBadRepIP`, `CIPPHostedIP` or `CIPPASName`, so pair those with a `CIPPGeoLocation` condition when trusted addresses and exclusions should count.
 
 Names come from a copy of the tenant's directory that CIPP refreshes at most once a day, so an object created since then is not yet named.
 {% endhint %}

@@ -22,7 +22,8 @@ function Get-CIPPMailboxRulesReport {
     try {
 
         $RulesByTenant = Get-CIPPDbItem -TenantFilter $TenantFilter -Type 'MailboxRules' -ByTenant
-        if ($TenantFilter -ne 'AllTenants' -and $RulesByTenant.Count -eq 0) {
+        # A count row without rules means the tenant was synced and has none
+        if ($TenantFilter -ne 'AllTenants' -and $RulesByTenant.Count -eq 0 -and -not (Get-CIPPDbItem -TenantFilter $TenantFilter -Type 'MailboxRules' -CountsOnly)) {
             throw [System.Management.Automation.ItemNotFoundException]::new('No mailbox rules data found in reporting database. Sync the report data first.')
         }
 

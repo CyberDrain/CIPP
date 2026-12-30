@@ -127,13 +127,13 @@ const Page = () => {
       ),
       customDataformatter: (row, action, formData) => {
         const v = (x) => (x && typeof x === 'object' && 'value' in x ? x.value : x)
+        const isBulk = Array.isArray(row) && row.length > 1
         // OneDrive sites are never group-connected, so the full personal-site property set
         // applies to every selected row.
         const formatRow = (siteRow) => {
           const payload = {
             ...tenantScope(siteRow.Tenant ?? tenantFilter),
             SiteUrl: siteRow.webUrl,
-            Title: formData.Title,
             SharingCapability: v(formData.SharingCapability),
             DefaultSharingLinkType: v(formData.DefaultSharingLinkType),
             DefaultLinkPermission: v(formData.DefaultLinkPermission),
@@ -143,6 +143,7 @@ const Page = () => {
             InheritVersionPolicyFromTenant: !!formData.InheritVersionPolicyFromTenant,
             LockState: v(formData.LockState),
           }
+          if (!isBulk) payload.Title = formData.Title
           if (v(formData.SharingDomainRestrictionMode) === 'AllowList') {
             payload.SharingAllowedDomainList = formData.SharingAllowedDomainList
           }

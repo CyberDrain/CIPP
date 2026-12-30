@@ -54,5 +54,15 @@ Describe 'Invoke-CIPPStandardTransportRuleTemplate variables' {
         }
         Should -Invoke New-ExoRequest -Times 1 -Exactly -ParameterFilter { $cmdlet -eq $Expected -and $cmdParams.Identity -eq 'Tag' }
     }
-}
 
+    It 'reports a deleted template as non-compliant, by name' {
+        Mock Get-AzDataTableEntity { }
+        Mock New-ExoRequest { }
+        $script:Settings.remediate = $false
+        $script:Settings.transportRuleTemplate = @([pscustomobject]@{ value = 'tpl-gone'; label = 'External tag' })
+        Invoke-CIPPStandardTransportRuleTemplate -Tenant $script:Tenant -Settings $script:Settings
+        Should -Invoke Set-CIPPStandardsCompareField -Times 1 -Exactly -ParameterFilter {
+            $CurrentValue.MissingTemplates -contains 'External tag' -and @($ExpectedValue.MissingTemplates).Count -eq 0
+        }
+    }
+}

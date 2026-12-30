@@ -8,7 +8,9 @@ function Invoke-ListInstanceDiagnostics {
         Self diagnostics for this instance. Checks turns the recorded InstanceHealth samples
         into a pass/warn/fail list with a suggested fix per finding; Timeline returns the raw
         buckets plus the restart and out-of-memory events, with the API clients that were
-        busiest in the hour leading up to each event. Requires SuperAdmin access.
+        busiest in the hour leading up to each event; Storage returns the table storage requests and
+        bytes per table and method over the window, and per table and method for each 15 minutes (each hour over 3 days,
+        each 3 hours beyond). Requires SuperAdmin access.
     #>
     [CmdletBinding()]
     param($Request, $TriggerMetadata)
@@ -53,6 +55,74 @@ function Invoke-ListInstanceDiagnostics {
         $Now = [DateTime]::UtcNow
         $WindowStart = $Now.AddHours(-$Hours)
         $StartBucket = $WindowStart.AddMinutes(-($WindowStart.Minute % 5)).ToString($BucketFormat)
+
+        if ($Action -eq 'Storage') {
+            # One partition per UTC day, read whole except for the first day of the window.
+            $StatsTable = Get-CIPPTable -TableName 'TableStatistics'
+            $Totals = @{}
+            $BucketMinutes = if ($Hours -le 24) { 15 } elseif ($Hours -le 72) { 60 } else { 180 }
+            $Buckets = [System.Collections.Generic.SortedDictionary[string, object]]::new()
+            for ($Day = $WindowStart.Date; $Day -le $Now.Date; $Day = $Day.AddDays(1)) {
+                $Filter = "PartitionKey eq '$($Day.ToString('yyyyMMdd'))'"
+                if ($Day -eq $WindowStart.Date) { $Filter += " and RowKey ge '$($WindowStart.ToString('HH'))'" }
+                foreach ($Row in Get-CIPPAzDataTableEntity @StatsTable -Filter $Filter) {
+                    $Name = [string]$Row.Table
+                    # Rows saved before the 15-minute flush have no Minute and fall in the hour's first bucket.
+                    $Offset = [int]$Row.Hour * 60 + [int]$Row.Minute
+                    $Stamp = $Day.AddMinutes($Offset - $Offset % $BucketMinutes).ToString("yyyy-MM-ddTHH:mm:00'Z'")
+                    $Bucket = $Buckets[$Stamp]
+                    if ($null -eq $Bucket) { $Bucket = @{}; $Buckets[$Stamp] = $Bucket }
+                    $Slot = $Bucket[$Name]
+                    if ($null -eq $Slot) { $Slot = @{ Table = $Name; Requests = 0L; BytesSent = 0L; Methods = @{} }; $Bucket[$Name] = $Slot }
+                    $Slot.Requests = $Slot.Requests + [long]$Row.Requests
+                    $Slot.BytesSent = $Slot.BytesSent + [long]$Row.BytesSent
+                    $Total = $Totals[$Name]
+                    if ($null -eq $Total) {
+                        $Total = @{ Requests = 0L; BytesSent = 0L; BytesReceived = 0L; Errors = 0L; Throttled = 0L; Methods = @{} }
+                        $Totals[$Name] = $Total
+                    }
+                    foreach ($Method in [CIPP.CippJson]::ConvertFromJson([string]$Row.Methods)) {
+                        $Slot.Methods[[string]$Method.method] = [long]$Slot.Methods[[string]$Method.method] + [long]$Method.requests
+                        $Counts = $Total.Methods[[string]$Method.method]
+                        if ($null -eq $Counts) {
+                            $Counts = @{ Requests = 0L; BytesSent = 0L; BytesReceived = 0L; Errors = 0L; Throttled = 0L }
+                            $Total.Methods[[string]$Method.method] = $Counts
+                        }
+                        foreach ($Pair in @(('Requests', 'requests'), ('BytesSent', 'bytesSent'), ('BytesReceived', 'bytesReceived'), ('Errors', 'errors'), ('Throttled', 'throttled'))) {
+                            $Value = [long]$Method.($Pair[1])
+                            $Counts[$Pair[0]] = $Counts[$Pair[0]] + $Value
+                            $Total[$Pair[0]] = $Total[$Pair[0]] + $Value
+                        }
+                    }
+                }
+            }
+
+            $Tables = foreach ($Name in $Totals.Keys) {
+                $Total = $Totals[$Name]
+                [PSCustomObject]@{
+                    Table         = $Name
+                    Requests      = $Total.Requests
+                    BytesSent     = $Total.BytesSent
+                    BytesReceived = $Total.BytesReceived
+                    Errors        = $Total.Errors
+                    Throttled     = $Total.Throttled
+                    Methods       = @(foreach ($Method in $Total.Methods.Keys) {
+                            $Counts = $Total.Methods[$Method]
+                            [PSCustomObject]@{ Method = $Method; Requests = $Counts.Requests; BytesSent = $Counts.BytesSent; BytesReceived = $Counts.BytesReceived; Errors = $Counts.Errors; Throttled = $Counts.Throttled }
+                        })
+                }
+            }
+            return [HttpResponseContext]@{
+                StatusCode = [HttpStatusCode]::OK
+                Body       = @{
+                    Results = @{
+                        Tables        = @($Tables | Sort-Object -Property BytesSent -Descending)
+                        BucketMinutes = $BucketMinutes
+                        Buckets       = @(foreach ($Stamp in $Buckets.Keys) { [PSCustomObject]@{ Time = $Stamp; Tables = @($Buckets[$Stamp].Values) } })
+                    }
+                }
+            }
+        }
 
         # One fixed partition, so this is a single partition-scoped RowKey range instead of a
         # cross-partition scan.

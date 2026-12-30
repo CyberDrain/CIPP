@@ -287,6 +287,17 @@ function Start-TableCleanup {
             }
         }
         @{
+            # Hourly table storage request counts, one partition per UTC day.
+            FunctionName   = 'TableCleanupTask'
+            Type           = 'CleanupRule'
+            TableName      = 'TableStatistics'
+            DataTableProps = @{
+                Filter   = "PartitionKey lt '$((Get-Date).AddDays(-90).ToUniversalTime().ToString('yyyyMMdd'))'"
+                First    = 10000
+                Property = @('PartitionKey', 'RowKey', 'ETag')
+            }
+        }
+        @{
             # Scripted alert run history, one partition per UTC day. The range leaves the 'LastRun' markers alone.
             FunctionName   = 'TableCleanupTask'
             Type           = 'CleanupRule'

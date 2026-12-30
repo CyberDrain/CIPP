@@ -25,10 +25,16 @@ GDAP permissions will not apply to any tenant in this mode. You must directly as
 
 ## Limitations of Partner Tenant Enabled
 
-When using Partner Tenant Enabled mode you can see your partner tenant inside of CIPP. There will be no permissions applied to who can see this tenant and control it.
+When using Partner Tenant Enabled mode you can see your partner tenant inside of CIPP. It is treated like any other tenant, so every CIPP user can see it unless a custom role limits which tenants they can reach.
 
 {% hint style="danger" %}
-It is highly recommended to use a custom role if multiple users have access to your CIPP instances. This can help ensure not all users have access to manage your partner tenant. If you do not, it's important to note that all your users will have access to edit/configure your partner tenant. Information on custom roles can be found [here](https://docs.cipp.app/setup/installation/roles#custom-roles).
+If multiple users have access to your CIPP instance, use a custom role to control who can reach your partner tenant. Without one, what a user can do there depends on their built-in role:
+
+* `readonly` users can view your partner tenant, but cannot change it.
+* `editor` users can view and change your partner tenant, but cannot change its Standards or Baselines.
+* `admin` and `superadmin` users have full access to your partner tenant. Custom roles do not limit them, so give these roles only to people you trust with it.
+
+To keep `editor` and `readonly` users out, give them a custom role that adds your partner tenant to **Blocked Tenants** or leaves it out of **Allowed Tenants**. See [#custom-roles](../setting-up-cipp/roles.md#custom-roles "mention").
 {% endhint %}
 
 GDAP permissions will not apply, and you must directly assign roles to the service account in the Entra portal (for example User Administrator and Exchange Administrator).
@@ -41,6 +47,6 @@ GDAP permissions will not apply, and you must directly assign roles to the servi
 4. Click Super Admin
 5. The default tab is the Tenant Mode tab
 6. Select one of the three modes. The default mode is "Multi Tenant - GDAP Mode"
-7. Clear the tenant cache. Users of CIPP now have access to the CSP Partner tenant, or to the single tenant it's been configured for.
+7. Clear the tenant cache. The CSP Partner tenant, or the single tenant CIPP has been configured for, is now available to CIPP users whose roles allow it.
 
 {% include "../../../.gitbook/includes/feature-request.md" %}

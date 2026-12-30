@@ -108,6 +108,39 @@ Describe 'New-CIPPBecEvidencePackage' {
         $Csv | Should -Match '\{""a"":1\}'
     }
 
+    It 'has a CSV for the IP verdicts and every attacker activity set' {
+        $Sections = 'IPVerdicts', 'AttackerMailActivity', 'AttackerFileActivity', 'LinkUsage', 'FormsActivity', 'DelegatedAccess', 'BlastRadius'
+        Mock Get-CIPPBecReport {
+            $Results = [ordered]@{ CaseId = 'BEC-20260820120000-ev0001' }
+            foreach ($Section in $Sections) { $Results[$Section] = @([pscustomobject]@{ Row = "$Section-1"; Reasons = @([pscustomobject]@{ Points = 40 }) }) }
+            [pscustomobject]@{ CaseId = 'BEC-20260820120000-ev0001'; Status = 'Completed'; RequestedAt = '2026-08-20T12:00:00Z'; Results = [pscustomobject]$Results }
+        }
+        $Package = New-CIPPBecEvidencePackage -TenantFilter 'contoso.com' -CaseId 'BEC-20260820120000-ev0001'
+        $Entries = Read-Zip -Bytes $Package.ZipBytes
+        foreach ($Section in $Sections) {
+            $Entries.Keys | Should -Contain "findings/$Section.csv"
+            [System.Text.Encoding]::UTF8.GetString($Entries["findings/$Section.csv"]) | Should -Match "$Section-1"
+        }
+    }
+
+    It 'keeps cells that start like a formula as text' {
+        $Saved = $script:Run.Results.NewRules
+        try {
+            $script:Run.Results.NewRules = @(
+                [pscustomobject]@{ Name = '=HYPERLINK("http://evil.example","open")'; RiskReasons = @('+1', '-1'); Count = -1 }
+                [pscustomobject]@{ Name = '@SUM(1)'; RiskReasons = @(); Count = 2 }
+            )
+            $Package = New-CIPPBecEvidencePackage -TenantFilter 'contoso.com' -CaseId 'BEC-20260820120000-ev0001'
+            $Rows = [System.Text.Encoding]::UTF8.GetString((Read-Zip -Bytes $Package.ZipBytes)['findings/NewRules.csv']) | ConvertFrom-Csv
+            $Rows[0].Name | Should -Be "'=HYPERLINK(`"http://evil.example`",`"open`")"
+            $Rows[0].RiskReasons | Should -Be "'+1; -1"
+            $Rows[0].Count | Should -Be '-1' -Because 'numbers are not text an attacker chose'
+            $Rows[1].Name | Should -Be "'@SUM(1)"
+        } finally {
+            $script:Run.Results.NewRules = $Saved
+        }
+    }
+
     It 'still ships the rest of the package when the PDF render fails' {
         Mock ConvertTo-CippReportPdf { throw 'render boom' }
         $Package = New-CIPPBecEvidencePackage -TenantFilter 'contoso.com' -CaseId 'BEC-20260820120000-ev0001'

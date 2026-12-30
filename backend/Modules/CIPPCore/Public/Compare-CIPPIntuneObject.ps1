@@ -494,6 +494,10 @@ function Compare-CIPPIntuneObject {
             'device_vendor_msft_windowsadvancedthreatprotection_offboarding_fromconnector'
         )
 
+        # Groups that hold several entries on either side, such as firewall rules. Their entries share
+        # setting ids, so they are compared entry by entry instead of setting by setting.
+        $repeatedGroups = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+
         # Recursive function to process group setting collections at any depth
         function Expand-GroupSettingChildren {
             param(
@@ -522,13 +526,18 @@ function Compare-CIPPIntuneObject {
 
                 switch ($child.'@odata.type') {
                     '#microsoft.graph.deviceManagementConfigurationGroupSettingCollectionInstance' {
-                        if ($child.groupSettingCollectionValue) {
-                            foreach ($groupValue in $child.groupSettingCollectionValue) {
-                                if ($groupValue.children) {
-                                    $nestedResults = Expand-GroupSettingChildren -Children $groupValue.children -Source $Source -IntuneCollectionIndex $IntuneCollectionIndex
-                                    foreach ($nr in $nestedResults) { $results.Add($nr) }
-                                }
-                            }
+                        $entries = @(foreach ($groupValue in $child.groupSettingCollectionValue) {
+                                if (-not $groupValue.children) { continue }
+                                $entryItems = @(Expand-GroupSettingChildren -Children $groupValue.children -Source $Source -IntuneCollectionIndex $IntuneCollectionIndex)
+                                if ($entryItems.Count -gt 0) { , $entryItems }
+                            })
+                        if ($entries.Count -gt 0) {
+                            $groupKey = "Group-$($child.settingDefinitionId)"
+                            if ($entries.Count -gt 1) { $null = $repeatedGroups.Add($groupKey) }
+                            $results.Add([PSCustomObject]@{
+                                    Key     = $groupKey
+                                    Entries = $entries
+                                })
                         }
                     }
                     '#microsoft.graph.deviceManagementConfigurationChoiceSettingInstance' {
@@ -555,6 +564,7 @@ function Compare-CIPPIntuneObject {
                                 Label  = $childLabel
                                 Value  = $childValue
                                 Source = $Source
+                                Secret = "$childValue" -and $child.simpleSettingValue.'@odata.type' -eq '#microsoft.graph.deviceManagementConfigurationSecretSettingValue'
                             })
                     }
                     '#microsoft.graph.deviceManagementConfigurationChoiceSettingCollectionInstance' {
@@ -586,6 +596,7 @@ function Compare-CIPPIntuneObject {
                                     Label  = $childLabel
                                     Value  = $childValue
                                     Source = $Source
+                                    Secret = $child.simpleSettingCollectionValue.'@odata.type' -contains '#microsoft.graph.deviceManagementConfigurationSecretSettingValue'
                                 })
                         }
                     }
@@ -604,6 +615,152 @@ function Compare-CIPPIntuneObject {
             return $results
         }
 
+        # Puts the settings of a group with one entry back in line. Repeated groups stay whole.
+        function Expand-SingleEntryGroup {
+            param($Items)
+            foreach ($item in $Items) {
+                if ($item.Entries -and -not $repeatedGroups.Contains($item.Key)) {
+                    Expand-SingleEntryGroup -Items $item.Entries[0]
+                } else {
+                    $item
+                }
+            }
+        }
+
+        # The same text for two entries only when -eq holds for every setting in them: a sort key is what
+        # -eq compares by. Intune returns a token that differs per tenant instead of a secret, so only
+        # the presence of a secret counts.
+        function Get-GroupEntryText {
+            param($Items)
+            $lines = [System.Collections.Generic.List[string]]::new()
+            foreach ($item in $Items) {
+                if ($item.Entries) {
+                    $texts = [System.Collections.Generic.List[string]]::new()
+                    foreach ($entry in $item.Entries) { $texts.Add((Get-GroupEntryText -Items @(Expand-SingleEntryGroup -Items $entry))) }
+                    $texts.Sort([System.StringComparer]::Ordinal)
+                    $lines.Add("$($item.Key.ToLowerInvariant())`u{1}$($texts -join "`u{1}")")
+                } else {
+                    $line = "$($item.Key)=$($item.Secret ? '(secret)' : $item.Value)"
+                    $lines.Add([System.Convert]::ToHexString([cultureinfo]::InvariantCulture.CompareInfo.GetSortKey($line, 'IgnoreCase').KeyData))
+                }
+            }
+            $lines.Sort([System.StringComparer]::Ordinal)
+            $lines -join "`u{0}"
+        }
+
+        # Compares the entries of a repeated group. Equal entries cancel out, so order does not matter.
+        # The rest are paired by name and most equal settings, then compared per setting.
+        function Compare-GroupEntry {
+            param($Reference, $Difference, [string]$ParentName)
+
+            $sides = foreach ($entries in $Reference, $Difference) {
+                $side = @(foreach ($entry in $entries) {
+                        $items = @(Expand-SingleEntryGroup -Items $entry)
+                        $nameItem = $null
+                        foreach ($item in $items) {
+                            if ("$($item.Value)" -and -not $item.Secret -and ($item.Label -match '^((rule|device) )?name$' -or $item.Key -like '*_name')) { $nameItem = $item; break }
+                        }
+                        [PSCustomObject]@{
+                            Items    = $items
+                            NameItem = $nameItem
+                            Name     = "$($nameItem.Value)"
+                            Text     = Get-GroupEntryText -Items $items
+                        }
+                    })
+                # The [array] casts select the overload that sorts in place.
+                [array]::Sort([array]@(foreach ($entry in $side) { $entry.Text }), [array]$side, [System.Collections.IComparer][System.StringComparer]::Ordinal)
+                , $side
+            }
+
+            # Both sides are sorted, so one walk leaves only the entries that differ.
+            $refEntries, $diffEntries = $sides
+            $refLeft = [System.Collections.Generic.List[object]]::new()
+            $diffLeft = [System.Collections.Generic.List[object]]::new()
+            $r = 0
+            $d = 0
+            while ($r -lt $refEntries.Count -or $d -lt $diffEntries.Count) {
+                $order = if ($r -ge $refEntries.Count) { 1 } elseif ($d -ge $diffEntries.Count) { -1 } else {
+                    [System.StringComparer]::Ordinal.Compare($refEntries[$r].Text, $diffEntries[$d].Text)
+                }
+                if ($order -lt 0) { $refLeft.Add($refEntries[$r++]) } elseif ($order -gt 0) { $diffLeft.Add($diffEntries[$d++]) } else { $r++; $d++ }
+            }
+
+            # The pairs with the most equal settings are taken first, so no entry gets a partner that fits another one better.
+            $diffByLine = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::Ordinal)
+            for ($d = 0; $d -lt $diffLeft.Count; $d++) {
+                foreach ($line in [System.Collections.Generic.HashSet[string]]::new([string[]]$diffLeft[$d].Text.Split([char[]](0, 1)))) {
+                    if (-not $diffByLine.ContainsKey($line)) { $diffByLine[$line] = [System.Collections.Generic.List[int]]::new() }
+                    $diffByLine[$line].Add($d)
+                }
+            }
+            $byScore = @{}
+            for ($r = 0; $r -lt $refLeft.Count; $r++) {
+                $scores = [int[]]::new($diffLeft.Count)
+                foreach ($line in [System.Collections.Generic.HashSet[string]]::new([string[]]$refLeft[$r].Text.Split([char[]](0, 1)))) {
+                    if ($diffByLine.ContainsKey($line)) { foreach ($d in $diffByLine[$line]) { $scores[$d]++ } }
+                }
+                $name = $refLeft[$r].Name
+                for ($d = 0; $d -lt $scores.Count; $d++) {
+                    if ($name -ne $diffLeft[$d].Name) { continue }
+                    if (-not $byScore[$scores[$d]]) { $byScore[$scores[$d]] = [System.Collections.Generic.List[object]]::new() }
+                    $byScore[$scores[$d]].Add(@($r, $d))
+                }
+            }
+            $partners = [object[]]::new($refLeft.Count)
+            $taken = [bool[]]::new($diffLeft.Count)
+            foreach ($score in ($byScore.Keys | Sort-Object -Descending)) {
+                foreach ($candidate in $byScore[$score]) {
+                    $r, $d = $candidate
+                    if ($partners[$r] -or $taken[$d]) { continue }
+                    $partners[$r] = $diffLeft[$d]
+                    $taken[$d] = $true
+                }
+            }
+            $pairs = @(
+                for ($r = 0; $r -lt $refLeft.Count; $r++) { @{ Ref = $refLeft[$r]; Diff = $partners[$r] } }
+                for ($d = 0; $d -lt $diffLeft.Count; $d++) { if (-not $taken[$d]) { @{ Ref = $null; Diff = $diffLeft[$d] } } }
+            )
+
+            foreach ($pair in $pairs) {
+                $nameItem = $pair.Ref.NameItem ?? $pair.Diff.NameItem
+                $entryName = @($ParentName, ($pair.Ref ?? $pair.Diff).Name).Where({ $_ }) -join ' > '
+
+                # An entry that only one side has is one difference, not one for each of its settings.
+                if ($nameItem -and (-not $pair.Ref -or -not $pair.Diff)) {
+                    [PSCustomObject]@{
+                        Label    = $nameItem.Label
+                        Expected = if ($pair.Ref) { $entryName }
+                        Received = if ($pair.Diff) { $entryName }
+                    }
+                    continue
+                }
+
+                $refByKey = @{}
+                foreach ($item in $pair.Ref.Items) { $refByKey[$item.Key] = $item }
+                $diffByKey = @{}
+                foreach ($item in $pair.Diff.Items) { $diffByKey[$item.Key] = $item }
+                $prefix = if ($entryName) { "$($entryName): " }
+
+                foreach ($key in (@($refByKey.Keys) + @($diffByKey.Keys) | Sort-Object -Unique)) {
+                    $refItem = $refByKey[$key]
+                    $diffItem = $diffByKey[$key]
+                    if ($key -like 'Group-*') {
+                        Compare-GroupEntry -Reference $refItem.Entries -Difference $diffItem.Entries -ParentName $entryName
+                        continue
+                    }
+                    $refValue = $refItem.Secret ? '(secret)' : "$($refItem.Value)"
+                    $diffValue = $diffItem.Secret ? '(secret)' : "$($diffItem.Value)"
+                    if ($refValue -ne $diffValue -or (($null -eq $refItem) -xor ($null -eq $diffItem))) {
+                        [PSCustomObject]@{
+                            Label    = ($refItem ?? $diffItem).Label
+                            Expected = if ($refItem) { "$prefix$refValue" }
+                            Received = if ($diffItem) { "$prefix$diffValue" }
+                        }
+                    }
+                }
+            }
+        }
+
         # Process reference object settings. Piping $null runs the block once with a null
         # $_, which crashes the collection index lookup - filter those out up front.
         # Items whose settingInstance has no settingDefinitionId are un-deployable
@@ -614,17 +771,7 @@ function Compare-CIPPIntuneObject {
             $intuneObj = if ($null -ne $settingInstance.settingDefinitionId) { $intuneCollectionIndex[$settingInstance.settingDefinitionId] } else { $null }
             $tempOutput = switch ($settingInstance.'@odata.type') {
                 '#microsoft.graph.deviceManagementConfigurationGroupSettingCollectionInstance' {
-                    if ($null -ne $settingInstance.groupSettingCollectionValue) {
-                        $groupResults = [System.Collections.Generic.List[PSCustomObject]]::new()
-                        foreach ($groupValue in $settingInstance.groupSettingCollectionValue) {
-                            if ($groupValue.children -is [System.Array]) {
-                                $childResults = Expand-GroupSettingChildren -Children $groupValue.children -Source 'Reference' -IntuneCollectionIndex $intuneCollectionIndex
-                                foreach ($cr in $childResults) { $groupResults.Add($cr) }
-                            }
-                        }
-                        # Return the results from the recursive processing
-                        $groupResults
-                    }
+                    Expand-GroupSettingChildren -Children $settingInstance -Source 'Reference' -IntuneCollectionIndex $intuneCollectionIndex
                 }
                 default {
                     # 0 and false are real values; a blank string counts as unset.
@@ -715,17 +862,7 @@ function Compare-CIPPIntuneObject {
             $intuneObj = if ($null -ne $settingInstance.settingDefinitionId) { $intuneCollectionIndex[$settingInstance.settingDefinitionId] } else { $null }
             $tempOutput = switch ($settingInstance.'@odata.type') {
                 '#microsoft.graph.deviceManagementConfigurationGroupSettingCollectionInstance' {
-                    if ($null -ne $settingInstance.groupSettingCollectionValue) {
-                        $groupResults = [System.Collections.Generic.List[PSCustomObject]]::new()
-                        foreach ($groupValue in $settingInstance.groupSettingCollectionValue) {
-                            if ($groupValue.children -is [System.Array]) {
-                                $childResults = Expand-GroupSettingChildren -Children $groupValue.children -Source 'Difference' -IntuneCollectionIndex $intuneCollectionIndex
-                                foreach ($cr in $childResults) { $groupResults.Add($cr) }
-                            }
-                        }
-                        # Return the results from the recursive processing
-                        $groupResults
-                    }
+                    Expand-GroupSettingChildren -Children $settingInstance -Source 'Difference' -IntuneCollectionIndex $intuneCollectionIndex
                 }
                 default {
                     if ("$($settingInstance.simpleSettingValue.value)" -ne '') {
@@ -812,15 +949,29 @@ function Compare-CIPPIntuneObject {
         $result = [System.Collections.Generic.List[PSObject]]::new()
 
         $refItemsByKey = @{}
-        foreach ($item in $referenceItems) { $refItemsByKey[$item.Key] = $item }
+        foreach ($item in (Expand-SingleEntryGroup -Items $referenceItems)) { $refItemsByKey[$item.Key] = $item }
         $diffItemsByKey = @{}
-        foreach ($item in $differenceItems) { $diffItemsByKey[$item.Key] = $item }
+        foreach ($item in (Expand-SingleEntryGroup -Items $differenceItems)) { $diffItemsByKey[$item.Key] = $item }
 
         $allKeys = @($refItemsByKey.Keys) + @($diffItemsByKey.Keys) | Sort-Object -Unique
 
         foreach ($key in $allKeys) {
             $refItem = $refItemsByKey[$key]
             $diffItem = $diffItemsByKey[$key]
+
+            if ($key -like 'Group-*') {
+                # One row per setting, and under its own name: accepted deviations are stored by that name.
+                foreach ($setting in (Compare-GroupEntry -Reference $refItem.Entries -Difference $diffItem.Entries | Group-Object -Property Label)) {
+                    $expected = @($setting.Group.Expected).Where({ $null -ne $_ })
+                    $received = @($setting.Group.Received).Where({ $null -ne $_ })
+                    $result.Add([PSCustomObject]@{
+                            Property      = $setting.Name
+                            ExpectedValue = if ($expected.Count -gt 0) { $expected -join '; ' }
+                            ReceivedValue = if ($received.Count -gt 0) { $received -join '; ' }
+                        })
+                }
+                continue
+            }
 
             $settingId = $key
             if ($key -like 'Simple-*') {

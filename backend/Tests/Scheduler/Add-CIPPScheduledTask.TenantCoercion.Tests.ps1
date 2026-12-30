@@ -51,6 +51,18 @@ Describe 'Add-CIPPScheduledTask tenant-parameter coercion' {
         Mock -CommandName Resolve-CIPPCommand -MockWith { [pscustomobject]@{ Name = $Name; ModuleName = 'CIPPCore' } }
     }
 
+    It 'stores <Tenant> as given and logs <Logged>' -ForEach @(
+        @{ Tenant = '11111111-1111-1111-1111-111111111111'; Logged = 'contoso.com' }
+        # Not a tenant, such as a tenant group id
+        @{ Tenant = '99999999-9999-9999-9999-999999999999'; Logged = '99999999-9999-9999-9999-999999999999' }
+    ) {
+        function Get-Tenants { param($TenantFilter) if ($TenantFilter -like '1111*') { [pscustomobject]@{ customerId = $TenantFilter; defaultDomainName = 'contoso.com' } } }
+        $null = Add-CIPPScheduledTask -Task ([pscustomobject]@{ Name = 'Backup'; Command = 'New-CIPPBackup'; TenantFilter = $Tenant; Parameters = [pscustomobject]@{} })
+
+        $script:CapturedEntity.Tenant | Should -Be $Tenant
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $message -like 'Added task*' -and $tenant -eq $Logged }
+    }
+
     It 'strips a mismatched Tenant parameter so it is never persisted' {
         $Task = [pscustomobject]@{
             Name         = 'Evil cross-tenant task'

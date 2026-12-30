@@ -113,7 +113,7 @@ Deploys an application through the [Chocolatey](https://chocolatey.org/) package
 | Mark for Uninstallation     | Deploys the application with an uninstall intent, so it is removed from targeted devices instead of installed.                                                                         |
 
 {% hint style="info" %}
-Chocolatey deployments use a [prepared IntuneWin file](https://github.com/CyberDrain/CIPP/blob/dev/backend/AddChocoApp/IntunePackage.intunewin?raw=true) containing `install.ps1` and `uninstall.ps1`, which install Chocolatey and then run the install or uninstall command. You are strongly encouraged to download and inspect this package before using it, and you can substitute your own in a fork if you would rather not rely on it.
+Chocolatey deployments use a [prepared IntuneWin file](https://github.com/CyberDrain/CIPP/blob/dev/backend/AddChocoApp/IntunePackage.intunewin?raw=true) containing `install.ps1` and `uninstall.ps1`, which install Chocolatey and then run the install or uninstall command. Intune receives Chocolatey's own exit code, so a failed install or a required restart is reported as such. An application keeps the package it was deployed with, so delete it and deploy it again to get a newer one. You are strongly encouraged to download and inspect this package before using it, and you can substitute your own in a fork if you would rather not rely on it.
 {% endhint %}
 
 **Microsoft Office**
@@ -138,7 +138,7 @@ Deploys Microsoft Edge using Intune's built-in Edge deployment. Nothing is packa
 
 | Field            | Description                                                                                                         |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Edge Channel     | The servicing channel the installation follows: Stable, Beta or Dev. Required.                                      |
+| Edge Channel     | The servicing channel the installation follows: Stable, Beta or Dev. Stable is used when this is left empty.        |
 | Display Language | The language the browser interface is shown in. Optional, and left to the device's own language when it is not set. |
 
 **Custom Application**

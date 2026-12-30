@@ -39,7 +39,7 @@ const Page = () => {
   const actions = [
       {
         label: "Edit Safe Links Policy",
-        link: "/security/safelinks/safelinks/edit?PolicyName=[PolicyName]&RuleName=[RuleName]&tenantFilter=[tenantFilter]",
+        link: "/security/safelinks/safelinks/edit?PolicyName=[PolicyName]&RuleName=[RuleName]",
         pinned: true,
         icon: <CippIcons.Edit />,
         color: "success",
@@ -53,8 +53,8 @@ const Page = () => {
         url: "/api/EditSafeLinksPolicy",
         data: {
           PolicyName: "PolicyName",
-          Name: "PolicyName",
-          Enabled: true
+          RuleName: "RuleName",
+          State: true
         },
         confirmText: "Are you sure you want to enable this rule?",
         color: "info",
@@ -67,8 +67,8 @@ const Page = () => {
         url: "/api/EditSafeLinksPolicy",
         data: {
           PolicyName: "PolicyName",
-          Name: "PolicyName",
-          Enabled: false
+          RuleName: "RuleName",
+          State: false
         },
         confirmText: "Are you sure you want to disable this rule?",
         color: "info",
@@ -82,7 +82,7 @@ const Page = () => {
         condition: (row) => !isMicrosoftManaged(row),
         data: {
           PolicyName: "PolicyName",
-          Name: "PolicyName"
+          RuleName: "RuleName"
         },
         confirmText: "What would you like to set the priority to?",
         color: "info",

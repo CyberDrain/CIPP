@@ -233,7 +233,20 @@ describe('CippFormTenantSelector', () => {
     expect(apiState.urls).toContain('/api/ListTenants')
   })
 
-  // no required-validator test: the component passes `validators` as a function and
-  // CippFormComponent spreads it ({...fn} -> {}), so the rule is silently dropped.
-  // add the test when the component bug is fixed
+  it('refuses an empty selection by default', async () => {
+    renderWithProviders(<Harness />)
+
+    await waitFor(() => expect(controlRef.current).not.toBeNull())
+    expect(await controlRef.current.trigger('tenantFilter')).toBe(false)
+    expect(
+      controlRef.current.getFieldState('tenantFilter').error?.message
+    ).toBe('This field is required')
+  })
+
+  it('accepts an empty selection when not required', async () => {
+    renderWithProviders(<Harness required={false} />)
+
+    await waitFor(() => expect(controlRef.current).not.toBeNull())
+    expect(await controlRef.current.trigger('tenantFilter')).toBe(true)
+  })
 })

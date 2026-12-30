@@ -31,7 +31,8 @@ function Set-CIPPDBCacheHVEAccounts {
             $BulkCmdlets = [System.Collections.Generic.List[object]]::new()
             foreach ($HVE in $HVEAccounts) {
                 $BulkCmdlets.Add(@{
-                        CmdletInput = @{
+                        OperationGuid = $HVE.PrimarySmtpAddress
+                        CmdletInput   = @{
                             CmdletName = 'Get-HVEAccountBillingPolicy'
                             Parameters = @{ Identity = $HVE.PrimarySmtpAddress }
                         }
@@ -39,15 +40,9 @@ function Set-CIPPDBCacheHVEAccounts {
             }
             try {
                 $BulkResults = New-ExoBulkRequest -tenantid $TenantFilter -cmdletArray @($BulkCmdlets)
-                for ($i = 0; $i -lt $HVEAccounts.Count; $i++) {
-                    $Result = $BulkResults[$i]
-                    if ($Result.body -and -not $Result.body.error -and $Result.body.value -and $HVEAccounts[$i].PrimarySmtpAddress) {
-                        $PolicyData = $Result.body.value
-                        $BillingPolicyMap[$HVEAccounts[$i].PrimarySmtpAddress] = @{
-                            BillingPolicyId   = $PolicyData.BillingPolicyId
-                            BillingPolicyName = $PolicyData.BillingPolicyName
-                        }
-                    }
+                foreach ($Result in $BulkResults) {
+                    # Error rows and accounts without a policy carry no BillingPolicyId
+                    if ($Result.OperationGuid -and $Result.BillingPolicyId) { $BillingPolicyMap[$Result.OperationGuid] = $Result }
                 }
             } catch {
                 Write-Information "Could not bulk-retrieve billing policies: $($_.Exception.Message)"
@@ -71,7 +66,7 @@ function Set-CIPPDBCacheHVEAccounts {
                     @{ Name = 'BillingPolicyName'; Expression = { if ($Policy.BillingPolicyName) { $Policy.BillingPolicyName } else { 'None' } } }))
         }
 
-        $Transformed | Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'HVEAccounts' -AddCount
+        $Transformed | Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'HVEAccounts' -AddCount -ClearOnEmpty:($Transformed.Count -eq 0)
 
         Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message "Cached $($Transformed.Count) HVE accounts successfully" -sev Debug
     } catch {

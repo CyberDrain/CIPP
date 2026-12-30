@@ -57,6 +57,9 @@ BeforeDiscovery {
         @{ Name = 'CIPPGeoLocation from the IP address'; Sample = 'aad-user-logged-in'; Expect = 'r'; Rules = @(& $Rule 'r' @($SignIn, (C 'CIPPGeoLocation' 'notin' @('AU', 'NZ')))) }
         @{ Name = 'CIPPGeoLocation in an allowed country'; Sample = 'aad-user-logged-in'; Expect = $null; Rules = @(& $Rule 'r' @($SignIn, (C 'CIPPGeoLocation' 'notin' @('US', 'AU')))) }
         @{ Name = 'CIPPBadRepIP'; Sample = 'aad-user-logged-in'; Expect = 'r'; Rules = @(& $Rule 'r' @($SignIn, (C 'CIPPBadRepIP' 'eq' 'True'))) }
+        @{ Name = 'CIPPASName matches the network name'; Sample = 'aad-user-logged-in'; Expect = 'r'; Rules = @(& $Rule 'r' @($SignIn, (C 'CIPPASName' 'like' 'cloudflare*'))) }
+        @{ Name = 'CIPPASName leaves a network out of a VPN alert'; Sample = 'aad-user-logged-in'; Expect = $null; Rules = @(& $Rule 'r' @($SignIn, (C 'CIPPBadRepIP' 'eq' 'True'), (C 'CIPPASName' 'notin' @('CLOUDFLARENET', 'FASTLY')))) }
+        @{ Name = 'CIPPASName is Unknown without a location, so leaving a network out still alerts'; Sample = 'aad-user-logged-in'; Expect = 'r'; NoGeo = $true; Rules = @(& $Rule 'r' @($SignIn, (C 'CIPPASName' 'notin' @('CLOUDFLARENET')), (C 'CIPPASName' 'eq' 'Unknown'))) }
         @{ Name = 'A trusted address has no location'; Sample = 'aad-user-logged-in'; Expect = $null; Trusted = '203.0.113.10'; Rules = @(& $Rule 'r' @($SignIn, (C 'CIPPGeoLocation' 'notin' @('AU', 'NZ')))) }
         @{ Name = 'An address without a location never matches a location condition'; Sample = 'aad-user-logged-in'; Expect = $null; NoGeo = $true; Rules = @(& $Rule 'r' @($SignIn, (C 'CIPPGeoLocation' 'notin' @('AU', 'NZ')))) }
         @{ Name = 'A user excluded from location alerts'; Sample = 'aad-user-logged-in'; Expect = $null; LocationExcluded = 'mapped.user@contoso.onmicrosoft.com'; Rules = @(& $Rule 'r' @($SignIn, (C 'CIPPGeoLocation' 'notin' @('AU', 'NZ')))) }
@@ -220,7 +223,7 @@ Describe 'Audit log alert rules on real audit records' {
         $script:TrustedRows = @()
         $script:ExclusionRows = @()
         $script:GeoByIp = @{
-            '203.0.113.10' = [pscustomobject]@{ CountryOrRegion = 'US'; Proxy = $true; Hosting = $false }
+            '203.0.113.10' = [pscustomobject]@{ CountryOrRegion = 'US'; Proxy = $true; Hosting = $false; ASName = 'CLOUDFLARENET' }
             '203.0.113.22' = [pscustomobject]@{ CountryOrRegion = 'AU'; Proxy = $false; Hosting = $false }
         }
         Mock -CommandName Get-CIPPTable -MockWith { param($TableName) @{ TableName = $TableName } }

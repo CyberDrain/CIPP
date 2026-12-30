@@ -126,6 +126,13 @@ Describe 'Push-ExecScheduledCommand keeps the requests of a task for one custome
         Mock Test-DeltaQueryConditions { @{ ConditionsMet = $true; MatchedData = @(@{ id = 'one' }, @{ id = 'two' }) } }
     }
 
+    It 'logs the current domain of a task stored by customerId' {
+        Mock Write-LogMessage { }
+        Invoke-Task -Command 'Get-CIPPVisibleTenants' -Tenant '11111111-1111-1111-1111-111111111111' | Should -Be 'Task Completed Successfully.'
+
+        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $message -like 'Successfully executed task*' -and $tenant -eq 'tenanta.onmicrosoft.com' }
+    }
+
     Context 'A request for no tenant or for another tenant' {
         It 'fails the task before any request when <Name>' -ForEach @(
             @{ Name = 'Item has no tenant key'; Command = 'Get-CIPPItemUsers'; Parameters = '{"Item":{"Endpoint":"users"}}' }

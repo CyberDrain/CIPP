@@ -1,11 +1,11 @@
 import React, { useState } from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '../../test-utils'
 import CippGraphExplorerFilter from '../../../src/components/CippTable/CippGraphExplorerFilter'
 import defaultPresets from '../../../src/data/GraphExplorerPresets'
-import { ApiGetCall } from '../../../src/api/ApiCall'
+import { ApiGetCall, ApiPostCall } from '../../../src/api/ApiCall'
 
 vi.mock('../../../src/api/ApiCall', () => ({
   ApiGetCall: vi.fn(),
@@ -18,6 +18,17 @@ vi.mock('../../../src/api/ApiCall', () => ({
     fetchNextPage: vi.fn(),
     refetch: vi.fn(),
   })),
+}))
+
+// monaco does not load in jsdom; stands in for it, uncontrolled like the real editor
+vi.mock('../../../src/components/CippComponents/CippCodeBlock', () => ({
+  CippCodeBlock: ({ code, onChange }) => (
+    <textarea aria-label="preset json" defaultValue={code} onChange={(e) => onChange(e.target.value)} />
+  ),
+}))
+
+vi.mock('../../../src/components/CippFormPages/CippSchedulerForm', () => ({
+  default: () => <div>scheduler form</div>,
 }))
 
 const BUILTIN = defaultPresets[0] // All users with email addresses, $select as comma string
@@ -296,6 +307,52 @@ describe('CippGraphExplorerFilter', () => {
         expect(onSubmitFilter).toHaveBeenCalledTimes(1)
       })
       expect(onSubmitFilter.mock.calls[0][0]).toEqual({ version: 'beta' })
+    })
+  })
+
+  describe('import / export drawer', () => {
+    const closeDrawer = async (user) => {
+      await user.click(screen.getByRole('button', { name: 'Close' }))
+      await waitFor(() => {
+        expect(screen.queryByText('Extended Info')).not.toBeInTheDocument()
+      })
+    }
+
+    it('shows the import form after the scheduler form was opened', async () => {
+      const user = userEvent.setup()
+      renderWithProviders(<CippGraphExplorerFilter onSubmitFilter={vi.fn()} component="card" />)
+      await user.click(screen.getByRole('button', { name: 'Schedule Report' }))
+      expect(screen.getByText('scheduler form')).toBeInTheDocument()
+      await closeDrawer(user)
+
+      await user.click(screen.getByRole('button', { name: 'Import/Export' }))
+      expect(screen.getByRole('button', { name: 'Import Template' })).toBeInTheDocument()
+      expect(screen.queryByText('scheduler form')).not.toBeInTheDocument()
+    })
+
+    it('does not import the previous preset while the editor holds broken JSON', async () => {
+      const mutate = vi.fn()
+      ApiPostCall.mockReturnValue({ mutate, isPending: false, isSuccess: false, isError: false })
+      const user = userEvent.setup()
+      renderWithProviders(<CippGraphExplorerFilter onSubmitFilter={vi.fn()} component="card" />)
+      await user.type(screen.getByRole('textbox', { name: 'Preset Name' }), 'Mine')
+      await user.click(screen.getByRole('button', { name: 'Import/Export' }))
+      const importButton = () => screen.getByRole('button', { name: 'Import Template' })
+      const paste = (value) =>
+        fireEvent.change(screen.getByRole('textbox', { name: 'preset json' }), { target: { value } })
+
+      paste('{"name":"First","endpoint":"/users"}')
+      await user.click(importButton())
+      expect(mutate.mock.lastCall[0].data.preset).toEqual({ name: 'First', endpoint: '/users' })
+
+      paste('{"name":"Second","endpoint":"/groups",}')
+      expect(importButton()).toBeDisabled()
+
+      // reopening shows the form's own JSON again, so that is what gets imported
+      await closeDrawer(user)
+      await user.click(screen.getByRole('button', { name: 'Import/Export' }))
+      await user.click(importButton())
+      expect(mutate.mock.lastCall[0].data.preset).toMatchObject({ name: 'Mine', version: 'beta' })
     })
   })
 

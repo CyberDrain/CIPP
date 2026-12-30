@@ -20,10 +20,11 @@ Choose the tenants the group should be created in under **Select Tenants**. Seve
 
 | Field                                              | Description                                                                                                                                                                                   |
 | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Group Type                                         | The kind of group to create: Dynamic Group, Security Group, Distribution Group, Azure Role Group or Mail Enabled Security Group. Required, and it decides which of the settings below appear. |
+| Group Type                                         | The kind of group to create: Dynamic Group, Security Group, Distribution Group, Azure Role Group, Microsoft 365 Group or Mail Enabled Security Group. Required, and it decides which of the settings below appear. |
 | Group Display Name                                 | The name the group is created with. Required.                                                                                                                                                 |
 | Group Description                                  | A description for the group.                                                                                                                                                                  |
 | Group Username                                     | The mail nickname the group's email address is built from.                                                                                                                                    |
+| Owners                                             | Users, by sign-in name, or enterprise apps, by application ID, that own the group. Shown for a Security, Microsoft 365, Dynamic or Azure Role Group. If one of them does not exist in a tenant, the group is not created there and the result names the missing owner.|
 | Allow external emails to the group                 | Allows senders outside the organisation to email the group. Shown for a Distribution Group.                                                                                                   |
 | Membership Rules                                   | The rule that decides membership. Shown for a Dynamic Group, and required.                                                                                                                    |
 | Email Aliases                                      | Additional email addresses, one per line. Shown for a Distribution Group or Mail Enabled Security Group.                                                                                      |
@@ -39,8 +40,8 @@ Any of the fields above accepts a variable, written as `%variablename%`, which i
 Licences held on a template are carried into the deployment even though the drawer does not display them, so a Security Group template with group-based licensing attached still assigns those licences. To see or change which licences a template holds, edit the template itself.
 {% endhint %}
 
-{% hint style="warning" %}
-The Group Type list here does not include Microsoft 365 Group, so a Microsoft 365 template cannot be deployed from this drawer. Selecting one leaves the group type unset and Deploy Template stays disabled. Create Microsoft 365 groups from the [add.md](../groups/add.md "mention") page in the meantime.
+{% hint style="info" %}
+The drawer does not display **Subscribe members to receive group emails** either, but a Microsoft 365 Group is still created with the setting its template holds.
 {% endhint %}
 
 </details>

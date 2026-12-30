@@ -8,6 +8,7 @@ import CippFormComponent from "./CippFormComponent";
 import { CippFormLicenseSelector } from "./CippFormLicenseSelector";
 import { CippDataTable } from "../CippTable/CippDataTable";
 import { CippApiResults } from "./CippApiResults";
+import { CippHybridTenantWarning } from "./CippHybridTenantWarning";
 import { useSettings } from "../../hooks/use-settings";
 import { ApiPostCall } from "../../api/ApiCall";
 import { getCippTranslation } from "../../utils/get-cipp-translation";
@@ -202,6 +203,13 @@ export const CippBulkUserDrawer = ({
           </Stack>
         }
       >
+        {!isAllTenants && (
+          <CippHybridTenantWarning
+            key={initialState.currentTenant}
+            tenantFilter={initialState.currentTenant}
+            sx={{ mb: 2 }}
+          />
+        )}
         <Grid container spacing={2}>
           {isAllTenants && (
             <Grid size={{ xs: 12 }}>

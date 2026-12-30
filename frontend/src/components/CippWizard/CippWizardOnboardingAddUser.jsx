@@ -2,11 +2,13 @@ import { Alert, Stack } from '@mui/material'
 import { useEffect, useMemo, useRef } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useSettings } from '../../hooks/use-settings'
+import { isMultiTenant } from '../../utils/tenant-selection'
 import {
   getNewUserRequest,
   getTemplateSetupDefaults,
   isCalendarLevelMissing,
 } from '../../utils/get-onboarding-fixes'
+import { CippHybridTenantWarning } from '../CippComponents/CippHybridTenantWarning'
 import { ONBOARDING_PROGRESS_ACTIONS } from '../CippComponents/CippJobProgress'
 import CippAddEditUser from '../CippFormPages/CippAddEditUser'
 import {
@@ -109,6 +111,9 @@ export const CippWizardOnboardingAddUser = (props) => {
           the top of the page. Switch it to {tenant}, or go back and choose that
           tenant, to continue.
         </Alert>
+      )}
+      {tenantMatches && tenant && !isMultiTenant(tenant) && (
+        <CippHybridTenantWarning key={tenant} tenantFilter={tenant} />
       )}
       {tenantMatches && (
         <CippAddEditUser

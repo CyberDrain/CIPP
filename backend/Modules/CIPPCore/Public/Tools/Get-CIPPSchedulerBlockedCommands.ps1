@@ -205,6 +205,7 @@ function Get-CIPPSchedulerBlockedCommands {
         'Start-CIPPStatsTimer'
         'Start-ContainerUpdateCheck'
         'Start-InstanceHealthSample'
+        'Start-TableStatisticsFlush'
         'Start-LogRetentionCleanup'
         'Start-ReportAttachmentRetentionCleanup'
         'Start-SAMCredentialMonitorTimer'

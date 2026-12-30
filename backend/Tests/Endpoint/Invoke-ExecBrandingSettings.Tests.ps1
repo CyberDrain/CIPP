@@ -27,6 +27,8 @@ BeforeAll {
     function Get-CIPPAzDataTableEntity { param($Filter) $script:LastFilter = $Filter; return $script:Rows }
     function Add-CIPPAzDataTableEntity {
         param($Entity, [switch]$Force)
+        # Like the real table: only the keys of a hashtable are stored, not members added to it
+        if ($Entity -is [hashtable]) { $Entity = [pscustomobject]([hashtable]::new($Entity.PSObject.BaseObject)) }
         $script:SavedEntities += , $Entity
         $script:SavedEntity = $Entity
     }
@@ -453,6 +455,36 @@ Describe 'Invoke-ExecBrandingSettings' {
             Invoke-ExecBrandingSettings -Request (New-Request @{ Action = 'DeletePreset'; id = 'preset-1' }) | Out-Null
 
             Should -Invoke Remove-CIPPImage -Times 0
+        }
+    }
+
+    Context 'First save on an instance with no stored row' {
+        BeforeEach { $script:Rows = @() }
+
+        It 'stores every field, not only the main colour' {
+            Invoke-ExecBrandingSettings -Request (New-Request @{
+                    Action          = 'Set'
+                    colour          = '#112233'
+                    secondaryColour = '#445566'
+                    footerText      = 'Contoso'
+                    showFooter      = $false
+                    watermarkText   = 'DRAFT'
+                }) | Out-Null
+
+            $Saved = Get-Saved
+            $Saved.colour | Should -Be '#112233'
+            $Saved.secondaryColour | Should -Be '#445566'
+            $Saved.footerText | Should -Be 'Contoso'
+            $Saved.showFooter | Should -BeFalse
+            $Saved.watermarkText | Should -Be 'DRAFT'
+        }
+
+        It 'remembers a first <Kind> upload' -ForEach @(
+            @{ Kind = 'logo'; Property = 'logoImageId' }
+            @{ Kind = 'cover'; Property = 'coverImageId' }
+        ) {
+            Invoke-ExecBrandingSettings -Request (New-Request @{ Action = 'UploadImage'; kind = $Kind; data = 'x' }) | Out-Null
+            (Get-Saved).$Property | Should -Be 'new-image'
         }
     }
 

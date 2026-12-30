@@ -56,9 +56,14 @@ function Invoke-CIPPStandardSensitivityLabelTemplate {
         }
     }
 
-    $ExistingLabels = try {
-        New-ExoRequest -tenantid $Tenant -cmdlet 'Get-Label' -Compliance | Select-Object Name, DisplayName
-    } catch { @() }
+    try {
+        $ExistingLabels = New-ExoRequest -tenantid $Tenant -cmdlet 'Get-Label' -Compliance | Select-Object Name, DisplayName
+    } catch {
+        # A failed read does not mean the labels are missing.
+        $ErrorMessage = Get-CippException -Exception $_
+        Write-LogMessage -API 'Standards' -tenant $Tenant -message "Could not read the sensitivity labels. Keeping the previous compliance result. Error: $($ErrorMessage.NormalizedError)" -sev Error -LogData $ErrorMessage
+        return
+    }
 
     $MissingLabels = @(foreach ($Template in @($Templates)) {
             $TemplateName = $Template.Name ?? $Template.name

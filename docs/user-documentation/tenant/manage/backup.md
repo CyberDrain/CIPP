@@ -2,7 +2,7 @@
 
 Configuration Backup takes a scheduled copy of a tenant's configuration and lets you restore it later. Backups run as a scheduled task, are stored in CIPP's own storage, and can be previewed, downloaded as JSON, or restored selectively.
 
-The page reflects the tenant selected in CIPP. With a specific tenant selected you see that tenant's backups alongside any global backups. With All Tenants selected you see every tenant's backups, and a tenant selector appears above the history list to narrow it down.
+The page reflects the tenant selected in CIPP. With a specific tenant selected you see that tenant's backups alongside any global backups. With All Tenants selected you see every tenant's backups, and a tenant selector appears above the history list to narrow it down. The page cannot show a tenant group: with one selected, it asks you to pick a tenant or All Tenants.
 
 ## Current Configuration
 
@@ -42,6 +42,8 @@ Backups run daily from the time the schedule is created. There is no recurrence 
 | Scripted Alerts Configuration    | Backs up the scripted alerts configured in CIPP for the tenant.                                                                                   |
 | Custom Variables                 | Backs up the tenant's custom variables. See [global-variables.md](../administration/tenants/global-variables.md "mention").                       |
 
+A tenant's own schedule keeps working when the tenant changes its default domain. A schedule created before this was supported is not converted: it survives a change from the `.onmicrosoft.com` domain, but stops backing up when a custom domain is replaced by another. Remove it and add it again to protect it. If the domain has already been replaced, the page no longer shows the schedule: remove it under **CIPP > Scheduler** with **Show System Jobs** on.
+
 ## Backup Schedule Details
 
 Shown once a schedule exists. Use the refresh button in the card header to fetch the current state of the task.
@@ -61,7 +63,7 @@ Lists the components included in the current schedule as a set of tags. Where a 
 
 ## Backup History
 
-Each backup is shown as a card, most recent first. Use the refresh button to pull the latest backups from storage. With All Tenants selected, each card also shows which tenant the backup came from, and the tenant selector filters the list.
+Each backup is shown as a card, most recent first. Use the refresh button to pull the latest backups from storage. With All Tenants selected, each card also shows which tenant the backup came from, and the tenant selector filters the list. A tenant's backups stay in its history when its default domain changes.
 
 | Item              | Description                                                               |
 | ----------------- | ------------------------------------------------------------------------- |

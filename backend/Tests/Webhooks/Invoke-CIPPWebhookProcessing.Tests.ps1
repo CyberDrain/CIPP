@@ -19,6 +19,9 @@ BeforeAll {
     function New-CIPPAlertTemplate { param($format, $Severity, $data, $ActionResults, $CIPPURL, $AlertComment, $CustomSubject, $Tenant, $AuditLogLink, $AlertConfigLink) }
     function Send-CIPPAlert { param($Type, $Title, $HTMLContent, $JSONContent, $TenantFilter, $APIName, $SchemaSource, $InvokingCommand, $AffectedUser, $PsaTicketPriority, $AffectedDevice, $PSAConsolidationKey) }
     function Write-LogMessage { param($API, $tenant, $message, $sev, $LogData) }
+    function Set-CIPPSignInState { param($TenantFilter, $User, $AccountEnabled, $APIName, $Headers) }
+    function New-GraphGetRequest { param($uri, $tenantid) }
+    function Invoke-CIPPBecContainment { param($TenantFilter, $UserId, $UserPrincipalName, $Actions, [switch]$Confirmed, [switch]$Redacted, $Headers, $APIName) }
     function ConvertTo-CIPPODataFilterValue { param([string]$Value, $Type) $Value -replace "'", "''" }
 
     function New-WebhookData {
@@ -322,6 +325,75 @@ Describe 'Invoke-CippWebhookProcessing' {
                 Invoke-CippWebhookProcessing -TenantFilter 'contoso.com' -Data $Data -CIPPURL 'https://cipp.invalid' -PendingAuditLogWrites $Pending
             }
             $script:Priorities | Should -Be @('4', '1')
+        }
+    }
+
+    Context 'disable user action' {
+
+        BeforeEach {
+            $script:Webhook = $null
+            Mock -CommandName Send-CIPPAlert -MockWith { if ($Type -eq 'webhook') { $script:Webhook = $JSONContent } }
+            $script:Record = New-WebhookData -Id 'rec-1'
+            $script:Record.CIPPAction = (ConvertTo-Json -Compress -InputObject @(@{ value = 'disableUser' }, @{ value = 'generatemail' }, @{ value = 'generatePSA' }, @{ value = 'generateWebhook' }))
+        }
+
+        It 'tells the reader when the account could not be disabled' {
+            $Failure = 'Failed to set sign-in state for user1@contoso.com. Error: Insufficient privileges to complete the operation.'
+            Mock -CommandName Set-CIPPSignInState -MockWith { throw $Failure }
+            Invoke-CippWebhookProcessing -TenantFilter 'contoso.com' -Data $script:Record -CIPPURL 'https://cipp.invalid'
+            foreach ($Kind in 'html', 'psa') {
+                Should -Invoke New-CIPPAlertTemplate -Times 1 -Exactly -ParameterFilter { $format -eq $Kind -and $ActionResults -eq $Failure }
+            }
+            ([CIPP.CippJson]::ConvertFromJson([string]$script:Webhook)).ActionsTaken | Should -Be $Failure
+            ([CIPP.CippJson]::ConvertFromJson([string]$script:ClaimedRows[-1].Data)).ActionsTaken | Should -Be $Failure
+        }
+
+        It 'says a synced account is blocked in Entra ID but still needs disabling on-premises' {
+            Mock -CommandName Set-CIPPSignInState -MockWith { throw 'Failed to set sign-in state for user1@contoso.com. Error: WARNING: User user1@contoso.com is AD Sync enabled. Please enable/disable in the local AD.' }
+            Invoke-CippWebhookProcessing -TenantFilter 'contoso.com' -Data $script:Record -CIPPURL 'https://cipp.invalid'
+            ([CIPP.CippJson]::ConvertFromJson([string]$script:Webhook)).ActionsTaken | Should -Be 'Sign-in blocked in Entra ID for user1@contoso.com, but the account is directory-synced: disable it on-premises too or the next sync re-enables it.'
+        }
+
+        It 'reports a disabled account once' {
+            Mock -CommandName Set-CIPPSignInState -MockWith { 'Successfully set account enabled state to False for user1@contoso.com' }
+            Invoke-CippWebhookProcessing -TenantFilter 'contoso.com' -Data $script:Record -CIPPURL 'https://cipp.invalid'
+            ([CIPP.CippJson]::ConvertFromJson([string]$script:Webhook)).ActionsTaken | Should -Be 'Successfully set account enabled state to False for user1@contoso.com'
+        }
+    }
+
+    Context 'BEC Remediate action' {
+
+        BeforeEach {
+            $script:Webhook = $null
+            Mock -CommandName Send-CIPPAlert -MockWith { if ($Type -eq 'webhook') { $script:Webhook = $JSONContent } }
+            Mock -CommandName New-GraphGetRequest -MockWith { [pscustomobject]@{ UserPrincipalName = 'user1@contoso.com' } }
+            $script:Record = New-WebhookData -Id 'rec-1'
+            $script:Record.CIPPAction = (ConvertTo-Json -Compress -InputObject @(@{ value = 'becremediate' }, @{ value = 'generatemail' }, @{ value = 'generateWebhook' }))
+        }
+
+        It 'still sends and saves the alert, with the reason, when the user cannot be looked up' {
+            Mock -CommandName New-GraphGetRequest -MockWith { throw "Resource 'user1@contoso.com' does not exist" }
+            Mock -CommandName Invoke-CIPPBecContainment -MockWith { }
+            Invoke-CippWebhookProcessing -TenantFilter 'contoso.com' -Data $script:Record -CIPPURL 'https://cipp.invalid'
+            $Failure = "BEC containment failed for user1@contoso.com: Resource 'user1@contoso.com' does not exist"
+            Should -Invoke Send-CIPPAlert -Times 1 -Exactly -ParameterFilter { $Type -eq 'email' }
+            ([CIPP.CippJson]::ConvertFromJson([string]$script:Webhook)).ActionsTaken | Should -Be $Failure
+            ([CIPP.CippJson]::ConvertFromJson([string]$script:ClaimedRows[-1].Data)).ActionsTaken | Should -Be $Failure
+            Should -Invoke Invoke-CIPPBecContainment -Times 0 -Exactly
+        }
+
+        It 'says Completed only when no step failed (<State>)' -ForEach @(
+            @{ State = 'success'; Completed = $true }
+            @{ State = 'error'; Completed = $false }
+        ) {
+            Mock -CommandName Invoke-CIPPBecContainment -MockWith {
+                [pscustomobject]@{ Action = 'RevokeSessions'; state = 'success'; resultText = 'Revoked' }
+                [pscustomobject]@{ Action = 'DisableAccount'; state = $State; resultText = 'Result' }
+            }
+            Invoke-CippWebhookProcessing -TenantFilter 'contoso.com' -Data $script:Record -CIPPURL 'https://cipp.invalid'
+            $Taken = ([CIPP.CippJson]::ConvertFromJson([string]$script:Webhook)).ActionsTaken
+            $Taken | Should -Contain "DisableAccount ($State): Result"
+            ($Taken -contains 'Completed BEC Remediate for user1@contoso.com') | Should -Be $Completed
         }
     }
 

@@ -111,9 +111,9 @@ function Invoke-CIPPStandardDisableInactiveUsers {
             try {
                 $BulkResults = New-GraphBulkRequest -tenantid $Tenant -Requests @($BulkRequests)
 
-                for ($i = 0; $i -lt $BulkResults.Count; $i++) {
-                    $result = $BulkResults[$i]
-                    $user = $GraphRequest[$i]
+                # Graph returns batch replies in any order
+                foreach ($result in $BulkResults) {
+                    $user = $GraphRequest[[int]$result.id]
 
                     if ($result.status -eq 200 -or $result.status -eq 204) {
                         $user.accountEnabled = $false

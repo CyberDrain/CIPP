@@ -8,7 +8,7 @@ BeforeAll {
     . (Join-Path $script:ModulesRoot 'CIPPCore/Public/Tools/Get-CIPPSchedulerBlockedCommands.ps1')
     $script:Blocked = Get-CIPPSchedulerBlockedCommands
     $script:Helpers = @(
-        'Start-AppPackageCleanup', 'Start-BackupRetentionCleanup', 'Start-CIPPGraphSubscriptionRenewalTimer', 'Start-CIPPManagedBaselineSyncTimer', 'Start-CIPPStatsTimer', 'Start-ContainerUpdateCheck', 'Start-InstanceHealthSample', 'Start-LogRetentionCleanup'
+        'Start-AppPackageCleanup', 'Start-BackupRetentionCleanup', 'Start-CIPPGraphSubscriptionRenewalTimer', 'Start-CIPPManagedBaselineSyncTimer', 'Start-CIPPStatsTimer', 'Start-ContainerUpdateCheck', 'Start-InstanceHealthSample', 'Start-TableStatisticsFlush', 'Start-LogRetentionCleanup'
         'Start-ReportAttachmentRetentionCleanup', 'Start-SAMCredentialMonitorTimer', 'Start-TableCleanup', 'Start-WebhookOrchestrator', 'Invoke-CippGraphWebhookRenewal', 'Sync-CippContainerUpdateState', 'Initialize-CIPPAuth'
         'Get-CIPPAsyncDeployment', 'New-CIPPAsyncDeployment', 'Set-CIPPAsyncDeploymentStatus', 'Set-CIPPAsyncDeploymentStep', 'Add-CIPPAsyncDeploymentStep', 'ConvertFrom-CIPPLicenseAuditEvent', 'Get-CIPPAppApprovalPermissions', 'Get-CIPPStandardsTemplateScope'
         'Invoke-CippMcpApiRequest', 'Get-CippMcpToolResult', 'Get-CIPPTenantLookup', 'Grant-CippAppGraphConsent', 'New-CIPPSSOApp', 'Update-CIPPSSOPreconsent'

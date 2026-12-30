@@ -49,7 +49,7 @@ export const CippReusableSettingsDeployDrawer = ({
   const deploy = ApiPostCall({
     relatedQueryKeys: [
       "ListIntuneReusableSettingTemplates",
-      `ListIntuneReusableSettings-${effectiveTenants.join(",")}`,
+      "ListIntuneReusableSettings*",
     ],
   });
 

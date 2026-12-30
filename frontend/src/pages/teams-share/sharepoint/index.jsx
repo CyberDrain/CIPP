@@ -415,10 +415,12 @@ const Page = () => {
       ),
       customDataformatter: (row, action, formData) => {
         const v = (x) => (x && typeof x === 'object' && 'value' in x ? x.value : x)
-        // isGroupSite is evaluated per site: a selection can mix group-backed and classic
-        // sites, and the group-backed ones reject the properties guarded below.
+        const isBulk = Array.isArray(row) && row.length > 1
+        // A selection can mix group-backed and classic sites. The group-backed ones reject the
+        // properties guarded below, and the form hides them when its first site is group-backed.
+        const formIsGroupSite = (Array.isArray(row) ? row[0] : row)?.rootWebTemplate === 'Group'
         const formatRow = (siteRow) => {
-          const isGroupSite = siteRow?.rootWebTemplate === 'Group'
+          const isGroupSite = formIsGroupSite || siteRow?.rootWebTemplate === 'Group'
           const payload = {
             ...tenantScope(siteRow.Tenant ?? tenantFilter),
             SiteUrl: siteRow.webUrl,
@@ -428,7 +430,7 @@ const Page = () => {
             LockState: v(formData.LockState),
           }
           if (!isGroupSite) {
-            payload.Title = formData.Title
+            if (!isBulk) payload.Title = formData.Title
             payload.SharingDomainRestrictionMode = v(formData.SharingDomainRestrictionMode)
             payload.OverrideTenantAnonymousLinkExpirationPolicy =
               !!formData.OverrideTenantAnonymousLinkExpirationPolicy
@@ -734,7 +736,7 @@ const Page = () => {
           data: {
             SiteId: row.siteId,
             SiteUrl: row.webUrl,
-            ...tenantScope(tenantFilter),
+            ...tenantScope(row.Tenant ?? tenantFilter),
           },
           dataKey: 'Results',
         }}

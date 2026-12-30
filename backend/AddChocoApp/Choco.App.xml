@@ -1,15 +1,15 @@
-<ApplicationInfo xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" ToolVersion="1.8.3.0">
+<ApplicationInfo xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" ToolVersion="1.8.7.0">
   <Name>install.ps1</Name>
-  <UnencryptedContentSize>1154</UnencryptedContentSize>
+  <UnencryptedContentSize>1384</UnencryptedContentSize>
   <FileName>IntunePackage.intunewin</FileName>
   <SetupFile>install.ps1</SetupFile>
   <EncryptionInfo>
-    <EncryptionKey>v8i9okyqxp8xlw3/r2QXMNnXcuGwrBkD54QQ7F/UJbc=</EncryptionKey>
-    <MacKey>XjT9kWc7gQRKRdEQ/PA/lbQDDH8kFjnuPFILxAldRTI=</MacKey>
-    <InitializationVector>iyAbM3kIYqA4AlWP89S5oA==</InitializationVector>
-    <Mac>w+2KMctRWmJzYjKcMTAKCLz15K559SgZ3pnQuQD3P/I=</Mac>
+    <EncryptionKey>pXCgCzbwhX6k32HF5xxrRukh4QjNsVi0+LbK8CeIH4o=</EncryptionKey>
+    <MacKey>s9RhBYm+8ebBgr1DPFQT6gvgcjSzSz0GyqfSv8ENjoc=</MacKey>
+    <InitializationVector>3jlYti0W/A/FYDZkWk5sRQ==</InitializationVector>
+    <Mac>uwTx67VWY1CwqPiO8gltKWi+yEKkKktUgrtV+RVe6K8=</Mac>
     <ProfileIdentifier>ProfileVersion1</ProfileIdentifier>
-    <FileDigest>tyjBbJZ+Zj9AqD7UjEfQfe/HojN/q1+zFPidXWbiVuE=</FileDigest>
+    <FileDigest>gDVbLR0AlDM9fboy8P+INR2FEKW/E0HQ/lhvSt9Vkp8=</FileDigest>
     <FileDigestAlgorithm>SHA256</FileDigestAlgorithm>
   </EncryptionInfo>
 </ApplicationInfo>

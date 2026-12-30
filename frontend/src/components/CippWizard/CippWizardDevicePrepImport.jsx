@@ -56,10 +56,8 @@ export const CippWizardDevicePrepImport = (props) => {
 
   const handleRemoveItem = (row) => {
     if (row === undefined) return false
-    const index = tableData?.findIndex((item) => item === row)
-    const newTableData = [...tableData]
-    newTableData.splice(index, 1)
-    setTableData(newTableData)
+    // Compare with the rows the table was given, the form holds copies of them
+    setTableData((rows) => rows.filter((item) => item !== row))
   }
 
   const collectRowErrors = (rows) => {
@@ -106,6 +104,8 @@ export const CippWizardDevicePrepImport = (props) => {
 
   const handleFileSelect = (event) => {
     const file = event.target.files[0]
+    // Without this the browser ignores a corrected file with the same name
+    event.target.value = ''
     if (file) {
       const reader = new FileReader()
       reader.onload = (e) => {

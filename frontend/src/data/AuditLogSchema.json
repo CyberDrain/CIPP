@@ -16,6 +16,7 @@
     "CIPPGeoLocation": "List:countryList",
     "CIPPBadRepIP": "String",
     "CIPPHostedIP": "String",
+    "CIPPASName": "String",
     "CIPPIPDetected": "String",
     "CIPPUserId": "String",
     "CIPPUserKey": "String",

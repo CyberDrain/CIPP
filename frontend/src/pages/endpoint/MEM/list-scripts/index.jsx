@@ -25,6 +25,8 @@ import { useSettings } from '../../../../hooks/use-settings'
 import { Stack } from '@mui/system'
 import { CippIntuneDeploymentStatus } from '../../../../components/CippComponents/CippIntuneDeploymentStatus.jsx'
 import { useQuery } from '@tanstack/react-query'
+import { ApiPostCall } from '../../../../api/ApiCall'
+import { CippApiResults } from '../../../../components/CippComponents/CippApiResults'
 import { useCippReportDB } from '../../../../components/CippComponents/CippReportDBControls'
 import { isMultiTenant, tenantScope } from '../../../../utils/tenant-selection'
 
@@ -133,7 +135,11 @@ const Page = () => {
     }
   }, [scriptId, scriptRefetch])
 
+  const saveScript = ApiPostCall({})
+  const isSaving = saveScript.isPending
+
   const resetScriptState = () => {
+    saveScript.reset()
     setCodeContentChanged(false)
     setScriptId(null)
     setScriptTenant(null)
@@ -167,92 +173,73 @@ const Page = () => {
     }
   }
 
-  const { refetch: saveScriptRefetch, isFetching: isSaving } = useQuery({
-    queryKey: ['saveScript'],
-    queryFn: async () => {
-      const {
-        runAs32Bit,
-        id,
-        displayName,
-        description,
-        runAsAccount,
-        fileName,
-        roleScopeTagIds,
-        scriptType,
-        publisher,
-        enforceSignatureCheck,
-      } = currentScript
+  const saveCode = () => {
+    const {
+      runAs32Bit,
+      id,
+      displayName,
+      description,
+      runAsAccount,
+      fileName,
+      roleScopeTagIds,
+      scriptType,
+      publisher,
+      enforceSignatureCheck,
+    } = currentScript
 
-      // Convert each editor back to base64 under the field name it came from.
-      const encodedContent = {}
-      contentFields.forEach((field) => {
-        encodedContent[field.name] = encodeScript(scriptContents[field.name])
-      })
+    // Convert each editor back to base64 under the field name it came from.
+    const encodedContent = {}
+    contentFields.forEach((field) => {
+      encodedContent[field.name] = encodeScript(scriptContents[field.name])
+    })
 
-      const intuneScript =
-        scriptType === 'Remediation'
-          ? {
-              id,
-              displayName,
-              description,
-              publisher,
-              runAsAccount,
-              runAs32Bit,
-              enforceSignatureCheck,
-              roleScopeTagIds,
-              ...encodedContent,
-            }
-          : {
-              runAs32Bit,
-              id,
-              displayName,
-              description,
-              runAsAccount,
-              fileName,
-              roleScopeTagIds,
-              ...encodedContent,
-            }
+    const intuneScript =
+      scriptType === 'Remediation'
+        ? {
+            id,
+            displayName,
+            description,
+            publisher,
+            runAsAccount,
+            runAs32Bit,
+            enforceSignatureCheck,
+            roleScopeTagIds,
+            ...encodedContent,
+          }
+        : {
+            runAs32Bit,
+            id,
+            displayName,
+            description,
+            runAsAccount,
+            fileName,
+            roleScopeTagIds,
+            ...encodedContent,
+          }
 
-      const patchData = {
-        ...tenantScope(scriptTenant || tenantFilter),
-        ScriptId: id,
-        ScriptType: scriptType,
-        IntuneScript: JSON.stringify(intuneScript),
-        ReplaceVariables: replaceVariables,
+    const patchData = {
+      ...tenantScope(scriptTenant || tenantFilter),
+      ScriptId: id,
+      ScriptType: scriptType,
+      IntuneScript: JSON.stringify(intuneScript),
+      ReplaceVariables: replaceVariables,
+    }
+
+    saveScript.mutate(
+      { url: '/api/EditIntuneScript', data: patchData },
+      {
+        onSuccess: () => {
+          setCodeOpen(false)
+          resetScriptState()
+          dispatch(
+            showToast({
+              title: 'Script Saved',
+              message: 'Your Intune script has been saved successfully.',
+              type: 'update',
+            })
+          )
+        },
       }
-
-      const response = await fetch('/api/EditIntuneScript', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(patchData),
-      })
-
-      if (!response.ok) {
-        dispatch(
-          showToast({
-            title: 'Script Save Error',
-            message: 'Your Intune script could not be saved.',
-            type: 'error',
-          })
-        )
-      }
-
-      return response.json()
-    },
-    enabled: false,
-    refetchOnWindowFocus: false,
-  })
-
-  const saveCode = async () => {
-    await saveScriptRefetch()
-    setCodeOpen(false)
-    resetScriptState()
-    dispatch(
-      showToast({
-        title: 'Script Saved',
-        message: 'Your Intune script has been saved successfully.',
-        type: 'update',
-      })
     )
   }
 
@@ -541,6 +528,7 @@ const Page = () => {
           )}
         </DialogTitle>
         <DialogContent dividers>
+          <CippApiResults apiObject={saveScript} errorsOnly />
           {(scriptIsFetching || scriptIsLoading) && <CircularProgress size={40} />}
           {!scriptIsFetching && !scriptIsLoading && (
             <>

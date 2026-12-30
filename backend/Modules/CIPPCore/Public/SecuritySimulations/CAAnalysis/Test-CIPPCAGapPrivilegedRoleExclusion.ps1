@@ -38,25 +38,32 @@ function Test-CIPPCAGapPrivilegedRoleExclusion {
         $ExcludedLower = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
         foreach ($Entry in $ExcludedHighPriv) { $null = $ExcludedLower.Add($Entry.id) }
 
+        $TargetsAllApps = @($Policy.conditions.applications.includeApplications) -contains 'All'
         $CoveringPolicy = $null
         foreach ($Other in @($Context.Policies)) {
             if ($Other.id -eq $Policy.id -or $Other.state -eq 'disabled') { continue }
             $OtherUsers = $Other.conditions.users
             $EnforcesMfa = (@($Other.grantControls.builtInControls) -contains 'mfa') -or ($null -ne $Other.grantControls.authenticationStrength)
             if (-not $EnforcesMfa) { continue }
+            # a policy for some applications is no cover for an exemption from one for every application
+            if ($TargetsAllApps -and @($Other.conditions.applications.includeApplications) -notcontains 'All') { continue }
             $IncludeRoles = @($OtherUsers.includeRoles | ForEach-Object { "$_".ToLowerInvariant() })
             $IncludesViaRoles = @($ExcludedLower | Where-Object { $IncludeRoles -notcontains $_.ToLowerInvariant() }).Count -eq 0
             $OtherExcludeRoles = @($OtherUsers.excludeRoles | ForEach-Object { "$_".ToLowerInvariant() })
             $ReExcludes = @($ExcludedLower | Where-Object { $OtherExcludeRoles -contains $_.ToLowerInvariant() }).Count -gt 0
             $IncludesViaAllUsers = (@($OtherUsers.includeUsers) -contains 'All') -and -not $ReExcludes
-            if ($IncludesViaRoles -or $IncludesViaAllUsers) { $CoveringPolicy = $Other; break }
+            if (-not ($IncludesViaRoles -or $IncludesViaAllUsers)) { continue }
+            # an enforced policy wins over a report-only one, which protects nobody yet
+            if ($Other.state -eq 'enabled') { $CoveringPolicy = $Other; break }
+            $CoveringPolicy ??= $Other
         }
+        # report-only cover is no cover for an exemption from a policy that is enforced
+        $Covered = $CoveringPolicy -and ($CoveringPolicy.state -eq 'enabled' -or $Policy.state -ne 'enabled')
 
         $Controls = @($Policy.grantControls.builtInControls)
         $RequiresMfa = ($Controls -contains 'mfa') -or ($null -ne $Policy.grantControls.authenticationStrength)
         $Blocks = $Controls -contains 'block'
         $TargetsSecurityRegistration = @($Policy.conditions.applications.includeUserActions) -contains $RegisterSecurityInfo
-        $TargetsAllApps = @($Policy.conditions.applications.includeApplications) -contains 'All'
 
         $Severity = if ($HasCritical) { 'Critical' } else { 'High' }
         if ($TargetsSecurityRegistration) {
@@ -70,20 +77,22 @@ function Test-CIPPCAGapPrivilegedRoleExclusion {
         } else {
             $AttackScenario = "This policy exempts $($ExcludedHighPriv.Count) privileged role(s): $($AllNames -join ', '). Administrator accounts should face the same or stricter requirements as everyone else, not fewer."
         }
-        if ($CoveringPolicy) { $Severity = 'Info' }
+        if ($Covered) { $Severity = 'Info' }
 
-        $CoveredNote = if ($CoveringPolicy) {
+        $CoveredNote = if ($Covered) {
             $StateLabel = if ($CoveringPolicy.state -eq 'enabledForReportingButNotEnforced') { 'report-only' } else { 'enabled' }
             " A separate policy, $($CoveringPolicy.displayName) ($StateLabel), does appear to cover these roles."
+        } elseif ($CoveringPolicy) {
+            " A separate policy that covers these roles, $($CoveringPolicy.displayName), is report-only and does not enforce anything."
         } else {
-            ' No other policy requires multifactor authentication from these roles, so the exemption leaves them without that protection.'
+            ' No other policy requires multifactor authentication from these roles for all of the same applications, so the exemption leaves them without that protection.'
         }
 
         $TitleSuffix = ''
         if ($HasCritical) { $TitleSuffix += ', including top admin roles' }
-        if ($CoveringPolicy) { $TitleSuffix += ' (covered elsewhere)' }
+        if ($Covered) { $TitleSuffix += ' (covered elsewhere)' }
 
-        $Remediation = if ($CoveringPolicy) {
+        $Remediation = if ($Covered) {
             "Confirm that $($CoveringPolicy.displayName) holds these roles to the same or stricter requirements, and exclude only named emergency-access accounts rather than whole roles."
         } else {
             "Remove the exemption for $($AllNames -join ', ') and exclude only the named emergency-access accounts instead."

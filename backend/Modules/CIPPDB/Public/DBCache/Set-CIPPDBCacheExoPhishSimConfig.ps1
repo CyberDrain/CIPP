@@ -41,9 +41,19 @@ function Set-CIPPDBCacheExoPhishSimConfig {
         $PhishSimRules = @($BulkResults.'Get-ExoPhishSimOverrideRule' | Where-Object { $_ })
         $PhishSimUrlAllowItems = @($BulkResults.'Get-TenantAllowBlockListItems' | Where-Object { $_ })
 
-        Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'ExoPhishSimOverridePolicy' -Data $PhishSimPolicies -AddCount -ClearOnEmpty
-        Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'ExoPhishSimOverrideRule' -Data $PhishSimRules -AddCount -ClearOnEmpty
-        Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'ExoPhishSimUrlAllowItems' -Data $PhishSimUrlAllowItems -AddCount -ClearOnEmpty
+        # An error record is not data: a type Exchange did not answer for keeps what is cached
+        foreach ($Collection in @(
+                @{ Type = 'ExoPhishSimOverridePolicy'; Data = $PhishSimPolicies }
+                @{ Type = 'ExoPhishSimOverrideRule'; Data = $PhishSimRules }
+                @{ Type = 'ExoPhishSimUrlAllowItems'; Data = $PhishSimUrlAllowItems }
+            )) {
+            $Failure = $Collection.Data.Where({ $_.error }, 'First')
+            if ($Failure) {
+                Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message "Failed to cache $($Collection.Type): $($Failure.error)" -sev Error
+                continue
+            }
+            Add-CIPPDbItem -TenantFilter $TenantFilter -Type $Collection.Type -Data $Collection.Data -AddCount -ClearOnEmpty
+        }
 
         Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message "Cached Phishing Simulation configuration: $($PhishSimPolicies.Count) policies, $($PhishSimRules.Count) rules, $($PhishSimUrlAllowItems.Count) URL allow items" -sev Debug
 

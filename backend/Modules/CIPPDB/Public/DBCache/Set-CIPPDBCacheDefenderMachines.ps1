@@ -28,7 +28,8 @@ function Set-CIPPDBCacheDefenderMachines {
         if (-not $Plan1Only) {
             New-GraphGetRequest -uri 'https://api.securitycenter.microsoft.com/api/deviceavinfo?$top=10000' -tenantid $TenantFilter -scope $Scope -AsApp $true -Stream | & { process {
                     if (-not $_.machineId) { throw 'Defender returned an antivirus record without a machineId' }
-                    $Mode = if ("$($_.avMode)") { $AvModes[[int]$_.avMode] } else { 'Other' }
+                    $ModeIndex = 0
+                    $Mode = if ([int]::TryParse("$($_.avMode)", [ref]$ModeIndex) -and $ModeIndex -ge 0 -and $ModeIndex -lt $AvModes.Count) { $AvModes[$ModeIndex] } else { 'Other' }
                     $Refreshed = if ($_.dataRefreshTimestamp) { ([datetime]$_.dataRefreshTimestamp).ToUniversalTime() } else { [datetime]::MinValue }
                     $Known = $AvByMachine[$_.machineId]
                     if ($null -eq $Known -or $Refreshed -gt $Known.Refreshed) {

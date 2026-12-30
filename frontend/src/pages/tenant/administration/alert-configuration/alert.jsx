@@ -595,7 +595,7 @@ const AlertWizard = () => {
               typeof alert.RawAlert.Parameters === 'string'
                 ? JSON.parse(alert.RawAlert.Parameters)
                 : alert.RawAlert.Parameters
-            if (params.InputValue) {
+            if (params.InputValue != null) {
               if (usedCommand.multipleInput) {
                 // Load multiple input values from InputValue object
                 usedCommand.inputs.forEach((input) => {
@@ -1345,6 +1345,7 @@ const AlertWizard = () => {
                                 allTenants={false}
                                 includeGroups={true}
                                 name="excludedTenants"
+                                required={false}
                                 helperText="Optional. Tenants selected here are skipped even if they fall within the included tenants or group."
                               />
                             </Grid>
@@ -1727,6 +1728,7 @@ const AlertWizard = () => {
                                 allTenants={false}
                                 includeGroups={true}
                                 name="excludedTenants"
+                                required={false}
                                 helperText="Optional. Tenants selected here are skipped even if they fall within the included tenants or group."
                               />
                             </Grid>

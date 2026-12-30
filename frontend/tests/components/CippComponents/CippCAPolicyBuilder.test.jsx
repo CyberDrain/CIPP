@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { waitFor } from '@testing-library/react'
+import { act, waitFor } from '@testing-library/react'
 import { useForm } from 'react-hook-form'
 import { renderWithProviders } from '../../test-utils'
 import { apiCallMock } from '../../mocks/api-call'
@@ -140,6 +140,79 @@ describe('CippCAPolicyBuilder authentication strength', () => {
 
     expect(policy.grantControls.authenticationStrength).toEqual({
       id: '00000000-0000-0000-0000-000000000004',
+    })
+  })
+})
+
+describe('CippCAPolicyBuilder external tenant scope', () => {
+  const users = 'conditions.users.excludeGuestsOrExternalUsers'
+  const members = `${users}.externalTenants.members`
+  const guestPolicy = (externalTenants) => ({
+    displayName: 'MFA for all users',
+    state: 'disabled',
+    conditions: {
+      clientAppTypes: ['all'],
+      applications: { includeApplications: ['All'] },
+      users: {
+        includeUsers: ['All'],
+        excludeGuestsOrExternalUsers: {
+          guestOrExternalUserTypes: 'serviceProvider',
+          externalTenants,
+        },
+      },
+    },
+  })
+  const load = async (externalTenants) => {
+    renderWithProviders(
+      <Harness existingPolicy={guestPolicy(externalTenants)} />
+    )
+    await waitFor(() =>
+      expect(form.getValues(`${users}.externalTenants._scope`)).toBeTruthy()
+    )
+  }
+  const oneTenant = {
+    membershipKind: 'enumerated',
+    members: ['44444444-4444-4444-4444-444444444444'],
+  }
+
+  it('refuses specific tenants with an empty list, which would save as all external tenants', async () => {
+    await load(oneTenant)
+    expect(await act(() => form.trigger())).toBe(true)
+
+    act(() => form.setValue(members, []))
+    expect(await act(() => form.trigger())).toBe(false)
+    expect(form.getFieldState(members).error?.message).toBe(
+      'Enter at least one tenant ID'
+    )
+  })
+
+  it('accepts all external tenants without a list, also after specific tenants was picked', async () => {
+    await load({ membershipKind: 'all' })
+    expect(await act(() => form.trigger())).toBe(true)
+
+    const pick = (label, value) =>
+      act(() =>
+        form.setValue(`${users}.externalTenants._scope`, { label, value })
+      )
+    pick('Specific tenants', 'enumerated')
+    expect(await act(() => form.trigger())).toBe(false)
+    pick('All external tenants', 'all')
+    expect(await act(() => form.trigger())).toBe(true)
+    expect(
+      extractCAPolicyJSON(form.getValues()).conditions.users
+        .excludeGuestsOrExternalUsers.externalTenants.membershipKind
+    ).toBe('all')
+  })
+
+  it('keeps the listed tenants on save', async () => {
+    await load(oneTenant)
+    expect(
+      extractCAPolicyJSON(form.getValues()).conditions.users
+        .excludeGuestsOrExternalUsers.externalTenants
+    ).toEqual({
+      '@odata.type':
+        '#microsoft.graph.conditionalAccessEnumeratedExternalTenants',
+      ...oneTenant,
     })
   })
 })

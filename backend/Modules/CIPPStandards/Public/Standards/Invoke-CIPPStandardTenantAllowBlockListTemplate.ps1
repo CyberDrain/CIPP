@@ -42,15 +42,16 @@ function Invoke-CIPPStandardTenantAllowBlockListTemplate {
     }
 
     $Table = Get-CippTable -tablename 'templates'
-    $TemplateId = $Settings.TenantAllowBlockListTemplate.value
+    $MissingTemplates = [System.Collections.Generic.List[string]]::new()
 
-    $ResolvedTemplates = @(foreach ($Id in @($TemplateId)) {
-            $TemplateId = $Id
+    $ResolvedTemplates = @(foreach ($Reference in @($Settings.TenantAllowBlockListTemplate)) {
+            $TemplateId = $Reference.value
             $Filter = "PartitionKey eq 'TenantAllowBlockListTemplate' and RowKey eq '$TemplateId'"
             $TemplateEntity = Get-CIPPAzDataTableEntity @Table -Filter $Filter
 
             if (-not $TemplateEntity -or [string]::IsNullOrWhiteSpace($TemplateEntity.JSON)) {
                 Write-LogMessage -API 'Standards' -tenant $Tenant -message "Failed to find Tenant Allow/Block List template $TemplateId. Has it been deleted?" -sev 'Error'
+                if ($TemplateId) { $MissingTemplates.Add($Reference.label ?? $TemplateId) }
                 continue
             }
 
@@ -64,7 +65,7 @@ function Invoke-CIPPStandardTenantAllowBlockListTemplate {
 
     if ($Settings.remediate -eq $true) {
         # Track entries submitted across templates to handle overlapping entries without relying on Exchange replication
-        $SubmittedEntries = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.HashSet[string]]]::new([System.StringComparer]::OrdinalIgnoreCase)
+        $SubmittedEntries = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.Dictionary[string, string]]]::new([System.StringComparer]::OrdinalIgnoreCase)
 
         foreach ($TemplateData in $ResolvedTemplates) {
             try {
@@ -73,22 +74,27 @@ function Invoke-CIPPStandardTenantAllowBlockListTemplate {
 
                 # Get existing entries to avoid duplicate errors that block the entire batch
                 if (-not $SubmittedEntries.ContainsKey($ListType)) {
-                    $SubmittedEntries[$ListType] = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+                    $SubmittedEntries[$ListType] = [System.Collections.Generic.Dictionary[string, string]]::new([System.StringComparer]::OrdinalIgnoreCase)
                     try {
                         $ExistingItems = New-ExoRequest -tenantid $Tenant -cmdlet 'Get-TenantAllowBlockListItems' -cmdParams @{
                             ListType = $ListType
                         }
                         foreach ($Item in @($ExistingItems)) {
-                            [void]$SubmittedEntries[$ListType].Add($Item.Value)
+                            $SubmittedEntries[$ListType][[string]$Item.Value] = [string]$Item.Action
                         }
                     } catch {
                         # If we can't fetch existing items, continue with empty set
                     }
                 }
 
-                $NewEntries = @($Entries | Where-Object { -not $SubmittedEntries[$ListType].Contains($_) })
+                $NewEntries = @($Entries | Where-Object { -not $SubmittedEntries[$ListType].ContainsKey($_) })
+                $ConflictingEntries = @($Entries | Where-Object { $SubmittedEntries[$ListType].ContainsKey($_) -and $SubmittedEntries[$ListType][$_] -ne $TemplateData.listMethod })
+                if ($ConflictingEntries.Count -gt 0) {
+                    Write-LogMessage -API 'Standards' -tenant $Tenant -message "Tenant Allow/Block List template '$($TemplateData.templateName)' could not set $($ConflictingEntries -join ', ') to $($TemplateData.listMethod) for $Tenant because they are already on the list with the other action. Remove them first." -sev 'Warning'
+                }
 
                 if ($NewEntries.Count -eq 0) {
+                    if ($ConflictingEntries.Count -gt 0) { continue }
                     Write-LogMessage -API 'Standards' -tenant $Tenant -message "All entries from Tenant Allow/Block List template '$($TemplateData.templateName)' already exist for $Tenant" -sev 'Info'
                     continue
                 }
@@ -112,7 +118,7 @@ function Invoke-CIPPStandardTenantAllowBlockListTemplate {
 
                 New-ExoRequest @ExoParams
                 foreach ($Entry in $NewEntries) {
-                    [void]$SubmittedEntries[$ListType].Add($Entry)
+                    $SubmittedEntries[$ListType][$Entry] = [string]$TemplateData.listMethod
                 }
                 Write-LogMessage -API 'Standards' -tenant $Tenant -message "Successfully deployed Tenant Allow/Block List template '$($TemplateData.templateName)' with entries: $($NewEntries -join ', ')" -sev 'Info'
             } catch {
@@ -124,9 +130,20 @@ function Invoke-CIPPStandardTenantAllowBlockListTemplate {
 
     $MissingByTemplate = @(foreach ($TemplateData in $ResolvedTemplates) {
         $Entries = @($TemplateData.entries -split '[,;]' | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | ForEach-Object { $_.Trim() })
-        $ExistingItems = try { New-ExoRequest -tenantid $Tenant -cmdlet 'Get-TenantAllowBlockListItems' -cmdParams @{ ListType = $TemplateData.listType } } catch { @() }
-        $ExistingValues = @($ExistingItems | Select-Object -ExpandProperty Value)
-        $MissingEntries = @($Entries | Where-Object { $ExistingValues -notcontains $_ })
+        try {
+            $ExistingItems = New-ExoRequest -tenantid $Tenant -cmdlet 'Get-TenantAllowBlockListItems' -cmdParams @{ ListType = $TemplateData.listType }
+        } catch {
+            # A failed read does not mean the entries are missing.
+            Write-LogMessage -API 'Standards' -tenant $Tenant -message "Could not read the Tenant Allow/Block List. Keeping the previous compliance result. Error: $($_.Exception.Message)" -sev 'Error'
+            return
+        }
+        $ExistingActions = @{}
+        foreach ($Item in @($ExistingItems)) { $ExistingActions[[string]$Item.Value] = [string]$Item.Action }
+        # An entry only counts when it is on the list with the template's action; Exchange will not add the other action on top
+        $MissingEntries = @(foreach ($Entry in $Entries) {
+                $CurrentAction = $ExistingActions[$Entry]
+                if (-not $CurrentAction) { $Entry } elseif ($CurrentAction -ne $TemplateData.listMethod) { "$Entry (currently $CurrentAction)" }
+            })
         if ($MissingEntries.Count -gt 0) {
             [PSCustomObject]@{
                 TemplateName   = $TemplateData.templateName
@@ -137,13 +154,16 @@ function Invoke-CIPPStandardTenantAllowBlockListTemplate {
         }
     })
 
-    $StateIsCorrect = $MissingByTemplate.Count -eq 0
+    $StateIsCorrect = $MissingByTemplate.Count -eq 0 -and $MissingTemplates.Count -eq 0
 
     if ($Settings.alert -eq $true) {
         if ($StateIsCorrect) {
             Write-LogMessage -API 'Standards' -tenant $Tenant -message 'All Tenant Allow/Block List template entries are present' -sev Info
         } else {
-            $MissingSummary = ($MissingByTemplate | ForEach-Object { "$($_.TemplateName) [$($_.ListType)/$($_.Action)]: $($_.MissingEntries -join ', ')" }) -join '; '
+            $MissingSummary = @(
+                $MissingByTemplate | ForEach-Object { "$($_.TemplateName) [$($_.ListType)/$($_.Action)]: $($_.MissingEntries -join ', ')" }
+                $MissingTemplates | ForEach-Object { "$_ (template no longer exists in CIPP)" }
+            ) -join '; '
             Write-StandardsAlert -message "Tenant Allow/Block List entries are missing: $MissingSummary" -object $MissingByTemplate -tenant $Tenant -standardName 'TenantAllowBlockListTemplate' -standardId $Settings.standardId
             Write-LogMessage -API 'Standards' -tenant $Tenant -message "Tenant Allow/Block List entries are missing: $MissingSummary" -sev Info
         }
@@ -154,11 +174,17 @@ function Invoke-CIPPStandardTenantAllowBlockListTemplate {
             $CurrentValue = 'All template entries are present'
             $ExpectedValue = 'All template entries are present'
         } else {
-            $ExpectedValue = ($ResolvedTemplates | ForEach-Object {
-                $Entries = @($_.entries -split '[,;]' | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | ForEach-Object { $_.Trim() })
-                "$($_.templateName) [$($_.listType)/$($_.listMethod)]: $($Entries -join ', ')"
-            }) -join '; '
-            $CurrentValue = ($MissingByTemplate | ForEach-Object { "$($_.TemplateName) [$($_.ListType)/$($_.Action)] - Missing: $($_.MissingEntries -join ', ')" }) -join '; '
+            $ExpectedValue = @(
+                $ResolvedTemplates | ForEach-Object {
+                    $Entries = @($_.entries -split '[,;]' | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | ForEach-Object { $_.Trim() })
+                    "$($_.templateName) [$($_.listType)/$($_.listMethod)]: $($Entries -join ', ')"
+                }
+                $MissingTemplates | ForEach-Object { "$_ - Template exists in CIPP" }
+            ) -join '; '
+            $CurrentValue = @(
+                $MissingByTemplate | ForEach-Object { "$($_.TemplateName) [$($_.ListType)/$($_.Action)] - Missing: $($_.MissingEntries -join ', ')" }
+                $MissingTemplates | ForEach-Object { "$_ - Template no longer exists in CIPP" }
+            ) -join '; '
         }
         Set-CIPPStandardsCompareField -FieldName 'standards.TenantAllowBlockListTemplate' -CurrentValue $CurrentValue -ExpectedValue $ExpectedValue -TenantFilter $Tenant
     }

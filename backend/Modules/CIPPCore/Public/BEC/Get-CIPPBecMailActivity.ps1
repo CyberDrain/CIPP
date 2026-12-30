@@ -113,7 +113,8 @@ function Get-CIPPBecMailActivity {
                 })
             $Owned | & $Accumulate
             $RecordCount = $RecordCount + $Owned.Count
-            if (-not $Search.Complete) { $Complete = $false; $Cap = $Search.Cap }
+            # a failed user search tells more than the record cap of this one
+            if (-not $Search.Complete) { $Complete = $false; $Cap = (@($Cap, $Search.Cap) -match 'page error|stalled')[0] ?? $Search.Cap }
         } catch {
             $Errors.Add("send-as search: $((Get-NormalizedError -message $_.Exception.Message))")
         }

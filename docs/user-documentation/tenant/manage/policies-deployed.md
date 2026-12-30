@@ -27,10 +27,10 @@ The Status column in each section describes how the item stands against the tena
 | Status                | Description                                                                                                                                            |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Deployed              | The tenant matches the template, either because the comparison reports the item as compliant or because the expected and current values are identical. |
-| Not Deployed          | The comparison reports the item as not applied to the tenant.                                                                                          |
+| Not Deployed          | The comparison reports the item as not applied to the tenant, and it has not been reviewed.                                                            |
 | Deviation - New       | A difference has been found that has not yet been reviewed.                                                                                            |
 | Deviation - \<status> | A difference recorded against the tenant, shown with its current review status. Deviations are reviewed on drift.md.                                   |
-| Not Configured        | No comparison data exists for the item, usually because the template has not yet run against this tenant.                                              |
+| Not Configured        | No comparison data or review exists for the item, usually because the template has not yet run against this tenant.                                    |
 
 ## Security Standards
 

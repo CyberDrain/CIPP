@@ -61,7 +61,7 @@ Function Invoke-ExecBrandingSettings {
         $BrandingConfig = Get-CIPPAzDataTableEntity @Table -Filter $Filter | Where-Object { $_.RowKey -eq 'BrandingSettings' }
 
         if (-not $BrandingConfig) {
-            $BrandingConfig = @{
+            $BrandingConfig = [pscustomobject]@{
                 PartitionKey     = 'BrandingSettings'
                 RowKey           = 'BrandingSettings'
                 colour           = '#F77F00'

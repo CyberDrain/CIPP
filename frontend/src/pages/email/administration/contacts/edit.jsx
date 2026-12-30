@@ -113,19 +113,20 @@ const EditContact = () => {
         DisplayName: values.displayName,
         hidefromGAL: values.hidefromGAL,
         email: values.email,
-        FirstName: values.firstName,
-        LastName: values.lastName,
-        Title: values.jobTitle,
-        StreetAddress: values.streetAddress,
-        PostalCode: values.postalCode,
-        City: values.city,
-        State: values.state,
+        // null clears the field; the form page drops empty strings from the request
+        FirstName: values.firstName || null,
+        LastName: values.lastName || null,
+        Title: values.jobTitle || null,
+        StreetAddress: values.streetAddress || null,
+        PostalCode: values.postalCode || null,
+        City: values.city || null,
+        State: values.state || null,
         CountryOrRegion: values.country?.value || values.country,
-        Company: values.companyName,
+        Company: values.companyName || null,
         mobilePhone: values.mobilePhone || null,
         phone: values.businessPhone || null,
-        website: values.website,
-        mailTip: values.mailTip,
+        website: values.website || null,
+        mailTip: values.mailTip || null,
       };
     },
     [tenantDomain, contactInfo.data]
@@ -149,7 +150,7 @@ const EditContact = () => {
           No contact selected. Open this page from the Contacts list to edit a contact.
         </Alert>
       )}
-      {id && contactInfo.isLoading && <CippFormSkeleton layout={[2, 2, 1, 2, 1, 2, 2, 2, 4]} />}
+      {id && contactInfo.isLoading && <CippFormSkeleton layout={[2, 2, 1, 2, 1, 4, 2, 1, 1]} />}
       {id && !contactInfo.isLoading && (
         <Grid container spacing={2}>
           {/* Display Name */}
@@ -241,7 +242,7 @@ const EditContact = () => {
               formControl={formControl}
             />
           </Grid>
-          <Grid size={{ md: 4, xs: 12 }}>
+          <Grid size={{ md: 3, xs: 12 }}>
             <CippFormComponent
               type="textField"
               label="City"
@@ -249,7 +250,15 @@ const EditContact = () => {
               formControl={formControl}
             />
           </Grid>
-          <Grid size={{ md: 4, xs: 12 }}>
+          <Grid size={{ md: 3, xs: 12 }}>
+            <CippFormComponent
+              type="textField"
+              label="State"
+              name="state"
+              formControl={formControl}
+            />
+          </Grid>
+          <Grid size={{ md: 3, xs: 12 }}>
             <CippFormComponent
               type="textField"
               label="Postal Code"
@@ -257,7 +266,7 @@ const EditContact = () => {
               formControl={formControl}
             />
           </Grid>
-          <Grid size={{ md: 4, xs: 12 }}>
+          <Grid size={{ md: 3, xs: 12 }}>
             <CippFormComponent
               type="autoComplete"
               label="Country"
@@ -288,6 +297,26 @@ const EditContact = () => {
               type="textField"
               label="Business Phone"
               name="businessPhone"
+              formControl={formControl}
+            />
+          </Grid>
+
+          {/* Website and Mail Tip */}
+          <Grid size={{ md: 12, xs: 12 }}>
+            <CippFormComponent
+              type="textField"
+              label="Website"
+              name="website"
+              formControl={formControl}
+            />
+          </Grid>
+          <Grid size={{ md: 12, xs: 12 }}>
+            <CippFormComponent
+              type="textField"
+              label="Mail Tip"
+              name="mailTip"
+              multiline
+              rows={3}
               formControl={formControl}
             />
           </Grid>

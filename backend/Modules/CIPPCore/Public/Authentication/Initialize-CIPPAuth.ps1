@@ -197,7 +197,7 @@ function Initialize-CIPPAuth {
         # enabled API clients. That means BOTH lists must be checked, not just apps:
         #   allowedApplications = SSO app + every enabled client
         #   allowedAudiences    = api://<id> for each of the above, plus the MCP host
-        #                         URIs and bare client IDs for MCP-enabled clients
+        #                         URIs and the CIPP-MCP resource app when MCP is enabled
         # Config drifts when a client is enabled but "Save to Azure" was never run (or a
         # prior save partially applied — e.g. apps set but audiences missing), which
         # silently breaks API authentication for that client.
@@ -226,7 +226,16 @@ function Initialize-CIPPAuth {
                     if ($McpClientIds.Count -gt 0 -and $env:WEBSITE_HOSTNAME) {
                         [void]$DesiredAudiences.Add("https://$($env:WEBSITE_HOSTNAME)")
                         [void]$DesiredAudiences.Add("https://$($env:WEBSITE_HOSTNAME)/api/ExecMcp")
-                        foreach ($McpId in $McpClientIds) { if (-not [string]::IsNullOrEmpty($McpId)) { [void]$DesiredAudiences.Add($McpId) } }
+                        try {
+                            $McpResTable = Get-CippTable -tablename 'CippMcpResource'
+                            $McpResRow = Get-CIPPAzDataTableEntity @McpResTable -Filter "PartitionKey eq 'McpResource' and RowKey eq 'McpResource'"
+                            if (-not [string]::IsNullOrWhiteSpace($McpResRow.AppId)) {
+                                [void]$DesiredAudiences.Add("api://$($McpResRow.AppId)")
+                                [void]$DesiredAudiences.Add("$($McpResRow.AppId)")
+                            }
+                        } catch {
+                            Write-Information "[Auth-Init] Could not resolve CIPP-MCP resource app id for the audience check: $_"
+                        }
                     }
 
                     # Current state from the platform-injected config

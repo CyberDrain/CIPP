@@ -372,6 +372,7 @@ const Page = () => {
       },
       confirmText: 'Are you sure you want to create a template based on this group?',
       multiPost: false,
+      relatedQueryKeys: 'ListGroupTemplates',
     },
     {
       label: 'Create Team from Group',

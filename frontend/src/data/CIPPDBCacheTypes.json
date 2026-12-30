@@ -611,7 +611,7 @@
   {
     "type": "CopilotAIProviders",
     "friendlyName": "Copilot AI Providers",
-    "description": "Who can use Anthropic and OpenAI models in Copilot, where Anthropic models are hosted, and whether flex routing outside the EU is allowed"
+    "description": "Who can use each AI provider in Copilot and which users and groups are selected, where Anthropic models are hosted, and whether flex routing outside the EU is allowed"
   },
   {
     "type": "CompliancePolicyConfig",
@@ -637,5 +637,375 @@
     "type": "Windows365UserSettings",
     "friendlyName": "Windows 365 User Settings",
     "description": "Windows 365 user settings with their group assignments"
+  },
+  {
+    "type": "CrossTenantPartners",
+    "friendlyName": "Cross-Tenant Partner Organisations",
+    "description": "Cross-tenant access settings for each partner organisation"
+  },
+  {
+    "type": "RoleDefinitions",
+    "friendlyName": "Role Definitions",
+    "description": "All built-in and custom directory role definitions, including roles nobody holds"
+  },
+  {
+    "type": "RoleAssignments",
+    "friendlyName": "Role Assignments",
+    "description": "All active directory role assignments with their principal, including custom roles and administrative unit scopes"
+  },
+  {
+    "type": "AdministrativeUnits",
+    "friendlyName": "Administrative Units",
+    "description": "Administrative unit ids and names"
+  },
+  {
+    "type": "MFASignInMethods",
+    "friendlyName": "MFA Sign-in Methods",
+    "description": "Registered MFA method types and default sign-in method per user on tenants without Entra ID P1, looked up one user at a time by a manual MFA report sync (at most once every 7 days)"
+  },
+  {
+    "type": "ExoGlobalQuarantinePolicy",
+    "friendlyName": "Exchange Global Quarantine Policy",
+    "description": "Exchange Online tenant-wide Global Quarantine policy (end-user notification settings)"
+  },
+  {
+    "type": "ExoInboundConnector",
+    "friendlyName": "Exchange Inbound Connectors",
+    "description": "Exchange Online inbound connectors (includes enhanced filtering settings)"
+  },
+  {
+    "type": "ExoProtectionAlert",
+    "friendlyName": "Exchange Protection Alert Policies",
+    "description": "Microsoft 365 protection alert policy definitions (Security & Compliance endpoint) - the configured alert rules, NOT alerts that have fired"
+  },
+  {
+    "type": "ExoMailboxAuditBypass",
+    "friendlyName": "Mailbox Audit Bypass",
+    "description": "Accounts with mailbox audit bypass enabled, whose actions are not written to mailbox audit logs"
+  },
+  {
+    "type": "MailboxMessageConfiguration",
+    "friendlyName": "Mailbox Message Configuration",
+    "description": "Outlook on the web compose settings (font, undo send, From/Bcc, read receipts) of every user and shared mailbox (collected on demand)"
+  },
+  {
+    "type": "OneDriveQuotas",
+    "friendlyName": "OneDrive Quotas",
+    "description": "OneDrive storage quota per enabled licensed user, collected on demand for the OneDrive licensed quota baseline"
+  },
+  {
+    "type": "OfficeActivations",
+    "friendlyName": "Office Activations",
+    "description": "Microsoft 365 app activation counts per user per platform (Windows, Mac, Mobile)"
+  },
+  {
+    "type": "CopilotReadinessActivity",
+    "friendlyName": "Copilot Readiness Activity",
+    "description": "Per-user Copilot readiness signals (update channel, Teams, Outlook, Office docs) over 30 days"
+  },
+  {
+    "type": "SecurityDefaults",
+    "friendlyName": "Security Defaults",
+    "description": "Identity security defaults enforcement policy"
+  },
+  {
+    "type": "SensitivityLabels",
+    "friendlyName": "Sensitivity Labels",
+    "description": "Microsoft Purview sensitivity labels configured in the tenant"
+  },
+  {
+    "type": "DlpCompliancePolicies",
+    "friendlyName": "DLP Compliance Policies",
+    "description": "Data Loss Prevention compliance policies from the Purview compliance portal"
+  },
+  {
+    "type": "CopilotUsageUserDetail",
+    "friendlyName": "Copilot Usage User Detail",
+    "description": "Per-user Microsoft 365 Copilot usage details across apps (30-day period)"
+  },
+  {
+    "type": "CopilotUserCountSummary",
+    "friendlyName": "Copilot User Count Summary",
+    "description": "Aggregate active Copilot user counts by app (30-day period)"
+  },
+  {
+    "type": "CopilotUserCountTrend",
+    "friendlyName": "Copilot User Count Trend",
+    "description": "Daily Copilot active user count trend (7-day period)"
+  },
+  {
+    "type": "ExoTransportConfig",
+    "friendlyName": "Exchange Transport Config",
+    "description": "Exchange Online transport configuration including SMTP authentication settings"
+  },
+  {
+    "type": "AdminReportSettings",
+    "friendlyName": "Admin Report Settings",
+    "description": "Microsoft 365 admin report settings including display of concealed names in reports"
+  },
+  {
+    "type": "SharePointAdminSettings",
+    "friendlyName": "SharePoint Admin Settings",
+    "description": "SharePoint tenant admin settings including sharing capability, site creation, sync, timezone and excluded file extensions"
+  },
+  {
+    "type": "PeopleInsights",
+    "friendlyName": "People Insights Settings",
+    "description": "Organization-level people insights (Viva Insights) settings"
+  },
+  {
+    "type": "Pronouns",
+    "friendlyName": "Pronouns Settings",
+    "description": "Tenant pronouns feature settings for user profiles"
+  },
+  {
+    "type": "NamePronunciation",
+    "friendlyName": "Name Pronunciation Settings",
+    "description": "Tenant name pronunciation feature settings for user profiles"
+  },
+  {
+    "type": "PhotoUpdateSettings",
+    "friendlyName": "Photo Update Settings",
+    "description": "Profile photo update settings including allowed roles and source"
+  },
+  {
+    "type": "OrganizationBranding",
+    "friendlyName": "Organization Branding",
+    "description": "Organization branding localizations including sign-in page text, username hints and login page layout"
+  },
+  {
+    "type": "HomeRealmDiscoveryPolicy",
+    "friendlyName": "Home Realm Discovery Policies",
+    "description": "Home realm discovery policies with normalized alternate ID login (email as alternate login ID) state"
+  },
+  {
+    "type": "MobileDeviceManagementPolicies",
+    "friendlyName": "Mobile Device Management Policies",
+    "description": "Intune MDM application policy including user scope, enrollment URLs, MDM enrollment during registration and included groups"
+  },
+  {
+    "type": "CopilotAdminSettings",
+    "friendlyName": "Copilot Admin Settings",
+    "description": "Microsoft 365 Copilot admin limited mode settings for Teams meetings"
+  },
+  {
+    "type": "CopilotSpendingPolicies",
+    "friendlyName": "Copilot Spending Policies",
+    "description": "Microsoft 365 Copilot spending policies with their credit limits, services, groups and alerts"
+  },
+  {
+    "type": "CopilotPolicySettings",
+    "friendlyName": "Copilot Policy Settings",
+    "description": "Microsoft 365 Copilot tenant policy settings including chat pinning, open file access, image generation, web search and admin center Copilot"
+  },
+  {
+    "type": "SecureScoreControlProfiles",
+    "friendlyName": "Secure Score Control Profiles",
+    "description": "Microsoft Secure Score control profiles with control metadata and remediation details"
+  },
+  {
+    "type": "AppsAndServices",
+    "friendlyName": "Apps and Services Settings",
+    "description": "Organization settings for user owned apps and services: Office Store access and self-service trials"
+  },
+  {
+    "type": "FormsSettings",
+    "friendlyName": "Forms Settings",
+    "description": "Microsoft Forms tenant settings including external sharing and collaboration options"
+  },
+  {
+    "type": "PermissionGrantPolicies",
+    "friendlyName": "Permission Grant Policies",
+    "description": "Permission grant policies with their includes/excludes condition sets for OAuth app consent"
+  },
+  {
+    "type": "AutopilotDeploymentProfiles",
+    "friendlyName": "Autopilot Deployment Profiles",
+    "description": "Windows Autopilot deployment profiles with assignments"
+  },
+  {
+    "type": "DeviceEnrollmentConfigurations",
+    "friendlyName": "Device Enrollment Configurations",
+    "description": "All Intune device enrollment configurations with full settings payloads"
+  },
+  {
+    "type": "IntuneDeviceEnrollmentConfigurations",
+    "friendlyName": "Intune Device Enrollment Configurations",
+    "description": "Device enrollment configurations with assignments (legacy IntunePolicies cache type)"
+  },
+  {
+    "type": "IntuneEnrollmentNotifications",
+    "friendlyName": "Intune Enrollment Notifications",
+    "description": "Intune enrollment notifications with their assignments"
+  },
+  {
+    "type": "IntuneDeviceManagementSettings",
+    "friendlyName": "Intune Device Management Settings",
+    "description": "Tenant-wide Intune device management settings (secureByDefault, compliance check-in threshold)"
+  },
+  {
+    "type": "IntuneDataProcessorOnboarding",
+    "friendlyName": "Windows Data Processor Onboarding",
+    "description": "Windows diagnostic data processor service onboarding state"
+  },
+  {
+    "type": "IntuneRemoteAssistanceSettings",
+    "friendlyName": "Intune Remote Help Settings",
+    "description": "Tenant-wide Intune Remote Help settings (state, unenrolled devices, chat)"
+  },
+  {
+    "type": "IntuneBrandingProfile",
+    "friendlyName": "Intune Branding Profiles",
+    "description": "Intune Company Portal branding profiles"
+  },
+  {
+    "type": "ManagedDeviceCleanupRules",
+    "friendlyName": "Managed Device Cleanup Rules",
+    "description": "Intune managed device cleanup rules (device retirement days)"
+  },
+  {
+    "type": "ExoHostedConnectionFilterPolicy",
+    "friendlyName": "Exchange Hosted Connection Filter Policies",
+    "description": "Exchange Online anti-spam connection filter policies (safe list, IP allow/block lists)"
+  },
+  {
+    "type": "ExoExternalInOutlook",
+    "friendlyName": "Exchange External Sender Identification",
+    "description": "Exchange Online external sender identification (ExternalInOutlook) configuration"
+  },
+  {
+    "type": "ExoTeamsProtectionPolicy",
+    "friendlyName": "Teams Protection Policies",
+    "description": "Microsoft Teams protection policies including Zero-hour auto purge (ZAP) settings"
+  },
+  {
+    "type": "ExoOutboundConnector",
+    "friendlyName": "Exchange Outbound Connectors",
+    "description": "Exchange Online outbound connectors"
+  },
+  {
+    "type": "ExoRoleAssignmentPolicy",
+    "friendlyName": "Exchange Role Assignment Policies",
+    "description": "Exchange Online role assignment policies including assigned roles and default policy flag"
+  },
+  {
+    "type": "ExoHostedContentFilterRule",
+    "friendlyName": "Exchange Hosted Content Filter Rules",
+    "description": "Exchange Online anti-spam (hosted content filter) rules including state, priority and recipient domains"
+  },
+  {
+    "type": "ReportSubmissionRule",
+    "friendlyName": "Exchange Report Submission Rules",
+    "description": "Exchange Online user-reported message submission rules"
+  },
+  {
+    "type": "ExoOMEConfiguration",
+    "friendlyName": "Exchange OME Configurations",
+    "description": "Exchange Online Message Encryption (OME) branding configurations"
+  },
+  {
+    "type": "ExoIRMConfiguration",
+    "friendlyName": "Exchange IRM Configuration",
+    "description": "Exchange Online IRM configuration including Azure RMS licensing and simplified client access"
+  },
+  {
+    "type": "ExoMailboxPlans",
+    "friendlyName": "Exchange Mailbox Plans",
+    "description": "Mailbox plans with recipient limits and send/receive sizes normalized to MB"
+  },
+  {
+    "type": "ExoRetentionPolicyTags",
+    "friendlyName": "Exchange Retention Policy Tags",
+    "description": "Retention policy tags with retention action, age limit and derived day count"
+  },
+  {
+    "type": "ExoRetentionPolicies",
+    "friendlyName": "Exchange Retention Policies",
+    "description": "Retention policies including linked retention policy tags"
+  },
+  {
+    "type": "ExoDynamicDistributionGroup",
+    "friendlyName": "Dynamic Distribution Groups",
+    "description": "Exchange Online dynamic distribution groups with recipient filters"
+  },
+  {
+    "type": "ExoMailContacts",
+    "friendlyName": "Mail Contacts",
+    "description": "Mail contacts merged with extended directory contact properties"
+  },
+  {
+    "type": "ExoTenantAllowBlockListSpoofItems",
+    "friendlyName": "Tenant Allow/Block List Spoof Items",
+    "description": "Spoofed sender allow/block entries from the Tenant Allow/Block List"
+  },
+  {
+    "type": "ComplianceRetentionPolicies",
+    "friendlyName": "Retention Compliance Policies",
+    "description": "Microsoft Purview retention compliance policies from the compliance portal, including Teams, Viva Engage and Copilot (app retention) policies"
+  },
+  {
+    "type": "ComplianceRetentionRules",
+    "friendlyName": "Retention Compliance Rules",
+    "description": "Microsoft Purview retention compliance rules from the compliance portal"
+  },
+  {
+    "type": "ExoDlpSensitiveInfoTypes",
+    "friendlyName": "Sensitive Information Type Rule Packages",
+    "description": "Microsoft Purview Sensitive Information Type rule packages including the classification rule XML"
+  },
+  {
+    "type": "ExoLabels",
+    "friendlyName": "Compliance Sensitivity Labels",
+    "description": "Microsoft Purview sensitivity labels from the Security & Compliance endpoint"
+  },
+  {
+    "type": "ExoAutoLabelPolicies",
+    "friendlyName": "Compliance Auto-labeling Policies",
+    "description": "Microsoft Purview auto-labeling policies from the Security & Compliance endpoint"
+  },
+  {
+    "type": "TeamsResourceAccounts",
+    "friendlyName": "Teams Resource Accounts",
+    "description": "Teams Auto Attendant and Call Queue resource accounts from Teams.PlatformService"
+  },
+  {
+    "type": "MoeraDmarc",
+    "friendlyName": "MOERA Domain DMARC",
+    "description": "Live DNS DMARC state for onmicrosoft.com (MOERA) domains"
+  },
+  {
+    "type": "SelfServicePurchaseProducts",
+    "friendlyName": "Self-Service Purchase Products",
+    "description": "AllowSelfServicePurchase product policies and trial autoclaim policy"
+  },
+  {
+    "type": "GroupUsage",
+    "friendlyName": "Group Usage Sources",
+    "description": "Refreshes every cache type that feeds the group usage report (groups, Conditional Access, Intune, roles, app assignments, licenses, transport rules); writes no rows of its own"
+  },
+  {
+    "type": "NetworkAccess",
+    "friendlyName": "Global Secure Access",
+    "description": "Global Secure Access onboarding status, traffic forwarding profiles with their policy groups and assignment, and Conditional Access signaling"
+  },
+  {
+    "type": "NetworkAccessFiltering",
+    "friendlyName": "Global Secure Access Filtering",
+    "description": "Global Secure Access web content filtering profiles with their policy links and Conditional Access policies, and filtering policies with their rules"
+  },
+  {
+    "type": "RolesAndAssignments",
+    "friendlyName": "Roles & Assignments Sources",
+    "description": "Refreshes every cache type that feeds the Roles & Assignments page (directory roles, role definitions, role assignments, administrative units, PIM schedules and policies); writes no rows of its own"
+  },
+  {
+    "type": "PlannerUserPolicies",
+    "friendlyName": "Planner User Policies",
+    "description": "Planner tenant-admin UserPolicy (block deleting tasks not created by self) for each enabled Planner-licensed member; collected on demand by the PlannerBlockTaskDelete baseline"
+  },
+  {
+    "type": "IntegratedApps",
+    "friendlyName": "Integrated Apps",
+    "description": "Microsoft 365 admin center Integrated apps: deployed apps, blocked store apps and org-wide app settings"
   }
 ]

@@ -39,6 +39,8 @@ const LOCK_STATE_OPTIONS = [
 // prefills the form so submitting without changes is a no-op write of current values.
 export const CippEditSitePropertiesForm = ({ formHook, row, tenantFilter }) => {
   const siteRow = Array.isArray(row) ? row[0] : row
+  // The name belongs to one site; the other values are applied to every selected site.
+  const isBulk = Array.isArray(row) && row.length > 1
   // Group-connected sites only accept sharing level, link defaults, lock state and storage
   // quota; SPO rejects Title, domain restrictions, anonymous-link override and version policy.
   const isGroupSite = siteRow?.rootWebTemplate === 'Group'
@@ -47,8 +49,11 @@ export const CippEditSitePropertiesForm = ({ formHook, row, tenantFilter }) => {
     data: {
       ...tenantScope(siteRow?.Tenant ?? tenantFilter),
       SiteUrl: siteRow?.webUrl,
+      InvalidateCIPPCache: true,
     },
     queryKey: `SiteProperties-${siteRow?.webUrl}`,
+    // Confirm writes these values back, so they must be the site's current ones.
+    staleTime: 0,
   })
 
   useEffect(() => {
@@ -83,18 +88,31 @@ export const CippEditSitePropertiesForm = ({ formHook, row, tenantFilter }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [propsApi.isSuccess, propsApi.data])
 
+  // Mounted only while there are no loaded values to submit; it keeps the dialog's Confirm disabled.
+  const blockConfirm = (
+    <CippFormComponent
+      type="hidden"
+      name="sitePropertiesLoaded"
+      validators={{ validate: () => false }}
+      formControl={formHook}
+    />
+  )
+
   if (propsApi.isFetching) {
     return (
       <Stack spacing={1}>
+        {blockConfirm}
         <Skeleton variant="rounded" height={40} />
         <Skeleton variant="rounded" height={40} />
         <Skeleton variant="rounded" height={40} />
       </Stack>
     )
   }
-  if (propsApi.isError || typeof propsApi.data?.Results === 'string') {
+  // No Url also covers a query that is paused because the browser is offline.
+  if (propsApi.isError || !propsApi.data?.Results?.Url) {
     return (
       <Alert severity="error">
+        {blockConfirm}
         Failed to load site properties.{' '}
         {typeof propsApi.data?.Results === 'string' ? propsApi.data.Results : ''}
       </Alert>
@@ -109,7 +127,7 @@ export const CippEditSitePropertiesForm = ({ formHook, row, tenantFilter }) => {
           and storage limits can be managed here. Rename the site by renaming its M365 group.
         </Alert>
       )}
-      {!isGroupSite && (
+      {!isGroupSite && !isBulk && (
         <>
           <Typography variant="subtitle2">General</Typography>
           <CippFormComponent

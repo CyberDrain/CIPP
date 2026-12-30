@@ -22,6 +22,8 @@ function Set-CIPPDBCacheTeamsVoice {
             $Results = New-TeamsRequestV2 -TenantFilter $TenantFilter -Path "Skype.TelephoneNumberMgmt/Tenants/$TenantId/telephone-numbers" `
                 -QueryParameters @{ skip = $Skip; locale = 'en-US'; top = 999 } `
                 -AdditionalHeaders @{ 'x-ms-tnm-applicationid' = '045268c0-445e-4ac1-9157-d58f67b167d9' }
+            # A tenant without numbers answers with an empty list; no list at all is a failed read
+            if ($null -eq $Results.TelephoneNumbers) { throw 'Teams returned no phone number list' }
             $Data = @(foreach ($Number in $Results.TelephoneNumbers) {
                     # What Select-Object *, AssignedTo, EmergencyLocation built, without a pipeline per number
                     $Row = [ordered]@{}
@@ -48,7 +50,7 @@ function Set-CIPPDBCacheTeamsVoice {
         } while ($Data.Count -eq 999)
 
         $PhoneNumbers = @($AllNumbers.Where({ $_.TelephoneNumber }))
-        Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'TeamsVoice' -Data $PhoneNumbers -AddCount
+        Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'TeamsVoice' -Data $PhoneNumbers -AddCount -ClearOnEmpty:($AllNumbers.Count -eq 0)
     } catch {
         Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message "Failed to cache Teams Voice phone numbers: $($_.Exception.Message)" -sev Error -LogData (Get-CippException -Exception $_)
     }

@@ -111,14 +111,20 @@ function Invoke-EditGroup {
     }
 
     if ($AddMembers) {
-        $AddMembers | ForEach-Object {
+        $SeenMemberIDs = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+        foreach ($AddMember in $AddMembers) {
             try {
                 # Add to group user action and edit group page sends in different formats, so we need to handle both
-                $Member = $_.addedFields.userPrincipalName ?? $_.value ?? $_
-                $MemberID = $_.value
+                $Member = $AddMember.addedFields.userPrincipalName ?? $AddMember.value ?? $AddMember
+                $MemberID = $AddMember.value
                 if (!$MemberID) {
-                    $MemberID = (New-GraphGetRequest -uri "https://graph.microsoft.com/beta/users/$Member" -tenantid $TenantId).id
+                    $MemberID = (New-GraphGetRequest -uri "https://graph.microsoft.com/beta/users/$([uri]::EscapeDataString($Member))" -tenantid $TenantId).id
                 }
+                # Graph refuses the whole batch when the same member is in it twice
+                if (-not $SeenMemberIDs.Add($MemberID)) { continue }
+                # Shown in the results for a member without a sign-in name, such as a group
+                $DisplayName = $AddMember.addedFields.displayName ?? $AddMember.label
+                $MemberLabel = if (-not $AddMember.addedFields.userPrincipalName -and $DisplayName) { "$DisplayName ($MemberID)" } else { $Member }
 
                 if ($GroupType -eq 'Distribution List' -or $GroupType -eq 'Mail-Enabled Security') {
                     $AddMemberGuid = [Guid]::NewGuid().ToString()
@@ -132,7 +138,7 @@ function Invoke-EditGroup {
                             OperationGuid = $AddMemberGuid
                         })
                     $ExoLogs.Add(@{
-                            message       = "Added member $Member to $($GroupName) group"
+                            message       = "Added member $MemberLabel to $($GroupName) group"
                             target        = $Member
                             OperationGuid = $AddMemberGuid
                         })
@@ -152,12 +158,14 @@ function Invoke-EditGroup {
                             }
                         })
                     $GraphLogs.Add(@{
-                            message = "Added member $Member to $($GroupName) group"
+                            message = "Added member $MemberLabel to $($GroupName) group"
                             id      = "addMember-$Member"
                         })
                 }
             } catch {
-                Write-Warning "Error in AddMembers: $($_.Exception.Message)"
+                $Message = "Failed to add member $Member to $($GroupName) group: $($_.Exception.Message)"
+                $Results.Add("Error - $Message")
+                Write-LogMessage -headers $Headers -API $APIName -tenant $TenantId -message $Message -Sev 'Error' -LogData (Get-CippException -Exception $_)
             }
         }
     }
@@ -270,7 +278,8 @@ function Invoke-EditGroup {
             $RemoveMembers | ForEach-Object {
                 $Member = $_.addedFields.userPrincipalName ?? $_.value
                 $MemberID = $_.value
-                $MemberLabel = if (-not $_.addedFields.userPrincipalName -and $_.addedFields.displayName) { "$($_.addedFields.displayName) ($MemberID)" } else { $Member }
+                $DisplayName = $_.addedFields.displayName ?? $_.label
+                $MemberLabel = if (-not $_.addedFields.userPrincipalName -and $DisplayName) { "$DisplayName ($MemberID)" } else { $Member }
                 if ($GroupType -eq 'Distribution list' -or $GroupType -eq 'Mail-Enabled Security') {
                     $RemoveMemberGuid = [Guid]::NewGuid().ToString()
                     $Params = @{ Identity = $GroupId; Member = $Member ; BypassSecurityGroupManagerCheck = $true }
@@ -562,7 +571,8 @@ function Invoke-EditGroup {
             if ($GraphError) {
                 # body.error is an object; handing it to Get-NormalizedError whole renders it as
                 # "@{code=Request_BadRequest; message=...; innerError=}" in the operator's face.
-                $Message = Get-NormalizedError -message (Get-CippExoErrorText -ErrorRecord $GraphError.body)
+                $Reason = Get-NormalizedError -message (Get-CippExoErrorText -ErrorRecord $GraphError.body)
+                $Message = "$($GraphLog.message -replace '^Added', 'Failed to add' -replace '^Removed', 'Failed to remove'): $Reason"
                 $Sev = 'Error'
                 $Results.Add("Error - $Message")
             } else {

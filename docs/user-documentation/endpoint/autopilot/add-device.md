@@ -43,7 +43,7 @@ Build the list of devices to register. Three buttons sit above the list: **Downl
 
 **Download Template** produces a CSV containing the expected column headers, ready to fill in.
 
-**Import from CSV** reads a file into the list. Only `SerialNumber` is required. Headers may use any of the accepted names below, and a headerless file is also accepted, in which case the columns are read in the order serial number, product key, hardware hash, group tag, with at least three columns present.
+**Import from CSV** reads a file into the list. Only `SerialNumber` is required. Headers may use any of the accepted names below, and a headerless file is also accepted, in which case the columns are read in the order serial number, product key, hardware hash, group tag, with at least three columns present. A file with recognised headers but no serial number column, or a headerless file with fewer than three columns, is not imported, and a message above the list says why.
 
 | Template column     | Also accepted as                   |
 | ------------------- | ---------------------------------- |

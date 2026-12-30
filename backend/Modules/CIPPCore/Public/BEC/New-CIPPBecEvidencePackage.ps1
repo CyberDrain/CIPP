@@ -48,6 +48,8 @@ function New-CIPPBecEvidencePackage {
             elseif ($Value -is [string] -or $Value -is [ValueType]) { $Value }
             elseif ($Value -is [System.Collections.IEnumerable]) { @($Value | ForEach-Object { if ($_ -is [string] -or $_ -is [ValueType]) { $_ } else { ConvertTo-Json -InputObject $_ -Compress -Depth 5 } }) -join '; ' }
             else { ConvertTo-Json -InputObject $Value -Compress -Depth 5 }
+            # attacker-chosen text (inbox rule names, subjects) must not run as a formula when the CSV is opened in Excel
+            if ($Out[$Property.Name] -is [string] -and $Out[$Property.Name] -match '^[=+\-@\t\r]') { $Out[$Property.Name] = "'" + $Out[$Property.Name] }
         }
         [pscustomobject]$Out
     }
@@ -58,7 +60,7 @@ function New-CIPPBecEvidencePackage {
     $Files['results.json'] = $Utf8.GetBytes((ConvertTo-Json -InputObject $Results -Depth 20))
     $CsvSections = if ($Kind -eq 'NHI') {
         @('Owners', 'AppRoleAssignments', 'DelegatedGrants', 'DirectoryRoles', 'RiskDetections', 'Changes', 'Consents', 'SignInsByIP', 'SignInsByCredential', 'RecentSignIns', 'DelegatedSignIns', 'DirectoryActions', 'IPVerdicts')
-    } else { @('NewRules', 'InboxRuleChanges', 'MailboxPermissionChanges', 'SentMessages', 'SafelistChanges', 'SharingChanges', 'SuspectUserSignIns', 'SuspectUserDevices', 'NewUsers', 'ChangedPasswords', 'MFADevices', 'IntuneDevices', 'AddedApps', 'MaliciousSPs', 'Delegations', 'MailboxAddIns', 'UserGrants', 'TransportRuleChanges', 'TransportRulesFlagged', 'ReceivedMailFindings', 'DefenderDetections', 'DirectoryAudits', 'RegisteredDevices', 'NonInteractiveSignIns', 'MailActivity') }
+    } else { @('NewRules', 'InboxRuleChanges', 'MailboxPermissionChanges', 'SentMessages', 'SafelistChanges', 'SharingChanges', 'SuspectUserSignIns', 'SuspectUserDevices', 'NewUsers', 'ChangedPasswords', 'MFADevices', 'IntuneDevices', 'AddedApps', 'MaliciousSPs', 'Delegations', 'MailboxAddIns', 'UserGrants', 'TransportRuleChanges', 'TransportRulesFlagged', 'ReceivedMailFindings', 'DefenderDetections', 'DirectoryAudits', 'RegisteredDevices', 'NonInteractiveSignIns', 'MailActivity', 'IPVerdicts', 'AttackerMailActivity', 'AttackerFileActivity', 'LinkUsage', 'FormsActivity', 'DelegatedAccess', 'BlastRadius') }
     foreach ($Section in $CsvSections) {
         $Rows = @($Results.$Section | Where-Object { $_ -and $_ -isnot [string] })
         if ($Rows.Count -eq 0) { continue }

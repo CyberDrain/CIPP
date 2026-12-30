@@ -5316,6 +5316,10 @@
                     "type": "string",
                     "description": "Sign-in names (variables allowed) or enterprise app application IDs, resolved in each tenant"
                   },
+                  "subscribeMembers": {
+                    "type": "boolean",
+                    "description": "Subscribe members to receive group emails, Microsoft 365 groups only"
+                  },
                   "username": {
                     "type": "string",
                     "description": "Can contain variables like @%tenantfilter%"
@@ -5815,11 +5819,17 @@
               }
             }
           },
+          "207": {
+            "description": "Partial success - some items failed; per-item results are in the body"
+          },
           "401": {
             "description": "Unauthorized - invalid or missing bearer token"
           },
           "403": {
             "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
           }
         },
         "security": [
@@ -11026,7 +11036,7 @@
                   },
                   "mailTip": {
                     "type": "string",
-                    "description": "Add MailTip if provided"
+                    "description": "A blank MailTip clears it"
                   },
                   "mobilePhone": {
                     "type": "string"
@@ -11931,6 +11941,10 @@
                         "addedFields": {
                           "type": "object",
                           "properties": {
+                            "displayName": {
+                              "type": "string",
+                              "description": "Shown in the results for a member without a sign-in name, such as a group"
+                            },
                             "userPrincipalName": {
                               "type": "string",
                               "description": "Add to group user action and edit group page sends in different formats, so we need to handle both"
@@ -11938,13 +11952,9 @@
                           },
                           "description": "Add to group user action and edit group page sends in different formats, so we need to handle both"
                         },
-                        "Exception": {
-                          "type": "object",
-                          "properties": {
-                            "Message": {
-                              "type": "string"
-                            }
-                          }
+                        "label": {
+                          "type": "string",
+                          "description": "Shown in the results for a member without a sign-in name, such as a group"
                         },
                         "value": {
                           "type": "string",
@@ -12128,6 +12138,9 @@
                               "type": "string"
                             }
                           }
+                        },
+                        "label": {
+                          "type": "string"
                         },
                         "value": {
                           "type": "string"
@@ -12559,6 +12572,82 @@
           },
           "403": {
             "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Endpoint.MEM.ReadWrite"
+      }
+    },
+    "/api/EditIntuneReusableSetting": {
+      "post": {
+        "summary": "EditIntuneReusableSetting",
+        "operationId": "EditIntuneReusableSetting",
+        "tags": [
+          "Endpoint > MEM"
+        ],
+        "description": "Updates the name, description and configuration of an existing Intune reusable setting in a tenant.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "description": {
+                    "type": "string",
+                    "description": "Leave empty to clear the description"
+                  },
+                  "displayName": {
+                    "type": "string"
+                  },
+                  "ID": {
+                    "type": "string",
+                    "description": "The id of the reusable setting in the tenant"
+                  },
+                  "rawJSON": {
+                    "type": "string",
+                    "description": "The setting as returned by ListIntuneReusableSettings. Only its configuration is used."
+                  },
+                  "tenantFilter": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "displayName",
+                  "ID",
+                  "rawJSON",
+                  "tenantFilter"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
           }
         },
         "security": [
@@ -13487,9 +13576,6 @@
                   },
                   "tenantID": {
                     "type": "string"
-                  },
-                  "userPrincipalName": {
-                    "type": "string"
                   }
                 }
               }
@@ -13512,6 +13598,9 @@
                 }
               }
             }
+          },
+          "207": {
+            "description": "Partial success - some items failed; per-item results are in the body"
           },
           "401": {
             "description": "Unauthorized - invalid or missing bearer token"
@@ -13761,7 +13850,8 @@
                           "description": "Extract value from object"
                         }
                       }
-                    }
+                    },
+                    "description": "At least one domain, group or recipient must remain"
                   },
                   "RuleName": {
                     "type": "string"
@@ -13804,7 +13894,8 @@
                           "description": "Extract value from object"
                         }
                       }
-                    }
+                    },
+                    "description": "At least one domain, group or recipient must remain"
                   },
                   "State": {
                     "type": "string"
@@ -13855,6 +13946,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
           },
           "401": {
             "description": "Unauthorized - invalid or missing bearer token"
@@ -14968,7 +15062,8 @@
                     "type": "string"
                   },
                   "id": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "A primary address equal to the UPN follows a rename that went through, any other primary address stays"
                   },
                   "jobTitle": {
                     "type": "string"
@@ -15126,7 +15221,8 @@
                     "type": "string"
                   },
                   "tenantFilter": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "A primary address equal to the UPN follows a rename that went through, any other primary address stays"
                   },
                   "usageLocation": {
                     "$ref": "#/components/schemas/LabelValue"
@@ -23864,7 +23960,7 @@
         "tags": [
           "Tenant > AI"
         ],
-        "description": "Sets a single Microsoft 365 Copilot policy setting to Enabled (1), Disabled (0) or Not configured (cleared).\nAlso sets anthropicAccess and openAIAccess (allUsers, noUsers), anthropicHosting (withinEU, withinAndOutsideEU) and\nflexRouting (allowed, blocked, default).",
+        "description": "Sets a single Microsoft 365 Copilot policy setting to Enabled (1), Disabled (0) or Not configured (cleared).\nAlso sets who can use each Copilot AI provider (anthropicAccess, openAIAccess, spaceXAIAccess and the other provider\nsettings: allUsers, noUsers), anthropicHosting (withinEU, withinAndOutsideEU) and flexRouting (allowed, blocked, default).",
         "requestBody": {
           "required": true,
           "content": {
@@ -33645,10 +33741,7 @@
             "bearerAuth": []
           }
         ],
-        "x-cipp-role": "Identity.Role.ReadWrite",
-        "x-cipp-reads-via": [
-          "Set-CIPPUserJITAdmin"
-        ]
+        "x-cipp-role": "Identity.Role.ReadWrite"
       }
     },
     "/api/ExecJITAdminEnd": {
@@ -33658,7 +33751,7 @@
         "tags": [
           "Identity > Administration > Users"
         ],
-        "description": "Ends a JIT admin early by starting its planned expiration now. Refused while the JIT admin has not started yet.",
+        "description": "Ends a JIT admin early by starting its planned expiration now, or starts an expiration that failed again. Refused while the JIT admin has not started yet.",
         "requestBody": {
           "required": true,
           "content": {
@@ -35764,7 +35857,8 @@
                           "description": "Handle tag modifications - need to get current policy first for add/remove operations"
                         },
                         "RetentionPolicyTagLinks": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "An empty list removes every tag"
                         }
                       }
                     },
@@ -36325,6 +36419,66 @@
           }
         ],
         "x-cipp-role": "Identity.User.ReadWrite"
+      }
+    },
+    "/api/ExecMobileConfigImport": {
+      "post": {
+        "summary": "Convert a macOS configuration profile into an Intune settings catalog policy",
+        "operationId": "ExecMobileConfigImport",
+        "tags": [
+          "Endpoint > MEM"
+        ],
+        "description": "Converts an uploaded .mobileconfig file (XML or signed) into a macOS settings catalog policy. Payloads the\nsettings catalog cannot hold in full are returned unchanged as a custom configuration profile. Returns both\nwith every setting that moved and every key that could not; nothing is saved or deployed.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "content": {
+                    "type": "string",
+                    "description": "The .mobileconfig file, base64 encoded"
+                  },
+                  "fileName": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "content"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing required field or invalid input"
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Endpoint.MEM.ReadWrite",
+        "x-cipp-any-tenant": true
       }
     },
     "/api/ExecModifyCalPerms": {
@@ -68862,6 +69016,9 @@
                       "SourcePath": {
                         "x-cipp-field-source": "storage"
                       },
+                      "subscribeMembers": {
+                        "x-cipp-field-source": "backend"
+                      },
                       "TemplateName": {
                         "x-cipp-field-source": "storage"
                       },
@@ -70125,7 +70282,7 @@
         "tags": [
           "CIPP > Settings"
         ],
-        "description": "Self diagnostics for this instance. Checks turns the recorded InstanceHealth samples\ninto a pass/warn/fail list with a suggested fix per finding; Timeline returns the raw\nbuckets plus the restart and out-of-memory events, with the API clients that were\nbusiest in the hour leading up to each event. Requires SuperAdmin access.",
+        "description": "Self diagnostics for this instance. Checks turns the recorded InstanceHealth samples\ninto a pass/warn/fail list with a suggested fix per finding; Timeline returns the raw\nbuckets plus the restart and out-of-memory events, with the API clients that were\nbusiest in the hour leading up to each event; Storage returns the table storage requests and\nbytes per table and method over the window, and per table and method for each 15 minutes (each hour over 3 days,\neach 3 hours beyond). Requires SuperAdmin access.",
         "parameters": [
           {
             "name": "Action",
@@ -70154,88 +70311,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "description": "Derived from the fields written into the storage table it reads. Fields taken from the storage writers may be omitted by this endpoint, and the response may carry computed fields not listed here.",
-                    "properties": {
-                      "BootTime": {
-                        "x-cipp-field-source": "storage"
-                      },
-                      "Bucket": {
-                        "x-cipp-field-source": "storage"
-                      },
-                      "ErrCount": {
-                        "type": "integer",
-                        "x-cipp-field-source": "storage"
-                      },
-                      "ETag": {
-                        "type": "string",
-                        "x-cipp-field-source": "storage"
-                      },
-                      "GapMinutes": {
-                        "type": "integer",
-                        "x-cipp-field-source": "storage"
-                      },
-                      "GcHeapLimitMb": {
-                        "type": "integer",
-                        "x-cipp-field-source": "storage"
-                      },
-                      "HeapMb": {
-                        "type": "integer",
-                        "x-cipp-field-source": "storage"
-                      },
-                      "HeapMbLive": {
-                        "type": "integer",
-                        "x-cipp-field-source": "storage"
-                      },
-                      "Kind": {
-                        "x-cipp-field-source": "storage"
-                      },
-                      "MaxLimiterWaitMs": {
-                        "type": "integer",
-                        "x-cipp-field-source": "storage"
-                      },
-                      "OomCount": {
-                        "type": "integer",
-                        "x-cipp-field-source": "storage"
-                      },
-                      "PartitionKey": {
-                        "x-cipp-field-source": "storage"
-                      },
-                      "PoolExhaustedCount": {
-                        "type": "integer",
-                        "x-cipp-field-source": "storage"
-                      },
-                      "PreviousSample": {
-                        "type": "string",
-                        "x-cipp-field-source": "storage"
-                      },
-                      "RowKey": {
-                        "x-cipp-field-source": "storage"
-                      },
-                      "StalledRunCount": {
-                        "type": "integer",
-                        "x-cipp-field-source": "storage"
-                      },
-                      "Timestamp": {
-                        "type": "string",
-                        "x-cipp-field-source": "storage"
-                      },
-                      "TopEndpointsMs": {
-                        "type": "string",
-                        "x-cipp-field-source": "storage"
-                      },
-                      "Version": {
-                        "type": "string",
-                        "x-cipp-field-source": "storage"
-                      },
-                      "WatchdogCount": {
-                        "type": "integer",
-                        "x-cipp-field-source": "storage"
-                      }
-                    }
-                  }
+                  "$ref": "#/components/schemas/StandardResults"
                 }
               }
             }

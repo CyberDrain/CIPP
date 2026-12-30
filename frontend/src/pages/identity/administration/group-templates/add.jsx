@@ -18,7 +18,7 @@ const Page = () => {
     <>
       <CippFormPage
         resetForm={false}
-        queryKey={`GroupTemplates-${userSettingsDefaults.currentTenant}`}
+        queryKey="ListGroupTemplates"
         formControl={formControl}
         title="Group Template"
         postUrl="/api/AddGroupTemplate"

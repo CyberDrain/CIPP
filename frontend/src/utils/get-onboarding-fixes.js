@@ -193,7 +193,15 @@ export const getSetupFixes = (setup) => {
 // CreateUser fix, followed by the setup fixes. Empty fields are left out, as the Add User drawer does.
 // The job is stored, so the pickers' lookup data and the form-only selections stay behind.
 export const getNewUserRequest = (tenant, values, setup) => {
-  const { Scheduled, userTemplate, userProperties, ...User } = JSON.parse(
+  const {
+    Scheduled,
+    postExecution,
+    reference,
+    PsaTicketId,
+    userTemplate,
+    userProperties,
+    ...User
+  } = JSON.parse(
     JSON.stringify(values ?? {}, (key, value) =>
       key === 'rawData' || value === '' || value === null ? undefined : value
     )
@@ -203,7 +211,10 @@ export const getNewUserRequest = (tenant, values, setup) => {
     tenantFilter: tenant,
     user: `${User.username}@${domain}`,
     Fixes: [{ Key: 'CreateUser', Params: { User } }, ...getSetupFixes(setup)],
-    ...(Scheduled?.enabled ? { Scheduled } : {}),
+    // The scheduler reads these from the top level of the request, not from the user.
+    ...(Scheduled?.enabled
+      ? { Scheduled, postExecution, reference, PsaTicketId }
+      : {}),
   }
 }
 
@@ -261,8 +272,7 @@ export const getOnboardingFixes = ({
       })
     }
   }
-  if (reentitle.perUserMfa)
-    fixes.push({ Key: 'EnforcePerUserMfa', Params: {} })
+  if (reentitle.perUserMfa) fixes.push({ Key: 'EnforcePerUserMfa', Params: {} })
   if (licences.length > 0)
     fixes.push({ Key: 'AssignLicenses', Params: { Licenses: licences } })
   if (groups.length > 0)

@@ -43,7 +43,7 @@ Create a new policy named **CIPP Service Account Conditional Access Policy** wit
 | Users             | **Include** > **Select users and groups** > the CIPP service account. No exclusions.          |
 | Target resources  | **Resources** > **Include** > **All resources**. In older Entra screens this is **All cloud apps**. |
 | Network           | Not configured. Do not exclude trusted locations.                                             |
-| Grant             | **Grant access** > **Require authentication strength** > **Multifactor authentication**.      |
+| Grant             | **Grant access** > **Require authentication strength** > **Phishing-resistant MFA**.         |
 | Session           | **Sign-in frequency** > **Every time**.                                                       |
 
 Set **Enable policy** to **On** and save.
@@ -51,7 +51,7 @@ Set **Enable policy** to **On** and save.
 {% endstepper %}
 
 {% hint style="info" %}
-**Require authentication strength** replaces the older **Require multifactor authentication** grant control. The built-in **Multifactor authentication** strength is the direct equivalent. If you choose a stronger built-in strength, such as **Phishing-resistant MFA**, make sure whoever runs the Setup Wizard can complete it with the service account.
+**Require authentication strength** replaces the older **Require multifactor authentication** grant control. The built-in **Phishing-resistant MFA** strength accepts only methods such as a passkey, a FIDO2 security key, or Windows Hello for Business. Register one for the service account before you turn the policy on, and make sure whoever runs the Setup Wizard can complete it with that account.
 {% endhint %}
 
 ## Your CIPP Sign-in Policy
@@ -71,7 +71,7 @@ Create a new policy, for example **CIPP Sign-in**, with these settings:
 | Users             | **Include** the technicians who use CIPP, or a group containing them. Exclude your break-glass accounts. |
 | Target resources  | **Resources** > **Include** > **Select resources** > **CIPP-SSO**.                                       |
 | Conditions        | Optional. For example, locations, device platforms, or sign-in risk.                                      |
-| Grant             | **Grant access** > **Require authentication strength**, plus any device requirements you use.            |
+| Grant             | **Grant access** > **Require authentication strength** > **Phishing-resistant MFA**, plus any device requirements you use. |
 
 Set **Enable policy** to **On** and save.
 {% endstep %}
@@ -85,6 +85,49 @@ Sign in to CIPP with a technician account, then open the sign-in logs in the Mic
 
 {% hint style="info" %}
 `CIPP-SSO` exists only on instances that have completed authentication setup. If you cannot find it, see [sso.md](../../user-documentation/cipp/advanced/authentication/sso.md "mention").
+{% endhint %}
+
+### Require Global Secure Access
+
+If your technicians use Microsoft Entra Global Secure Access, you can allow sign-in to CIPP only from devices whose traffic goes through it. A stolen password or session from any other device is then refused at sign-in. This needs Microsoft Entra ID P1 in your partner tenant.
+
+{% stepper %}
+{% step %}
+### Turn On Global Secure Access Signaling
+
+In the Microsoft Entra admin center, open **Global Secure Access** > **Settings** > **Session management** > **Adaptive access** and turn on Global Secure Access signaling for Conditional Access.
+{% endstep %}
+
+{% step %}
+### Enable the Microsoft Traffic Profile
+
+Open **Global Secure Access** > **Connect** > **Traffic forwarding**, enable the **Microsoft traffic profile**, and assign it to your technicians. Install the Global Secure Access client on their devices, or connect the office as a remote network.
+{% endstep %}
+
+{% step %}
+### Create the Policy
+
+Create a new policy, for example **CIPP Sign-in: Global Secure Access**, with these settings:
+
+| Setting           | Value                                                                                                     |
+| ----------------- | --------------------------------------------------------------------------------------------------------- |
+| Users             | **Include** the technicians who use CIPP, or a group containing them. Exclude your break-glass accounts. |
+| Target resources  | **Resources** > **Include** > **Select resources** > **CIPP-SSO**.                                       |
+| Network           | **Include** > **Any network or location**. **Exclude** > **All Compliant Network locations**.            |
+| Grant             | **Block access**.                                                                                         |
+
+Set **Enable policy** to **Report-only** and save.
+{% endstep %}
+
+{% step %}
+### Check, Then Turn It On
+
+Sign in to CIPP from a device with the client connected, then open the sign-in logs. The **Report-only** tab shows the policy as **Report-only: Not applied**. A sign-in from a device without the client shows **Report-only: Failure**. Once every technician's sign-ins pass, set **Enable policy** to **On**.
+{% endstep %}
+{% endstepper %}
+
+{% hint style="warning" %}
+AI clients that connect to CIPP through MCP and run in their provider's cloud renew the user's sign-in from outside your network, so this policy blocks them. Check their sign-ins while the policy is in report-only mode. API clients that use a client ID and secret are not affected.
 {% endhint %}
 
 ## Clients' Conditional Access Policies

@@ -909,6 +909,26 @@ export const CippFormComponent = (props) => {
                       },
                     }}
                     onClick={() => document.getElementById(`file-input-${convertedName}`).click()}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      // without this the browser opens the dropped file
+                      e.preventDefault();
+                      const input = document.getElementById(`file-input-${convertedName}`);
+                      const file = e.dataTransfer.files[0];
+                      if (!file || input.disabled) return;
+                      // the picker applies `accept` itself, a drop does not (no caller uses wildcards)
+                      const accepted =
+                        !input.accept ||
+                        input.accept.split(",").some((entry) => {
+                          const type = entry.trim().toLowerCase();
+                          return type.startsWith(".")
+                            ? file.name.toLowerCase().endsWith(type)
+                            : file.type === type;
+                        });
+                      if (!accepted) return;
+                      input.files = e.dataTransfer.files;
+                      input.dispatchEvent(new Event("change", { bubbles: true }));
+                    }}
                   >
                     <CippIcons.CloudUpload sx={{ fontSize: 40, color: "grey.500", mb: 1 }} />
                     <Typography variant="body2" sx={{

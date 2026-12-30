@@ -122,19 +122,13 @@ function Invoke-CIPPStandardProfilePhotos {
     }
 
     if ($Settings.report -eq $true) {
-        if ($CurrentStatesCorrect) {
-            $FieldValue = $true
-        } else {
-            $FieldValue = [PSCustomObject]@{
-                OwaStateCorrect   = $OWAStateCorrect
-                GraphStateCorrect = $GraphStateCorrect
-            }
-        }
         $CurrentValue = @{
-            ProfilePhotosEnabled = $UsersCanChangePhotos
+            GraphStateCorrect = $GraphStateCorrect
+            OwaStateCorrect   = $OWAStateCorrect
         }
         $ExpectedValue = @{
-            ProfilePhotosEnabled = $DesiredState
+            GraphStateCorrect = $true
+            OwaStateCorrect   = $true
         }
         Set-CIPPStandardsCompareField -FieldName 'standards.ProfilePhotos' -CurrentValue $CurrentValue -ExpectedValue $ExpectedValue -Tenant $Tenant
     }

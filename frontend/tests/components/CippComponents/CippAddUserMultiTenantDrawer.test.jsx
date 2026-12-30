@@ -4,7 +4,7 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '../../test-utils'
 import { CippAddUserMultiTenantDrawer } from '../../../src/components/CippComponents/CippAddUserMultiTenantDrawer'
-import { ApiPostCall } from '../../../src/api/ApiCall'
+import { ApiGetCall, ApiPostCall } from '../../../src/api/ApiCall'
 
 vi.mock('../../../src/api/ApiCall', () => ({
   ApiGetCall: vi.fn(() => ({
@@ -80,6 +80,11 @@ let mutateSpy
 
 beforeEach(() => {
   mutateSpy = vi.fn()
+  ApiGetCall.mockImplementation(() => ({
+    isSuccess: false,
+    isFetching: false,
+    data: undefined,
+  }))
   ApiPostCall.mockImplementation(() => ({
     isPending: false,
     isSuccess: false,
@@ -127,5 +132,31 @@ describe('CippAddUserMultiTenantDrawer', () => {
       'contoso.onmicrosoft.com',
       'fabrikam.onmicrosoft.com',
     ])
+  })
+
+  it('shows an inline warning alert when a selected tenant is hybrid (case-insensitive)', async () => {
+    ApiGetCall.mockImplementation(({ url }) =>
+      url === '/api/ListDBCache'
+        ? {
+            isSuccess: true,
+            isFetching: false,
+            data: {
+              Results: [
+                { Tenant: 'CONTOSO.COM', onPremisesSyncEnabled: true },
+                { Tenant: 'fabrikam.com', onPremisesSyncEnabled: false },
+              ],
+            },
+          }
+        : { isSuccess: false, isFetching: false, data: undefined }
+    )
+
+    const user = userEvent.setup()
+    renderWithProviders(<CippAddUserMultiTenantDrawer />)
+    await user.click(screen.getByRole('button', { name: 'Add User' }))
+    await user.click(screen.getByRole('button', { name: 'pick-tenants' }))
+
+    expect(screen.getByText(/Directory synchronisation/i)).toBeInTheDocument()
+    expect(screen.getByText(/contoso\.com/i)).toBeInTheDocument()
+    expect(screen.queryByText(/fabrikam\.com/i)).not.toBeInTheDocument()
   })
 })

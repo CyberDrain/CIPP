@@ -71,7 +71,12 @@ function Invoke-ListIntuneScript {
         $BulkResults = New-GraphBulkRequest -Requests $BulkRequests -tenantid $TenantFilter
     } catch {
         $ErrorMessage = Get-CippException -Exception $_
-        Write-Information "Failed to retrieve scripts. Error: $($ErrorMessage.NormalizedError)"
+        $Result = "Failed to retrieve scripts. Error: $($ErrorMessage.NormalizedError)"
+        Write-LogMessage -headers $Request.Headers -API $Request.Params.CIPPEndpoint -tenant $TenantFilter -message $Result -Sev 'Error' -LogData $ErrorMessage
+        return ([HttpResponseContext]@{
+                StatusCode = [HttpStatusCode]::InternalServerError
+                Body       = @{ Results = $Result }
+            })
     }
 
     # Extract groups for resolving assignment names

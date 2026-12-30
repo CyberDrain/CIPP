@@ -77,8 +77,9 @@ function Invoke-ListContainerLogs {
             SortNewest     = $true
         }
 
-        # Split on pipe, trim each clause
-        $clauses = $Query -split '\|' | ForEach-Object { $_.Trim() } | Where-Object { $_ }
+        # Split on pipe (not inside quotes, a regex may hold one), trim each clause.
+        # A quote closes only before a pipe, comma, bracket or the end, and never spans lines.
+        $clauses = [regex]::Matches($Query, '(?:"[^\r\n]*?"(?=\s*(?:[|,)]|$))|[^|])+').Value | ForEach-Object { $_.Trim() } | Where-Object { $_ }
 
         foreach ($clause in $clauses) {
             # take N

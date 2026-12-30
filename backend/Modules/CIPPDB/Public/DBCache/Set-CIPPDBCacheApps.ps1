@@ -19,8 +19,11 @@ function Set-CIPPDBCacheApps {
     try {
         Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message 'Caching applications' -sev Debug
 
-        New-GraphGetRequest -uri 'https://graph.microsoft.com/beta/applications?$top=999&expand=owners' -tenantid $TenantFilter -Stream |
+        $Read = @{}
+        New-GraphGetRequest -uri 'https://graph.microsoft.com/beta/applications?$top=999&expand=owners' -tenantid $TenantFilter -Stream | & { process { $Read.Any = $true; $_ } } |
             Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'Apps' -AddCount
+        # Only an empty read clears everything: on other reads the switch would also delete an overlapping sync's rows
+        if (-not $Read.Any) { Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'Apps' -Data @() -AddCount -ClearOnEmpty }
 
         Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message 'Cached applications successfully' -sev Debug
 

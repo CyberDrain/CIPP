@@ -233,6 +233,216 @@ Describe 'Compare-CIPPIntuneObject -CompareType Catalog' {
         }
     }
 
+    Context 'groups with several entries, such as firewall rules' {
+        BeforeAll {
+            # The definitions are not in the stand-in collection, so rows carry the setting ids.
+            function New-GroupInstance {
+                param([string]$Id, [object[]]$Entries)
+                @{ '@odata.type' = '#microsoft.graph.deviceManagementConfigurationGroupSettingCollectionInstance'; settingDefinitionId = $Id
+                    groupSettingCollectionValue = @(foreach ($Entry in $Entries) { @{ children = @($Entry) } })
+                }
+            }
+            function New-Child {
+                param([string]$Id, $Value)
+                @{ '@odata.type' = '#microsoft.graph.deviceManagementConfigurationSimpleSettingInstance'; settingDefinitionId = $Id; simpleSettingValue = @{ value = $Value } }
+            }
+            # Each rule is 'name|direction|port'; a rule without a port leaves that setting out.
+            function New-RulePolicy {
+                param([string[]]$Rules)
+                $Entries = @(foreach ($Rule in $Rules) {
+                    $Name, $Direction, $Port = $Rule -split '\|'
+                    , @((New-Child 'rule_name' $Name), (New-Child 'rule_direction' $Direction), $(if ($Port) { New-Child 'rule_port' $Port }))
+                    })
+                New-CatalogPolicy @(@{ settingInstance = New-GroupInstance 'rule' $Entries }) | ConvertTo-Json -Depth 20 | ConvertFrom-Json
+            }
+            # Entries without a name, one level down: an outer group with one entry holds the repeated group.
+            function New-NestedPolicy {
+                param([string[]]$Teams)
+                $Entries = @(foreach ($Team in $Teams) { , @(New-Child 'item_team' $Team) })
+                New-CatalogPolicy @(@{ settingInstance = New-GroupInstance 'outer' @(, @(New-GroupInstance 'item' $Entries)) }) | ConvertTo-Json -Depth 20 | ConvertFrom-Json
+            }
+            function Get-Rows {
+                param($Reference, $Difference)
+                @(Compare-CIPPIntuneObject -ReferenceObject $Reference -DifferenceObject $Difference -CompareType 'Catalog' | ForEach-Object { '{0}: {1} -> {2}' -f $_.Property, $_.ExpectedValue, $_.ReceivedValue })
+            }
+            $script:Rules = 'Rule 1|in|80', 'Rule 2|in|443', 'Rule 3|out|25'
+        }
+
+        It 'reports <Name>' -ForEach @(
+            @{ Name = 'a change in the first rule'; Live = 'Rule 1|out|80', 'Rule 2|in|443', 'Rule 3|out|25'; Rows = 'rule_direction: Rule 1: in -> Rule 1: out' }
+            @{ Name = 'a change in the last rule'; Live = 'Rule 1|in|80', 'Rule 2|in|443', 'Rule 3|out|26'; Rows = 'rule_port: Rule 3: 25 -> Rule 3: 26' }
+            @{ Name = 'the same setting changed in two rules on one row'; Live = 'Rule 1|in|81', 'Rule 2|in|444', 'Rule 3|out|25'; Rows = 'rule_port: Rule 1: 80; Rule 2: 443 -> Rule 1: 81; Rule 2: 444' }
+            @{ Name = 'values swapped between two rules'; Live = 'Rule 1|out|80', 'Rule 2|in|443', 'Rule 3|in|25'; Rows = 'rule_direction: Rule 1: in; Rule 3: out -> Rule 1: out; Rule 3: in' }
+            @{ Name = 'a setting removed from one rule'; Live = 'Rule 1|in', 'Rule 2|in|443', 'Rule 3|out|25'; Rows = 'rule_port: Rule 1: 80 -> ' }
+            @{ Name = 'every deleted rule but the last'; Live = @('Rule 3|out|25'); Rows = 'rule_name: Rule 1; Rule 2 -> ' }
+            @{ Name = 'an added rule'; Live = 'Rule 0|in|1', 'Rule 1|in|80', 'Rule 2|in|443', 'Rule 3|out|25'; Rows = 'rule_name:  -> Rule 0' }
+            @{ Name = 'a renamed rule'; Live = 'Rule X|in|80', 'Rule 2|in|443', 'Rule 3|out|25'; Rows = 'rule_name: Rule 1 -> Rule X' }
+        ) {
+            Get-Rows (New-RulePolicy $script:Rules) (New-RulePolicy $Live) | Should -Be @($Rows)
+        }
+
+        It 'ignores the order of the rules' {
+            Get-Rows (New-RulePolicy $script:Rules) (New-RulePolicy $script:Rules[2, 0, 1]) | Should -BeNullOrEmpty
+        }
+
+        It 'counts rules that share a name' {
+            $Reference = New-RulePolicy 'Same|in|80', 'Same|in|443'
+            Get-Rows $Reference (New-RulePolicy 'Same|in|443', 'Same|in|80') | Should -BeNullOrEmpty
+            Get-Rows $Reference (New-RulePolicy @('Same|in|443')) | Should -Be 'rule_name: Same -> '
+        }
+
+        It 'gives a changed entry the partner that fits it best, not the first one free' {
+            # Without a name, so only the settings can tell the entries apart: 'app|a|b|c'.
+            function New-AppPolicy {
+                param([string[]]$Apps)
+                $Entries = @(foreach ($App in $Apps) {
+                        $Id, $A, $B, $C = $App -split '\|'
+                        , @((New-Child 'item_id' $Id), (New-Child 'item_a' $A), (New-Child 'item_b' $B), (New-Child 'item_c' $C))
+                    })
+                New-CatalogPolicy @(@{ settingInstance = New-GroupInstance 'item' $Entries }) | ConvertTo-Json -Depth 20 | ConvertFrom-Json
+            }
+            $Rows = Get-Rows (New-AppPolicy 'com.a|on|on|on', 'com.b|on|on|on') (New-AppPolicy 'com.a|off|off|off', 'com.b|on|on|off')
+            $Rows | Should -Be @('item_a: on -> off', 'item_b: on -> off', 'item_c: on; on -> off; off')
+        }
+
+        It 'treats nested entries as equal when they differ in <Name> only' -ForEach @(
+            @{ Name = 'case'; Live = @(@('a.org', 'b.org'), @('B.org', 'a.org')) }
+            @{ Name = 'Unicode form'; Live = @(@("A.org`u{200B}", 'B.org'), @('B.org', "`u{200B}A.org")) }
+        ) {
+            function New-DnsPolicy {
+                param([object[]]$Rules)
+                $Entries = @(foreach ($Rule in $Rules) {
+                        , @((New-Child 'dns_action' 'Evaluate'), (New-GroupInstance 'param' @(
+                                    , @((New-Child 'param_domain' $Rule[0]), (New-Child 'param_action' 'Connect'))
+                                    , @((New-Child 'param_domain' $Rule[1]), (New-Child 'param_action' 'Never'))
+                                )))
+                    })
+                New-CatalogPolicy @(@{ settingInstance = New-GroupInstance 'dns' $Entries }) | ConvertTo-Json -Depth 20 | ConvertFrom-Json
+            }
+            $Reference = New-DnsPolicy @(@('A.org', 'B.org'), @('B.org', 'A.org'))
+            Get-Rows $Reference (New-DnsPolicy $Live) | Should -BeNullOrEmpty
+            Get-Rows $Reference (New-DnsPolicy @(@('A.org', 'B.org'), @('B.org', 'C.org'))) | Should -Be 'param_domain: A.org -> C.org'
+        }
+
+        It 'cancels an unchanged rule that holds all settings of another rule' {
+            Get-Rows (New-RulePolicy 'App|in', 'App|in|80') (New-RulePolicy 'App|in', 'App|in|443') | Should -Be 'rule_port: App: 80 -> App: 443'
+            Get-Rows (New-RulePolicy 'App|in', 'App|in|80') (New-RulePolicy 'App|in', 'App|out|80') | Should -Be 'rule_direction: App: in -> App: out'
+        }
+
+        It 'reports all rules when the policy has none' {
+            Get-Rows (New-RulePolicy $script:Rules) ([pscustomobject]@{ settings = @() }) | Should -Be 'rule_name: Rule 1; Rule 2; Rule 3 -> '
+        }
+
+        It 'compares entries without a name on their content' {
+            $Reference = New-NestedPolicy 'A', 'B', 'C'
+            Get-Rows $Reference (New-NestedPolicy 'C', 'A', 'B') | Should -BeNullOrEmpty
+            Get-Rows $Reference (New-NestedPolicy 'X', 'B', 'C') | Should -Be 'item_team: A -> X'
+            Get-Rows $Reference (New-NestedPolicy @('C')) | Should -Be 'item_team: A; B -> '
+        }
+
+        It 'names the rule that holds a changed entry of a group inside it' {
+            $New = {
+                param([string[]]$FirstRuleTeams)
+                $Entries = foreach ($Teams in $FirstRuleTeams, @('A', 'B')) {
+                    , @((New-Child 'rule_name' "Rule $((++$Number))"), (New-GroupInstance 'item' @(foreach ($Team in $Teams) { , @(New-Child 'item_team' $Team) })))
+                }
+                New-CatalogPolicy @(@{ settingInstance = New-GroupInstance 'rule' $Entries }) | ConvertTo-Json -Depth 20 | ConvertFrom-Json
+            }
+            Get-Rows (& $New 'A', 'B') (& $New 'B', 'A') | Should -BeNullOrEmpty
+            Get-Rows (& $New 'A', 'B') (& $New 'X', 'B') | Should -Be 'item_team: Rule 1: A -> Rule 1: X'
+        }
+
+        It 'reports a setting that moved between two entries of a group inside a rule' {
+            $New = {
+                param([object[]]$Items)
+                $Entries = @(foreach ($Name in 'Rule 1', 'Rule 2') {
+                        , @((New-Child 'rule_name' $Name), (New-GroupInstance 'item' @(foreach ($Item in $Items) { , @(foreach ($Id in $Item) { New-Child "item_$Id" 'on' }) })))
+                    })
+                New-CatalogPolicy @(@{ settingInstance = New-GroupInstance 'rule' $Entries }) | ConvertTo-Json -Depth 20 | ConvertFrom-Json
+            }
+            Get-Rows (& $New @(@('a', 'b'), @('c'))) (& $New @(@('a'), @('b', 'c'))) | Should -Not -BeNullOrEmpty
+        }
+
+        It 'gives the same rows for changed rules that share a name, whatever their order' {
+            $Reference = New-RulePolicy 'Same|in|80', 'Same|out|443'
+            $Rows = Get-Rows $Reference (New-RulePolicy 'Same|in|81', 'Same|out|444')
+            $Rows | Should -Be 'rule_port: Same: 80; Same: 443 -> Same: 81; Same: 444'
+            Get-Rows $Reference (New-RulePolicy 'Same|out|444', 'Same|in|81') | Should -Be $Rows
+        }
+
+        It 'lists every added rule when one is named after a dictionary member' {
+            Get-Rows (New-RulePolicy $script:Rules) (New-RulePolicy ($script:Rules + 'Values|in|1', 'X|in|2')) | Should -Be 'rule_name:  -> Values; X'
+        }
+
+        It 'matches names that only differ by an invisible character' {
+            Get-Rows (New-RulePolicy $script:Rules) (New-RulePolicy "Rule 1`u{200B}|in|80", $script:Rules[1], $script:Rules[2]) | Should -BeNullOrEmpty
+        }
+
+        It 'pairs entries without a name with the most similar one' {
+            $New = {
+                param([string[]]$Items)
+                $Entries = @(foreach ($Item in $Items) { $App, $Cellular, $Roaming = $Item -split '\|'; , @((New-Child 'app_cellular' $Cellular), (New-Child 'app_id' $App), (New-Child 'app_roaming' $Roaming)) })
+                New-CatalogPolicy @(@{ settingInstance = New-GroupInstance 'app' $Entries }) | ConvertTo-Json -Depth 20 | ConvertFrom-Json
+            }
+            Get-Rows (& $New 'com.a|yes|yes', 'com.b|no|yes') (& $New 'com.a|no|no', 'com.b|no|no') | Should -Be 'app_cellular: yes -> no', 'app_roaming: yes; yes -> no; no'
+        }
+
+        # Intune returns a token that differs per tenant instead of the secret.
+        It 'compares only the presence of a secret' {
+            $New = {
+                param([hashtable[]]$Items)
+                $Entries = @(foreach ($Item in $Items) {
+                        , @((New-Child 'item_name' $Item.Name), $(if ($null -ne $Item.Secret) {
+                                    $Child = New-Child 'item_password' $Item.Secret
+                                    $Child.simpleSettingValue['@odata.type'] = '#microsoft.graph.deviceManagementConfigurationSecretSettingValue'
+                                    $Child
+                                }))
+                    })
+                New-CatalogPolicy @(@{ settingInstance = New-GroupInstance 'item' $Entries }) | ConvertTo-Json -Depth 20 | ConvertFrom-Json
+            }
+            $Reference = & $New @{ Name = 'A'; Secret = 'token-1' }, @{ Name = 'B'; Secret = 'token-2' }
+            Get-Rows $Reference (& $New @{ Name = 'B'; Secret = 'token-3' }, @{ Name = 'A'; Secret = 'token-4' }) | Should -BeNullOrEmpty
+            Get-Rows $Reference (& $New @{ Name = 'A'; Secret = '' }, @{ Name = 'B'; Secret = 'token-3' }) | Should -Be 'item_password: A: (secret) -> A: '
+            Get-Rows $Reference (& $New @{ Name = 'A' }, @{ Name = 'B'; Secret = 'token-3' }) | Should -Be 'item_password: A: (secret) -> '
+        }
+
+        It 'compares only the presence of secrets in a list' {
+            $New = {
+                param([string]$Token)
+                $Entries = @(foreach ($Name in 'A', 'B') {
+                        , @((New-Child 'item_name' $Name), @{ '@odata.type' = '#microsoft.graph.deviceManagementConfigurationSimpleSettingCollectionInstance'; settingDefinitionId = 'item_keys'
+                                simpleSettingCollectionValue = @(@{ '@odata.type' = '#microsoft.graph.deviceManagementConfigurationSecretSettingValue'; value = $Token })
+                            })
+                    })
+                New-CatalogPolicy @(@{ settingInstance = New-GroupInstance 'item' $Entries }) | ConvertTo-Json -Depth 20 | ConvertFrom-Json
+            }
+            Get-Rows (& $New 'token-1') (& $New 'token-2') | Should -BeNullOrEmpty
+        }
+
+        It 'shows option names and sorted lists inside a rule' {
+            $New = {
+                param($Toggle, [string[]]$Ports)
+                $Entries = @(foreach ($Name in 'Rule 1', 'Rule 2') {
+                        , @(
+                            (New-Child 'rule_name' $Name)
+                            (New-CatalogSetting -DefinitionId 'setting_toggle' -Type 'choice' -Value $(if ($Name -eq 'Rule 1') { $Toggle } else { 'setting_toggle_0' })).settingInstance
+                            @{ '@odata.type' = '#microsoft.graph.deviceManagementConfigurationSimpleSettingCollectionInstance'; settingDefinitionId = 'rule_ports'
+                                simpleSettingCollectionValue = @(foreach ($Port in $(if ($Name -eq 'Rule 1') { $Ports } else { '1' })) { @{ value = $Port } })
+                            }
+                        )
+                    })
+                New-CatalogPolicy @(@{ settingInstance = New-GroupInstance 'rule' $Entries }) | ConvertTo-Json -Depth 20 | ConvertFrom-Json
+            }
+            $Reference = & $New 'setting_toggle_1' '443', '80'
+            Get-Rows $Reference (& $New 'setting_toggle_1' '80', '443') | Should -BeNullOrEmpty
+            Get-Rows $Reference (& $New 'setting_toggle_0' '80', '25') | Should -Be 'rule_ports: Rule 1: 443, 80 -> Rule 1: 25, 80', 'Toggle Setting: Rule 1: On -> Rule 1: Off'
+        }
+
+        It 'keeps the plain values when both sides have one entry' {
+            Get-Rows (New-RulePolicy @('Rule 1|in|80')) (New-RulePolicy @('Rule 1|out|80')) | Should -Be 'rule_direction: in -> out'
+        }
+    }
+
     It 'does not reparse the collection once it is cached' {
         $Policy = New-CatalogPolicy @((New-CatalogSetting -DefinitionId 'setting_toggle' -Type 'choice' -Value 'setting_toggle_1'))
         Compare-CIPPIntuneObject -ReferenceObject $Policy -DifferenceObject $Policy -CompareType 'Catalog' | Out-Null

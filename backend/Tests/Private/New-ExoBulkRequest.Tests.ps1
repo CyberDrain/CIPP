@@ -214,3 +214,105 @@ Describe 'New-ExoBulkRequest whole-batch failures on the concurrent path' {
         @($Result.Where({ $_.Identity })).Count | Should -Be 10
     }
 }
+
+# With -MaxConcurrency 1 (the default), or a single batch, a refused $batch used to end in an empty catch: callers
+# got nothing back and reported success.
+Describe 'New-ExoBulkRequest whole-batch failures on the sequential path' {
+    BeforeAll {
+        $script:Three = foreach ($Prefix in 'a', 'b', 'c') {
+            foreach ($i in 0..9) { @{ CmdletInput = @{ CmdletName = 'Set-Mailbox'; Parameters = @{ Identity = "$Prefix$i" } }; OperationGuid = "$Prefix$i" } }
+        }
+    }
+
+    BeforeEach {
+        $script:Posts = [System.Collections.Generic.List[object]]::new()
+        $script:FailWith = $null
+        $script:FailPosts = 1
+        Mock Start-Sleep {}
+        Mock Invoke-CIPPRestMethod {
+            $Ids = @(($Body | ConvertFrom-Json).requests.id)
+            $script:Posts.Add($Ids)
+            if ($Ids -contains 'b0' -and @($script:Posts.Where({ $_ -contains 'b0' })).Count -le $script:FailPosts) { return (& $script:FailWith) }
+            @{ responses = @($Ids | ForEach-Object { [PSCustomObject]@{ id = $_; status = 200; body = [PSCustomObject]@{ value = @([PSCustomObject]@{ Identity = $_ }) } } }) }
+        }
+    }
+
+    It 'returns one error per cmdlet of a refused batch and still sends the others (<Name>)' -ForEach @(
+        @{ Name = 'refused'; Expected = '*HTTP 401*Unauthorized*'; Fail = { throw [CIPP.CIPPHttpRequestException]::new('Unauthorized', 401, $null, $null) } }
+        @{ Name = 'timeout'; Expected = '*HTTP 504*timed out*'; Fail = { throw [System.TimeoutException]::new('The request timed out after 100s.') } }
+        @{ Name = 'unreachable'; Expected = '*HTTP 502*Connection refused*'; Fail = { throw [System.Net.Http.HttpRequestException]::new('Connection refused') } }
+        @{ Name = 'no batch reply'; Expected = '*HTTP 502*no batch response*'; Fail = { '<html>Sign in</html>' } }
+    ) {
+        $script:FailWith = $Fail
+        $Result = @(New-ExoBulkRequest -tenantid 'contoso.onmicrosoft.com' -cmdletArray @($script:Three))
+        $script:Posts.Count | Should -Be 3
+        @($Result.Where({ $_.error }).OperationGuid) | Should -Be @(0..9 | ForEach-Object { "b$_" })
+        $Result.Where({ $_.error })[0].error | Should -BeLike $Expected
+        @($Result.Where({ $_.Identity })).Count | Should -Be 20
+    }
+
+    It 'returns the errors under their cmdlet with -ReturnWithCommand' {
+        $script:FailWith = { throw [CIPP.CIPPHttpRequestException]::new('Forbidden', 403, $null, $null) }
+        $Result = New-ExoBulkRequest -tenantid 'contoso.onmicrosoft.com' -cmdletArray @($script:Three) -ReturnWithCommand $true
+        @($Result['Set-Mailbox'].Where({ $_.error })).Count | Should -Be 10
+    }
+
+    It 'hands a throttled batch to the retry loop and honours its Retry-After' {
+        $script:FailWith = {
+            $RetryHeaders = [System.Collections.Generic.Dictionary[string, string[]]]::new()
+            $RetryHeaders['Retry-After'] = @('7')
+            throw [CIPP.CIPPHttpRequestException]::new('Too many requests', 429, $RetryHeaders, $null)
+        }
+        $Result = @(New-ExoBulkRequest -tenantid 'contoso.onmicrosoft.com' -cmdletArray @($script:Three))
+        $script:Posts.Count | Should -Be 4
+        @($Result.Where({ $_.error })).Count | Should -Be 0
+        @($Result.Identity | Sort-Object -Unique).Count | Should -Be 30
+        Should -Invoke Start-Sleep -Times 1 -Exactly -ParameterFilter { $Seconds -eq 7 }
+    }
+
+    It 'returns the errors when the retries of a throttled batch run out' {
+        $script:FailPosts = 99
+        $script:FailWith = { throw [CIPP.CIPPHttpRequestException]::new('Too many requests', 429, $null, $null) }
+        $Result = @(New-ExoBulkRequest -tenantid 'contoso.onmicrosoft.com' -cmdletArray @($script:Three))
+        $script:Posts.Count | Should -Be 6
+        @($Result.Where({ $_.error -like '*HTTP 429*' }).OperationGuid | Sort-Object) | Should -Be @(0..9 | ForEach-Object { "b$_" })
+    }
+
+    It 'covers a single batch at any concurrency' {
+        $script:FailWith = { throw [CIPP.CIPPHttpRequestException]::new('Forbidden', 403, $null, $null) }
+        $Result = @(New-ExoBulkRequest -tenantid 'contoso.onmicrosoft.com' -cmdletArray @($script:Three[10..19]) -MaxConcurrency 32)
+        @($Result.Where({ $_.error })).Count | Should -Be 10
+    }
+
+    It 'throws an error raised before anything was sent' {
+        Mock Get-CIPPTextReplacement { throw 'Cannot resolve %globaladminsid%' }
+        { New-ExoBulkRequest -tenantid 'contoso.onmicrosoft.com' -cmdletArray @($script:Three) } | Should -Throw '*globaladminsid*'
+        $script:Posts.Count | Should -Be 0
+    }
+}
+
+Describe 'New-ExoBulkRequest failed continuation page' {
+    It 'keeps the pages already collected, reports the missing ones and still follows the other cmdlets (<Name>)' -ForEach @(
+        @{ Name = 'timeout'; Fail = { throw [System.TimeoutException]::new('The request timed out after 100s.') } }
+        @{ Name = 'error inside the reply'; Fail = { param($Requests) @{ responses = @($Requests | ForEach-Object { [PSCustomObject]@{ id = $_.id; status = 429; body = [PSCustomObject]@{ error = [PSCustomObject]@{ message = 'Throttled' } } } }) } } }
+    ) {
+        $script:PagePosts = 0
+        $script:PageFail = $Fail
+        Mock Invoke-CIPPRestMethod {
+            $Requests = @(($Body | ConvertFrom-Json).requests)
+            if ($Requests[0].url -like '*page2*') {
+                $script:PagePosts++
+                if ($script:PagePosts -eq 1) { return (& $script:PageFail $Requests) }
+                return @{ responses = @($Requests | ForEach-Object { [PSCustomObject]@{ id = $_.id; status = 200; body = [PSCustomObject]@{ value = @([PSCustomObject]@{ Identity = "$($_.id)-page2" }) } } }) }
+            }
+            @{ responses = @($Requests | ForEach-Object { [PSCustomObject]@{ id = $_.id; status = 200; body = [PSCustomObject]@{ value = @([PSCustomObject]@{ Identity = "$($_.id)-page1" }); '@odata.nextLink' = "https://outlook.office365.com/page2/$($_.id)" } } }) }
+        }
+        # 11 cmdlets, so the continuations go out as a batch of 10 (which fails) and a batch of 1
+        $Cmds = foreach ($i in 1..11) { @{ CmdletInput = @{ CmdletName = 'Get-Recipient'; Parameters = @{} }; OperationGuid = "g$i" } }
+        $Result = @(New-ExoBulkRequest -tenantid 'contoso.onmicrosoft.com' -cmdletArray @($Cmds))
+        @($Result.Identity -like '*-page1').Count | Should -Be 11
+        @($Result.Identity -like '*-page2') | Should -Be @('g11-page2')
+        @($Result.Where({ $_.error }).OperationGuid | Sort-Object) | Should -Be @(1..10 | ForEach-Object { "g$_" } | Sort-Object)
+        $Result.Where({ $_.OperationGuid -eq 'g1' })[0].error | Should -Not -BeNullOrEmpty
+    }
+}

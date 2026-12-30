@@ -25,8 +25,9 @@ BeforeAll {
     function New-GraphBulkRequest { param($tenantid, $Requests) }
     function New-GraphGetRequest { param($uri, $tenantid, $scope, $NoPagination) }
     function New-GraphPOSTRequest { param($uri, $tenantid, $scope, $type, $body) }
+    function Resolve-CIPPBaselineDirectoryReference { param($TenantFilter, $Kind, $Reference) }
 
-    foreach ($File in 'CIPPCore/Public/Get-CIPPIntuneCompareExclusions', 'CIPPCore/Public/Compare-CIPPIntuneObject', 'CIPPCore/Public/Get-CIPPCopilotAIProvider',
+    foreach ($File in 'CIPPCore/Public/Get-CIPPIntuneCompareExclusions', 'CIPPCore/Public/Compare-CIPPIntuneObject', 'CIPPCore/Public/Get-CIPPCopilotAIProvider', 'CIPPCore/Public/Get-CIPPCopilotAIProviderCatalog',
         'CIPPCore/Public/Set-CIPPCopilotAIProvider', 'CIPPDB/Public/DBCache/Set-CIPPDBCacheCopilotAIProviders', 'CIPPDB/Public/DBCache/Set-CIPPDBCacheCopilotPolicySettings', 'CIPPBaselines/Public/Helpers/Get-CIPPBaselineCommand', 'CIPPBaselines/Public/Helpers/Expand-CIPPBaselineToken',
         'CIPPBaselines/Public/Helpers/Invoke-CIPPBaselineStandard', 'CIPPBaselines/Public/PrepareHooks/Get-CIPPBaselineCopilotAIProvidersState',
         'CIPPBaselines/Public/Executors/Invoke-CIPPBaselineCopilotAIProviders', 'CIPPBaselines/Public/Executors/Invoke-CIPPBaselineCopilotFlexRouting') {
@@ -38,12 +39,18 @@ BeforeAll {
     foreach ($Name in 'CopilotAIProviders', 'CopilotFlexRouting') { $script:Definitions[$Name] = Get-Content (Join-Path $script:RepoRoot "Config/BaselineStandards/Copilot (M365) Standards/$Name.json") -Raw | ConvertFrom-Json }
     $script:AnthropicId = 'P_bbef1ffa-25db-4bb9-870d-afb22f41a4e9'
     $script:OpenAIId = 'P_f3b6cc45-2449-496f-b679-29bd6d01ee82'
+    $script:SpaceXAIId = 'P_44816c5d-5387-43ac-885d-c27378a2868a'
 
     function New-Providers {
-        param([bool]$AllUsers = $true, $AllModels = $false, $Entities = @(), [switch]$NotEU)
+        param([bool]$AllUsers = $true, $AllModels = $false, $Entities = @(), [switch]$NotEU, [switch]$SpaceXAI)
         $Anthropic = [PSCustomObject]@{ Identifier = $script:AnthropicId; DisplayName = 'Anthropic'; EnabledForAllUsers = $AllUsers; AllowAllAnthropicModels = $AllModels; Entities = $Entities; ConsentInfo = 'Terms'; Version = '1.0' }
         if ($NotEU) { $Anthropic.PSObject.Properties.Remove('AllowAllAnthropicModels') }
-        [PSCustomObject]@{ CopilotModelsSettings = @([PSCustomObject]@{ Identifier = $script:OpenAIId; DisplayName = 'OpenAI'; EnabledForAllUsers = $false; Entities = @() }, $Anthropic) }
+        [PSCustomObject]@{ CopilotModelsSettings = @(
+                [PSCustomObject]@{ Identifier = $script:OpenAIId; DisplayName = 'OpenAI'; EnabledForAllUsers = $false; Entities = @() }
+                $Anthropic
+                if ($SpaceXAI) { [PSCustomObject]@{ Identifier = $script:SpaceXAIId; DisplayName = 'SpaceXSI'; EnabledForAllUsers = $false; Entities = @(); IsConfigured = $false } }
+            )
+        }
     }
     function Invoke-Standard {
         param($Variables, $Mode = 'compare', $Standard = 'CopilotAIProviders')
@@ -87,6 +94,23 @@ Describe 'Get-CIPPCopilotAIProvider' {
         Mock New-GraphGetRequest { New-Providers -AllUsers $false } -ParameterFilter { $uri -like '*/copilot3pmodels' }
         (Get-CIPPCopilotAIProvider -TenantFilter $script:Tenant).anthropicAccess | Should -Be 'noUsers'
     }
+
+    It 'reads every offered provider and marks the others as not offered' {
+        Mock New-GraphGetRequest { [PSCustomObject]@{ effectiveValue = $false } } -ParameterFilter { $uri -like '*/euflex' }
+        Mock New-GraphGetRequest { New-Providers -SpaceXAI } -ParameterFilter { $uri -like '*/copilot3pmodels' }
+        $State = Get-CIPPCopilotAIProvider -TenantFilter $script:Tenant
+        $State.spaceXAIAccess | Should -Be 'noUsers'
+        $State.deepSeekAccess | Should -Be 'notApplicable'
+        @($State.deepSeekAccessEntities).Count | Should -Be 0
+    }
+
+    It 'keeps the selected users and groups for grading' {
+        Mock New-GraphGetRequest { [PSCustomObject]@{ effectiveValue = $false } } -ParameterFilter { $uri -like '*/euflex' }
+        Mock New-GraphGetRequest { New-Providers -AllUsers $false -Entities @([PSCustomObject]@{ entityId = 'g1'; entityType = 'Group' }) } -ParameterFilter { $uri -like '*/copilot3pmodels' }
+        $State = Get-CIPPCopilotAIProvider -TenantFilter $script:Tenant
+        $State.anthropicAccessEntities[0].entityId | Should -Be 'g1'
+        $State.anthropicAccessEntities[0].entityType | Should -Be 'Group'
+    }
 }
 
 Describe 'Set-CIPPDBCacheCopilotPolicySettings' {
@@ -116,7 +140,7 @@ Describe 'Set-CIPPCopilotAIProvider' {
 
     It 'sends the whole provider back with only the requested change' {
         Mock New-GraphGetRequest { New-Providers -AllModels $true }
-        Set-CIPPCopilotAIProvider -TenantFilter $script:Tenant -AnthropicAccess 'noUsers' | Should -Be 'Anthropic models in Copilot set to no users'
+        Set-CIPPCopilotAIProvider -TenantFilter $script:Tenant -Access @{ anthropicAccess = 'noUsers' } | Should -Be 'Anthropic models in Copilot set to no users'
         Should -Invoke New-GraphPOSTRequest -Times 1 -Exactly -ParameterFilter {
             $Sent = $body | ConvertFrom-Json
             $uri -like '*/copilot3pmodels' -and $Sent.Identifier -eq $script:AnthropicId -and $Sent.EnabledForAllUsers -eq $false -and
@@ -126,9 +150,31 @@ Describe 'Set-CIPPCopilotAIProvider' {
 
     It 'writes only the OpenAI provider when only OpenAI changes' {
         Mock New-GraphGetRequest { New-Providers }
-        Set-CIPPCopilotAIProvider -TenantFilter $script:Tenant -OpenAIAccess 'allUsers' | Should -Be 'OpenAI models in Copilot set to all users'
+        Set-CIPPCopilotAIProvider -TenantFilter $script:Tenant -Access @{ openAIAccess = 'allUsers' } | Should -Be 'OpenAI models in Copilot set to all users'
         Should -Invoke New-GraphPOSTRequest -Times 1 -Exactly
         Should -Invoke New-GraphPOSTRequest -Times 1 -Exactly -ParameterFilter { $Sent = $body | ConvertFrom-Json; $Sent.Identifier -eq $script:OpenAIId -and $Sent.EnabledForAllUsers -eq $true }
+    }
+
+    It 'limits a provider to the named groups' {
+        Mock New-GraphGetRequest { New-Providers -SpaceXAI }
+        $Groups = @{ spaceXAIAccess = @([PSCustomObject]@{ id = 'g1'; displayName = 'Sales' }, [PSCustomObject]@{ id = 'g2'; displayName = 'IT' }) }
+        Set-CIPPCopilotAIProvider -TenantFilter $script:Tenant -Access @{ spaceXAIAccess = 'selectedGroups' } -Groups $Groups | Should -Be 'SpaceXAI models in Copilot set to the groups Sales, IT'
+        Should -Invoke New-GraphPOSTRequest -Times 1 -Exactly -ParameterFilter {
+            $Sent = $body | ConvertFrom-Json
+            $Sent.Identifier -eq $script:SpaceXAIId -and $Sent.EnabledForAllUsers -eq $false -and
+            ($Sent.Entities.entityId -join ',') -eq 'g1,g2' -and (@($Sent.Entities.entityType | Select-Object -Unique) -join ',') -eq 'Group'
+        }
+    }
+
+    It 'refuses <Case> without writing' -ForEach @(
+        @{ Case = 'an unknown provider'; Access = @{ grokAccess = 'noUsers' } }
+        @{ Case = 'an unknown value'; Access = @{ openAIAccess = 'someUsers' } }
+        @{ Case = 'specific groups with no groups'; Access = @{ openAIAccess = 'selectedGroups' } }
+        @{ Case = 'a provider the tenant is not offered'; Access = @{ deepSeekAccess = 'noUsers' } }
+    ) {
+        Mock New-GraphGetRequest { New-Providers }
+        { Set-CIPPCopilotAIProvider -TenantFilter $script:Tenant -Access $Access } | Should -Throw -ExceptionType ([System.ArgumentException])
+        Should -Invoke New-GraphPOSTRequest -Times 0 -Exactly
     }
 
     It 'refuses the hosting choice outside the EU without writing' {
@@ -175,7 +221,57 @@ Describe 'Copilot AI provider and flex routing baselines' {
 
     It 'writes only the provider settings that differ' {
         $null = Invoke-Standard @{ anthropicAccess = 'allUsers'; openAIAccess = 'noUsers' } -Mode 'run'
-        Should -Invoke Set-CIPPCopilotAIProvider -Times 1 -Exactly -ParameterFilter { $TenantFilter -eq $script:Tenant -and $OpenAIAccess -eq 'noUsers' -and -not $AnthropicAccess -and -not $FlexRouting }
+        Should -Invoke Set-CIPPCopilotAIProvider -Times 1 -Exactly -ParameterFilter { $TenantFilter -eq $script:Tenant -and $Access.openAIAccess -eq 'noUsers' -and $Access.Count -eq 1 -and -not $AnthropicHosting -and -not $FlexRouting }
+    }
+
+    It 'does not drift on a provider the tenant is not offered' {
+        $script:Row | Add-Member -NotePropertyName 'deepSeekAccess' -NotePropertyValue 'notApplicable'
+        (Invoke-Standard @{ deepSeekAccess = 'noUsers' }).Compliant | Should -BeTrue
+    }
+
+    Context 'specific groups' {
+        BeforeEach {
+            Mock Resolve-CIPPBaselineDirectoryReference {
+                $Found = @{}
+                foreach ($Name in $Reference) { $Found[$Name] = @(@{ 'Sales' = [PSCustomObject]@{ id = 'g1'; displayName = 'Sales' }; 'IT' = [PSCustomObject]@{ id = 'g2'; displayName = 'IT' } }[$Name]).Where({ $_ }) }
+                $Missing = @($Reference.Where({ -not $Found[$_] }))
+                @{ Matches = $Found; Failed = @{}; Missing = $Missing; Reason = $Missing ? "the group $($Missing -join ', ') was not found" : '' }
+            }
+            $script:Row.anthropicAccess = 'selectedUsers'
+            $script:Row | Add-Member -NotePropertyName 'anthropicAccessEntities' -NotePropertyValue @([PSCustomObject]@{ entityId = 'G1'; entityType = 'Group' }, [PSCustomObject]@{ entityId = 'g2'; entityType = 'Group' }) -Force
+        }
+
+        It 'aligns when exactly the named groups are selected' {
+            (Invoke-Standard @{ anthropicAccess = 'selectedGroups'; anthropicAccessGroups = 'Sales, IT' }).Compliant | Should -BeTrue
+        }
+
+        It 'drifts and writes the named groups when the selection differs: <Case>' -ForEach @(
+            @{ Case = 'a group missing'; Entities = @([PSCustomObject]@{ entityId = 'g1'; entityType = 'Group' }) }
+            @{ Case = 'an extra user'; Entities = @([PSCustomObject]@{ entityId = 'g1'; entityType = 'Group' }, [PSCustomObject]@{ entityId = 'g2'; entityType = 'Group' }, [PSCustomObject]@{ entityId = 'u1'; entityType = 'User' }) }
+        ) {
+            $script:Row.anthropicAccessEntities = $Entities
+            (Invoke-Standard @{ anthropicAccess = 'selectedGroups'; anthropicAccessGroups = 'Sales, IT' }).Compliant | Should -BeFalse
+            $null = Invoke-Standard @{ anthropicAccess = 'selectedGroups'; anthropicAccessGroups = 'Sales, IT' } -Mode 'run'
+            Should -Invoke Set-CIPPCopilotAIProvider -Times 1 -Exactly -ParameterFilter { $Access.anthropicAccess -eq 'selectedGroups' -and ($Groups.anthropicAccess.id -join ',') -eq 'g1,g2' }
+        }
+
+        It 'drifts from all users' {
+            $script:Row.anthropicAccess = 'allUsers'
+            (Invoke-Standard @{ anthropicAccess = 'selectedGroups'; anthropicAccessGroups = 'Sales' }).Compliant | Should -BeFalse
+        }
+
+        It 'reports no data and changes nothing when a named group is missing' {
+            $Item = @{ Variables = [PSCustomObject]@{ anthropicAccess = 'selectedGroups'; anthropicAccessGroups = 'Sales, Finance' } }
+            (Get-CIPPBaselineCopilotAIProvidersState -Item $Item -TenantFilter $script:Tenant).NoDataReason | Should -BeLike '*Finance*'
+            $null = Invoke-Standard @{ anthropicAccess = 'selectedGroups'; anthropicAccessGroups = 'Sales, Finance' } -Mode 'run'
+            Should -Invoke Set-CIPPCopilotAIProvider -Times 0 -Exactly
+        }
+
+        It 'refuses specific groups with no group names' {
+            $Item = @{ Variables = [PSCustomObject]@{ anthropicAccess = 'selectedGroups' } }
+            $State = Get-CIPPBaselineCopilotAIProvidersState -Item $Item -TenantFilter $script:Tenant
+            $State.ConfigError | Should -BeTrue
+        }
     }
 
     It 'grades flex routing <State> as compliant=<Compliant> when it must not be allowed' -ForEach @(
@@ -188,6 +284,6 @@ Describe 'Copilot AI provider and flex routing baselines' {
 
     It 'remediates flex routing on its own' {
         $null = Invoke-Standard @{ flexRouting = @{ label = 'Not allowed'; value = 'blocked' } } -Mode 'run' -Standard 'CopilotFlexRouting'
-        Should -Invoke Set-CIPPCopilotAIProvider -Times 1 -Exactly -ParameterFilter { $FlexRouting -eq 'blocked' -and -not $AnthropicAccess -and -not $OpenAIAccess }
+        Should -Invoke Set-CIPPCopilotAIProvider -Times 1 -Exactly -ParameterFilter { $FlexRouting -eq 'blocked' -and -not $Access.Count }
     }
 }

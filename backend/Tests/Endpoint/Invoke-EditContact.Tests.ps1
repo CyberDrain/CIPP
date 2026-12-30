@@ -105,6 +105,38 @@ Describe 'Invoke-EditContact' {
         }
     }
 
+    Context 'cleared fields' {
+        It 'clears <Field> when it is submitted blank' -ForEach @(
+            @{ Field = 'State'; ExoCmdlet = 'Set-Contact'; Parameter = 'StateOrProvince' }
+            @{ Field = 'website'; ExoCmdlet = 'Set-Contact'; Parameter = 'WebPage' }
+            @{ Field = 'City'; ExoCmdlet = 'Set-Contact'; Parameter = 'City' }
+            @{ Field = 'mailTip'; ExoCmdlet = 'Set-MailContact'; Parameter = 'MailTip' }
+        ) {
+            $null = Invoke-EditContact -Request (New-ContactRequest -Body @{ $Field = $null }) -TriggerMetadata $null
+
+            Should -Invoke New-ExoRequest -Times 1 -Exactly -ParameterFilter {
+                $cmdlet -eq $ExoCmdlet -and $cmdParams.ContainsKey($Parameter) -and $null -eq $cmdParams[$Parameter]
+            }
+        }
+
+        It 'leaves fields alone that were not submitted' {
+            $null = Invoke-EditContact -Request (New-ContactRequest) -TriggerMetadata $null
+
+            Should -Invoke New-ExoRequest -Times 1 -Exactly -ParameterFilter {
+                $cmdlet -eq 'Set-Contact' -and (@($cmdParams.Keys | Sort-Object) -join ',') -eq 'DisplayName,Identity,WindowsEmailAddress'
+            }
+            Should -Invoke New-ExoRequest -Times 0 -Exactly -ParameterFilter { $cmdParams.ContainsKey('MailTip') }
+        }
+
+        It 'never clears the name, address or country' {
+            $null = Invoke-EditContact -Request (New-ContactRequest -Body @{ displayName = ''; email = ''; CountryOrRegion = ''; City = 'Aarhus' }) -TriggerMetadata $null
+
+            Should -Invoke New-ExoRequest -Times 1 -Exactly -ParameterFilter {
+                $cmdlet -eq 'Set-Contact' -and (@($cmdParams.Keys | Sort-Object) -join ',') -eq 'City,Identity'
+            }
+        }
+    }
+
     Context 'response contract' {
         It 'returns OK and a Results string on success' {
             $Response = Invoke-EditContact -Request (New-ContactRequest) -TriggerMetadata $null

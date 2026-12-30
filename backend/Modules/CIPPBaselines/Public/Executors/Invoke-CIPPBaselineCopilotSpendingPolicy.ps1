@@ -1,7 +1,7 @@
 function Invoke-CIPPBaselineCopilotSpendingPolicy {
     <#
     .SYNOPSIS
-        CopilotSpendingPolicy executor: creates or updates the all-users Copilot spending policy.
+        CopilotSpendingPolicy executor: creates or updates the all-users or group Copilot spending policy.
     .DESCRIPTION
         Re-reads the policy live for its current ETag. The name is only set when creating.
     .FUNCTIONALITY
@@ -24,8 +24,9 @@ function Invoke-CIPPBaselineCopilotSpendingPolicy {
     }
     if (-not $Policy) {
         $Desired.displayName = $Wanted.policyName
-        $Desired.scope = 'allUsers'
+        $Desired.scope = $Wanted.scope ?? 'allUsers'
     }
+    if ($Desired.scope -eq 'selectedGroups' -or $Policy.scope -eq 'selectedGroups') { $Desired.assignedGroups = @($Wanted.assignedGroups) }
     if ($Wanted.alertThresholds) {
         $Desired.alertThresholds = $Wanted.alertThresholds
         $Desired.alertsEnabled = $true

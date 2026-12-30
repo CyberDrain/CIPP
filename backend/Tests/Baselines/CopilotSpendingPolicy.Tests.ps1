@@ -11,6 +11,7 @@ BeforeAll {
     function New-GraphGetRequest { param($uri, $tenantid, $AsApp) }
     function New-GraphPOSTRequest { param($uri, $tenantid, $type, $body, $AsApp, $ContentType, $AddedHeaders, $returnHeaders) }
     function New-GraphBulkRequest { param($tenantid, $Requests) }
+    function Resolve-CIPPBaselineDirectoryReference { param($TenantFilter, $Kind, $Reference) }
 
     . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Get-CIPPIntuneCompareExclusions.ps1')
     . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Compare-CIPPIntuneObject.ps1')
@@ -77,6 +78,46 @@ Describe 'Get-CIPPBaselineCopilotSpendingPolicyState' {
         $Vars = $script:Vars.Clone(); $Vars.PeriodLimit = ''; $Vars.PerUserLimit = ''
         $Prepared = Get-CIPPBaselineCopilotSpendingPolicyState -Item (New-BaselineItem $Vars) -TenantFilter $script:Tenant
         (Get-Verdict -Expected $Prepared.Expected -Current $Prepared.Current).Count | Should -Be 0
+    }
+
+    It 'grades a group policy by name and its groups, ignoring the all-users policy' {
+        Mock New-CIPPDbRequest {
+            $Group = (New-Policy -Id 'g1' -Name 'Approved Copilot users' -Scope 'selectedGroups' -PerUser '0') | ForEach-Object { $_.periodLimit = '0'; $_.assignedGroups = @(@{ label = 'Copilot Pilot'; value = 'grp-1' }); $_ }
+            @((New-Policy), $Group | ConvertTo-Cached)
+        }
+        Mock Resolve-CIPPBaselineDirectoryReference { @{ Matches = @{ 'Copilot Pilot' = @([PSCustomObject]@{ id = 'grp-1'; displayName = 'Copilot Pilot' }); 'Finance' = @([PSCustomObject]@{ id = 'grp-2'; displayName = 'Finance' }) }; Failed = @{}; Reason = '' } }
+        $Vars = $script:Vars.Clone(); $Vars.PolicyName = 'Approved Copilot users'; $Vars.Scope = @{ label = 'Specific groups'; value = 'selectedGroups' }; $Vars.Groups = 'Copilot Pilot'
+        $Prepared = Get-CIPPBaselineCopilotSpendingPolicyState -Item (New-BaselineItem $Vars) -TenantFilter $script:Tenant
+        $Prepared.Current.policyId | Should -Be 'g1'
+        $Prepared.Expected.assignedGroups | Should -Be 'Copilot Pilot'
+        (Get-Verdict -Expected $Prepared.Expected -Current $Prepared.Current).Count | Should -Be 0
+
+        $Vars.Groups = 'Copilot Pilot, Finance'
+        $Prepared = Get-CIPPBaselineCopilotSpendingPolicyState -Item (New-BaselineItem $Vars) -TenantFilter $script:Tenant
+        $Prepared.Current.assignedGroups | Should -Be 'Copilot Pilot'
+        (Get-Verdict -Expected $Prepared.Expected -Current $Prepared.Current).Count | Should -Be 1
+        $Prepared.Current.desired.assignedGroups | Should -Be @('grp-1', 'grp-2')
+    }
+
+    It 'does not grade another group policy when none has the configured name' {
+        Mock New-CIPPDbRequest { @((New-Policy -Id 'g1' -Name 'Someone else' -Scope 'selectedGroups') | ConvertTo-Cached) }
+        Mock Resolve-CIPPBaselineDirectoryReference { @{ Matches = @{ 'Copilot Pilot' = @([PSCustomObject]@{ id = 'grp-1'; displayName = 'Copilot Pilot' }) }; Failed = @{}; Reason = '' } }
+        $Vars = $script:Vars.Clone(); $Vars.Scope = 'selectedGroups'; $Vars.Groups = 'Copilot Pilot'
+        $Prepared = Get-CIPPBaselineCopilotSpendingPolicyState -Item (New-BaselineItem $Vars) -TenantFilter $script:Tenant
+        $Prepared.Current.policyExists | Should -BeFalse
+    }
+
+    It 'reports a configuration error when no group is named, and No Data when a group is missing' {
+        Mock New-CIPPDbRequest { @((New-Policy) | ConvertTo-Cached) }
+        $Vars = $script:Vars.Clone(); $Vars.Scope = 'selectedGroups'; $Vars.Groups = ' '
+        $Prepared = Get-CIPPBaselineCopilotSpendingPolicyState -Item (New-BaselineItem $Vars) -TenantFilter $script:Tenant
+        $Prepared.ConfigError | Should -BeTrue
+
+        Mock Resolve-CIPPBaselineDirectoryReference { @{ Matches = @{ 'Gone' = @() }; Failed = @{}; Missing = @('Gone'); Reason = "the group 'Gone' was not found" } }
+        $Vars.Groups = 'Gone'
+        $Prepared = Get-CIPPBaselineCopilotSpendingPolicyState -Item (New-BaselineItem $Vars) -TenantFilter $script:Tenant
+        $Prepared.Current | Should -BeNullOrEmpty
+        $Prepared.NoDataReason | Should -BeLike '*Gone*'
     }
 
     It 'grades alerts only when thresholds or recipients are configured' {
@@ -342,6 +383,18 @@ Describe 'Invoke-CIPPBaselineCopilotSpendingPolicy' {
         Mock Get-CIPPCopilotSpendingPolicy { @() }
         $Current = [PSCustomObject]@{ policyId = $null; desired = @{ policyName = 'CIPP Copilot spending policy'; periodLimit = '0'; perUserLimit = '0'; enabledServices = @('cowork'); alertThresholds = '80%'; recipients = @('admin@contoso.com') } }
         Invoke-CIPPBaselineCopilotSpendingPolicy -Remediate $null -TenantFilter $script:Tenant -Current $Current
-        Should -Invoke Set-CIPPCopilotSpendingPolicy -ParameterFilter { $null -eq $Current -and $Desired.displayName -eq 'CIPP Copilot spending policy' -and $Desired.scope -eq 'allUsers' -and $Desired.alertsEnabled -and $Desired.recipients -contains 'admin@contoso.com' }
+        Should -Invoke Set-CIPPCopilotSpendingPolicy -ParameterFilter { $null -eq $Current -and $Desired.displayName -eq 'CIPP Copilot spending policy' -and $Desired.scope -eq 'allUsers' -and $Desired.alertsEnabled -and $Desired.recipients -contains 'admin@contoso.com' -and -not $Desired.ContainsKey('assignedGroups') }
+    }
+
+    It 'creates a group policy with its groups, and keeps the groups in step on an existing one' {
+        Mock Get-CIPPCopilotSpendingPolicy { @() }
+        $Current = [PSCustomObject]@{ policyId = $null; desired = @{ policyName = 'Approved Copilot users'; scope = 'selectedGroups'; assignedGroups = @('grp-1'); periodLimit = '0'; perUserLimit = '0'; enabledServices = @('cowork'); alertThresholds = ''; recipients = @() } }
+        Invoke-CIPPBaselineCopilotSpendingPolicy -Remediate $null -TenantFilter $script:Tenant -Current $Current
+        Should -Invoke Set-CIPPCopilotSpendingPolicy -ParameterFilter { $null -eq $Current -and $Desired.scope -eq 'selectedGroups' -and $Desired.assignedGroups -contains 'grp-1' }
+
+        Mock Get-CIPPCopilotSpendingPolicy { @(New-Policy -Id 'g1' -Scope 'selectedGroups') }
+        $Current.policyId = 'g1'
+        Invoke-CIPPBaselineCopilotSpendingPolicy -Remediate $null -TenantFilter $script:Tenant -Current $Current
+        Should -Invoke Set-CIPPCopilotSpendingPolicy -ParameterFilter { $Current.id -eq 'g1' -and -not $Desired.ContainsKey('scope') -and $Desired.assignedGroups -contains 'grp-1' }
     }
 }

@@ -5414,8 +5414,8 @@
     "name": "standards.CopilotSpendingPolicy",
     "cat": "Copilot (M365) Standards",
     "tag": [],
-    "helpText": "Sets the monthly and per-user Copilot credit limits, governed services and alert emails for all users. A limit of 0 blocks use.",
-    "docsDescription": "Grades the all-users spending policy with the configured name, or the first all-users policy when none has that name: the credit limits, the governed services, and the alert thresholds and recipients when set. Remediation creates the policy when the tenant has none.",
+    "helpText": "Sets the monthly and per-user Copilot credit limits, governed services and alert emails for all users or for specific groups. A limit of 0 blocks use.",
+    "docsDescription": "All users grades the all-users spending policy with the configured name, or the first all-users policy when none has that name. Specific groups grades the group policy with the configured name and the groups it applies to. Both grade the credit limits, the governed services, and the alert thresholds and recipients when set. Remediation creates the policy when the tenant has none. Add the standard twice to block spend for all users and allow it for approved groups.",
     "executiveText": "Keeps usage-based Copilot charges within an agreed budget, so pay-as-you-go use cannot cause unexpected bills.",
     "label": "Set Copilot Spending Policy",
     "impact": "Medium Impact",
@@ -5424,6 +5424,7 @@
     "powershellEquivalent": "Graph: POST/PATCH copilot/costManagement/spendingPolicies",
     "recommendedBy": [],
     "requiredCapabilities": [],
+    "multiple": true,
     "secureScoreImpact": 0,
     "disabledFeatures": {
       "report": false,
@@ -5437,6 +5438,39 @@
         "type": "textField",
         "required": true,
         "default": "CIPP Copilot spending policy"
+      },
+      {
+        "name": "standards.CopilotSpendingPolicy.Scope",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Applies to",
+        "options": [
+          {
+            "label": "All users",
+            "value": "allUsers"
+          },
+          {
+            "label": "Specific groups",
+            "value": "selectedGroups"
+          }
+        ],
+        "default": "allUsers"
+      },
+      {
+        "name": "standards.CopilotSpendingPolicy.Groups",
+        "type": "textField",
+        "label": "Group name(s)",
+        "omitWhenBlank": true,
+        "helperText": "Exact group display names, separated by commas. Custom variables such as %copilotgroup% work.",
+        "condition": {
+          "field": "Scope",
+          "compareType": "valueEq",
+          "compareValue": "selectedGroups"
+        },
+        "validators": {
+          "required": "Enter a group name"
+        }
       },
       {
         "name": "standards.CopilotSpendingPolicy.PeriodLimit",

@@ -28,6 +28,11 @@ Manages Microsoft 365 Copilot credit spending for the selected tenant. This tab 
 
 ## Standard
 
-The **Set Copilot Spending Policy** standard keeps an all-users policy at the limits, services, and alerts you set. It uses the existing all-users policy when there is one.
+The **Set Copilot Spending Policy** standard keeps a spending policy at the limits, services, and alerts you set, for all users or for specific groups.
+
+* **All users** uses the existing all-users policy when there is one, whatever its name.
+* **Specific groups** uses the group policy with the name you set and also keeps its groups in step. Enter group display names separated by commas; a custom variable such as `%copilotgroup%` gives each tenant its own group.
+
+Add the standard twice to cover Microsoft's recommended setup: an all-users policy with limits of 0, which blocks spend, and a group policy with the limits agreed for approved users. In report-only mode, the all-users standard then shows the tenants where someone, or Microsoft, has allowed spend for all users.
 
 {% include "../../../../.gitbook/includes/feature-request.md" %}

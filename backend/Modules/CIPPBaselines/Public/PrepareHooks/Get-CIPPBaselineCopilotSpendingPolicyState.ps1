@@ -1,9 +1,10 @@
 function Get-CIPPBaselineCopilotSpendingPolicyState {
     <#
     .SYNOPSIS
-        Prepare hook for CopilotSpendingPolicy: does the all-users spending policy match the configuration.
+        Prepare hook for CopilotSpendingPolicy: does the spending policy match the configuration.
     .DESCRIPTION
-        Targets the all-users policy named PolicyName, otherwise the first all-users policy. Alerts are
+        All users targets the all-users policy named PolicyName, otherwise the first all-users policy.
+        Specific groups targets the group policy named PolicyName and grades its groups too. Alerts are
         only graded when configured.
     .FUNCTIONALITY
         Internal
@@ -21,8 +22,20 @@ function Get-CIPPBaselineCopilotSpendingPolicyState {
 
     $V = $Item.Variables
     $Name = "$($V.PolicyName)".Trim()
-    $AllUsers = $Policies.Where({ $_.scope -eq 'allUsers' })
-    $Policy = $AllUsers.Where({ $_.displayName -eq $Name }, 'First')[0] ?? @($AllUsers)[0]
+    $Scope = if ("$($V.Scope.value ?? $V.Scope)" -eq 'selectedGroups') { 'selectedGroups' } else { 'allUsers' }
+    $Wanted = @()
+    if ($Scope -eq 'selectedGroups') {
+        $GroupNames = @(foreach ($GroupName in "$($V.Groups)".Split(',')) { if ($GroupName.Trim()) { $GroupName.Trim() } })
+        if ($GroupNames.Count -eq 0) { return @{ Current = $null; NoDataReason = 'no groups are named for the spending policy'; ConfigError = $true } }
+        $Lookup = Resolve-CIPPBaselineDirectoryReference -TenantFilter $TenantFilter -Kind Group -Reference $GroupNames
+        if ($Lookup.Reason) { return @{ Current = $null; NoDataReason = $Lookup.Reason; ConfigError = $Lookup.Failed.Count -eq 0 } }
+        $WantedIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+        $Wanted = @(foreach ($GroupName in $GroupNames) { foreach ($Group in $Lookup.Matches[$GroupName]) { if ($WantedIds.Add("$($Group.id)")) { $Group } } })
+    }
+    $InScope = $Policies.Where({ $_.scope -eq $Scope })
+    $Policy = $InScope.Where({ $_.displayName -eq $Name }, 'First')[0]
+    # Only one all-users policy applies, so a differently named one is the policy to grade; group policies are matched by name.
+    if (-not $Policy -and $Scope -eq 'allUsers') { $Policy = @($InScope)[0] }
 
     $Limits = @{}
     foreach ($Key in 'PeriodLimit', 'PerUserLimit') {
@@ -45,6 +58,10 @@ function Get-CIPPBaselineCopilotSpendingPolicyState {
         perUserLimit    = if ($Policy) { if ("$($Policy.perUserLimit)" -ne '') { "$([double]$Policy.perUserLimit)" } else { '' } }
         enabledServices = if ($Policy) { @(@($Policy.enabledServices) | Sort-Object -Unique) -join ',' }
     }
+    if ($Scope -eq 'selectedGroups') {
+        $Expected.assignedGroups = @(@(foreach ($Group in $Wanted) { "$($Group.displayName)" }) | Sort-Object) -join ', '
+        $Current.assignedGroups = @(@(foreach ($Group in @($Policy.assignedGroups)) { if ($Group) { "$($Group.label)" } }) | Sort-Object) -join ', '
+    }
     if ($Thresholds) {
         $Expected.alertsEnabled = $true
         $Expected.alertThresholds = $Thresholds
@@ -60,6 +77,8 @@ function Get-CIPPBaselineCopilotSpendingPolicyState {
     $Current.policyId = $Policy.id
     $Current.desired = @{
         policyName      = $Name
+        scope           = $Scope
+        assignedGroups  = @(foreach ($Group in $Wanted) { "$($Group.id)" })
         periodLimit     = $Limits.PeriodLimit
         perUserLimit    = $Limits.PerUserLimit
         enabledServices = $Services

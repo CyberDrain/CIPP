@@ -18903,6 +18903,10 @@
                   "platformType": {
                     "type": "string"
                   },
+                  "RemoveAll": {
+                    "type": "boolean",
+                    "description": "Remove every assignment and exclusion from the policy; any targets sent with it are ignored."
+                  },
                   "tenantFilter": {
                     "type": "string",
                     "description": "Interact with the body of the request"

@@ -271,6 +271,8 @@ function Set-CIPPAssignedPolicy {
                 "Successfully updated exclusions to group '$ExcludedGroupsDisplay' on Policy $PolicyId"
             } elseif ($AssignmentDirection -eq 'exclude' -and $AssignmentMode -eq 'replace') {
                 "Successfully cleared exclusions on Policy $PolicyId"
+            } elseif ($AssignmentMode -eq 'replace' -and $FinalAssignments.Count -eq 0) {
+                "Removed all assignments from Policy $PolicyId"
             } else {
                 "Successfully assigned group '$AssignedGroupsDisplay' on Policy $PolicyId"
             }

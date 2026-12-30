@@ -412,6 +412,25 @@ export const useCippIntunePolicyActions = (tenant, policyType, options = {}) => 
     customDataformatter: getCustomDataFormatterForGroups(),
   })
 
+  actions.push({
+    label: 'Remove All Assignments',
+    type: 'POST',
+    url: '/api/ExecAssignPolicy',
+    multiPost: false,
+    customDataformatter: (row) =>
+      (Array.isArray(row) ? row : [row]).map((item) => ({
+        ...tenantScope(isMultiTenant(tenant) && item?.Tenant ? item.Tenant : tenant),
+        ID: item?.id,
+        type: item?.URLName || policyType,
+        ...(platformType && { platformType }),
+        RemoveAll: true,
+      })),
+    confirmText:
+      'Remove all assignments, including exclusions, from "[displayName]"? The policy is kept, but it no longer targets any users or devices.',
+    icon: <CippIcons.LinkOff />,
+    color: 'danger',
+  })
+
   // Delete action
   if (includeDelete) {
     actions.push({

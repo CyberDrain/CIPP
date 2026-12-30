@@ -21,10 +21,7 @@ function Test-IpInRange {
 
     function ConvertIpToBigInteger {
         param([System.Net.IPAddress]$ip)
-        return [System.Numerics.BigInteger]::Parse(
-            [BitConverter]::ToString($ip.GetAddressBytes()).Replace('-', ''),
-            [System.Globalization.NumberStyles]::HexNumber
-        )
+        return [System.Numerics.BigInteger]::new($ip.GetAddressBytes(), $true, $true)
     }
 
     try {

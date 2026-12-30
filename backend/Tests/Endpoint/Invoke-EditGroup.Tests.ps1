@@ -201,8 +201,8 @@ Describe 'Invoke-EditGroup - membership' {
         }
 
         It 'reports a CSV member that cannot be found and still adds the others' {
-            Mock -CommandName New-GraphGetRequest -MockWith { [pscustomobject]@{ id = 'resolved-guid' } } -ParameterFilter { $uri -like '*/users/good@contoso.com' }
-            Mock -CommandName New-GraphGetRequest -MockWith { throw "Resource 'typo@contoso.com' does not exist" } -ParameterFilter { $uri -like '*/users/typo@contoso.com' }
+            Mock -CommandName New-GraphGetRequest -MockWith { [pscustomobject]@{ id = 'resolved-guid' } } -ParameterFilter { $uri -like '*/users/good%40contoso.com' }
+            Mock -CommandName New-GraphGetRequest -MockWith { throw "Resource 'typo@contoso.com' does not exist" } -ParameterFilter { $uri -like '*/users/typo%40contoso.com' }
             $Request = New-GroupRequest -GroupType 'Security' -Body @{
                 AddMember = @(foreach ($Upn in 'typo@contoso.com', 'good@contoso.com') {
                         [pscustomobject]@{ label = $Upn; addedFields = [pscustomobject]@{ userPrincipalName = $Upn } }
@@ -219,6 +219,35 @@ Describe 'Invoke-EditGroup - membership' {
                 $Requests.Count -eq 1 -and ($Requests[0].body.'members@odata.bind' -join ',') -eq 'https://graph.microsoft.com/v1.0/directoryObjects/resolved-guid'
             }
             Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $Sev -eq 'Error' -and $LogData -and $message -like 'Failed to add member typo@contoso.com*' }
+        }
+
+        It 'finds a CSV guest, whose sign-in name holds a #' {
+            Mock -CommandName New-GraphGetRequest -MockWith { [pscustomobject]@{ id = 'guest-guid' } } -ParameterFilter { $uri -like '*/users/jane_fabrikam.com%23EXT%23%40contoso.com' }
+            $Request = New-GroupRequest -GroupType 'Security' -Body @{
+                AddMember = @([pscustomobject]@{ addedFields = [pscustomobject]@{ userPrincipalName = 'jane_fabrikam.com#EXT#@contoso.com' } })
+            }
+
+            $null = Invoke-EditGroup -Request $Request
+
+            Should -Invoke New-GraphBulkRequest -Times 1 -Exactly -ParameterFilter {
+                $Requests[0].body.'members@odata.bind' -contains 'https://graph.microsoft.com/v1.0/directoryObjects/guest-guid'
+            }
+        }
+
+        It 'adds a member listed twice only once' {
+            # Graph refuses the whole batch when two requests share an id
+            Mock -CommandName New-GraphGetRequest -MockWith { [pscustomobject]@{ id = 'user-guid' } } -ParameterFilter { $uri -like '*/users/*' }
+            $Request = New-GroupRequest -GroupType 'Security' -Body @{
+                AddMember = @(
+                    New-Member -Upn 'sseck@contoso.com' -Value 'user-guid'
+                    foreach ($Upn in 'sseck@contoso.com', 'SSeck@contoso.com') { [pscustomobject]@{ addedFields = [pscustomobject]@{ userPrincipalName = $Upn } } }
+                )
+            }
+
+            $Response = Invoke-EditGroup -Request $Request
+
+            Should -Invoke New-GraphBulkRequest -Times 1 -Exactly -ParameterFilter { $Requests.Count -eq 1 }
+            $Response.Body.Results | Should -Be @('Success - Added member sseck@contoso.com to All Office group')
         }
 
         It 'reports success per member once the batch comes back clean' {
@@ -256,7 +285,7 @@ Describe 'Invoke-EditGroup - membership' {
 
             $Response = Invoke-EditGroup -Request $Request
 
-            $Response.Body.Results | Should -Contain 'Error - The group must have at least one owner.'
+            $Response.Body.Results | Should -Contain 'Error - Failed to add member sseck@contoso.com to All Office group: The group must have at least one owner.'
             "$($Response.Body.Results)" | Should -Not -BeLike '*Request_BadRequest*'
         }
 
@@ -274,7 +303,22 @@ Describe 'Invoke-EditGroup - membership' {
 
             $Response = Invoke-EditGroup -Request $Request
 
-            $Response.Body.Results | Should -Contain 'Error - Cannot Update a mail-enabled security groups and or distribution list.'
+            $Response.Body.Results | Should -Contain 'Error - Failed to add member sseck@contoso.com to All Office group: Cannot Update a mail-enabled security groups and or distribution list.'
+        }
+    }
+
+    Context 'Refused members without a sign-in name' {
+        It 'names a <What> in the error' -ForEach @(
+            @{ What = 'nested group'; Body = @{ AddMember = @([pscustomobject]@{ label = 'Nested (Security)'; value = 'nested-guid'; addedFields = [pscustomobject]@{ userPrincipalName = $null; displayName = 'Nested' } }) }; Expected = 'Failed to add member Nested (nested-guid) to All Office group: Refused' }
+            @{ What = 'device'; Body = @{ RemoveMember = @([pscustomobject]@{ label = 'LAPTOP-1'; value = 'device-guid' }) }; Expected = 'Failed to remove member LAPTOP-1 (device-guid) from All Office group: Refused' }
+        ) {
+            Mock -CommandName New-GraphBulkRequest -MockWith {
+                foreach ($Item in $Requests) { [pscustomobject]@{ id = $Item.id; status = 403; body = [pscustomobject]@{ error = 'Refused' } } }
+            }
+
+            $Response = Invoke-EditGroup -Request (New-GroupRequest -GroupType 'Security' -Body $Body)
+
+            $Response.Body.Results | Should -Be @("Error - $Expected")
         }
     }
 

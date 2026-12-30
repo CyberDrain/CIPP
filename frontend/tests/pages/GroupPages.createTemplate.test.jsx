@@ -4,7 +4,7 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '../test-utils'
 import router from '../mocks/next-router'
-import { api, getResult, postResult } from '../mocks/api-call'
+import { api, getResult, paginatedResult, postResult } from '../mocks/api-call'
 import { CippApiDialog } from '../../src/components/CippComponents/CippApiDialog'
 
 // Capture the actions each page defines so the real dialog runs the real definition
@@ -24,6 +24,8 @@ vi.mock('../../src/layouts/HeaderedTabbedLayout', () => ({
   },
 }))
 
+import { ApiPostCall } from '../../src/api/ApiCall'
+import AddTemplatePage from '../../src/pages/identity/administration/group-templates/add.jsx'
 import ListPage from '../../src/pages/identity/administration/groups/index.jsx'
 import ViewPage from '../../src/pages/identity/administration/groups/group/index.jsx'
 
@@ -76,5 +78,20 @@ describe('Create template based on group', () => {
     })
     // Any non-empty string is truthy in New-CIPPGroup and would open the group to outsiders
     expect(data).not.toHaveProperty('allowExternal')
+    expect([action.relatedQueryKeys].flat()).toContain('ListGroupTemplates')
   })
+})
+
+it('reloads the template list after a template is added', () => {
+  router.query = {}
+  const [get, post, list] = [getResult(), postResult(), paginatedResult()]
+  api.get = () => get
+  api.post = () => post
+  api.paginated = () => list
+  renderWithProviders(<AddTemplatePage />)
+
+  // The key the Group Templates table and the deploy drawer read from
+  expect(ApiPostCall.mock.calls.flatMap(([opts]) => opts.relatedQueryKeys)).toContain(
+    'ListGroupTemplates'
+  )
 })

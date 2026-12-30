@@ -71,7 +71,7 @@ describe('Deploy Group Template drawer', () => {
     })
   })
 
-  it('sends the subscribe members setting of the chosen template', async () => {
+  it('sends the subscribe members setting and owners of the chosen template', async () => {
     render(<CippDeployGroupTemplateDrawer />)
     const { api, formControl } = captured.fields.TemplateList
     const template = {
@@ -80,6 +80,7 @@ describe('Deploy Group Template drawer', () => {
       displayName: 'Sales',
       username: 'sales',
       subscribeMembers: true,
+      owners: [{ label: 'a@contoso.com', value: 'a@contoso.com' }],
     }
     // The picker hands over only the properties named in addedField
     const addedFields = Object.fromEntries(
@@ -102,6 +103,11 @@ describe('Deploy Group Template drawer', () => {
     expect(captured.mutate.mock.calls[0][0].data).toMatchObject({
       groupType: 'm365',
       subscribeMembers: true,
+      owners: template.owners,
     })
+
+    // Exchange makes these groups and refuses an app as owner
+    act(() => formControl.setValue('groupType', 'distribution'))
+    await waitFor(() => expect(formControl.getValues('owners')).toBeNull())
   })
 })

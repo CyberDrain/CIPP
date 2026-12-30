@@ -101,11 +101,17 @@ export const safeLinksDataUtils = {
             State: ruleValues.State,
           };
 
-        case 'edit':
-          return {
-            ...baseData,
-            State: ruleValues.State,
-          };
+        case 'edit': {
+          // The endpoint refuses to empty all three, so a rule without conditions only sends them when they are edited
+          const loaded = formControl.formState.defaultValues ?? {};
+          const recipientFields = ['SentTo', 'SentToMemberOf', 'RecipientDomainIs'];
+          const recipientsEdited = recipientFields.some(
+            (field) => JSON.stringify(ruleValues[field] ?? []) !== JSON.stringify(loaded[field] ?? [])
+          );
+          const editData = { ...baseData, State: ruleValues.State };
+          if (!recipientsEdited) recipientFields.forEach((field) => delete editData[field]);
+          return editData;
+        }
 
         case 'template':
           return {

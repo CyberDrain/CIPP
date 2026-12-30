@@ -87,6 +87,49 @@ Sign in to CIPP with a technician account, then open the sign-in logs in the Mic
 `CIPP-SSO` exists only on instances that have completed authentication setup. If you cannot find it, see [sso.md](../../user-documentation/cipp/advanced/authentication/sso.md "mention").
 {% endhint %}
 
+### Require Global Secure Access
+
+If your technicians use Microsoft Entra Global Secure Access, you can allow sign-in to CIPP only from devices whose traffic goes through it. A stolen password or session from any other device is then refused at sign-in. This needs Microsoft Entra ID P1 in your partner tenant.
+
+{% stepper %}
+{% step %}
+### Turn On Global Secure Access Signaling
+
+In the Microsoft Entra admin center, open **Global Secure Access** > **Settings** > **Session management** > **Adaptive access** and turn on Global Secure Access signaling for Conditional Access.
+{% endstep %}
+
+{% step %}
+### Enable the Microsoft Traffic Profile
+
+Open **Global Secure Access** > **Connect** > **Traffic forwarding**, enable the **Microsoft traffic profile**, and assign it to your technicians. Install the Global Secure Access client on their devices, or connect the office as a remote network.
+{% endstep %}
+
+{% step %}
+### Create the Policy
+
+Create a new policy, for example **CIPP Sign-in: Global Secure Access**, with these settings:
+
+| Setting           | Value                                                                                                     |
+| ----------------- | --------------------------------------------------------------------------------------------------------- |
+| Users             | **Include** the technicians who use CIPP, or a group containing them. Exclude your break-glass accounts. |
+| Target resources  | **Resources** > **Include** > **Select resources** > **CIPP-SSO**.                                       |
+| Network           | **Include** > **Any network or location**. **Exclude** > **All Compliant Network locations**.            |
+| Grant             | **Block access**.                                                                                         |
+
+Set **Enable policy** to **Report-only** and save.
+{% endstep %}
+
+{% step %}
+### Check, Then Turn It On
+
+Sign in to CIPP from a device with the client connected, then open the sign-in logs. The **Report-only** tab shows the policy as **Report-only: Not applied**. A sign-in from a device without the client shows **Report-only: Failure**. Once every technician's sign-ins pass, set **Enable policy** to **On**.
+{% endstep %}
+{% endstepper %}
+
+{% hint style="warning" %}
+AI clients that connect to CIPP through MCP and run in their provider's cloud renew the user's sign-in from outside your network, so this policy blocks them. Check their sign-ins while the policy is in report-only mode. API clients that use a client ID and secret are not affected.
+{% endhint %}
+
 ## Clients' Conditional Access Policies
 
 GDAP is affected by your clients' Conditional Access policies. To make sure CIPP can reach your clients, exclude your partner tenant from each client policy, as [Microsoft recommends](https://learn.microsoft.com/en-us/partner-center/gdap-faq#what-is-the-recommended-next-step-if-the-conditional-access-policy-set-by-the-customer-blocks-all-external-access-including-csps-access-aobo-to-the-customers-tenant).

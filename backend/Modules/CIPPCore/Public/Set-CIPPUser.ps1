@@ -7,6 +7,7 @@ function Set-CIPPUser {
     )
 
     $Results = [System.Collections.Generic.List[object]]::new()
+    $UserEdited = $false
     $licenses = ($UserObj.licenses).value
     $Aliases = $UserObj.AddedAliases -split '\s' | Where-Object { $_ }
     $AddToGroups = $UserObj.AddToGroups
@@ -199,8 +200,11 @@ function Set-CIPPUser {
         $Results.Add($Message)
     }
 
+    # The sign-in name from the request belongs to this user only when the edit that set it went through
+    $TargetUser = $UserEdited ? $UserPrincipalName : $UserObj.id
+
     if ($UserObj.CopyFrom.value) {
-        $CopyFrom = Set-CIPPCopyGroupMembers -Headers $Headers -CopyFromId $UserObj.CopyFrom.value -UserID $UserPrincipalName -TenantFilter $UserObj.tenantFilter -SkipRoleAssignable:(Test-CippPrivilegedUserRestricted)
+        $CopyFrom = Set-CIPPCopyGroupMembers -Headers $Headers -CopyFromId $UserObj.CopyFrom.value -UserID $TargetUser -TenantFilter $UserObj.tenantFilter -SkipRoleAssignable:(Test-CippPrivilegedUserRestricted)
         # Set-CIPPCopyGroupMembers hands back a single object carrying a Success list and an Error
         # list. Adding that object straight to a string list renders the whole copy as
         # "@{Success=System.Object[]; Error=System.Object[]}", which hides every per-group outcome -
@@ -314,12 +318,12 @@ function Set-CIPPUser {
     }
 
     if ($UserObj.setManager.value) {
-        $ManagerResults = Set-CIPPManager -Users $UserPrincipalName -Manager $UserObj.setManager.value -TenantFilter $UserObj.tenantFilter -Headers $Headers
+        $ManagerResults = Set-CIPPManager -Users $TargetUser -Manager $UserObj.setManager.value -TenantFilter $UserObj.tenantFilter -Headers $Headers
         $Results.Add($ManagerResults.Result)
     }
 
     if ($UserObj.setSponsor.value) {
-        $SponsorResults = Set-CIPPSponsor -Users $UserPrincipalName -Sponsor $UserObj.setSponsor.value -TenantFilter $UserObj.tenantFilter -Headers $Headers
+        $SponsorResults = Set-CIPPSponsor -Users $TargetUser -Sponsor $UserObj.setSponsor.value -TenantFilter $UserObj.tenantFilter -Headers $Headers
         $Results.Add($SponsorResults.Result)
     }
 

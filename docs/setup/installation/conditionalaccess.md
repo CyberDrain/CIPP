@@ -43,7 +43,7 @@ Create a new policy named **CIPP Service Account Conditional Access Policy** wit
 | Users             | **Include** > **Select users and groups** > the CIPP service account. No exclusions.          |
 | Target resources  | **Resources** > **Include** > **All resources**. In older Entra screens this is **All cloud apps**. |
 | Network           | Not configured. Do not exclude trusted locations.                                             |
-| Grant             | **Grant access** > **Require authentication strength** > **Multifactor authentication**.      |
+| Grant             | **Grant access** > **Require authentication strength** > **Phishing-resistant MFA**.         |
 | Session           | **Sign-in frequency** > **Every time**.                                                       |
 
 Set **Enable policy** to **On** and save.
@@ -51,7 +51,7 @@ Set **Enable policy** to **On** and save.
 {% endstepper %}
 
 {% hint style="info" %}
-**Require authentication strength** replaces the older **Require multifactor authentication** grant control. The built-in **Multifactor authentication** strength is the direct equivalent. If you choose a stronger built-in strength, such as **Phishing-resistant MFA**, make sure whoever runs the Setup Wizard can complete it with the service account.
+**Require authentication strength** replaces the older **Require multifactor authentication** grant control. The built-in **Phishing-resistant MFA** strength accepts only methods such as a passkey, a FIDO2 security key, or Windows Hello for Business. Register one for the service account before you turn the policy on, and make sure whoever runs the Setup Wizard can complete it with that account.
 {% endhint %}
 
 ## Your CIPP Sign-in Policy
@@ -71,7 +71,7 @@ Create a new policy, for example **CIPP Sign-in**, with these settings:
 | Users             | **Include** the technicians who use CIPP, or a group containing them. Exclude your break-glass accounts. |
 | Target resources  | **Resources** > **Include** > **Select resources** > **CIPP-SSO**.                                       |
 | Conditions        | Optional. For example, locations, device platforms, or sign-in risk.                                      |
-| Grant             | **Grant access** > **Require authentication strength**, plus any device requirements you use.            |
+| Grant             | **Grant access** > **Require authentication strength** > **Phishing-resistant MFA**, plus any device requirements you use. |
 
 Set **Enable policy** to **On** and save.
 {% endstep %}

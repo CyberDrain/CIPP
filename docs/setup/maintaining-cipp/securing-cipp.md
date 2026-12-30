@@ -10,7 +10,7 @@ CIPP can change settings in every tenant you manage, so protect it as carefully 
 
 ### Service Account
 
-* [ ] Require Microsoft MFA at every sign-in, using a Conditional Access policy that applies only to the service account and does not exclude trusted locations. Use a phishing-resistant method, such as a passkey, if whoever runs the Setup Wizard can complete it. See [conditionalaccess.md](../installation/conditionalaccess.md "mention").
+* [ ] Require phishing-resistant Microsoft MFA at every sign-in, using a Conditional Access policy that applies only to the service account and does not exclude trusted locations. Register a method such as a passkey first, and make sure whoever runs the Setup Wizard can complete it. See [conditionalaccess.md](../installation/conditionalaccess.md "mention").
 * [ ] Remove the administrator roles the account was given for setup once setup is complete, unless you manage your own tenant through CIPP and still need them. See [creating-the-cipp-service-account-gdap-ready.md](../installation/creating-the-cipp-service-account-gdap-ready.md "mention").
 
 ### CIPP Sign-in

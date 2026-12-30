@@ -413,6 +413,8 @@ function Send-CIPPAlert {
                                 $RedirectCount++
                                 $RestMethod.Uri = [uri]::new([uri]$RestMethod.Uri, $RedirectTo).AbsoluteUri
                                 Assert-CIPPWebhookDestination -Uri $RestMethod.Uri
+                                # Stored credentials and headers never follow a redirect to another host
+                                if (([uri]$RestMethod.Uri).GetLeftPart('Authority') -ne ([uri]$webhook).GetLeftPart('Authority')) { $RestMethod.Remove('Headers') }
                                 if ($WebhookStatusCode -in 307, 308) {
                                     $WebhookResponse = Invoke-CIPPRestMethod @RestMethod
                                 } else {

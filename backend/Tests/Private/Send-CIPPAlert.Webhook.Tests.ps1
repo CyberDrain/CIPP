@@ -115,6 +115,27 @@ Describe 'Send-CIPPAlert -Type webhook' {
         $script:Sent[1].Body | Should -BeNullOrEmpty
     }
 
+    It 'sends no stored credentials or headers after a <_> redirect to another host' -ForEach @(302, 307) {
+        $script:RedirectStatus = $_
+        $script:Config = [pscustomobject]@{ webhook = 'https://8.8.8.8/hook'; webhookAuthType = 'bearer'; webhookAuthToken = 'placeholder-bearer' }
+        Mock Get-CIPPAzDataTableEntity {
+            if ($Filter -like '*CippNotifications*') { return $script:Config }
+            [pscustomobject]@{ config = '{"CFZTNA":{"Enabled":true,"WebhookEnabled":true,"ClientId":"placeholder-client"}}' }
+        }
+        $script:Redirects = @{ 'https://8.8.8.8/hook' = 'https://1.1.1.1/final' }
+        Send-CIPPAlert -Type 'webhook' -Title 'T' -JSONContent '{"a":1}' -TenantFilter 'contoso.onmicrosoft.com' | Should -Match 'status code: 200'
+        $script:Sent[0].Headers.Authorization | Should -Be 'Bearer placeholder-bearer'
+        $script:Sent[0].Headers.'CF-Access-Client-Secret' | Should -Not -BeNullOrEmpty
+        $script:Sent[1].Uri | Should -Be 'https://1.1.1.1/final'
+        $script:Sent[1].Headers | Should -BeNullOrEmpty
+    }
+
+    It 'keeps the headers on a redirect within the same host' {
+        $script:Redirects = @{ 'https://8.8.8.8/hook' = '/moved' }
+        Send-CIPPAlert -Type 'webhook' -Title 'T' -JSONContent '{"a":1}' -TenantFilter 'contoso.onmicrosoft.com' | Should -Match 'status code: 200'
+        $script:Sent[1].Headers.'X-Api-Key' | Should -Be 'k'
+    }
+
     It 'does not follow a 303 redirect to a local address' {
         $script:RedirectStatus = 303
         $script:Redirects = @{ 'https://8.8.8.8/hook' = 'https://127.0.0.1:8080/api/me' }

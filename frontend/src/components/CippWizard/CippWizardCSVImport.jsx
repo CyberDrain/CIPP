@@ -5,7 +5,7 @@ import { CippWizardStepButtons } from "./CippWizardStepButtons";
 import CippFormComponent from "../CippComponents/CippFormComponent";
 import { CippDataTable } from "../CippTable/CippDataTable";
 import { useWatch } from "react-hook-form";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { getCippTranslation } from "../../utils/get-cipp-translation";
 
 export const CippWizardCSVImport = (props) => {
@@ -21,13 +21,10 @@ export const CippWizardCSVImport = (props) => {
     fileName = "BulkUser",
   } = props;
   const tableData = useWatch({ control: formControl.control, name: name });
-  const [newTableData, setTableData] = useState([]);
   const [open, setOpen] = useState(false);
 
-  // Register form field with validation
-  formControl.register(name, {
-    validate: (value) => Array.isArray(value) && value.length > 0,
-  });
+  // Back mounts this step again, so the rows are only kept in the wizard's form.
+  const setTableData = (rows) => formControl.setValue(name, rows);
 
   const handleRemoveItem = (row) => {
     if (row === undefined) return false;
@@ -42,16 +39,10 @@ export const CippWizardCSVImport = (props) => {
   const handleAddItem = () => {
     const newRowData = formControl.getValues("addrow");
     if (newRowData === undefined) return false;
-    const newTableData = [...tableData, newRowData];
+    const newTableData = [...(tableData ?? []), newRowData];
     setTableData(newTableData);
     setOpen(false);
   };
-
-  useEffect(() => {
-    formControl.setValue(name, newTableData, {
-      shouldValidate: true,
-    });
-  }, [newTableData]);
 
   const actions = [
     {
@@ -157,6 +148,7 @@ export const CippWizardCSVImport = (props) => {
         onPreviousStep={onPreviousStep}
         onNextStep={onNextStep}
         formControl={formControl}
+        nextButtonDisabled={!tableData?.length}
       />
     </Stack>
   );

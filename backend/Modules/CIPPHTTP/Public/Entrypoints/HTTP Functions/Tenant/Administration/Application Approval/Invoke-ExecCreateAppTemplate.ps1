@@ -46,7 +46,7 @@ function Invoke-ExecCreateAppTemplate {
             [PSCustomObject]@{
                 id     = 'app'
                 method = 'GET'
-                url    = "/applications(appId='$AppId')?`$select=id,appId,displayName,signInAudience,requiredResourceAccess"
+                url    = "/applications(appId='$AppId')?`$select=id,appId,displayName,signInAudience,requiredResourceAccess,web,spa,publicClient,api,appRoles"
             }
             [PSCustomObject]@{
                 id     = 'splist'
@@ -56,7 +56,8 @@ function Invoke-ExecCreateAppTemplate {
         )
 
         Write-Information "Retrieving app details for AppId: $AppId in tenant: $TenantFilter"
-        $InitialResults = New-GraphBulkRequest -tenantid $TenantFilter -Requests $InitialBulkRequests -NoAuthCheck $true -AsApp $true
+        # v1.0, because the app is created there and beta returns properties v1.0 refuses
+        $InitialResults = New-GraphBulkRequest -tenantid $TenantFilter -Requests $InitialBulkRequests -NoAuthCheck $true -AsApp $true -Version 'v1.0'
 
         $AppResult = $InitialResults | Where-Object { $_.id -eq 'app' } | Select-Object -First 1
         $TenantInfo = ($InitialResults | Where-Object { $_.id -eq 'splist' }).body.value
@@ -204,26 +205,19 @@ function Invoke-ExecCreateAppTemplate {
                         # Enterprise apps cannot be copied to another tenant
                         $AppCopyBody.signInAudience = 'AzureADMultipleOrgs'
                     }
-                    if ($AppCopyBody.web -and $AppCopyBody.web.redirectUris) {
-                        # Remove redirect URI settings if property exists
-                        $AppCopyBody.web.PSObject.Properties.Remove('redirectUriSettings')
+                    if ($AppCopyBody.web) {
+                        # Implicit grant must be a choice for the copy, and Graph rejects redirectUriSettings next to redirectUris on create
+                        $AppCopyBody.web = $AppCopyBody.web | Select-Object -Property redirectUris
                     }
-                    if ($AppCopyBody.api.oauth2PermissionScopes) {
-                        $AppCopyBody.api.oauth2PermissionScopes = @(foreach ($Scope in $AppCopyBody.api.oauth2PermissionScopes) {
-                                $Scope | Select-Object * -ExcludeProperty 'isPrivate'
-                            })
+                    if ($AppCopyBody.api) {
+                        # preAuthorizedApplications and knownClientApplications name clients the partner tenant may not have, which Graph refuses
+                        $AppCopyBody.api = $AppCopyBody.api | Select-Object -Property requestedAccessTokenVersion, oauth2PermissionScopes
                     }
                     if ($AppCopyBody.appRoles) {
-                        $AppCopyBody.appRoles = @(foreach ($Role in $AppCopyBody.api.appRoles) {
-                                $Role | Select-Object * -ExcludeProperty 'isPreAuthorizationRequired', 'isPrivate'
-                            })
-                    }
-                    if ($AppCopyBody.api -and $AppCopyBody.api.tokenEncryptionSetting) {
-                        # Remove token encryption settings if property exists
-                        $AppCopyBody.api.PSObject.Properties.Remove('tokenEncryptionSetting')
+                        $AppCopyBody.appRoles = @($AppCopyBody.appRoles | Select-Object -Property * -ExcludeProperty 'origin')
                     }
 
-                    $NewApp = New-GraphPOSTRequest -uri 'https://graph.microsoft.com/v1.0/applications' -tenantid $env:TenantID -NoAuthCheck $true -AsApp $true -type POST -body ($AppCopyBody | ConvertTo-Json -Depth 10)
+                    $NewApp = New-GraphPOSTRequest -uri 'https://graph.microsoft.com/v1.0/applications' -tenantid $env:TenantID -NoAuthCheck $true -AsApp $true -type POST -body ($AppCopyBody | ConvertTo-Json -Depth 10).Replace('%', '\u0025')
 
                     if (-not $NewApp) {
                         throw 'Failed to copy app registration to partner tenant'

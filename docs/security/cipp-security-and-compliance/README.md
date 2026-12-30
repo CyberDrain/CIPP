@@ -13,7 +13,7 @@ CIPP was built with a security-first approach. Each CIPP instance is hosted in i
 
 * **Single Sign-On:** Access to CIPP is secured with EntraID SSO only, reducing the risks associated with inactive or stale local accounts.
 * **Mandatory MFA:** All communication with Microsoft within CIPP requires multi-factor authentication, which cannot be disabled, ensuring every interaction is securely verified.
-* **No-Knowledge Default:** CIPP operates on a no-knowledge model, meaning our employees don’t have access to your instance unless explicitly granted. See [#granting-cyberdrain-staff-access](./#granting-cyberdrain-staff-access "mention").
+* **No-Knowledge Default:** CIPP operates on a no-knowledge model, meaning CyberDrain employees don’t have access to your instance unless explicitly granted. See [#granting-cyberdrain-staff-access](./#granting-cyberdrain-staff-access "mention").
 
 ### Granting CyberDrain Staff Access
 
@@ -42,12 +42,12 @@ Data is hosted in the CyberDrain B.V. (Chamber of Commerce number 86594893) Azur
 * Documentation regarding the current Secure Score state of the CyberDrain Azure Tenant
 * Subscribers can connect their SIEM/SOC directly to their own security group or Azure Storage account to be aware of any changes made to the environment.
 
-### **CyberDrain's Commitment to** Global Security Standards
+### CyberDrain's Commitment to Global Security Standards
 
-At CyberDrain, security is our top priority. To strengthen this commitment, we’re actively working towards ISO/IEC 27001 certification—a globally recognised standard for managing information security. Here’s why ISO/IEC 27001 is a great fit for us and our clients:
+CyberDrain is ISO/IEC 27001 certified. ISO/IEC 27001 is a globally recognised standard for managing information security. Here’s what the certification means for you:
 
-* **International Standard**: ISO/IEC 27001 is a widely respected benchmark for information security, underscoring our dedication to rigorous data protection.
-* **Holistic Security**: Covering people, processes, and technology, ISO/IEC 27001 enables us to manage sensitive information and mitigate risks across all areas of our operations.
-* **Client-Centred Focus**: With a strong emphasis on risk management and data protection, ISO/IEC 27001 aligns closely with our commitment to safeguarding client information.
+* **International Standard**: ISO/IEC 27001 is a widely respected benchmark for information security, underscoring CyberDrain’s dedication to rigorous data protection.
+* **Holistic Security**: The standard covers people, processes, and technology, so sensitive information is managed and risks are mitigated across all of these areas.
+* **Client-Centred Focus**: With a strong emphasis on risk management and data protection, ISO/IEC 27001 aligns closely with CyberDrain’s commitment to safeguarding client information.
 
-For the latest on our ISO/IEC 27001 certification please see the [CyberDrain Trust Center](https://trust.cyberdrain.com/) where you can subscribe to updates.
+For more on the ISO/IEC 27001 certification, see the [CyberDrain Trust Center](https://trust.cyberdrain.com/), where you can also subscribe to updates.

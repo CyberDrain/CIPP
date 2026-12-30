@@ -78,7 +78,34 @@ function Invoke-ExecUpdateDriftDeviation {
             $Justification = [string]$Reason
             if ([string]::IsNullOrWhiteSpace($Justification)) { $Justification = 'Denied and deleted from CIPP drift review' }
             $Total = @($Deviations).Count
+
+            # A delete only targets a policy type drift reports, by GUID. Nothing in the path comes from the caller.
+            $DeleteUris = @{}
+            $Index = -1
+            foreach ($Deviation in $Deviations) {
+                $Index++
+                if ($Deviation.status -ne 'deniedDelete') { continue }
+                $Policy = try { $Deviation.receivedValue | ConvertFrom-Json -ErrorAction Stop } catch { $null }
+                $URLName = if ($Deviation.standardName -like 'ConditionalAccessTemplates.*') {
+                    'identity/conditionalAccess/policies'
+                } elseif ($Deviation.standardName -like 'IntuneTemplates.*' -and $Policy) {
+                    Get-CIPPURLName -Template $Policy
+                }
+                $PolicyId = [guid]::Empty
+                if (-not $URLName -or -not [guid]::TryParse([string]$Policy.id, [ref]$PolicyId)) {
+                    $Refusal = "Refused to delete '$($Deviation.standardName)': only Intune and Conditional Access policies reported by drift can be deleted, and the policy ID must be a GUID."
+                    Write-LogMessage -tenant $TenantFilter -Headers $Request.Headers -API $APINAME -message $Refusal -Sev 'Warning'
+                    return ([HttpResponseContext]@{
+                            StatusCode = [HttpStatusCode]::BadRequest
+                            Body       = @{ Results = $Refusal }
+                        })
+                }
+                $DeleteUris[$Index] = "https://graph.microsoft.com/beta/$URLName/$PolicyId"
+            }
+
+            $Index = -1
             $Results = foreach ($Deviation in $Deviations) {
+                $Index++
                 try {
                     $user = $request.headers.'x-ms-client-principal'
                     $username = ([System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($user)) | ConvertFrom-Json).userDetails
@@ -240,54 +267,41 @@ function Invoke-ExecUpdateDriftDeviation {
                             Write-LogMessage -tenant $TenantFilter -Headers $Request.Headers -API $APINAME -message "Could not find standard $Setting in drift standard settings for remediation" -Sev 'Warning'
                         }
                     }
-                    if ($Deviation.status -eq 'deniedDelete') {
-                        $Policy = $Deviation.receivedValue | ConvertFrom-Json -ErrorAction SilentlyContinue
-                        Write-Information "Policy is $($Policy)"
-                        if ($Deviation.standardName -like '*ConditionalAccessTemplates*') {
-                            $URLName = 'identity/conditionalAccess/policies'
-                        } else {
-                            $URLName = Get-CIPPURLName -Template $Policy
-                        }
-                        $ID = $Policy.ID
-                        if ($Policy -and $URLName) {
-                            Write-Information "Going to delete Policy with ID $($Policy.ID) Deviation Name is $($Deviation.standardName)"
-                            try {
-                                $null = New-GraphPostRequest -uri "https://graph.microsoft.com/beta/$($URLName)/$($ID)" -type DELETE -tenantid $TenantFilter -ApprovalJustification $Justification
-                                "Deleted Policy $($ID)"
-                                Write-LogMessage -tenant $TenantFilter -Headers $Request.Headers -API $APINAME -message "Deleted Policy with ID $($ID)" -Sev 'Info'
-                            } catch {
-                                # Multi-admin approval never deletes inline. New-GraphPOSTRequest raises the
-                                # approval request and schedules the deletion's completion; repeat calls while that
-                                # request is open fail with "An active Approval Request already exists". Both are
-                                # pending changes rather than failures - report them so the deletion can be tracked.
-                                $ApprovalCode = $_.Exception.Data['IntuneApprovalCode']
-                                $RawError = $_.Exception.Data['RawErrorBody'] ?? $_.Exception.Message
-                                $ApprovalExists = $RawError -match 'active Approval Request already exists'
-                                if ($ApprovalCode) {
-                                    [PSCustomObject]@{
-                                        resultText = "Policy $($ID) was not deleted yet. $($_.Exception.Message)"
-                                        state      = 'warning'
-                                        copyField  = $ApprovalCode
-                                    }
-                                    Write-LogMessage -tenant $TenantFilter -Headers $Request.Headers -API $APINAME -message "Deletion of policy $($ID): $($_.Exception.Message)" -Sev 'Warning'
-                                } elseif ($ApprovalExists) {
-                                    # A request raised earlier is still open, and Intune returns no code for it,
-                                    # so there is nothing to poll against - the admin has to drive this one.
-                                    [PSCustomObject]@{
-                                        resultText = "Policy $($ID) was not deleted: an Intune multi-admin approval request for it is already open. Approve or reject it in Intune, then repeat this action."
-                                        state      = 'warning'
-                                    }
-                                    Write-LogMessage -tenant $TenantFilter -Headers $Request.Headers -API $APINAME -message "Deletion of policy $($ID) is already awaiting multi-admin approval in Intune." -Sev 'Warning'
-                                } else {
-                                    throw
+                    $DeleteUri = $DeleteUris[$Index]
+                    if ($DeleteUri) {
+                        $ID = $DeleteUri.Substring($DeleteUri.LastIndexOf('/') + 1)
+                        Write-Information "Going to delete Policy with ID $($ID) Deviation Name is $($Deviation.standardName)"
+                        try {
+                            $null = New-GraphPostRequest -uri $DeleteUri -type DELETE -tenantid $TenantFilter -ApprovalJustification $Justification
+                            "Deleted Policy $($ID)"
+                            Write-LogMessage -tenant $TenantFilter -Headers $Request.Headers -API $APINAME -message "Deleted Policy with ID $($ID)" -Sev 'Info'
+                        } catch {
+                            # Multi-admin approval never deletes inline. New-GraphPOSTRequest raises the
+                            # approval request and schedules the deletion's completion; repeat calls while that
+                            # request is open fail with "An active Approval Request already exists". Both are
+                            # pending changes rather than failures - report them so the deletion can be tracked.
+                            $ApprovalCode = $_.Exception.Data['IntuneApprovalCode']
+                            $RawError = $_.Exception.Data['RawErrorBody'] ?? $_.Exception.Message
+                            $ApprovalExists = $RawError -match 'active Approval Request already exists'
+                            if ($ApprovalCode) {
+                                [PSCustomObject]@{
+                                    resultText = "Policy $($ID) was not deleted yet. $($_.Exception.Message)"
+                                    state      = 'warning'
+                                    copyField  = $ApprovalCode
                                 }
+                                Write-LogMessage -tenant $TenantFilter -Headers $Request.Headers -API $APINAME -message "Deletion of policy $($ID): $($_.Exception.Message)" -Sev 'Warning'
+                            } elseif ($ApprovalExists) {
+                                # A request raised earlier is still open, and Intune returns no code for it,
+                                # so there is nothing to poll against - the admin has to drive this one.
+                                [PSCustomObject]@{
+                                    resultText = "Policy $($ID) was not deleted: an Intune multi-admin approval request for it is already open. Approve or reject it in Intune, then repeat this action."
+                                    state      = 'warning'
+                                }
+                                Write-LogMessage -tenant $TenantFilter -Headers $Request.Headers -API $APINAME -message "Deletion of policy $($ID) is already awaiting multi-admin approval in Intune." -Sev 'Warning'
+                            } else {
+                                throw
                             }
-                        } else {
-                            "could not find policy with ID $($ID)"
-                            Write-LogMessage -tenant $TenantFilter -Headers $Request.Headers -API $APINAME -message "Could not find Policy with ID $($ID) to delete for remediation" -sev 'Warning'
                         }
-
-
                     }
 
                     # Task queued / policy gone; a throw above leaves the row untouched.

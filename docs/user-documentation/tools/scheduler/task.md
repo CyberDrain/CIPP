@@ -20,7 +20,7 @@ Opens a flyout showing the logbook entries recorded against this task from the l
 
 A menu carrying the same actions available on the scheduler list: **Run Now**, **Edit Job**, **Clone Job** and **Delete Job**. Which are shown depends on your scheduler permissions.
 
-Unlike the list, **Edit Job** and **Clone Job** here navigate to the job page rather than opening the scheduler drawer.
+Unlike the list, **Edit Job** and **Clone Job** here navigate to the job page rather than opening the scheduler drawer. For an alert, both open the alert page.
 
 </details>
 

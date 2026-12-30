@@ -68,7 +68,7 @@ Presets let you keep a query for reuse and hand it to other people. Built-in pre
 
 A preset is visible to you if you own it or if its owner enabled **Share Preset**. Only the owner can save over or delete a preset, so the **Delete Preset** button is disabled on anything you did not create.
 
-To move a preset between CIPP instances, use **Import/Export**. With a preset loaded, the flyout shows its JSON ready to copy. To bring one in, paste the JSON someone has shared with you and click **Import Template**, and it is added to your custom presets.
+To move a preset between CIPP instances, use **Import/Export**. With a preset loaded, the flyout shows its JSON ready to copy. To bring one in, paste the JSON someone has shared with you and click **Import Template**, and it is added to your custom presets. The button is disabled while the JSON is not valid.
 
 ## Scheduling Reports
 

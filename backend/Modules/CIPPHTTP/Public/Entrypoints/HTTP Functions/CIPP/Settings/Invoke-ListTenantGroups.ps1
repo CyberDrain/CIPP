@@ -86,12 +86,15 @@ function Invoke-ListTenantGroups {
         foreach ($Group in $TenantGroups) {
             if ($Group.GroupType -eq 'dynamic' -and $Group.DynamicRules) {
                 foreach ($Rule in $Group.DynamicRules) {
-                    if ($Rule.property -eq 'TenantGroup' -and $Rule.value -and $UsageByGroup.ContainsKey($Rule.value)) {
-                        $UsageByGroup[$Rule.value].Add([PSCustomObject]@{
-                            UsedIn = 'Dynamic Group Rule'
-                            Name   = $Group.Name
-                            Type   = 'Rule Reference'
-                        })
+                    if ($Rule.property -ne 'tenantGroupMember') { continue }
+                    foreach ($UsedGroupId in $Rule.value.value) {
+                        if ($UsedGroupId -and $UsageByGroup.ContainsKey($UsedGroupId)) {
+                            $UsageByGroup[$UsedGroupId].Add([PSCustomObject]@{
+                                UsedIn = 'Dynamic Group Rule'
+                                Name   = $Group.Name
+                                Type   = 'Rule Reference'
+                            })
+                        }
                     }
                 }
             }

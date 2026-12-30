@@ -534,6 +534,10 @@ const CippSchedulerForm = (props) => {
               (opt) => opt.value === storedStrategy
             ) || psaStrategyDropdownOptions[0]
 
+          // Tasks CIPP creates itself store the trigger as plain values instead of options
+          const toOption = (options, stored) =>
+            options.find((opt) => opt.value === stored) ?? stored
+
           const ResetParams = {
             tenantFilter: tenantFilterForForm,
             PsaTicketStrategy: psaStrategyValue,
@@ -571,9 +575,15 @@ const CippSchedulerForm = (props) => {
               : { value: 'scheduled', label: 'Scheduled Task' },
             // Trigger configuration - use the trigger data directly since it's already in the correct format
             ...(task.Trigger && {
-              'Trigger.Type': task.Trigger.Type,
-              'Trigger.DeltaResource': task.Trigger.DeltaResource,
-              'Trigger.EventType': task.Trigger.EventType,
+              'Trigger.Type': toOption(triggerTypeOptions, task.Trigger.Type),
+              'Trigger.DeltaResource': toOption(
+                deltaResourceOptions,
+                task.Trigger.DeltaResource
+              ),
+              'Trigger.EventType': toOption(
+                simpleEventOptions,
+                task.Trigger.EventType
+              ),
               'Trigger.ResourceFilter': task.Trigger.ResourceFilter || [],
               'Trigger.WatchedAttributes': task.Trigger.WatchedAttributes || [],
               'Trigger.UseConditions': task.Trigger.UseConditions || false,
@@ -795,7 +805,9 @@ const CippSchedulerForm = (props) => {
                     : 'inherit'
                 }
                 onClick={() => {
+                  if (option.value === selectedTaskType?.value) return
                   formControl.setValue('taskType', option)
+                  formControl.setValue('Recurrence', null)
                 }}
                 fullWidth
               >
@@ -811,6 +823,18 @@ const CippSchedulerForm = (props) => {
           compareType="is"
           compareValue={{ value: 'triggered', label: 'Triggered Task' }}
           formControl={formControl}
+          // Not Recurrence: the schedule section below uses the same field
+          clearFields={[
+            'Trigger.Type',
+            'Trigger.DeltaResource',
+            'Trigger.EventType',
+            'Trigger.ResourceFilter',
+            'Trigger.WatchedAttributes',
+            'Trigger.UseConditions',
+            'Trigger.DeltaConditions',
+            'Trigger.ExecutePerResource',
+            'Trigger.ExecutionMode',
+          ]}
         >
           <Grid size={{ md: 12, xs: 12 }}>
             <Accordion defaultExpanded variant="outlined">
@@ -1096,6 +1120,7 @@ const CippSchedulerForm = (props) => {
           compareType="is"
           compareValue={{ value: 'scheduled', label: 'Scheduled Task' }}
           formControl={formControl}
+          clearFields={['ScheduledTime']}
         >
           <Grid size={{ md: 12, xs: 12 }}>
             <Accordion defaultExpanded variant="outlined">

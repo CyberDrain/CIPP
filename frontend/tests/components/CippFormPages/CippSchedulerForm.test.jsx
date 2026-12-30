@@ -204,4 +204,61 @@ describe('CippSchedulerForm submit', () => {
       AutoMap: false,
     })
   })
+
+  const storedTask = (stored) => {
+    const get = api.get
+    const task = getResult({ data: [{ ...TASK, ...stored }] })
+    api.get = (args) =>
+      args.url === '/api/ListScheduledItems' ? task : get(args)
+  }
+
+  it('keeps the recurrence of an edited task and clears it when the task type is switched', async () => {
+    const user = userEvent.setup()
+    storedTask({ Recurrence: '7d' })
+    renderWithProviders(<Form taskId="task-1" />)
+    const recurrence = () =>
+      screen.getByRole('combobox', { name: 'Recurrence' })
+    await waitFor(() => expect(recurrence()).toHaveValue('Every 7 days'))
+    await user.click(screen.getByRole('button', { name: 'Edit Schedule' }))
+    await submitted()
+    expect(post.mutate.mock.calls[0][0].data.Recurrence.value).toBe('7d')
+
+    await user.click(screen.getByRole('button', { name: 'Triggered Task' }))
+    await user.click(screen.getByRole('button', { name: 'Scheduled Task' }))
+    expect(recurrence()).toHaveValue('')
+  })
+
+  it('keeps the check frequency of an edited triggered task', async () => {
+    storedTask({
+      Recurrence: '4h',
+      Trigger: { Type: { value: 'DeltaQuery', label: 'Delta Query' } },
+    })
+    renderWithProviders(<Form taskId="task-1" />)
+    await waitFor(() =>
+      expect(
+        screen.getByRole('combobox', { name: /Check Frequency/ })
+      ).toHaveValue('Every 4 hours')
+    )
+  })
+
+  it('keeps the check frequency and resource filter of a triggered task CIPP created itself', async () => {
+    const user = userEvent.setup()
+    storedTask({
+      Recurrence: '15m',
+      Trigger: {
+        Type: 'DeltaQuery',
+        DeltaResource: 'users',
+        ResourceFilter: ['user-1'],
+        EventType: 'deleted',
+        ExecutionMode: 'once',
+      },
+    })
+    renderWithProviders(<Form taskId="task-1" />)
+    await screen.findByRole('combobox', { name: /Check Frequency/ })
+    await user.click(screen.getByRole('button', { name: 'Edit Schedule' }))
+    await submitted()
+    const { Recurrence, Trigger } = post.mutate.mock.calls[0][0].data
+    expect(Recurrence.value).toBe('15m')
+    expect(Trigger.ResourceFilter).toEqual(['user-1'])
+  })
 })

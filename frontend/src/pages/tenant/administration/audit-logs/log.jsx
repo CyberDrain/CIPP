@@ -90,6 +90,9 @@ const Page = () => {
     raw.UserId ??
     raw.userId;
   const happened = parseAuditTime(raw.CreationTime);
+  // What each action reported. Older logs saved nothing, or objects that can hold a new password.
+  const results = [].concat(logData?.Data?.ActionsTaken ?? []);
+  const showResults = results.length > 0 && results.every((result) => typeof result === "string");
   // The matched alert's conditions, one per line.
   const conditions = String(raw.CIPPClause ?? "")
     .split(" and ")
@@ -232,9 +235,11 @@ const Page = () => {
                       </SummaryRow>
                     )}
                     <SummaryRow icon={<CippIcons.TaskAlt fontSize="small" />} label="Actions taken">
-                      {raw.CIPPAction && raw.CIPPAction !== "[]"
-                        ? getCippFormatting(raw.CIPPAction, "CIPPAction")
-                        : "None"}
+                      {showResults
+                        ? results.map((result, index) => <div key={index}>{result}</div>)
+                        : raw.CIPPAction && raw.CIPPAction !== "[]"
+                          ? getCippFormatting(raw.CIPPAction, "CIPPAction")
+                          : "None"}
                     </SummaryRow>
                   </Stack>
                 </CardContent>

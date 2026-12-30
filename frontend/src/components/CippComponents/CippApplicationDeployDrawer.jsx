@@ -49,6 +49,13 @@ export const CippApplicationDeployDrawer = ({
     name: 'appType',
   })
 
+  // Several types have these switches, and the hidden sections clear them for the visible one.
+  // Child effects run first, so this restores the default after that.
+  useEffect(() => {
+    formControl.setValue('InstallAsSystem', true)
+    formControl.setValue('DisableRestart', true)
+  }, [applicationType?.value, formControl])
+
   const customXml = useWatch({
     control: formControl.control,
     name: 'useCustomXml',

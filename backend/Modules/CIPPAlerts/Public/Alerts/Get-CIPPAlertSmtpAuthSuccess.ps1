@@ -12,7 +12,8 @@ function Get-CIPPAlertSmtpAuthSuccess {
     )
 
     try {
-        $lookupDays = if ($InputValue.SmtpAuthSuccessDays) { [int]$InputValue.SmtpAuthSuccessDays } else { 7 }
+        $lookupDays = 0
+        if (-not [int]::TryParse("$($InputValue.SmtpAuthSuccessDays ?? $InputValue)", [ref]$lookupDays) -or $lookupDays -le 0) { $lookupDays = 7 }
         $lookupDays = [Math]::Min($lookupDays, 30)
 
         $endDateTime = (Get-Date).ToUniversalTime()

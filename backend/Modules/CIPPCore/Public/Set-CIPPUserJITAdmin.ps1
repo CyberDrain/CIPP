@@ -62,6 +62,13 @@ function Set-CIPPUserJITAdmin {
         throw "Blocked JIT Admin $Action for $($User.UserPrincipalName): '$($InvalidIds -join "', '")' is not a valid id"
     }
 
+    # Its expiration task has already run by then, so nothing would remove the access again.
+    if ($Action -like 'Add*' -and $Expiration -and $Expiration.ToUniversalTime() -le [datetime]::UtcNow) {
+        $Message = "JIT Admin $Action for $($User.UserPrincipalName) was not run: the access window ended $($Expiration.ToUniversalTime().ToString('u'))"
+        Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message $Message -Sev 'Warning'
+        throw $Message
+    }
+
     # The caller's JIT Role Template applies here too, so scheduling this command cannot get round the check in ExecJITAdmin.
     if ($Headers -and $Action -in @('AddRoles', 'AddGroups', 'AddRolesAndGroups')) {
         $AllowedRoles = Get-CIPPJITAdminAllowedRoles -Headers $Headers
@@ -98,6 +105,73 @@ function Set-CIPPUserJITAdmin {
     if ($PSCmdlet.ShouldProcess("User: $($User.UserPrincipalName)", "Action: $Action")) {
         if ($Action -ne 'Create') {
             $UserObj = New-GraphGetRequest -Uri "https://graph.microsoft.com/beta/users/$($User.UserPrincipalName)" -tenantid $TenantFilter
+        }
+
+        if ($Action -match '^(Add|Remove)') {
+            # A refused role or group does not stop the others. The refusals are thrown together at the end, so the task is listed as failed.
+            $Failures = [System.Collections.Generic.List[string]]::new()
+            $IsRemoval = $Action -like 'Remove*'
+            $Verb = $IsRemoval ? 'remove' : 'add'
+            $Targets = @(
+                if ($Action -like '*Roles*') { foreach ($Id in $Roles) { if ($Id) { @{ Type = 'role'; Id = $Id; Path = "directoryRoles(roleTemplateId='$Id')" } } } }
+                if ($Action -like '*Groups') { foreach ($Id in $Groups) { if ($Id) { @{ Type = 'group'; Id = $Id; Path = "groups/$Id" } } } }
+            )
+            foreach ($Target in $Targets) {
+                try {
+                    if ($IsRemoval) {
+                        $null = New-GraphPOSTRequest -type DELETE -uri "https://graph.microsoft.com/beta/$($Target.Path)/members/$($UserObj.id)/`$ref" -tenantid $TenantFilter
+                    } else {
+                        if ($Target.Type -eq 'role') {
+                            # Activate the directory role if not already active
+                            try {
+                                $null = New-GraphPOSTRequest -uri 'https://graph.microsoft.com/beta/directoryRoles' -tenantid $TenantFilter -body (@{ roleTemplateId = $Target.Id } | ConvertTo-Json)
+                            } catch {}
+                        }
+                        $Json = ConvertTo-Json -InputObject @{ '@odata.id' = "https://graph.microsoft.com/v1.0/directoryObjects/$($UserObj.id)" }
+                        $null = New-GraphPOSTRequest -uri "https://graph.microsoft.com/beta/$($Target.Path)/members/`$ref" -tenantid $TenantFilter -body $Json
+                    }
+                } catch {
+                    $Refusal = $_.Exception.Message
+                    if ($Refusal -match ($IsRemoval ? 'does not exist or one of its queried' : 'already a member')) { continue }
+                    # Graph refuses any change to some groups, such as mail-enabled ones, also when there is nothing to change.
+                    $IsMember = try {
+                        $MemberOf = New-GraphGetRequest -uri "https://graph.microsoft.com/beta/users/$($UserObj.id)/memberOf" -tenantid $TenantFilter
+                        $Target.Id -in @($MemberOf.id) + @($MemberOf.roleTemplateId)
+                    } catch { $IsRemoval }
+                    if ($IsMember -eq $IsRemoval) { $Failures.Add("Failed to $Verb $($Target.Type) $($Target.Id): $Refusal") }
+                }
+            }
+
+            if (-not $IsRemoval) {
+                if ($Action -like '*Roles*') {
+                    try {
+                        $UserEnabled = (New-GraphGetRequest -uri "https://graph.microsoft.com/beta/users/$($UserObj.id)?`$select=accountEnabled" -tenantid $TenantFilter).accountEnabled
+                        if (-not $UserEnabled) {
+                            $null = New-GraphPOSTRequest -type PATCH -uri "https://graph.microsoft.com/beta/users/$($UserObj.id)" -tenantid $TenantFilter -body (@{ accountEnabled = $true } | ConvertTo-Json)
+                        }
+                    } catch {
+                        $Failures.Add("Failed to enable the account: $($_.Exception.Message)")
+                    }
+                }
+                $CreatedBy = if ($Headers) { ([System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($Headers.'x-ms-client-principal')) | ConvertFrom-Json).userDetails } else { 'Unknown' }
+                Set-CIPPUserJITAdminProperties -TenantFilter $TenantFilter -UserId $UserObj.id -Enabled -Expiration $Expiration -StartDate $StartDate -Reason $Reason -CreatedBy $CreatedBy | Out-Null
+            }
+
+            if ($Failures.Count -gt 0) {
+                $Message = "JIT Admin $Action for user $($UserObj.displayName) ($($UserObj.userPrincipalName)) did not complete: $($Failures -join '; ')"
+                Write-LogMessage -Headers $Headers -API $APIName -tenant $TenantFilter -message $Message -Sev 'Error' -LogData @{
+                    UserPrincipalName = $UserObj.userPrincipalName
+                    UserId            = $UserObj.id
+                    Action            = $Action
+                    Roles             = $Roles
+                    Groups            = $Groups
+                    Reason            = $Reason
+                }
+                throw $Message
+            }
+
+            # Only reached when nothing is left to remove, so the JIT Admin status never disappears while access remains.
+            if ($IsRemoval) { Set-CIPPUserJITAdminProperties -TenantFilter $TenantFilter -UserId $UserObj.id -Clear | Out-Null }
         }
 
         switch ($Action) {
@@ -158,40 +232,6 @@ function Set-CIPPUserJITAdmin {
                 }
             }
             'AddRoles' {
-                if ($Roles) {
-                    $Roles | ForEach-Object {
-                        try {
-                            # Activate the directory role if not already active
-                            try {
-                                $null = New-GraphPOSTRequest -uri "https://graph.microsoft.com/beta/directoryRoles" -tenantid $TenantFilter -body (@{ roleTemplateId = $_ } | ConvertTo-Json) -ErrorAction SilentlyContinue
-                            } catch {}
-                            $Body = @{
-                                '@odata.id' = "https://graph.microsoft.com/v1.0/directoryObjects/$($UserObj.id)"
-                            }
-                            $Json = ConvertTo-Json -Depth 5 -InputObject $Body
-                            $null = New-GraphPOSTRequest -uri "https://graph.microsoft.com/beta/directoryRoles(roleTemplateId='$($_)')/members/`$ref" -tenantid $TenantFilter -body $Json -ErrorAction SilentlyContinue
-                        } catch {
-                            Write-LogMessage -API $APIName -tenant $TenantFilter -message "Failed to add role $($_) to user $($UserObj.userPrincipalName): $($_.Exception.Message)" -Sev 'Error'
-                        }
-                    }
-                }
-                $UserEnabled = (New-GraphGetRequest -uri "https://graph.microsoft.com/beta/users/$($UserObj.id)?`$select=accountEnabled" -tenantid $TenantFilter).accountEnabled
-                if (-not $UserEnabled) {
-                    $Body = @{
-                        accountEnabled = $true
-                    }
-                    $Json = ConvertTo-Json -Depth 5 -InputObject $Body
-                    try {
-                        New-GraphPOSTRequest -type PATCH -uri "https://graph.microsoft.com/beta/users/$($UserObj.id)" -tenantid $TenantFilter -body $Json | Out-Null
-                    } catch {
-                        Write-LogMessage -API $APIName -tenant $TenantFilter -message "Failed to enable user $($UserObj.userPrincipalName): $($_.Exception.Message)" -Sev 'Error'
-                    }
-                }
-                $CreatedBy = if ($Headers) {
-                    ([System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($Headers.'x-ms-client-principal')) | ConvertFrom-Json).userDetails
-                } else { 'Unknown' }
-
-                Set-CIPPUserJITAdminProperties -TenantFilter $TenantFilter -UserId $UserObj.id -Enabled -Expiration $Expiration -StartDate $StartDate -Reason $Reason -CreatedBy $CreatedBy | Out-Null
                 $Message = "Added admin roles to user $($UserObj.displayName) ($($UserObj.userPrincipalName)). Reason: $Reason"
                 $LogData = @{
                     UserPrincipalName = $UserObj.userPrincipalName
@@ -203,132 +243,32 @@ function Set-CIPPUserJITAdmin {
                     StartDate         = if ($StartDate) { $StartDate.ToString('o') } else { (Get-Date).ToString('o') }
                     Expiration        = $Expiration.ToString('o')
                     ExpirationUTC     = $Expiration.ToUniversalTime().ToString('o')
-                    CreatedBy         = if ($Headers) { ([System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($Headers.'x-ms-client-principal')) | ConvertFrom-Json).userDetails } else { 'Unknown' }
+                    CreatedBy         = $CreatedBy
                 }
                 Write-LogMessage -Headers $Headers -API $APIName -tenant $TenantFilter -message $Message -Sev 'Info' -LogData $LogData
                 return "Added admin roles to user $($UserObj.displayName) ($($UserObj.userPrincipalName))"
             }
             'AddGroups' {
-                if ($Groups) {
-                    foreach ($GroupId in $Groups) {
-                        try {
-                            $Body = @{
-                                '@odata.id' = "https://graph.microsoft.com/v1.0/directoryObjects/$($UserObj.id)"
-                            }
-                            $Json = ConvertTo-Json -Depth 5 -InputObject $Body
-                            $null = New-GraphPOSTRequest -uri "https://graph.microsoft.com/beta/groups/$GroupId/members/`$ref" -tenantid $TenantFilter -body $Json -ErrorAction SilentlyContinue
-                        } catch {
-                            Write-LogMessage -API $APIName -tenant $TenantFilter -message "Failed to add user $($UserObj.userPrincipalName) to group $GroupId`: $($_.Exception.Message)" -Sev 'Error'
-                        }
-                    }
-                }
-                $CreatedBy = if ($Headers) { ([System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($Headers.'x-ms-client-principal')) | ConvertFrom-Json).userDetails } else { 'Unknown' }
-                Set-CIPPUserJITAdminProperties -TenantFilter $TenantFilter -UserId $UserObj.id -Enabled -Expiration $Expiration -StartDate $StartDate -Reason $Reason -CreatedBy $CreatedBy | Out-Null
                 $Message = "Added group memberships for user $($UserObj.displayName) ($($UserObj.userPrincipalName)). Reason: $Reason"
                 Write-LogMessage -Headers $Headers -API $APIName -tenant $TenantFilter -message $Message -Sev 'Info'
                 return $Message
             }
             'AddRolesAndGroups' {
-                # Add roles
-                if ($Roles) {
-                    $Roles | ForEach-Object {
-                        try {
-                            # Activate the directory role if not already active
-                            try {
-                                $null = New-GraphPOSTRequest -uri "https://graph.microsoft.com/beta/directoryRoles" -tenantid $TenantFilter -body (@{ roleTemplateId = $_ } | ConvertTo-Json) -ErrorAction SilentlyContinue
-                            } catch {}
-                            $Body = @{
-                                '@odata.id' = "https://graph.microsoft.com/v1.0/directoryObjects/$($UserObj.id)"
-                            }
-                            $Json = ConvertTo-Json -Depth 5 -InputObject $Body
-                            $null = New-GraphPOSTRequest -uri "https://graph.microsoft.com/beta/directoryRoles(roleTemplateId='$($_)')/members/`$ref" -tenantid $TenantFilter -body $Json -ErrorAction SilentlyContinue
-                        } catch {
-                            Write-LogMessage -API $APIName -tenant $TenantFilter -message "Failed to add role $($_) to user $($UserObj.userPrincipalName): $($_.Exception.Message)" -Sev 'Error'
-                        }
-                    }
-                }
-                # Add groups
-                if ($Groups) {
-                    foreach ($GroupId in $Groups) {
-                        try {
-                            $Body = @{
-                                '@odata.id' = "https://graph.microsoft.com/v1.0/directoryObjects/$($UserObj.id)"
-                            }
-                            $Json = ConvertTo-Json -Depth 5 -InputObject $Body
-                            $null = New-GraphPOSTRequest -uri "https://graph.microsoft.com/beta/groups/$GroupId/members/`$ref" -tenantid $TenantFilter -body $Json -ErrorAction SilentlyContinue
-                        } catch {
-                            Write-LogMessage -API $APIName -tenant $TenantFilter -message "Failed to add group $GroupId to user $($UserObj.userPrincipalName): $($_.Exception.Message)" -Sev 'Error'
-                        }
-                    }
-                }
-                $UserEnabled = (New-GraphGetRequest -uri "https://graph.microsoft.com/beta/users/$($UserObj.id)?`$select=accountEnabled" -tenantid $TenantFilter).accountEnabled
-                if (-not $UserEnabled) {
-                    $Body = @{ accountEnabled = $true }
-                    $Json = ConvertTo-Json -Depth 5 -InputObject $Body
-                    try {
-                        New-GraphPOSTRequest -type PATCH -uri "https://graph.microsoft.com/beta/users/$($UserObj.id)" -tenantid $TenantFilter -body $Json | Out-Null
-                    } catch {
-                        Write-LogMessage -API $APIName -tenant $TenantFilter -message "Failed to enable user $($UserObj.userPrincipalName): $($_.Exception.Message)" -Sev 'Error'
-                    }
-                }
-                $CreatedBy = if ($Headers) { ([System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($Headers.'x-ms-client-principal')) | ConvertFrom-Json).userDetails } else { 'Unknown' }
-                Set-CIPPUserJITAdminProperties -TenantFilter $TenantFilter -UserId $UserObj.id -Enabled -Expiration $Expiration -StartDate $StartDate -Reason $Reason -CreatedBy $CreatedBy | Out-Null
                 $Message = "Added admin roles and group memberships for user $($UserObj.displayName) ($($UserObj.userPrincipalName)). Reason: $Reason"
                 Write-LogMessage -Headers $Headers -API $APIName -tenant $TenantFilter -message $Message -Sev 'Info'
                 return $Message
             }
             'RemoveRoles' {
-                if ($Roles) {
-                    $Roles | ForEach-Object {
-                        try {
-                            $null = New-GraphPOSTRequest -type DELETE -uri "https://graph.microsoft.com/beta/directoryRoles(roleTemplateId='$($_)')/members/$($UserObj.id)/`$ref" -tenantid $TenantFilter
-                        } catch {
-                            Write-LogMessage -API $APIName -tenant $TenantFilter -message "Failed to remove role $($_) from user $($UserObj.userPrincipalName): $($_.Exception.Message)" -Sev 'Error'
-                        }
-                    }
-                }
-                Set-CIPPUserJITAdminProperties -TenantFilter $TenantFilter -UserId $UserObj.id -Clear | Out-Null
                 $Message = "Removed admin roles from user $($UserObj.displayName) ($($UserObj.userPrincipalName))"
                 Write-LogMessage -Headers $Headers -API $APIName -tenant $TenantFilter -message $Message -Sev 'Info'
                 return "Removed admin roles from user $($UserObj.displayName)"
             }
             'RemoveGroups' {
-                if ($Groups) {
-                    foreach ($GroupId in $Groups) {
-                        try {
-                            $null = New-GraphPOSTRequest -type DELETE -uri "https://graph.microsoft.com/beta/groups/$GroupId/members/$($UserObj.id)/`$ref" -tenantid $TenantFilter
-                        } catch {
-                            Write-LogMessage -API $APIName -tenant $TenantFilter -message "Failed to remove user $($UserObj.userPrincipalName) from group $GroupId`: $($_.Exception.Message)" -Sev 'Error'
-                        }
-                    }
-                }
-                Set-CIPPUserJITAdminProperties -TenantFilter $TenantFilter -UserId $UserObj.id -Clear | Out-Null
                 $Message = "Removed group memberships from user $($UserObj.displayName) ($($UserObj.userPrincipalName))"
                 Write-LogMessage -Headers $Headers -API $APIName -tenant $TenantFilter -message $Message -Sev 'Info'
                 return $Message
             }
             'RemoveRolesAndGroups' {
-                # Remove roles
-                if ($Roles) {
-                    $Roles | ForEach-Object {
-                        try {
-                            $null = New-GraphPOSTRequest -type DELETE -uri "https://graph.microsoft.com/beta/directoryRoles(roleTemplateId='$($_)')/members/$($UserObj.id)/`$ref" -tenantid $TenantFilter
-                        } catch {
-                            Write-LogMessage -API $APIName -tenant $TenantFilter -message "Failed to remove role $($_) from user $($UserObj.userPrincipalName): $($_.Exception.Message)" -Sev 'Error'
-                        }
-                    }
-                }
-                # Remove groups
-                if ($Groups) {
-                    foreach ($GroupId in $Groups) {
-                        try {
-                            $null = New-GraphPOSTRequest -type DELETE -uri "https://graph.microsoft.com/beta/groups/$GroupId/members/$($UserObj.id)/`$ref" -tenantid $TenantFilter
-                        } catch {
-                            Write-LogMessage -API $APIName -tenant $TenantFilter -message "Failed to remove user $($UserObj.userPrincipalName) from group $GroupId`: $($_.Exception.Message)" -Sev 'Error'
-                        }
-                    }
-                }
-                Set-CIPPUserJITAdminProperties -TenantFilter $TenantFilter -UserId $UserObj.id -Clear | Out-Null
                 $Message = "Removed admin roles and group memberships from user $($UserObj.displayName) ($($UserObj.userPrincipalName))"
                 Write-LogMessage -Headers $Headers -API $APIName -tenant $TenantFilter -message $Message -Sev 'Info'
                 return $Message

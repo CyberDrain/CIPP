@@ -6,7 +6,7 @@ function Invoke-ExecJITAdminEnd {
         Identity.Role.ReadWrite
 
     .DESCRIPTION
-        Ends a JIT admin early by starting its planned expiration now. Refused while the JIT admin has not started yet.
+        Ends a JIT admin early by starting its planned expiration now, or starts an expiration that failed again. Refused while the JIT admin has not started yet.
     #>
     [CmdletBinding()]
     param($Request, $TriggerMetadata)
@@ -27,9 +27,9 @@ function Invoke-ExecJITAdminEnd {
 
     try {
         $Table = Get-CIPPTable -TableName 'ScheduledTasks'
-        $Task = Get-CIPPAzDataTableEntity @Table -Filter "PartitionKey eq 'ScheduledTask' and RowKey eq '$TaskId'" -Property PartitionKey, RowKey, Command, Tenant, TaskState, Parameters
+        $Task = Get-CIPPAzDataTableEntity @Table -Filter "PartitionKey eq 'ScheduledTask' and RowKey eq '$TaskId'" -Property PartitionKey, RowKey, Command, Tenant, TaskState, ScheduledTime, Parameters
         $Parameters = try { $Task.Parameters | ConvertFrom-Json } catch { $null }
-        if ($Task.Command -ne 'Set-CIPPUserJITAdmin' -or $Parameters.Action -notmatch '^(Remove|Disable|Delete)' -or $Task.TaskState -notin @('Planned', 'Failed - Planned')) {
+        if ($Task.Command -ne 'Set-CIPPUserJITAdmin' -or $Parameters.Action -notmatch '^(Remove|Disable|Delete)' -or $Task.TaskState -notin @('Planned', 'Failed - Planned', 'Failed')) {
             throw [System.Management.Automation.ItemNotFoundException]::new('No pending JIT Admin expiration found, so nothing was changed. It may have already ended or be running right now.')
         }
         $UserLabel = $Parameters.User.UserPrincipalName
@@ -44,6 +44,17 @@ function Invoke-ExecJITAdminEnd {
         $User = New-GraphGetRequest -uri "https://graph.microsoft.com/beta/users/$([uri]::EscapeDataString($UserLabel))?`$select=id,userPrincipalName,$($Schema.id)" -tenantid $TenantFilter
         if ($User.($Schema.id).jitAdminEnabled -ne $true) {
             throw [System.ArgumentException]::new("The JIT Admin for $UserLabel has not started yet or has already ended, so nothing was changed.")
+        }
+
+        # A failed expiration of an earlier JIT admin would mark the current one as ended and leave its access in place
+        if ($Task.TaskState -eq 'Failed') {
+            foreach ($OtherTask in Get-CIPPAzDataTableEntity @Table -Filter "PartitionKey eq 'ScheduledTask' and Command eq 'Set-CIPPUserJITAdmin' and TaskState ne 'Completed'" -Property PartitionKey, RowKey, Tenant, TaskState, ScheduledTime, Parameters) {
+                if ($OtherTask.RowKey -eq $TaskId -or ($OtherTask.TaskState -eq 'Failed' -and [int64]$OtherTask.ScheduledTime -le [int64]$Task.ScheduledTime)) { continue }
+                $Other = try { $OtherTask.Parameters | ConvertFrom-Json } catch { $null }
+                if ($Other.Action -match '^(Remove|Disable|Delete)' -and $Other.User.UserPrincipalName -in @($UserLabel, $User.id, $User.userPrincipalName) -and $TenantLookup["$($OtherTask.Tenant)"].customerId -eq $TenantLookup["$TenantFilter"].customerId) {
+                    throw [System.ArgumentException]::new("A newer expiration for the JIT Admin $UserLabel exists, so this failed one was not started again. Refresh the list and try again.")
+                }
+            }
         }
 
         # Same rule as ListJITAdmin: a restricted caller only manages JIT admins whose roles are all in their allow-list

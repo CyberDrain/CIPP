@@ -41,6 +41,7 @@ function Set-CIPPAuthenticationPolicy {
     # Get current state of the called authentication method and Set state of authentication method to input state
     try {
         $CurrentInfo = New-GraphGetRequest -Uri "https://graph.microsoft.com/beta/policies/authenticationmethodspolicy/authenticationMethodConfigurations/$AuthenticationMethodId" -tenantid $TenantFilter -AsApp $True
+        $WasEnabled = $CurrentInfo.state -eq 'enabled'
         $CurrentInfo.state = $State
     } catch {
         $ErrorMessage = Get-CippException -Exception $_
@@ -111,11 +112,8 @@ function Set-CIPPAuthenticationPolicy {
 
         # SMS
         'SMS' {
-            # SMS sign-in is set per include-target (smsAuthenticationMethodTarget.isUsableForSignIn)
+            # The flag itself is stamped on the include targets below, once GroupIds has rebuilt them
             if ($State -eq 'enabled' -and $PSBoundParameters.ContainsKey('SmsIsUsableForSignIn')) {
-                foreach ($Target in $CurrentInfo.includeTargets) {
-                    $Target | Add-Member -NotePropertyName 'isUsableForSignIn' -NotePropertyValue $SmsIsUsableForSignIn -Force
-                }
                 $OptionalLogMessage = "with SMS sign-in set to $SmsIsUsableForSignIn"
             }
         }
@@ -202,15 +200,34 @@ function Set-CIPPAuthenticationPolicy {
     }
 
     if ($PSBoundParameters.ContainsKey('GroupIds') -and $GroupIds) {
+        $CurrentTargets = @($CurrentInfo.includeTargets)
+        # Graph turns SMS sign-in on when a target omits it, so a new group only gets it if its users already had it through all_users
+        $NewTargetSignIn = $WasEnabled -and $CurrentTargets.Where({ $_.id -eq 'all_users' }).isUsableForSignIn -contains $true
         $CurrentInfo.includeTargets = @(
             foreach ($id in $GroupIds ) {
-                [pscustomobject]@{
-                    targetType = 'group'
-                    id         = $id
+                # A target that is already there keeps its own values, such as SMS sign-in or allowed passkey profiles
+                $Existing = $CurrentTargets.Where({ $_.id -eq $id }, 'First')
+                if ($Existing) {
+                    $Existing[0]
+                } elseif ($AuthenticationMethodId -eq 'SMS') {
+                    [pscustomobject]@{ targetType = 'group'; id = $id; isUsableForSignIn = $NewTargetSignIn }
+                } else {
+                    [pscustomobject]@{ targetType = 'group'; id = $id }
                 }
             }
         )
         $IncludeLogMessage = "and targeted groups set to $($CurrentInfo.includeTargets.id -join ', ')"
+        $NewIds = $GroupIds.Where({ $_ -notin $CurrentTargets.id })
+        if ($AuthenticationMethodId -eq 'SMS' -and $NewIds -and -not ($Enabled -and $PSBoundParameters.ContainsKey('SmsIsUsableForSignIn'))) {
+            $IncludeLogMessage += ", with SMS sign-in $($NewTargetSignIn ? 'on' : 'off') for newly added $($NewIds -join ', ')"
+        }
+    }
+
+    # SMS sign-in is set per include-target (smsAuthenticationMethodTarget.isUsableForSignIn)
+    if ($AuthenticationMethodId -eq 'SMS' -and $State -eq 'enabled' -and $PSBoundParameters.ContainsKey('SmsIsUsableForSignIn')) {
+        foreach ($Target in $CurrentInfo.includeTargets) {
+            $Target | Add-Member -NotePropertyName 'isUsableForSignIn' -NotePropertyValue $SmsIsUsableForSignIn -Force
+        }
     }
 
     # Present (even empty) means the caller is setting the exclude list; an empty array clears it

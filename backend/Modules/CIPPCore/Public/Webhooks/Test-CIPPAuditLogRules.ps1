@@ -116,6 +116,7 @@ function Test-CIPPAuditLogRules {
             CIPPGeoLocation        = $null
             CIPPBadRepIP           = $null
             CIPPHostedIP           = $null
+            CIPPASName             = $null
             CIPPIPDetected         = $null
             CIPPLocationInfo       = $null
             CIPPExtendedProperties = $null
@@ -163,7 +164,7 @@ function Test-CIPPAuditLogRules {
         # GUID mapping only adds CIPP-prefixed names, so an evaluation whose rules name none never needs the directory. The
         # actor, key and geo fields are CIPP-prefixed too but come from the record and the geo lookup. CIPPGeoLocation still
         # needs it: users excluded from location alerts are matched on their mapped CIPPUserKey.
-        if ($EvaluateOnly -and -not @($Configuration.Conditions).Where({ $_ -match '"label"\s*:\s*"CIPP(?!(Actor|ActorIsTarget|ActorType|TargetType|AddedKeyTypes|AddedKeys|BadRepIP|HostedIP|IPDetected)")' }, 'First').Count) {
+        if ($EvaluateOnly -and -not @($Configuration.Conditions).Where({ $_ -match '"label"\s*:\s*"CIPP(?!(Actor|ActorIsTarget|ActorType|TargetType|AddedKeyTypes|AddedKeys|BadRepIP|HostedIP|ASName|IPDetected)")' }, 'First').Count) {
             $UserLookup = @{}
             $GroupLookup = @{}
             $DeviceLookup = @{}
@@ -727,6 +728,7 @@ function Test-CIPPAuditLogRules {
                                 $Data.CIPPGeoLocation = 'Reserved'
                                 $Data.CIPPBadRepIP = 'Reserved'
                                 $Data.CIPPHostedIP = 'Reserved'
+                                $Data.CIPPASName = 'Reserved'
                                 $Data.CIPPIPDetected = $ClientIp
                                 $Data.CIPPLocationInfo = $null
                                 $HasLocationData = $false
@@ -736,6 +738,7 @@ function Test-CIPPAuditLogRules {
                                     $Data.CIPPGeoLocation = $Loc.CountryOrRegion
                                     $Data.CIPPBadRepIP = $Loc.Proxy
                                     $Data.CIPPHostedIP = $Loc.Hosting
+                                    $Data.CIPPASName = $Loc.ASName
                                     $Data.CIPPIPDetected = $ClientIp
                                     $Data.CIPPLocationInfo = ([CIPP.CippJson]::ToJson($Loc, 10) ?? (ConvertTo-Json -InputObject $Loc -Compress -Depth 10))
                                     $HasLocationData = $true
@@ -743,6 +746,7 @@ function Test-CIPPAuditLogRules {
                                     $Data.CIPPGeoLocation = 'Unknown'
                                     $Data.CIPPBadRepIP = 'Unknown'
                                     $Data.CIPPHostedIP = 'Unknown'
+                                    $Data.CIPPASName = 'Unknown'
                                     $Data.CIPPIPDetected = $ClientIp
                                     $Data.CIPPLocationInfo = $null
                                     $HasLocationData = $false

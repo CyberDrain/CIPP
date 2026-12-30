@@ -47,6 +47,7 @@ const fieldLabels = {
   CIPPGeoLocation: 'Country',
   CIPPBadRepIP: 'Known VPN, proxy or anonymiser',
   CIPPHostedIP: 'Hosting provider address',
+  CIPPASName: 'Network name',
   CIPPIPDetected: 'IP address',
   CIPPThresholdCount: 'Times repeated',
 }
@@ -87,6 +88,7 @@ const sections = [
       'CIPPGeoLocation',
       'CIPPBadRepIP',
       'CIPPHostedIP',
+      'CIPPASName',
       'CIPPIPDetected',
     ],
   },

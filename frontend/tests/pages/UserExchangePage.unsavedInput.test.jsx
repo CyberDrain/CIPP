@@ -35,7 +35,13 @@ vi.mock('../../src/components/CippComponents/CippApiResults', () => ({
   CippApiResults: () => null,
 }))
 vi.mock('../../src/components/CippCards/CippBannerListCard', () => ({
-  CippBannerListCard: () => null,
+  CippBannerListCard: ({ items }) =>
+    items.map((item) => (
+      <button
+        key={item.text}
+        onClick={item.table?.refreshFunction}
+      >{`Refresh ${item.text}`}</button>
+    )),
 }))
 // like the real editor, it hands back its own version of the stored HTML as soon as it opens
 vi.mock('../../src/components/CippComponents/CippRichTextField', () => ({
@@ -45,7 +51,7 @@ vi.mock('../../src/components/CippComponents/CippRichTextField', () => ({
       formControl.setValue(convertedName, next, { shouldDirty: true })
     React.useEffect(() => {
       if (value?.includes('<body>'))
-        set(value.replace(/<\/?(html|body)>|\n/g, ''))
+        set(value.replace(/<\/?(html|body)>|\n/g, '').replaceAll('&quot;', '"'))
     }, [value])
     return (
       <textarea
@@ -69,7 +75,8 @@ beforeEach(() => {
       external: 'stored@example.com',
       keepCopy: false,
       state: 'Enabled',
-      message: 'Away one',
+      message: 'Away one, &quot;back soon&quot;',
+      attributes: { CustomAttribute1: 'one', CustomAttribute2: 'two' },
     },
     u2: {
       external: '',
@@ -112,7 +119,8 @@ beforeEach(() => {
             Mailbox: [
               {
                 UserPrincipalName: `${id}@contoso.com`,
-                RecipientLimits: '500',
+                RecipientLimits: user.limit ?? '500',
+                ...user.attributes,
               },
             ],
             Permissions: [],
@@ -135,6 +143,10 @@ const openCard = async (user, name) => {
 }
 const submit = (user) =>
   user.click(screen.getByRole('button', { name: 'Submit' }))
+const refreshMailbox = (user) =>
+  user.click(
+    screen.getByRole('button', { name: 'Refresh Mailbox Permissions' })
+  )
 const reads = (endpoint) =>
   axios.get.mock.calls.filter(([url]) => url.includes(endpoint)).length
 // a save reloads its card a second later
@@ -142,6 +154,7 @@ const reloaded = (endpoint, before) =>
   waitFor(() => expect(reads(endpoint)).toBe(before + 1), { timeout: 3000 })
 const external = () =>
   screen.findByRole('textbox', { name: 'External Email Address' })
+const keepCopy = () => screen.getByRole('switch')
 const autoReply = () =>
   screen.findByRole('combobox', { name: 'Auto Reply State' })
 const internalMessage = () =>
@@ -190,6 +203,93 @@ describe('User exchange page - unsaved input', () => {
 
     await openCard(user, 'Mailbox Forwarding')
     expect(await external()).toHaveValue('stored@example.com')
+  })
+
+  it('keeps a typed address on Refresh and still loads what changed in the other fields', async () => {
+    const user = await openPage('Mailbox Forwarding')
+    await user.clear(await external())
+    await user.type(await external(), 'typed@example.com')
+    server.u1.external = 'changed@example.com'
+    server.u1.keepCopy = true
+    await refreshMailbox(user)
+
+    await waitFor(() => expect(keepCopy()).toBeChecked())
+    expect(await external()).toHaveValue('typed@example.com')
+  })
+
+  it('keeps a typed address when forwarding was turned off on the server', async () => {
+    const user = await openPage('Mailbox Forwarding')
+    await user.clear(await external())
+    await user.type(await external(), 'typed@example.com')
+    server.u1.external = ''
+    server.u1.keepCopy = true
+    await refreshMailbox(user)
+
+    await waitFor(() => expect(keepCopy()).toBeChecked())
+    expect(await external()).toHaveValue('typed@example.com')
+  })
+
+  it('loads a changed custom attribute next to one with unsaved input', async () => {
+    const user = await openPage('Custom Attributes')
+    const values = () =>
+      screen.getAllByRole('textbox', { name: 'Value' }).map((box) => box.value)
+    await waitFor(() => expect(values()).toEqual(['one', 'two']))
+    await user.type(
+      screen.getAllByRole('textbox', { name: 'Value' })[0],
+      ' typed'
+    )
+    server.u1.attributes = {
+      CustomAttribute1: 'one',
+      CustomAttribute2: 'two changed',
+    }
+    await refreshMailbox(user)
+
+    await waitFor(() =>
+      expect(values().sort()).toEqual(['one typed', 'two changed'])
+    )
+  })
+
+  it('loads a changed recipient limit into an opened but untouched card', async () => {
+    const user = await openPage('Recipient Limits')
+    const limit = () => screen.getByRole('spinbutton')
+    expect(limit()).toHaveValue(500)
+    server.u1.limit = '400'
+    await refreshMailbox(user)
+
+    await waitFor(() => expect(limit()).toHaveValue(400))
+  })
+
+  it('loads a message changed on the server into an opened but untouched card', async () => {
+    const user = await openPage('Out Of Office')
+    await internalMessage()
+    server.u1.message = 'Changed elsewhere'
+    server.u1.state = 'Disabled'
+    await user.click(
+      screen
+        .getByLabelText('Refresh Out Of Office data')
+        .querySelector('button')
+    )
+
+    await waitFor(async () =>
+      expect((await internalMessage()).value).toContain('Changed elsewhere')
+    )
+    expect(await autoReply()).toHaveValue('Disabled')
+  })
+
+  it('follows the server again for a card once it is saved', async () => {
+    const user = await openPage('Mailbox Forwarding')
+    await user.clear(await external())
+    await user.type(await external(), 'typed@example.com')
+    server.u1.external = 'typed@example.com'
+    const before = reads('/ListUserMailboxDetails')
+    await submit(user)
+    await reloaded('/ListUserMailboxDetails', before)
+
+    server.u1.external = 'changed@example.com'
+    await refreshMailbox(user)
+    await waitFor(async () =>
+      expect(await external()).toHaveValue('changed@example.com')
+    )
   })
 
   it("shows the next user's settings, not what was typed for the previous one", async () => {

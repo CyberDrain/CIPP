@@ -21,6 +21,7 @@ import { useSettings } from "../../hooks/use-settings";
 import { Grid } from "@mui/system";
 import { CippApiResults } from "../CippComponents/CippApiResults";
 import { useWatch } from "react-hook-form";
+import cloneDeep from "lodash/cloneDeep";
 import CippForwardingSection from "../CippComponents/CippForwardingSection";
 import CippMailboxCustomAttributeRows, {
   canEditMailboxCustomAttributes,
@@ -28,7 +29,7 @@ import CippMailboxCustomAttributeRows, {
 
 const CippExchangeSettingsForm = (props) => {
   const userSettingsDefaults = useSettings();
-  const { formControl, currentSettings, userId, isFetching, oooRequest } = props;
+  const { formControl, currentSettings, userId, isFetching, oooRequest, onSaved } = props;
   // State to manage the expanded panels
   const [expandedPanel, setExpandedPanel] = useState(null);
   const [relatedQueryKeys, setRelatedQueryKeys] = useState([]);
@@ -133,10 +134,12 @@ const CippExchangeSettingsForm = (props) => {
       recipientLimits: "/api/ExecSetRecipientLimits",
       customAttributes: "/api/ExecSetMailboxCustomAttributes",
     };
-    postRequest.mutate({
-      url: url[type],
-      data: data,
-    });
+    const card = type === "customAttributes" ? "attributeRows" : type;
+    const savedValues = cloneDeep(values[card]);
+    postRequest.mutate(
+      { url: url[type], data: data },
+      { onSuccess: () => onSaved(card, savedValues) }
+    );
   };
 
   const mailbox = currentSettings?.Mailbox?.[0];

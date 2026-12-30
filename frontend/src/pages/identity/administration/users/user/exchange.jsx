@@ -14,7 +14,12 @@ import { Box, Stack } from '@mui/system'
 import { Grid } from '@mui/system'
 import { CippBannerListCard } from '../../../../../components/CippCards/CippBannerListCard'
 import { CippExchangeInfoCard } from '../../../../../components/CippCards/CippExchangeInfoCard'
-import { useEffect, useState, useMemo } from 'react'
+import { useEffect, useRef, useState, useMemo } from 'react'
+import cloneDeep from 'lodash/cloneDeep'
+import get from 'lodash/get'
+import has from 'lodash/has'
+import isEqual from 'lodash/isEqual'
+import set from 'lodash/set'
 import CippExchangeSettingsForm from '../../../../../components/CippFormPages/CippExchangeSettingsForm'
 import { useForm } from 'react-hook-form'
 import { Alert, Button, Collapse, CircularProgress, Typography } from '@mui/material'
@@ -44,6 +49,28 @@ const sortPermissionOptions = (options) =>
       permissionOptionGroupOrder[a.group] - permissionOptionGroupOrder[b.group] ||
       a.label.localeCompare(b.label)
   )
+
+// Opening a card already rewrites some values: a message gets other HTML, a number typed as text
+// becomes a number and a hidden field becomes null. Compare the text only.
+const comparable = (value) =>
+  value && typeof value === 'object'
+    ? value
+    : String(value ?? '')
+        .split(/<[^>]*>|\s+/)
+        .join('')
+        .replaceAll('&quot;', '"')
+
+// Rows the user added or changed stay, every other custom attribute follows the server
+const mergeAttributeRows = (current, loaded, server) => {
+  const nameOf = (row) => row.attribute?.value
+  const unsaved = current.filter(
+    (row) => !loaded.some((old) => nameOf(old) === nameOf(row) && old.value === (row.value ?? ''))
+  )
+  const rows = server.filter(
+    (row) => nameOf(row) && !unsaved.some((edited) => nameOf(edited) === nameOf(row))
+  )
+  return rows.length + unsaved.length > 0 ? [...rows, ...unsaved] : server
+}
 
 const Page = () => {
   const userSettingsDefaults = useSettings()
@@ -354,27 +381,37 @@ const Page = () => {
     }
   }, [permissionsDialog.open, calendarPermissionsDialog.open, contactPermissionsDialog.open])
 
+  // What the server last gave for each settings field, to tell unsaved input from loaded values
+  const loadedSettings = useRef({})
+  const isUnsaved = (name) =>
+    has(loadedSettings.current, name) &&
+    !isEqual(
+      comparable(formControl.getValues(name)),
+      comparable(get(loadedSettings.current, name))
+    )
+  const loadSetting = (name, value) => {
+    if (!isUnsaved(name) && !isEqual(value, get(loadedSettings.current, name))) {
+      formControl.setValue(name, value)
+    }
+    set(loadedSettings.current, name, cloneDeep(value))
+  }
+
   // Nothing filled in for one user may stay on screen for the next. Runs before the loads below.
   useEffect(() => {
+    loadedSettings.current = {}
     formControl.reset()
   }, [userId, formControl])
 
   useEffect(() => {
     if (oooRequest.isSuccess) {
-      formControl.setValue('ooo.ExternalMessage', oooRequest.data?.ExternalMessage)
-      formControl.setValue('ooo.InternalMessage', oooRequest.data?.InternalMessage)
-      formControl.setValue('ooo.AutoReplyState', {
+      loadSetting('ooo.ExternalMessage', oooRequest.data?.ExternalMessage)
+      loadSetting('ooo.InternalMessage', oooRequest.data?.InternalMessage)
+      loadSetting('ooo.AutoReplyState', {
         value: oooRequest.data?.AutoReplyState,
         label: oooRequest.data?.AutoReplyState,
       })
-      formControl.setValue(
-        'ooo.StartTime',
-        new Date(oooRequest.data?.StartTime).getTime() / 1000 || null
-      )
-      formControl.setValue(
-        'ooo.EndTime',
-        new Date(oooRequest.data?.EndTime).getTime() / 1000 || null
-      )
+      loadSetting('ooo.StartTime', new Date(oooRequest.data?.StartTime).getTime() / 1000 || null)
+      loadSetting('ooo.EndTime', new Date(oooRequest.data?.EndTime).getTime() / 1000 || null)
     }
   }, [oooRequest.isSuccess, oooRequest.data])
 
@@ -410,34 +447,40 @@ const Page = () => {
         cleanAddress = forwardingAddress
       }
 
-      // Set form values
-      formControl.setValue('forwarding.forwardOption', forwardingType)
-      formControl.setValue('forwarding.KeepCopy', forwardAndDeliver === true)
-
-      if (forwardingType === 'internalAddress') {
-        const forwardingContact = currentSettings.ForwardingContact
-        formControl.setValue(
-          'forwarding.ForwardInternal',
-          forwardingContact?.id
-            ? {
-                label: `${forwardingContact.displayName} (${forwardingContact.mail}) - Contact`,
-                value: forwardingContact.id,
-              }
-            : cleanAddress
-        )
-        formControl.setValue('forwarding.ForwardExternal', '')
-      } else if (forwardingType === 'ExternalAddress') {
-        formControl.setValue('forwarding.ForwardExternal', cleanAddress)
-        formControl.setValue('forwarding.ForwardInternal', '')
-      } else {
-        formControl.setValue('forwarding.ForwardInternal', '')
-        formControl.setValue('forwarding.ForwardExternal', '')
-      }
-
+      const forwardingContact = currentSettings.ForwardingContact
+      const internalAddress = forwardingContact?.id
+        ? {
+            label: `${forwardingContact.displayName} (${forwardingContact.mail}) - Contact`,
+            value: forwardingContact.id,
+          }
+        : cleanAddress
       const mailbox = [].concat(currentSettings.Mailbox || [])[0]
-      formControl.setValue('attributeRows', buildCustomAttributeRows(mailbox))
+
+      // Another choice clears the address, so the choice and the addresses are kept or loaded together
+      const target = {
+        'forwarding.forwardOption': forwardingType,
+        'forwarding.ForwardInternal': forwardingType === 'internalAddress' ? internalAddress : '',
+        'forwarding.ForwardExternal': forwardingType === 'ExternalAddress' ? cleanAddress : '',
+      }
+      if (!Object.keys(target).some(isUnsaved)) {
+        Object.entries(target).forEach(([name, value]) => loadSetting(name, value))
+      }
+      loadSetting('forwarding.KeepCopy', forwardAndDeliver === true)
+      loadSetting('recipientLimits.MaxRecipients', mailbox?.RecipientLimits || 500)
+
+      const attributeRows = buildCustomAttributeRows(mailbox)
+      const loadedRows = loadedSettings.current.attributeRows
+      if (!isEqual(attributeRows, loadedRows)) {
+        formControl.setValue(
+          'attributeRows',
+          loadedRows
+            ? mergeAttributeRows(formControl.getValues('attributeRows'), loadedRows, attributeRows)
+            : attributeRows
+        )
+        loadedSettings.current.attributeRows = attributeRows
+      }
     }
-  }, [userRequest.isSuccess, userRequest.dataUpdatedAt, formControl])
+  }, [userRequest.isSuccess, userRequest.data])
 
   const title = graphUserRequest.isSuccess ? graphUserRequest.data?.[0]?.displayName : 'Loading...'
 
@@ -1878,6 +1921,7 @@ const Page = () => {
                       isFetching={userRequest.isFetching}
                       formControl={formControl}
                       oooRequest={oooRequest}
+                      onSaved={(card, values) => set(loadedSettings.current, card, values)}
                     />
                   </Stack>
                 </Grid>

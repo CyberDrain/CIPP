@@ -48,6 +48,8 @@ function New-CIPPBecEvidencePackage {
             elseif ($Value -is [string] -or $Value -is [ValueType]) { $Value }
             elseif ($Value -is [System.Collections.IEnumerable]) { @($Value | ForEach-Object { if ($_ -is [string] -or $_ -is [ValueType]) { $_ } else { ConvertTo-Json -InputObject $_ -Compress -Depth 5 } }) -join '; ' }
             else { ConvertTo-Json -InputObject $Value -Compress -Depth 5 }
+            # attacker-chosen text (inbox rule names, subjects) must not run as a formula when the CSV is opened in Excel
+            if ($Out[$Property.Name] -is [string] -and $Out[$Property.Name] -match '^[=+\-@\t\r]') { $Out[$Property.Name] = "'" + $Out[$Property.Name] }
         }
         [pscustomobject]$Out
     }

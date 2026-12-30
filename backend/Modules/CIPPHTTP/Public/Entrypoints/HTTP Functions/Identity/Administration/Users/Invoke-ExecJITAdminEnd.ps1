@@ -39,12 +39,18 @@ function Invoke-ExecJITAdminEnd {
             throw [System.ArgumentException]::new("The JIT Admin expiration does not belong to tenant $TenantFilter, so nothing was changed.")
         }
 
-        # Ending before the start has run would let the start grant the roles afterwards with nothing left to remove them
-        $Schema = Get-CIPPSchemaExtensions | Where-Object { $_.id -match '_cippUser' } | Select-Object -First 1
-        $User = New-GraphGetRequest -uri "https://graph.microsoft.com/beta/users/$([uri]::EscapeDataString($UserLabel))?`$select=id,userPrincipalName,$($Schema.id)" -tenantid $TenantFilter
-        if ($User.($Schema.id).jitAdminEnabled -ne $true) {
-            throw [System.ArgumentException]::new("The JIT Admin for $UserLabel has not started yet or has already ended, so nothing was changed.")
+        # Ending before the start has run would let the start grant the roles afterwards with nothing left to remove them.
+        # Check this grant's own enable task (same user and end time): the user can hold other JIT admins at the same time.
+        $EnableTasks = Get-CIPPAzDataTableEntity @Table -Filter "PartitionKey eq 'ScheduledTask' and Name eq 'JIT Admin (enable): $($UserLabel -replace "'", "''")'" -Property PartitionKey, RowKey, Tenant, TaskState, Parameters
+        foreach ($EnableTask in $EnableTasks) {
+            if ($EnableTask.TaskState -notin @('Planned', 'Failed - Planned', 'Pending', 'Running')) { continue }
+            $EnableParameters = try { $EnableTask.Parameters | ConvertFrom-Json } catch { $null }
+            $EnableEnd = try { ([datetimeoffset]$EnableParameters.Expiration).ToUnixTimeSeconds() } catch { $null }
+            if ($TenantLookup["$($EnableTask.Tenant)"].customerId -eq $TenantLookup["$TenantFilter"].customerId -and $EnableEnd -eq [int64]$Task.ScheduledTime) {
+                throw [System.ArgumentException]::new("The JIT Admin for $UserLabel has not started yet, so nothing was changed.")
+            }
         }
+        $User = New-GraphGetRequest -uri "https://graph.microsoft.com/v1.0/users/$([uri]::EscapeDataString($UserLabel))?`$select=id,userPrincipalName" -tenantid $TenantFilter
 
         # A failed expiration of an earlier JIT admin would mark the current one as ended and leave its access in place
         if ($Task.TaskState -eq 'Failed') {

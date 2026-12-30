@@ -68,6 +68,7 @@ const site = (name, rootWebTemplate = 'Communication site') => ({
 })
 const alpha = site('Alpha')
 const bravo = site('Bravo')
+const team = site('Team', 'Group')
 
 const pages = [
   ['SharePoint', SharePointPage, 'Edit Site'],
@@ -229,5 +230,32 @@ describe.each(pages)('Edit site on the %s page', (_, Page, label) => {
     const { dialog } = await openDialog(Page, label, alpha)
     await dialog.findByText(/Failed to load site properties/)
     expect(dialog.getByRole('button', { name: 'Confirm' })).toBeDisabled()
+  })
+})
+
+describe('Bulk edit of a group-connected and another site', () => {
+  const hiddenForGroupSites = [
+    'SharingDomainRestrictionMode',
+    'OverrideTenantAnonymousLinkExpirationPolicy',
+    'InheritVersionPolicyFromTenant',
+  ]
+  // the first site decides which fields the dialog shows
+  it.each([
+    ['leaves out settings the dialog hides', [team, bravo], []],
+    ['sends settings the dialog shows', [bravo, team], hiddenForGroupSites],
+  ])('%s for the other site', async (_, rows, sent) => {
+    loadsProperties()
+    const { user, dialog } = await openDialog(SharePointPage, 'Edit Site', rows)
+    const confirm = dialog.getByRole('button', { name: 'Confirm' })
+    await waitFor(() => expect(confirm).toBeEnabled())
+    await user.click(confirm)
+
+    await waitFor(() => expect(posted()).toHaveLength(2))
+    const sentTo = (site) => {
+      const body = posted().find((b) => b.SiteUrl === site.webUrl)
+      return hiddenForGroupSites.filter((key) => key in body)
+    }
+    expect(sentTo(bravo)).toEqual(sent)
+    expect(sentTo(team)).toEqual([])
   })
 })

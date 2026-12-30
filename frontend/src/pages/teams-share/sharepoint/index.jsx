@@ -416,10 +416,11 @@ const Page = () => {
       customDataformatter: (row, action, formData) => {
         const v = (x) => (x && typeof x === 'object' && 'value' in x ? x.value : x)
         const isBulk = Array.isArray(row) && row.length > 1
-        // isGroupSite is evaluated per site: a selection can mix group-backed and classic
-        // sites, and the group-backed ones reject the properties guarded below.
+        // A selection can mix group-backed and classic sites. The group-backed ones reject the
+        // properties guarded below, and the form hides them when its first site is group-backed.
+        const formIsGroupSite = (Array.isArray(row) ? row[0] : row)?.rootWebTemplate === 'Group'
         const formatRow = (siteRow) => {
-          const isGroupSite = siteRow?.rootWebTemplate === 'Group'
+          const isGroupSite = formIsGroupSite || siteRow?.rootWebTemplate === 'Group'
           const payload = {
             ...tenantScope(siteRow.Tenant ?? tenantFilter),
             SiteUrl: siteRow.webUrl,

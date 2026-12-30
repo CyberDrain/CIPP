@@ -104,6 +104,8 @@ export const CippWizardDevicePrepImport = (props) => {
 
   const handleFileSelect = (event) => {
     const file = event.target.files[0]
+    // Without this the browser ignores a corrected file with the same name
+    event.target.value = ''
     if (file) {
       const reader = new FileReader()
       reader.onload = (e) => {

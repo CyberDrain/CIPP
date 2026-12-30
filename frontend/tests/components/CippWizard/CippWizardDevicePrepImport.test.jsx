@@ -177,4 +177,19 @@ describe('CippWizardDevicePrepImport CSV import', () => {
     expect(screen.getByRole('button', { name: 'delete SN002' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'delete SN003' })).toBeInTheDocument()
   }, 30000)
+
+  // user-event skips a file the input already holds, as a browser does for the same path
+  it('reads a file again when it is picked a second time', async () => {
+    const user = userEvent.setup()
+    const { container } = renderWithProviders(<Harness />)
+    const input = container.querySelector('input[type="file"]')
+    const file = new File(['Dell,XPS 13,SN001\n'], 'identifiers.csv', { type: 'text/csv' })
+
+    await user.upload(input, file)
+    await user.click(await screen.findByRole('button', { name: 'delete SN001' }))
+    expect(screen.queryByRole('button', { name: 'delete SN001' })).not.toBeInTheDocument()
+
+    await user.upload(input, file)
+    expect(await screen.findByRole('button', { name: 'delete SN001' })).toBeInTheDocument()
+  }, 30000)
 })

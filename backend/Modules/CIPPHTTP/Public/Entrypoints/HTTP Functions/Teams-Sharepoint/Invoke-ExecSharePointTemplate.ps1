@@ -18,6 +18,16 @@ function Invoke-ExecSharePointTemplate {
     $User = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($Headers.'x-ms-client-principal')) | ConvertFrom-Json
 
     $Action = $Request.Query.Action ?? $Request.Body.Action
+    $CanWrite = switch ($Action) {
+        'Save' { Test-CippTemplateWriteAccess -PartitionKey 'SharePointTemplate' -RowKey $Request.Body.TemplateId }
+        'Delete' { Test-CippTemplateWriteAccess }
+    }
+    # -contains: a body can send Action as a list, and the switch below runs every entry.
+    if ($CanWrite -contains $false) {
+        $Result = 'Roles limited to specific tenants cannot change or remove shared templates.'
+        Write-LogMessage -headers $Headers -API $APIName -tenant 'Global' -message $Result -Sev 'Warning'
+        return ([HttpResponseContext]@{ StatusCode = [HttpStatusCode]::Forbidden; Body = @{ Results = $Result } })
+    }
     $StatusCode = [HttpStatusCode]::OK
 
     switch ($Action) {

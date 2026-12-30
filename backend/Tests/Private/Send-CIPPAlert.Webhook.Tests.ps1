@@ -11,13 +11,13 @@ BeforeAll {
     function Remove-ExtensionAPIKey { param($Extension) }
     function Write-LogMessage { param($API, $tenant, $message, $sev, $headers, $LogData) }
     function Get-CIPPTextReplacement { param($TenantFilter, $Text, [switch]$EscapeForJson) $Text }
-    function Get-CippException { param($Exception) @{ NormalizedError = "$Exception" } }
+    function Get-NormalizedError { param($message) $message }
     # A plain function, not a Mock: the status and header variables must land in the caller's scope.
     function Invoke-CIPPRestMethod {
         param($Uri, $Method, $Body, $Headers, $ContentType, $StatusCodeVariable, $ResponseHeadersVariable, [switch]$SkipHttpErrorCheck, $MaximumRedirection)
         $script:Sent.Add([pscustomobject]@{ Uri = $Uri; Method = $Method; Body = $Body; Headers = $Headers; MaximumRedirection = $MaximumRedirection })
         $Status = if ($script:Statuses.Count) { $script:Statuses.Dequeue() } else { 200 }
-        if ($Status -is [System.Exception]) { throw $Status }
+        if ($Status -is [System.Exception] -or $Status -is [System.Management.Automation.ErrorRecord]) { throw $Status }
         $Next = $script:Redirects[$Uri]
         Set-Variable -Name $StatusCodeVariable -Value $(if ($Next) { $script:RedirectStatus } else { $Status }) -Scope 1
         Set-Variable -Name $ResponseHeadersVariable -Value $(if ($Next) { @{ Location = $Next } } else { @{} }) -Scope 1
@@ -25,6 +25,7 @@ BeforeAll {
     function Get-ExtensionAPIKey { param($Extension, $Address) "placeholder-secret-for-$Address" }
 
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Assert-CIPPWebhookDestination.ps1')
+    . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/GraphHelper/Get-CippException.ps1')
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Send-CIPPAlert.ps1')
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Set-CIPPNotificationConfig.ps1')
 }
@@ -183,6 +184,51 @@ Describe 'Send-CIPPAlert -Type webhook' {
         $script:Statuses.Enqueue([System.Net.Http.HttpRequestException]::new('No such host is known.'))
         Send-CIPPAlert -Type 'webhook' -Title 'T' -JSONContent '{"a":1}' -TenantFilter 'contoso.onmicrosoft.com' | Should -Match 'status code: 200'
         $script:Sent.Count | Should -Be 2
+    }
+
+    It 'names only the host of the webhook in logs and in the result when the receiver <Name>' -ForEach @(
+        @{ Name = 'accepts it'; Answers = @(200); Sends = 1 }
+        @{ Name = 'refuses it'; Answers = @(404); Sends = 1 }
+        @{ Name = 'fails every attempt'; Answers = @(500, 500, 500, 500); Sends = 4 }
+        @{ Name = 'times out'; Answers = @('timeout'); Sends = 1 }
+        @{ Name = 'times out after a redirect'; Answers = @(200, 'timeout'); Sends = 2; Redirect = 'https://1.1.1.1/moved%20here/placeholder-secret-path-0123456789' }
+    ) {
+        $Url = 'https://8.8.8.8/services/placeholder-secret-path-0123456789'
+        $script:Config = [pscustomobject]@{ webhook = $Url }
+        if ($Redirect) { $script:Redirects = @{ $Url = $Redirect } }
+        foreach ($Answer in $Answers) {
+            if ($Answer -eq 'timeout') {
+                # The error Invoke-CIPPRestMethod raises on a timeout: the URL is in the message and is the target object.
+                $Called = [uri]($Redirect ?? $Url)
+                $Answer = [System.Management.Automation.ErrorRecord]::new([System.TimeoutException]::new("The request to '$Called' timed out after 100s."), 'RequestTimeout', 'OperationTimeout', $Called)
+            }
+            $script:Statuses.Enqueue($Answer)
+        }
+        $script:Logged = [System.Collections.Generic.List[string]]::new()
+        Mock Write-LogMessage { $script:Logged.Add("$message $($LogData | ConvertTo-Json -Depth 5)") }
+
+        $Result = Send-CIPPAlert -Type 'webhook' -Title 'T' -JSONContent '{"a":1}' -TenantFilter 'contoso.onmicrosoft.com' -InformationVariable Info 6>$null
+
+        $script:Sent[0].Uri | Should -Be $Url
+        $script:Sent.Count | Should -Be $Sends
+        $script:Logged.Count | Should -BeGreaterThan 0
+        $script:Logged[-1] | Should -Match '"WebhookUrl":\s*"8\.8\.8\.8"'
+        # The tail too: PowerShell shortens the error target by cutting out the middle.
+        "$Result $($script:Logged) $Info" | Should -Not -Match 'services|moved|0123456789'
+        $Result | Should -Match '8\.8\.8\.8|1\.1\.1\.1'
+    }
+
+    It 'names only the host in the verbose stream' {
+        $script:Config = [pscustomobject]@{ webhook = 'https://8.8.8.8/services/placeholder-secret-path' }
+        $Output = Send-CIPPAlert -Type 'webhook' -Title 'T' -JSONContent '{"a":1}' -TenantFilter 'contoso.onmicrosoft.com' -Verbose 4>&1 | Out-String
+        $Output | Should -Match 'Sending webhook'
+        $Output | Should -Not -Match 'placeholder-secret-path'
+    }
+
+    It 'logs the host of the alternate webhook when that is the one refused' {
+        Mock Write-LogMessage { $script:LoggedHost = $LogData.WebhookUrl }
+        $null = Send-CIPPAlert -Type 'webhook' -Title 'T' -JSONContent '{"a":1}' -TenantFilter 'contoso.onmicrosoft.com' -altWebhook 'https://10.0.0.5/hook'
+        $script:LoggedHost | Should -Be '10.0.0.5'
     }
 
     It 'does not retry a response without a status code' {

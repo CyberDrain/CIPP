@@ -27,4 +27,14 @@ Describe 'Invoke-CIPPStandardMailboxRecipientLimits' {
         Should -Invoke Set-CIPPStandardsCompareField -Times 0
         Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $Sev -eq 'Error' -and $Message -like '*HTTP 401*' }
     }
+
+    # The bulk helper indexes what it gets, and indexing a lone hashtable sends a request without a cmdlet.
+    It 'sends the update as a list when exactly one mailbox needs it' {
+        Mock New-ExoBulkRequest { [pscustomobject]@{ UserPrincipalName = 'one@contoso.com'; Identity = 'one'; RecipientLimits = '400' } } -ParameterFilter { $cmdletArray[0].CmdletInput.CmdletName -eq 'Get-Mailbox' }
+        Mock New-ExoBulkRequest {}
+        Invoke-CIPPStandardMailboxRecipientLimits -Tenant 'contoso.com' -Settings @{ RecipientLimit = 500; remediate = $true }
+        Should -Invoke New-ExoBulkRequest -Times 1 -Exactly -ParameterFilter {
+            $cmdletArray[0].CmdletInput.CmdletName -eq 'Set-Mailbox' -and $cmdletArray[0].CmdletInput.Parameters.Identity -eq 'one'
+        }
+    }
 }

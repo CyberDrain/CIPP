@@ -13565,9 +13565,6 @@
                   },
                   "tenantID": {
                     "type": "string"
-                  },
-                  "userPrincipalName": {
-                    "type": "string"
                   }
                 }
               }
@@ -13590,6 +13587,9 @@
                 }
               }
             }
+          },
+          "207": {
+            "description": "Partial success - some items failed; per-item results are in the body"
           },
           "401": {
             "description": "Unauthorized - invalid or missing bearer token"
@@ -33728,10 +33728,7 @@
             "bearerAuth": []
           }
         ],
-        "x-cipp-role": "Identity.Role.ReadWrite",
-        "x-cipp-reads-via": [
-          "Set-CIPPUserJITAdmin"
-        ]
+        "x-cipp-role": "Identity.Role.ReadWrite"
       }
     },
     "/api/ExecJITAdminEnd": {
@@ -33741,7 +33738,7 @@
         "tags": [
           "Identity > Administration > Users"
         ],
-        "description": "Ends a JIT admin early by starting its planned expiration now. Refused while the JIT admin has not started yet.",
+        "description": "Ends a JIT admin early by starting its planned expiration now, or starts an expiration that failed again. Refused while the JIT admin has not started yet.",
         "requestBody": {
           "required": true,
           "content": {
@@ -35847,7 +35844,8 @@
                           "description": "Handle tag modifications - need to get current policy first for add/remove operations"
                         },
                         "RetentionPolicyTagLinks": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "An empty list removes every tag"
                         }
                       }
                     },

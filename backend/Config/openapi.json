@@ -51650,6 +51650,10 @@
                     "type": "string",
                     "description": "Base64 of the block, when it is not sent as a raw body"
                   },
+                  "GUID": {
+                    "type": "string",
+                    "description": "The application template being edited, when the upload replaces the package that template already uses"
+                  },
                   "index": {
                     "type": "string",
                     "description": "Zero-based block number; packages are capped below 4 GiB, 512 blocks of 8 MB"
@@ -51686,6 +51690,15 @@
           {
             "name": "capabilities",
             "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "GUID",
+            "in": "query",
+            "description": "The application template being edited, when the upload replaces the package that template already uses",
             "required": false,
             "schema": {
               "type": "string"

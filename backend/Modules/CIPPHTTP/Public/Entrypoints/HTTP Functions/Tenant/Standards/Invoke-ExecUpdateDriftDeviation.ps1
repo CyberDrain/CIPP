@@ -91,9 +91,10 @@ function Invoke-ExecUpdateDriftDeviation {
                 } elseif ($Deviation.standardName -like 'IntuneTemplates.*' -and $Policy) {
                     Get-CIPPURLName -Template $Policy
                 }
-                $PolicyId = [guid]::Empty
-                if (-not $URLName -or -not [guid]::TryParse([string]$Policy.id, [ref]$PolicyId)) {
-                    $Refusal = "Refused to delete '$($Deviation.standardName)': only Intune and Conditional Access policies reported by drift can be deleted, and the policy ID must be a GUID."
+                # App protection policy IDs are a GUID with a T_ prefix.
+                $PolicyId = [string]$Policy.id
+                if (-not $URLName -or $PolicyId -notmatch '^(T_)?[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$') {
+                    $Refusal = "Refused to delete '$($Deviation.standardName)': only Intune and Conditional Access policies reported by drift can be deleted, and the policy ID must be a GUID, optionally prefixed with T_."
                     Write-LogMessage -tenant $TenantFilter -Headers $Request.Headers -API $APINAME -message $Refusal -Sev 'Warning'
                     return ([HttpResponseContext]@{
                             StatusCode = [HttpStatusCode]::BadRequest

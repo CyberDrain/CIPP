@@ -85,6 +85,22 @@ Describe 'Invoke-ExecUpdateDriftDeviation deniedDelete' {
         Should -Invoke Set-CIPPDriftDeviation -Times 1 -Exactly
     }
 
+    It 'deletes an app protection policy whose ID has the T_ prefix' {
+        $Response = Invoke-Delete 'IntuneTemplates.x' @{ id = "T_$($script:PolicyId)"; URLName = 'deviceAppManagement/managedAppPolicies' }
+
+        $Response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::OK)
+        Should -Invoke New-GraphPostRequest -Times 1 -Exactly -ParameterFilter {
+            $uri -eq "https://graph.microsoft.com/beta/deviceAppManagement/managedAppPolicies/T_$($script:PolicyId)"
+        }
+    }
+
+    It 'refuses any other prefix on the ID' {
+        $Response = Invoke-Delete 'IntuneTemplates.x' @{ id = "X_$($script:PolicyId)"; URLName = 'deviceAppManagement/managedAppPolicies' }
+
+        $Response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::BadRequest)
+        Should -Invoke New-GraphPostRequest -Times 0 -Exactly
+    }
+
     It 'deletes a Conditional Access policy whatever urlName is sent' {
         $null = Invoke-Delete 'ConditionalAccessTemplates.x' @{ id = $script:PolicyId; URLName = 'groups' }
 

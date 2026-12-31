@@ -410,6 +410,11 @@ export const getCippFormatting = (
     )
   }
 
+  // Raw byte counts keep the column's numeric sort; only the cell shows the unit.
+  if (cellName === 'BytesWritten' || cellName === 'BytesRead' || cellName === 'EgressToday') {
+    return formatCellText(data === null || data === undefined ? '—' : formatBytes(data), isText)
+  }
+
   if (
     cellName === 'prohibitSendReceiveQuotaInBytes' ||
     cellName === 'storageUsedInBytes' ||

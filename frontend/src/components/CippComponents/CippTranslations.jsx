@@ -219,6 +219,8 @@ export const CippTranslations = {
   ExecutedRequests: 'Executed',
   ServedRequests: 'Served (incl. cached)',
   EgressToday: 'Egress Today',
+  BytesWritten: 'Written',
+  BytesRead: 'Read',
   CacheHitPct: 'Cache Hit %',
   // Alert lifecycle
   CmdletName: 'Alert',

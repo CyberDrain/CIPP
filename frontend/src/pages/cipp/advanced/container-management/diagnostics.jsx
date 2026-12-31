@@ -218,7 +218,7 @@ const ApiClientsCard = ({ buckets, hours, egressClients, isFetching, refreshFunc
         ...c,
         Client: c.AppName || c.AppId,
         ExecutedRequests: c.Count,
-        ...(egress ? { ServedRequests: egress.Requests, EgressToday: formatBytes(egress.Bytes) } : {}),
+        ...(egress ? { ServedRequests: egress.Requests, EgressToday: egress.Bytes } : {}),
       };
     });
     const egressOnly = Array.from(egressById.values()).map((c) => ({
@@ -227,7 +227,7 @@ const ApiClientsCard = ({ buckets, hours, egressClients, isFetching, refreshFunc
       Client: c.AppName || c.AppId,
       ExecutedRequests: 0,
       ServedRequests: c.Requests,
-      EgressToday: formatBytes(c.Bytes),
+      EgressToday: c.Bytes,
       SharePct: 0,
     }));
     return logRows.concat(egressOnly);
@@ -302,15 +302,15 @@ const StorageActivityCard = ({ hours }) => {
       (storageQuery.data?.Results?.Tables ?? []).map((t) => ({
         Table: t.Table,
         Requests: t.Requests,
-        Written: formatBytes(t.BytesSent),
-        Read: formatBytes(t.BytesReceived),
+        BytesWritten: t.BytesSent,
+        BytesRead: t.BytesReceived,
         Errors: t.Errors,
         Throttled: t.Throttled,
         Methods: (t.Methods ?? []).map((m) => ({
           Operation: m.Method,
           Requests: m.Requests,
-          Written: formatBytes(m.BytesSent),
-          Read: formatBytes(m.BytesReceived),
+          BytesWritten: m.BytesSent,
+          BytesRead: m.BytesReceived,
           Errors: m.Errors,
           Throttled: m.Throttled,
         })),
@@ -454,7 +454,7 @@ const StorageActivityCard = ({ hours }) => {
       <CippDataTable
         title="Storage Activity"
         data={rows}
-        simpleColumns={["Table", "Requests", "Written", "Read", "Errors", "Throttled"]}
+        simpleColumns={["Table", "Requests", "BytesWritten", "BytesRead", "Errors", "Throttled"]}
         isFetching={storageQuery.isFetching}
         refreshFunction={storageQuery.refetch}
         offCanvasOnRowClick={true}
@@ -483,8 +483,8 @@ const StorageActivityCard = ({ hours }) => {
                   simpleColumns={[
                     "Operation",
                     "Requests",
-                    "Written",
-                    "Read",
+                    "BytesWritten",
+                    "BytesRead",
                     "Errors",
                     "Throttled",
                   ]}

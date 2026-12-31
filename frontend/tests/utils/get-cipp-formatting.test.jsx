@@ -18,6 +18,12 @@ describe('getCippFormatting (text mode)', () => {
     expect(getCippFormatting(null, 'packageSizeInBytes', 'text')).toBe('—')
   })
 
+  it('formats raw diagnostics byte counts so the column still sorts numerically', () => {
+    expect(getCippFormatting(977, 'BytesWritten', 'text')).toBe('977.0 B')
+    expect(getCippFormatting(959488, 'BytesRead', 'text')).toBe('937.0 KB')
+    expect(getCippFormatting(undefined, 'EgressToday', 'text')).toBe('—')
+  })
+
   it('formats percentage columns with a % suffix', () => {
     expect(getCippFormatting(75, 'alignmentScore', 'text')).toBe('75%')
     expect(getCippFormatting(42, 'combinedAlignmentScore', 'text')).toBe('42%')

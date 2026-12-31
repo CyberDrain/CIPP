@@ -139,8 +139,23 @@ function Invoke-ExecCombinedSetup {
             }
         }
         if ($Request.body.email -or $Request.body.webhook) {
-            #create hashtable from pscustomobject
-            $notificationConfig = $request.body | Select-Object email, webhook, onepertenant, logsToInclude, sendtoIntegration, @{ Name = 'sev'; Expression = { $_.Severity.value -join ',' } } | ConvertTo-Json | ConvertFrom-Json -AsHashtable
+            # Every field the notification form sends: the config row is written whole, so a field left out is cleared.
+            $notificationConfig = @{
+                email                  = $Request.Body.email
+                webhook                = $Request.Body.webhook
+                webhookAuthType        = $Request.Body.webhookAuthType.value
+                webhookAuthToken       = $Request.Body.webhookAuthToken
+                webhookAuthUsername    = $Request.Body.webhookAuthUsername
+                webhookAuthPassword    = $Request.Body.webhookAuthPassword
+                webhookAuthHeaderName  = $Request.Body.webhookAuthHeaderName
+                webhookAuthHeaderValue = $Request.Body.webhookAuthHeaderValue
+                webhookAuthHeaders     = $Request.Body.webhookAuthHeaders
+                onepertenant           = $Request.Body.onePerTenant
+                logsToInclude          = $Request.Body.logsToInclude
+                sendtoIntegration      = $Request.Body.sendtoIntegration
+                UseStandardizedSchema  = [boolean]$Request.Body.UseStandardizedSchema
+                sev                    = $Request.Body.Severity.value -join ','
+            }
             $notificationResults = Set-CIPPNotificationConfig @notificationConfig
             $Results.add($notificationResults)
             if ($notificationResults -like 'Failed*') {

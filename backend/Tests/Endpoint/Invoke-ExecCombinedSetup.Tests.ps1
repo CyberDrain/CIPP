@@ -39,4 +39,28 @@ Describe 'Invoke-ExecCombinedSetup notifications' {
         $script:Saved.email | Should -Be 'alerts@example.com'
         $script:Saved.Severity | Should -Be 'Error,Critical'
     }
+
+    It 'keeps the webhook authentication and payload schema' {
+        Mock Get-CIPPAzDataTableEntity {
+            [pscustomobject]@{ webhook = 'https://hooks.example.com/cipp'; webhookAuthType = 'bearer'; webhookAuthToken = 'SentToKeyVault' }
+        }
+        $Body = @{
+            selectedOption        = 'FirstSetup'
+            webhook               = 'https://hooks.example.com/cipp'
+            webhookAuthType       = @{ label = 'Bearer Token'; value = 'bearer' }
+            webhookAuthToken      = 'SentToKeyVault'
+            UseStandardizedSchema = $true
+            onePerTenant          = $true
+            Severity              = @(@{ label = 'Alert'; value = 'Alert' })
+        } | ConvertTo-Json -Depth 5 | ConvertFrom-Json
+        $Request = [pscustomobject]@{ Params = @{ CIPPEndpoint = 'ExecCombinedSetup' }; Headers = @{}; Body = $Body }
+
+        $Response = Invoke-ExecCombinedSetup -Request $Request
+
+        $Response.Body | Should -Contain 'Successfully set the configuration'
+        $script:Saved.webhookAuthType | Should -Be 'bearer'
+        $script:Saved.webhookAuthToken | Should -Be 'SentToKeyVault'
+        $script:Saved.UseStandardizedSchema | Should -BeTrue
+        $script:Saved.onePerTenant | Should -BeTrue
+    }
 }

@@ -97,7 +97,7 @@ Function Invoke-ListUsers {
             $ByTenant = Get-CIPPDbItem -TenantFilter $(if ($TenantFilter -eq 'AllTenants') { 'allTenants' } else { $TenantFilter }) -Type 'Users' -ByTenant
             $Rows = foreach ($Tenant in @($ByTenant.Keys)) { $ByTenant[$Tenant] }
         }
-        if ($TenantFilter -ne 'AllTenants' -and -not $Request.Query.nextLink -and -not $Rows -and -not $NextToken) {
+        if ($TenantFilter -ne 'AllTenants' -and -not $Request.Query.nextLink -and -not $Rows -and -not $NextToken -and -not (Get-CIPPDbItem -TenantFilter $TenantFilter -Type 'Users' -CountsOnly)) {
             return ([HttpResponseContext]@{
                     StatusCode = [HttpStatusCode]::InternalServerError
                     Body       = @{ Error = "No user data found in reporting database for $TenantFilter. Sync the report data first." }

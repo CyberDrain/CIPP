@@ -50,10 +50,12 @@ function Get-CIPPMailboxForwardingReport {
         }
 
         # Get mailboxes from reporting DB
-        $MailboxItems = $(if ($DbItems) { $DbItems['Mailboxes'] } else { Get-CIPPDbItem -TenantFilter $TenantFilter -Type 'Mailboxes' }) | Where-Object { $_.RowKey -ne 'Mailboxes-Count' }
+        $MailboxItems = if ($DbItems) { $DbItems['Mailboxes'] } else { Get-CIPPDbItem -TenantFilter $TenantFilter -Type 'Mailboxes' }
         if (-not $MailboxItems) {
             throw 'No mailbox data found in reporting database. Sync the mailbox data first.'
         }
+        # A count row on its own means the tenant was synced and has none
+        $MailboxItems = $MailboxItems | Where-Object { $_.RowKey -ne 'Mailboxes-Count' }
 
         # Get the most recent cache timestamp
         $CacheTimestamp = ($MailboxItems | Where-Object { $_.Timestamp } | Sort-Object Timestamp -Descending | Select-Object -First 1).Timestamp

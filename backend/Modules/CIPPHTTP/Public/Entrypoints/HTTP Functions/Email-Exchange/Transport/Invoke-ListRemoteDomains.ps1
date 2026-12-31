@@ -36,7 +36,7 @@ function Invoke-ListRemoteDomains {
             }
             # -ByTenant returns an ordered domain -> rows dictionary for the caller's tenants, read one partition at a time
             $ByTenant = Get-CIPPDbItem -TenantFilter $TenantFilter -Type 'ExoRemoteDomain' -ByTenant
-            if ($TenantFilter -ne 'AllTenants' -and $ByTenant.PSBase.Count -eq 0) {
+            if ($TenantFilter -ne 'AllTenants' -and $ByTenant.PSBase.Count -eq 0 -and -not (Get-CIPPDbItem -TenantFilter $TenantFilter -Type 'ExoRemoteDomain' -CountsOnly)) {
                 throw [System.Management.Automation.ItemNotFoundException]::new("No remote domains cached for $TenantFilter. Sync the report data first.")
             }
             $Results = foreach ($Tenant in $ByTenant.PSBase.Keys) {

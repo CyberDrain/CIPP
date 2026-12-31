@@ -50,10 +50,12 @@ function Get-CIPPSharedMailboxAccountEnabledReport {
         }
 
         # Mailboxes cache identifies which mailboxes are shared (recipientTypeDetails) and the join key (UPN)
-        $MailboxItems = $(if ($DbItems) { $DbItems['Mailboxes'] } else { Get-CIPPDbItem -TenantFilter $TenantFilter -Type 'Mailboxes' }) | Where-Object { $_.RowKey -ne 'Mailboxes-Count' }
+        $MailboxItems = if ($DbItems) { $DbItems['Mailboxes'] } else { Get-CIPPDbItem -TenantFilter $TenantFilter -Type 'Mailboxes' }
         if (-not $MailboxItems) {
             throw 'No mailbox data found in reporting database. Sync the report data first.'
         }
+        # A count row on its own means the tenant was synced and has none
+        $MailboxItems = $MailboxItems | Where-Object { $_.RowKey -ne 'Mailboxes-Count' }
 
         # Users cache carries the account/license fields the live endpoint pulls from Graph /users
         $UserItems = Get-CIPPDbItem -TenantFilter $TenantFilter -Type 'Users' | Where-Object { $_.RowKey -ne 'Users-Count' }

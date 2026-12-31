@@ -48,7 +48,7 @@ function Get-CIPPMFAStateReport {
     try {
         if ($PageSize -gt 0) {
             $Page = Get-CIPPDbItemPage -TenantFilter $TenantFilter -Type 'MFAState' -PageSize $PageSize -ContinuationToken $ContinuationToken
-            if ($TenantFilter -ne 'AllTenants' -and -not $ContinuationToken -and @($Page.Items).Count -eq 0 -and -not $Page.NextToken) {
+            if ($TenantFilter -ne 'AllTenants' -and -not $ContinuationToken -and @($Page.Items).Count -eq 0 -and -not $Page.NextToken -and -not (Get-CIPPDbItem -TenantFilter $TenantFilter -Type 'MFAState' -CountsOnly)) {
                 throw 'No MFA state data found in reporting database. Sync the report data first.'
             }
             # Same memory discipline as the unpaged path below: hashtables, no Add-Member.
@@ -125,6 +125,10 @@ function Get-CIPPMFAStateReport {
         # Get MFA state from reporting DB. The count row is filtered inside the projection
         # loop below rather than in a separate pass over every row.
         $MFAItems = @(Get-CIPPDbItem -TenantFilter $TenantFilter -Type 'MFAState')
+        # Checked before the count row is dropped: on its own it means the tenant was synced and has none
+        if ($MFAItems.Count -eq 0) {
+            throw 'No MFA state data found in reporting database. Sync the report data first.'
+        }
 
         # Most recent cache timestamp, in a single pass. Sorting every row just to take
         # the first one was about a second of pure overhead on a large tenant.
@@ -172,10 +176,6 @@ function Get-CIPPMFAStateReport {
             $AllMFAState.Add($MFAUser)
         }
         $MFAItems = $null
-
-        if ($AllMFAState.Count -eq 0) {
-            throw 'No MFA state data found in reporting database. Sync the report data first.'
-        }
 
         # Sort by DisplayName with the keys extracted once.
         #

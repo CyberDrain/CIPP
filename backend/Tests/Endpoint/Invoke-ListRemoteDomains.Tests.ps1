@@ -7,7 +7,7 @@ BeforeAll {
         $TypeAccelerators::Add('HttpStatusCode', [System.Net.HttpStatusCode])
     }
     function New-ExoRequest { param($tenantid, $cmdlet) }
-    function Get-CIPPDbItem { param($TenantFilter, $Type, [switch]$ByTenant) }
+    function Get-CIPPDbItem { param($TenantFilter, $Type, [switch]$ByTenant, [switch]$CountsOnly) }
     function Get-CIPPReportPage { param($TenantFilter, $Type, $PageSize, $ContinuationToken, $Report) }
     function Get-NormalizedError { param($Message) $Message }
     . (Get-ChildItem -Path (Join-Path $RepoRoot 'Modules') -Recurse -Filter 'Get-CippErrorStatusCode.ps1' -File | Select-Object -First 1 -ExpandProperty FullName)
@@ -56,10 +56,17 @@ Describe 'Invoke-ListRemoteDomains' {
     }
 
     It 'returns 404 when one tenant has nothing cached' {
-        Mock Get-CIPPDbItem { [ordered]@{} }
+        Mock Get-CIPPDbItem { if (-not $CountsOnly) { [ordered]@{} } }
         $Response = Invoke-Endpoint @{ tenantFilter = 'a.com'; UseReportDB = $true }
         $Response.StatusCode | Should -Be 404
         $Response.Body.Results | Should -BeLike '*Sync the report data first*'
+    }
+
+    It 'returns an empty list, not 404, when one tenant was synced and has none' {
+        Mock Get-CIPPDbItem { if ($CountsOnly) { [pscustomobject]@{ RowKey = 'ExoRemoteDomain-Count'; DataCount = 0 } } else { [ordered]@{} } }
+        $Response = Invoke-Endpoint @{ tenantFilter = 'a.com'; UseReportDB = $true }
+        $Response.StatusCode | Should -Be 200
+        @($Response.Body).Count | Should -Be 0
     }
 
     It 'returns an empty list, not 404, when All Tenants has nothing cached' {

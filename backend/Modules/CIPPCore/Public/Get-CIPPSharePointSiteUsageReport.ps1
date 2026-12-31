@@ -49,10 +49,12 @@ function Get-CIPPSharePointSiteUsageReport {
             return $AllResults
         }
 
-        $SiteItems = @(Get-CIPPDbItem -TenantFilter $TenantFilter -Type 'SharePointSiteListing' | Where-Object { $_.RowKey -ne 'SharePointSiteListing-Count' })
+        $SiteItems = @(Get-CIPPDbItem -TenantFilter $TenantFilter -Type 'SharePointSiteListing')
         if (-not $SiteItems) {
             throw 'No SharePoint site listing data found in reporting database. Sync SharePointSiteUsage cache first.'
         }
+        # A count row on its own means the tenant was synced and has none
+        $SiteItems = @($SiteItems | Where-Object { $_.RowKey -ne 'SharePointSiteListing-Count' })
 
         $UsageItems = @(Get-CIPPDbItem -TenantFilter $TenantFilter -Type 'SharePointSiteUsage' | Where-Object { $_.RowKey -ne 'SharePointSiteUsage-Count' })
 

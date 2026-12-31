@@ -29,7 +29,7 @@ function Get-CIPPGuestUsersReport {
 
     if ($PageSize -gt 0) {
         $Page = Get-CIPPDbItemPage -TenantFilter $TenantFilter -Type 'Guests' -PageSize $PageSize -ContinuationToken $ContinuationToken
-        if ($TenantFilter -ne 'AllTenants' -and -not $ContinuationToken -and @($Page.Items).Count -eq 0 -and -not $Page.NextToken) {
+        if ($TenantFilter -ne 'AllTenants' -and -not $ContinuationToken -and @($Page.Items).Count -eq 0 -and -not $Page.NextToken -and -not (Get-CIPPDbItem -TenantFilter $TenantFilter -Type 'Guests' -CountsOnly)) {
             throw "No guest user data found in reporting database for $TenantFilter. Sync the report data first."
         }
         $Results = [System.Collections.Generic.List[PSCustomObject]]::new()
@@ -73,10 +73,12 @@ function Get-CIPPGuestUsersReport {
         return $AllResults
     }
 
-    $Items = $(if ($DbItems) { $DbItems['Guests'] } else { Get-CIPPDbItem -TenantFilter $TenantFilter -Type 'Guests' }) | Where-Object { $_.RowKey -notlike '*-Count' }
+    $Items = if ($DbItems) { $DbItems['Guests'] } else { Get-CIPPDbItem -TenantFilter $TenantFilter -Type 'Guests' }
     if (-not $Items) {
         throw "No guest user data found in reporting database for $TenantFilter. Sync the report data first."
     }
+    # A count row on its own means the tenant was synced and has none
+    $Items = $Items | Where-Object { $_.RowKey -notlike '*-Count' }
 
     $CacheTimestamp = ($Items | Where-Object { $_.Timestamp } | Sort-Object Timestamp -Descending | Select-Object -First 1).Timestamp
 

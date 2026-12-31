@@ -59,10 +59,13 @@ function Get-CIPPCalendarPermissionReport {
         }
 
         # Get mailboxes from reporting DB
-        $MailboxItems = Get-CIPPDbItem -TenantFilter $TenantFilter -Type 'Mailboxes' | Where-Object { $_.RowKey -ne 'Mailboxes-Count' }
+        $MailboxItems = Get-CIPPDbItem -TenantFilter $TenantFilter -Type 'Mailboxes'
         if (-not $MailboxItems) {
             throw 'No mailbox data found in reporting database. Sync the mailbox permissions first.'
         }
+        # Synced with no mailboxes: the permission sync never runs, so there is nothing to report
+        $MailboxItems = $MailboxItems | Where-Object { $_.RowKey -ne 'Mailboxes-Count' }
+        if (-not $MailboxItems) { return @() }
 
         # Get the most recent mailbox cache timestamp
         $MailboxCacheTimestamp = ($MailboxItems | Where-Object { $_.Timestamp } | Sort-Object Timestamp -Descending | Select-Object -First 1).Timestamp

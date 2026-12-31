@@ -29,10 +29,12 @@ function Get-CIPPIntuneApplicationReport {
         return $AllResults
     }
 
-    $Items = $(if ($DbItems) { $DbItems['IntuneApplications'] } else { Get-CIPPDbItem -TenantFilter $TenantFilter -Type 'IntuneApplications' }) | Where-Object { $_.RowKey -notlike '*-Count' }
+    $Items = if ($DbItems) { $DbItems['IntuneApplications'] } else { Get-CIPPDbItem -TenantFilter $TenantFilter -Type 'IntuneApplications' }
     if (-not $Items) {
         throw "No Intune application data found for $TenantFilter. Run a cache sync first."
     }
+    # A count row on its own means the tenant was synced and has none
+    $Items = $Items | Where-Object { $_.RowKey -notlike '*-Count' }
 
     $GroupItems = Get-CIPPDbItem -TenantFilter $TenantFilter -Type 'IntunePolicyGroups' | Where-Object { $_.RowKey -notlike '*-Count' }
     if (-not $GroupItems) {

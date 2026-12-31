@@ -29,10 +29,12 @@ function Get-CIPPIntuneCompliancePolicyReport {
         return $AllResults
     }
 
-    $Items = $(if ($DbItems) { $DbItems['IntuneDeviceCompliancePolicies'] } else { Get-CIPPDbItem -TenantFilter $TenantFilter -Type 'IntuneDeviceCompliancePolicies' }) | Where-Object { $_.RowKey -notlike '*-Count' }
+    $Items = if ($DbItems) { $DbItems['IntuneDeviceCompliancePolicies'] } else { Get-CIPPDbItem -TenantFilter $TenantFilter -Type 'IntuneDeviceCompliancePolicies' }
     if (-not $Items) {
         throw "No compliance policy data found for $TenantFilter. Run a cache sync first."
     }
+    # A count row on its own means the tenant was synced and has none
+    $Items = $Items | Where-Object { $_.RowKey -notlike '*-Count' }
 
     $GroupItems = Get-CIPPDbItem -TenantFilter $TenantFilter -Type 'IntunePolicyGroups' | Where-Object { $_.RowKey -notlike '*-Count' }
     if (-not $GroupItems) {

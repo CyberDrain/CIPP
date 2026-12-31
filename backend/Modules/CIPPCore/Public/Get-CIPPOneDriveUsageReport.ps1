@@ -41,10 +41,12 @@ function Get-CIPPOneDriveUsageReport {
             return $AllResults
         }
 
-        $SiteItems = @($(if ($DbItems) { $DbItems['OneDriveSiteListing'] } else { Get-CIPPDbItem -TenantFilter $TenantFilter -Type 'OneDriveSiteListing' }) | Where-Object { $_.RowKey -ne 'OneDriveSiteListing-Count' })
+        $SiteItems = @($(if ($DbItems) { $DbItems['OneDriveSiteListing'] } else { Get-CIPPDbItem -TenantFilter $TenantFilter -Type 'OneDriveSiteListing' }))
         if (-not $SiteItems) {
             throw 'No OneDrive site listing data found in reporting database. Sync OneDriveUsage cache first.'
         }
+        # A count row on its own means the tenant was synced and has none
+        $SiteItems = @($SiteItems | Where-Object { $_.RowKey -ne 'OneDriveSiteListing-Count' })
 
         # No usage rows is a valid cached result, not a missing cache: getOneDriveUsageAccountDetail
         # returns an empty set for tenants Microsoft has no usage report for yet. The site listing

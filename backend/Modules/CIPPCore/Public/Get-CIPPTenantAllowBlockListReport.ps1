@@ -34,10 +34,12 @@ function Get-CIPPTenantAllowBlockListReport {
             )
             $Rows = @($Rows | Where-Object { $KnownDomains.Contains([string]$_.PartitionKey) })
         } else {
-            $Rows = @(Get-CIPPDbItem -TenantFilter $TenantFilter -Type $Type | Where-Object { $_.RowKey -ne $CountRowKey })
+            $Rows = @(Get-CIPPDbItem -TenantFilter $TenantFilter -Type $Type)
             if (-not $Rows) {
                 throw 'No Tenant Allow/Block List data found in reporting database. Sync the report data first.'
             }
+            # A count row on its own means the tenant was synced and has none
+            $Rows = @($Rows | Where-Object { $_.RowKey -ne $CountRowKey })
         }
 
         $Entries = [System.Collections.Generic.List[PSCustomObject]]::new()

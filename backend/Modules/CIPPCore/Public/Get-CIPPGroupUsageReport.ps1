@@ -41,10 +41,13 @@ function Get-CIPPGroupUsageReport {
         return $AllResults
     }
 
-    $GroupItems = $(if ($DbItems) { $DbItems['Groups'] } else { Get-CIPPDbItem -TenantFilter $TenantFilter -Type 'Groups' }) | Where-Object { $_.RowKey -notlike '*-Count' }
+    $GroupItems = if ($DbItems) { $DbItems['Groups'] } else { Get-CIPPDbItem -TenantFilter $TenantFilter -Type 'Groups' }
     if (-not $GroupItems) {
         throw "No groups data found in reporting database for $TenantFilter. Sync the report data first."
     }
+    # A count row on its own means the tenant was synced and has none
+    $GroupItems = $GroupItems | Where-Object { $_.RowKey -notlike '*-Count' }
+    if (-not $GroupItems) { return @() }
     $CacheTimestamp = ($GroupItems | Where-Object { $_.Timestamp } | Sort-Object Timestamp -Descending | Select-Object -First 1).Timestamp
 
     $Groups = [System.Collections.Generic.List[PSCustomObject]]::new()

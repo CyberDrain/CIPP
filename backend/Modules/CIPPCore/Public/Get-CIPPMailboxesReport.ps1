@@ -31,7 +31,7 @@ function Get-CIPPMailboxesReport {
     try {
         if ($PageSize -gt 0) {
             $Page = Get-CIPPDbItemPage -TenantFilter $TenantFilter -Type 'Mailboxes' -PageSize $PageSize -ContinuationToken $ContinuationToken
-            if ($TenantFilter -ne 'AllTenants' -and -not $ContinuationToken -and @($Page.Items).Count -eq 0 -and -not $Page.NextToken) {
+            if ($TenantFilter -ne 'AllTenants' -and -not $ContinuationToken -and @($Page.Items).Count -eq 0 -and -not $Page.NextToken -and -not (Get-CIPPDbItem -TenantFilter $TenantFilter -Type 'Mailboxes' -CountsOnly)) {
                 throw 'No mailbox data found in reporting database. Sync the report data first.'
             }
             $Results = [System.Collections.Generic.List[PSCustomObject]]::new()
@@ -58,14 +58,16 @@ function Get-CIPPMailboxesReport {
 
         $CacheTimestamp = $null
         $AllMailboxes = [System.Collections.Generic.List[PSCustomObject]]::new()
-        foreach ($Item in @(Get-CIPPDbItem -TenantFilter $TenantFilter -Type 'Mailboxes')) {
+        $Items = @(Get-CIPPDbItem -TenantFilter $TenantFilter -Type 'Mailboxes')
+        # Checked before the count row is dropped: on its own it means the tenant was synced and has none
+        if ($Items.Count -eq 0) {
+            throw 'No mailbox data found in reporting database. Sync the report data first.'
+        }
+        foreach ($Item in $Items) {
             if ($Item.RowKey -eq 'Mailboxes-Count') { continue }
             if ($Item.Timestamp -and (-not $CacheTimestamp -or $Item.Timestamp -gt $CacheTimestamp)) { $CacheTimestamp = $Item.Timestamp }
             $Mailbox = [CIPP.CippJson]::ConvertFromJson($Item.Data)
             if ($null -ne $Mailbox) { $AllMailboxes.Add($Mailbox) }
-        }
-        if ($AllMailboxes.Count -eq 0) {
-            throw 'No mailbox data found in reporting database. Sync the report data first.'
         }
 
         foreach ($Mailbox in $AllMailboxes) {

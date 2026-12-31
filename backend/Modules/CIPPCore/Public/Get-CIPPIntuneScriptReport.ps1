@@ -49,13 +49,17 @@ function Get-CIPPIntuneScriptReport {
 
     $ItemsByType = @{}
     $AllItems = [System.Collections.Generic.List[object]]::new()
+    # Any stored row, a count row included, means the tenant was synced
+    $Synced = $false
     foreach ($Type in $ScriptTypeMap.Keys) {
-        $Items = @($(if ($DbItems) { $DbItems[$Type] } else { Get-CIPPDbItem -TenantFilter $TenantFilter -Type $Type }) | Where-Object { $_.RowKey -notlike '*-Count' })
+        $Rows = if ($DbItems) { $DbItems[$Type] } else { Get-CIPPDbItem -TenantFilter $TenantFilter -Type $Type }
+        if ($Rows) { $Synced = $true }
+        $Items = @($Rows | Where-Object { $_.RowKey -notlike '*-Count' })
         $ItemsByType[$Type] = $Items
         foreach ($Item in $Items) { $AllItems.Add($Item) }
     }
 
-    if ($AllItems.Count -eq 0) {
+    if (-not $Synced) {
         throw "No Intune script data found for $TenantFilter. Run a cache sync first."
     }
 

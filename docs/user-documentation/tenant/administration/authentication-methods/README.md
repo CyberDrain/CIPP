@@ -19,6 +19,8 @@ Each row is one of the derived types of the Graph resource `authenticationMethod
 
 {% hint style="warning" %}
 Both targeting actions replace the method's include targets rather than adding to them. Deploying to a custom group on a method currently scoped to all users removes the all-users scope, so anyone outside the chosen groups loses the method.
+
+For SMS, a group that was already targeted keeps its **Use for sign-in** setting. A newly targeted group starts with it off, unless SMS was on for all users with **Use for sign-in** turned on.
 {% endhint %}
 
 ## Method Settings

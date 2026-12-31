@@ -172,6 +172,147 @@ Describe 'Set-CIPPAuthenticationPolicy' {
         $body.includeTargets[0].isUsableForSignIn | Should -Be $true
     }
 
+    It 'keeps SMS sign-in <Desired> on the new targets when groups are set in the same call' -ForEach @(
+        @{ Desired = $true }
+        @{ Desired = $false }
+    ) {
+        # Setting groups rebuilds the include targets, so a flag stamped before that is lost
+        $script:mockCurrentInfo = [pscustomobject]@{
+            state          = 'enabled'
+            includeTargets = @(
+                [pscustomobject]@{ targetType = 'group'; id = 'old-group'; isUsableForSignIn = (-not $Desired) }
+            )
+        }
+
+        $Result = Set-CIPPAuthenticationPolicy -Tenant 'contoso.onmicrosoft.com' -AuthenticationMethodId 'SMS' `
+            -Enabled $true -SmsIsUsableForSignIn $Desired -GroupIds @('group-a', 'group-b')
+
+        $body = $script:lastBody | ConvertFrom-Json
+        @($body.includeTargets).id | Should -Be @('group-a', 'group-b')
+        @($body.includeTargets).isUsableForSignIn | Should -Be @($Desired, $Desired)
+        $Result | Should -BeLike "*SMS sign-in set to $Desired and targeted groups set to group-a, group-b*"
+    }
+
+    It 'keeps SMS sign-in <Own> on a group that is already targeted when no value is given' -ForEach @(
+        @{ Own = $true }
+        @{ Own = $false }
+    ) {
+        # Graph turns SMS sign-in on for a target sent without the value
+        $script:mockCurrentInfo = [pscustomobject]@{
+            state          = 'enabled'
+            includeTargets = @(
+                [pscustomobject]@{ targetType = 'group'; id = 'group-a'; isUsableForSignIn = $Own }
+                [pscustomobject]@{ targetType = 'group'; id = 'group-gone'; isUsableForSignIn = $true }
+            )
+        }
+
+        Set-CIPPAuthenticationPolicy -Tenant 'contoso.onmicrosoft.com' -AuthenticationMethodId 'SMS' `
+            -Enabled $true -GroupIds @('group-a', 'group-new')
+
+        $body = $script:lastBody | ConvertFrom-Json
+        @($body.includeTargets).id | Should -Be @('group-a', 'group-new')
+        @($body.includeTargets).isUsableForSignIn | Should -Be @($Own, $false)
+    }
+
+    It 'gives a new SMS target sign-in <Expected> when all users had <AllUsers> and the method was <State>' -ForEach @(
+        @{ State = 'enabled'; AllUsers = $true; Expected = $true }
+        @{ State = 'enabled'; AllUsers = $false; Expected = $false }
+        @{ State = 'disabled'; AllUsers = $true; Expected = $false }
+    ) {
+        $script:mockCurrentInfo = [pscustomobject]@{
+            state          = $State
+            includeTargets = @([pscustomobject]@{ targetType = 'group'; id = 'all_users'; isUsableForSignIn = $AllUsers })
+        }
+
+        Set-CIPPAuthenticationPolicy -Tenant 'contoso.onmicrosoft.com' -AuthenticationMethodId 'SMS' `
+            -Enabled $true -GroupIds @('group-a')
+
+        $body = $script:lastBody | ConvertFrom-Json
+        $body.includeTargets[0].id | Should -Be 'group-a'
+        $body.includeTargets[0].isUsableForSignIn | Should -Be $Expected
+    }
+
+    It 'says SMS sign-in is <Expected> for the targets it decided it for (<Case>)' -ForEach @(
+        @{ Case = 'added group'; State = 'enabled'; Current = @{ 'group-a' = $true }; Groups = @('group-a', 'group-b'); Expected = 'off'; For = 'group-b' }
+        @{ Case = 'group to all users'; State = 'enabled'; Current = @{ 'group-a' = $true }; Groups = @('all_users'); Expected = 'off'; For = 'all_users' }
+        @{ Case = 'all users to groups'; State = 'enabled'; Current = @{ 'all_users' = $true }; Groups = @('group-a', 'group-b'); Expected = 'on'; For = 'group-a, group-b' }
+        @{ Case = 'method was off'; State = 'disabled'; Current = @{ 'all_users' = $true }; Groups = @('group-a'); Expected = 'off'; For = 'group-a' }
+    ) {
+        $script:mockCurrentInfo = [pscustomobject]@{
+            state          = $State
+            includeTargets = @(foreach ($Id in $Current.Keys) { [pscustomobject]@{ targetType = 'group'; id = $Id; isUsableForSignIn = $Current[$Id] } })
+        }
+
+        $Result = Set-CIPPAuthenticationPolicy -Tenant 'contoso.onmicrosoft.com' -AuthenticationMethodId 'SMS' -Enabled $true -GroupIds $Groups
+
+        $Result | Should -BeLike "*targeted groups set to $($Groups -join ', '), with SMS sign-in $Expected for newly added $For"
+        $Sent = ($script:lastBody | ConvertFrom-Json).includeTargets.Where({ $_.id -in ($For -split ', ') })
+        $Sent.isUsableForSignIn | Select-Object -Unique | Should -Be ($Expected -eq 'on')
+    }
+
+    It 'still says so when a value is given while SMS is being turned off, because that value is not used' {
+        $script:mockCurrentInfo = [pscustomobject]@{ state = 'enabled'; includeTargets = @() }
+
+        $Result = Set-CIPPAuthenticationPolicy -Tenant 'contoso.onmicrosoft.com' -AuthenticationMethodId 'SMS' -Enabled $false -GroupIds @('group-a') -SmsIsUsableForSignIn $true
+
+        $Result | Should -BeLike '*with SMS sign-in off for newly added group-a'
+        ($script:lastBody | ConvertFrom-Json).includeTargets[0].isUsableForSignIn | Should -Be $false
+    }
+
+    It 'does not mention newly added targets when <Case>' -ForEach @(
+        @{ Case = 'the value was given'; Method = 'SMS'; Groups = @('group-a', 'group-b'); Extra = @{ SmsIsUsableForSignIn = $true } }
+        @{ Case = 'every target was already there'; Method = 'SMS'; Groups = @('group-a'); Extra = @{} }
+        @{ Case = 'the method is not SMS'; Method = 'Voice'; Groups = @('group-a', 'group-b'); Extra = @{} }
+    ) {
+        $script:mockCurrentInfo = [pscustomobject]@{
+            state          = 'enabled'
+            includeTargets = @([pscustomobject]@{ targetType = 'group'; id = 'group-a'; isUsableForSignIn = $false })
+        }
+
+        $Result = Set-CIPPAuthenticationPolicy -Tenant 'contoso.onmicrosoft.com' -AuthenticationMethodId $Method -Enabled $true -GroupIds $Groups @Extra
+
+        $Result | Should -BeLike "*targeted groups set to $($Groups -join ', ')"
+    }
+
+    It 'keeps <Property> on a <Method> target that is already there' -ForEach @(
+        @{ Method = 'FIDO2'; Property = 'allowedPasskeyProfiles'; Value = @('profile-1') }
+        @{ Method = 'Voice'; Property = 'verificationMode'; Value = 'custom' }
+        @{ Method = 'Email'; Property = 'isRegistrationRequired'; Value = $true }
+    ) {
+        $script:mockCurrentInfo = [pscustomobject]@{
+            state                            = 'enabled'
+            isAttestationEnforced            = $false
+            isSelfServiceRegistrationAllowed = $true
+            includeTargets                   = @([pscustomobject]@{ targetType = 'group'; id = 'group-a'; $Property = $Value })
+        }
+
+        Set-CIPPAuthenticationPolicy -Tenant 'contoso.onmicrosoft.com' -AuthenticationMethodId $Method `
+            -Enabled $true -GroupIds @('group-a', 'group-new')
+
+        $body = $script:lastBody | ConvertFrom-Json
+        $body.includeTargets[0].$Property | Should -Be $Value
+        $body.includeTargets[1].PSObject.Properties.Name | Should -Be @('targetType', 'id')
+    }
+
+    It 'keeps <Property> when groups are set in the same call' -ForEach @(
+        @{ Method = 'Voice'; Property = 'isOfficePhoneAllowed'; Setting = @{ VoiceIsOfficePhoneAllowed = $false } }
+        @{ Method = 'FIDO2'; Property = 'isSelfServiceRegistrationAllowed'; Setting = @{ FIDO2SelfServiceRegistration = $false } }
+    ) {
+        $script:mockCurrentInfo = [pscustomobject]@{
+            state                 = 'enabled'
+            isAttestationEnforced = $true
+            $Property             = $true
+            includeTargets        = @([pscustomobject]@{ targetType = 'group'; id = 'old-group' })
+        }
+
+        Set-CIPPAuthenticationPolicy -Tenant 'contoso.onmicrosoft.com' -AuthenticationMethodId $Method `
+            -Enabled $true -GroupIds @('group-a') @Setting
+
+        $body = $script:lastBody | ConvertFrom-Json
+        $body.$Property | Should -Be $false
+        $body.includeTargets[0].id | Should -Be 'group-a'
+    }
+
     It 'clears Email exclude targets when an empty group list is supplied' {
         $script:mockCurrentInfo = [pscustomobject]@{
             state          = 'disabled'

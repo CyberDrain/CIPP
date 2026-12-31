@@ -140,7 +140,7 @@ function Invoke-ExecCombinedSetup {
         }
         if ($Request.body.email -or $Request.body.webhook) {
             #create hashtable from pscustomobject
-            $notificationConfig = $request.body | Select-Object email, webhook, onepertenant, logsToInclude, sendtoIntegration, sev | ConvertTo-Json | ConvertFrom-Json -AsHashtable
+            $notificationConfig = $request.body | Select-Object email, webhook, onepertenant, logsToInclude, sendtoIntegration, @{ Name = 'sev'; Expression = { $_.Severity.value -join ',' } } | ConvertTo-Json | ConvertFrom-Json -AsHashtable
             $notificationResults = Set-CIPPNotificationConfig @notificationConfig
             $Results.add($notificationResults)
             if ($notificationResults -like 'Failed*') {

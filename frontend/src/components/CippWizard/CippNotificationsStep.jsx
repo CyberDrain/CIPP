@@ -16,7 +16,7 @@ export const CippNotificationsStep = (props) => {
           Settings - Notifications
         </Alert>
         {/* Use the reusable notification form component */}
-        <CippNotificationForm formControl={formControl} showTestButton={true} />
+        <CippNotificationForm formControl={formControl} showTestButton={true} loadOnce={true} />
       </Stack>
 
       {/* Use the wizard step buttons for navigation */}

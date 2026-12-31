@@ -61,6 +61,8 @@ function Invoke-AddPolicy {
 
         if ($Request.Body.replacemap.$Tenant -and $TenantJSON) {
             foreach ($Placeholder in ([pscustomobject]$Request.Body.replacemap.$Tenant).PSObject.Properties) {
+                # Left blank: the saved custom variable resolves it in Set-CIPPIntunePolicy.
+                if ([string]::IsNullOrEmpty($Placeholder.Value)) { continue }
                 $Encoded = ConvertTo-Json -InputObject ([string]$Placeholder.Value) -Compress
                 $TenantJSON = $TenantJSON.Replace($Placeholder.Name, $Encoded.Substring(1, $Encoded.Length - 2))
             }

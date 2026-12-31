@@ -72,6 +72,14 @@ Describe 'Invoke-AddPolicy per-tenant placeholders' {
         $Response.Body.Results | Should -Contain 'Failed to deploy reusable setting'
     }
 
+    It 'keeps the placeholder for a blank value so the saved variable can resolve it' {
+        $null = Invoke-AddPolicy -Request (New-DeployRequest ([pscustomobject]@{
+                    'a.onmicrosoft.com' = [pscustomobject]@{ '%sitecode%' = '' }
+                }))
+
+        ($script:Deployed['a.onmicrosoft.com'] | ConvertFrom-Json).description | Should -Be 'site %sitecode%'
+    }
+
     It 'writes a value as literal, JSON-escaped text and matches the placeholder exactly' {
         $null = Invoke-AddPolicy -Request (New-DeployRequest ([pscustomobject]@{
                     'a.onmicrosoft.com' = [pscustomobject]@{ '%sitecode%' = 'say "hi" $1' }

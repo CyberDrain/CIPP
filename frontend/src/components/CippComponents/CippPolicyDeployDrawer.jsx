@@ -59,6 +59,36 @@ const reservedReplacementVariables = new Set(
   ].map((variable) => variable.toLowerCase()),
 )
 
+// A blank box keeps the template's %variable%, which the saved global, tenant group or tenant
+// value replaces at deploy time, so a value is only required when nothing is saved.
+export const CippDeployVariableField = ({ tenant, placeholder, formControl }) => {
+  const variables = ApiGetCall({
+    url: `/api/ListCustomVariables?tenantFilter=${encodeURIComponent(tenant.value)}`,
+    queryKey: `ListCustomVariables-${tenant.value}`,
+  })
+  const savedValue = variables.data?.Results?.find(
+    (variable) =>
+      variable.Type === 'custom' && variable.Name?.toLowerCase() === placeholder.toLowerCase()
+  )?.Value
+  const name = `replacemap.${tenant.value}.%${placeholder}%`
+  useEffect(() => {
+    if (savedValue) formControl.trigger(name)
+  }, [savedValue, name, formControl])
+
+  return (
+    <CippFormComponent
+      type="textField"
+      defaultValue={placeholder === 'tenantdomain' ? tenant?.addedFields?.defaultDomainName : ''}
+      name={name}
+      label={`Value for '${placeholder}' in Tenant '${tenant.addedFields?.defaultDomainName ?? tenant.label}'`}
+      helperText={savedValue ? `Leave blank to use the saved value: ${savedValue}` : undefined}
+      formControl={formControl}
+      validators={{ required: savedValue ? false : `Please provide a value for ${placeholder}` }}
+      sx={{ m: 1 }}
+    />
+  )
+}
+
 export const CippPolicyDeployDrawer = ({
   buttonText = 'Deploy Policy',
   requiredPermissions = [],
@@ -358,22 +388,11 @@ export const CippPolicyDeployDrawer = ({
               return uniquePlaceholders.map((placeholder) => (
                 <Grid key={placeholder} size={{ xs: 12 }}>
                   {selectedTenants.map((tenant, idx) => (
-                    <CippFormComponent
+                    <CippDeployVariableField
                       key={`${tenant.value}-${placeholder}-${idx}`}
-                      type="textField"
-                      defaultValue={
-                        //if the placeholder is tenantid then replace it with tenant.addedFields.customerId, if the placeholder is tenantdomain then replace it with tenant.addedFields.defaultDomainName.
-                        placeholder === 'tenantid'
-                          ? tenant?.addedFields?.customerId
-                          : placeholder === 'tenantdomain'
-                            ? tenant?.addedFields?.defaultDomainName
-                            : ''
-                      }
-                      name={`replacemap.${tenant.value}.%${placeholder}%`}
-                      label={`Value for '${placeholder}' in Tenant '${tenant.addedFields.defaultDomainName}'`}
+                      tenant={tenant}
+                      placeholder={placeholder}
                       formControl={formControl}
-                      validators={{ required: `Please provide a value for ${placeholder}` }}
-                      sx={{ m: 1 }}
                     />
                   ))}
                 </Grid>

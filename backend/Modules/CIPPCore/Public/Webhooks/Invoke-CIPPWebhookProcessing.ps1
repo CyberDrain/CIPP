@@ -117,7 +117,7 @@ function Invoke-CippWebhookProcessing {
                 if ($BecActions.Count -eq 0) { $BecActions = @('ResetPassword', 'DisableAccount', 'RevokeSessions', 'DisableInboxRules') }
                 try {
                     # A partner technician, an app or a deleted account is not in the tenant: say so in the alert instead of losing it.
-                    $Username = (New-GraphGetRequest -uri "https://graph.microsoft.com/beta/users/$($Data.UserId)" -tenantid $TenantFilter).UserPrincipalName
+                    $Username = (New-GraphGetRequest -uri "https://graph.microsoft.com/beta/users/$([uri]::EscapeDataString($Data.UserId))" -tenantid $TenantFilter).UserPrincipalName
                     $ContainmentRows = Invoke-CIPPBecContainment -TenantFilter $TenantFilter -UserId $Data.UserId -UserPrincipalName $Username -Actions $BecActions -Confirmed -Redacted -Headers 'Alert Engine' -APIName 'Alert Engine'
                     foreach ($Row in @($ContainmentRows)) { "$($Row.Action) ($($Row.state)): $($Row.resultText)" }
                     if ($ContainmentRows.state -notcontains 'error') { "Completed BEC Remediate for $Username" }

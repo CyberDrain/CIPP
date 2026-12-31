@@ -9,7 +9,9 @@ function Revoke-CIPPSessions {
     )
 
     try {
-        $null = New-GraphPostRequest -uri "https://graph.microsoft.com/beta/users/$($UserID)/invalidateAllRefreshTokens" -tenantid $TenantFilter -type POST -body '{}' -verbose
+        # A guest's name holds '#EXT#', which must be escaped in the address.
+        $UserPath = [uri]::EscapeDataString($UserID)
+        $null = New-GraphPostRequest -uri "https://graph.microsoft.com/beta/users/$($UserPath)/invalidateAllRefreshTokens" -tenantid $TenantFilter -type POST -body '{}' -verbose
         $Result = "Successfully revoked sessions for $($Username)"
         Write-LogMessage -headers $Headers -API $APIName -message $Result -Sev 'Info' -tenant $TenantFilter
         return $Result

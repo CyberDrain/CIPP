@@ -150,6 +150,18 @@ function Invoke-ExecSetSiteProperties {
             foreach ($Key in $Batch.Keys) { $Done.Add($Key) }
         }
 
+        # SharePoint drops or caps a storage limit without an error, so read back what it kept.
+        # The limit is rounded up to a whole GB, the warning level is kept as sent.
+        $StorageKeys = $Int64Properties.Where({ $_ -in $Done })
+        if ($StorageKeys.Count -gt 0) {
+            $Site = Get-CIPPSPOSite -TenantFilter $TenantFilter -SiteUrl $SiteUrl
+            $Ignored = $StorageKeys.Where({ ($Site.$_ - $Properties[$_]) -notin 0..($_ -eq 'StorageMaximumLevel' ? 1023 : 0) })
+            if ($Ignored.Count -gt 0) {
+                $Applied = $Done.Where({ $_ -notin $Ignored })
+                throw "SharePoint did not apply $($Ignored.ForEach({ "$_=$($Properties[$_])" }) -join ', '). The limit is now $($Site.StorageMaximumLevel) MB and the warning level $($Site.StorageWarningLevel) MB. On a SharePoint site, limits only apply when the tenant uses manual site storage limits.$(if ($Applied.Count -gt 0) { " (already applied: $($Applied -join ', '))" })"
+            }
+        }
+
         $AppliedChanges = $Changes.Where({ ($_ -split '=')[0] -in $Done })
         $ResultParts = [System.Collections.Generic.List[string]]::new()
         $ResultParts.Add("Successfully updated site properties for $($SiteUrl): $($AppliedChanges -join ', ')")

@@ -26,7 +26,7 @@ import { createTheme } from "@mui/material/styles";
 import { CippTimeAgo } from "./CippTimeAgo";
 import { CippCodeBlock } from "./CippCodeBlock";
 import DOMPurify from "dompurify";
-import ReactHtmlParser from "react-html-parser";
+import parseHtml from "html-react-parser";
 import { FileDropzone } from "../file-dropzone";
 import CippPageCard from "../CippCards/CippPageCard";
 import { useSettings } from "../../hooks/use-settings";
@@ -300,7 +300,7 @@ export const CippMessageViewer = ({ emailSource, emlBase64 }) => {
           var sanitizedHtml = DOMPurify.sanitize(ReadEmlJson.html, {
             FORBID_TAGS: ["style", "form", "input", "button", "select", "textarea"],
           });
-          var parsedHtml = ReactHtmlParser(sanitizedHtml);
+          var parsedHtml = [].concat(parseHtml(sanitizedHtml));
           if (ReadEmlJson.attachments) {
             ReadEmlJson.attachments.forEach((attachment) => {
               if (attachment.id) {

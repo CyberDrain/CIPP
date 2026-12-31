@@ -24,14 +24,6 @@ const config = {
   images: {
     unoptimized: true,
   },
-  turbopack: {
-    rules: {
-      '*.svg': {
-        loaders: ['@svgr/webpack'],
-        as: '*.js',
-      },
-    },
-  },
   async redirects() {
     return []
   },

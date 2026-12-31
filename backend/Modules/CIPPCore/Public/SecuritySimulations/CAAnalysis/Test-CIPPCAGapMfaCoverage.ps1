@@ -3,8 +3,8 @@ function Test-CIPPCAGapMfaCoverage {
     .SYNOPSIS
         Tenant-wide check that some enabled policy requires MFA for All users.
     .DESCRIPTION
-        A policy covers MFA for all users when it includes "All" users and requires MFA or an authentication
-        strength.
+        A policy covers MFA for all users when it includes "All" users and "All" applications and requires MFA
+        or an authentication strength.
     .FUNCTIONALITY
         Internal
     #>
@@ -18,7 +18,7 @@ function Test-CIPPCAGapMfaCoverage {
 
     $IsMfaForAll = {
         param($P)
-        (@($P.conditions.users.includeUsers) -contains 'All') -and ((@($P.grantControls.builtInControls) -contains 'mfa') -or ($null -ne $P.grantControls.authenticationStrength))
+        (@($P.conditions.users.includeUsers) -contains 'All') -and (@($P.conditions.applications.includeApplications) -contains 'All') -and ((@($P.grantControls.builtInControls) -contains 'mfa') -or ($null -ne $P.grantControls.authenticationStrength))
     }
 
     $HasMfaForAll = @($Context.Enabled | Where-Object { & $IsMfaForAll $_ }).Count -gt 0
@@ -41,8 +41,8 @@ function Test-CIPPCAGapMfaCoverage {
         $Params = @{
             Severity         = 'Critical'
             Category         = 'Multifactor coverage'
-            Title            = 'No policy requires multifactor authentication from all users'
-            Description      = 'Nothing in the tenant ensures that every user proves their identity with a second factor. Any account whose password is stolen or guessed can be signed in to directly.'
+            Title            = 'No policy requires multifactor authentication from all users for all applications'
+            Description      = 'Nothing in the tenant ensures that every user proves their identity with a second factor in every application. Where it is not required, a stolen or guessed password can be enough to sign in.'
             Remediation      = 'Require multifactor authentication from all users for all applications as the baseline policy, with only the emergency-access accounts excluded.'
             CaTemplate       = "$($Context.Data.Reference.templates.mfaAllUsers)"
             DocumentationUrl = 'https://learn.microsoft.com/entra/identity/conditional-access/policy-all-users-mfa-strength'

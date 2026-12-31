@@ -205,8 +205,8 @@ const ContainerLogsFilter = ({ onSubmitFilter }) => {
     // Time range
     const rangeVal = optionValue(values.timeRange);
     if (rangeVal === "custom") {
-      if (values.fromDate) params.From = new Date(values.fromDate).toISOString();
-      if (values.toDate) params.To = new Date(values.toDate).toISOString();
+      if (values.fromDate) params.From = new Date(values.fromDate * 1000).toISOString();
+      if (values.toDate) params.To = new Date(values.toDate * 1000).toISOString();
     } else if (rangeVal && rangeVal !== "") {
       const minutes = parseInt(rangeVal, 10);
       if (!isNaN(minutes)) {
@@ -412,20 +412,22 @@ const ContainerLogsFilter = ({ onSubmitFilter }) => {
                   <Grid container spacing={2}>
                     <Grid size={{ xs: 12, md: 6 }}>
                       <CippFormComponent
-                        type="textField"
+                        type="datePicker"
                         name="fromDate"
-                        label="From (UTC)"
+                        label="From (local time)"
                         formControl={guidedForm}
-                        placeholder="YYYY-MM-DD HH:mm"
+                        minutesStep={1}
+                        validators={{ required: "Enter both a date and a time" }}
                       />
                     </Grid>
                     <Grid size={{ xs: 12, md: 6 }}>
                       <CippFormComponent
-                        type="textField"
+                        type="datePicker"
                         name="toDate"
-                        label="To (UTC)"
+                        label="To (local time)"
                         formControl={guidedForm}
-                        placeholder="YYYY-MM-DD HH:mm"
+                        minutesStep={1}
+                        validators={{ required: "Enter both a date and a time" }}
                       />
                     </Grid>
                   </Grid>

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState } from "react";
 import { CippIcons } from "../../utils/icon-registry";
 import {
   Alert,
@@ -21,6 +21,7 @@ import { useSettings } from "../../hooks/use-settings";
 import { Grid } from "@mui/system";
 import { CippApiResults } from "../CippComponents/CippApiResults";
 import { useWatch } from "react-hook-form";
+import cloneDeep from "lodash/cloneDeep";
 import CippForwardingSection from "../CippComponents/CippForwardingSection";
 import CippMailboxCustomAttributeRows, {
   canEditMailboxCustomAttributes,
@@ -28,12 +29,10 @@ import CippMailboxCustomAttributeRows, {
 
 const CippExchangeSettingsForm = (props) => {
   const userSettingsDefaults = useSettings();
-  const { formControl, currentSettings, userId, isFetching, oooRequest } = props;
+  const { formControl, currentSettings, userId, isFetching, oooRequest, onSaved } = props;
   // State to manage the expanded panels
   const [expandedPanel, setExpandedPanel] = useState(null);
   const [relatedQueryKeys, setRelatedQueryKeys] = useState([]);
-  // Handle each successful mutation once — isSuccess stays true and must not re-run on mailbox refetch
-  const lastHandledPostDataRef = useRef(null);
 
   // Watch the Auto Reply State value
   const autoReplyState = useWatch({
@@ -73,58 +72,6 @@ const CippExchangeSettingsForm = (props) => {
   const postRequest = ApiPostCall({
     relatedQueryKeys: relatedQueryKeys,
   });
-
-  // Handle form reset and set dropdown state after successful API calls
-  useEffect(() => {
-    if (!postRequest.isSuccess || !postRequest.data) {
-      return;
-    }
-    // isSuccess stays true after the first success; only handle each mutation result once
-    if (lastHandledPostDataRef.current === postRequest.data) {
-      return;
-    }
-    lastHandledPostDataRef.current = postRequest.data;
-
-    const submittedValues = formControl.getValues();
-    // Capture before reset — OOO/calendar submits do not refetch Mailbox, so
-    // clearing attributeRows would lose values until a mailbox refetch.
-    const attributeRows =
-      submittedValues.attributeRows?.length > 0
-        ? submittedValues.attributeRows
-        : [{ attribute: null, value: "" }];
-
-    // If this was an OOO submission, preserve the submitted values
-    if (relatedQueryKeys.includes(`ooo-${userId}`)) {
-      const oooFields = [
-        "AutoReplyState",
-        "InternalMessage",
-        "ExternalMessage",
-        "StartTime",
-        "EndTime",
-        "CreateOOFEvent",
-        "OOFEventSubject",
-        "AutoDeclineFutureRequestsWhenOOF",
-        "DeclineEventsForScheduledOOF",
-        "DeclineMeetingMessage",
-      ];
-
-      // Reset the form
-      formControl.reset();
-
-      // Restore the submitted OOO values
-      oooFields.forEach((field) => {
-        const value = submittedValues.ooo?.[field];
-        if (value !== undefined) {
-          formControl.setValue(`ooo.${field}`, value);
-        }
-      });
-    } else {
-      // For non-OOO submissions, just reset normally
-      formControl.reset();
-    }
-
-    formControl.setValue("attributeRows", attributeRows);
-  }, [postRequest.isSuccess, postRequest.data, relatedQueryKeys, userId, formControl]);
 
   const handleSubmit = (type) => {
     if (type === "calendar") {
@@ -187,10 +134,12 @@ const CippExchangeSettingsForm = (props) => {
       recipientLimits: "/api/ExecSetRecipientLimits",
       customAttributes: "/api/ExecSetMailboxCustomAttributes",
     };
-    postRequest.mutate({
-      url: url[type],
-      data: data,
-    });
+    const card = type === "customAttributes" ? "attributeRows" : type;
+    const savedValues = cloneDeep(values[card]);
+    postRequest.mutate(
+      { url: url[type], data: data },
+      { onSuccess: () => onSaved(card, savedValues) }
+    );
   };
 
   const mailbox = currentSettings?.Mailbox?.[0];

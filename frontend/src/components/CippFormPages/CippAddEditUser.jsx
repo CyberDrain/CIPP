@@ -26,14 +26,14 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/router'
 
 // Exchange only sends a sharing invitation for these calendar access levels.
-const sharedCalendarPermissionOptions = [
+export const sharedCalendarPermissionOptions = [
   { label: 'Editor', value: 'Editor' },
   { label: 'Reviewer', value: 'Reviewer' },
   { label: 'Limited Details', value: 'LimitedDetails' },
   { label: 'Availability Only', value: 'AvailabilityOnly' },
 ]
 
-const sharedMailboxPermissionOptions = [
+export const sharedMailboxPermissionOptions = [
   { label: 'Full Access', value: 'FullAccess' },
   { label: 'Full Access (no Automapping)', value: 'FullAccessNoAutoMap' },
   { label: 'Send As', value: 'SendAs' },
@@ -41,7 +41,7 @@ const sharedMailboxPermissionOptions = [
 ]
 
 // Both selectors offer the same set: only shared mailboxes of the tenant are accepted.
-const sharedMailboxApi = (tenantDomain) => ({
+export const sharedMailboxApi = (tenantDomain) => ({
   queryKey: `SharedMailboxes-${tenantDomain}`,
   url: '/api/ListMailboxes',
   data: { RecipientTypeDetails: 'SharedMailbox', Minimal: true },
@@ -49,13 +49,13 @@ const sharedMailboxApi = (tenantDomain) => ({
   valueField: 'UPN',
 })
 
-const sharePointSiteRoleOptions = [
+export const sharePointSiteRoleOptions = [
   { label: 'Members', value: 'Members' },
   { label: 'Owners', value: 'Owners' },
   { label: 'Visitors', value: 'Visitors' },
 ]
 
-const sharePointSiteApi = (tenantDomain) => ({
+export const sharePointSiteApi = (tenantDomain) => ({
   queryKey: `SharePointSites-${tenantDomain}`,
   url: '/api/ListSites',
   data: { type: 'SharePointSiteUsage' },

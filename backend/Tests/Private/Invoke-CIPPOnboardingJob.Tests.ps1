@@ -19,6 +19,8 @@ BeforeAll {
     function Get-CIPPAzDataTableEntity { param($Filter, $Property, $TableName) }
     function Get-CIPPTenantLookup { @{} }
     function Add-CIPPScheduledTask { param($Task, $hidden, $Headers, $DisallowDuplicateName) }
+    function New-ExoRequest { param($tenantid, $cmdlet, $cmdParams, $Select) }
+    function Set-CIPPSharePointSiteMember { param($TenantFilter, [string[]]$UserPrincipalName, $Role, $SharePointType, $GroupId, $SiteUrl, $Headers, $APIName) }
 
     function Set-CIPPSignInState { param($UserID, [bool]$AccountEnabled, $TenantFilter, $APIName, $Headers) }
     function Set-CIPPUserLicense { param($UserId, $UserPrincipalName, $AddLicenses, $TenantFilter, $Headers, $APIName) }
@@ -36,7 +38,7 @@ BeforeAll {
     function Set-CIPPForwarding { param($UserID, $TenantFilter, $Username, $Headers, $APIName, [bool]$Disable) }
     function Set-CIPPOutOfOffice { param($UserID, $TenantFilter, $State, $APIName, $Headers) }
     function Set-CIPPMailboxPermission { param($UserId, $AccessUser, $PermissionLevel, $Action, [bool]$AutoMap = $true, $TenantFilter, $APIName, $Headers) }
-    function Set-CIPPCalendarPermission { param($APIName, $Headers, $RemoveAccess, $LoggingName, $TenantFilter, $UserID, $FolderName, $UserToGetPermissions, $Permissions, [bool]$CanViewPrivateItems, [switch]$AutoResolveFolderName) }
+    function Set-CIPPCalendarPermission { param($APIName, $Headers, $RemoveAccess, $LoggingName, $TenantFilter, $UserID, $FolderName, $UserToGetPermissions, $Permissions, [bool]$CanViewPrivateItems, [bool]$SendNotificationToUser, [switch]$AutoResolveFolderName) }
     function Request-CIPPSPOPersonalSite { param($TenantFilter, [string[]]$UserEmails, $Headers, $APIName) }
     function Set-CIPPMailboxLocale { param($Headers, $Locale, $Username, $APIName, $TenantFilter, $TimeZone) }
     function Set-CIPPMailboxWorkingHours { param($UserId, $TenantFilter, [string[]]$Days, $StartTime, $EndTime, $TimeZone, $Headers, $APIName) }
@@ -85,8 +87,11 @@ Describe 'Invoke-CIPPOnboardingJob' {
         Mock Set-CIPPHideFromGAL { $script:Calls.Add('UnhideFromGAL'); 'Successfully unhidden' }
         Mock Set-CIPPForwarding { $script:Calls.Add('RemoveForwarding'); 'Successfully disabled forwarding' }
         Mock Set-CIPPOutOfOffice { $script:Calls.Add('DisableOutOfOffice'); 'Set Out-of-office to Disabled.' }
-        Mock Set-CIPPMailboxPermission { $script:Calls.Add($(if ($Action -eq 'Add') { 'GrantMailboxAccess' } else { 'RemoveMailboxPermissions' })); "$Action $AccessUser $PermissionLevel on $UserId" }
-        Mock Set-CIPPCalendarPermission { $script:Calls.Add($(if ($RemoveAccess) { 'RemoveCalendarPermissions' } else { 'GrantCalendarAccess' })); "Successfully set calendar access for $RemoveAccess$UserToGetPermissions" }
+        # The onboarded user is the one given access only on the shared mailbox and shared calendar steps.
+        Mock Set-CIPPMailboxPermission { $script:Calls.Add($(if ($Action -ne 'Add') { 'RemoveMailboxPermissions' } elseif ($AccessUser -eq 'maria@contoso.com') { 'GrantSharedMailboxAccess' } else { 'GrantMailboxAccess' })); "$Action $AccessUser $PermissionLevel on $UserId" }
+        Mock Set-CIPPCalendarPermission { $script:Calls.Add($(if ($RemoveAccess) { 'RemoveCalendarPermissions' } elseif ($UserToGetPermissions -eq 'maria@contoso.com') { 'GrantSharedCalendarAccess' } else { 'GrantCalendarAccess' })); "Successfully set calendar access for $RemoveAccess$UserToGetPermissions" }
+        Mock New-ExoRequest { [pscustomobject]@{ UserPrincipalName = 'info@contoso.com'; PrimarySmtpAddress = 'info@contoso.com' } }
+        Mock Set-CIPPSharePointSiteMember { $script:Calls.Add('AddSharePointSites'); [pscustomobject]@{ resultText = "Added $UserPrincipalName to $SiteUrl as $Role"; state = 'success' } }
         Mock Request-CIPPSPOPersonalSite { $script:Calls.Add('ProvisionOneDrive'); 'Successfully requested personal site' }
         Mock Set-CIPPMailboxLocale { $script:Calls.Add('SetMailboxLocale'); "Set locale to $Locale" }
         Mock Set-CIPPMailboxWorkingHours { $script:Calls.Add('SetWorkingHours'); 'Set working hours' }
@@ -112,11 +117,11 @@ Describe 'Invoke-CIPPOnboardingJob' {
         $Ast = [System.Management.Automation.Language.Parser]::ParseFile($script:EndpointPath, [ref]$null, [ref]$null)
         $Assignment = $Ast.Find({ param($Node) $Node -is [System.Management.Automation.Language.AssignmentStatementAst] -and $Node.Left.Extent.Text -eq '$AllowedKeys' }, $true)
         $AllowedKeys = @($Assignment.Right.FindAll({ param($Node) $Node -is [System.Management.Automation.Language.StringConstantExpressionAst] }, $true).Value)
-        $AllowedKeys.Count | Should -Be 23
+        $AllowedKeys.Count | Should -Be 26
         # The post-licence steps come last, after everything that undoes an offboarding.
-        $AllowedKeys[-7..-1] | Should -Be @('ProvisionOneDrive', 'SetMailboxLocale', 'SetWorkingHours', 'EnableArchive', 'GrantMailboxAccess', 'GrantCalendarAccess', 'AddOneDriveShortcuts')
+        $AllowedKeys[-10..-1] | Should -Be @('ProvisionOneDrive', 'SetMailboxLocale', 'SetWorkingHours', 'EnableArchive', 'GrantMailboxAccess', 'GrantCalendarAccess', 'GrantSharedMailboxAccess', 'GrantSharedCalendarAccess', 'AddSharePointSites', 'AddOneDriveShortcuts')
 
-        $Items = @(@{ User = 'tom@contoso.com'; AccessRights = @('FullAccess'); FolderName = 'Calendar'; id = $script:Group1; Permissions = 'Reviewer'; URL = 'https://contoso.sharepoint.com/sites/Sales/Shared Documents' })
+        $Items = @(@{ User = 'tom@contoso.com'; AccessRights = @('FullAccess'); FolderName = 'Calendar'; id = $script:Group1; Permissions = 'Reviewer'; Mailbox = 'info@contoso.com'; URL = 'https://contoso.sharepoint.com/sites/Sales/Shared Documents' })
         $AllowedKeys[0] | Should -Be 'CreateUser'
         # A creation defers every other step, so the rest is checked without it.
         $AllowedKeys = @($AllowedKeys | Select-Object -Skip 1)
@@ -402,6 +407,77 @@ Describe 'Invoke-CIPPOnboardingJob' {
 
         Should -Invoke Add-CIPPScheduledTask -Times 1 -Exactly -ParameterFilter { $Task.Command.value -eq 'New-CIPPOneDriveShortCut' -and $Task.Parameters.Username -eq 'maria@contoso.com' -and $Task.Parameters.UserId -eq 'user-id-1' -and $Task.Parameters.URL -eq 'https://contoso.sharepoint.com/sites/Sales' -and $Task.Parameters.ShortcutName -eq 'Sales' -and $Task.ScheduledTime -gt 0 }
         @($Results)[-1] | Should -BeLike 'Scheduled adding the OneDrive shortcut to Sales in 30 minutes*'
+        @($script:StepUpdates | Where-Object { $_.Status -eq 'failed' }).Count | Should -Be 0
+    }
+
+    It 'gives the onboarded user the picked rights on a shared mailbox, automapping unless told not to' {
+        $null = Invoke-Job -Fixes @(@{ Key = 'GrantSharedMailboxAccess'; Params = @{ Items = @(@{ Mailbox = 'info@contoso.com'; AccessRights = @('FullAccess', 'SendAs'); AutoMap = $false }) } })
+        Should -Invoke Set-CIPPMailboxPermission -Times 2 -Exactly -ParameterFilter { $UserId -eq 'info@contoso.com' -and $AccessUser -eq 'maria@contoso.com' -and $Action -eq 'Add' -and $AutoMap -eq $false -and $TenantFilter -eq 'contoso.com' }
+        Should -Invoke Set-CIPPMailboxPermission -Times 1 -Exactly -ParameterFilter { $PermissionLevel -eq 'SendAs' }
+        @($script:StepUpdates | Where-Object { $_.Status -eq 'failed' }).Count | Should -Be 0
+    }
+
+    It 'refuses <Key> on a mailbox that is not a shared mailbox of the tenant' -ForEach @(
+        @{ Key = 'GrantSharedMailboxAccess' }
+        @{ Key = 'GrantSharedCalendarAccess' }
+    ) {
+        $null = Invoke-Job -Fixes @(@{ Key = $Key; Params = @{ Items = @(@{ Mailbox = 'ceo@contoso.com'; AccessRights = @('FullAccess'); Permissions = 'Editor' }) } })
+        Should -Invoke Set-CIPPMailboxPermission -Times 0 -Exactly
+        Should -Invoke Set-CIPPCalendarPermission -Times 0 -Exactly
+        ($script:StepUpdates | Where-Object { $_.Status -eq 'failed' }).Message | Should -BeLike "*'ceo@contoso.com': it is not a shared mailbox in this tenant*"
+    }
+
+    It 'gives no shared access when the shared mailboxes of the tenant cannot be read' {
+        Mock New-ExoRequest { throw 'Exchange unavailable' }
+        $null = Invoke-Job -Fixes @(@{ Key = 'GrantSharedMailboxAccess'; Params = @{ Items = @(@{ Mailbox = 'info@contoso.com'; AccessRights = @('FullAccess') }) } })
+        Should -Invoke Set-CIPPMailboxPermission -Times 0 -Exactly
+        @($script:StepUpdates | Where-Object { $_.Status -eq 'failed' }).Count | Should -Be 1
+    }
+
+    It 'schedules shared mailbox access for later when the user has no mailbox yet, and reports any other failure' {
+        Mock Set-CIPPMailboxPermission { if ($PermissionLevel -eq 'SendOnBehalf') { 'Failed to Add SendOnBehalf for maria@contoso.com on info@contoso.com: Ex94914C|Microsoft.Exchange.Configuration.Tasks.ManagementObjectNotFoundException|Couldn''t find object "maria@contoso.com". Please make sure that it was spelled correctly or specify a different object.' } else { 'Failed to Add SendAs for maria@contoso.com on info@contoso.com: Access denied' } }
+        $Results = Invoke-Job -Fixes @(@{ Key = 'GrantSharedMailboxAccess'; Params = @{ Items = @(@{ Mailbox = 'info@contoso.com'; AccessRights = @('SendOnBehalf', 'SendAs') }) } })
+
+        Should -Invoke Add-CIPPScheduledTask -Times 1 -Exactly -ParameterFilter { $Task.Command.value -eq 'Set-CIPPMailboxPermission' -and $Task.Parameters.UserId -eq 'info@contoso.com' -and $Task.Parameters.AccessUser -eq 'maria@contoso.com' -and $Task.Parameters.PermissionLevel -eq 'SendOnBehalf' -and $Task.Parameters.Action -eq 'Add' -and $Task.Parameters.AutoMap -eq $true -and $Task.Parameters.TenantFilter -eq 'contoso.com' -and $Task.ScheduledTime -gt 0 }
+        @($Results)[0] | Should -BeLike 'Scheduled SendOnBehalf on the shared mailbox info@contoso.com in 15 minutes*'
+        @($Results)[1] | Should -BeLike 'Failed to Add SendAs*'
+    }
+
+    It 'gives the onboarded user the picked role on a shared calendar, with a sharing invitation' {
+        $null = Invoke-Job -Fixes @(@{ Key = 'GrantSharedCalendarAccess'; Params = @{ Items = @(@{ Mailbox = 'info@contoso.com'; Permissions = 'Reviewer' }, @{ Mailbox = 'info@contoso.com'; Permissions = 'Owner; Remove-Mailbox' }) } })
+        Should -Invoke Set-CIPPCalendarPermission -Times 1 -Exactly
+        Should -Invoke Set-CIPPCalendarPermission -Times 1 -Exactly -ParameterFilter { $UserID -eq 'info@contoso.com' -and $UserToGetPermissions -eq 'maria@contoso.com' -and $Permissions -eq 'Reviewer' -and $SendNotificationToUser -eq $true -and $AutoResolveFolderName -eq $true -and $TenantFilter -eq 'contoso.com' }
+        @($script:StepUpdates | Where-Object { $_.Status -eq 'failed' }).Count | Should -Be 1
+    }
+
+    It 'schedules shared calendar access for later when the user has no mailbox yet' {
+        Mock Set-CIPPCalendarPermission { throw 'Failed to set calendar permissions for maria@contoso.com on info@contoso.com: |Microsoft.Exchange.Management.StoreTasks.InvalidExternalUserIdException|The user "maria@contoso.com" is either not valid SMTP address, or there is no matching information.' }
+        $Results = Invoke-Job -Fixes @(@{ Key = 'GrantSharedCalendarAccess'; Params = @{ Items = @(@{ Mailbox = 'info@contoso.com'; Permissions = 'Editor' }) } })
+
+        Should -Invoke Add-CIPPScheduledTask -Times 1 -Exactly -ParameterFilter { $Task.Command.value -eq 'Set-CIPPCalendarPermission' -and $Task.Parameters.UserID -eq 'info@contoso.com' -and $Task.Parameters.UserToGetPermissions -eq 'maria@contoso.com' -and $Task.Parameters.Permissions -eq 'Editor' -and $Task.Parameters.SendNotificationToUser -eq $true -and $Task.ScheduledTime -gt 0 }
+        @($Results)[0] | Should -BeLike 'Scheduled Editor access to the calendar of info@contoso.com in 15 minutes*'
+        @($script:StepUpdates | Where-Object { $_.Status -eq 'failed' }).Count | Should -Be 0
+    }
+
+    It 'adds the onboarded user to each SharePoint site, reporting a site that fails and a bad address' {
+        Mock Set-CIPPSharePointSiteMember { throw 'Could not resolve maria@contoso.com on the site.' } -ParameterFilter { $SiteUrl -like '*Broken' }
+        $Results = Invoke-Job -Fixes @(@{ Key = 'AddSharePointSites'; Params = @{ Items = @(
+                        @{ URL = 'https://contoso.sharepoint.com/sites/Broken'; Role = 'Members' }
+                        @{ URL = 'http://evil.example/sites/Sales' }
+                        @{ URL = 'https://contoso.sharepoint.com/sites/Sales'; Role = 'Visitors'; SharePointType = 'Group'; GroupId = 'sales@contoso.com' }
+                        @{ URL = 'https://contoso.sharepoint.com' }
+                    ) } })
+        Should -Invoke Set-CIPPSharePointSiteMember -Times 1 -Exactly -ParameterFilter { $SiteUrl -eq 'https://contoso.sharepoint.com' -and $Role -eq 'Members' }
+        Should -Invoke Set-CIPPSharePointSiteMember -Times 1 -Exactly -ParameterFilter { $SiteUrl -eq 'https://contoso.sharepoint.com/sites/Sales' -and (@($UserPrincipalName) -join ',') -eq 'maria@contoso.com' -and $Role -eq 'Visitors' -and $SharePointType -eq 'Group' -and $GroupId -eq 'sales@contoso.com' }
+        @($Results)[0] | Should -BeLike 'Failed to add to the SharePoint site https://contoso.sharepoint.com/sites/Broken: Could not resolve*'
+        @($Results)[1] | Should -BeLike "Failed to add to a SharePoint site: 'http://evil.example/sites/Sales'*"
+        @($script:StepUpdates | Where-Object { $_.Status -eq 'failed' }).Count | Should -Be 1
+    }
+
+    It 'does not fail the SharePoint step for a site the user is already a member of' {
+        Mock Set-CIPPSharePointSiteMember { throw 'Failed to modify Members for https://contoso.sharepoint.com/sites/Sales. Error: Failed to add Maria Jensen to group Sales - Failed to add Maria Jensen (This user is already a member of this group.).' }
+        $Results = Invoke-Job -Fixes @(@{ Key = 'AddSharePointSites'; Params = @{ Items = @(@{ URL = 'https://contoso.sharepoint.com/sites/Sales'; SharePointType = 'Group' }) } })
+        @($Results)[0] | Should -Be 'maria@contoso.com is already a member of the SharePoint site https://contoso.sharepoint.com/sites/Sales.'
         @($script:StepUpdates | Where-Object { $_.Status -eq 'failed' }).Count | Should -Be 0
     }
 

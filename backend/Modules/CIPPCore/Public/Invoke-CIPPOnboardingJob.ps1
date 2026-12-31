@@ -8,7 +8,8 @@ function Invoke-CIPPOnboardingJob {
         order, each reporting to its own step of the live-progress row. A failed step is reported and
         the rest still run. A new user is created first and the other steps run 15 minutes later,
         once the licence has taken effect, reporting to the same row. Every step changes only the onboarded user's own account, mailbox,
-        calendar or OneDrive, and admin roles are never assigned.
+        calendar or OneDrive, or gives that user access to the tenant's shared mailboxes and SharePoint sites, and admin roles are
+        never assigned.
     .FUNCTIONALITY
         Internal
     #>
@@ -83,6 +84,8 @@ function Invoke-CIPPOnboardingJob {
         $UserPattern = "^[^\s/\\?#%&']+$"
         $CalendarRoles = 'Owner', 'PublishingEditor', 'Editor', 'PublishingAuthor', 'Author', 'NonEditingAuthor', 'Reviewer', 'Contributor', 'LimitedDetails', 'AvailabilityOnly'
         $SharePointUrlPattern = '^https://[a-z0-9-]+\.sharepoint(-mil)?\.(com|us|cn|de)/'
+        # What Exchange answers while a user licensed moments ago has no mailbox yet.
+        $NoMailboxYetPattern = "Ex94914C|ManagementObjectNotFoundException|couldn't be found|couldn't find|wasn't found|not found|does not exist|no matching information"
 
         # Steps in execution order. Keep the keys in sync with the allowlist in Invoke-ExecOnboardUser.
         # $P is the step's merged parameters, $Upn and $UserObjectId the onboarded user.
@@ -312,6 +315,100 @@ function Invoke-CIPPOnboardingJob {
                             Set-CIPPCalendarPermission -UserID $Upn -FolderName 'Calendar' -AutoResolveFolderName -UserToGetPermissions ([string]$Item.User) -Permissions ([string]$Item.Permissions) -CanViewPrivateItems ($Item.CanViewPrivateItems -eq $true) -TenantFilter $TenantFilter -APIName $APIName -Headers $Headers
                         } catch {
                             "$($_.Exception.Message)"
+                        }
+                    }
+                }
+            }
+            @{
+                Key   = 'GrantSharedMailboxAccess'
+                Title = 'Give access to shared mailboxes'
+                Run   = {
+                    if ($P.Items.Count -eq 0) { throw 'No shared mailboxes were given.' }
+                    # Only the tenant's shared mailboxes: the job must not hand the user access to a person's mailbox.
+                    $SharedMailboxes = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-Mailbox' -cmdParams @{ RecipientTypeDetails = 'SharedMailbox' } -Select 'UserPrincipalName,PrimarySmtpAddress'
+                    $Allowed = @($SharedMailboxes.UserPrincipalName; $SharedMailboxes.PrimarySmtpAddress) | Where-Object { $_ }
+                    foreach ($Item in $P.Items) {
+                        $Mailbox = [string]$Item.Mailbox
+                        if ($Allowed -notcontains $Mailbox) { "Failed to give access to '$Mailbox': it is not a shared mailbox in this tenant."; continue }
+                        $Rights = @($Item.AccessRights | Where-Object { $_ })
+                        if ($Rights.Count -eq 0) { "Failed to give access to $Mailbox`: AccessRights are required."; continue }
+                        foreach ($Right in $Rights) {
+                            if ($Right -notin 'FullAccess', 'SendAs', 'SendOnBehalf') { "Failed to give $Right on $Mailbox`: only FullAccess, SendAs and SendOnBehalf can be given here."; continue }
+                            $Grant = @{ TenantFilter = $TenantFilter; UserId = $Mailbox; AccessUser = $Upn; PermissionLevel = $Right; Action = 'Add'; AutoMap = ($Item.AutoMap -ne $false) }
+                            # Reports its own failures as a returned 'Failed ...' line.
+                            $Result = Set-CIPPMailboxPermission @Grant -APIName $APIName -Headers $Headers
+                            if ("$Result" -notmatch "^Failed .*($NoMailboxYetPattern)") { $Result; continue }
+                            # The shared mailbox exists, so it is the user Exchange cannot find yet: retried once, 15 minutes later.
+                            $Grant.APIName = 'Shared Mailbox Onboarding'
+                            $TaskBody = [PSCustomObject]@{
+                                TenantFilter  = $TenantFilter
+                                Name          = "Grant Mailbox Access: $Upn -> $Mailbox ($Right)"
+                                Command       = @{ value = 'Set-CIPPMailboxPermission' }
+                                Parameters    = [PSCustomObject]$Grant
+                                ScheduledTime = [int64](([datetime]::UtcNow).AddMinutes(15) - (Get-Date '1/1/1970')).TotalSeconds
+                                PostExecution = @{ Webhook = $false; Email = $false; PSA = $false }
+                            }
+                            $ScheduleResult = Add-CIPPScheduledTask -Task $TaskBody -hidden $false -Headers $Headers -DisallowDuplicateName $true
+                            if ($ScheduleResult -like 'Successfully added task:*') {
+                                "Scheduled $Right on the shared mailbox $Mailbox in 15 minutes, once Exchange has provisioned the user's mailbox."
+                            } else {
+                                "Failed to schedule $Right on the shared mailbox $($Mailbox): $ScheduleResult"
+                            }
+                        }
+                    }
+                }
+            }
+            @{
+                Key   = 'GrantSharedCalendarAccess'
+                Title = 'Give access to shared calendars'
+                Run   = {
+                    if ($P.Items.Count -eq 0) { throw 'No shared calendars were given.' }
+                    # Only the tenant's shared mailboxes: the job must not hand the user access to a person's calendar.
+                    $SharedMailboxes = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-Mailbox' -cmdParams @{ RecipientTypeDetails = 'SharedMailbox' } -Select 'UserPrincipalName,PrimarySmtpAddress'
+                    $Allowed = @($SharedMailboxes.UserPrincipalName; $SharedMailboxes.PrimarySmtpAddress) | Where-Object { $_ }
+                    foreach ($Item in $P.Items) {
+                        $Mailbox = [string]$Item.Mailbox
+                        if ($Allowed -notcontains $Mailbox) { "Failed to give access to the calendar of '$Mailbox': it is not a shared mailbox in this tenant."; continue }
+                        if ($Item.Permissions -notin $CalendarRoles) { "Failed to give access to the calendar of $Mailbox`: a calendar role ($($CalendarRoles -join ', ')) is required."; continue }
+                        $Grant = @{ TenantFilter = $TenantFilter; UserID = $Mailbox; UserToGetPermissions = $Upn; FolderName = 'Calendar'; AutoResolveFolderName = $true; Permissions = [string]$Item.Permissions; SendNotificationToUser = $true }
+                        try {
+                            Set-CIPPCalendarPermission @Grant -APIName $APIName -Headers $Headers
+                        } catch {
+                            if ("$($_.Exception.Message)" -notmatch $NoMailboxYetPattern) { "Failed to give access to the calendar of $($Mailbox): $($_.Exception.Message)"; continue }
+                            # The shared mailbox exists, so it is the user Exchange cannot find yet: retried once, 15 minutes later.
+                            $Grant.APIName = 'Shared Calendar Onboarding'
+                            $TaskBody = [PSCustomObject]@{
+                                TenantFilter  = $TenantFilter
+                                Name          = "Grant Calendar Access: $Upn -> $Mailbox"
+                                Command       = @{ value = 'Set-CIPPCalendarPermission' }
+                                Parameters    = [PSCustomObject]$Grant
+                                ScheduledTime = [int64](([datetime]::UtcNow).AddMinutes(15) - (Get-Date '1/1/1970')).TotalSeconds
+                                PostExecution = @{ Webhook = $false; Email = $false; PSA = $false }
+                            }
+                            $ScheduleResult = Add-CIPPScheduledTask -Task $TaskBody -hidden $false -Headers $Headers -DisallowDuplicateName $true
+                            if ($ScheduleResult -like 'Successfully added task:*') {
+                                "Scheduled $($Item.Permissions) access to the calendar of $Mailbox in 15 minutes, once Exchange has provisioned the user's mailbox."
+                            } else {
+                                "Failed to schedule access to the calendar of $($Mailbox): $ScheduleResult"
+                            }
+                        }
+                    }
+                }
+            }
+            @{
+                Key   = 'AddSharePointSites'
+                Title = 'Add to SharePoint sites'
+                Run   = {
+                    if ($P.Items.Count -eq 0) { throw 'No SharePoint sites were given.' }
+                    foreach ($Item in $P.Items) {
+                        # A root site is listed without a trailing slash.
+                        if ("$($Item.URL)/" -notmatch $SharePointUrlPattern) { "Failed to add to a SharePoint site: '$($Item.URL)' is not a SharePoint address."; continue }
+                        try {
+                            Set-CIPPSharePointSiteMember -TenantFilter $TenantFilter -UserPrincipalName @($Upn) -Role ([string]($Item.Role ?? 'Members')) -SharePointType ([string]$Item.SharePointType) -GroupId ([string]$Item.GroupId) -SiteUrl ([string]$Item.URL) -Headers $Headers -APIName $APIName
+                        } catch {
+                            # A group in the same job, or an earlier run of this step, may already have given the access.
+                            if ("$($_.Exception.Message)" -match 'already a member') { "$Upn is already a member of the SharePoint site $($Item.URL)." }
+                            else { "Failed to add to the SharePoint site $($Item.URL): $($_.Exception.Message)" }
                         }
                     }
                 }

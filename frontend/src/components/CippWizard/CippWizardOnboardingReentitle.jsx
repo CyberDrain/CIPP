@@ -21,9 +21,17 @@ import {
   isCalendarLevelMissing,
   templateGroupsToOptions,
 } from '../../utils/get-onboarding-fixes'
+import { toAutoCompleteOptions } from '../../utils/to-autocomplete-options'
 import CippFormComponent from '../CippComponents/CippFormComponent'
 import { CippFormCondition } from '../CippComponents/CippFormCondition'
 import { CippFormUserSelector } from '../CippComponents/CippFormUserSelector'
+import {
+  sharedCalendarPermissionOptions,
+  sharedMailboxApi,
+  sharedMailboxPermissionOptions,
+  sharePointSiteApi,
+  sharePointSiteRoleOptions,
+} from '../CippFormPages/CippAddEditUser'
 import { formatOnboardingDate } from './CippWizardOnboardingScan'
 import {
   CippWizardOnboardingSetup,
@@ -108,7 +116,7 @@ export const CippWizardOnboardingReentitle = (props) => {
     })
   }, [results, userId])
 
-  // Choosing a template pre-fills licences and groups once; later edits are kept.
+  // Choosing a template pre-fills licences, groups and shared access once; later edits are kept.
   const templateKey = reentitle.userTemplate?.value
   useEffect(() => {
     if (!templateKey || reentitle.appliedTemplate === templateKey) return
@@ -124,6 +132,39 @@ export const CippWizardOnboardingReentitle = (props) => {
     )
     if (template?.perUserMfa === true)
       formControl.setValue(`${FIELD}.perUserMfa`, true)
+    formControl.setValue(
+      `${FIELD}.sharedMailboxes`,
+      toAutoCompleteOptions(template?.sharedMailboxes)
+    )
+    formControl.setValue(
+      `${FIELD}.sharedMailboxPermission`,
+      toAutoCompleteOptions(
+        template?.sharedMailboxPermission,
+        sharedMailboxPermissionOptions
+      )
+    )
+    formControl.setValue(
+      `${FIELD}.sharedCalendars`,
+      toAutoCompleteOptions(template?.sharedCalendars)
+    )
+    formControl.setValue(
+      `${FIELD}.sharedCalendarPermission`,
+      toAutoCompleteOptions(
+        template?.sharedCalendarPermission,
+        sharedCalendarPermissionOptions
+      )[0] ?? null
+    )
+    formControl.setValue(
+      `${FIELD}.sharePointSites`,
+      toAutoCompleteOptions(template?.sharePointSites)
+    )
+    formControl.setValue(
+      `${FIELD}.sharePointSiteRole`,
+      toAutoCompleteOptions(
+        template?.sharePointSiteRole,
+        sharePointSiteRoleOptions
+      )[0] ?? null
+    )
   }, [templateKey])
 
   useEffect(() => {
@@ -352,6 +393,87 @@ export const CippWizardOnboardingReentitle = (props) => {
         </CardContent>
       </Card>
 
+      <Card variant="outlined">
+        <CardHeader title="Shared mailboxes, calendars and SharePoint sites" />
+        <Divider />
+        <CardContent>
+          <Grid container spacing={2}>
+            <Grid size={{ xs: 12, md: 8 }}>
+              <CippFormComponent
+                type="autoComplete"
+                label="Shared Mailboxes"
+                name={`${FIELD}.sharedMailboxes`}
+                multiple={true}
+                creatable={false}
+                api={{ ...sharedMailboxApi(tenant), tenantFilter: tenant }}
+                helperText="Access is given when the job runs, or 15 minutes later when the user's mailbox is not ready yet. With Full Access, Outlook adds the mailbox automatically."
+                formControl={formControl}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, md: 4 }}>
+              <CippFormComponent
+                type="autoComplete"
+                label="Shared Mailbox Permissions"
+                name={`${FIELD}.sharedMailboxPermission`}
+                multiple={true}
+                creatable={false}
+                options={sharedMailboxPermissionOptions}
+                helperText="Defaults to Full Access. Select several to grant them together."
+                formControl={formControl}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, md: 8 }}>
+              <CippFormComponent
+                type="autoComplete"
+                label="Shared Calendars"
+                name={`${FIELD}.sharedCalendars`}
+                multiple={true}
+                creatable={false}
+                api={{ ...sharedMailboxApi(tenant), tenantFilter: tenant }}
+                helperText="The user is sent a sharing invitation for these calendars when the job runs, or 15 minutes later when the user's mailbox is not ready yet."
+                formControl={formControl}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, md: 4 }}>
+              <CippFormComponent
+                type="autoComplete"
+                label="Shared Calendar Permission"
+                name={`${FIELD}.sharedCalendarPermission`}
+                multiple={false}
+                creatable={false}
+                options={sharedCalendarPermissionOptions}
+                helperText="Defaults to Editor."
+                formControl={formControl}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, md: 8 }}>
+              <CippFormComponent
+                type="autoComplete"
+                label="SharePoint Sites"
+                name={`${FIELD}.sharePointSites`}
+                multiple={true}
+                creatable={false}
+                api={{ ...sharePointSiteApi(tenant), tenantFilter: tenant }}
+                helperText="The user is added to these sites when the job runs."
+                formControl={formControl}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, md: 4 }}>
+              <CippFormComponent
+                type="autoComplete"
+                label="SharePoint Site Role"
+                name={`${FIELD}.sharePointSiteRole`}
+                multiple={false}
+                creatable={false}
+                options={sharePointSiteRoleOptions}
+                helperText="Defaults to Members."
+                formControl={formControl}
+              />
+            </Grid>
+          </Grid>
+        </CardContent>
+      </Card>
+
       <CippWizardOnboardingSetup formControl={formControl} tenant={tenant} />
 
       <Card variant="outlined">
@@ -449,7 +571,7 @@ export const CippWizardOnboardingReentitle = (props) => {
       {fixes.length === 0 && (
         <Alert severity="info">
           Nothing is selected yet. Tick a fix on the previous step, or choose
-          licences or groups here, to continue.
+          licences, groups or shared access here, to continue.
         </Alert>
       )}
 

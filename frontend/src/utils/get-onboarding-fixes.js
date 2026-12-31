@@ -277,6 +277,57 @@ export const getOnboardingFixes = ({
     fixes.push({ Key: 'AssignLicenses', Params: { Licenses: licences } })
   if (groups.length > 0)
     fixes.push({ Key: 'AddGroups', Params: { Items: groups } })
+
+  // Access the user gets to shared mailboxes, shared calendars and SharePoint sites, with the
+  // Add User form's defaults; no automapping wins when both Full Access options were picked.
+  const rights = pickValues(reentitle.sharedMailboxPermission)
+  const AccessRights = [
+    ...new Set(
+      (rights.length > 0 ? rights : ['FullAccess']).map((right) =>
+        right === 'FullAccessNoAutoMap' ? 'FullAccess' : right
+      )
+    ),
+  ]
+  const AutoMap = !rights.includes('FullAccessNoAutoMap')
+  const sharedMailboxes = pickValues(reentitle.sharedMailboxes)
+  if (sharedMailboxes.length > 0)
+    fixes.push({
+      Key: 'GrantSharedMailboxAccess',
+      Params: {
+        Items: sharedMailboxes.map((Mailbox) => ({
+          Mailbox,
+          AccessRights,
+          AutoMap,
+        })),
+      },
+    })
+  const [Permissions = 'Editor'] = pickValues(
+    reentitle.sharedCalendarPermission
+  )
+  const sharedCalendars = pickValues(reentitle.sharedCalendars)
+  if (sharedCalendars.length > 0)
+    fixes.push({
+      Key: 'GrantSharedCalendarAccess',
+      Params: {
+        Items: sharedCalendars.map((Mailbox) => ({ Mailbox, Permissions })),
+      },
+    })
+  const [Role = 'Members'] = pickValues(reentitle.sharePointSiteRole)
+  const sites = [reentitle.sharePointSites ?? []]
+    .flat()
+    .filter((site) => site?.value)
+  if (sites.length > 0)
+    fixes.push({
+      Key: 'AddSharePointSites',
+      Params: {
+        Items: sites.map((site) => ({
+          URL: site.value,
+          Role,
+          SharePointType: site.addedFields?.rootWebTemplate,
+          GroupId: site.addedFields?.ownerPrincipalName,
+        })),
+      },
+    })
   fixes.push(...getSetupFixes(setup))
   return fixes
 }

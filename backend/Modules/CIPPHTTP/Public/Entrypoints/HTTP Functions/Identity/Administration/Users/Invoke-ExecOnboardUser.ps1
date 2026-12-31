@@ -74,7 +74,8 @@ function Invoke-ExecOnboardUser {
         'EnableSignIn', 'AssignLicenses', 'ResetPassword', 'IssueTAP', 'EnforcePerUserMfa', 'SetManager', 'AddGroups', 'CopyGroupsFrom',
         'RemoveOneDriveSiteAdmins', 'ConvertToUserMailbox', 'UnhideFromGAL', 'RemoveForwarding', 'DisableOutOfOffice',
         'RemoveMailboxPermissions', 'RemoveCalendarPermissions', 'ProvisionOneDrive', 'SetMailboxLocale', 'SetWorkingHours',
-        'EnableArchive', 'GrantMailboxAccess', 'GrantCalendarAccess', 'AddOneDriveShortcuts'
+        'EnableArchive', 'GrantMailboxAccess', 'GrantCalendarAccess', 'GrantSharedMailboxAccess', 'GrantSharedCalendarAccess',
+        'AddSharePointSites', 'AddOneDriveShortcuts'
     )
     $Errors = [System.Collections.Generic.List[string]]::new()
 

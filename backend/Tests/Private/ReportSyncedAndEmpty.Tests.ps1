@@ -3,7 +3,7 @@
 
 BeforeAll {
     $RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
-    foreach ($Name in 'MailboxRules', 'Teams', 'TeamsVoice') { . (Join-Path $RepoRoot "Modules/CIPPCore/Public/Get-CIPP$($Name)Report.ps1") }
+    foreach ($Name in 'MailboxRules', 'Teams', 'TeamsVoice', 'IntuneReusableSettings') { . (Join-Path $RepoRoot "Modules/CIPPCore/Public/Get-CIPP$($Name)Report.ps1") }
 
     function Write-LogMessage { param([Parameter(ValueFromRemainingArguments)]$Rest) }
     function Get-CippException { param($Exception) }
@@ -14,7 +14,7 @@ BeforeAll {
     }
 }
 
-Describe 'Get-CIPP<_>Report with no cached items' -ForEach @('MailboxRules', 'Teams', 'TeamsVoice') {
+Describe 'Get-CIPP<_>Report with no cached items' -ForEach @('MailboxRules', 'Teams', 'TeamsVoice', 'IntuneReusableSettings') {
     It 'returns an empty list when the tenant was synced' {
         $script:Synced = $true
         @(& "Get-CIPP$($_)Report" -TenantFilter 'contoso.com').Count | Should -Be 0

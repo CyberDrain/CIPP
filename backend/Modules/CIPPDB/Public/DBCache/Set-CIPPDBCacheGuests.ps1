@@ -34,11 +34,14 @@ function Set-CIPPDBCacheGuests {
             }
         }
 
-        New-GraphGetRequest -uri "https://graph.microsoft.com/beta/users?`$filter=userType eq 'Guest'&`$expand=sponsors&`$top=999" -tenantid $TenantFilter -Stream |
+        $Read = @{}
+        New-GraphGetRequest -uri "https://graph.microsoft.com/beta/users?`$filter=userType eq 'Guest'&`$expand=sponsors&`$top=999" -tenantid $TenantFilter -Stream | & { process { $Read.Any = $true; $_ } } |
             Select-Object -Property *,
             @{ Name = 'signInActivity'; Expression = { $SignInActivityById[$_.id] } },
             @{ Name = 'signInLogsCapable'; Expression = { $SignInLogsCapable } } |
             Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'Guests' -AddCount
+        # Only an empty read clears everything: on other reads the switch would also delete an overlapping sync's rows
+        if (-not $Read.Any) { Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'Guests' -Data @() -AddCount -ClearOnEmpty }
 
         Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message 'Cached guest users successfully' -sev Debug
 

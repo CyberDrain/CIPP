@@ -72,7 +72,7 @@ function Set-CIPPDBCacheIntuneScripts {
                     })
             }
 
-            Add-CIPPDbItem -TenantFilter $TenantFilter -Type $TypeMap[$scriptId] -Data @($Scripts) -AddCount
+            Add-CIPPDbItem -TenantFilter $TenantFilter -Type $TypeMap[$scriptId] -Data @($Scripts) -AddCount -ClearOnEmpty:($BulkResult.status -eq 200 -and $Scripts.Count -eq 0)
             Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message "Cached $(($Scripts | Measure-Object).Count) $scriptId scripts" -sev Debug
         }
     } catch {

@@ -7,7 +7,7 @@ BeforeAll {
     foreach ($Name in 'ConvertTo-CIPPODataFilterValue', 'ConvertTo-CIPPTableKey', 'Add-CIPPDbItem', 'GraphHelper/New-GraphGetRequest') {
         . (Join-Path $RepoRoot "Modules/CIPPCore/Public/$Name.ps1")
     }
-    foreach ($Type in 'RoleEligibilitySchedules', 'Teams', 'Devices', 'Apps', 'AutopilotDeploymentProfiles', 'TeamsVoice', 'HVEAccounts') {
+    foreach ($Type in 'RoleEligibilitySchedules', 'Teams', 'Devices', 'Apps', 'AutopilotDeploymentProfiles', 'TeamsVoice', 'HVEAccounts', 'IntuneReusableSettings', 'IntuneAssignmentFilters', 'ManagedDevices', 'Guests', 'Groups', 'MFAState', 'TeamsActivity', 'Mailboxes') {
         . (Join-Path $RepoRoot "Modules/CIPPDB/Public/DBCache/Set-CIPPDBCache$Type.ps1")
     }
 
@@ -23,7 +23,13 @@ BeforeAll {
     function Write-LogMessage { param([Parameter(ValueFromRemainingArguments)]$Rest) }
     function Invoke-CIPPRestMethod { param($Uri, $Method, $Headers, $ContentType, $ResponseHeadersVariable) }
     function New-TeamsRequestV2 { param($TenantFilter, $Path, $QueryParameters, $AdditionalHeaders) }
-    function New-ExoRequest { param($tenantid, $cmdlet, $cmdParams, $Select) }
+    function New-ExoRequest { param($tenantid, $cmdlet, $cmdParams, $Select, $useSystemMailbox, [switch]$StreamPages) }
+    function New-GraphBulkRequest { param($Requests, $tenantid, $MaxConcurrency) }
+    function Test-CIPPCloudPCDevice { param($Device) $false }
+    function Get-ExoOnlineStringBytes { param($SizeString) 0 }
+    function Get-CIPPAutoExpandingArchiveState { param($MailboxAutoExpandingArchiveEnabled, $OrgAutoExpandingArchiveEnabled) @{} }
+    # Stands in for the real one, which reads the tenant's users with a plain New-GraphGetRequest
+    function Get-CIPPMFAState { param($TenantFilter) New-GraphGetRequest -uri 'https://graph.microsoft.com/v1.0/users' -tenantid $TenantFilter }
     function New-ExoBulkRequest { param($tenantid, $cmdletArray) }
 
     # The reporting table, reduced to the rows of one tenant.
@@ -45,7 +51,7 @@ BeforeAll {
 }
 
 Describe 'Set-CIPPDBCache<_> when the tenant has none left' -ForEach @(
-    'RoleEligibilitySchedules', 'Teams', 'Devices', 'Apps', 'AutopilotDeploymentProfiles', 'TeamsVoice', 'HVEAccounts'
+    'RoleEligibilitySchedules', 'Teams', 'Devices', 'Apps', 'AutopilotDeploymentProfiles', 'TeamsVoice', 'HVEAccounts', 'IntuneReusableSettings', 'IntuneAssignmentFilters', 'ManagedDevices', 'Guests', 'Groups', 'MFAState'
 ) {
     BeforeEach {
         $script:Type = $_
@@ -120,7 +126,7 @@ Describe 'A Teams answer without a number list' {
 
 Describe 'A streamed read that fails after the first page' {
     It 'removes nothing from <Type> after a page of <Count>' -ForEach @(
-        foreach ($Type in 'RoleEligibilitySchedules', 'Teams', 'Devices', 'Apps') { @{ Type = $Type; Count = 0 }; @{ Type = $Type; Count = 150 } }
+        foreach ($Type in 'RoleEligibilitySchedules', 'Teams', 'Devices', 'Apps', 'ManagedDevices', 'Groups') { @{ Type = $Type; Count = 0 }; @{ Type = $Type; Count = 150 } }
     ) {
         $script:Authorised = $true
         $script:FirstPage = @(for ($i = 0; $i -lt $Count; $i++) { [pscustomobject]@{ id = "new$i" } })
@@ -136,6 +142,57 @@ Describe 'A streamed read that fails after the first page' {
         Should -Invoke Invoke-CIPPRestMethod -ParameterFilter { $Uri -like '*page2*' }
         $script:Rows.ContainsKey("$Type-old") | Should -BeTrue
         $script:Rows.ContainsKey("$Type-Count") | Should -BeFalse
+    }
+}
+
+Describe 'Set-CIPPDBCache<Type> when the tenant has none left' -ForEach @(
+    @{ Type = 'TeamsActivity'; Key = 'TeamsActivityTeamsUserActivityUser' }
+    @{ Type = 'Mailboxes'; Key = 'Mailboxes' }
+) {
+    BeforeEach {
+        $script:Authorised = $true
+        $script:Rows = @{
+            "$Key-old"   = [pscustomobject]@{ PartitionKey = 'contoso.com'; RowKey = "$Key-old"; RunId = 'earlier'; Timestamp = [DateTimeOffset]::UtcNow.AddDays(-1) }
+            "$Key-Count" = [pscustomobject]@{ PartitionKey = 'contoso.com'; RowKey = "$Key-Count"; DataCount = 1 }
+        }
+        $script:Csv = 'User Principal Name,Last Activity Date'
+        $script:Mailbox = $null
+        Mock Start-Sleep {}
+        # The Teams activity report is a CSV; the mailbox usage report is JSON
+        Mock Invoke-CIPPRestMethod { if ($Uri -like '*TeamsUserActivity*') { $script:Csv } else { [pscustomobject]@{ value = @() } } }
+        Mock New-ExoRequest { if ($StreamPages) { [pscustomobject]@{ Value = @(if ($cmdlet -eq 'Get-Mailbox' -and $script:Mailbox) { $script:Mailbox }) } } }
+        $script:Sync = {
+            $Extra = if ($Type -eq 'Mailboxes') { @{ Types = 'None' } } else { @{} }
+            & "Set-CIPPDBCache$Type" -TenantFilter 'contoso.com' @Extra
+        }
+    }
+
+    It 'removes the cached row and counts zero after a successful empty read' {
+        & $script:Sync
+
+        @($script:Rows.Keys) | Should -Be @("$Key-Count")
+        $script:Rows["$Key-Count"].DataCount | Should -Be 0
+    }
+
+    It 'leaves the cache alone when Microsoft refuses the read' {
+        Mock Invoke-CIPPRestMethod { throw '403 Forbidden' }
+        Mock New-ExoRequest { throw '403 Forbidden' }
+
+        & $script:Sync
+
+        $script:Rows["$Key-old"] | Should -Not -BeNullOrEmpty
+        $script:Rows["$Key-Count"].DataCount | Should -Be 1
+    }
+
+    It 'removes only old rows, not those an overlapping sync just wrote, when the tenant still has some' {
+        $script:Rows["$Key-other"] = [pscustomobject]@{ PartitionKey = 'contoso.com'; RowKey = "$Key-other"; RunId = 'overlapping'; Timestamp = [DateTimeOffset]::UtcNow }
+        $script:Csv = "User Principal Name,Last Activity Date`nnew,2026-12-30"
+        $script:Mailbox = [pscustomobject]@{ Id = 'new'; ExternalDirectoryObjectId = 'new'; UserPrincipalName = 'new@contoso.com' }
+
+        & $script:Sync
+
+        @($script:Rows.Keys | Sort-Object) | Should -Be @("$Key-Count", "$Key-new", "$Key-other")
+        $script:Rows["$Key-Count"].DataCount | Should -Be 1
     }
 }
 

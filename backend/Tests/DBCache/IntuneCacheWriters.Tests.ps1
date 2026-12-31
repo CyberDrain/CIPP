@@ -29,7 +29,8 @@ BeforeAll {
         param($Requests, $tenantid)
         foreach ($Request in @($Requests)) {
             $script:Requests.Add($Request.url)
-            [pscustomobject]@{ id = $Request.id; status = 200; body = [pscustomobject]@{ value = @() } }
+            $Body = if ($script:BulkStatus -eq 200) { [pscustomobject]@{ value = @($script:BulkValue) } } else { [pscustomobject]@{ error = [pscustomobject]@{ message = '{"Message":"Forbidden"}' } } }
+            [pscustomobject]@{ id = $Request.id; status = $script:BulkStatus; body = $Body }
         }
     }
 }
@@ -39,6 +40,8 @@ Describe 'Intune cache writers' {
         $script:Written = [System.Collections.Generic.List[object]]::new()
         $script:Requests = [System.Collections.Generic.List[string]]::new()
         $script:GraphFails = $false
+        $script:BulkStatus = 200
+        $script:BulkValue = @()
     }
 
     It 'writes IntuneDeviceCompliancePolicies and its device statuses only from the IntunePolicies umbrella' {
@@ -81,6 +84,28 @@ Describe 'Intune cache writers' {
         $script:GraphFails = $true
         Set-CIPPDBCacheIntunePolicyGroups -TenantFilter 'contoso.com'
         $script:Written.Count | Should -Be 0
+    }
+
+    It 'clears what <Collector> writes only after a successful empty answer' -ForEach @(
+        @{ Collector = 'Set-CIPPDBCacheIntuneApplications'; Types = 2 }
+        @{ Collector = 'Set-CIPPDBCacheIntuneScripts'; Types = 4 }
+    ) {
+        & $Collector -TenantFilter 'contoso.com' -SkipGroupSnapshot
+        $script:Written.Count | Should -Be $Types
+        @($script:Written | Where-Object { -not $_.ClearOnEmpty }) | Should -BeNullOrEmpty
+
+        # Rows remain: the narrowed cleanup keeps an overlapping sync's rows (Linux scripts are filtered out, so it is empty)
+        $script:Written.Clear()
+        $script:BulkValue = @([pscustomobject]@{ id = 'a1'; displayName = 'One' })
+        & $Collector -TenantFilter 'contoso.com' -SkipGroupSnapshot
+        @($script:Written | Where-Object Count -GT 0) | Should -Not -BeNullOrEmpty
+        foreach ($Row in $script:Written) { $Row.ClearOnEmpty | Should -Be ($Row.Count -eq 0) -Because $Row.Type }
+
+        $script:Written.Clear()
+        $script:BulkStatus = 403
+        & $Collector -TenantFilter 'contoso.com' -SkipGroupSnapshot 2>$null
+        $script:Written.Count | Should -Be $Types
+        @($script:Written | Where-Object ClearOnEmpty) | Should -BeNullOrEmpty
     }
 
     It 'lets the nightly Intune group skip the snapshot after IntunePolicies wrote it' {

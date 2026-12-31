@@ -36,14 +36,17 @@ function Set-CIPPDBCacheIntuneApplications {
         )
 
         $BulkResults = New-GraphBulkRequest -Requests $BulkRequests -tenantid $TenantFilter
-        $Apps = ($BulkResults | Where-Object { $_.id -eq 'Apps' }).body.value
-        $AllApps = ($BulkResults | Where-Object { $_.id -eq 'AllApps' }).body.value
+        $AppsResult = $BulkResults | Where-Object { $_.id -eq 'Apps' }
+        $AllAppsResult = $BulkResults | Where-Object { $_.id -eq 'AllApps' }
+        $Apps = $AppsResult.body.value
+        $AllApps = $AllAppsResult.body.value
 
         if (-not $Apps) { $Apps = @() }
         if (-not $AllApps) { $AllApps = @() }
 
-        Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'IntuneApplications' -Data @($Apps) -AddCount
-        Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'IntuneMobileAppsAll' -Data @($AllApps) -AddCount
+        # Only a successful empty answer clears the type: a failed sub-request keeps the last good rows
+        Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'IntuneApplications' -Data @($Apps) -AddCount -ClearOnEmpty:($AppsResult.status -eq 200 -and @($Apps).Count -eq 0)
+        Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'IntuneMobileAppsAll' -Data @($AllApps) -AddCount -ClearOnEmpty:($AllAppsResult.status -eq 200 -and @($AllApps).Count -eq 0)
 
         Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message "Cached $(($Apps | Measure-Object).Count) Intune applications" -sev Debug
     } catch {

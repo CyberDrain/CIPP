@@ -119,8 +119,10 @@ function Set-CIPPDBCacheGroups {
             Write-GroupBatch -Batch $PendingBatch -PipelineWriter $Writer -Count ([ref]$CachedCount)
 
             # Ended on an empty result too: the count row is what tells a tenant with no groups
-            # apart from one that was never collected. Existing rows are only replaced when rows were written.
+            # apart from one that was never collected.
             $Writer.End()
+            # Only an empty read clears everything: on other reads the switch would also delete an overlapping sync's rows
+            if ($CachedCount -eq 0) { Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'Groups' -Data @() -AddCount -ClearOnEmpty }
             Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message "Cached $CachedCount groups with members and owners successfully" -sev Debug
         } finally {
             $Writer.Dispose()

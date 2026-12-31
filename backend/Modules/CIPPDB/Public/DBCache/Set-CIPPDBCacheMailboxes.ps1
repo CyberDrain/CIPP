@@ -177,6 +177,8 @@ function Set-CIPPDBCacheMailboxes {
             }
         }
         $Writer.End()
+        # Only an empty read clears everything: on other reads the switch would also delete an overlapping sync's rows
+        if ($Mailboxes.Count -eq 0) { Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'Mailboxes' -Data @() -AddCount -ClearOnEmpty }
         $UserLookup = $null
         $UsageByUPN = $null
 

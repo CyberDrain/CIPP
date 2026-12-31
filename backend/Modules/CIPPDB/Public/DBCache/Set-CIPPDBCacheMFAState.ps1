@@ -26,6 +26,8 @@ function Set-CIPPDBCacheMFAState {
 
         $Cached = 0
         Get-CIPPMFAState -TenantFilter $TenantFilter | ForEach-Object { $Cached++; $_ } | Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'MFAState' -AddCount
+        # Only an empty read clears everything: on other reads the switch would also delete an overlapping sync's rows
+        if ($Cached -eq 0) { Add-CIPPDbItem -TenantFilter $TenantFilter -Type 'MFAState' -Data @() -AddCount -ClearOnEmpty }
 
         Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message "Cached $Cached MFA state records successfully" -sev Debug
         if ($OnDemand) { Set-CIPPDBCacheMFASignInMethods -TenantFilter $TenantFilter -QueueId $QueueId }

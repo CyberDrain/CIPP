@@ -42,6 +42,9 @@ function Test-CIPPConditionFilter {
         return $null
     }
 
+    # A dotted name is a property of that name when the record has one (Previous_Value_Role.DisplayName), else a nested path.
+    $Member = if ($propertyName.Contains('.')) { "`$(if (`$null -ne `$_.'$propertyName') { `$_.'$propertyName' } else { `$_.$propertyName })" } else { "`$_.$propertyName" }
+
     # A time of day window, HH:mm-HH:mm; one that crosses midnight holds the times after its start or before its end.
     if ($operatorValue -in 'between', 'notbetween') {
         if ([string]$inputValue -notmatch '^((?:[01]\d|2[0-3]):[0-5]\d)-((?:[01]\d|2[0-3]):[0-5]\d)$') {
@@ -49,8 +52,8 @@ function Test-CIPPConditionFilter {
             return $null
         }
         $Join = if ($Matches[1] -le $Matches[2]) { 'and' } else { 'or' }
-        $Window = "(`$_.$propertyName -ge '$($Matches[1])' -$Join `$_.$propertyName -lt '$($Matches[2])')"
-        return $(if ($operatorValue -eq 'between') { $Window } else { "(`$_.$propertyName -and -not $Window)" })
+        $Window = "($Member -ge '$($Matches[1])' -$Join $Member -lt '$($Matches[2])')"
+        return $(if ($operatorValue -eq 'between') { $Window } else { "($Member -and -not $Window)" })
     }
 
     # Build sanitized condition string
@@ -82,10 +85,10 @@ function Test-CIPPConditionFilter {
     if ($operatorValue -in 'match', 'notmatch') {
         if ([regex]::CacheSize -lt 256) { [regex]::CacheSize = 256 }
         $Not = if ($operatorValue -eq 'notmatch') { '-not ' } else { '' }
-        return "`$(try { $Not[regex]::IsMatch([string]`$(`$_.$propertyName), $value, 'IgnoreCase, NonBacktracking', [timespan]::FromMilliseconds(50)) } catch { `$false })"
+        return "`$(try { $Not[regex]::IsMatch([string]`$($Member), $value, 'IgnoreCase, NonBacktracking', [timespan]::FromMilliseconds(50)) } catch { `$false })"
     }
 
-    $leftSide = "`$(`$_.$propertyName)"
+    $leftSide = "`$($Member)"
     $conditionString = "$leftSide -$operatorValue $value"
 
     # Parse check: one binary comparison, our left side, and a right side made only of the string constant(s) we embedded.

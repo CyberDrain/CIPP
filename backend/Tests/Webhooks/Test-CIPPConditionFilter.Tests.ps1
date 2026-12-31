@@ -106,7 +106,43 @@ Describe 'Test-CIPPConditionFilter' {
 
     It 'passes a plain condition through unchanged' {
         Test-CIPPConditionFilter -Condition (New-Condition -Property 'Operation' -Operator 'EQ' -Value 'Set-Mailbox') | Should -Be '$($_.Operation) -eq ''Set-Mailbox'''
-        Test-CIPPConditionFilter -Condition (New-Condition -Property 'ModifiedProperties.Name' -Operator 'in' -Value @('a', 'b')) | Should -Be '$($_.ModifiedProperties.Name) -in @(''a'', ''b'')'
+        Test-CIPPConditionFilter -Condition (New-Condition -Property 'ModifiedProperties.Name' -Operator 'in' -Value @('a', 'b')) | Should -Be '$($(if ($null -ne $_.''ModifiedProperties.Name'') { $_.''ModifiedProperties.Name'' } else { $_.ModifiedProperties.Name })) -in @(''a'', ''b'')'
         Test-CIPPConditionFilter -Condition (New-Condition -Operator 'like' -Value '*admin*') | Should -Be '$($_.DisplayName) -like ''*admin*'''
+    }
+
+    It 'matches a property whose name holds a dot (<Operator>)' -ForEach @(
+        @{ Operator = 'eq'; Value = '62e90394-69f5-4237-9190-012177145e10' }
+        @{ Operator = 'like'; Value = '62e90394*' }
+        @{ Operator = 'match'; Value = '^62e90394' }
+        @{ Operator = 'in'; Value = @('x', '62e90394-69f5-4237-9190-012177145e10') }
+    ) {
+        $Record = [pscustomobject]@{ 'Previous_Value_Role.TemplateId' = '62e90394-69f5-4237-9190-012177145e10' }
+        $Other = [pscustomobject]@{ 'Previous_Value_Role.TemplateId' = 'other' }
+
+        $Hits = Invoke-Filter -Condition (New-Condition -Property 'Previous_Value_Role.TemplateId' -Operator $Operator -Value $Value) -Records @($Other, $Record)
+
+        $Hits.Count | Should -Be 1
+        $Hits[0] | Should -Be $Record
+    }
+
+    It 'matches a dotted name on a hashtable record' {
+        $Hits = Invoke-Filter -Condition (New-Condition -Property 'Role.DisplayName' -Value 'Global Administrator') -Records @(@{ 'Role.DisplayName' = 'Global Administrator' })
+
+        $Hits.Count | Should -Be 1
+    }
+
+    It 'still reads a dotted name as a nested path when no property has that name' {
+        $Record = [pscustomobject]@{ Actor = [pscustomobject]@{ ID = 'abc' } }
+
+        (Invoke-Filter -Condition (New-Condition -Property 'Actor.ID' -Value 'abc') -Records @($Record)).Count | Should -Be 1
+        (Invoke-Filter -Condition (New-Condition -Property 'Actor.ID' -Value 'zzz') -Records @($Record)).Count | Should -Be 0
+    }
+
+    It 'checks a time window on a dotted name' {
+        $Hits = Invoke-Filter -Condition (New-Condition -Property 'When.Time' -Operator 'between' -Value '09:00-17:00') -Records @(
+            [pscustomobject]@{ 'When.Time' = '12:00' }, [pscustomobject]@{ When = [pscustomobject]@{ Time = '20:00' } })
+
+        $Hits.Count | Should -Be 1
+        $Hits[0].'When.Time' | Should -Be '12:00'
     }
 }

@@ -226,6 +226,16 @@ Describe 'Get-CIPPAuditLogPrefilter against the engine: names the engine derives
         $Comparison.Kept | Should -Be @('s1', 's2')
     }
 
+    It 'keeps and matches a flattened name that holds a dot' {
+        $Records = @(
+            [ordered]@{ Id = 'r1'; Operation = 'Add member to role.'; UserId = 'u@contoso.com'; ModifiedProperties = @(@{ Name = 'Role.DisplayName'; NewValue = 'Global Administrator'; OldValue = '' }) }
+            [ordered]@{ Id = 'r2'; Operation = 'Add member to role.'; UserId = 'u@contoso.com'; ModifiedProperties = @(@{ Name = 'Role.DisplayName'; NewValue = 'Helpdesk Administrator'; OldValue = '' }) }
+        )
+        $Comparison = Compare-Prefilter -Rules (, @((New-Condition 'Operation' 'eq' 'Add member to role.'), (New-Condition 'Role.DisplayName' 'eq' 'Global Administrator'))) -Records $Records
+        $Comparison.Matched | Should -Be @('r1')
+        $Comparison.Kept | Should -Contain 'r1'
+    }
+
     It 'narrows by Operation while the other condition is on a derived name' {
         $Comparison = Compare-Prefilter -Rules (, @((New-Condition 'Operation' 'eq' 'UserLoggedIn'), (New-Condition 'CIPPGeoLocation' 'notin' @('AU')))) -Records $script:ShapedCorpus
         $Comparison.Kept | Should -Be @('s1', 's2')

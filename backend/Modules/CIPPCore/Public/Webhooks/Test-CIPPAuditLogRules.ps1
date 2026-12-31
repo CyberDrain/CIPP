@@ -918,8 +918,11 @@ function Test-CIPPAuditLogRules {
                                     $Checks = @(foreach ($Check in $clause.ConditionChecks) {
                                             $Passed = try { @($item).Where([ScriptBlock]::Create($Check.Test), 'First').Count -gt 0 } catch { $false }
                                             # What the record holds for the condition's property, as the engine sees it.
-                                            $Actual = $item
-                                            foreach ($Part in ($Check.Property -split '\.')) { $Actual = if ($null -ne $Actual) { $Actual.$Part } }
+                                            $Actual = $item.($Check.Property)
+                                            if ($null -eq $Actual) {
+                                                $Actual = $item
+                                                foreach ($Part in ($Check.Property -split '\.')) { $Actual = if ($null -ne $Actual) { $Actual.$Part } }
+                                            }
                                             $Actual = @($Actual) -join ', '
                                             if ($Actual.Length -gt 300) { $Actual = $Actual.Substring(0, 297) + '...' }
                                             [pscustomobject]@{ Condition = $Check.Condition; Property = $Check.Property; Operator = $Check.Operator; Expected = $Check.Expected; Actual = $Actual; Passed = $Passed }

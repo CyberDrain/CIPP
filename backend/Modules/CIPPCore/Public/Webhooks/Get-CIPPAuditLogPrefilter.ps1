@@ -130,7 +130,7 @@ function Get-CIPPAuditLogPrefilter {
                             # The engine derives these from CreationTime, so the raw record answers them too.
                             $Sanitized = $Sanitized.Replace('$($_.' + $Root + ')', $WhenFormat[$Root]).Replace('$_.' + $Root, $WhenFormat[$Root])
                         } elseif ($Root -match $Untested) { continue }
-                        $Terms.Add("(($Sanitized) -or `$_.ExtendedProperties.Name -contains '$Root' -or `$_.DeviceProperties.Name -contains '$Root' -or `$_.parameters.Name -contains '$Root' -or `$_.ModifiedProperties.Name -contains '$Root')")
+                        $Terms.Add("(($Sanitized) -or `$_.ExtendedProperties.Name -contains '$($Condition.Property.label)' -or `$_.DeviceProperties.Name -contains '$($Condition.Property.label)' -or `$_.parameters.Name -contains '$($Condition.Property.label)' -or `$_.ModifiedProperties.Name -contains '$($Condition.Property.label)')")
                     }
                     if ($Skipped -or $Count -eq 0) { continue }
                     $Compiled.Branches.Add([pscustomobject]@{

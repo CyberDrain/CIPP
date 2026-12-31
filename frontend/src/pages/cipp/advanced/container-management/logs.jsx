@@ -46,6 +46,9 @@ const timeRangeOptions = [
   { label: "No Time Filter", value: "" },
 ];
 
+// A dropdown holds its plain default until an option is picked, then the option object.
+const optionValue = (option) => option?.value ?? option;
+
 const getLevelColor = (level) => {
   switch (level) {
     case "CRT":
@@ -183,7 +186,7 @@ const ContainerLogsFilter = ({ onSubmitFilter }) => {
     if (values.sortDesc) params.SortDesc = "true";
 
     // Level filter
-    const levelVal = Array.isArray(values.level) ? values.level[0]?.value : values.level;
+    const levelVal = optionValue(values.level);
     if (levelVal) params.Level = levelVal;
 
     // Search text
@@ -196,13 +199,11 @@ const ContainerLogsFilter = ({ onSubmitFilter }) => {
     if (values.regex) params.Regex = values.regex;
 
     // File selection
-    const fileVal = Array.isArray(values.file) ? values.file[0]?.value : values.file;
+    const fileVal = optionValue(values.file);
     if (fileVal && !values.searchAll) params.File = fileVal;
 
     // Time range
-    const rangeVal = Array.isArray(values.timeRange)
-      ? values.timeRange[0]?.value
-      : values.timeRange;
+    const rangeVal = optionValue(values.timeRange);
     if (rangeVal === "custom") {
       if (values.fromDate) params.From = new Date(values.fromDate).toISOString();
       if (values.toDate) params.To = new Date(values.toDate).toISOString();
@@ -407,7 +408,7 @@ const ContainerLogsFilter = ({ onSubmitFilter }) => {
                   </Grid>
                 </Grid>
 
-                {(Array.isArray(timeRange) ? timeRange[0]?.value : timeRange) === "custom" && (
+                {optionValue(timeRange) === "custom" && (
                   <Grid container spacing={2}>
                     <Grid size={{ xs: 12, md: 6 }}>
                       <CippFormComponent

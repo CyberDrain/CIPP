@@ -23132,6 +23132,12 @@
                   "email": {
                     "type": "string"
                   },
+                  "logsToInclude": {
+                    "type": "string"
+                  },
+                  "onePerTenant": {
+                    "type": "string"
+                  },
                   "RefreshToken": {
                     "type": "string"
                   },
@@ -23145,10 +23151,40 @@
                   "selectedOption": {
                     "type": "string"
                   },
+                  "sendtoIntegration": {
+                    "type": "string"
+                  },
+                  "Severity": {
+                    "$ref": "#/components/schemas/LabelValue"
+                  },
                   "tenantId": {
                     "type": "string"
                   },
+                  "UseStandardizedSchema": {
+                    "type": "boolean"
+                  },
                   "webhook": {
+                    "type": "string"
+                  },
+                  "webhookAuthHeaderName": {
+                    "type": "string"
+                  },
+                  "webhookAuthHeaders": {
+                    "type": "string"
+                  },
+                  "webhookAuthHeaderValue": {
+                    "type": "string"
+                  },
+                  "webhookAuthPassword": {
+                    "type": "string"
+                  },
+                  "webhookAuthToken": {
+                    "type": "string"
+                  },
+                  "webhookAuthType": {
+                    "$ref": "#/components/schemas/LabelValue"
+                  },
+                  "webhookAuthUsername": {
                     "type": "string"
                   }
                 }

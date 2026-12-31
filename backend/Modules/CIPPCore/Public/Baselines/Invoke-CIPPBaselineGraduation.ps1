@@ -19,6 +19,8 @@ function Invoke-CIPPBaselineGraduation {
         - success:  every standard rolled out by the stages reached so far is aligned
                     (Compliant or Accepted) on the tenant's resolved rows; a standard the
                     tenant cannot license counts as aligned rather than blocking the stage
+        - successSkipReportOnly: as success, but report-only standards are left out; met when
+                    nothing left needs remediating
         - manual:   never auto-advances (operator uses ExecBaselineStage)
         A stage with no conditions does not auto-advance.
         -TenantFilter/-TemplateId scope an on-demand re-evaluation; one result is emitted per
@@ -96,7 +98,7 @@ function Invoke-CIPPBaselineGraduation {
                         $Member = @($Group.Members.defaultDomainName) -contains $State.tenantFilter
                         if ($Condition.type -eq 'group') { $Member } else { $null -ne $Group -and -not $Member }
                     }
-                    'success' {
+                    { $_ -in 'success', 'successSkipReportOnly' } {
                         # Package standards never resolve under their own key - expand
                         # them so success means EVERY MEMBER template aligned, using the
                         # same derived instance keys the resolver writes rows under.
@@ -104,6 +106,7 @@ function Invoke-CIPPBaselineGraduation {
                         foreach ($StageDef in @($Baseline.stages | Select-Object -First $State.currentStage)) {
                             foreach ($Config in @($StageDef.standardsConfig)) {
                                 if (-not $Config) { continue }
+                                if ($Condition.type -eq 'successSkipReportOnly' -and -not [bool]$Config.remediateEnabled) { continue }
                                 $BaseName = ("$($Config.instance ?? $Config.standard)" -split '#')[0]
                                 $Definition = $Definitions | Where-Object { $_.name -eq $BaseName } | Select-Object -First 1
                                 if ($Definition.package) {
@@ -123,7 +126,7 @@ function Invoke-CIPPBaselineGraduation {
                             # rewrites that status every run so it cannot be accepted away either.
                             if ($Row -and $Row.Status -in @('Compliant', 'Accepted', 'Skipped - No License')) { $Aligned++ }
                         }
-                        $RolledOut.Count -gt 0 -and $Aligned -eq $RolledOut.Count
+                        ($RolledOut.Count -gt 0 -or $Condition.type -eq 'successSkipReportOnly') -and $Aligned -eq $RolledOut.Count
                     }
                     default { $false } # manual and anything unknown never auto-advance
                 }

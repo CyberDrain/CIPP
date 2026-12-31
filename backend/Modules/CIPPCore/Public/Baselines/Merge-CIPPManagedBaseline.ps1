@@ -223,7 +223,7 @@ function Merge-CIPPManagedBaseline {
         }
     } else {
         # CyberDrain cannot know the partner's tenant groups or custom variables.
-        $AllowedConditions = @('time', 'success', 'manual')
+        $AllowedConditions = @('time', 'success', 'successSkipReportOnly', 'manual')
         $Number = 0
         foreach ($Stage in @($Remote.stages)) {
             $Number++

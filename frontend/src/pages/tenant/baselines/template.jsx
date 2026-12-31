@@ -55,6 +55,10 @@ const conditionTypeOptions = [
   { label: 'Is in tenant group', value: 'group' },
   { label: 'Is not in tenant group', value: 'notInGroup' },
   { label: 'All previous stage items applied successfully', value: 'success' },
+  {
+    label: 'All previous stage items applied successfully (skip report only)',
+    value: 'successSkipReportOnly',
+  },
   { label: 'Manual approval by an operator', value: 'manual' },
 ]
 
@@ -742,6 +746,16 @@ const StagePanel = ({
                               }}>
                                 Advances when every standard from the previous stages
                                 reports Compliant for the tenant.
+                              </Typography>
+                            )}
+                            {conditionType === 'successSkipReportOnly' && (
+                              <Typography variant="body2" sx={{
+                                color: "text.secondary"
+                              }}>
+                                Advances when every standard from the previous stages
+                                that is set to remediate reports Compliant for the
+                                tenant. Report-only standards do not hold the tenant
+                                back.
                               </Typography>
                             )}
                             {conditionType === 'manual' && (

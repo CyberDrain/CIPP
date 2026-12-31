@@ -215,5 +215,36 @@ Describe 'Invoke-CIPPBaselineGraduation' {
             $Result.Advanced | Should -BeFalse
             $Result.Unmet | Should -Be @('success')
         }
+
+        It 'skips a drifting report-only standard only with the skip report only condition' {
+            $script:Baseline.stages[0].standardsConfig = @(
+                [pscustomobject]@{ instance = 'standards.A'; remediateEnabled = $true }
+                [pscustomobject]@{ instance = 'standards.B'; remediateEnabled = $false }
+            )
+            Mock Get-CIPPAzDataTableEntity {
+                @(
+                    [pscustomobject]@{ StandardName = 'standards.A'; Status = 'Compliant' }
+                    [pscustomobject]@{ StandardName = 'standards.B'; Status = 'Drift' }
+                )
+            }
+            @(Invoke-CIPPBaselineGraduation -TemplateId 'b2')[0].Advanced | Should -BeFalse
+            $script:Baseline.stages[1].conditions = @([pscustomobject]@{ type = 'successSkipReportOnly' })
+            @(Invoke-CIPPBaselineGraduation -TemplateId 'b2')[0].Advanced | Should -BeTrue
+        }
+
+        It 'advances past a stage that is all report only with the skip report only condition' {
+            $script:Baseline.stages[1].conditions = @([pscustomobject]@{ type = 'successSkipReportOnly' })
+            Mock Get-CIPPAzDataTableEntity { @([pscustomobject]@{ StandardName = 'standards.A'; Status = 'Drift' }) }
+            @(Invoke-CIPPBaselineGraduation -TemplateId 'b2')[0].Advanced | Should -BeTrue
+        }
+
+        It 'holds the skip report only condition while a remediated standard drifts' {
+            $script:Baseline.stages[0].standardsConfig = @([pscustomobject]@{ instance = 'standards.A'; remediateEnabled = $true })
+            $script:Baseline.stages[1].conditions = @([pscustomobject]@{ type = 'successSkipReportOnly' })
+            Mock Get-CIPPAzDataTableEntity { @([pscustomobject]@{ StandardName = 'standards.A'; Status = 'Drift' }) }
+            $Result = @(Invoke-CIPPBaselineGraduation -TemplateId 'b2')[0]
+            $Result.Advanced | Should -BeFalse
+            $Result.Unmet | Should -Be @('successSkipReportOnly')
+        }
     }
 }

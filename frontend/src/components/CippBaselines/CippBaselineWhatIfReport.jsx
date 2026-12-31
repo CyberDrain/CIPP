@@ -52,6 +52,8 @@ export const describeStageConditions = (stage) => {
             return `the tenant is not in the '${condition.groupName ?? condition.group}' group`
           case 'success':
             return 'all previous stage items applied successfully'
+          case 'successSkipReportOnly':
+            return 'all previous stage items applied successfully, skipping report-only items'
           case 'manual':
             return 'manual approval by an operator'
           default:

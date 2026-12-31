@@ -10,7 +10,8 @@ function Get-CIPPCAPersonaMatrix {
         that include guests/external users, or All users without excluding them Workload identities -
         policies that include service principals A cell is Enforced when an enabled policy in the persona's
         bucket implements the control, Partial when the only enforced guest policies exempt some guest types
-        or external organizations, ReportOnly when only a report-only policy does, Missing otherwise,
+        or external organizations or the only enforced MFA policies do not cover all applications,
+        ReportOnly when only a report-only policy does, Missing otherwise,
         NotApplicable when the persona does not need that control, and Unlicensed when the tenant cannot
         implement it: risk-based controls need Entra ID P2, compliant-device controls need Intune,
         workload-identity risk needs Workload Identities Premium - a tenant is never marked as missing a
@@ -128,6 +129,7 @@ function Get-CIPPCAPersonaMatrix {
             $Detector = $Detectors[$Control]
             $EnabledPolicies = @($Assigned | Where-Object { $_.state -eq 'enabled' -and (& $Detector $_) })
             $FullPolicies = if ($Persona.id -eq 'guests') { @($EnabledPolicies.Where({ $GuestCoverage["$($_.id)"].coverage -eq 'Full' })) } else { $EnabledPolicies }
+            if ($Control -eq 'RequireMfa') { $FullPolicies = @($FullPolicies.Where({ @($_.conditions.applications.includeApplications) -contains 'All' })) }
             $ReportOnlyHits = [string[]]@($Assigned | Where-Object { $_.state -eq 'enabledForReportingButNotEnforced' -and (& $Detector $_) } | ForEach-Object { "$($_.displayName)" })
 
             if ($FullPolicies.Count -gt 0) {
@@ -139,8 +141,9 @@ function Get-CIPPCAPersonaMatrix {
                         $NotApplied = @(foreach ($Type in $GuestTypes) { if ($Coverage.fullTypes -notcontains $Type -and $Coverage.partialTypes -notcontains $Type) { "$($GuestLabels.$Type)" } })
                         $SomeOrgs = @(foreach ($Type in $GuestTypes) { if ($Coverage.partialTypes -contains $Type) { "$($GuestLabels.$Type)" } })
                         $Notes = @(
-                            if ($NotApplied.Count -gt 0) { "does not apply to $($NotApplied -join ', ')" }
-                            if ($SomeOrgs.Count -gt 0) { "applies to $($SomeOrgs -join ', ') from only some external organizations" }
+                            if ($Control -eq 'RequireMfa' -and @($Hit.conditions.applications.includeApplications) -notcontains 'All') { 'does not apply to all applications' }
+                            if ($Persona.id -eq 'guests' -and $NotApplied.Count -gt 0) { "does not apply to $($NotApplied -join ', ')" }
+                            if ($Persona.id -eq 'guests' -and $SomeOrgs.Count -gt 0) { "applies to $($SomeOrgs -join ', ') from only some external organizations" }
                         )
                         "$($Hit.displayName) ($($Notes -join '; '))"
                     })

@@ -227,3 +227,39 @@ Describe 'Get-CIPPCAPersonaMatrix guest coverage from All-users policies' {
         (Get-GuestCountryCell (Get-CIPPCAPersonaMatrix -Context (New-Context -RawPolicies @(New-CountryBlockPolicy -ExcludeGuests $Exclusion)))).state | Should -Be 'Missing'
     }
 }
+
+Describe 'Get-CIPPCAPersonaMatrix multifactor coverage by application' {
+    BeforeAll {
+        function New-MfaPolicy {
+            param([string]$Name, [string[]]$Apps)
+            [pscustomobject]@{
+                id            = $Name
+                displayName   = $Name
+                state         = 'enabled'
+                conditions    = [pscustomobject]@{
+                    users        = [pscustomobject]@{ includeUsers = @('All') }
+                    applications = [pscustomobject]@{ includeApplications = $Apps }
+                }
+                grantControls = [pscustomobject]@{ operator = 'OR'; builtInControls = @('mfa') }
+            }
+        }
+        function Get-MfaCell {
+            param([object[]]$RawPolicies)
+            $Label = "$($script:CoverageControls.RequireMfa.label)"
+            (Get-CIPPCAPersonaMatrix -Context (New-Context -RawPolicies $RawPolicies)).cells | Where-Object { $_.control -eq $Label -and $_.state -ne 'NotApplicable' }
+        }
+    }
+
+    It 'marks every persona partly covered when the only MFA policy covers a single app, and says so' {
+        $Cells = @(Get-MfaCell -RawPolicies (New-MfaPolicy -Name 'MFA for portals' -Apps 'MicrosoftAdminPortals'))
+        $Cells.persona | Should -Be @('Admins', 'Users', 'Guests')
+        $Cells.state | Should -Be @('Partial', 'Partial', 'Partial')
+        $Cells.policies | Sort-Object -Unique | Should -Be 'MFA for portals (does not apply to all applications)'
+    }
+
+    It 'marks them enforced by the all-apps policy when there is one' {
+        $Cells = @(Get-MfaCell -RawPolicies (New-MfaPolicy -Name 'MFA for portals' -Apps 'MicrosoftAdminPortals'), (New-MfaPolicy -Name 'MFA for all apps' -Apps 'All'))
+        $Cells.state | Should -Be @('Enforced', 'Enforced', 'Enforced')
+        $Cells.policies | Sort-Object -Unique | Should -Be 'MFA for all apps'
+    }
+}

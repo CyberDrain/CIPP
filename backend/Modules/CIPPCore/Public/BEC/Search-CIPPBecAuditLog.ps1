@@ -89,7 +89,8 @@ function Search-CIPPBecAuditLog {
     }
     if ($FreeText) { $SearchParam.FreeText = $FreeText }
 
-    $ExoParams = @{ tenantid = $TenantFilter; cmdlet = 'Search-UnifiedAuditLog'; cmdParams = $SearchParam }
+    # As the app: Exchange can leave a delegated search with a SessionId unanswered until the request times out
+    $ExoParams = @{ tenantid = $TenantFilter; cmdlet = 'Search-UnifiedAuditLog'; cmdParams = $SearchParam; AsApp = $true }
     if ($Anchor) { $ExoParams.Anchor = $Anchor }
 
     $Records = [System.Collections.Generic.List[object]]::new()

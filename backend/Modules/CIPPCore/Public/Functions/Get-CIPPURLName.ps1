@@ -14,7 +14,7 @@ function Get-CIPPURLName {
     #>
     [CmdletBinding()]
     param(
-        [Parameter(Mandatory = $true, ValueFromPipeline = $true)]
+        [Parameter(Mandatory = $true)]
         [PSCustomObject]$Template
     )
 

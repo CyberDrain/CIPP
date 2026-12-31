@@ -24,6 +24,15 @@ function Invoke-AddDefenderTemplate {
     $ASR = $Request.Body.ASR
     $EDR = $Request.Body.EDR
     $Package = [string]$Request.Body.package
+    # A package tag decides what a standard deploys, so it needs the same rights as Invoke-ExecSetPackageTag.
+    if ($Package -and -not (Test-CippTemplateWriteAccess -Permission 'Endpoint.MEM.ReadWrite')) {
+        $Denied = 'Adding a template to a package needs Endpoint.MEM.ReadWrite and a role that is not limited to specific tenants.'
+        Write-LogMessage -headers $Headers -API $APIName -tenant 'Global' -message "Refused to create Defender templates in package '$Package': $Denied" -Sev 'Warning'
+        return ([HttpResponseContext]@{
+                StatusCode = [HttpStatusCode]::Forbidden
+                Body       = @{ Results = $Denied }
+            })
+    }
 
     $Table = Get-CippTable -tablename 'templates'
     $Table.Force = $true

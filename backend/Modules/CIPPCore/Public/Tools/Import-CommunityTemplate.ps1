@@ -100,6 +100,14 @@ function Import-CommunityTemplate {
                 }
             }
 
+            # A package tag decides what a standard deploys, so a file that sets one needs the same rights as Invoke-ExecSetPackageTag.
+            if ($Template.Package -and "$($Template.Package)" -ne "$($Existing.Package)") {
+                $PackagePermission = $TypePermission[[string]$Template.PartitionKey]
+                if (-not (Test-CippTemplateWriteAccess -Permission $PackagePermission)) {
+                    throw [System.UnauthorizedAccessException]::new("Template '$($Template.RowKey)' was not imported, because it adds itself to the package '$($Template.Package)' and that needs a role that is not limited to specific tenants$($PackagePermission ? " and $PackagePermission" : '').")
+                }
+            }
+
             if ($Template.PartitionKey -eq 'StandardsTemplateV2') {
                 # Assigned standards templates run on a schedule, so assigning tenants needs the standards permission ($null = scheduled sync)
                 $CallerPermissions = Get-CippRequestAllowedPermissions

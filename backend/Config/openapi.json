@@ -15504,9 +15504,6 @@
                     "type": "string",
                     "description": "The tenant's customerId, the tenant group id, or AllTenants"
                   },
-                  "tenantFilter": {
-                    "type": "string"
-                  },
                   "Type": {
                     "type": "string",
                     "description": "Tenant, Group or AllTenants: what EntryId names"

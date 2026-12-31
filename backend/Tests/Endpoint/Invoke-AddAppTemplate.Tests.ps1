@@ -18,9 +18,11 @@ BeforeAll {
         [object]$ContentType
     }
 
-    # Only the helpers these tests actually reach are stubbed. Get-CIPPAzDataTableEntity is not,
-    # because the endpoint only calls it on the GUID upsert path, which no test here exercises.
+    # Only the helpers these tests actually reach are stubbed.
     function Get-CippTable { param($tablename) @{} }
+    function Get-CIPPAzDataTableEntity { param($Filter) $script:Templates }
+    function ConvertTo-CIPPODataFilterValue { param($Value) $Value }
+    function Remove-CIPPUnusedAppPackage { param($PackageIds) }
     function Test-CippTemplateWriteAccess { param($Permission, $PartitionKey, $RowKey) $true }
     function Add-CIPPAzDataTableEntity { param([switch]$Force, $Entity) $script:LastEntity = $Entity }
     function Write-LogMessage { param($headers, $API, $message, $Sev, $LogData) }
@@ -55,6 +57,7 @@ BeforeAll {
             Params  = @{ CIPPEndpoint = 'AddAppTemplate' }
             Headers = @{ Authorization = 'Bearer token' }
             Body    = [pscustomobject]@{
+                GUID        = $null
                 displayName = $DisplayName
                 description = ''
                 apps        = $Apps
@@ -66,6 +69,7 @@ BeforeAll {
 Describe 'Invoke-AddAppTemplate' {
     BeforeEach {
         $script:LastEntity = $null
+        $script:Templates = @()
         $script:StorageCalls = [System.Collections.Generic.List[object]]::new()
     }
 
@@ -222,6 +226,39 @@ Describe 'Invoke-AddAppTemplate' {
             $script:LastEntity.JSON | Should -Match $script:PackageId
             $script:LastEntity.JSON | Should -Not -Match 'packageUpload'
             $script:LastEntity.JSON | Should -Not -Match 'a2V5'
+        }
+
+        It 'refuses to replace a package another template uses, for <Case>' -ForEach @(
+            @{ Case = 'a new template'; Guid = $null }
+            @{ Case = 'an edit of a different template'; Guid = '22222222-2222-2222-2222-222222222222' }
+        ) {
+            # Stored with the id in upper case: the blob path is the same package either way.
+            $script:Templates = @(
+                [pscustomobject]@{ RowKey = '11111111-1111-1111-1111-111111111111'; JSON = '{"Apps":[{"config":"{\"packageId\":\"' + $script:PackageId.ToUpper() + '\"}"}]}' }
+                [pscustomobject]@{ RowKey = '22222222-2222-2222-2222-222222222222'; JSON = '{"Apps":[]}' }
+            )
+            $Config = @{ applicationName = 'Agent'; packageId = $script:PackageId; packageUpload = @{ blockCount = 3; metadata = $script:Metadata } }
+            $Request = New-TemplateRequest -Apps @([pscustomobject]@{ appType = 'win32PackageApp'; appName = 'Agent'; config = ($Config | ConvertTo-Json -Depth 10 -Compress) })
+            $Request.Body.GUID = $Guid
+
+            $Response = Invoke-AddAppTemplate -Request $Request -TriggerMetadata $null
+
+            $Response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::Forbidden)
+            $script:StorageCalls.Count | Should -Be 0
+            $script:LastEntity | Should -BeNullOrEmpty
+        }
+
+        It 'lets the template that uses a package replace it' {
+            $script:Templates = @([pscustomobject]@{ RowKey = '11111111-1111-1111-1111-111111111111'; JSON = '{"Apps":[{"config":"{\"packageId\":\"' + $script:PackageId + '\"}"}]}' })
+            $Config = @{ applicationName = 'Agent'; packageId = $script:PackageId; packageUpload = @{ blockCount = 3; metadata = $script:Metadata } }
+            $Request = New-TemplateRequest -Apps @([pscustomobject]@{ appType = 'win32PackageApp'; appName = 'Agent'; config = ($Config | ConvertTo-Json -Depth 10 -Compress) })
+            $Request.Body.GUID = '11111111-1111-1111-1111-111111111111'
+
+            $Response = Invoke-AddAppTemplate -Request $Request -TriggerMetadata $null
+
+            $Response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::OK)
+            $script:StorageCalls.Where({ $_.QueryParams.comp -eq 'blocklist' }).Count | Should -Be 1
+            $script:LastEntity.RowKey | Should -Be '11111111-1111-1111-1111-111111111111'
         }
 
         It 'refuses an upload larger than the 4 GB cap' {

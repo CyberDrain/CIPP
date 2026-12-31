@@ -15,6 +15,8 @@ BeforeAll {
     function Get-CIPPAppPackageFile { [CmdletBinding()] param() }
     function Get-CIPPTable { param($TableName) @{} }
     function Add-CIPPAzDataTableEntity { param($Entity, [switch]$Force) }
+    function Get-CIPPAzDataTableEntity { param($Filter) }
+    function Test-CippTemplateWriteAccess { param($PartitionKey, $RowKey) $true }
     function New-CIPPAzStorageRequest { param($Service, $ConnectionString, $Resource, $Component, $Method, $QueryParams, $ContentType, $Body) }
     function Add-CippQueueMessage { param($Cmdlet, $Parameters) }
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Get-CippErrorStatusCode.ps1')
@@ -185,6 +187,60 @@ Describe 'Invoke-ExecUploadAppPackage' {
         $Response = Invoke-ExecUploadAppPackage -Request (New-JsonRequest @{ packageId = $script:PackageId; package = [pscustomobject]@{ setupFile = 'setup.msi'; blockCount = 1 } }) -TriggerMetadata $null
 
         $Response.StatusCode | Should -Be ([HttpStatusCode]::InternalServerError)
+    }
+
+    Context 'a package an application template already uses' {
+        BeforeAll {
+            $script:TemplateId = '11111111-1111-1111-1111-111111111111'
+        }
+        BeforeEach {
+            # Stored with the id in upper case: the blob path is the same package either way.
+            Mock Get-CIPPAzDataTableEntity { [pscustomobject]@{ RowKey = $script:TemplateId; JSON = '{"Apps":[{"config":"{\"packageId\":\"' + $script:PackageId.ToUpper() + '\"}"}]}' } }
+            Mock Add-CippQueueMessage { $true }
+        }
+
+        It 'refuses <Case> from a request that is not editing that template' -ForEach @(
+            @{ Case = 'a block'; Request = { New-BlockRequest -Index 0 } }
+            @{ Case = 'a block naming another template'; Request = { $r = New-BlockRequest -Index 1; $r.Query.GUID = '22222222-2222-2222-2222-222222222222'; $r } }
+            @{ Case = 'an installer to package'; Request = { New-JsonRequest @{ packageId = $script:PackageId; package = [pscustomobject]@{ setupFile = 'setup.exe'; blockCount = 1 } } } }
+        ) {
+            $Response = Invoke-ExecUploadAppPackage -Request (& $Request) -TriggerMetadata $null
+
+            $Response.StatusCode | Should -Be ([HttpStatusCode]::Forbidden)
+            $script:Calls.Count | Should -Be 0
+            Should -Invoke Add-CippQueueMessage -Times 0
+        }
+
+        It 'refuses the template''s own edit from a caller who cannot change it' {
+            Mock Test-CippTemplateWriteAccess { $false }
+            $Request = New-BlockRequest -Index 0
+            $Request.Query.GUID = $script:TemplateId
+
+            (Invoke-ExecUploadAppPackage -Request $Request -TriggerMetadata $null).StatusCode | Should -Be ([HttpStatusCode]::Forbidden)
+            $script:Calls.Count | Should -Be 0
+        }
+
+        It 'allows the template''s own edit from a caller who can change it' {
+            Mock Test-CippTemplateWriteAccess { $true }
+            $Request = New-BlockRequest -Index 1
+            $Request.Query.GUID = $script:TemplateId
+
+            (Invoke-ExecUploadAppPackage -Request $Request -TriggerMetadata $null).StatusCode | Should -Be ([HttpStatusCode]::OK)
+            Should -Invoke Test-CippTemplateWriteAccess -Times 1 -Exactly -ParameterFilter { $PartitionKey -eq 'AppTemplate' -and $RowKey -eq $script:TemplateId }
+        }
+
+        It 'allows a package no template uses' {
+            $Response = Invoke-ExecUploadAppPackage -Request (New-BlockRequest -Index 1 -PackageId '7a2d3b4c-1111-2222-3333-444455556666') -TriggerMetadata $null
+
+            $Response.StatusCode | Should -Be ([HttpStatusCode]::OK)
+        }
+
+        It 'reports a failed template lookup as an error and stores nothing' {
+            Mock Get-CIPPAzDataTableEntity { throw 'Status 503' }
+
+            (Invoke-ExecUploadAppPackage -Request (New-BlockRequest -Index 1) -TriggerMetadata $null).StatusCode | Should -Be ([HttpStatusCode]::InternalServerError)
+            $script:Calls.Count | Should -Be 0
+        }
     }
 
     It 'reports <Case>' -ForEach @(

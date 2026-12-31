@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -151,5 +151,55 @@ describe('CippSSOSettings client secret expiry', () => {
     renderWithProviders(<CippSSOSettings />)
     expect(screen.getByText('Auto-rotates 30 days before expiry.')).toBeInTheDocument()
     expect(screen.queryByText('Expiring soon')).not.toBeInTheDocument()
+  })
+})
+
+describe('CippSSOSettings reloading the status', () => {
+  const OLD_ID = '5f9c2d1e-8f30-4c9e-9d5a-1b2c3d4e5f60'
+  const TYPED_ID = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'
+  const SERVER_ID = '99999999-8888-7777-6666-555555555555'
+  // Another section's action refetches the status, which re-renders with a new data object.
+  const Host = () => {
+    const [, setReloads] = useState(0)
+    return (
+      <>
+        <button onClick={() => setReloads((n) => n + 1)}>reload</button>
+        <CippSSOSettings />
+      </>
+    )
+  }
+  const openManual = async (user) => {
+    seedStatus(statusResults({ appId: OLD_ID }))
+    renderWithProviders(<Host />)
+    await user.click(screen.getByText('Manual configuration (advanced)'))
+    return screen.getByRole('textbox', { name: 'Application (client) ID' })
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    api.get = null
+  })
+
+  it('keeps an App ID being typed in the manual section', async () => {
+    const user = userEvent.setup()
+    const appId = await openManual(user)
+    await user.clear(appId)
+    await user.type(appId, TYPED_ID)
+
+    seedStatus(statusResults({ appId: SERVER_ID }))
+    await user.click(screen.getByText('reload'))
+
+    expect(appId).toHaveValue(TYPED_ID)
+  })
+
+  it('still shows the stored App ID when nothing was typed', async () => {
+    const user = userEvent.setup()
+    const appId = await openManual(user)
+    expect(appId).toHaveValue(OLD_ID)
+
+    seedStatus(statusResults({ appId: SERVER_ID }))
+    await user.click(screen.getByText('reload'))
+
+    expect(appId).toHaveValue(SERVER_ID)
   })
 })

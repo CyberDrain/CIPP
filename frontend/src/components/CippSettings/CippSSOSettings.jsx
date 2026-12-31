@@ -145,23 +145,30 @@ export const CippSSOSettings = () => {
     relatedQueryKeys: ["SSOStatus", "authmecipp"],
   });
 
+  // Every SSO action reloads the status: keep what is being edited in the other section.
   useEffect(() => {
     if (ssoStatus.isSuccess && ssoStatus.data?.Results) {
       const data = ssoStatus.data.Results;
-      formControl.reset({
-        multiTenant: data.multiTenant ?? false,
-        allowedTenants: (data.allowedTenants ?? []).map((tenantId) => ({
-          label: tenantId,
-          value: tenantId,
-        })),
-      });
+      formControl.reset(
+        {
+          multiTenant: data.multiTenant ?? false,
+          allowedTenants: (data.allowedTenants ?? []).map((tenantId) => ({
+            label: tenantId,
+            value: tenantId,
+          })),
+        },
+        { keepDirtyValues: true }
+      );
       // Seed the manual section's multi-tenant switch and App ID with the current
       // values; leave the secret blank so it's only written when the admin types one.
-      manualFormControl.reset({
-        appId: data.appId ?? "",
-        appSecret: "",
-        multiTenant: data.multiTenant ?? false,
-      });
+      manualFormControl.reset(
+        {
+          appId: data.appId ?? "",
+          appSecret: "",
+          multiTenant: data.multiTenant ?? false,
+        },
+        { keepDirtyValues: true }
+      );
     }
   }, [ssoStatus.isSuccess, ssoStatus.data]);
 
@@ -266,16 +273,19 @@ export const CippSSOSettings = () => {
     ) {
       return;
     }
-    ssoAction.mutate({
-      url: "/api/ExecSSOSetup",
-      data: {
-        Action: "Update",
-        multiTenant: formControl.getValues("multiTenant"),
-        allowedTenants: (formControl.getValues("allowedTenants") ?? []).map(
-          (tenant) => tenant?.value ?? tenant
-        ),
+    ssoAction.mutate(
+      {
+        url: "/api/ExecSSOSetup",
+        data: {
+          Action: "Update",
+          multiTenant: formControl.getValues("multiTenant"),
+          allowedTenants: (formControl.getValues("allowedTenants") ?? []).map(
+            (tenant) => tenant?.value ?? tenant
+          ),
+        },
       },
-    });
+      { onSuccess: () => formControl.reset(formControl.getValues()) }
+    );
   };
 
   const handleRefreshSignInUrls = () => {
@@ -316,7 +326,7 @@ export const CippSSOSettings = () => {
           // Clear the secret field so it isn't left sitting in the form. On a CIPP-NG
           // instance the returned message tells the user to restart to apply the change;
           // the restart itself is done from the container-management page.
-          manualFormControl.setValue("appSecret", "");
+          manualFormControl.reset({ ...values, appSecret: "" });
         },
       }
     );

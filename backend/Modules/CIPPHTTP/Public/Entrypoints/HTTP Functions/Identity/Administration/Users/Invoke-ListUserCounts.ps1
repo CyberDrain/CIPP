@@ -56,7 +56,7 @@ Function Invoke-ListUserCounts {
             )
 
             # Execute bulk request
-            $BulkResults = New-GraphBulkRequest -Requests @($BulkRequests) -noPaginateIds @('LicUsers') -tenantid $TenantFilter @('Users', 'LicUsers', 'GAs', 'Guests')
+            $BulkResults = New-GraphBulkRequest -Requests @($BulkRequests) -noPaginateIds @('LicUsers') -tenantid $TenantFilter
 
             # Check if any requests failed
             $FailedRequests = $BulkResults | Where-Object { $_.status -ne 200 }
@@ -88,9 +88,8 @@ Function Invoke-ListUserCounts {
             }
 
         } catch {
-            # Return error status on exception
             return ([HttpResponseContext]@{
-                StatusCode = [HttpStatusCode]::InternalServerError
+                StatusCode = Get-CippErrorStatusCode -ErrorRecord $_
                 Body       = @{
                     Error = "Failed to retrieve user counts: $($_.Exception.Message)"
                 }

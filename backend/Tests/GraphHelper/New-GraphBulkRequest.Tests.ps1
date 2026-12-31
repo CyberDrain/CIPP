@@ -19,6 +19,12 @@ Describe 'New-GraphBulkRequest' {
         Mock Invoke-CIPPRestMethod { $Requests = @(($Body | ConvertFrom-Json).requests); $script:Sent.Add(@($Requests.id)); New-Ok $Requests }
     }
 
+    It 'refuses a stray positional argument instead of binding it to NoAuthCheck' {
+        Mock Get-AuthorisedRequest { $false }
+        { New-GraphBulkRequest -tenantid 'excluded.com' -Requests @(@{ id = 'Users'; method = 'GET'; url = 'users' }) @('Users') } | Should -Throw '*positional parameter*'
+        Should -Invoke Invoke-CIPPRestMethod -Times 0 -Exactly
+    }
+
     It 'sends the CIPP user agent on the batch request, which Entra audits each write under' {
         Mock Invoke-CIPPRestMethod { $script:SentHeaders = $Headers; New-Ok @(($Body | ConvertFrom-Json).requests) }
         $null = New-GraphBulkRequest -tenantid 'contoso.com' -asapp $false -Requests @(@{ id = '1'; method = 'PATCH'; url = 'users/u1'; body = @{ accountEnabled = $false } })

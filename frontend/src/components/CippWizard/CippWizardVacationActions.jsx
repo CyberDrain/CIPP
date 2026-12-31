@@ -118,8 +118,10 @@ export const CippWizardVacationActions = (props) => {
     })) || []),
   ]
 
+  // Back remounts this step: apply a mailbox's settings once per user, so edits are not overwritten.
   useEffect(() => {
-    if (oooData.isSuccess && oooData.data) {
+    if (formControl.getValues('HIDDEN_appliedOOOForUser') === firstUserUpn) return
+    if (oooData.isSuccess && !oooData.isFetching && oooData.data) {
       const currentInternal = formControl.getValues('oooInternalMessage')
       const currentExternal = formControl.getValues('oooExternalMessage')
       if (!currentInternal) {
@@ -147,8 +149,9 @@ export const CippWizardVacationActions = (props) => {
       if (oooData.data.DeclineMeetingMessage) {
         formControl.setValue('oooDeclineMeetingMessage', oooData.data.DeclineMeetingMessage)
       }
+      formControl.setValue('HIDDEN_appliedOOOForUser', firstUserUpn)
     }
-  }, [oooData.isSuccess, oooData.data, formControl])
+  }, [firstUserUpn, oooData.isSuccess, oooData.isFetching, oooData.data, formControl])
 
   // Apply tenant defaults once per tenant; later edits by the technician are never overwritten.
   useEffect(() => {

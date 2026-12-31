@@ -21,6 +21,7 @@ Where the navigation has collapsed behind the menu button, the two icons are not
 | Tenants      | Tenant name, default or initial domain, tenant ID, or the name of a tenant group.       | Switches the tenant selector to that tenant, keeping you on the current page. |
 | Users        | User principal name or display name.                                                    | Opens that user in the tenant they belong to.                                 |
 | Groups       | Display name, with the group's mail address and description shown alongside each match. | Opens that group in the tenant it belongs to.                                 |
+| Devices      | Intune and Entra devices, by device name, serial number or primary user.                | Opens that device's Intune or Entra page in the tenant it belongs to.         |
 | Applications | App registrations and enterprise applications, by name, application ID, or publisher.   | Opens the matching app registration or enterprise application.                |
 | Licences     | SKU ID, part number, licence name, or service plan.                                     | Opens a flyout with the full licence details.                                 |
 | BitLocker    | Recovery key ID or device ID, chosen from a second dropdown that appears for this type. | Opens a flyout with the recovery key details.                                 |
@@ -35,7 +36,7 @@ The licence search returns a description, its service plans, and the tenants hol
 The **Pages** search only returns pages your CIPP permissions allow you to open, so the results differ between users. The **Actions** search works the same way, and leaves out actions your permissions do not allow.
 {% endhint %}
 
-An **Actions** search for something like `reset password` or `sync device` lists each matching action with the page it belongs to. When you are already viewing a record, choosing an action runs it against that record. Under All Tenants, most actions are not listed, because picking a record needs a single tenant; select a tenant to see them.
+An **Actions** search for something like `reset password` or `sync device` lists each matching action with the page it belongs to. When you are already viewing a record, choosing an action runs it against that record. Under All Tenants, the record page asks you to pick a tenant first. Common short names also work, such as `tap` for a temporary access pass, `ooo` for out of office, and `gal` for address list visibility.
 
 ## Running a Search
 
@@ -43,12 +44,12 @@ For **Tenants**, **Pages**, **Actions** and **Licences**, matches appear as you 
 
 For **Pages** and **Actions**, you can type several words in any order and each one is matched separately, so `intune templates` finds the template pages under Intune. Results with more of your words in their name are listed first, and shorter names come first among those.
 
-For **Users**, **Groups**, **Applications** and **BitLocker**, type your terms and then press Enter or click **Search**. These types query across every tenant, so they run only when you ask rather than on each keystroke.
+For **Users**, **Groups**, **Devices**, **Applications** and **BitLocker**, type your terms and then press Enter or click **Search**. These types query across every tenant, so they run only when you ask rather than on each keystroke.
 
 In the results list, matching text is shown in bold, and each result is labelled with the tenant it was found in. Use the up and down arrow keys to move through the list and Enter to open the highlighted result, or click it. Where the search returns a single result, Enter opens it without highlighting it first. Where nothing matches, the list reads **No results found**.
 
 {% hint style="info" %}
-Results for users, groups, applications and licences come from the CIPP reporting database, so they are only as current as the last cache run. A record created moments ago will not appear until the cache next refreshes. Licence searches are matched first against the Microsoft SKU catalogue built into CIPP, and fall back to cached data only when the catalogue has no match.
+Results for users, groups, devices, applications and licences come from the CIPP reporting database, so they are only as current as the last cache run. A record created moments ago will not appear until the cache next refreshes. Licence searches are matched first against the Microsoft SKU catalogue built into CIPP, and fall back to cached data only when the catalogue has no match.
 {% endhint %}
 
 {% include "../../../../.gitbook/includes/feature-request.md" %}

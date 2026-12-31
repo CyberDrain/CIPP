@@ -85,7 +85,7 @@ describe('CippUniversalSearchV2 mobile layout', () => {
     const user = userEvent.setup()
     renderWithProviders(<CippUniversalSearchV2 defaultSearchType="Pages" />)
 
-    for (const label of ['Tenants', 'Users', 'Groups', 'Applications', 'Licenses', 'BitLocker', 'Pages', 'Actions']) {
+    for (const label of ['Tenants', 'Users', 'Groups', 'Devices', 'Applications', 'Licenses', 'BitLocker', 'Pages', 'Actions']) {
       expect(screen.getByText(label, { selector: '.MuiChip-label' })).toBeInTheDocument()
     }
 
@@ -408,6 +408,46 @@ describe('CippUniversalSearchV2 actions scope', () => {
 
     await user.type(screen.getByPlaceholderText(/search actions/i), 'view in intune')
     expect(await screen.findByText('No results found.')).toBeInTheDocument()
+  })
+})
+
+describe('CippUniversalSearchV2 devices scope', () => {
+  beforeEach(() => {
+    layoutState.isMobile = false
+    bookmarkState.bookmarks = []
+    routerState.push = vi.fn()
+    apiState.byUrl = {
+      '/api/ExecUniversalSearchV2': {
+        ...idle,
+        isSuccess: true,
+        data: [
+          {
+            Tenant: 'contoso.com',
+            Type: 'ManagedDevices',
+            RowKey: 'm1',
+            Data: { id: 'intune-1', deviceName: 'LAPTOP-01', serialNumber: 'SN123', userPrincipalName: 'ann@contoso.com' },
+          },
+          { Tenant: 'contoso.com', Type: 'Devices', RowKey: 'd1', Data: { id: 'entra-1', displayName: 'LAPTOP-01' } },
+        ],
+      },
+    }
+  })
+
+  it('opens an Intune result on the Intune device page and an Entra result on the Entra one', async () => {
+    const user = userEvent.setup()
+    for (const index of [0, 1]) {
+      const { unmount } = renderWithProviders(<CippUniversalSearchV2 defaultSearchType="Devices" />)
+      await user.type(screen.getByPlaceholderText(/search devices/i), 'laptop{Enter}')
+      const rows = await screen.findAllByRole('menuitem')
+      expect(rows[0]).toHaveTextContent('SN123')
+      await user.click(rows[index])
+      unmount()
+    }
+
+    expect(routerState.push.mock.calls).toEqual([
+      ['/endpoint/MEM/devices/device?deviceId=intune-1&tenantFilter=contoso.com'],
+      ['/identity/administration/devices/device?deviceId=entra-1&tenantFilter=contoso.com'],
+    ])
   })
 })
 

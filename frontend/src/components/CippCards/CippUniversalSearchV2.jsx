@@ -612,6 +612,12 @@ export const CippUniversalSearchV2 = React.forwardRef(
         router.push(
           `/identity/administration/groups/group?groupId=${itemData.id}&tenantFilter=${tenantDomain}`,
         );
+      } else if (searchType === "Devices") {
+        router.push(
+          match.Type === "ManagedDevices"
+            ? `/endpoint/MEM/devices/device?deviceId=${itemData.id}&tenantFilter=${tenantDomain}`
+            : `/identity/administration/devices/device?deviceId=${itemData.id}&tenantFilter=${tenantDomain}`,
+        );
       } else if (searchType === "Applications") {
         if (match.Type === "Apps") {
           router.push(
@@ -705,6 +711,11 @@ export const CippUniversalSearchV2 = React.forwardRef(
         label: "Groups",
         icon: "Group",
         onClick: () => handleTypeChange("Groups"),
+      },
+      {
+        label: "Devices",
+        icon: "Laptop",
+        onClick: () => handleTypeChange("Devices"),
       },
       {
         label: "Applications",
@@ -840,6 +851,8 @@ export const CippUniversalSearchV2 = React.forwardRef(
         return "Search users by UPN or Display Name";
       } else if (searchType === "Groups") {
         return "Search groups by Display Name";
+      } else if (searchType === "Devices") {
+        return "Search devices by name, serial number or user";
       } else if (searchType === "BitLocker") {
         return bitlockerLookupType === "deviceId"
           ? "Search BitLocker by Device ID"
@@ -1289,7 +1302,7 @@ const Results = ({
                 <Typography variant="body1" sx={{
                   fontWeight: "medium"
                 }}>
-                  {highlightMatch(itemData.displayName || "")}
+                  {highlightMatch(itemData.displayName || itemData.deviceName || "")}
                 </Typography>
               }
               secondary={
@@ -1321,6 +1334,14 @@ const Results = ({
                         </Typography>
                       )}
                     </>
+                  )}
+                  {searchType === "Devices" && (
+                    <Typography variant="body2" sx={{ color: "text.secondary" }}>
+                      {match.Type === "ManagedDevices" ? "Intune" : "Entra"}
+                      {itemData.operatingSystem && ` · ${itemData.operatingSystem}`}
+                      {itemData.serialNumber && <> · {highlightMatch(itemData.serialNumber)}</>}
+                      {itemData.userPrincipalName && <> · {highlightMatch(itemData.userPrincipalName)}</>}
+                    </Typography>
                   )}
                   {searchType === "Applications" && (
                     <>

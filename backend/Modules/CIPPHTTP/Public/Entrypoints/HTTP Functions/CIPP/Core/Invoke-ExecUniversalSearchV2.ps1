@@ -5,7 +5,7 @@ function Invoke-ExecUniversalSearchV2 {
     .ROLE
         CIPP.Core.Read
     .DESCRIPTION
-        Searches across every tenant the caller can access and returns matches with the tenant each belongs to. type selects what is searched: Users (the default), Groups, Applications or Licenses. Reads the cached report data, so results are as fresh as the last cache run.
+        Searches across every tenant the caller can access and returns matches with the tenant each belongs to. type selects what is searched: Users (the default), Groups, Devices (Intune and Entra, by name, serial number or primary user), Applications or Licenses. Reads the cached report data, so results are as fresh as the last cache run.
     #>
     [CmdletBinding()]
     param($Request, $TriggerMetadata)
@@ -36,6 +36,10 @@ function Invoke-ExecUniversalSearchV2 {
         }
         'Groups' {
             $Results = Search-CIPPDbData -SearchTerms $SearchTerms -Types 'Groups' -Limit $Limit -Properties 'id', 'displayName', 'mail', 'mailEnabled', 'securityEnabled', 'groupTypes', 'description' -TenantFilter $TenantFilter
+        }
+        'Devices' {
+            # Per type, so Intune matches cannot crowd out Entra ones
+            $Results = Search-CIPPDbData -SearchTerms $SearchTerms -Types 'ManagedDevices', 'Devices' -MaxResultsPerType $Limit -Properties 'id', 'deviceName', 'displayName', 'serialNumber', 'userPrincipalName', 'userDisplayName', 'operatingSystem' -TenantFilter $TenantFilter
         }
         'Applications' {
             $Results = Search-CIPPDbData -SearchTerms $SearchTerms -Types 'Apps', 'ServicePrincipals' -Limit $Limit -Properties 'id', 'appId', 'displayName', 'publisherName', 'appOwnerOrganizationId' -TenantFilter $TenantFilter

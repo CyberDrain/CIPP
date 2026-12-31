@@ -51173,7 +51173,7 @@
         "tags": [
           "CIPP > Core"
         ],
-        "description": "Searches across every tenant the caller can access and returns matches with the tenant each belongs to. type selects what is searched: Users (the default), Groups, Applications or Licenses. Reads the cached report data, so results are as fresh as the last cache run.",
+        "description": "Searches across every tenant the caller can access and returns matches with the tenant each belongs to. type selects what is searched: Users (the default), Groups, Devices (Intune and Entra, by name, serial number or primary user), Applications or Licenses. Reads the cached report data, so results are as fresh as the last cache run.",
         "parameters": [
           {
             "name": "limit",

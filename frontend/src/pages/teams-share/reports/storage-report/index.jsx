@@ -857,7 +857,7 @@ const Page = () => {
       icon: <Tune fontSize="small" />,
       url: '/api/ExecSetSiteProperties',
       confirmText:
-        'Set storage quota for [displayName]? Limits only apply when the tenant uses manual site storage limits. Values are in MB (1024 MB = 1 GB). Leave the limit empty to keep it as it is. If you change only the limit, SharePoint may adjust the warning level to match.',
+        'Set storage quota for [displayName]? Values are in MB (1024 MB = 1 GB). Leave the limit empty to keep it as it is. If you change only the limit, SharePoint may adjust the warning level to match.',
       condition: () => canWriteSite,
       defaultvalues: quotaDefaultsFromRow,
       fields: quotaFields,

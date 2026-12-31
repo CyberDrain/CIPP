@@ -213,6 +213,6 @@ The **Libraries** tab lists every document library found by the cleanup scan, ac
 
 ### OneDrive
 
-<table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>Set quota…</td><td>Sets the account's storage limit and warning level, in MB, prefilled from its current allocation where CIPP has a figure for it. With several accounts selected, both fields start empty: leave the limit empty to keep each account's own limit. If you change only the limit, SharePoint may adjust the warning level to match. Only takes effect when the tenant uses manual site storage limits. Greyed out unless you have SharePoint site write access.</td><td>true</td></tr><tr><td>Open in OneDrive</td><td>Opens the account in a new browser tab.</td><td>false</td></tr></tbody></table>
+<table><thead><tr><th>Action</th><th>Description</th><th data-type="checkbox">Bulk Action Available</th></tr></thead><tbody><tr><td>Set quota…</td><td>Sets the account's storage limit and warning level, in MB, prefilled from its current allocation where CIPP has a figure for it. With several accounts selected, both fields start empty: leave the limit empty to keep each account's own limit. If you change only the limit, SharePoint may adjust the warning level to match. Greyed out unless you have SharePoint site write access.</td><td>true</td></tr><tr><td>Open in OneDrive</td><td>Opens the account in a new browser tab.</td><td>false</td></tr></tbody></table>
 
 {% include "../../../../.gitbook/includes/feature-request.md" %}

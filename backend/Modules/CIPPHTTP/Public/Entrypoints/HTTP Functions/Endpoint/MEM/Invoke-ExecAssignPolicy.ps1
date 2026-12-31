@@ -27,6 +27,8 @@ function Invoke-ExecAssignPolicy {
     $AssignmentDirection = $Request.Body.assignmentDirection
     $AssignmentFilterName = $Request.Body.AssignmentFilterName
     $AssignmentFilterType = $Request.Body.AssignmentFilterType
+    # Remove every assignment and exclusion from the policy; any targets sent with it are ignored.
+    $RemoveAll = $Request.Body.RemoveAll -eq $true
 
     if (-not $TenantFilter) {
         return ([HttpResponseContext]@{ StatusCode = [HttpStatusCode]::BadRequest; Body = @{ Results = 'tenantFilter is required' } })
@@ -124,7 +126,7 @@ function Invoke-ExecAssignPolicy {
 
     $Results = try {
         # As GroupName, a group called 'AllDevices' or 'On' would hit the broad-target switch and assign tenant-wide
-        if (-not $AssignTo -and @($GroupIds).Count -eq 0 -and @($GroupNames).Count -gt 0) {
+        if (-not $RemoveAll -and -not $AssignTo -and @($GroupIds).Count -eq 0 -and @($GroupNames).Count -gt 0) {
             $TenantGroups = New-GraphGetRequest -uri 'https://graph.microsoft.com/beta/groups?$select=id,displayName&$top=999' -tenantid $TenantFilter
             $GroupIds = foreach ($Name in $GroupNames) {
                 $Match = @($TenantGroups.Where({ $_.displayName -eq $Name }))
@@ -138,7 +140,21 @@ function Invoke-ExecAssignPolicy {
             }
         }
 
-        if ($AssignTo -or @($GroupIds).Count -gt 0 -or @($ExcludeGroupIds).Count -gt 0 -or -not [string]::IsNullOrWhiteSpace($ExcludeGroup) -or $IsClearExclusions) {
+        if ($RemoveAll) {
+            $params = @{
+                PolicyId       = $ID
+                TenantFilter   = $TenantFilter
+                GroupName      = 'On'
+                Type           = $Type
+                Headers        = $Headers
+                AssignmentMode = 'replace'
+            }
+            if (-not [string]::IsNullOrWhiteSpace($PlatformType)) {
+                $params.PlatformType = $PlatformType
+            }
+            Set-CIPPAssignedPolicy @params
+            $StatusCode = [HttpStatusCode]::OK
+        } elseif ($AssignTo -or @($GroupIds).Count -gt 0 -or @($ExcludeGroupIds).Count -gt 0 -or -not [string]::IsNullOrWhiteSpace($ExcludeGroup) -or $IsClearExclusions) {
             $params = @{
                 PolicyId       = $ID
                 TenantFilter   = $TenantFilter

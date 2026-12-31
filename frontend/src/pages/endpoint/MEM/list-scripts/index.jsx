@@ -431,6 +431,16 @@ const Page = () => {
       }),
     },
     {
+      label: 'Remove All Assignments',
+      type: 'POST',
+      url: '/api/ExecAssignPolicy',
+      icon: <CippIcons.LinkOff />,
+      color: 'danger',
+      confirmText:
+        'Remove all assignments, including exclusions, from "[displayName]"? The script is kept, but it no longer targets any users or devices.',
+      customDataformatter: makeAssignFormatter(() => ({ RemoveAll: true })),
+    },
+    {
       label: 'Edit Script',
       icon: <CippIcons.Edit />,
       color: 'primary',

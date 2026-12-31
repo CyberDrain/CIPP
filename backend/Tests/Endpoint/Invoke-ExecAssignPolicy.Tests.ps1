@@ -201,6 +201,26 @@ Describe 'Invoke-ExecAssignPolicy accepted policy types' {
         Should -Invoke New-GraphPOSTRequest -Times 1 -Exactly
     }
 
+    It 'RemoveAll posts an empty <Property> list for <Type>' -ForEach @(
+        @{ Type = 'configurationPolicies'; Property = 'assignments' }
+        @{ Type = 'deviceHealthScripts'; Property = 'deviceHealthScriptAssignments' }
+    ) {
+        $Response = Invoke-ExecAssignPolicy -Request (New-AssignRequest @{ type = $Type; RemoveAll = $true }) -TriggerMetadata $null
+        $Response.StatusCode | Should -Be 200
+        $Response.Body.Results | Should -BeLike 'Removed all assignments*'
+        Should -Invoke New-GraphPOSTRequest -Times 1 -Exactly -ParameterFilter { $body -ceq "{`"$Property`":[]}" }
+    }
+
+    It 'does not remove anything when RemoveAll is the string false' {
+        $null = Invoke-ExecAssignPolicy -Request (New-AssignRequest @{ RemoveAll = 'false' }) -TriggerMetadata $null
+        Should -Invoke New-GraphPOSTRequest -Times 1 -Exactly -ParameterFilter { $body -like '*11111111-1111-4111-8111-111111111111*' }
+    }
+
+    It 'does not report a removal when a policy is deployed without assignments' {
+        $Result = Set-CIPPAssignedPolicy -PolicyId 'policy-1' -Type 'configurationPolicies' -TenantFilter 'contoso.onmicrosoft.com' -GroupName 'On'
+        $Result | Should -Not -BeLike 'Removed all assignments*'
+    }
+
     It 'accepts every policy family the policy list returns' {
         $Refused = foreach ($Definition in Get-CIPPIntunePolicyListDefinitions) {
             $Response = Invoke-ExecAssignPolicy -Request (New-AssignRequest @{ type = $Definition.Id }) -TriggerMetadata $null

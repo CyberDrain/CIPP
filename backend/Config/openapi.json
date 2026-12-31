@@ -17378,11 +17378,19 @@
                   "Action": {
                     "type": "string"
                   },
+                  "AppId": {
+                    "type": "string"
+                  },
                   "ApplicationManifest": {
                     "type": "string"
                   },
                   "AppType": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "Only enterprise apps match on a globally unique appId; other types match on names a customer tenant can reuse."
+                  },
+                  "DirectoryRoles": {
+                    "type": "string",
+                    "description": "Built-in Entra role template ids to assign to the app's service principal tenant-wide, as { label, value }"
                   },
                   "TemplateId": {
                     "type": "string",
@@ -17426,7 +17434,7 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "description": "Derived from the fields written into the storage table it reads, and the fields the endpoint selects onto each record. Fields taken from the storage writers may be omitted by this endpoint, and the response may carry computed fields not listed here.",
+                  "description": "Derived from the Microsoft Graph entity it queries, and the fields written into the storage table it reads, and the fields the endpoint selects onto each record. This endpoint returns the Graph response as-is without selecting fields, so these are the properties the entity CAN carry (x-cipp-field-source: graph-entity) rather than a proven projection - Graph returns a default subset unless asked otherwise.",
                   "properties": {
                     "CompleteSnapshotHash": {
                       "x-cipp-field-source": "storage"
@@ -17434,12 +17442,32 @@
                     "ContentHash": {
                       "x-cipp-field-source": "storage"
                     },
+                    "description": {
+                      "type": "string",
+                      "x-cipp-field-source": "graph-entity"
+                    },
+                    "displayName": {
+                      "type": "string",
+                      "x-cipp-field-source": "graph-entity"
+                    },
                     "ETag": {
                       "type": "string",
                       "x-cipp-field-source": "storage"
                     },
                     "GUID": {
                       "x-cipp-field-source": "storage"
+                    },
+                    "id": {
+                      "type": "string",
+                      "x-cipp-field-source": "graph-entity"
+                    },
+                    "isBuiltIn": {
+                      "type": "boolean",
+                      "x-cipp-field-source": "graph-entity"
+                    },
+                    "isEnabled": {
+                      "type": "boolean",
+                      "x-cipp-field-source": "graph-entity"
                     },
                     "JSON": {
                       "x-cipp-field-source": "storage"
@@ -17460,8 +17488,16 @@
                       "type": "string",
                       "x-cipp-field-source": "storage"
                     },
+                    "resourceScopes": {
+                      "type": "array",
+                      "x-cipp-field-source": "graph-entity"
+                    },
                     "Results": {
                       "x-cipp-field-source": "backend"
+                    },
+                    "rolePermissions": {
+                      "type": "array",
+                      "x-cipp-field-source": "graph-entity"
                     },
                     "RowKey": {
                       "x-cipp-field-source": "storage"
@@ -17476,6 +17512,10 @@
                     "SourcePath": {
                       "x-cipp-field-source": "storage"
                     },
+                    "templateId": {
+                      "type": "string",
+                      "x-cipp-field-source": "graph-entity"
+                    },
                     "TemplateName": {
                       "x-cipp-field-source": "storage"
                     },
@@ -17485,6 +17525,10 @@
                     },
                     "UpdatedBy": {
                       "x-cipp-field-source": "storage"
+                    },
+                    "version": {
+                      "type": "string",
+                      "x-cipp-field-source": "graph-entity"
                     }
                   }
                 }
@@ -28290,7 +28334,7 @@
         "tags": [
           "Tenant > Administration > Application Approval"
         ],
-        "description": "Adds or removes Entra directory role assignments held by an enterprise application (service principal).\nRoles are assigned tenant-wide; removal takes the role assignment ids, so assignments scoped to an\nadministrative unit can be removed too. The CIPP-SAM application's own roles are refused.",
+        "description": "Adds or removes Entra directory role assignments held by an enterprise application (service principal).\nRoles are assigned tenant-wide; removal takes the role assignment ids, so assignments scoped to an\nadministrative unit can be removed too. The CIPP-SAM application's own roles are refused. Adding a privileged\nrole needs the Identity.PrivilegedUser.ReadWrite permission.",
         "requestBody": {
           "required": true,
           "content": {

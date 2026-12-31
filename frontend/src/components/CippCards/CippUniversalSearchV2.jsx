@@ -32,11 +32,10 @@ import { useSettings } from "../../hooks/use-settings";
 import { useTenantPreferences } from "../../hooks/use-tenant-preferences";
 import { searchLocalLicenseCatalog } from "../../utils/get-cipp-license-catalog";
 import extensions from "../../data/Extensions.json";
-import { isMultiTenant } from "../../utils/tenant-selection";
 
 /**
  * The Actions scope's sources, found rather than listed: every components/**\/*Actions.jsx
- * that exports `actionSearch = { page, idParam, useActions, allTenants? }`, where `page` is the
+ * that exports `actionSearch = { page, idParam, useActions }`, where `page` is the
  * detail page whose Actions menu shows those actions and whose title switcher sets `idParam`.
  * tests/lint/action-search-coverage.test.js fails when a detail page has no declaration.
  * Parent pages first, so an action shared with a tab (User and Mailbox) opens on the parent.
@@ -99,7 +98,9 @@ function rankByTitle(items, tokens) {
   return items
     .map((item) => {
       const title = item.title?.toLowerCase() ?? "";
-      return { item, hits: tokens.filter((token) => title.includes(token)).length, title };
+      // An action's searchTerms (e.g. "tap") count as its title.
+      const named = [title, ...(item.searchTerms ?? [])].join(" ").toLowerCase();
+      return { item, hits: tokens.filter((token) => named.includes(token)).length, title };
     })
     .sort((a, b) => b.hits - a.hits || a.title.length - b.title.length)
     .map((ranked) => ranked.item);
@@ -356,7 +357,6 @@ export const CippUniversalSearchV2 = React.forwardRef(
     }
     const normalizedSearch = searchValue.trim().toLowerCase();
     const searchTokens = normalizedSearch.split(/\s+/).filter(Boolean);
-    const multiTenant = isMultiTenant(settings?.currentTenant);
     const actionResults = useMemo(() => {
       if (searchType !== "Actions" || !normalizedSearch) return [];
       const leaves = getLeafItems(nativeMenuItems);
@@ -378,19 +378,21 @@ export const CippUniversalSearchV2 = React.forwardRef(
         const siblings = tab ? tabOptions.filter((option) => option.basePath === tab.basePath) : [];
         const onRecord =
           !!router.query[idParam] && siblings.some((option) => option.path === router.pathname);
-        // The record pickers list one tenant's records.
-        if (multiTenant && !declaration.allTenants && !onRecord) return;
         const breadcrumbs = [menuLeaf.title, tab?.title].filter(Boolean);
         for (const action of actionSets[index]) {
           if (!action.label || (action.link && !action.showInActionsMenu)) continue;
           if (action.condition?.length === 0 && !action.condition()) continue;
-          const key = `${idParam}:${action.label}`;
+          // Intune and Entra devices share deviceId; app registrations and enterprise apps share a menu entry.
+          const key = `${menuLeaf.path}:${idParam}:${action.label}`;
           if (seen.has(key)) continue;
           seen.add(key);
-          const haystack = [action.label, ...breadcrumbs].join(" ").toLowerCase();
+          const haystack = [action.label, ...(action.searchTerms ?? []), ...breadcrumbs]
+            .join(" ")
+            .toLowerCase();
           if (!searchTokens.every((token) => haystack.includes(token))) continue;
           results.push({
             title: action.label,
+            searchTerms: action.searchTerms,
             path: page,
             type: "action",
             breadcrumbs,
@@ -401,8 +403,7 @@ export const CippUniversalSearchV2 = React.forwardRef(
       return rankByTitle(results, searchTokens);
       // actionSets is rebuilt every render; what it contains only changes with these.
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [searchType, normalizedSearch, flattenedMenuItems, tabOptions, multiTenant, router.pathname, router.query]);
-    const actionsNeedTenant = searchType === "Actions" && multiTenant;
+    }, [searchType, normalizedSearch, flattenedMenuItems, tabOptions, router.pathname, router.query]);
 
     // Every word must match somewhere, so "intune templates" narrows by area.
     const pageResults = rankByTitle(
@@ -909,9 +910,7 @@ export const CippUniversalSearchV2 = React.forwardRef(
                   <Typography variant="body2" sx={{
                     color: "text.secondary"
                   }}>
-                    {actionsNeedTenant
-                      ? "No matching actions for all tenants. Select a single tenant to find user, mailbox, device and app actions."
-                      : "No results found."}
+                    No results found.
                   </Typography>
                 </Box>
               )}

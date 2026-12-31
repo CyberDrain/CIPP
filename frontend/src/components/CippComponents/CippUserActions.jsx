@@ -655,6 +655,7 @@ export const useCippUserActions = () => {
       // Queues one BEC run per selected user (bulk-capable); results land on
       // the BEC Reports page
       label: 'BEC Remediation',
+      searchTerms: ['compromised', 'hacked'],
       type: 'POST',
       url: '/api/ExecBECBulkCheck',
       icon: <CippIcons.MagnifyingGlassIcon />,
@@ -671,6 +672,7 @@ export const useCippUserActions = () => {
     {
       //tested
       label: 'Create Temporary Access Pass',
+      searchTerms: ['tap'],
       type: 'POST',
       icon: <CippIcons.Key />,
       url: '/api/ExecCreateTAP',
@@ -685,6 +687,7 @@ export const useCippUserActions = () => {
     {
       //tested
       label: 'Re-require MFA registration',
+      searchTerms: ['reset mfa'],
       type: 'POST',
       icon: <CippIcons.PhonelinkSetup />,
       url: '/api/ExecResetMFA',
@@ -792,6 +795,7 @@ export const useCippUserActions = () => {
     {
       //tested
       label: 'Set Out of Office',
+      searchTerms: ['ooo', 'oof', 'automatic replies'],
       type: 'POST',
       icon: <CippIcons.MeetingRoom />,
       url: '/api/ExecSetOoO',
@@ -989,6 +993,7 @@ export const useCippUserActions = () => {
     },
     {
       label: 'Set Sign In State',
+      searchTerms: ['block sign-in', 'unblock', 'disable user', 'enable user'],
       type: 'POST',
       icon: <CippIcons.LockPerson />,
       url: '/api/ExecDisableUser',
@@ -1202,6 +1207,7 @@ export const useCippUserActions = () => {
     },
     {
       label: 'Revoke all user sessions',
+      searchTerms: ['sign out', 'log out'],
       type: 'POST',
       icon: <CippIcons.PersonOff />,
       url: '/api/ExecRevokeSessions',

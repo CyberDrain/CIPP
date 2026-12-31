@@ -367,6 +367,41 @@ describe('CippUniversalSearchV2 actions scope', () => {
     expect(breadcrumbOnly).toBeGreaterThan(named)
   })
 
+  // The user page asks for a tenant, then a user, then runs the action.
+  it('lists user actions with All Tenants selected', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<CippUniversalSearchV2 defaultSearchType="Actions" />, {
+      settings: settingsWith({ currentTenant: 'AllTenants' }),
+    })
+
+    await user.type(screen.getByPlaceholderText(/search actions/i), 'reset password')
+    const rows = await screen.findAllByRole('menuitem')
+
+    expect(rows[0]).toHaveTextContent('Reset Password')
+  })
+
+  it('finds an action by its search alias', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<CippUniversalSearchV2 defaultSearchType="Actions" />)
+
+    await user.type(screen.getByPlaceholderText(/search actions/i), 'tap')
+    const rows = await screen.findAllByRole('menuitem')
+
+    expect(rows[0]).toHaveTextContent('Create Temporary Access Pass')
+  })
+
+  it('lists an action shared by Intune and Entra devices on both pages', async () => {
+    permissionState.extra = ['Endpoint.Device.Read', 'Identity.Device.Read']
+    const user = userEvent.setup()
+    renderWithProviders(<CippUniversalSearchV2 defaultSearchType="Actions" />)
+
+    await user.type(screen.getByPlaceholderText(/search actions/i), 'delete device')
+    const rows = (await screen.findAllByRole('menuitem')).map((row) => row.textContent)
+
+    expect(rows.some((row) => row.includes('Intune Devices'))).toBe(true)
+    expect(rows.some((row) => row.includes('Entra Devices'))).toBe(true)
+  })
+
   it('leaves out device actions when Devices is not in the menu for this role', async () => {
     const user = userEvent.setup()
     renderWithProviders(<CippUniversalSearchV2 defaultSearchType="Actions" />)

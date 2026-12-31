@@ -331,6 +331,7 @@ export const CippExchangeActions = () => {
     },
     {
       label: "Set Global Address List Visibility",
+      searchTerms: ["gal", "hide from address list"],
       type: "POST",
       url: "/api/ExecHideFromGAL",
       icon: <CippIcons.EyeIcon />,
@@ -442,6 +443,7 @@ export const CippExchangeActions = () => {
     },
     {
       label: "Set Litigation Hold",
+      searchTerms: ["lit hold"],
       type: "POST",
       url: "/api/ExecSetLitigationHold",
       data: { UPN: "UPN", Identity: "ExchangeGuid" },

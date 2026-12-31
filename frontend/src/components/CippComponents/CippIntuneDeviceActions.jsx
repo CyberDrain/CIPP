@@ -465,6 +465,7 @@ export const getIntuneDeviceActions = ({ tenantFilter } = {}) => [
   },
   {
     label: 'Wipe Device',
+    searchTerms: ['factory reset'],
     type: 'POST',
     icon: <CippIcons.PhonelinkErase />,
     url: '/api/ExecDeviceAction',
@@ -509,6 +510,7 @@ export const getIntuneDeviceActions = ({ tenantFilter } = {}) => [
   },
   {
     label: 'Wipe Device',
+    searchTerms: ['factory reset'],
     type: 'POST',
     icon: <CippIcons.PhonelinkErase />,
     url: '/api/ExecDeviceAction',

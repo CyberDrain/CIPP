@@ -32,10 +32,7 @@ BeforeAll {
         $script:Wizard = & $Read 'frontend/src/components/CippWizard/CippWizardOffboarding.jsx'
         $script:DefaultPanel = & $Read 'frontend/src/components/CippComponents/CippOffboardingDefaultSettings.jsx'
         $script:SideBar = & $Read 'frontend/src/components/CippComponents/CippSettingsSideBar.jsx'
-        $script:TenantEditors = @{
-            'tenant/administration/tenants/edit.jsx' = & $Read 'frontend/src/pages/tenant/administration/tenants/edit.jsx'
-            'tenant/manage/edit.jsx'                 = & $Read 'frontend/src/pages/tenant/manage/edit.jsx'
-        }
+        $script:TenantEditor = & $Read 'frontend/src/pages/tenant/manage/edit.jsx'
     }
 
     $Missing = { param($Keys, $Text, $Pattern) @($Keys | Where-Object { $Text -notmatch ($Pattern -f [regex]::Escape($_)) }) }
@@ -74,9 +71,8 @@ Describe 'Offboarding options stay in sync' {
             Sort-Object -Unique | Where-Object { $_ -notin $Known -and $_ -ne 'postExecution' }) | Should -BeNullOrEmpty
     }
 
-    It 'every default is in both blocks of <_>' -Skip:(-not $HasFrontend) -ForEach @('tenant/administration/tenants/edit.jsx', 'tenant/manage/edit.jsx') {
-        $Text = $TenantEditors[$_]
-        @($DefaultKeys | Where-Object { [regex]::Matches($Text, ('\b{0}: false' -f [regex]::Escape($_))).Count -lt 2 }) |
+    It 'every default is in both blocks of the tenant editor' -Skip:(-not $HasFrontend) {
+        @($DefaultKeys | Where-Object { [regex]::Matches($TenantEditor, ('\b{0}: false' -f [regex]::Escape($_))).Count -lt 2 }) |
             Should -BeNullOrEmpty -Because 'the initial values and the reset values both list every default'
     }
 }

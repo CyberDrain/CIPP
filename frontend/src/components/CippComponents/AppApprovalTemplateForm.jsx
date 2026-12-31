@@ -9,6 +9,17 @@ import { useWatch } from "react-hook-form";
 import { CippPermissionSetDrawer } from "./CippPermissionSetDrawer";
 import { ApiGetCall } from "../../api/ApiCall";
 import { NON_GALLERY_TEMPLATE_ID } from "./AppRegistrationActions";
+import { roleRisk } from "./CippEnterpriseAppRoles";
+import GDAPRoles from "../../data/GDAPRoles.json";
+
+// Built-in roles only: their template id is the same in every tenant.
+const directoryRoleOptions = GDAPRoles.map((role) => {
+  const risk = roleRisk(role.ObjectId);
+  return {
+    label: risk ? `${role.Name} - impact ${risk.impact}` : role.Name,
+    value: role.ObjectId,
+  };
+}).sort((a, b) => a.label.localeCompare(b.label));
 
 const AppApprovalTemplateForm = ({
   formControl,
@@ -234,6 +245,7 @@ const AppApprovalTemplateForm = ({
           };
 
           formControl.setValue("permissionSetId", permissionSetValue);
+          formControl.setValue("directoryRoles", templateData[0].DirectoryRoles || []);
           setSelectedPermissionSet(permissionSetValue);
         } else {
           // For Gallery Templates, no permission set needed
@@ -295,6 +307,7 @@ const AppApprovalTemplateForm = ({
           };
 
           formControl.setValue("permissionSetId", permissionSetValue);
+          formControl.setValue("directoryRoles", templateData[0].DirectoryRoles || []);
           setSelectedPermissionSet(permissionSetValue);
         } else {
           // For Gallery Templates and Application Manifests, no permission set needed
@@ -357,6 +370,10 @@ const AppApprovalTemplateForm = ({
   const selectedPermissionSetValue = useWatch({
     control: formControl?.control,
     name: "permissionSetId",
+  });
+  const selectedDirectoryRoles = useWatch({
+    control: formControl?.control,
+    name: "directoryRoles",
   });
 
   useEffect(() => {
@@ -435,6 +452,10 @@ const AppApprovalTemplateForm = ({
       payload.PermissionSetId = data.permissionSetId?.value;
       payload.PermissionSetName = data.permissionSetId?.label;
       payload.Permissions = data.permissionSetId?.addedFields?.Permissions;
+      payload.DirectoryRoles = (data.directoryRoles || []).map((role) => ({
+        label: role.label,
+        value: role.value,
+      }));
     }
     // For Gallery Templates, permissions will be auto-handled from the template's app registration
     if (data.appType === "GalleryTemplate") {
@@ -460,6 +481,7 @@ const AppApprovalTemplateForm = ({
       appId: data.appId,
       galleryTemplateId: data.galleryTemplateId,
       permissionSetId: data.permissionSetId,
+      directoryRoles: data.directoryRoles,
       applicationManifest: data.applicationManifest,
     };
 
@@ -476,6 +498,9 @@ const AppApprovalTemplateForm = ({
           shouldDirty: false,
         });
         formControl.setValue("permissionSetId", currentValues.permissionSetId, {
+          shouldDirty: false,
+        });
+        formControl.setValue("directoryRoles", currentValues.directoryRoles, {
           shouldDirty: false,
         });
         formControl.setValue("applicationManifest", currentValues.applicationManifest, {
@@ -713,6 +738,23 @@ const AppApprovalTemplateForm = ({
                     </>
                   }
                 />
+                <CippFormComponent
+                  formControl={formControl}
+                  name="directoryRoles"
+                  label="Directory Roles (optional)"
+                  type="autoComplete"
+                  options={directoryRoleOptions}
+                  multiple={true}
+                  creatable={false}
+                  helperText="Admin roles to give this application in each tenant it is deployed to. Roles apply to the whole tenant. Removing a role here later does not take it away from tenants that already have it. Deploying needs the Privileged Role Administrator role in the tenant's GDAP relationship, and saving privileged roles needs the Identity.PrivilegedUser.ReadWrite permission."
+                />
+                {selectedDirectoryRoles?.length > 0 && (
+                  <Alert severity="warning" sx={{ mt: 1 }}>
+                    The selected roles are assigned tenant-wide when this template is deployed.
+                    Privileged roles such as Global Administrator give the application full control
+                    of the tenant.
+                  </Alert>
+                )}
               </CippFormCondition>
 
               {!hideSubmitButton && (

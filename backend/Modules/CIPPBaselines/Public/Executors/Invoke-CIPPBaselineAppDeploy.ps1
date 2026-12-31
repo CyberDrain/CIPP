@@ -8,7 +8,7 @@ function Invoke-CIPPBaselineAppDeploy {
         gallery templates instantiate then copy permissions, application manifests create the
         app+SP and consent the manifest's permissions (or reconcile permissions on an
         existing same-name app), enterprise apps create the SP and apply the template's
-        permissions. Per-app failures log and continue, as the classic continued.
+        permissions and directory roles (add-only). Per-app failures log and continue, as the classic continued.
     .FUNCTIONALITY
         Internal
     #>
@@ -20,7 +20,7 @@ function Invoke-CIPPBaselineAppDeploy {
     )
 
     try {
-        $ServicePrincipals = @(New-CIPPDbRequest -TenantFilter $TenantFilter -Type 'ServicePrincipals' -Fields 'appId', 'applicationTemplateId', 'displayName')
+        $ServicePrincipals = @(New-CIPPDbRequest -TenantFilter $TenantFilter -Type 'ServicePrincipals' -Fields 'id', 'appId', 'applicationTemplateId', 'displayName')
     } catch {
         # Without this, a storage hiccup here surfaces as a bare transport error with no hint
         # of what AppDeploy was doing.
@@ -123,12 +123,17 @@ function Invoke-CIPPBaselineAppDeploy {
                 }
             } else {
                 $AppId = "$($TemplateData.AppId)"
-                if ($AppId -notin @($ServicePrincipals.appId)) {
-                    $null = New-GraphPostRequest -uri 'https://graph.microsoft.com/beta/servicePrincipals' -type POST -tenantid $TenantFilter -body (@{ appId = $AppId; tags = @('WindowsAzureActiveDirectoryIntegratedApp') } | ConvertTo-Json -Compress)
+                $ServicePrincipal = $ServicePrincipals.Where({ "$($_.appId)" -eq $AppId }, 'First')[0]
+                if (-not $ServicePrincipal) {
+                    $ServicePrincipal = New-GraphPostRequest -uri 'https://graph.microsoft.com/beta/servicePrincipals' -type POST -tenantid $TenantFilter -body (@{ appId = $AppId; tags = @('WindowsAzureActiveDirectoryIntegratedApp') } | ConvertTo-Json -Compress)
                 }
                 Add-CIPPApplicationPermission -TemplateId $TemplateId -TenantFilter $TenantFilter
                 Add-CIPPDelegatedPermission -TemplateId $TemplateId -TenantFilter $TenantFilter
                 Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "Added application $($TemplateData.AppName) from the enterprise app template and updated its permissions." -Sev 'Info'
+                $DirectoryRoles = @(foreach ($Role in @($TemplateData.DirectoryRoles)) { if ($Role) { "$($Role.value ?? $Role)" } })
+                if ($DirectoryRoles.Count -gt 0) {
+                    $null = Add-CIPPServicePrincipalDirectoryRole -TenantFilter $TenantFilter -ServicePrincipalId $ServicePrincipal.id -RoleDefinitionIds $DirectoryRoles -APIName 'Baselines'
+                }
             }
         } catch {
             Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "Failed to deploy template ${TemplateId}: $($_.Exception.Message)" -Sev 'Error'

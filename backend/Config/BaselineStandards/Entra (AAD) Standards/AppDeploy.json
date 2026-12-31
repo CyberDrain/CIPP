@@ -4,9 +4,9 @@
   "cat": "Entra (AAD) Standards",
   "tag": [],
   "impact": "Low Impact",
-  "helpText": "Deploys an application to the tenant, from an App Approval template or by copying permissions from source applications. Add the standard once per application - each instance deploys and grades one app, like the other templated standards.",
+  "helpText": "Deploys an application to the tenant, from an App Approval template or by copying permissions from source applications. Add the standard once per application - each instance deploys and grades one app, like the other templated standards. Directory roles on an Enterprise Application template are assigned tenant-wide and never removed.",
   "executiveText": "Automatically deploys approved business applications across every managed tenant, keeping access and permissions consistent.",
-  "docsDescription": "Multi-instance: each instance grades an empty missing-apps list against the ServicePrincipals cache for one application. Copy mode checks the configured app ids; template mode resolves the App Approval template to its type-specific identity (display name for manifests, gallery template id, or app id). Remediation deploys per template type, copying or consenting permissions as the classic did. Configurations saved before this standard became multi-instance (one instance selecting several templates) are split into one instance per template the next time the baseline is read, exactly as the editor would save them today.",
+  "docsDescription": "Multi-instance: each instance grades an empty missing-apps list against the ServicePrincipals cache for one application. Copy mode checks the configured app ids; template mode resolves the App Approval template to its type-specific identity (display name for manifests, gallery template id, or app id). Enterprise app templates with directory roles also grade an empty missing-roles list against the RoleAssignments cache (tenant-wide assignments held by the app's service principal). Remediation deploys per template type, copying or consenting permissions as the classic did, and assigns missing directory roles; it never removes a role. Configurations saved before this standard became multi-instance (one instance selecting several templates) are split into one instance per template the next time the baseline is read, exactly as the editor would save them today.",
   "impactColour": "info",
   "addedDate": "2026-08-16",
   "powershellEquivalent": "Portal or Graph API",
@@ -67,6 +67,10 @@
   "prepare": "Get-CIPPBaselineAppDeployState",
   "remediate": {
     "executor": "AppDeploy",
+    "refreshCaches": [
+      "ServicePrincipals",
+      "RoleAssignments"
+    ],
     "mode": "%mode%",
     "templateIds": "%templateIds%",
     "appids": "%appids%"

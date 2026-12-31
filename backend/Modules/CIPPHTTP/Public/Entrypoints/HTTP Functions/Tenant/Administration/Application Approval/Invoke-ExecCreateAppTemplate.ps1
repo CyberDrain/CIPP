@@ -454,7 +454,11 @@ function Invoke-ExecCreateAppTemplate {
             AutoCreated       = $true
             SourceTenant      = $TenantFilter
             CreatedDate       = (Get-Date).ToString('yyyy-MM-ddTHH:mm:ss')
-        } | ConvertTo-Json -Depth 10 -Compress
+        }
+        # Overwriting keeps the directory roles saved on the template, as long as it is still the same app
+        $ExistingData = if ($ExistingTemplate) { $ExistingTemplate.JSON | ConvertFrom-Json }
+        if ($ExistingData.DirectoryRoles -and $ExistingData.AppId -eq $AppId) { $TemplateJson.DirectoryRoles = @($ExistingData.DirectoryRoles) }
+        $TemplateJson = $TemplateJson | ConvertTo-Json -Depth 10 -Compress
 
         $Entity = @{
             JSON         = "$TemplateJson"

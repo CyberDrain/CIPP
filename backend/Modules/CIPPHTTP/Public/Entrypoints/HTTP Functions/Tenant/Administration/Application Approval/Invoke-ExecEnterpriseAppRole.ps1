@@ -7,7 +7,8 @@ function Invoke-ExecEnterpriseAppRole {
     .DESCRIPTION
         Adds or removes Entra directory role assignments held by an enterprise application (service principal).
         Roles are assigned tenant-wide; removal takes the role assignment ids, so assignments scoped to an
-        administrative unit can be removed too. The CIPP-SAM application's own roles are refused.
+        administrative unit can be removed too. The CIPP-SAM application's own roles are refused. Adding a privileged
+        role needs the Identity.PrivilegedUser.ReadWrite permission.
     #>
     [CmdletBinding()]
     param($Request, $TriggerMetadata)
@@ -40,57 +41,41 @@ function Invoke-ExecEnterpriseAppRole {
             })
     }
 
+    if ($Action -eq 'Add' -and $Items.Where({ $_ -in (Get-CIPPPrivilegedRoleTemplateIds -Set EntraPrivileged) }).Count -gt 0 -and (Test-CippPrivilegedUserRestricted)) {
+        $Message = 'Could not assign the selected roles: privileged admin roles need the Identity.PrivilegedUser.ReadWrite permission. No changes were made.'
+        Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message $Message -Sev 'Warning'
+        return ([HttpResponseContext]@{
+                StatusCode = [HttpStatusCode]::Forbidden
+                Body       = @{ Results = $Message }
+            })
+    }
+
     $RoleUri = 'https://graph.microsoft.com/v1.0/roleManagement/directory'
     $Results = [System.Collections.Generic.List[object]]::new()
     $Total = 0
     $Failed = 0
     try {
-        $Sp = New-GraphGetRequest -uri "https://graph.microsoft.com/v1.0/servicePrincipals/$ServicePrincipalId`?`$select=id,appId,displayName" -tenantid $TenantFilter
-        $SamAppId = [System.Environment]::GetEnvironmentVariable('ApplicationID')
-        if ($SamAppId -and $Sp.appId -eq $SamAppId) {
-            throw [System.ArgumentException]::new('Refusing to change the directory roles of the CIPP-SAM application itself.')
-        }
-        $RoleNames = @{}
-        foreach ($Definition in @(New-GraphGetRequest -uri "$RoleUri/roleDefinitions?`$select=id,displayName" -tenantid $TenantFilter)) {
-            if ($Definition.id) { $RoleNames[$Definition.id] = $Definition.displayName }
-        }
-        # Assignment ids are case-sensitive.
-        $Assignments = [System.Collections.Generic.Dictionary[string, object]]::new([StringComparer]::Ordinal)
-        foreach ($Assignment in @(New-GraphGetRequest -uri "$RoleUri/roleAssignments?`$filter=principalId eq '$ServicePrincipalId'" -tenantid $TenantFilter)) {
-            if ($Assignment.id) { $Assignments[$Assignment.id] = $Assignment }
-        }
-
         if ($Action -eq 'Add') {
-            $Unknown = $Items.Where({ -not $RoleNames.ContainsKey($_) })
-            if ($Unknown.Count -gt 0) {
-                throw [System.ArgumentException]::new("Unknown directory role(s): $($Unknown -join ', ')")
-            }
-            $Held = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
-            foreach ($Assignment in $Assignments.Values) {
-                if (($Assignment.directoryScopeId ?? '/') -eq '/') { $null = $Held.Add("$($Assignment.roleDefinitionId)") }
-            }
-            foreach ($RoleDefinitionId in $Items) {
+            foreach ($Result in @(Add-CIPPServicePrincipalDirectoryRole -TenantFilter $TenantFilter -ServicePrincipalId $ServicePrincipalId -RoleDefinitionIds $Items -Headers $Headers -APIName $APIName)) {
                 $Total++
-                $Name = $RoleNames[$RoleDefinitionId]
-                if ($Held.Contains($RoleDefinitionId)) {
-                    $Results.Add([pscustomobject]@{ resultText = "$($Sp.displayName) already holds $Name"; state = 'success' })
-                    continue
-                }
-                try {
-                    $Body = ConvertTo-Json -Compress -InputObject @{ principalId = $ServicePrincipalId; roleDefinitionId = $RoleDefinitionId; directoryScopeId = '/' }
-                    $null = New-GraphPOSTRequest -uri "$RoleUri/roleAssignments" -tenantid $TenantFilter -type POST -body $Body
-                    $Message = "Assigned $Name to $($Sp.displayName)"
-                    Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message $Message -Sev 'Info'
-                    $Results.Add([pscustomobject]@{ resultText = $Message; state = 'success' })
-                } catch {
-                    $Failed++
-                    $ErrorMessage = Get-CippException -Exception $_
-                    $Message = "Failed to assign $Name to $($Sp.displayName): $($ErrorMessage.NormalizedError)"
-                    Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message $Message -Sev 'Error' -LogData $ErrorMessage
-                    $Results.Add([pscustomobject]@{ resultText = $Message; state = 'error' })
-                }
+                if ($Result.state -eq 'error') { $Failed++ }
+                $Results.Add($Result)
             }
         } else {
+            $Sp = New-GraphGetRequest -uri "https://graph.microsoft.com/v1.0/servicePrincipals/$ServicePrincipalId`?`$select=id,appId,displayName" -tenantid $TenantFilter
+            $SamAppId = [System.Environment]::GetEnvironmentVariable('ApplicationID')
+            if ($SamAppId -and $Sp.appId -eq $SamAppId) {
+                throw [System.ArgumentException]::new('Refusing to change the directory roles of the CIPP-SAM application itself.')
+            }
+            $RoleNames = @{}
+            foreach ($Definition in @(New-GraphGetRequest -uri "$RoleUri/roleDefinitions?`$select=id,displayName" -tenantid $TenantFilter)) {
+                if ($Definition.id) { $RoleNames[$Definition.id] = $Definition.displayName }
+            }
+            # Assignment ids are case-sensitive.
+            $Assignments = [System.Collections.Generic.Dictionary[string, object]]::new([StringComparer]::Ordinal)
+            foreach ($Assignment in @(New-GraphGetRequest -uri "$RoleUri/roleAssignments?`$filter=principalId eq '$ServicePrincipalId'" -tenantid $TenantFilter)) {
+                if ($Assignment.id) { $Assignments[$Assignment.id] = $Assignment }
+            }
             if ($Items.Where({ $Assignments.ContainsKey($_) }).Count -eq 0) {
                 throw [System.Management.Automation.ItemNotFoundException]::new("None of the role assignments exist on $($Sp.displayName)")
             }

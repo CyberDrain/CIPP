@@ -27,6 +27,8 @@ Choose an **Application Configuration Mode**, either **Use App Approval Template
 | Template Type  | Whether the template deploys an enterprise app, a gallery template or an application manifest.                                                                                               |
 | Permission Set | The named permission set attached to the template. Gallery templates show **Auto-Consent** and manifest templates show **Defined in Manifest**, as neither draws on a stored permission set. |
 
+An Enterprise Application template can also carry directory roles. Deploying it assigns those roles to the application tenant-wide in each selected tenant, which needs the Privileged Role Administrator role in that tenant's GDAP relationship. Roles are only ever added, never removed.
+
 Below the card, a preview shows exactly what is being consented to, in a form that depends on the template type. Review it before continuing.
 
 **Manual Configuration** approves an application by ID without a template:

@@ -7,7 +7,8 @@ function Get-CIPPBaselineAppDeployState {
         exact check. Copy mode checks the configured app ids against appId and
         applicationTemplateId; template mode resolves each App Approval template to its
         type-specific identity - display name for manifests, gallery template id for gallery
-        apps, app id for enterprise apps.
+        apps, app id for enterprise apps. Enterprise app templates with directory roles also grade
+        an empty missing-roles list against the RoleAssignments cache (tenant-wide assignments).
     .FUNCTIONALITY
         Internal
     #>
@@ -17,7 +18,7 @@ function Get-CIPPBaselineAppDeployState {
         $TenantFilter
     )
 
-    $ServicePrincipals = @(Get-CIPPBaselineCacheRows -TenantFilter $TenantFilter -Type 'ServicePrincipals' -Fields 'AppId', 'applicationTemplateId', 'displayName')
+    $ServicePrincipals = @(Get-CIPPBaselineCacheRows -TenantFilter $TenantFilter -Type 'ServicePrincipals' -Fields 'id', 'AppId', 'applicationTemplateId', 'displayName')
     if ($ServicePrincipals.Count -eq 0 -and -not (Test-CIPPBaselineCacheCollected -TenantFilter $TenantFilter -Type 'ServicePrincipals')) {
         return @{ Current = $null }
     }
@@ -25,6 +26,7 @@ function Get-CIPPBaselineAppDeployState {
     $V = $Item.Variables
     $Mode = [string]($V.mode.value ?? $V.mode ?? 'copy')
     $MissingApps = [System.Collections.Generic.List[string]]::new()
+    $RoleChecks = [System.Collections.Generic.List[object]]::new()
 
     if ($Mode -eq 'template') {
         $TemplateIds = @($V.templateIds | ForEach-Object { "$($_.value ?? $_)" } | Where-Object { $_ })
@@ -43,6 +45,9 @@ function Get-CIPPBaselineAppDeployState {
             if ($IsAppMissing) {
                 $MissingApps.Add("$($TemplateData.AppName ?? $TemplateData.AppId ?? $TemplateData.GalleryTemplateId)")
             }
+            if ($AppType -eq 'EnterpriseApp' -and @($TemplateData.DirectoryRoles).Where({ $_ }).Count -gt 0) {
+                $RoleChecks.Add(@{ AppId = "$($TemplateData.AppId)"; Roles = @($TemplateData.DirectoryRoles).Where({ $_ }) })
+            }
         }
     } else {
         $AppsToAdd = @("$($V.appids)" -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
@@ -54,8 +59,29 @@ function Get-CIPPBaselineAppDeployState {
         }
     }
 
+    $Expected = [ordered]@{ missingApps = @() }
+    $Current = [ordered]@{ missingApps = @($MissingApps | Sort-Object) }
+    if ($RoleChecks.Count -gt 0) {
+        $SpIdByAppId = @{}
+        foreach ($Sp in $ServicePrincipals) { if ($Sp.appId) { $SpIdByAppId["$($Sp.appId)"] = "$($Sp.id)" } }
+        $Held = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+        foreach ($Assignment in @(Get-CIPPBaselineCacheRows -TenantFilter $TenantFilter -Type 'RoleAssignments' -Fields 'principalId', 'roleDefinitionId', 'directoryScopeId')) {
+            if ("$($Assignment.directoryScopeId)" -in @('', '/')) { $null = $Held.Add("$($Assignment.principalId)|$($Assignment.roleDefinitionId)") }
+        }
+        $MissingRoles = [System.Collections.Generic.List[string]]::new()
+        foreach ($Check in $RoleChecks) {
+            $SpId = $SpIdByAppId[$Check.AppId]
+            foreach ($Role in $Check.Roles) {
+                $RoleId = "$($Role.value ?? $Role)"
+                if (-not $SpId -or -not $Held.Contains("$SpId|$RoleId")) { $MissingRoles.Add("$($Role.label ?? $RoleId)") }
+            }
+        }
+        $Expected.missingRoles = @()
+        $Current.missingRoles = @($MissingRoles | Sort-Object)
+    }
+
     @{
-        Expected = [PSCustomObject]@{ missingApps = @() }
-        Current  = [PSCustomObject]@{ missingApps = @($MissingApps | Sort-Object) }
+        Expected = [PSCustomObject]$Expected
+        Current  = [PSCustomObject]$Current
     }
 }

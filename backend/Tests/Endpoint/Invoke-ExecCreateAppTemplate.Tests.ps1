@@ -20,6 +20,7 @@ BeforeAll {
     function Write-LogMessage { param($headers, $API, $message, $Sev, $LogData) }
     function Get-NormalizedError { param($Message) $Message }
     function Get-CippException { param($Exception) }
+    function Test-CippTemplateWriteAccess { $true }
 
     $EndpointPath = Get-ChildItem -Path (Join-Path $RepoRoot 'Modules') -Recurse -Filter 'Invoke-ExecCreateAppTemplate.ps1' -File |
         Select-Object -First 1 -ExpandProperty FullName
@@ -142,5 +143,43 @@ Describe 'ExecCreateAppTemplate copies an app registration to the partner tenant
         (Invoke-Copy).StatusCode | Should -Be 200
         $script:Created.displayName | Should -Be 'Portal'
         $script:Created.web.PSObject.Properties.Name | Should -Not -Contain 'redirectUriSettings'
+    }
+}
+
+Describe 'ExecCreateAppTemplate overwriting an existing template' {
+    BeforeEach {
+        $env:TenantID = 'partner-tenant-id'
+        $script:Saved = $null
+        Mock New-GraphBulkRequest {
+            [pscustomobject]@{ id = 'app'; status = 200; body = [pscustomobject]@{ id = 'source-object-id'; appId = 'source-app-id'; displayName = 'Portal'; requiredResourceAccess = @() } }
+            [pscustomobject]@{ id = 'splist'; status = 200; body = [pscustomobject]@{ value = @() } }
+        }
+        Mock New-GraphGetRequest { }
+        Mock New-GraphPOSTRequest { [pscustomobject]@{ appId = 'new-app-id' } }
+        Mock Get-Tenants { [pscustomobject]@{ customerId = 'customer-tenant-id' } }
+        Mock Get-CIPPTable { @{} }
+        Mock Add-CIPPAzDataTableEntity { if ($Entity.PartitionKey -eq 'AppApprovalTemplate') { $script:Saved = $Entity.JSON | ConvertFrom-Json } }
+        Mock Write-LogMessage { }
+        $script:Overwrite = {
+            param($StoredAppId)
+            $Stored = @{ TemplateName = 'Portal (Auto-created)'; AppId = $StoredAppId; DirectoryRoles = @(@{ label = 'Exchange Administrator'; value = '29232cdf-9323-42fd-ade2-1d097af3e4de' }) }
+            Mock Get-CIPPAzDataTableEntity { [pscustomobject]@{ RowKey = 'template-1'; JSON = ($Stored | ConvertTo-Json -Depth 5) } }
+            $Request = [pscustomobject]@{
+                Headers = @{}
+                Body    = [pscustomobject]@{ TenantFilter = 'contoso.com'; AppId = 'source-app-id'; DisplayName = 'Portal'; Type = 'application'; Overwrite = $true }
+            }
+            $null = Invoke-ExecCreateAppTemplate -Request $Request -TriggerMetadata @{ FunctionName = 'ExecCreateAppTemplate' }
+        }
+    }
+
+    It 'keeps the directory roles saved on the template for the same app' {
+        & $script:Overwrite 'new-app-id'
+        $script:Saved.DirectoryRoles.value | Should -Be '29232cdf-9323-42fd-ade2-1d097af3e4de'
+    }
+
+    It 'drops them when the template now points at a different app' {
+        & $script:Overwrite 'old-app-id'
+        $script:Saved.AppId | Should -Be 'new-app-id'
+        $script:Saved.PSObject.Properties['DirectoryRoles'] | Should -BeNullOrEmpty
     }
 }

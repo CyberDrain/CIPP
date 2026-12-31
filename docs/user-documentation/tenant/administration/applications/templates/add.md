@@ -28,6 +28,12 @@ The fields shown here depend on the type chosen above.
 
 **Enterprise Application** asks for two things. **Select Enterprise Application** lists the service principals in the current tenant, filtered to those whose sign-in audience is `AzureADMultipleOrgs` or `AzureADandPersonalMicrosoftAccount`, so single-tenant applications will not appear. **Select Permission Set** chooses which saved permission set to grant. If the set you need does not exist yet, **Create Permission Set** opens the permission set builder in a drawer without leaving this page.
 
+**Directory Roles (optional)** lists the built-in Microsoft Entra admin roles to give the application in each tenant the template is deployed to, for apps that need one, such as a backup tool that needs Exchange Administrator. Roles are assigned to the whole tenant. Roles in CIPP's risky set show their impact in the list, and a warning appears once any role is chosen. Only Enterprise Application templates can assign roles: Gallery and Application Manifest templates find their app by name, and a customer tenant could hold a different app with the same name.
+
+{% hint style="warning" %}
+Roles are only ever added. Removing a role from the template later does not take it away from tenants that already have it; remove it from the application's **Roles** tab instead. Saving a template with a privileged role, such as Global Administrator or Application Administrator, needs the `Identity.PrivilegedUser.ReadWrite` permission. Deploying roles needs the Privileged Role Administrator role in each tenant's GDAP relationship.
+{% endhint %}
+
 {% hint style="info" %}
 See [permission-sets.md](../permission-sets.md "mention") for building permission sets.
 {% endhint %}

@@ -28,7 +28,8 @@ const ROLE_RISK = new Map(
     .filter((r) => r.type === 'DirectoryRole')
     .map((r) => [String(r.id).toLowerCase(), r])
 )
-const roleRisk = (id) => ROLE_RISK.get(String(id || '').toLowerCase()) || null
+export const roleRisk = (id) =>
+  ROLE_RISK.get(String(id || '').toLowerCase()) || null
 
 const riskChipColor = (risk) =>
   ({ Critical: 'error', High: 'warning', Medium: 'info' })[risk] || 'default'

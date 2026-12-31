@@ -141,7 +141,7 @@ With the `Identity.Role.ReadWrite` permission, you can change the application's 
 
 | Control           | Description                                                                                                                                                                                                                   |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Add role          | Choose one or more directory roles to assign. Roles are assigned tenant-wide. Roles in CIPP's risky set show their impact in the list, and roles already assigned directly to the application tenant-wide are not offered.                    |
+| Add role          | Choose one or more directory roles to assign. Roles are assigned tenant-wide. Roles in CIPP's risky set show their impact in the list, and roles already assigned directly to the application tenant-wide are not offered. Privileged roles, such as Global Administrator or Application Administrator, also need the `Identity.PrivilegedUser.ReadWrite` permission. |
 | Remove (bin icon) | Shown on each directly assigned role. Removes that role from the application, including a role limited to an administrative unit.                                                                                          |
 | Remove all        | Removes every directory role assigned directly to the application. Greyed out when it holds none directly.                                                                                                                  |
 

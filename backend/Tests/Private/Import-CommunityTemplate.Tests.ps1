@@ -366,6 +366,18 @@ Describe 'Import-CommunityTemplate direct-write path' {
             { Import-CommunityTemplate -Template $Template -SHA 'abc123' -Source 'owner/repo' } | Should -Throw -ExceptionType ([System.ArgumentException])
             Should -Invoke Add-CIPPAzDataTableEntity -Times 0 -Exactly
         }
+
+        It 'imports an application template with its directory roles' {
+            $Template = [PSCustomObject]@{
+                RowKey       = '5d2c8e1a-7b3f-4a6c-9e0d-1f2a3b4c5d6f'
+                PartitionKey = 'AppApprovalTemplate'
+                JSON         = (@{ AppType = 'EnterpriseApp'; AppId = 'a4be0e36-68b4-488f-a2ea-374f4ff009ed'; DirectoryRoles = @(@{ label = 'Global Administrator'; value = '62e90394-69f5-4237-9190-012177145e10' }) } | ConvertTo-Json -Depth 5 -Compress)
+            }
+            $null = Import-CommunityTemplate -Template $Template -SHA 'abc123' -Source 'owner/repo'
+            Should -Invoke Add-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter {
+                $Entity.PartitionKey -eq 'AppApprovalTemplate' -and ($Entity.JSON | ConvertFrom-Json).DirectoryRoles[0].value -eq '62e90394-69f5-4237-9190-012177145e10'
+            }
+        }
     }
 
     Context 'existing row lookup' {

@@ -28,6 +28,7 @@ BeforeAll {
     function New-CIPPApplicationCopy { param($App, $Tenant) }
     function Add-CIPPDelegatedPermission { param($RequiredResourceAccess, $ApplicationId, $TemplateId, $TenantFilter) }
     function Add-CIPPApplicationPermission { param($RequiredResourceAccess, $ApplicationId, $TemplateId, $TenantFilter) }
+    function Add-CIPPServicePrincipalDirectoryRole { param($TenantFilter, $ServicePrincipalId, $RoleDefinitionIds, $Headers, $APIName) }
     function Get-CippTable { param($tablename) @{} }
     function Get-CIPPAzDataTableEntity { param($Filter) }
     function Add-CIPPAzDataTableEntity { param($Entity, [switch]$Force) }
@@ -1194,6 +1195,74 @@ Describe 'Get-CIPPBaselineAppDeployState' {
         $Prepared = Get-CIPPBaselineAppDeployState -Item $Item -TenantFilter $script:Tenant
         @($Prepared.Current.missingApps) | Should -Contain 'Manifest App'
         @($Prepared.Current.missingApps) | Should -Not -Contain 'Enterprise App'
+    }
+
+    It 'template mode grades directory roles not held tenant-wide by the enterprise app' {
+        Mock New-CIPPDbRequest -ParameterFilter { $Type -eq 'ServicePrincipals' } -MockWith { @((@{ id = 'sp-1'; appId = 'ent-1'; displayName = 'Enterprise App' } | ConvertTo-Cached)) }
+        Mock New-CIPPDbRequest -ParameterFilter { $Type -eq 'RoleAssignments' } -MockWith { @(
+                (@{ principalId = 'sp-1'; roleDefinitionId = 'role-held'; directoryScopeId = '/' } | ConvertTo-Cached)
+                (@{ principalId = 'sp-1'; roleDefinitionId = 'role-au'; directoryScopeId = '/administrativeUnits/au-1' } | ConvertTo-Cached)
+                (@{ principalId = 'sp-other'; roleDefinitionId = 'role-other'; directoryScopeId = '/' } | ConvertTo-Cached)
+            ) }
+        Mock Get-CIPPAzDataTableEntity { [PSCustomObject]@{ JSON = '{"AppType":"EnterpriseApp","AppId":"ent-1","AppName":"Enterprise App","DirectoryRoles":[{"label":"Held","value":"role-held"},{"label":"AU only","value":"role-au"},{"label":"Other","value":"role-other"}]}' } }
+        $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ mode = 'template'; templateIds = @([PSCustomObject]@{ value = 't-ent' }) } }
+
+        $Prepared = Get-CIPPBaselineAppDeployState -Item $Item -TenantFilter $script:Tenant
+
+        @($Prepared.Expected.missingRoles).Count | Should -Be 0
+        $Prepared.Expected.PSObject.Properties.Name | Should -Contain 'missingRoles'
+        @($Prepared.Current.missingRoles) | Should -Be @('AU only', 'Other')
+        (Get-Verdict -Expected $Prepared.Expected -Current $Prepared.Current).Count | Should -BeGreaterThan 0
+    }
+
+    It 'template mode reports every role missing when the enterprise app is not there yet' {
+        Mock New-CIPPDbRequest -ParameterFilter { $Type -eq 'ServicePrincipals' } -MockWith { @((@{ id = 'sp-9'; appId = 'unrelated'; displayName = 'Other' } | ConvertTo-Cached)) }
+        Mock New-CIPPDbRequest -ParameterFilter { $Type -eq 'RoleAssignments' } -MockWith { @((@{ principalId = 'sp-9'; roleDefinitionId = 'role-held'; directoryScopeId = '/' } | ConvertTo-Cached)) }
+        Mock Get-CIPPAzDataTableEntity { [PSCustomObject]@{ JSON = '{"AppType":"EnterpriseApp","AppId":"ent-1","AppName":"Enterprise App","DirectoryRoles":[{"label":"Held","value":"role-held"}]}' } }
+        $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ mode = 'template'; templateIds = @([PSCustomObject]@{ value = 't-ent' }) } }
+
+        $Prepared = Get-CIPPBaselineAppDeployState -Item $Item -TenantFilter $script:Tenant
+
+        @($Prepared.Current.missingRoles) | Should -Be @('Held')
+    }
+
+    It 'template mode grades no roles, and reads no role cache, when the template has none' {
+        Mock New-CIPPDbRequest { @((@{ id = 'sp-1'; appId = 'ent-1'; displayName = 'Enterprise App' } | ConvertTo-Cached)) }
+        Mock Get-CIPPAzDataTableEntity { [PSCustomObject]@{ JSON = '{"AppType":"EnterpriseApp","AppId":"ent-1","AppName":"Enterprise App"}' } }
+        $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ mode = 'template'; templateIds = @([PSCustomObject]@{ value = 't-ent' }) } }
+
+        $Prepared = Get-CIPPBaselineAppDeployState -Item $Item -TenantFilter $script:Tenant
+
+        $Prepared.Expected.PSObject.Properties.Name | Should -Not -Contain 'missingRoles'
+        Should -Invoke New-CIPPDbRequest -Times 0 -Exactly -ParameterFilter { $Type -eq 'RoleAssignments' }
+    }
+
+    It 'template mode never grades roles stored on a manifest template' {
+        Mock New-CIPPDbRequest { @((@{ id = 'sp-1'; appId = 'x'; displayName = 'Manifest App' } | ConvertTo-Cached)) }
+        Mock Get-CIPPAzDataTableEntity { [PSCustomObject]@{ JSON = '{"AppType":"ApplicationManifest","AppName":"Manifest App","DirectoryRoles":[{"label":"Held","value":"role-held"}]}' } }
+        $Item = [PSCustomObject]@{ Variables = [PSCustomObject]@{ mode = 'template'; templateIds = @([PSCustomObject]@{ value = 't-man' }) } }
+
+        $Prepared = Get-CIPPBaselineAppDeployState -Item $Item -TenantFilter $script:Tenant
+
+        $Prepared.Expected.PSObject.Properties.Name | Should -Not -Contain 'missingRoles'
+    }
+
+    It 'template mode remediation assigns the roles to the <Case> service principal' -ForEach @(
+        @{ Case = 'cached'; Cached = $true; SpId = 'sp-cached' }
+        @{ Case = 'newly created'; Cached = $false; SpId = 'sp-new' }
+    ) {
+        $script:CachedSp = $Cached
+        Mock New-CIPPDbRequest { if ($script:CachedSp) { @((@{ id = 'sp-cached'; appId = 'ent-1'; displayName = 'Enterprise App' } | ConvertTo-Cached)) } }
+        Mock New-GraphPostRequest { [PSCustomObject]@{ id = 'sp-new'; appId = 'ent-1' } }
+        Mock Add-CIPPServicePrincipalDirectoryRole
+        Mock Get-CIPPAzDataTableEntity { [PSCustomObject]@{ JSON = '{"AppType":"EnterpriseApp","AppId":"ent-1","AppName":"Enterprise App","DirectoryRoles":[{"label":"Exchange Administrator","value":"29232cdf-9323-42fd-ade2-1d097af3e4de"}]}' } }
+
+        Invoke-CIPPBaselineAppDeploy -Remediate ([PSCustomObject]@{ mode = 'template'; templateIds = @([PSCustomObject]@{ value = 't-ent' }) }) -TenantFilter $script:Tenant -Current $null
+
+        Should -Invoke New-GraphPostRequest -Times ($Cached ? 0 : 1) -Exactly
+        Should -Invoke Add-CIPPServicePrincipalDirectoryRole -Times 1 -Exactly -ParameterFilter {
+            $TenantFilter -eq $script:Tenant -and $ServicePrincipalId -eq $SpId -and "$RoleDefinitionIds" -eq '29232cdf-9323-42fd-ade2-1d097af3e4de'
+        }
     }
 
     It 'copy mode remediation copies each configured app and continues past failures' {

@@ -169,16 +169,23 @@ function Push-ExecAppApprovalTemplate {
         } else {
             # Handle Enterprise Apps (existing logic)
             $ServicePrincipalList = New-GraphGETRequest -uri "https://graph.microsoft.com/beta/servicePrincipals?`$select=AppId,id,displayName,tags&`$top=999" -tenantid $Item.Tenant
-            if ($Item.AppId -notin $ServicePrincipalList.appId) {
-                Write-Information "Adding $($Item.AppId) to tenant $($Item.Tenant)."
-                $SpBody = [ordered]@{ appId = $Item.appId; tags = @('WindowsAzureActiveDirectoryIntegratedApp') }
-                $PostResults = New-GraphPostRequest 'https://graph.microsoft.com/beta/servicePrincipals' -type POST -tenantid $Item.tenant -body ($SpBody | ConvertTo-Json)
-                Write-LogMessage -message "Added $($Item.AppId) to tenant $($Item.Tenant)" -tenant $Item.Tenant -API 'Add Multitenant App' -sev Info
+            # The template's own app id, so directory roles can only reach the app the template was saved for
+            $AppId = "$($TemplateData.AppId ?? $Item.AppId)"
+            $ServicePrincipal = @($ServicePrincipalList).Where({ $_.appId -eq $AppId }, 'First')[0]
+            if (-not $ServicePrincipal) {
+                Write-Information "Adding $AppId to tenant $($Item.Tenant)."
+                $SpBody = [ordered]@{ appId = $AppId; tags = @('WindowsAzureActiveDirectoryIntegratedApp') }
+                $ServicePrincipal = New-GraphPostRequest 'https://graph.microsoft.com/beta/servicePrincipals' -type POST -tenantid $Item.tenant -body ($SpBody | ConvertTo-Json)
+                Write-LogMessage -message "Added $AppId to tenant $($Item.Tenant)" -tenant $Item.Tenant -API 'Add Multitenant App' -sev Info
             } else {
                 Write-LogMessage -message "This app already exists in tenant $($Item.Tenant). We're adding the required permissions." -tenant $Item.Tenant -API 'Add Multitenant App' -sev Info
             }
             Add-CIPPApplicationPermission -TemplateId $TemplateId -Tenantfilter $Item.Tenant
             Add-CIPPDelegatedPermission -TemplateId $TemplateId -Tenantfilter $Item.Tenant
+            $DirectoryRoles = @(foreach ($Role in @($TemplateData.DirectoryRoles)) { if ($Role) { "$($Role.value ?? $Role)" } })
+            if ($DirectoryRoles.Count -gt 0) {
+                $null = Add-CIPPServicePrincipalDirectoryRole -TenantFilter $Item.Tenant -ServicePrincipalId $ServicePrincipal.id -RoleDefinitionIds $DirectoryRoles -APIName 'Add Multitenant App'
+            }
         }
     } catch {
         Write-LogMessage -message "Error adding application to tenant $($Item.Tenant) - $($_.Exception.Message)" -tenant $Item.Tenant -API 'Add Multitenant App' -sev Error

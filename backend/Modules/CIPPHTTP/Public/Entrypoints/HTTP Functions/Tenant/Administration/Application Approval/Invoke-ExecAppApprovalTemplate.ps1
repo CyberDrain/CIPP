@@ -26,6 +26,42 @@ function Invoke-ExecAppApprovalTemplate {
     }
     $StatusCode = [HttpStatusCode]::OK
 
+    # Only enterprise apps match on a globally unique appId; other types match on names a customer tenant can reuse.
+    $IsEnterpriseApp = "$($Request.Body.AppType ?? 'EnterpriseApp')" -eq 'EnterpriseApp'
+    # Built-in Entra role template ids to assign to the app's service principal tenant-wide, as { label, value }
+    $RoleIds = @(foreach ($Role in @($Request.Body.DirectoryRoles)) { if ($Role) { "$($Role.value ?? $Role)".Trim() } })
+    if ($Action -eq 'Save' -and $IsEnterpriseApp -and $RoleIds.Count -gt 0) {
+        $SamAppId = [System.Environment]::GetEnvironmentVariable('ApplicationID')
+        $RoleError = if ($RoleIds.Where({ $_ -notmatch '^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$' }).Count -gt 0) {
+            'Directory roles must be built-in Entra role ids.'
+        } elseif ($SamAppId -and "$($Request.Body.AppId)" -eq $SamAppId) {
+            'Directory roles cannot be assigned to the CIPP-SAM application.'
+        }
+        if ($RoleError) {
+            return ([HttpResponseContext]@{ StatusCode = [HttpStatusCode]::BadRequest; Body = @{ Results = $RoleError } })
+        }
+        if ($RoleIds.Where({ $_ -in (Get-CIPPPrivilegedRoleTemplateIds -Set EntraPrivileged) }).Count -gt 0 -and (Test-CippPrivilegedUserRestricted)) {
+            $Message = "Could not save template $($Request.Body.TemplateName): privileged admin roles need the Identity.PrivilegedUser.ReadWrite permission. No changes were made."
+            Write-LogMessage -headers $Headers -API $APIName -message $Message -Sev 'Warning'
+            return ([HttpResponseContext]@{ StatusCode = [HttpStatusCode]::Forbidden; Body = @{ Results = $Message } })
+        }
+        try {
+            $BuiltInRoles = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+            foreach ($Definition in @(New-GraphGetRequest -uri 'https://graph.microsoft.com/v1.0/roleManagement/directory/roleDefinitions?$select=id,isBuiltIn' -tenantid $env:TenantID)) {
+                if ($Definition.isBuiltIn -eq $true) { $null = $BuiltInRoles.Add("$($Definition.id)") }
+            }
+        } catch {
+            $ErrorMessage = Get-CippException -Exception $_
+            $Message = "Could not check the template's directory roles: $($ErrorMessage.NormalizedError)"
+            Write-LogMessage -headers $Headers -API $APIName -message $Message -Sev 'Error' -LogData $ErrorMessage
+            return ([HttpResponseContext]@{ StatusCode = [HttpStatusCode]::InternalServerError; Body = @{ Results = $Message } })
+        }
+        $Unknown = $RoleIds.Where({ -not $BuiltInRoles.Contains($_) })
+        if ($Unknown.Count -gt 0) {
+            return ([HttpResponseContext]@{ StatusCode = [HttpStatusCode]::BadRequest; Body = @{ Results = "Only built-in Entra roles can be assigned. Not built-in: $($Unknown -join ', ')" } })
+        }
+    }
+
     switch ($Action) {
         'Save' {
             try {
@@ -44,7 +80,7 @@ function Invoke-ExecAppApprovalTemplate {
                 $GUID = $Request.Body.TemplateId ?? (New-Guid).GUID
 
                 # Create structured object for the template
-                $templateObject = $Request.Body | Select-Object -Property * -ExcludeProperty Action, TemplateId
+                $templateObject = $Request.Body | Select-Object -Property * -ExcludeProperty (@('Action', 'TemplateId') + @(if (-not $IsEnterpriseApp) { 'DirectoryRoles' }))
 
                 # Add additional metadata
                 $templateObject | Add-Member -NotePropertyName 'GUID' -NotePropertyValue $GUID

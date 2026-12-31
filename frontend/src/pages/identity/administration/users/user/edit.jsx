@@ -49,6 +49,12 @@ const Page = () => {
   // dirtyFields object when something observes it. Without this, formState.dirtyFields stays {}.
   const { dirtyFields } = useFormState({ control: formControl.control })
 
+  // Start from an empty form when another user is opened, so nothing entered or shown for the
+  // previous user follows along. Has to run before the effect below, which fills in the new user.
+  useEffect(() => {
+    formControl.reset({ tenantFilter: userSettingsDefaults.currentTenant })
+  }, [userId])
+
   useEffect(() => {
     if (userRequest.isSuccess) {
       const user = userRequest.data?.[0]

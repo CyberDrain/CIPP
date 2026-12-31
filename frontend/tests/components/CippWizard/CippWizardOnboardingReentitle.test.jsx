@@ -63,14 +63,19 @@ describe('CippWizardOnboardingReentitle', () => {
     const site = {
       label: 'Sales (https://contoso.sharepoint.com/sites/Sales)',
       value: 'https://contoso.sharepoint.com/sites/Sales',
-      addedFields: { rootWebTemplate: 'Group', ownerPrincipalName: 'sales@contoso.com' },
+      addedFields: {
+        rootWebTemplate: 'Group',
+        ownerPrincipalName: 'sales@contoso.com',
+      },
     }
     act(() => {
       wizardForm.setValue('HIDDEN_reentitle.userTemplate', {
         label: 'Sales staff',
         value: 'template-1',
         addedFields: {
-          sharedMailboxes: [{ label: 'Info (info@contoso.com)', value: 'info@contoso.com' }],
+          sharedMailboxes: [
+            { label: 'Info (info@contoso.com)', value: 'info@contoso.com' },
+          ],
           sharedMailboxPermission: [{ label: 'Send As', value: 'SendAs' }],
           sharedCalendars: 'rota@contoso.com',
           sharedCalendarPermission: 'Reviewer',
@@ -85,12 +90,20 @@ describe('CippWizardOnboardingReentitle', () => {
         {
           Key: 'GrantSharedMailboxAccess',
           Params: {
-            Items: [{ Mailbox: 'info@contoso.com', AccessRights: ['SendAs'], AutoMap: true }],
+            Items: [
+              {
+                Mailbox: 'info@contoso.com',
+                AccessRights: ['SendAs'],
+                AutoMap: true,
+              },
+            ],
           },
         },
         {
           Key: 'GrantSharedCalendarAccess',
-          Params: { Items: [{ Mailbox: 'rota@contoso.com', Permissions: 'Reviewer' }] },
+          Params: {
+            Items: [{ Mailbox: 'rota@contoso.com', Permissions: 'Reviewer' }],
+          },
         },
         {
           Key: 'AddSharePointSites',
@@ -107,7 +120,9 @@ describe('CippWizardOnboardingReentitle', () => {
         },
       ])
     )
-    expect(wizardForm.getValues('HIDDEN_reentitle.sharedCalendarPermission')).toEqual({
+    expect(
+      wizardForm.getValues('HIDDEN_reentitle.sharedCalendarPermission')
+    ).toEqual({
       label: 'Reviewer',
       value: 'Reviewer',
     })

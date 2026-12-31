@@ -121,6 +121,26 @@ const quotaDefaultsFromRow = (row) => {
   }
 }
 
+const quotaFields = [
+  {
+    type: 'number',
+    name: 'StorageMaximumLevel',
+    label: 'Storage limit (MB)',
+    validators: {
+      validate: (value, formValues) =>
+        parseInt(value, 10) > 0 ||
+        parseInt(formValues.StorageWarningLevel, 10) > 0 ||
+        'Enter a storage limit, a warning level, or both',
+      deps: ['StorageWarningLevel'],
+    },
+  },
+  {
+    type: 'number',
+    name: 'StorageWarningLevel',
+    label: 'Storage warning level (MB)',
+  },
+]
+
 const formatSetQuotaPayload = (row, formData, tenantFilter) => {
   const formatRow = (siteRow) => {
     const payload = {
@@ -745,18 +765,7 @@ const Page = () => {
         return Boolean(site?.webUrl) && !isSystemSite(site) && canWriteSite
       },
       defaultvalues: quotaDefaultsFromRow,
-      fields: [
-        {
-          type: 'number',
-          name: 'StorageMaximumLevel',
-          label: 'Storage limit (MB)',
-        },
-        {
-          type: 'number',
-          name: 'StorageWarningLevel',
-          label: 'Storage warning level (MB)',
-        },
-      ],
+      fields: quotaFields,
       customDataformatter: (row, _action, formData) =>
         formatSetQuotaPayload(row, formData, currentTenant),
       multiPost: false,
@@ -851,18 +860,7 @@ const Page = () => {
         'Set storage quota for [displayName]? Limits only apply when the tenant uses manual site storage limits. Values are in MB (1024 MB = 1 GB). Leave the limit empty to keep it as it is. If you change only the limit, SharePoint may adjust the warning level to match.',
       condition: () => canWriteSite,
       defaultvalues: quotaDefaultsFromRow,
-      fields: [
-        {
-          type: 'number',
-          name: 'StorageMaximumLevel',
-          label: 'Storage limit (MB)',
-        },
-        {
-          type: 'number',
-          name: 'StorageWarningLevel',
-          label: 'Storage warning level (MB)',
-        },
-      ],
+      fields: quotaFields,
       customDataformatter: (row, _action, formData) =>
         formatSetQuotaPayload(row, formData, currentTenant),
       multiPost: false,

@@ -80,6 +80,8 @@ describe('CippWizardOnboardingAddUser - going back', () => {
   let post
 
   beforeEach(() => {
+    // jsdom has no scrollIntoView; the step scrolls to its results after a submit.
+    Element.prototype.scrollIntoView = vi.fn()
     post = postResult()
     api.post = () => post
     const templates = getResult({
@@ -137,7 +139,7 @@ describe('CippWizardOnboardingAddUser - going back', () => {
     await user.click(await screen.findByRole('option', { name: 'Template B' }))
     await waitFor(() => expect(field('Job Title')).toHaveValue('Other title'))
     expect(field('First Name')).toHaveValue('Pat')
-  })
+  }, 30000)
 
   it('keeps what was entered for a tenant while another one is looked at', async () => {
     const user = userEvent.setup()

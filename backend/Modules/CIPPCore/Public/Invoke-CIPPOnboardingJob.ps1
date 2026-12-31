@@ -86,6 +86,7 @@ function Invoke-CIPPOnboardingJob {
         $SharePointUrlPattern = '^https://[a-z0-9-]+\.sharepoint(-mil)?\.(com|us|cn|de)/'
         # What Exchange answers while a user licensed moments ago has no mailbox yet.
         $NoMailboxYetPattern = "Ex94914C|ManagementObjectNotFoundException|couldn't be found|couldn't find|wasn't found|not found|does not exist|no matching information"
+        $SharedMailboxMemo = @{}
 
         # Steps in execution order. Keep the keys in sync with the allowlist in Invoke-ExecOnboardUser.
         # $P is the step's merged parameters, $Upn and $UserObjectId the onboarded user.
@@ -325,11 +326,19 @@ function Invoke-CIPPOnboardingJob {
                 Run   = {
                     if ($P.Items.Count -eq 0) { throw 'No shared mailboxes were given.' }
                     # Only the tenant's shared mailboxes: the job must not hand the user access to a person's mailbox.
-                    $SharedMailboxes = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-Mailbox' -cmdParams @{ RecipientTypeDetails = 'SharedMailbox' } -Select 'UserPrincipalName,PrimarySmtpAddress'
-                    $Allowed = @($SharedMailboxes.UserPrincipalName; $SharedMailboxes.PrimarySmtpAddress) | Where-Object { $_ }
+                    if ($null -eq $SharedMailboxMemo.Allowed) {
+                        $SharedMailboxes = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-Mailbox' -cmdParams @{ RecipientTypeDetails = 'SharedMailbox' } -Select 'UserPrincipalName,PrimarySmtpAddress'
+                        $SharedMailboxMemo.Allowed = @(@($SharedMailboxes.UserPrincipalName; $SharedMailboxes.PrimarySmtpAddress) | Where-Object { $_ })
+                    }
+                    $Allowed = $SharedMailboxMemo.Allowed
                     foreach ($Item in $P.Items) {
                         $Mailbox = [string]$Item.Mailbox
-                        if ($Allowed -notcontains $Mailbox) { "Failed to give access to '$Mailbox': it is not a shared mailbox in this tenant."; continue }
+                        if ($Allowed -notcontains $Mailbox) {
+                            $Refused = "Failed to give access to '$Mailbox': it is not a shared mailbox in this tenant."
+                            Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message "$Refused User: $Upn" -sev Warning
+                            $Refused
+                            continue
+                        }
                         $Rights = @($Item.AccessRights | Where-Object { $_ })
                         if ($Rights.Count -eq 0) { "Failed to give access to $Mailbox`: AccessRights are required."; continue }
                         foreach ($Right in $Rights) {
@@ -364,17 +373,25 @@ function Invoke-CIPPOnboardingJob {
                 Run   = {
                     if ($P.Items.Count -eq 0) { throw 'No shared calendars were given.' }
                     # Only the tenant's shared mailboxes: the job must not hand the user access to a person's calendar.
-                    $SharedMailboxes = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-Mailbox' -cmdParams @{ RecipientTypeDetails = 'SharedMailbox' } -Select 'UserPrincipalName,PrimarySmtpAddress'
-                    $Allowed = @($SharedMailboxes.UserPrincipalName; $SharedMailboxes.PrimarySmtpAddress) | Where-Object { $_ }
+                    if ($null -eq $SharedMailboxMemo.Allowed) {
+                        $SharedMailboxes = New-ExoRequest -tenantid $TenantFilter -cmdlet 'Get-Mailbox' -cmdParams @{ RecipientTypeDetails = 'SharedMailbox' } -Select 'UserPrincipalName,PrimarySmtpAddress'
+                        $SharedMailboxMemo.Allowed = @(@($SharedMailboxes.UserPrincipalName; $SharedMailboxes.PrimarySmtpAddress) | Where-Object { $_ })
+                    }
+                    $Allowed = $SharedMailboxMemo.Allowed
                     foreach ($Item in $P.Items) {
                         $Mailbox = [string]$Item.Mailbox
-                        if ($Allowed -notcontains $Mailbox) { "Failed to give access to the calendar of '$Mailbox': it is not a shared mailbox in this tenant."; continue }
+                        if ($Allowed -notcontains $Mailbox) {
+                            $Refused = "Failed to give access to the calendar of '$Mailbox': it is not a shared mailbox in this tenant."
+                            Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message "$Refused User: $Upn" -sev Warning
+                            $Refused
+                            continue
+                        }
                         if ($Item.Permissions -notin $CalendarRoles) { "Failed to give access to the calendar of $Mailbox`: a calendar role ($($CalendarRoles -join ', ')) is required."; continue }
                         $Grant = @{ TenantFilter = $TenantFilter; UserID = $Mailbox; UserToGetPermissions = $Upn; FolderName = 'Calendar'; AutoResolveFolderName = $true; Permissions = [string]$Item.Permissions; SendNotificationToUser = $true }
                         try {
                             Set-CIPPCalendarPermission @Grant -APIName $APIName -Headers $Headers
                         } catch {
-                            if ("$($_.Exception.Message)" -notmatch $NoMailboxYetPattern) { "Failed to give access to the calendar of $($Mailbox): $($_.Exception.Message)"; continue }
+                            if ("$($_.Exception.Message)" -notmatch $NoMailboxYetPattern) { "$($_.Exception.Message)"; continue }
                             # The shared mailbox exists, so it is the user Exchange cannot find yet: retried once, 15 minutes later.
                             $Grant.APIName = 'Shared Calendar Onboarding'
                             $TaskBody = [PSCustomObject]@{

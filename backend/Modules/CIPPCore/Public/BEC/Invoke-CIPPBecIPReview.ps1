@@ -130,7 +130,7 @@ function Invoke-CIPPBecIPReview {
             New-CIPPBecCollectorResult -Data @() -Error "Mailbox activity failed: $((Get-NormalizedError -message $_.Exception.Message))"
         }
         & $KeepHeld ($Activity.Error ?? (& $CapFailure $Activity)) $Activity.Summary.Records $Results.MailActivitySummary.Records
-        # the new rows need who acted (which the verdicts weigh) and, after the analysis, where from, as the first run stamps them
+        # Stamp actor (read by the verdicts) and, after the analysis, location, as the first run does
         $PartnerUsers = try { Get-CIPPPartnerUserLookup } catch { Write-Information "BEC IP review: partner user lookup unavailable: $($_.Exception.Message)"; @{} }
         foreach ($Row in $Activity.Data) {
             $Who = Resolve-CIPPAuditActor -Actor ([string]$Row.Actor) -PartnerUserLookup $PartnerUsers

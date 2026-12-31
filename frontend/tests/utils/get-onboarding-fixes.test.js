@@ -227,7 +227,9 @@ describe('getOnboardingFixes', () => {
 
   it('gives the user shared mailbox, shared calendar and SharePoint site access in either mode', () => {
     const shared = {
-      sharedMailboxes: [{ label: 'Info (info@contoso.com)', value: 'info@contoso.com' }],
+      sharedMailboxes: [
+        { label: 'Info (info@contoso.com)', value: 'info@contoso.com' },
+      ],
       sharedMailboxPermission: [
         { label: 'Full Access', value: 'FullAccess' },
         { label: 'Full Access (no Automapping)', value: 'FullAccessNoAutoMap' },

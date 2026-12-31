@@ -406,7 +406,7 @@ export const CippWizardOnboardingReentitle = (props) => {
                 multiple={true}
                 creatable={false}
                 api={{ ...sharedMailboxApi(tenant), tenantFilter: tenant }}
-                helperText="Access is given when the job runs, or 15 minutes later when the user's mailbox is not ready yet. With Full Access, Outlook adds the mailbox automatically."
+                helperText="Access is given when the job runs, or 15 minutes later when the user's mailbox is not ready yet. With Full Access (unless no Automapping is picked), Outlook adds the mailbox automatically."
                 formControl={formControl}
               />
             </Grid>

@@ -67,6 +67,13 @@ Describe 'Set-CIPPAssignedPolicy' {
             { Set-CIPPAssignedPolicy -GroupName 'Sales Users' -PolicyId 'policy-1' -Type 'deviceConfigurations' -TenantFilter $script:Tenant } |
                 Should -Throw -ExpectedMessage '*Graph said no*'
         }
+
+        It 'names a failed removal of all assignments as such' {
+            Mock -CommandName New-GraphPOSTRequest -MockWith { throw 'Forbidden' }
+
+            { Set-CIPPAssignedPolicy -GroupName 'On' -AssignmentMode 'replace' -PolicyId 'policy-1' -Type 'deviceConfigurations' -TenantFilter $script:Tenant } |
+                Should -Throw -ExpectedMessage 'Failed to remove all assignments from Policy policy-1*'
+        }
     }
 
     Context 'when the requested group does not exist' {

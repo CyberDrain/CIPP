@@ -30,7 +30,7 @@ Adding a tenant requires a role with unrestricted tenant access, meaning **Allow
 
 ### Add GDAP Tenant
 
-For Microsoft CSP partners. This walks you through creating a GDAP relationship, selecting the admin roles to request, and generating an invite link to send to the customer.
+For Microsoft CSP partners. This walks you through creating a GDAP relationship, selecting the admin roles to request, and generating an invite link to send to the customer. Going back in the wizard keeps the invite you generated; **Create a different invite** makes a new one. The first invite is not cancelled.
 
 Once the customer accepts the invite, a further **GDAP Tenant Onboarding** step becomes available in the same wizard. That step maps the requested GDAP roles to security groups and validates that CIPP can reach the tenant, and it offers the option to exclude the newly onboarded tenant from All Tenant standards and from baselines assigned to All Tenants. It can also add the tenant to static tenant groups, which happens once its CPV permissions have been refreshed. Onboarding progress can also be reviewed later on onboarding.md.
 

@@ -165,7 +165,7 @@ const Page = () => {
       currentTenant && !isMultiTenant(currentTenant) ? `TenantProperties_${currentTenant}` : null,
   })
 
-  // Input typed for one tenant never counts as unsaved for the next. Runs before the load below.
+  // Covers returning from a tenant that failed to load; a normal switch is caught by isNewTenant below.
   useEffect(() => {
     loaded.current = {}
   }, [currentTenant])

@@ -123,6 +123,24 @@ describe.each(['SharePoint Sites', 'OneDrive Accounts'])(
       }
     })
 
+    it('keeps Confirm off until a limit or warning level is entered for several rows', async () => {
+      const user = userEvent.setup()
+      renderWithProviders(<Host table={table} row={[alpha, bravo]} />, {
+        settings: settingsWith({ currentTenant: 'contoso.com' }),
+      })
+      if (table === 'OneDrive Accounts')
+        await user.click(screen.getByRole('tab', { name: /^OneDrive/ }))
+      await user.click(screen.getByText('open'))
+      const dialog = within(await screen.findByRole('dialog'))
+      const confirm = dialog.getByRole('button', { name: 'Confirm' })
+      await waitFor(() => expect(confirm).toBeDisabled())
+      await user.type(
+        dialog.getByRole('spinbutton', { name: 'Storage warning level (MB)' }),
+        '5000'
+      )
+      await waitFor(() => expect(confirm).toBeEnabled())
+    })
+
     it('still prefills the limit of a single row', async () => {
       const [body] = await setWarningLevel(table, bravo)
       expect(body.StorageMaximumLevel).toBe(20480)

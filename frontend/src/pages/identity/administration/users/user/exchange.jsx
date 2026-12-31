@@ -64,7 +64,7 @@ const comparable = (value) =>
 const mergeAttributeRows = (current, loaded, server) => {
   const nameOf = (row) => row.attribute?.value
   const unsaved = current.filter(
-    (row) => !loaded.some((old) => nameOf(old) === nameOf(row) && old.value === (row.value ?? ''))
+    (row) => !loaded.some((old) => nameOf(old) === nameOf(row) && (old.value ?? '') === (row.value ?? ''))
   )
   const rows = server.filter(
     (row) => nameOf(row) && !unsaved.some((edited) => nameOf(edited) === nameOf(row))

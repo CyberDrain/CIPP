@@ -287,12 +287,13 @@ function Set-CIPPAssignedPolicy {
         # Pending Intune multi-admin approval, already logged and scheduled for completion - not a failure.
         if ($_.Exception.Data['IntuneApprovalCode']) { throw }
         $ErrorMessage = Get-CippException -Exception $_
-        Write-LogMessage -headers $Headers -API $APIName -message "Failed to assign $GroupName to Policy $PolicyId, using Platform $PlatformType and $Type. The error is:$($ErrorMessage.NormalizedError)" -Sev 'Error' -tenant $TenantFilter -LogData $ErrorMessage
+        $FailedAction = if ($AssignmentTarget -eq 'On' -and $AssignmentMode -eq 'replace') { 'remove all assignments from' } else { "assign $GroupName to" }
+        Write-LogMessage -headers $Headers -API $APIName -message "Failed to $FailedAction Policy $PolicyId, using Platform $PlatformType and $Type. The error is:$($ErrorMessage.NormalizedError)" -Sev 'Error' -tenant $TenantFilter -LogData $ErrorMessage
         # Throw rather than return the message. A returned string is indistinguishable from success
         # to any caller that only watches for an exception, which is how a policy whose assignment
         # failed still got recorded as correctly assigned. Both callers already handle a throw:
         # Invoke-ExecAssignPolicy maps it to a status code, Set-CIPPIntunePolicy rethrows it.
-        $FailMessage = "Failed to assign $GroupName to Policy $PolicyId. Error: $($ErrorMessage.NormalizedError)"
+        $FailMessage = "Failed to $FailedAction Policy $PolicyId. Error: $($ErrorMessage.NormalizedError)"
         # Keep a refusal typed so the endpoint answers 400, not 500.
         if ($_.Exception -is [System.ArgumentException]) { throw [System.ArgumentException]::new($FailMessage, $_.Exception) }
         throw $FailMessage

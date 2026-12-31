@@ -271,6 +271,7 @@ const DomainWizard = ({ open, onClose, siteInfo, initialDomain }) => {
                 setBindingDone(false);
                 setCertDone(false);
                 setCertPending(false);
+                dnsCheck.reset();
                 bindingAction.reset();
                 certAction.reset();
               }}

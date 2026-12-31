@@ -201,11 +201,11 @@ function Set-CIPPAuthenticationPolicy {
 
     if ($PSBoundParameters.ContainsKey('GroupIds') -and $GroupIds) {
         $CurrentTargets = @($CurrentInfo.includeTargets)
-        # Graph turns SMS sign-in on when a target omits it, so a new group only gets it if its users already had it through all_users
+        # Graph defaults SMS sign-in to on, so a new target gets it only if all_users already had it
         $NewTargetSignIn = $WasEnabled -and $CurrentTargets.Where({ $_.id -eq 'all_users' }).isUsableForSignIn -contains $true
         $CurrentInfo.includeTargets = @(
             foreach ($id in $GroupIds ) {
-                # A target that is already there keeps its own values, such as SMS sign-in or allowed passkey profiles
+                # Existing targets keep their own settings
                 $Existing = $CurrentTargets.Where({ $_.id -eq $id }, 'First')
                 if ($Existing) {
                     $Existing[0]

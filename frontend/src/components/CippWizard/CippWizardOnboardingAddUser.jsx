@@ -18,6 +18,7 @@ import {
 import { CippWizardStepButtons } from './CippWizardStepButtons'
 
 const SETUP_TEMPLATE_FIELD = 'HIDDEN_setupTemplate'
+const ADD_USER_FIELD = 'HIDDEN_addUser'
 
 // Defined once: a new object on each render would restart the progress polling.
 export const ONBOARDING_JOB_PROGRESS = {
@@ -27,8 +28,8 @@ export const ONBOARDING_JOB_PROGRESS = {
   actions: ONBOARDING_PROGRESS_ACTIONS,
 }
 
-// Hosts the Add User form as the wizard's last step. The form keeps its own state; its values and
-// the mailbox and OneDrive setup, kept in the wizard's form, are posted as one onboarding job.
+// Hosts the Add User form as the wizard's last step. Its values and the mailbox and OneDrive setup,
+// kept in the wizard's form, are posted as one onboarding job.
 export const CippWizardOnboardingAddUser = (props) => {
   const { formControl, onPreviousStep, onNextStep, currentStep, lastStep } =
     props
@@ -40,13 +41,26 @@ export const CippWizardOnboardingAddUser = (props) => {
   // The Add User form loads its domains, licenses and groups for the tenant in the tenant selector.
   const tenantMatches = tenant === settings.currentTenant
 
+  // Back remounts this step, so what was entered is kept in the wizard's form, per tenant. Not the
+  // password: the existing user path posts the whole wizard form. Dropped once the user is submitted.
+  const getSaved = () => formControl.getValues(ADD_USER_FIELD)?.[tenant]
+  const saved = getSaved()
+  const submitted = useRef(false)
   const addForm = useForm({
     mode: 'onChange',
-    defaultValues: {
+    defaultValues: saved?.values ?? {
       tenantFilter: tenant,
       usageLocation: settings.usageLocation,
     },
   })
+  const saveState = (state) =>
+    formControl.setValue(ADD_USER_FIELD, {
+      ...formControl.getValues(ADD_USER_FIELD),
+      [tenant]: submitted.current
+        ? undefined
+        : { values: { ...addForm.getValues(), password: undefined }, state },
+    })
+  useEffect(() => () => saveState(getSaved()?.state), [])
   const copied = useWatch({ control: addForm.control, name: 'userProperties' })
   const setup = useWatch({ control: formControl.control, name: SETUP_FIELD })
   const userTemplate = useWatch({
@@ -100,8 +114,10 @@ export const CippWizardOnboardingAddUser = (props) => {
   )
   // The progress renders below a long form; bring it into view.
   const resultsEnd = useRef(null)
-  const showResults = () =>
+  const showResults = () => {
+    submitted.current = true
     setTimeout(() => resultsEnd.current?.scrollIntoView({ block: 'end' }), 300)
+  }
 
   return (
     <Stack spacing={3}>
@@ -120,6 +136,8 @@ export const CippWizardOnboardingAddUser = (props) => {
           formControl={addForm}
           userSettingsDefaults={settings}
           formType="add"
+          savedState={saved?.state}
+          onStateChange={saveState}
         />
       )}
       {tenantMatches && (

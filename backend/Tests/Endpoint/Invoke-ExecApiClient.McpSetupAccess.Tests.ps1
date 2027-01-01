@@ -102,7 +102,7 @@ Describe 'Invoke-ExecApiClient MCP connector setup by role' {
     BeforeEach {
         Mock Write-LogMessage { }
         Mock Get-CippHttpPermissions { @('CIPP.Core.Read', 'CIPP.Extension.Read', 'CIPP.Extension.ReadWrite', 'CIPP.AppSettings.Read', 'CIPP.AppSettings.ReadWrite') }
-        Mock Get-CippApiClient { [pscustomobject]@{ AppName = 'TestApp'; Role = $script:CallerRoles; IPRange = @('Any') } }
+        Mock Get-CippApiClient { [pscustomobject]@{ Enabled = $true; AppName = 'TestApp'; Role = $script:CallerRoles; IPRange = @('Any') } }
         Mock Get-CIPPRolePermissions {
             if (-not $script:Roles.ContainsKey($RoleName)) { throw "Role $RoleName not found." }
             $Definition = $script:Roles[$RoleName]

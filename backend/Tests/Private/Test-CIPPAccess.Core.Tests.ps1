@@ -147,7 +147,7 @@ Describe 'Test-CIPPAccess APIClient branch' {
 
     It 'known client with IPRange Any is allowed through the IP gate' {
         Mock -CommandName Get-CippApiClient -MockWith {
-            [pscustomobject]@{ AppName = 'App'; Role = @('somerole'); IPRange = @('Any') }
+            [pscustomobject]@{ Enabled = $true; AppName = 'App'; Role = @('somerole'); IPRange = @('Any') }
         }
         Mock -CommandName Get-Tenants -MockWith { @() }
         Mock -CommandName Get-CIPPRolePermissions -MockWith {
@@ -156,9 +156,16 @@ Describe 'Test-CIPPAccess APIClient branch' {
         Test-CIPPAccess -Request (New-ApiClientRequest) | Should -BeTrue
     }
 
+    It 'disabled client is refused even though Easy Auth still accepts its token' {
+        Mock -CommandName Get-CippApiClient -MockWith {
+            [pscustomobject]@{ Enabled = $false; AppName = 'App'; Role = @('admin'); IPRange = @('Any') }
+        }
+        { Test-CIPPAccess -Request (New-ApiClientRequest) } | Should -Throw -ExpectedMessage '*this API client is disabled*'
+    }
+
     It 'known client with a restrictive IPRange and an out-of-range IP throws the IP-permission error' {
         Mock -CommandName Get-CippApiClient -MockWith {
-            [pscustomobject]@{ AppName = 'App'; Role = @('somerole'); IPRange = @('10.0.0.0/24') }
+            [pscustomobject]@{ Enabled = $true; AppName = 'App'; Role = @('somerole'); IPRange = @('10.0.0.0/24') }
         }
         Mock -CommandName Test-IpInRange -MockWith { $false }
         { Test-CIPPAccess -Request (New-ApiClientRequest -ForwardedFor '1.2.3.4') } |
@@ -169,7 +176,7 @@ Describe 'Test-CIPPAccess APIClient branch' {
         # admin base role: include '*' matches APIRole, exclude 'CIPP.SuperAdmin.*' does not.
         # admin has no CustomRoles (admin is a default role) so base-role allow -> end-of-function $true.
         Mock -CommandName Get-CippApiClient -MockWith {
-            [pscustomobject]@{ AppName = 'App'; Role = @('admin'); IPRange = @('Any') }
+            [pscustomobject]@{ Enabled = $true; AppName = 'App'; Role = @('admin'); IPRange = @('Any') }
         }
         Test-CIPPAccess -Request (New-ApiClientRequest) | Should -BeTrue
     }

@@ -382,7 +382,7 @@ Describe 'Test-CIPPAccess with combined roles' {
             @{ Role = 'editor'; Filter = 'tenant-2'; Expect = 'allow' }
             @{ Role = 'readonly'; Filter = 'tenant-2'; Expect = 'deny' }
         ) {
-            Mock Get-CippApiClient { [pscustomobject]@{ AppName = 'client'; Role = $Role; IPRange = @('Any') } }
+            Mock Get-CippApiClient { [pscustomobject]@{ Enabled = $true; AppName = 'client'; Role = $Role; IPRange = @('Any') } }
             $Request = [pscustomobject]@{
                 Params  = @{ CIPPEndpoint = 'ExecResetPass' }
                 Headers = @{ 'x-ms-client-principal-idp' = 'aad'; 'x-ms-client-principal-name' = '11111111-1111-1111-1111-111111111111'; 'x-forwarded-for' = '1.2.3.4' }

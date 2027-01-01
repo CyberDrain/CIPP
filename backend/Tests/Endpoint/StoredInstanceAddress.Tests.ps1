@@ -139,7 +139,7 @@ Describe 'Stored instance address' {
         $script:CippAccessScopeRuleCache = @{}
         Mock Write-LogMessage { }
         Mock Register-CIPPExtensionScheduledTasks { }
-        Mock Get-CippApiClient { [pscustomobject]@{ AppName = 'TestApp'; Role = $script:CallerRoles; IPRange = @('Any') } }
+        Mock Get-CippApiClient { [pscustomobject]@{ Enabled = $true; AppName = 'TestApp'; Role = $script:CallerRoles; IPRange = @('Any') } }
         Mock Get-CIPPRolePermissions {
             if (-not $script:Roles.ContainsKey($RoleName)) { throw "Role $RoleName not found." }
             $Definition = $script:Roles[$RoleName]

@@ -137,7 +137,7 @@ Describe 'Invoke-AddScheduledItem template library task' {
 
         Mock Write-LogMessage { }
         Mock Add-CIPPScheduledTask { 'Successfully added task' }
-        Mock Get-CippApiClient { [pscustomobject]@{ AppName = 'TestApp'; Role = $script:CallerRoles; IPRange = @('Any') } }
+        Mock Get-CippApiClient { [pscustomobject]@{ Enabled = $true; AppName = 'TestApp'; Role = $script:CallerRoles; IPRange = @('Any') } }
         Mock Get-CIPPRolePermissions {
             if (-not $script:Roles.ContainsKey($RoleName)) { throw "Role $RoleName not found." }
             $Definition = $script:Roles[$RoleName]

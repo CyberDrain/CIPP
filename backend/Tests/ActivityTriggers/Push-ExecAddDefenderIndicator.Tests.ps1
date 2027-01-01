@@ -70,7 +70,7 @@ Describe 'Push-ExecAddDefenderIndicator' {
         Mock New-CippQueueEntry { @{ PartitionKey = 'CippQueue'; RowKey = 'queue-1' } }
         Mock Start-CIPPOrchestrator { $script:Started.Add($InputObject) }
         Mock Add-CIPPAzDataTableEntity { $script:Rows.Add($Entity) }
-        Mock Get-CippApiClient { [pscustomobject]@{ AppName = 'PSA sync' } }
+        Mock Get-CippApiClient { [pscustomobject]@{ Enabled = $true; AppName = 'PSA sync' } }
     }
 
     Context 'batch round trip' {

@@ -17,7 +17,7 @@ Describe 'Write-LogMessage' {
         $script:Written = $null
         Mock Get-CIPPTable { @{ TableName = $tablename } }
         Mock Add-CIPPAzDataTableEntity { $script:Written = $Entity }
-        Mock Get-CippApiClient { [pscustomobject]@{ AppName = 'ActionCenter' } }
+        Mock Get-CippApiClient { [pscustomobject]@{ Enabled = $true; AppName = 'ActionCenter' } }
     }
 
     It 'drops a Debug line with DebugMode off before looking up the caller or touching a table' {

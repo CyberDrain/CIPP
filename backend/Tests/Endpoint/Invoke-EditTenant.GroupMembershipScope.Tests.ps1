@@ -113,7 +113,7 @@ Describe 'Invoke-EditTenant group membership access' {
         Mock Add-CIPPAzDataTableEntity { }
         Mock Remove-CIPPAzDataTableEntity { }
         Mock Get-CippTable { @{ Context = $TableName } }
-        Mock Get-CippApiClient { [pscustomobject]@{ AppName = 'TestApp'; Role = $script:CallerRoles; IPRange = @('Any') } }
+        Mock Get-CippApiClient { [pscustomobject]@{ Enabled = $true; AppName = 'TestApp'; Role = $script:CallerRoles; IPRange = @('Any') } }
         Mock Get-CIPPRolePermissions {
             if (-not $script:Roles.ContainsKey($Role)) { throw "Role $Role not found." }
             $Definition = $script:Roles[$Role]

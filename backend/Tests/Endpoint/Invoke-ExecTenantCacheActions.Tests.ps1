@@ -104,7 +104,7 @@ Describe 'Cache clear and tenant refresh endpoints' {
         Mock Remove-CIPPCache { 'cleared' }
         Mock Start-CIPPOrchestrator { }
         Mock Get-CippHttpPermissions { @('CIPP.Core.Read', 'CIPP.AppSettings.Read', 'CIPP.AppSettings.ReadWrite', 'Identity.User.Read', 'Identity.User.ReadWrite') }
-        Mock Get-CippApiClient { [pscustomobject]@{ AppName = 'TestApp'; Role = $script:CallerRoles; IPRange = @('Any') } }
+        Mock Get-CippApiClient { [pscustomobject]@{ Enabled = $true; AppName = 'TestApp'; Role = $script:CallerRoles; IPRange = @('Any') } }
         Mock Get-CIPPRolePermissions {
             if (-not $script:Roles.ContainsKey($RoleName)) { throw "Role $RoleName not found." }
             $Definition = $script:Roles[$RoleName]

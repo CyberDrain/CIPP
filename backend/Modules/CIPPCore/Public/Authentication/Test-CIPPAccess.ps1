@@ -121,6 +121,10 @@ function Test-CIPPAccess {
                 User  = "$($Client.AppName) ($IPAddress)"
                 Roles = @($Client.Role ?? 'cipp-api')
             }
+            # Easy Auth keeps accepting a disabled client's tokens until its settings are next saved to Azure
+            if (-not $Client.Enabled) {
+                throw 'Access to this CIPP API endpoint is not allowed, this API client is disabled'
+            }
             $IPMatched = $false
             if ($Client.IPRange -notcontains 'Any') {
                 foreach ($Range in $Client.IPRange) {

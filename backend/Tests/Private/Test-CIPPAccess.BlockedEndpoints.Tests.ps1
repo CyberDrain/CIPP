@@ -85,7 +85,7 @@ Describe 'Test-CIPPAccess BlockedEndpoints tenant scoping' {
 
     It 'blocks when AllTenants role lists the endpoint' {
         Mock -CommandName Get-CippApiClient -MockWith {
-            [pscustomobject]@{ AppName = 'TestApp'; Role = @('allrole'); IPRange = @('Any') }
+            [pscustomobject]@{ Enabled = $true; AppName = 'TestApp'; Role = @('allrole'); IPRange = @('Any') }
         }
         Mock -CommandName Get-CIPPRolePermissions -MockWith {
             New-RoleObject -Name 'allrole' -BlockedEndpoints @('ExecResetPass')
@@ -97,7 +97,7 @@ Describe 'Test-CIPPAccess BlockedEndpoints tenant scoping' {
 
     It 'blocks when scoped role covers the request tenant' {
         Mock -CommandName Get-CippApiClient -MockWith {
-            [pscustomobject]@{ AppName = 'TestApp'; Role = @('t1role'); IPRange = @('Any') }
+            [pscustomobject]@{ Enabled = $true; AppName = 'TestApp'; Role = @('t1role'); IPRange = @('Any') }
         }
         Mock -CommandName Get-CIPPRolePermissions -MockWith {
             New-RoleObject -Name 't1role' -AllowedTenants @('tenant-1') -BlockedEndpoints @('ExecResetPass')
@@ -109,7 +109,7 @@ Describe 'Test-CIPPAccess BlockedEndpoints tenant scoping' {
 
     It 'allows T2 when RoleA blocks on T1 and RoleB grants T2 without a block' {
         Mock -CommandName Get-CippApiClient -MockWith {
-            [pscustomobject]@{ AppName = 'TestApp'; Role = @('roleA', 'roleB'); IPRange = @('Any') }
+            [pscustomobject]@{ Enabled = $true; AppName = 'TestApp'; Role = @('roleA', 'roleB'); IPRange = @('Any') }
         }
         Mock -CommandName Get-CIPPRolePermissions -MockWith {
             param($Role)
@@ -130,7 +130,7 @@ Describe 'Test-CIPPAccess BlockedEndpoints tenant scoping' {
 
     It 'denies out-of-scope tenant with tenant message when only a blocking scoped role is held' {
         Mock -CommandName Get-CippApiClient -MockWith {
-            [pscustomobject]@{ AppName = 'TestApp'; Role = @('t1role'); IPRange = @('Any') }
+            [pscustomobject]@{ Enabled = $true; AppName = 'TestApp'; Role = @('t1role'); IPRange = @('Any') }
         }
         Mock -CommandName Get-CIPPRolePermissions -MockWith {
             New-RoleObject -Name 't1role' -AllowedTenants @('tenant-1') -BlockedEndpoints @('ExecResetPass')
@@ -142,7 +142,7 @@ Describe 'Test-CIPPAccess BlockedEndpoints tenant scoping' {
 
     It 'allows when role grants the endpoint with no block and tenant is in scope' {
         Mock -CommandName Get-CippApiClient -MockWith {
-            [pscustomobject]@{ AppName = 'TestApp'; Role = @('t1role'); IPRange = @('Any') }
+            [pscustomobject]@{ Enabled = $true; AppName = 'TestApp'; Role = @('t1role'); IPRange = @('Any') }
         }
         Mock -CommandName Get-CIPPRolePermissions -MockWith {
             New-RoleObject -Name 't1role' -AllowedTenants @('tenant-1') -BlockedEndpoints @()
@@ -154,7 +154,7 @@ Describe 'Test-CIPPAccess BlockedEndpoints tenant scoping' {
 
     It 'fail-closes the block when tenantFilter does not map to a known tenant' {
         Mock -CommandName Get-CippApiClient -MockWith {
-            [pscustomobject]@{ AppName = 'TestApp'; Role = @('t1role'); IPRange = @('Any') }
+            [pscustomobject]@{ Enabled = $true; AppName = 'TestApp'; Role = @('t1role'); IPRange = @('Any') }
         }
         Mock -CommandName Get-CIPPRolePermissions -MockWith {
             New-RoleObject -Name 't1role' -AllowedTenants @('tenant-1') -BlockedEndpoints @('ExecResetPass')
@@ -166,7 +166,7 @@ Describe 'Test-CIPPAccess BlockedEndpoints tenant scoping' {
 
     It 'fail-closes the block when the request has no tenantFilter (does not invent partner TenantID)' {
         Mock -CommandName Get-CippApiClient -MockWith {
-            [pscustomobject]@{ AppName = 'TestApp'; Role = @('t1role'); IPRange = @('Any') }
+            [pscustomobject]@{ Enabled = $true; AppName = 'TestApp'; Role = @('t1role'); IPRange = @('Any') }
         }
         Mock -CommandName Get-CIPPRolePermissions -MockWith {
             New-RoleObject -Name 't1role' -AllowedTenants @('tenant-1') -BlockedEndpoints @('ExecResetPass')
@@ -179,7 +179,7 @@ Describe 'Test-CIPPAccess BlockedEndpoints tenant scoping' {
 
     It 'blocks a granted group-shaped tenantFilter when the endpoint is blocked' {
         Mock -CommandName Get-CippApiClient -MockWith {
-            [pscustomobject]@{ AppName = 'TestApp'; Role = @('grouprole'); IPRange = @('Any') }
+            [pscustomobject]@{ Enabled = $true; AppName = 'TestApp'; Role = @('grouprole'); IPRange = @('Any') }
         }
         Mock -CommandName Get-CIPPRolePermissions -MockWith {
             New-RoleObject -Name 'grouprole' `
@@ -194,7 +194,7 @@ Describe 'Test-CIPPAccess BlockedEndpoints tenant scoping' {
 
     It 'does not apply the block for an ungranted group; allow path denies the group' {
         Mock -CommandName Get-CippApiClient -MockWith {
-            [pscustomobject]@{ AppName = 'TestApp'; Role = @('grouprole'); IPRange = @('Any') }
+            [pscustomobject]@{ Enabled = $true; AppName = 'TestApp'; Role = @('grouprole'); IPRange = @('Any') }
         }
         Mock -CommandName Get-CIPPRolePermissions -MockWith {
             New-RoleObject -Name 'grouprole' `
@@ -209,7 +209,7 @@ Describe 'Test-CIPPAccess BlockedEndpoints tenant scoping' {
 
     It 'does not block when the role lists BlockedEndpoints but does not grant the permission' {
         Mock -CommandName Get-CippApiClient -MockWith {
-            [pscustomobject]@{ AppName = 'TestApp'; Role = @('norole'); IPRange = @('Any') }
+            [pscustomobject]@{ Enabled = $true; AppName = 'TestApp'; Role = @('norole'); IPRange = @('Any') }
         }
         Mock -CommandName Get-CIPPRolePermissions -MockWith {
             New-RoleObject -Name 'norole' `

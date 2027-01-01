@@ -160,7 +160,7 @@ Describe 'Listed permissions match what a request is allowed to do' {
         @{ Role = 'editor' }
         @{ Role = 'identity-rw' }
     ) {
-        Mock Get-CippApiClient { [pscustomobject]@{ AppName = 'Probe'; Role = $Role; IPRange = @('Any') } }
+        Mock Get-CippApiClient { [pscustomobject]@{ Enabled = $true; AppName = 'Probe'; Role = $Role; IPRange = @('Any') } }
         $Listed = @(Get-CippAllowedPermissions -UserRoles @($Role) -InformationAction SilentlyContinue)
         $Mismatches = foreach ($Permission in $script:Universe) {
             $Allowed = Test-Allowed (New-ApiClientRequest -Permission $Permission)

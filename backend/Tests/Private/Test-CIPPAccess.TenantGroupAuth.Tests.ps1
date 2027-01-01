@@ -61,7 +61,7 @@ BeforeAll {
     # The restricted role grants exactly one group ('group-allowed') and nothing else.
     function Set-RestrictedRoleMocks {
         Mock -CommandName Get-CippApiClient -MockWith {
-            [pscustomobject]@{ AppName = 'TestApp'; Role = @('grouprole'); IPRange = @('Any') }
+            [pscustomobject]@{ Enabled = $true; AppName = 'TestApp'; Role = @('grouprole'); IPRange = @('Any') }
         }
         Mock -CommandName Get-CIPPRolePermissions -MockWith {
             [pscustomobject]@{
@@ -136,7 +136,7 @@ Describe 'Test-CIPPAccess tenant groups for a role allowed all tenants except on
     }
 
     BeforeEach {
-        Mock -CommandName Get-CippApiClient -MockWith { [pscustomobject]@{ AppName = 'TestApp'; Role = @('exceptrole'); IPRange = @('Any') } }
+        Mock -CommandName Get-CippApiClient -MockWith { [pscustomobject]@{ Enabled = $true; AppName = 'TestApp'; Role = @('exceptrole'); IPRange = @('Any') } }
         Mock -CommandName Get-CIPPRolePermissions -MockWith {
             [pscustomobject]@{
                 Role              = 'exceptrole'

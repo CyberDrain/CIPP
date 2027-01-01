@@ -17,21 +17,18 @@ function Invoke-PublicWebhooks {
     # default application/json content type re-quotes the string, and Graph then rejects the
     # subscription with "did not return the expected validation token".
     $ContentType = 'application/json'
-    if ($Request.Query.ValidationToken) {
-        Write-Information 'Validation token received - query ValidationToken'
-        $body = [string]$Request.Query.ValidationToken
-        $ContentType = 'text/plain'
-        $StatusCode = [HttpStatusCode]::OK
-    } elseif ($Request.Body.validationCode) {
-        Write-Information 'Validation token received - body validationCode'
-        $body = [string]$Request.Body.validationCode
-        $ContentType = 'text/plain'
-        $StatusCode = [HttpStatusCode]::OK
-    } elseif ($Request.Query.validationCode) {
-        Write-Information 'Validation token received - query validationCode'
-        $body = [string]$Request.Query.validationCode
-        $ContentType = 'text/plain'
-        $StatusCode = [HttpStatusCode]::OK
+    $ValidationToken = [string]($Request.Query.ValidationToken ?? $Request.Body.validationCode ?? $Request.Query.validationCode)
+    if ($ValidationToken) {
+        # Anyone can have this echoed back on the CIPP origin, so refuse anything that could read as markup
+        if ($ValidationToken.Length -gt 1024 -or $ValidationToken -match '[<>]') {
+            $Body = 'Invalid validation token.'
+            $StatusCode = [HttpStatusCode]::BadRequest
+        } else {
+            Write-Information 'Validation token received'
+            $Body = $ValidationToken
+            $ContentType = 'text/plain'
+            $StatusCode = [HttpStatusCode]::OK
+        }
     } elseif ($Request.Query.CIPPID) {
         $CIPPID = ConvertTo-CIPPODataFilterValue -Value $Request.Query.CIPPID -Type Guid
         $WebhookTable = Get-CIPPTable -TableName webhookTable

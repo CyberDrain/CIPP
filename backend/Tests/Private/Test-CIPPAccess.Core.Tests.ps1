@@ -127,6 +127,11 @@ Describe 'Test-CIPPAccess Public role' {
         Test-CIPPAccess -Request $Request | Should -BeTrue
         Should -Invoke -CommandName Get-CippApiClient -Times 0
     }
+
+    It 'gives a Public endpoint every tenant and group by name, not through a $true that happens to coerce' {
+        @(Test-CIPPAccess -Request (New-UserRequest -CIPPEndpoint 'ExecPublicThing') -TenantList) | Should -Be @('AllTenants')
+        @(Test-CIPPAccess -Request (New-UserRequest -CIPPEndpoint 'ExecPublicThing') -GroupList) | Should -Be @('AllGroups')
+    }
 }
 
 Describe 'Test-CIPPAccess APIClient branch' {

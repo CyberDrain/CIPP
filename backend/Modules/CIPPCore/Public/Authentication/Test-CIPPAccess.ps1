@@ -104,6 +104,9 @@ function Test-CIPPAccess {
     $DefaultRoles = @('superadmin', 'admin', 'editor', 'readonly', 'anonymous', 'authenticated')
 
     if ($APIRole -eq 'Public') {
+        # No caller to scope: a public endpoint does its own checks (PublicPhishingCheck resolves the tenant it is sent)
+        if ($TenantList.IsPresent) { return @('AllTenants') }
+        if ($GroupList.IsPresent) { return @('AllGroups') }
         return $true
     }
 

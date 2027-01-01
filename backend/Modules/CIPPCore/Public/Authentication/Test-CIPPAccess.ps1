@@ -77,7 +77,8 @@ function Test-CIPPAccess {
         if ($RequiredPermission) { $APIRole = $RequiredPermission }
         # '.ROLE A,B': either permission grants the endpoint; A is the one messages name.
         $APIRoles = @(@("$APIRole" -split ',').ForEach({ $_.Trim() }).Where({ $_ }))
-        if ($APIRoles.Count -eq 0) { $APIRoles = @($null) }
+        # No .ROLE would match every permission a custom role holds, so it grants nothing
+        if ($APIRoles.Count -eq 0) { throw 'Access to this CIPP API endpoint is not allowed, it has no permission defined' }
         $APIRole = $APIRoles[0]
         $swHelp.Stop()
         $AccessTimings['GetHelp'] = $swHelp.Elapsed.TotalMilliseconds

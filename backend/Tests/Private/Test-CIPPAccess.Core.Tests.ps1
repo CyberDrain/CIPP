@@ -326,6 +326,21 @@ Describe 'Test-CIPPAccess User branch - impersonation and AllTenants' {
     }
 }
 
+Describe 'Test-CIPPAccess endpoint without a permission' {
+    BeforeAll {
+        $script:CIPPFunctionPermissions = @{ 'Invoke-ExecNoRole' = @{ Role = ''; Functionality = 'Entrypoint' } }
+        $script:CIPPBaseRoles = $script:SeedBaseRoles
+    }
+
+    It 'refuses every role, where an empty .ROLE used to match any permission' -ForEach @(
+        @{ Roles = @('somecustomrole') }
+        @{ Roles = @('admin') }
+    ) {
+        { Test-CIPPAccess -Request (New-UserRequest -CIPPEndpoint 'ExecNoRole' -UserRoles $Roles) } |
+            Should -Throw -ExpectedMessage '*it has no permission defined*'
+    }
+}
+
 Describe 'Test-CIPPAccess base role include/exclude' {
     BeforeAll {
         $script:CIPPBaseRoles = $script:SeedBaseRoles
@@ -672,15 +687,10 @@ Describe 'Test-CIPPAccess base and custom role interplay' {
     }
 
     Context 'unknown endpoint (APIRole resolves to $null)' {
-        # Not in $script:CIPPFunctionPermissions and Get-Help fails -> $APIRole stays $null.
-        It 'admin base role allows an unknown endpoint ($null -like ''*'' is true)' {
-            Test-CIPPAccess -Request (New-UserRequest -CIPPEndpoint 'NoSuchEndpoint' -UserRoles @('admin')) 3>$null |
-                Should -BeTrue
-        }
-
-        It 'readonly base role denies an unknown endpoint ($null -like ''*.Read'' is false)' {
-            { Test-CIPPAccess -Request (New-UserRequest -CIPPEndpoint 'NoSuchEndpoint' -UserRoles @('readonly')) 3>$null } |
-                Should -Throw -ExpectedMessage '*base role does not have the required permission*'
+        # Not in $script:CIPPFunctionPermissions and Get-Help fails -> no permission resolves, so no role gets in.
+        It 'refuses an unknown endpoint for <Role>' -ForEach @(@{ Role = 'admin' }, @{ Role = 'readonly' }) {
+            { Test-CIPPAccess -Request (New-UserRequest -CIPPEndpoint 'NoSuchEndpoint' -UserRoles @($Role)) 3>$null } |
+                Should -Throw -ExpectedMessage '*it has no permission defined*'
         }
     }
 }

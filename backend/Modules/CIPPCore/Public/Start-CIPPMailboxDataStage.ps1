@@ -34,6 +34,9 @@ function Start-CIPPMailboxDataStage {
             @($PermissionBatches).Where({ $_ })
         } else {
             if (-not $Mailboxes) { $Mailboxes = @(@(New-CIPPDbRequest -TenantFilter $TenantFilter -Type 'Mailboxes' -Fields 'UPN').UPN.Where({ $_ })) }
+            # Ordinal order, as table keys sort, so each calendar batch reads only its own key range of the folder cache.
+            $Mailboxes = [string[]]$Mailboxes.Clone()
+            [Array]::Sort($Mailboxes, [StringComparer]::Ordinal)
             $Function, $Label = if ($Type -eq 'Rules') { 'GetMailboxRulesBatch', 'Mailbox Rules' } else { 'GetCalendarPermissionsBatch', 'Calendar Permissions' }
             # 320 mailboxes = 32 EXO batches, enough to keep a task's concurrent batches (32 calendar, 16 rules) busy.
             $Total = [Math]::Ceiling($Mailboxes.Count / 320)

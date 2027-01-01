@@ -43,6 +43,14 @@ Describe 'Push-StoreMailboxData' {
         @($Run.PostExecution.Parameters.Remaining) | Should -Be @('Rules')
     }
 
+    It 'batches calendar mailboxes in ordinal key order so each batch reads a narrow cache range' {
+        Mock New-CIPPDbRequest { 'b@contoso.com', 'Zed@contoso.com', 'a@contoso.com', 'Adam@contoso.com' | ForEach-Object { [pscustomobject]@{ UPN = $_ } } }
+
+        Push-StoreMailboxData -Item (New-StageItem 'Permissions' @('CalendarPermissions'))
+
+        @($script:Runs[0].Batch[0].Mailboxes) | Should -Be @('Adam@contoso.com', 'Zed@contoso.com', 'a@contoso.com', 'b@contoso.com')
+    }
+
     It 'stores calendar results through the permission store, then starts rules' {
         Push-StoreMailboxData -Item (New-StageItem 'CalendarPermissions' @('Rules'))
 

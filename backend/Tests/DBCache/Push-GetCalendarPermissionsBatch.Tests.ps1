@@ -19,6 +19,7 @@ BeforeAll {
     function New-ExoBulkRequest { param($tenantid, $cmdletArray, $useSystemMailbox, $Anchor, $NoAuthCheck, $Select, $ReturnWithCommand) }
 
     . $FunctionPath
+    . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/ConvertTo-CIPPODataFilterValue.ps1')
 
     function New-WorkItem {
         param($Mailboxes = @('user1@contoso.com'))
@@ -132,6 +133,28 @@ Describe 'Push-GetCalendarPermissionsBatch' {
 
         @($Result['Get-MailboxFolderPermission']).Count | Should -Be 1
         @($Result['Get-MailboxFolderPermission'])[0].User | Should -Be 'Default'
+    }
+
+    It 'reads only the ordinal RowKey range of the batch, not the whole tenant partition' {
+        # Table keys compare ordinally (uppercase before lowercase), whatever order the batch arrives in.
+        $null = Push-GetCalendarPermissionsBatch -Item (New-WorkItem -Mailboxes @('b@contoso.com', "O'Neil@contoso.com", 'a@contoso.com'))
+
+        Should -Invoke Get-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter {
+            $Filter -ceq "PartitionKey eq 'contoso.onmicrosoft.com' and RowKey ge 'O''Neil@contoso.com' and RowKey le 'b@contoso.com'"
+        }
+    }
+
+    It 'uses a cached row returned by the range read for a mixed-case key' {
+        $script:CacheEntries = @(
+            [PSCustomObject]@{ PartitionKey = 'contoso.onmicrosoft.com'; RowKey = 'Zoe.Smith@Contoso.com'; FolderName = 'Kalender'; FolderType = 'Calendar' }
+        )
+
+        $null = Push-GetCalendarPermissionsBatch -Item (New-WorkItem -Mailboxes @('adam@contoso.com', 'Zoe.Smith@Contoso.com'))
+
+        $Phase1 = @($script:ExoCalls | Where-Object { $_.Cmdlet -eq 'Get-MailboxFolderStatistics' })
+        @($Phase1[0].Array.OperationGuid) | Should -Be @('adam@contoso.com')
+        $Phase2 = @($script:ExoCalls | Where-Object { $_.Cmdlet -eq 'Get-MailboxFolderPermission' })
+        @($Phase2[0].Array.CmdletInput.Parameters.Identity) | Should -Be @('Zoe.Smith@Contoso.com:\Kalender')
     }
 
     It 'leaves out mailboxes whose UPN is not a valid table key so the rest still cache' {

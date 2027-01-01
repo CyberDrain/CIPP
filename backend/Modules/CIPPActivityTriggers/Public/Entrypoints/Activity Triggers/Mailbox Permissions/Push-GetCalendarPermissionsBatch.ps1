@@ -23,11 +23,18 @@ function Push-GetCalendarPermissionsBatch {
     try {
         Write-Information "Processing calendar permissions batch $BatchNumber of $TotalBatches for tenant $TenantFilter with $($Mailboxes.Count) mailboxes"
 
-        # Load cached calendar folder names for this tenant
+        # Load cached calendar folder names for this batch: rows are keyed by UPN, so the batch's
+        # ordinal key range holds every row it can use without reading the whole tenant.
         $FolderCacheTable = Get-CippTable -tablename 'CalendarFolderCache'
         $CachedFolders = @{}
+        $FirstKey = $LastKey = $null
+        foreach ($MailboxUPN in $Mailboxes) {
+            if ($null -eq $FirstKey -or [string]::CompareOrdinal($MailboxUPN, $FirstKey) -lt 0) { $FirstKey = $MailboxUPN }
+            if ($null -eq $LastKey -or [string]::CompareOrdinal($MailboxUPN, $LastKey) -gt 0) { $LastKey = $MailboxUPN }
+        }
         try {
-            $CacheEntries = Get-CIPPAzDataTableEntity @FolderCacheTable -Filter "PartitionKey eq '$TenantFilter'"
+            $CacheFilter = "PartitionKey eq '{0}' and RowKey ge '{1}' and RowKey le '{2}'" -f $TenantFilter, (ConvertTo-CIPPODataFilterValue -Value $FirstKey), (ConvertTo-CIPPODataFilterValue -Value $LastKey)
+            $CacheEntries = Get-CIPPAzDataTableEntity @FolderCacheTable -Filter $CacheFilter
             foreach ($Entry in $CacheEntries) {
                 # Entries predating the FolderType fix can name a subfolder instead of the root,
                 # and the name alone cannot say which. Anything unstamped is a miss: Phase 1

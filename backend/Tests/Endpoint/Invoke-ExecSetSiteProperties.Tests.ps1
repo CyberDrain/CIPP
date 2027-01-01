@@ -122,6 +122,20 @@ Describe 'Invoke-ExecSetSiteProperties' {
         $R.Body.Results | Should -Match 'Unlock it before changing: Title'
     }
 
+    It 'reports <Name>' -ForEach @(
+        @{ Name = 'an error when the site ignores the limit'; Send = @{ StorageMaximumLevel = 10240; StorageWarningLevel = 9216 }; Kept = 26214400, 0; Code = 500; Match = 'did not apply StorageMaximumLevel=10240, StorageWarningLevel=9216\. The limit is now 26214400 MB' }
+        @{ Name = 'an error when a small warning level is ignored'; Send = @{ StorageWarningLevel = 500 }; Kept = 26214400, 0; Code = 500; Match = 'did not apply StorageWarningLevel=500\.' }
+        @{ Name = 'an error when the limit is capped just below what was sent'; Send = @{ StorageMaximumLevel = 1048577 }; Kept = 1048576, 943718; Code = 500; Match = 'did not apply StorageMaximumLevel=1048577\.' }
+        @{ Name = 'what was applied next to an ignored limit'; Send = @{ Title = 'Team'; StorageMaximumLevel = 10240 }; Kept = 26214400, 0; Code = 500; Match = 'already applied: Title\)' }
+        @{ Name = 'success when the limit is rounded up to a whole GB'; Send = @{ StorageMaximumLevel = 10241; StorageWarningLevel = 9217 }; Kept = 11264, 9217; Code = 200; Match = 'Successfully updated' }
+        @{ Name = 'success when only the limit was set and the warning level moved'; Send = @{ StorageMaximumLevel = 20480 }; Kept = 20480, 9090; Code = 200; Match = 'Successfully updated' }
+    ) {
+        $script:Site | Add-Member -NotePropertyMembers @{ StorageMaximumLevel = [int64]$Kept[0]; StorageWarningLevel = [int64]$Kept[1] }
+        $R = Invoke-SetSite $Send
+        $R.StatusCode | Should -Be $Code
+        $R.Body.Results | Should -Match $Match
+    }
+
     It 'sends a single request when the lock does not change' {
         $R = Invoke-SetSite @{ Title = 'Team'; LockState = 'Unlock' }
         $script:Sent | Should -Be @('LockState,Title')

@@ -47,14 +47,17 @@ function New-CippCustomScriptExecution {
         # Get script from database
         $Table = Get-CippTable -tablename 'CustomPowershellScripts'
         $Filter = "PartitionKey eq 'CustomScript' and ScriptGuid eq '{0}'" -f (ConvertTo-CIPPODataFilterValue -Value $ScriptGuid)
-        $Scripts = Get-CIPPAzDataTableEntity @Table -Filter $Filter
-
-        if (-not $Scripts) {
-            throw [System.Management.Automation.ItemNotFoundException]::new("Script with GUID '$ScriptGuid' not found")
+        # Find the latest version from its keys, then read only that version's content
+        $Latest = Get-CIPPAzDataTableEntity @Table -Filter $Filter -Property 'PartitionKey', 'RowKey', 'Version', 'OriginalEntityId', 'PartIndex', 'PartCount' |
+            Sort-Object -Property Version -Descending | Select-Object -First 1
+        $Script = $null
+        if ($Latest) {
+            $Script = Get-CIPPAzDataTableEntity @Table -Filter ("PartitionKey eq 'CustomScript' and RowKey eq '{0}'" -f (ConvertTo-CIPPODataFilterValue -Value $Latest.RowKey))
         }
 
-        # Get latest version
-        $Script = $Scripts | Sort-Object -Property Version -Descending | Select-Object -First 1
+        if (-not $Script) {
+            throw [System.Management.Automation.ItemNotFoundException]::new("Script with GUID '$ScriptGuid' not found")
+        }
 
         # Get script content
         $ScriptContent = $Script.ScriptContent

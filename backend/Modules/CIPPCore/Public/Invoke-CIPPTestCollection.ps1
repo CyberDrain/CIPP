@@ -54,7 +54,9 @@ function Invoke-CIPPTestCollection {
         }
 
         $Table = Get-CippTable -TableName 'CustomPowershellScripts'
-        $AllScripts = @(Get-CIPPAzDataTableEntity @Table -Filter "PartitionKey eq 'CustomScript'")
+        # Only the columns read here, not every version's ScriptContent. The row-split markers
+        # (not SplitOverProps) let a split version reassemble without its content chunks.
+        $AllScripts = @(Get-CIPPAzDataTableEntity @Table -Filter "PartitionKey eq 'CustomScript'" -Property 'PartitionKey', 'RowKey', 'ScriptGuid', 'Version', 'Enabled', 'OriginalEntityId', 'PartIndex', 'PartCount')
 
         # Single-pass "latest enabled version per ScriptGuid".
         # The previous Group-Object | ForEach-Object { Sort-Object | Select -First 1 }
@@ -72,10 +74,8 @@ function Invoke-CIPPTestCollection {
 
         $EnabledGuidsList = [System.Collections.Generic.List[string]]::new()
         foreach ($Latest in $LatestByGuid.Values) {
-            # Cache the property lookup — calling .PSObject.Properties[''] reflects through
-            # the PSObject member set on every invocation in the original code.
-            $EnabledProp = $Latest.PSObject.Properties['Enabled']
-            if (-not $EnabledProp -or [bool]$EnabledProp.Value) {
+            # A projected read returns a missing column as $null, so test the value, not the property.
+            if ($null -eq $Latest.Enabled -or [bool]$Latest.Enabled) {
                 $EnabledGuidsList.Add($Latest.ScriptGuid)
             }
         }

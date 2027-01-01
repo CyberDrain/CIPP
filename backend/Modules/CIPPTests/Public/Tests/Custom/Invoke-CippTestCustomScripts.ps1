@@ -11,7 +11,8 @@ function Invoke-CippTestCustomScripts {
     try {
         $Table = Get-CippTable -tablename 'CustomPowershellScripts'
         $Filter = "PartitionKey eq 'CustomScript' and ScriptGuid eq '$ScriptGuid'"
-        $Scripts = @(Get-CIPPAzDataTableEntity @Table -Filter $Filter)
+        # Everything but ScriptContent: New-CippCustomScriptExecution reads the content of the version it runs.
+        $Scripts = @(Get-CIPPAzDataTableEntity @Table -Filter $Filter -Property 'PartitionKey', 'RowKey', 'ScriptGuid', 'Version', 'ScriptName', 'Enabled', 'AlertOnFailure', 'ResultMode', 'AlertStatuses', 'Risk', 'Pillar', 'UserImpact', 'ImplementationEffort', 'OriginalEntityId', 'PartIndex', 'PartCount')
         if (-not $Scripts) {
             return
         }
@@ -39,13 +40,13 @@ function Invoke-CippTestCustomScripts {
             # Cache PSObject property lookups once per script so we don't pay the
             # member-resolution cost repeatedly inside the hot loop (item 13).
             $Props = $Script.PSObject.Properties
-            $EnabledProp = $Props['Enabled']
             $AlertProp = $Props['AlertOnFailure']
             $ResultModeProp = $Props['ResultMode']
             $AlertStatusesProp = $Props['AlertStatuses']
 
             # We can't prefilter this on table lookup as each script version has its own Enabled property, so we need to check here if the latest version is enabled
-            $IsEnabled = if ($EnabledProp) { [bool]$EnabledProp.Value } else { $true }
+            # A projected read returns a missing column as $null, so test the value, not the property.
+            $IsEnabled = $null -eq $Script.Enabled -or [bool]$Script.Enabled
             if (-not $IsEnabled) {
                 continue
             }

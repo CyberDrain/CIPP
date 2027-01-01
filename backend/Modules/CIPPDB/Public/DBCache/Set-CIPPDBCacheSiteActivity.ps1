@@ -10,12 +10,14 @@ function Set-CIPPDBCacheSiteActivity {
         workloads could add their own prefixed fields later without new cache types.
 
         Each row also includes teamLinkResolutionStatus (Complete/Partial) so consumers can gauge
-        whether Team-link enrichment was fully resolved for the run.
+        whether Team-link enrichment was fully resolved for the run. It is also Partial when Graph
+        returned an incomplete page set for a foundational fetch.
 
         Site membership is the union of non-deleted rows from getSharePointSiteUsageDetail and
         getOneDriveUsageAccountDetail, but a row is written only when required fields for its
         siteType are present after getAllSites backfill (incomplete report rows are skipped).
-        sites/getAllSites is identity backfill only (displayName, webUrl, isPersonalSite, etc.).
+        sites/getAllSites is identity backfill only (displayName, webUrl, isPersonalSite, etc.);
+        Team sites missing from it are backfilled from the groups/{id}/sites/root lookup.
         Stored id/siteId values are normalized (lowercase, no braces) for stable Add-CIPPDbItem row keys.
 
         SharePointAndTeams means a provisioned Team exists for the Group-connected site, not that
@@ -137,6 +139,11 @@ function Set-CIPPDBCacheSiteActivity {
 
         # Run-level Team link enrichment quality indicator written to every record.
         $TeamLinkResolutionStatus = 'Complete'
+        foreach ($Response in $FoundationalResults) {
+            if (-not $Response.PagingIncomplete) { continue }
+            $TeamLinkResolutionStatus = 'Partial'
+            Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message "SiteActivity: Microsoft returned an incomplete $($Response.id) list, some sites may be missing (continuing): $($Response.PagingError)" -sev Warning
+        }
         $TeamProvisionedById = @{}
         try {
             $TeamGroups = @(New-GraphGetRequest -tenantid $TenantFilter -uri "https://graph.microsoft.com/beta/groups?`$filter=resourceProvisioningOptions/Any(x:x eq 'Team')&`$select=id,displayName&`$top=999" -AsApp $true)
@@ -161,7 +168,7 @@ function Set-CIPPDBCacheSiteActivity {
                     @{
                         id     = $GroupKey
                         method = 'GET'
-                        url    = "groups/$GroupKey/sites/root?`$select=sharepointIds,webUrl,displayName"
+                        url    = "groups/$GroupKey/sites/root?`$select=sharepointIds,webUrl,displayName,createdDateTime"
                     }
                 }
                 $TeamSiteResponses = @(New-GraphBulkRequest -tenantid $TenantFilter -Requests @($TeamSiteRequests) -AsApp $true)
@@ -173,7 +180,7 @@ function Set-CIPPDBCacheSiteActivity {
                     }
                     $MappedSiteKey = $Response.body.sharepointIds.siteId.ToString().Trim().Trim('{}').ToLowerInvariant()
                     if (-not $MappedSiteKey) { continue }
-                    $TeamSiteBySiteKey[$MappedSiteKey] = $Response.id
+                    $TeamSiteBySiteKey[$MappedSiteKey] = $Response
                 }
                 if ($TeamSiteFailures -gt 0) {
                     $TeamLinkResolutionStatus = 'Partial'
@@ -189,6 +196,7 @@ function Set-CIPPDBCacheSiteActivity {
         $CachedAt = (Get-Date).ToString('o')
         $OneDriveSiteIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
         $SkippedIncomplete = 0
+        $SkippedTeamSites = 0
 
         # Rows are handed to the writer as they are projected rather than collected into a list
         # of every site first - Add-CIPPDbItem batches internally, so peak retention is one batch
@@ -263,8 +271,8 @@ function Set-CIPPDBCacheSiteActivity {
                     rootWebTemplate              = $Row.rootWebTemplate
                     isPersonalSite               = $true
                     isDeleted                    = $false
-                    createdDateTime              = $IndexedSite?.createdDateTime
-                    webId                        = $IndexedSite?.sharepointIds?.webId
+                    createdDateTime              = ${IndexedSite}?.createdDateTime
+                    webId                        = ${IndexedSite}?.sharepointIds?.webId
                     oneDriveLastActivityDate     = $OneDriveLastActivity
                     oneDriveFileCount            = $Row.fileCount
                     oneDriveStorageUsedInBytes   = $Row.storageUsedInBytes
@@ -285,7 +293,8 @@ function Set-CIPPDBCacheSiteActivity {
             if ($OneDriveSiteIds.Contains($SiteKey)) { continue }
             if ($Row.rootWebTemplate -eq 'SPSPERS') { continue }
 
-            $IndexedSite = $SiteIndex[$SiteKey]
+            $TeamSite = $TeamSiteBySiteKey[$SiteKey]
+            $IndexedSite = $SiteIndex[$SiteKey] ?? $TeamSite.body
             if ($IndexedSite.isPersonalSite -eq $true) { continue }
 
             $WebUrl = $Row.siteUrl
@@ -303,8 +312,8 @@ function Set-CIPPDBCacheSiteActivity {
             $TeamsLinkStatus = $null
             $EffectiveLastActivity = $SharePointLastActivity
 
-            if ($TeamSiteBySiteKey.ContainsKey($SiteKey)) {
-                $GroupId = $TeamSiteBySiteKey[$SiteKey]
+            if ($TeamSite) {
+                $GroupId = $TeamSite.id
                 $SiteType = 'SharePointAndTeams'
                 $TeamsTeamId = $GroupId
                 $ProvisionedGroup = $TeamProvisionedById[$GroupId]
@@ -344,8 +353,8 @@ function Set-CIPPDBCacheSiteActivity {
                 rootWebTemplate                 = $Row.rootWebTemplate
                 isPersonalSite                  = $false
                 isDeleted                       = $false
-                createdDateTime                 = $IndexedSite?.createdDateTime
-                webId                           = $IndexedSite?.sharepointIds?.webId
+                createdDateTime                 = ${IndexedSite}?.createdDateTime
+                webId                           = ${IndexedSite}?.sharepointIds?.webId
                 sharePointLastActivityDate      = $SharePointLastActivity
                 sharePointFileCount             = $Row.fileCount
                 sharePointStorageUsedInBytes    = $Row.storageUsedInBytes
@@ -365,6 +374,7 @@ function Set-CIPPDBCacheSiteActivity {
 
             if (-not (Test-SiteActivityCacheComplete -SiteType $SiteType -WebUrl $WebUrl -DisplayName $DisplayName -TeamsTeamId $TeamsTeamId -TeamsTeamName $TeamsTeamName)) {
                 $SkippedIncomplete++
+                if ($TeamSite) { $SkippedTeamSites++ }
                 continue
             }
 
@@ -384,6 +394,10 @@ function Set-CIPPDBCacheSiteActivity {
 
         if ($SkippedIncomplete -gt 0) {
             Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message "SiteActivity: skipped $SkippedIncomplete report rows with incomplete required data" -sev Debug
+        }
+
+        if ($SkippedTeamSites -gt 0) {
+            Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message "SiteActivity: left out $SkippedTeamSites Team site(s) because Microsoft returned no URL or name for them" -sev Warning
         }
 
         if ($RecordCount -eq 0) {

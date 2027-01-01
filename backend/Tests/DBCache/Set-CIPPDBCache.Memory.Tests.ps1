@@ -538,6 +538,80 @@ Describe 'DBCache collectors reworked for bounded memory' {
             $Row.teamsTeamName | Should -Be 'Team One'
             $Row.effectiveLastActivityDate | Should -Be '2026-07-05'
         }
+
+        It 'stores the webId and created date from getAllSites' {
+            Mock -CommandName New-GraphBulkRequest -MockWith {
+                New-BulkReportResponse -OneDriveRows @(
+                    [pscustomobject]@{ siteId = 'od-1'; siteUrl = ''; ownerPrincipalName = 'a@contoso.com'; ownerDisplayName = 'A'; isDeleted = $false }
+                ) -SharePointRows @(
+                    [pscustomobject]@{ siteId = 'sp-1'; siteUrl = ''; ownerDisplayName = 'B'; isDeleted = $false; rootWebTemplate = 'STS' }
+                ) -AllSites @(
+                    [pscustomobject]@{ webUrl = 'https://c/p1'; displayName = 'P1'; isPersonalSite = $true; createdDateTime = '2026-01-01'; sharepointIds = [pscustomobject]@{ siteId = 'od-1'; webId = 'web-od' } }
+                    [pscustomobject]@{ webUrl = 'https://c/s1'; displayName = 'S1'; isPersonalSite = $false; createdDateTime = '2026-01-02'; sharepointIds = [pscustomobject]@{ siteId = 'sp-1'; webId = 'web-sp' } }
+                )
+            }
+            Mock -CommandName New-GraphGetRequest -MockWith { @() }
+
+            Set-CIPPDBCacheSiteActivity -TenantFilter 'contoso.com'
+
+            $script:DbWrites[0].Rows.webId | Should -Be @('web-od', 'web-sp')
+            $script:DbWrites[0].Rows.createdDateTime | Should -Be @('2026-01-01', '2026-01-02')
+        }
+
+        It 'keeps a Team site that getAllSites did not return' {
+            # Usage reports return siteUrl and displayName blank, so the group site lookup is the only other source.
+            Mock -CommandName New-GraphBulkRequest -MockWith {
+                if ($Requests[0].id -eq 'sharePointUsage') {
+                    return New-BulkReportResponse -SharePointRows @(
+                        [pscustomobject]@{ siteId = 'sp-1'; siteUrl = ''; displayName = $null; ownerDisplayName = 'B'; isDeleted = $false; lastActivityDate = '2026-07-02'; rootWebTemplate = 'Group' }
+                    )
+                }
+                return @([pscustomobject]@{ id = 'grp-1'; status = 200; body = [pscustomobject]@{ webUrl = 'https://c/s1'; displayName = 'S1'; createdDateTime = '2026-01-02'; sharepointIds = [pscustomobject]@{ siteId = 'sp-1'; webId = 'web-sp' } } })
+            }
+            Mock -CommandName New-GraphGetRequest -MockWith { @([pscustomobject]@{ id = 'grp-1'; displayName = 'Group One' }) }
+
+            Set-CIPPDBCacheSiteActivity -TenantFilter 'contoso.com'
+
+            $script:DbWrites.Count | Should -Be 1
+            $Row = $script:DbWrites[0].Rows[0]
+            $Row.siteType | Should -Be 'SharePointAndTeams'
+            $Row.webUrl | Should -Be 'https://c/s1'
+            $Row.displayName | Should -Be 'S1'
+            $Row.webId | Should -Be 'web-sp'
+            $Row.createdDateTime | Should -Be '2026-01-02'
+        }
+
+        It 'marks the run Partial and warns when Graph returned an incomplete list' {
+            Mock -CommandName New-GraphBulkRequest -MockWith {
+                $Responses = New-BulkReportResponse -SharePointRows @(
+                    [pscustomobject]@{ siteId = 'sp-1'; siteUrl = 'https://c/s1'; displayName = 'S1'; isDeleted = $false; rootWebTemplate = 'STS' }
+                )
+                $Responses[2] | Add-Member -NotePropertyMembers @{ PagingIncomplete = $true; PagingError = 'continuation page returned 503' }
+                $Responses
+            }
+            Mock -CommandName New-GraphGetRequest -MockWith { @() }
+
+            Set-CIPPDBCacheSiteActivity -TenantFilter 'contoso.com'
+
+            $script:DbWrites[0].Rows[0].teamLinkResolutionStatus | Should -Be 'Partial'
+            Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $sev -eq 'Warning' -and $message -like '*continuation page returned 503*' }
+        }
+
+        It 'warns when a Team site has to be left out' {
+            Mock -CommandName New-GraphBulkRequest -MockWith {
+                if ($Requests[0].id -eq 'sharePointUsage') {
+                    return New-BulkReportResponse -SharePointRows @(
+                        [pscustomobject]@{ siteId = 'sp-1'; siteUrl = ''; isDeleted = $false; rootWebTemplate = 'Group' }
+                    )
+                }
+                return @([pscustomobject]@{ id = 'grp-1'; status = 200; body = [pscustomobject]@{ sharepointIds = [pscustomobject]@{ siteId = 'sp-1' } } })
+            }
+            Mock -CommandName New-GraphGetRequest -MockWith { @([pscustomobject]@{ id = 'grp-1'; displayName = 'Group One' }) }
+
+            Set-CIPPDBCacheSiteActivity -TenantFilter 'contoso.com'
+
+            Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $sev -eq 'Warning' -and $message -like '*1 Team site*' }
+        }
     }
 
     Context 'Set-CIPPDBCacheMailboxes' {

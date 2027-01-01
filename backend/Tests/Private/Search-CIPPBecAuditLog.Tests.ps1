@@ -1,6 +1,6 @@
 BeforeAll {
     $RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
-    function New-ExoRequest { param($tenantid, $cmdlet, $cmdParams, $Anchor) }
+    function New-ExoRequest { param($tenantid, $cmdlet, $cmdParams, $Anchor, [switch]$AsApp) }
     Add-Type -Path (Join-Path $RepoRoot 'Shared/CIPPSharp/bin/CIPPSharp.dll')
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/BEC/Search-CIPPBecAuditLog.ps1')
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/BEC/ConvertTo-CIPPBecHostAddress.ps1')
@@ -47,6 +47,7 @@ Describe 'Search-CIPPBecAuditLog' {
         $script:Calls[0].ResultSize | Should -Be 100
         $script:Calls[0].UserIds -is [array] | Should -BeTrue
         $script:Calls[0].SessionId | Should -Match '^CIPP-BEC-'
+        Should -Invoke New-ExoRequest -Times 1 -Exactly -ParameterFilter { $AsApp }
     }
 
     It 'follows full pages until the service reports the last row and reuses the session id' {

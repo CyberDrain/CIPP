@@ -5,7 +5,8 @@ function Get-CIPPAuditLogTenantScope {
     .DESCRIPTION
         Tenants covered by an enabled Webhookv2 rule (tenant groups expanded), minus each rule's exclusions, plus the
         tenants Account Monitoring covers (not paused), minus tenants in AuditLogDisabledTenants whose disable has not
-        expired. Returns [pscustomobject]@{ defaultDomainName; customerId; ContentTypes; Monitor }, where ContentTypes
+        expired (a 'Paused' row among the AccountMonitorFeed rows the caller passes pauses its tenant). Returns
+        [pscustomobject]@{ defaultDomainName; customerId; ContentTypes; Monitor }, where ContentTypes
         holds the rules' Type values (Audit.Exchange, Audit.AzureActiveDirectory, and Audit.SharePoint / Audit.General for
         backend-only rules); a rule without a Type counts as Exchange and Azure AD. A monitored tenant always reads Exchange
         and Azure AD; Monitor holds the tenant's Account Monitoring settings, or $null.
@@ -13,7 +14,7 @@ function Get-CIPPAuditLogTenantScope {
         Internal
     #>
     [CmdletBinding()]
-    param()
+    param([Parameter(Mandatory = $true)][AllowEmptyCollection()][object[]]$AccountMonitorFeed)
 
     $AllContentTypes = @('Audit.AzureActiveDirectory', 'Audit.Exchange', 'Audit.SharePoint', 'Audit.General')
     $DefaultContentTypes = @('Audit.AzureActiveDirectory', 'Audit.Exchange')
@@ -21,9 +22,8 @@ function Get-CIPPAuditLogTenantScope {
     $ConfigEntries = @(Get-CIPPAzDataTableEntity @ConfigTable -Filter "PartitionKey eq 'Webhookv2'").Where({ $_.Disabled -ne $true })
 
     $Monitored = @{}
-    $PausedTable = Get-CIPPTable -TableName 'AccountMonitorFeed'
     $PausedTenants = @{}
-    foreach ($Row in @(Get-CIPPAzDataTableEntity @PausedTable -Filter "RowKey eq 'Paused'" -Property PartitionKey, RowKey)) { $PausedTenants[[string]$Row.PartitionKey] = $true }
+    foreach ($Row in $AccountMonitorFeed) { if ($Row.RowKey -eq 'Paused') { $PausedTenants[[string]$Row.PartitionKey] = $true } }
     foreach ($Covered in @(Get-CIPPAccountMonitorTenant)) {
         if ($Covered.Source -eq 'Conflict' -or $Covered.Settings.Paused -eq $true -or $PausedTenants[[string]$Covered.Tenant.customerId]) { continue }
         $Monitored[[string]$Covered.Tenant.customerId] = $Covered.Settings

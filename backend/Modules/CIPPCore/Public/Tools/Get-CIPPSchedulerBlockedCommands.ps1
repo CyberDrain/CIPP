@@ -214,6 +214,7 @@ function Get-CIPPSchedulerBlockedCommands {
         'Start-AccountMonitorHealthCheck'
         'Start-ApplicationOrchestrator'
         'Start-AuditLogFeedV3'
+        'Start-AuditLogRuleAnchorCheck'
         'Start-AuditLogIngestionV2'
         'Start-AuditLogPlannerV2'
         'Start-BillingTimer'

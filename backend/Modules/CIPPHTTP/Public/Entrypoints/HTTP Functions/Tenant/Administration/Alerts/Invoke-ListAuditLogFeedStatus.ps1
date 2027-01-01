@@ -56,7 +56,9 @@ function Invoke-ListAuditLogFeedStatus {
             if ($null -eq $Feed.Oldest -or [string]::CompareOrdinal($Row.RowKey, $Feed.Oldest) -lt 0) { $Feed.Oldest = $Row.RowKey }
         }
 
-        $Results = foreach ($Tenant in @(Get-CIPPAuditLogTenantScope)) {
+        $FeedTable = Get-CippTable -TableName 'AccountMonitorFeed'
+        $FeedRows = @(Get-CIPPAzDataTableEntity @FeedTable -Filter "RowKey eq 'Paused'" -Property PartitionKey, RowKey)
+        $Results = foreach ($Tenant in @(Get-CIPPAuditLogTenantScope -AccountMonitorFeed $FeedRows)) {
             if ($AllowedTenants -notcontains 'AllTenants' -and $Tenant.customerId -notin $AllowedTenants) { continue }
             if ($TenantFilter -and $TenantFilter -ne 'AllTenants' -and $TenantFilter -notin @($Tenant.defaultDomainName, $Tenant.customerId)) { continue }
             foreach ($ContentType in $Tenant.ContentTypes) {

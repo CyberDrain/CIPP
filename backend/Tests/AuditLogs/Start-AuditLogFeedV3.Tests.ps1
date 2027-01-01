@@ -52,6 +52,8 @@ namespace Craft.Services {
     . (Join-Path $Public 'Webhooks/Split-CIPPAuditLogConditions.ps1')
     . (Join-Path $Public 'Webhooks/Resolve-CIPPAuditLogConditionVariable.ps1')
     . (Join-Path $Public 'Entrypoints/Orchestrator Functions/Start-AuditLogFeedV3.ps1')
+    . (Join-Path $Public 'Entrypoints/Timer Functions/Start-AuditLogRuleAnchorCheck.ps1')
+    . (Join-Path $Public 'Webhooks/Get-CIPPAuditLogRuleSet.ps1')
 }
 
 Describe 'Get-CIPPAuditLogTenantScope' {
@@ -65,32 +67,33 @@ Describe 'Get-CIPPAuditLogTenantScope' {
         $script:Rules = @()
         $script:Disabled = @([pscustomobject]@{ RowKey = 'off.com'; ExpiresAtUnix = [datetimeoffset]::UtcNow.AddHours(1).ToUnixTimeSeconds() })
         $script:Covered = @()
+        $script:Feed = @()
         Mock Get-CIPPAccountMonitorTenant { $script:Covered }
         Mock Get-CIPPAzDataTableEntity { if ($TableName -eq 'WebhookRules') { $script:Rules } elseif ($TableName -eq 'AuditLogDisabledTenants') { $script:Disabled } }
     }
 
     It 'unions the content types of every rule covering a tenant' {
         $script:Rules = @((New-Rule -Tenants @(@{ value = 'contoso.com' }) -Type 'Audit.Exchange'), (New-Rule -Tenants @(@{ value = 'AllTenants' }) -Type 'Audit.AzureActiveDirectory'))
-        $Scope = @(Get-CIPPAuditLogTenantScope)
+        $Scope = @(Get-CIPPAuditLogTenantScope -AccountMonitorFeed $script:Feed)
         ($Scope.Where({ $_.defaultDomainName -eq 'contoso.com' }))[0].ContentTypes | Sort-Object | Should -Be @('Audit.AzureActiveDirectory', 'Audit.Exchange')
         ($Scope.Where({ $_.defaultDomainName -eq 'fabrikam.com' }))[0].ContentTypes | Should -Be @('Audit.AzureActiveDirectory')
     }
 
     It 'treats a rule without a type as Exchange and Azure AD' {
         $script:Rules = @(New-Rule -Tenants @(@{ value = 'contoso.com' }))
-        (@(Get-CIPPAuditLogTenantScope)[0].ContentTypes | Sort-Object) | Should -Be @('Audit.AzureActiveDirectory', 'Audit.Exchange')
+        (@(Get-CIPPAuditLogTenantScope -AccountMonitorFeed $script:Feed)[0].ContentTypes | Sort-Object) | Should -Be @('Audit.AzureActiveDirectory', 'Audit.Exchange')
     }
 
     It 'reads SharePoint and General only for rules of that type' {
         $script:Rules = @((New-Rule -Tenants @(@{ value = 'contoso.com' }) -Type 'Audit.SharePoint'), (New-Rule -Tenants @(@{ value = 'fabrikam.com' }) -Type 'Audit.General'))
-        $Scope = @(Get-CIPPAuditLogTenantScope)
+        $Scope = @(Get-CIPPAuditLogTenantScope -AccountMonitorFeed $script:Feed)
         ($Scope.Where({ $_.defaultDomainName -eq 'contoso.com' }))[0].ContentTypes | Should -Be @('Audit.SharePoint')
         ($Scope.Where({ $_.defaultDomainName -eq 'fabrikam.com' }))[0].ContentTypes | Should -Be @('Audit.General')
     }
 
     It 'reads Azure AD and Exchange for a tenant Account Monitoring covers, with no alert rule at all' {
         $script:Covered = @([pscustomobject]@{ Source = 'Tenant'; Tenant = [pscustomobject]@{ customerId = 'tid-2' }; Settings = [pscustomobject]@{ CaseLevel = 'High' } })
-        $Scope = @(Get-CIPPAuditLogTenantScope)
+        $Scope = @(Get-CIPPAuditLogTenantScope -AccountMonitorFeed $script:Feed)
         $Scope | Should -HaveCount 1
         $Scope[0].defaultDomainName | Should -Be 'fabrikam.com'
         ($Scope[0].ContentTypes | Sort-Object) | Should -Be @('Audit.AzureActiveDirectory', 'Audit.Exchange')
@@ -100,7 +103,7 @@ Describe 'Get-CIPPAuditLogTenantScope' {
     It 'keeps the content types of the alert rules next to the ones Account Monitoring reads' {
         $script:Rules = @(New-Rule -Tenants @(@{ value = 'fabrikam.com' }) -Type 'Audit.SharePoint')
         $script:Covered = @([pscustomobject]@{ Source = 'Group'; Tenant = [pscustomobject]@{ customerId = 'tid-2' }; Settings = [pscustomobject]@{} })
-        $Tenant = @(Get-CIPPAuditLogTenantScope)[0]
+        $Tenant = @(Get-CIPPAuditLogTenantScope -AccountMonitorFeed $script:Feed)[0]
         ($Tenant.ContentTypes | Sort-Object) | Should -Be @('Audit.AzureActiveDirectory', 'Audit.Exchange', 'Audit.SharePoint')
     }
 
@@ -109,12 +112,22 @@ Describe 'Get-CIPPAuditLogTenantScope' {
             [pscustomobject]@{ Source = 'Conflict'; Tenant = [pscustomobject]@{ customerId = 'tid-1' }; Settings = $null }
             [pscustomobject]@{ Source = 'Tenant'; Tenant = [pscustomobject]@{ customerId = 'tid-2' }; Settings = [pscustomobject]@{ Paused = $true } }
         )
-        @(Get-CIPPAuditLogTenantScope) | Should -HaveCount 0
+        @(Get-CIPPAuditLogTenantScope -AccountMonitorFeed $script:Feed) | Should -HaveCount 0
+    }
+
+    It 'leaves out a tenant paused by a Paused row among the feed rows it is passed, and not for a Learning row' {
+        $script:Covered = @(
+            [pscustomobject]@{ Source = 'Tenant'; Tenant = [pscustomobject]@{ customerId = 'tid-1' }; Settings = [pscustomobject]@{} }
+            [pscustomobject]@{ Source = 'Tenant'; Tenant = [pscustomobject]@{ customerId = 'tid-2' }; Settings = [pscustomobject]@{} }
+        )
+        $script:Feed = @([pscustomobject]@{ PartitionKey = 'tid-1'; RowKey = 'Paused' }, [pscustomobject]@{ PartitionKey = 'tid-2'; RowKey = 'Learning'; Status = 'Learned' })
+        @(Get-CIPPAuditLogTenantScope -AccountMonitorFeed $script:Feed).customerId | Should -Be @('tid-2')
+        Should -Invoke Get-CIPPAzDataTableEntity -Times 0 -Exactly -ParameterFilter { $TableName -eq 'AccountMonitorFeed' }
     }
 
     It 'leaves out excluded and auditing-disabled tenants' {
         $script:Rules = @(New-Rule -Tenants @(@{ value = 'AllTenants' }) -Excluded @(@{ value = 'fabrikam.com' }) -Type 'Audit.Exchange')
-        @(Get-CIPPAuditLogTenantScope).defaultDomainName | Should -Be @('contoso.com')
+        @(Get-CIPPAuditLogTenantScope -AccountMonitorFeed $script:Feed).defaultDomainName | Should -Be @('contoso.com')
     }
 }
 
@@ -237,6 +250,18 @@ Describe 'Start-AuditLogFeedV3' {
         $script:Started.Where({ $_.OrchestratorName -like 'AccountMonitorLearn*' }) | Should -HaveCount 0
     }
 
+    It 'reads AccountMonitorFeed once a tick for both the paused tenants and the learning state, and reads no Config or WebhookRules row itself' {
+        $script:Scope = @([pscustomobject]@{ defaultDomainName = 'contoso.com'; customerId = 'tid-1'; ContentTypes = @('Audit.Exchange'); Monitor = [pscustomobject]@{} })
+        $script:FeedRows = @([pscustomobject]@{ PartitionKey = 'tid-9'; RowKey = 'Paused' }, [pscustomobject]@{ PartitionKey = 'tid-1'; RowKey = 'Learning'; Status = 'Learned' })
+        Mock Get-CIPPAzDataTableEntity { if ($TableName -eq 'AccountMonitorFeed') { $script:FeedRows } }
+        Start-AuditLogFeedV3
+        Should -Invoke Get-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { $TableName -eq 'AccountMonitorFeed' }
+        Should -Invoke Get-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { $TableName -eq 'AccountMonitorFeed' -and $Filter -eq "RowKey eq 'Paused' or RowKey eq 'Learning'" }
+        Should -Invoke Get-CIPPAzDataTableEntity -Times 0 -Exactly -ParameterFilter { $TableName -in 'Config', 'WebhookRules' }
+        Should -Invoke Get-CIPPAuditLogTenantScope -Times 1 -Exactly -ParameterFilter { @($AccountMonitorFeed).Count -eq 2 -and $AccountMonitorFeed[0].RowKey -eq 'Paused' }
+        $script:Started.Where({ $_.OrchestratorName -like 'AccountMonitorLearn*' }) | Should -HaveCount 0
+    }
+
     It 'lists 50 tenants a task in one listing run, fanned out by its post-execution as the cycle''s first run' {
         $script:Scope = @(foreach ($n in 1..120) { [pscustomobject]@{ defaultDomainName = "t$n.com"; customerId = "tid-$n"; ContentTypes = @('Audit.Exchange'); Monitor = $null } })
         Start-AuditLogFeedV3
@@ -250,28 +275,47 @@ Describe 'Start-AuditLogFeedV3' {
     }
 }
 
-Describe 'Start-AuditLogFeedV3 unanchored rule check' {
+Describe 'Start-AuditLogRuleAnchorCheck' {
     BeforeEach {
-        [Craft.Services.OrchestratorBridge]::ActiveNames.Clear()
-        [void][Craft.Services.OrchestratorBridge]::ActiveNames.Add('AuditLogFeedListV3')
-        $script:CheckRow = $null
         $Operation = '[{"Property":{"label":"Operation"},"Operator":{"value":"eq"},"Input":{"value":"New-InboxRule"}}]'
         $UserOnly = '[{"Property":{"label":"ObjectId"},"Operator":{"value":"like"},"Input":{"value":"ServicePrincipal_*"}}]'
         $script:RuleRows = @(
-            [pscustomobject]@{ RowKey = 'anchored'; Tenants = '[{"value":"AllTenants"}]'; Conditions = $Operation; AlertComment = 'Inbox rules' }
-            [pscustomobject]@{ RowKey = 'unanchored'; Tenants = '[{"value":"AllTenants"}]'; Conditions = $UserOnly; AlertComment = 'App actors' }
-            [pscustomobject]@{ RowKey = 'disabled'; Tenants = '[{"value":"AllTenants"}]'; Conditions = $UserOnly; Disabled = $true }
+            [pscustomobject]@{ PartitionKey = 'Webhookv2'; RowKey = 'anchored'; Tenants = '[{"value":"AllTenants"}]'; Conditions = $Operation; AlertComment = 'Inbox rules' }
+            [pscustomobject]@{ PartitionKey = 'Webhookv2'; RowKey = 'unanchored'; Tenants = '[{"value":"AllTenants"}]'; Conditions = $UserOnly; AlertComment = 'App actors' }
+            [pscustomobject]@{ PartitionKey = 'Webhookv2'; RowKey = 'disabled'; Tenants = '[{"value":"AllTenants"}]'; Conditions = $UserOnly; Disabled = $true }
         )
-        Mock Get-CIPPAzDataTableEntity { if ($TableName -eq 'WebhookRules') { $script:RuleRows } elseif ($TableName -eq 'Config') { $script:CheckRow } }
-        Mock Add-CIPPAzDataTableEntity { if ($TableName -eq 'Config') { $script:CheckRow = [pscustomobject]$Entity } }
+        Mock Get-CIPPAzDataTableEntity { if ($TableName -eq 'WebhookRules') { $script:RuleRows } }
+        Mock Add-CIPPAzDataTableEntity {}
         Mock Write-LogMessage {}
     }
 
-    It 'raises one alert a day for each enabled rule without an anchor' {
-        Start-AuditLogFeedV3
+    It 'raises one alert for each enabled rule without an anchor, reading only the Webhookv2 rules' {
+        Start-AuditLogRuleAnchorCheck
         Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $sev -eq 'Alert' }
         Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $sev -eq 'Alert' -and $message -like "*'App actors' is skipped*" }
-        Start-AuditLogFeedV3
-        Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $sev -eq 'Alert' }
+        Should -Invoke Get-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { $TableName -eq 'WebhookRules' -and $Filter -eq "PartitionKey eq 'Webhookv2'" }
+        Should -Invoke Get-CIPPAzDataTableEntity -Times 1 -Exactly
+        Should -Invoke Add-CIPPAzDataTableEntity -Times 0 -Exactly
+    }
+
+    It 'runs on its own daily timer, not on the feed tick' {
+        if (-not ('Cronos.CronExpression' -as [type])) { Add-Type -Path (Join-Path $RepoRoot 'Shared/Cronos/Cronos.dll') }
+        $Timers = Get-Content -Raw (Join-Path $RepoRoot 'Config/CIPPTimers.json') | ConvertFrom-Json
+        $Timer = @($Timers).Where({ $_.Command -eq 'Start-AuditLogRuleAnchorCheck' })
+        $Timer | Should -HaveCount 1
+        $Cron = [Cronos.CronExpression]::Parse($Timer[0].Cron, [Cronos.CronFormat]::IncludeSeconds)
+        $Day = [DateTimeOffset]::new(2026, 6, 1, 0, 0, 0, [TimeSpan]::Zero)
+        @($Cron.GetOccurrences($Day, $Day.AddDays(1), [TimeZoneInfo]::Utc, $true, $false)) | Should -HaveCount 1
+    }
+}
+
+Describe 'Get-CIPPAuditLogRuleSet' {
+    It 'reads only the Webhookv2 partition of WebhookRules' {
+        $script:AuditRuleSetCache = $null
+        Mock Get-CIPPAzDataTableEntity { [pscustomobject]@{ PartitionKey = 'Webhookv2'; RowKey = 'r1'; Tenants = '[{"value":"AllTenants"}]'; Conditions = '[]' } }
+        Mock Expand-CIPPTenantGroups { [pscustomobject]@{ value = 'AllTenants' } }
+        @(Get-CIPPAuditLogRuleSet -TenantFilter 'contoso.com').RuleId | Should -Be @('r1')
+        Should -Invoke Get-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { $TableName -eq 'WebhookRules' -and $Filter -eq "PartitionKey eq 'Webhookv2'" }
+        $script:AuditRuleSetCache = $null
     }
 }

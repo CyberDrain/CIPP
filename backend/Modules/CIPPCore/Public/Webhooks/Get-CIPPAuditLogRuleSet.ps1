@@ -3,7 +3,7 @@ function Get-CIPPAuditLogRuleSet {
     .SYNOPSIS
         The enabled audit log alert rules whose tenants cover a tenant.
     .DESCRIPTION
-        Reads WebhookRules, expands tenant groups and returns one object per rule that applies to
+        Reads the Webhookv2 rules in WebhookRules, expands tenant groups and returns one object per rule that applies to
         TenantFilter (Tenants, Excluded, Conditions, Actions, BecActions, LogType, AlertComment,
         CustomSubject, PsaTicketPriority, RowKey, Threshold, Priority), rules with a Priority first (lowest first) and the rest in
         stored order. Exclusions are expanded only for rules that cover the tenant,
@@ -23,7 +23,7 @@ function Get-CIPPAuditLogRuleSet {
     if ($null -eq $script:AuditRuleSetCache -or $script:AuditRuleSetCache.Expires -le $Now) {
         $ConfigTable = Get-CIPPTable -TableName 'WebhookRules'
         $Order = 0
-        $Rules = foreach ($ConfigEntry in (Get-CIPPAzDataTableEntity @ConfigTable)) {
+        $Rules = foreach ($ConfigEntry in (Get-CIPPAzDataTableEntity @ConfigTable -Filter "PartitionKey eq 'Webhookv2'")) {
             if ($ConfigEntry.Disabled -eq $true) {
                 continue
             }

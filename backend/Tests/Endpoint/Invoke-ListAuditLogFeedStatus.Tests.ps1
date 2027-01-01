@@ -8,7 +8,7 @@ BeforeAll {
     function Get-CippTable { param($TableName) @{ TableName = $TableName } }
     function Get-CIPPAzDataTableEntity { param($TableName, $Filter, $Property) }
     function Test-CIPPAccess { param($Request, [switch]$TenantList) }
-    function Get-CIPPAuditLogTenantScope { }
+    function Get-CIPPAuditLogTenantScope { param($AccountMonitorFeed) }
     function Get-CippErrorStatusCode { param($ErrorRecord) [HttpStatusCode]::InternalServerError }
     . (Get-ChildItem -Path (Join-Path $RepoRoot 'Modules') -Recurse -Filter 'Invoke-ListAuditLogFeedStatus.ps1' | Select-Object -First 1).FullName
 }
@@ -31,5 +31,6 @@ Describe 'Invoke-ListAuditLogFeedStatus' {
         $Rows = @($Response.Body)
         $Rows.Where({ $_.ContentType -eq 'Audit.Exchange' })[0].Status | Should -Be 'Up to date'
         $Rows.Where({ $_.ContentType -eq 'Audit.AzureActiveDirectory' })[0].Status | Should -Be 'Waiting to start'
+        Should -Invoke Get-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { $TableName -eq 'AccountMonitorFeed' -and $Filter -eq "RowKey eq 'Paused'" }
     }
 }

@@ -21,6 +21,14 @@
     "Priority": 2
   },
   {
+    "Id": "e6cb31cc-6cb1-4f57-b880-4db95325975a",
+    "Command": "Start-AuditLogRuleAnchorCheck",
+    "Description": "Audit log alerts: once a day, alert for each enabled rule the engine skips because none of its conditions can narrow the records it reads",
+    "Cron": "0 0 7 * * *",
+    "JitterMinutes": 30,
+    "Priority": 5
+  },
+  {
     "Id": "5ff6c500-e420-4a3b-8532-ace2e4da4f7d",
     "Command": "Start-ApplicationOrchestrator",
     "Description": "Orchestrator to process application uploads",

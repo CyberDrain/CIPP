@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { Alert, Button, Stack, Typography } from '@mui/material'
 import { Layout as DashboardLayout } from '../../../layouts/index'
@@ -39,9 +39,11 @@ const NewLookupDrawer = () => {
     control: formControl.control,
     name: ['Indicators', 'Tenants', 'Incident'],
   })
-  // picking a published incident fills in its name and indicators, which can still be edited
+  // picking a published incident fills in its name and indicators once, so they can still be edited
+  const filledFrom = useRef(null)
   useEffect(() => {
-    if (!incident?.value) return
+    if (!incident?.value || filledFrom.current === incident.value) return
+    filledFrom.current = incident.value
     formControl.setValue('Name', incident.label ?? '')
     formControl.setValue(
       'Indicators',
@@ -55,6 +57,7 @@ const NewLookupDrawer = () => {
   const handleClose = () => {
     setVisible(false)
     setImportError('')
+    filledFrom.current = null
     start.reset()
     formControl.reset(defaults)
   }

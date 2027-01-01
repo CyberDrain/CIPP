@@ -124,6 +124,15 @@ describe('IOC Lookup page', () => {
     expect(
       screen.getByText('Activity through the MSPbots integration.')
     ).toBeVisible()
+
+    enter('192.34.22.4\n47.74.8.171')
+    fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), {
+      target: { value: 'My own name' },
+    })
+    expect(indicatorBox().value).toBe('192.34.22.4\n47.74.8.171')
+    expect(screen.getByRole('textbox', { name: 'Name' }).value).toBe(
+      'My own name'
+    )
   })
 
   it('adds the indicators of an imported JSON file to those already entered', async () => {

@@ -140,9 +140,7 @@ function Set-CIPPDBCacheSiteActivity {
         # Run-level Team link enrichment quality indicator written to every record.
         $TeamLinkResolutionStatus = 'Complete'
         foreach ($Response in $FoundationalResults) {
-            if (-not $Response.PagingIncomplete) { continue }
-            $TeamLinkResolutionStatus = 'Partial'
-            Write-LogMessage -API 'CIPPDBCache' -tenant $TenantFilter -message "SiteActivity: Microsoft returned an incomplete $($Response.id) list, some sites may be missing (continuing): $($Response.PagingError)" -sev Warning
+            if ($Response.PagingIncomplete) { $TeamLinkResolutionStatus = 'Partial'; break }
         }
         $TeamProvisionedById = @{}
         try {

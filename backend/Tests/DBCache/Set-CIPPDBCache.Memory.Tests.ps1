@@ -581,7 +581,7 @@ Describe 'DBCache collectors reworked for bounded memory' {
             $Row.createdDateTime | Should -Be '2026-01-02'
         }
 
-        It 'marks the run Partial and warns when Graph returned an incomplete list' {
+        It 'marks the run Partial when Graph returned an incomplete list' {
             Mock -CommandName New-GraphBulkRequest -MockWith {
                 $Responses = New-BulkReportResponse -SharePointRows @(
                     [pscustomobject]@{ siteId = 'sp-1'; siteUrl = 'https://c/s1'; displayName = 'S1'; isDeleted = $false; rootWebTemplate = 'STS' }
@@ -594,7 +594,6 @@ Describe 'DBCache collectors reworked for bounded memory' {
             Set-CIPPDBCacheSiteActivity -TenantFilter 'contoso.com'
 
             $script:DbWrites[0].Rows[0].teamLinkResolutionStatus | Should -Be 'Partial'
-            Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $sev -eq 'Warning' -and $message -like '*continuation page returned 503*' }
         }
 
         It 'warns when a Team site has to be left out' {

@@ -54,7 +54,7 @@ The Guided Filter builds a search from labelled fields without writing a query, 
 | Exclude Text                         | Omit any lines containing this text.                                                                                              |
 | Regex Pattern                        | Only include lines matching this regular expression.                                                                              |
 | Newest First                         | Sort the results with the most recent entries at the top.                                                                         |
-| From (UTC) / To (UTC)                | Shown only when Time Range is set to Custom Range. The start and end of the custom window, entered in UTC.                        |
+| From / To                            | Shown only when Time Range is set to Custom Range. The start and end of the custom window, in your local time. Both are required. |
 | Log File                             | Choose which log file to search: the current log, or a specific rotated file (rotated files show their size).                     |
 | Search All Files (including rotated) | Search across every log file rather than a single one. When enabled, the individual Log File selection is ignored.                |
 

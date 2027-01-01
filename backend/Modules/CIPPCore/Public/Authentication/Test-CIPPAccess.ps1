@@ -223,7 +223,11 @@ function Test-CIPPAccess {
                     throw "Access to this CIPP API endpoint is not allowed, your IP address ($IPAddress) is not in the allowed range for your role(s)"
                 }
             } else {
-                $IPAllowed = $true
+                # A role limited to IP ranges never passes on an address nobody can check
+                $IPAllowed = $false
+                if ($Request.Params.CIPPEndpoint -ne 'me') {
+                    throw 'Access to this CIPP API endpoint is not allowed, your IP address could not be determined and your role(s) only allow specific IP ranges'
+                }
             }
         } else {
             $IPAllowed = $true

@@ -269,6 +269,25 @@ Describe 'Test-CIPPAccess User branch - IP enforcement' {
         }
     }
 
+    It 'throws when the role has IP ranges and the client IP is unknown' {
+        Mock -CommandName Get-CIPPRoleIPRanges -MockWith { @('10.0.0.0/24') }
+        { Test-CIPPAccess -Request (New-UserRequest -UserRoles @('editor') -OmitForwardedFor) } |
+            Should -Throw -ExpectedMessage '*your IP address could not be determined*'
+    }
+
+    It 'still answers /me when the role has IP ranges and the client IP is unknown' {
+        Mock -CommandName Get-CIPPRoleIPRanges -MockWith { @('10.0.0.0/24') }
+        Mock -CommandName Get-CippAllowedPermissions -MockWith { @() }
+        $script:SavedNG = $env:CIPPNG
+        $env:CIPPNG = 'true'
+        try {
+            $Result = Test-CIPPAccess -Request (New-UserRequest -CIPPEndpoint 'me' -UserRoles @('editor') -OmitForwardedFor)
+            $Result.StatusCode | Should -Be ([int][System.Net.HttpStatusCode]::OK)
+        } finally {
+            if ($null -eq $script:SavedNG) { Remove-Item Env:\CIPPNG -ErrorAction SilentlyContinue } else { $env:CIPPNG = $script:SavedNG }
+        }
+    }
+
     It 'allows when role IP ranges are Any' {
         Mock -CommandName Get-CIPPRoleIPRanges -MockWith { @('Any') }
         Mock -CommandName Test-IpInRange -MockWith { throw 'Test-IpInRange must not be called when range is Any' }
@@ -739,13 +758,6 @@ Describe 'Test-CIPPAccess IP quirks' {
         $script:CIPPBaseRoles = $script:SeedBaseRoles
     }
 
-    It 'restrictive role IP range with NO x-forwarded-for header -> allowed (empty IP fail-open quirk)' {
-        # No header -> parsed IP is '' -> the if($IPAddress) guard skips matching and sets IPAllowed = $true.
-        Mock -CommandName Get-CIPPRoleIPRanges -MockWith { @('10.0.0.0/24') }
-        Mock -CommandName Test-IpInRange -MockWith { throw 'must not be called with an empty IP' }
-        Test-CIPPAccess -Request (New-UserRequest -UserRoles @('editor') -OmitForwardedFor) | Should -BeTrue
-        Should -Invoke -CommandName Test-IpInRange -Times 0
-    }
 }
 
 Describe 'Test-CippAllTenantsBlocked' {

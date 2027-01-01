@@ -5,8 +5,8 @@ function Start-TableStatisticsFlush {
     .DESCRIPTION
     Takes the per-table, per-method request counts AzBobbyTables kept since the last run and resets them. Saves one row
     per table for each 15 minutes in the TableStatistics table (one partition per UTC day, kept 90 days by Start-TableCleanup) and the
-    day's rows in table-stats-yyyyMMdd.json in the log directory, kept 14 days, which CIPP Monitor reads. Only table
-    names and counts are kept, never keys or values.
+    day's rows in table-stats-yyyyMMdd.json in the log directory, kept 14 days, which CIPP Monitor reads. Errors are also
+    counted per status code (errorCodes, only on rows with errors). Only table names and counts are kept, never keys or values.
 
     A later run in the same 15 minutes adds to those counts from the day's file instead of replacing them.
 
@@ -37,9 +37,14 @@ function Start-TableStatisticsFlush {
         $ByKey = @{}
         if ($FilePath -and [System.IO.File]::Exists($FilePath)) {
             $Existing = [CIPP.CippJson]::ConvertFromJson([System.IO.File]::ReadAllText($FilePath))
-            foreach ($Row in $Existing.rows) {
+            foreach ($Saved in $Existing.rows) {
+                $Row = [ordered]@{ hour = $Saved.hour; minute = [int]$Saved.minute; table = $Saved.table; method = $Saved.method; requests = $Saved.requests; bytesSent = $Saved.bytesSent; bytesReceived = $Saved.bytesReceived; errors = $Saved.errors; throttled = $Saved.throttled }
+                if ($Saved.errorCodes) {
+                    $Row.errorCodes = [ordered]@{}
+                    foreach ($Code in $Saved.errorCodes.PSObject.Properties) { $Row.errorCodes[$Code.Name] = [long]$Code.Value }
+                }
                 $Rows.Add($Row)
-                $ByKey["$($Row.hour)|$([int]$Row.minute)|$($Row.table)|$($Row.method)"] = $Row
+                $ByKey["$($Row.hour)|$($Row.minute)|$($Row.table)|$($Row.method)"] = $Row
             }
         }
 
@@ -56,6 +61,10 @@ function Start-TableStatisticsFlush {
             $Row.bytesReceived = [long]$Row.bytesReceived + $Stat.BytesReceived
             $Row.errors = [long]$Row.errors + $Stat.Errors
             $Row.throttled = [long]$Row.throttled + $Stat.Throttled
+            if ($Stat.ErrorCodes.Count -gt 0) {
+                if (-not $Row.Contains('errorCodes')) { $Row.errorCodes = [ordered]@{} }
+                foreach ($Code in $Stat.ErrorCodes.Keys) { $Row.errorCodes[$Code] = [long]$Row.errorCodes[$Code] + $Stat.ErrorCodes[$Code] }
+            }
         }
 
         $SlotRows = @{}

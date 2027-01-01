@@ -78,20 +78,26 @@ function Invoke-ListInstanceDiagnostics {
                     $Slot.BytesSent = $Slot.BytesSent + [long]$Row.BytesSent
                     $Total = $Totals[$Name]
                     if ($null -eq $Total) {
-                        $Total = @{ Requests = 0L; BytesSent = 0L; BytesReceived = 0L; Errors = 0L; Throttled = 0L; Methods = @{} }
+                        $Total = @{ Requests = 0L; BytesSent = 0L; BytesReceived = 0L; Errors = 0L; Throttled = 0L; ErrorCodes = @{}; Methods = @{} }
                         $Totals[$Name] = $Total
                     }
                     foreach ($Method in [CIPP.CippJson]::ConvertFromJson([string]$Row.Methods)) {
                         $Slot.Methods[[string]$Method.method] = [long]$Slot.Methods[[string]$Method.method] + [long]$Method.requests
                         $Counts = $Total.Methods[[string]$Method.method]
                         if ($null -eq $Counts) {
-                            $Counts = @{ Requests = 0L; BytesSent = 0L; BytesReceived = 0L; Errors = 0L; Throttled = 0L }
+                            $Counts = @{ Requests = 0L; BytesSent = 0L; BytesReceived = 0L; Errors = 0L; Throttled = 0L; ErrorCodes = @{} }
                             $Total.Methods[[string]$Method.method] = $Counts
                         }
                         foreach ($Pair in @(('Requests', 'requests'), ('BytesSent', 'bytesSent'), ('BytesReceived', 'bytesReceived'), ('Errors', 'errors'), ('Throttled', 'throttled'))) {
                             $Value = [long]$Method.($Pair[1])
                             $Counts[$Pair[0]] = $Counts[$Pair[0]] + $Value
                             $Total[$Pair[0]] = $Total[$Pair[0]] + $Value
+                        }
+                        if ($Method.errorCodes) {
+                            foreach ($Code in $Method.errorCodes.PSObject.Properties) {
+                                $Counts.ErrorCodes[$Code.Name] = [long]$Counts.ErrorCodes[$Code.Name] + [long]$Code.Value
+                                $Total.ErrorCodes[$Code.Name] = [long]$Total.ErrorCodes[$Code.Name] + [long]$Code.Value
+                            }
                         }
                     }
                 }
@@ -106,9 +112,10 @@ function Invoke-ListInstanceDiagnostics {
                     BytesReceived = $Total.BytesReceived
                     Errors        = $Total.Errors
                     Throttled     = $Total.Throttled
+                    ErrorCodes    = $Total.ErrorCodes
                     Methods       = @(foreach ($Method in $Total.Methods.Keys) {
                             $Counts = $Total.Methods[$Method]
-                            [PSCustomObject]@{ Method = $Method; Requests = $Counts.Requests; BytesSent = $Counts.BytesSent; BytesReceived = $Counts.BytesReceived; Errors = $Counts.Errors; Throttled = $Counts.Throttled }
+                            [PSCustomObject]@{ Method = $Method; Requests = $Counts.Requests; BytesSent = $Counts.BytesSent; BytesReceived = $Counts.BytesReceived; Errors = $Counts.Errors; Throttled = $Counts.Throttled; ErrorCodes = $Counts.ErrorCodes }
                         })
                 }
             }

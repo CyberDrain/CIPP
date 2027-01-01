@@ -89,6 +89,12 @@ const formatFullDateTime = (epoch) => {
 
 const formatRatio = (ratio) => (ratio != null ? `${ratio}x` : "—");
 
+const formatErrorCodes = (codes) =>
+  Object.entries(codes ?? {})
+    .sort((a, b) => b[1] - a[1])
+    .map(([code, count]) => `${code}: ${count}`)
+    .join(", ");
+
 // Same nested view for a client's log lines, used both from the API Clients table
 // and from a client row inside an Event's off-canvas.
 const ClientLogsTable = ({ appId, hours }) => {
@@ -305,6 +311,7 @@ const StorageActivityCard = ({ hours }) => {
         BytesWritten: t.BytesSent,
         BytesRead: t.BytesReceived,
         Errors: t.Errors,
+        ErrorCodes: formatErrorCodes(t.ErrorCodes),
         Throttled: t.Throttled,
         Methods: (t.Methods ?? []).map((m) => ({
           Operation: m.Method,
@@ -312,6 +319,7 @@ const StorageActivityCard = ({ hours }) => {
           BytesWritten: m.BytesSent,
           BytesRead: m.BytesReceived,
           Errors: m.Errors,
+          ErrorCodes: formatErrorCodes(m.ErrorCodes),
           Throttled: m.Throttled,
         })),
       })),
@@ -454,7 +462,15 @@ const StorageActivityCard = ({ hours }) => {
       <CippDataTable
         title="Storage Activity"
         data={rows}
-        simpleColumns={["Table", "Requests", "BytesWritten", "BytesRead", "Errors", "Throttled"]}
+        simpleColumns={[
+          "Table",
+          "Requests",
+          "BytesWritten",
+          "BytesRead",
+          "Errors",
+          "ErrorCodes",
+          "Throttled",
+        ]}
         isFetching={storageQuery.isFetching}
         refreshFunction={storageQuery.refetch}
         offCanvasOnRowClick={true}
@@ -486,6 +502,7 @@ const StorageActivityCard = ({ hours }) => {
                     "BytesWritten",
                     "BytesRead",
                     "Errors",
+                    "ErrorCodes",
                     "Throttled",
                   ]}
                 />

@@ -33,8 +33,10 @@ namespace Craft.Services {
     function Get-CippException { param($Exception) @{ NormalizedError = "$Exception" } }
 
     function New-Stat {
-        param($Table, $Method, $Requests, $Sent = 0, $Received = 0, $Errors = 0, $Throttled = 0)
-        [pscustomobject]@{ Table = $Table; Method = $Method; Requests = [long]$Requests; BytesSent = [long]$Sent; BytesReceived = [long]$Received; Errors = [long]$Errors; Throttled = [long]$Throttled }
+        param($Table, $Method, $Requests, $Sent = 0, $Received = 0, $Errors = 0, $Throttled = 0, $ErrorCodes = @{})
+        $Codes = [System.Collections.Generic.Dictionary[string, long]]::new()
+        foreach ($Code in $ErrorCodes.Keys) { $Codes[$Code] = $ErrorCodes[$Code] }
+        [pscustomobject]@{ Table = $Table; Method = $Method; Requests = [long]$Requests; BytesSent = [long]$Sent; BytesReceived = [long]$Received; Errors = [long]$Errors; Throttled = [long]$Throttled; ErrorCodes = $Codes }
     }
 }
 
@@ -95,6 +97,23 @@ Describe 'Start-TableStatisticsFlush' {
         $File.rows[0].bytesReceived | Should -Be 600
         ($script:Saved | Select-Object -Last 1).Requests | Should -Be 6
         Test-Path "$script:FilePath.tmp" | Should -BeFalse
+    }
+
+    It 'keeps errors per status code, adding a second run to the file''s counts' {
+        Mock Get-AzDataTableStatistic {
+            New-Stat -Table 'Locks' -Method 'BATCH' -Requests 2 -Errors 2 -ErrorCodes @{ '409' = 1; '5xx' = 1 }
+            New-Stat -Table 'Config' -Method 'GET' -Requests 1
+        }
+        Start-TableStatisticsFlush
+        Start-TableStatisticsFlush
+
+        $File = [CIPP.CippJson]::ConvertFromJson([System.IO.File]::ReadAllText($script:FilePath))
+        $Locks = @($File.rows).Where({ $_.table -eq 'Locks' })[0]
+        $Locks.errorCodes.'409' | Should -Be 2
+        $Locks.errorCodes.'5xx' | Should -Be 2
+        $null -eq @($File.rows).Where({ $_.table -eq 'Config' })[0].errorCodes | Should -BeTrue
+        $Saved = $script:Saved | Where-Object { $_.Table -eq 'Locks' } | Select-Object -Last 1
+        @([CIPP.CippJson]::ConvertFromJson($Saved.Methods))[0].errorCodes.'409' | Should -Be 2
     }
 
     It 'keeps an earlier quarter hour in the file without saving it again' {

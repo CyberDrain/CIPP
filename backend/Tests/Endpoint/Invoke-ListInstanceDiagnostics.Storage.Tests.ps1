@@ -37,7 +37,7 @@ Describe 'Invoke-ListInstanceDiagnostics Storage' {
             if ($Context -ne 'TableStatistics') { return }
             New-StatRow -Table 'Config' -Hour 0 -Methods @(@{ method = 'GET'; requests = 4; bytesSent = 0; bytesReceived = 100; errors = 0; throttled = 0 })
             New-StatRow -Table 'CippLogs' -Hour 23 -Minute 45 -Methods @(
-                @{ method = 'BATCH'; requests = 2; bytesSent = 5000; bytesReceived = 20; errors = 1; throttled = 0 }
+                @{ method = 'BATCH'; requests = 2; bytesSent = 5000; bytesReceived = 20; errors = 1; throttled = 0; errorCodes = @{ '409' = 1 } }
                 @{ method = 'GET'; requests = 3; bytesSent = 0; bytesReceived = 300; errors = 0; throttled = 1 }
             )
         }
@@ -59,6 +59,9 @@ Describe 'Invoke-ListInstanceDiagnostics Storage' {
         $Tables[0].Errors | Should -Be (1 * $Days)
         $Tables[0].Throttled | Should -Be (1 * $Days)
         ($Tables[0].Methods | Where-Object Method -EQ 'BATCH').BytesSent | Should -Be (5000 * $Days)
+        $Tables[0].ErrorCodes['409'] | Should -Be (1 * $Days)
+        ($Tables[0].Methods | Where-Object Method -EQ 'BATCH').ErrorCodes['409'] | Should -Be (1 * $Days)
+        ($Tables[0].Methods | Where-Object Method -EQ 'GET').ErrorCodes.Count | Should -Be 0
         $Tables[1].Table | Should -Be 'Config'
 
         $Response.Body.Results.BucketMinutes | Should -Be 60

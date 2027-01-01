@@ -80,12 +80,18 @@ function Test-CIPPAccessUserRole {
                 }
             } catch {
                 Write-Information "Could not get user roles for $($User.userDetails). $($_.Exception.Message)"
-                $UserRoleTotalSw.Stop()
-                $UserRoleTimings['Total'] = $UserRoleTotalSw.Elapsed.TotalMilliseconds
-                $timingsRounded = [ordered]@{}
-                foreach ($Key in ($UserRoleTimings.Keys | Sort-Object)) { $timingsRounded[$Key] = [math]::Round($UserRoleTimings[$Key], 2) }
-                Write-Debug "#### UserRole Timings #### $($timingsRounded | ConvertTo-Json -Compress)"
-                return $User
+                # Not in the partner tenant: no memberships, cached below like any other result. Any other failure
+                # may pass, so it is not cached and the next request asks again.
+                if ($_.Exception.Message -like '*does not exist*') {
+                    $Memberships = @()
+                } else {
+                    $UserRoleTotalSw.Stop()
+                    $UserRoleTimings['Total'] = $UserRoleTotalSw.Elapsed.TotalMilliseconds
+                    $timingsRounded = [ordered]@{}
+                    foreach ($Key in ($UserRoleTimings.Keys | Sort-Object)) { $timingsRounded[$Key] = [math]::Round($UserRoleTimings[$Key], 2) }
+                    Write-Debug "#### UserRole Timings #### $($timingsRounded | ConvertTo-Json -Compress)"
+                    return $User
+                }
             }
 
             $swAccessGroups = [System.Diagnostics.Stopwatch]::StartNew()
@@ -116,7 +122,9 @@ function Test-CIPPAccessUserRole {
                 Write-Information "Roles determined for $($User.userDetails): $($Roles -join ', ')"
             }
 
-            if (($Roles | Measure-Object).Count -gt 2) {
+            # A user without roles is cached too, so each of their requests does not ask Graph again; Sync access
+            # (ExecRefreshMyAccess) deletes the row when their access changes.
+            if ($Roles) {
                 try {
                     $swCacheWrite = [System.Diagnostics.Stopwatch]::StartNew()
                     $UserRole = [PSCustomObject]@{

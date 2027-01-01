@@ -92,6 +92,39 @@ Describe 'Role lookups by sign-in name' {
             Should -Invoke New-GraphGetRequest -Times 1 -Exactly
         }
 
+        It 'caches a user Graph does not know, so the next request does not ask again' {
+            Mock Add-CIPPAzDataTableEntity { $script:Rows = @($script:Rows; $Entity) }
+            Mock New-GraphGetRequest { $script:Uris.Add($uri); throw "Resource 'stranger@fabrikam.com' does not exist or one of its queried reference-property objects are not present." }
+
+            $First = Test-CIPPAccessUserRole -User ([pscustomobject]@{ userDetails = 'stranger@fabrikam.com'; userRoles = @('authenticated', 'anonymous') }) 6>$null
+            $Second = Test-CIPPAccessUserRole -User ([pscustomobject]@{ userDetails = 'stranger@fabrikam.com'; userRoles = @('authenticated', 'anonymous') }) 6>$null
+
+            $First.userRoles | Should -Be @('authenticated', 'anonymous')
+            $Second.userRoles | Should -Be @('authenticated', 'anonymous')
+            Should -Invoke New-GraphGetRequest -Times 1 -Exactly
+        }
+
+        It 'caches a user who holds no roles' {
+            $script:GroupMember = 'norole@example.com'
+            Mock Get-CIPPAzDataTableEntity {
+                if ($Filter -eq "PartitionKey eq 'AccessRoleGroups'") { return [pscustomobject]@{ RowKey = 'admin'; GroupId = 'another-group' } }
+                if ($Filter -eq "PartitionKey eq 'CustomRoles'") { return }
+                Select-CachedRoleRow -Filter $Filter
+            }
+
+            Test-CIPPAccessUserRole -User ([pscustomobject]@{ userDetails = 'norole@example.com'; userRoles = @('authenticated', 'anonymous') }) 6>$null | Out-Null
+
+            Should -Invoke Add-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { $Entity.RowKey -eq 'norole@example.com' -and $Entity.Role -eq '["authenticated","anonymous"]' }
+        }
+
+        It 'does not cache a Graph failure that may pass' {
+            Mock New-GraphGetRequest { throw 'Server busy, please retry' }
+
+            Test-CIPPAccessUserRole -User ([pscustomobject]@{ userDetails = 'someone@example.com'; userRoles = @('authenticated', 'anonymous') }) 6>$null | Out-Null
+
+            Should -Invoke Add-CIPPAzDataTableEntity -Times 0
+        }
+
         It 'keeps the group roles of a guest account' {
             $User = [pscustomobject]@{ userDetails = $script:GroupMember; userRoles = @('authenticated', 'anonymous') }
 

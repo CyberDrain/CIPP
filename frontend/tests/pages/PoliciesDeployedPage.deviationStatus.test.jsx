@@ -69,9 +69,9 @@ const driftRow = (standardId, statuses, tenantFilter = 'contoso.com') => ({
   })),
 })
 
-const render = (comparison, drift) => {
+const render = (comparison, drift, standards = template.standards) => {
   const results = {
-    '/api/listStandardTemplates': getResult({ data: [template] }),
+    '/api/listStandardTemplates': getResult({ data: [{ ...template, standards }] }),
     '/api/ListStandardsCompare': getResult({ data: [{ tenantFilter: 'contoso.com', ...comparison }] }),
     '/api/listTenantDrift': getResult({ data: drift }),
   }
@@ -152,5 +152,42 @@ describe('Policies and Settings Deployed - deviation status', () => {
 
     expect(statuses.DisableGuests).toBe('Deviation - New')
     expect(statuses.EnablePronouns).toBe('Deviation - New')
+  })
+
+  it('shows the status of each quarantine policy and reusable setting', () => {
+    const deployed = { ...differs, CurrentValue: { ok: true }, ExpectedValue: { ok: true } }
+    const policy = (name) => ({ displayName: { label: name, value: name } })
+    const statuses = render(
+      {
+        'standards.QuarantineTemplate.Release allowed': deployed,
+        'standards.QuarantineTemplate.Ask first': differs,
+        'standards.QuarantineTemplate.#1': differs,
+        'standards.ReusableSettingsTemplate.reusable-1': deployed,
+        'standards.ReusableSettingsTemplate.reusable-2': differs,
+      },
+      // Get-CIPPDrift keeps the quarantine policy name hex encoded: 2331 is #1
+      [driftRow('drift-1', { 'standards.QuarantineTemplate.2331': 'Accepted' })],
+      {
+        QuarantineTemplate: ['Release allowed', 'Ask first', '#1', 'Never compared'].map(policy),
+        ReusableSettingsTemplate: [
+          null,
+          {
+            TemplateList: [
+              { value: 'reusable-1', label: 'Office addresses' },
+              { value: 'reusable-2', label: 'Printer addresses' },
+            ],
+          },
+        ],
+      }
+    )
+
+    expect(statuses).toEqual({
+      'QuarantineTemplate.Release allowed': 'Deployed',
+      'QuarantineTemplate.Ask first': 'Deviation - New',
+      'QuarantineTemplate.#1': 'Deviation - Accepted',
+      'QuarantineTemplate.Never compared': 'Not Configured',
+      'ReusableSettingsTemplate.reusable-1': 'Deployed',
+      'ReusableSettingsTemplate.reusable-2': 'Deviation - New',
+    })
   })
 })

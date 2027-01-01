@@ -77,6 +77,14 @@ const PoliciesDeployedPage = () => {
   const deviations = (Array.isArray(driftApi.data) ? driftApi.data : [])
     .filter((row) => row.standardId === templateId && row.tenantFilter === tenantFilter)
     .flatMap((row) => row.allDeviations ?? [])
+    .map((deviation) => ({
+      ...deviation,
+      // Drift keeps a quarantine policy name hex encoded, the comparison data has it decoded
+      standardName: deviation.standardName?.replace(
+        /(?<=^standards\.QuarantineTemplate\.).+/,
+        (hex) => hex.replace(/../g, (pair) => String.fromCharCode(parseInt(pair, 16)))
+      ),
+    }))
   const getDeviation = (standardKey) =>
     deviations.find((deviation) => deviation.standardName === `standards.${standardKey}`)
 
@@ -195,16 +203,34 @@ const PoliciesDeployedPage = () => {
     return 'Unknown Template'
   }
 
+  // Each quarantine policy and reusable setting has its own comparison result, so each gets a row
+  const getTemplateRows = {
+    QuarantineTemplate: (policy) => {
+      const name = policy.displayName?.value || policy.displayName
+      return { standardKey: `QuarantineTemplate.${name}`, name: `Quarantine Policy: ${name}` }
+    },
+    ReusableSettingsTemplate: (setting) =>
+      [setting.TemplateList ?? []].flat().map((template) => ({
+        standardKey: `ReusableSettingsTemplate.${template.value}`,
+        name: `Reusable Setting: ${template.label || template.value}`,
+      })),
+  }
+
   // Process Security Standards (everything NOT IntuneTemplates or ConditionalAccessTemplates)
   const deployedStandards = Object.entries(templateStandards)
     .filter(([key]) => key !== 'IntuneTemplate' && key !== 'ConditionalAccessTemplate')
-    .map(([key, value], index) => ({
+    .flatMap(([key, value]) =>
+      getTemplateRows[key]
+        ? [value].flat().filter(Boolean).flatMap(getTemplateRows[key])
+        : { standardKey: key, name: getStandardName(key) }
+    )
+    .map(({ standardKey, name }, index) => ({
       id: index + 1,
-      name: getStandardName(key),
+      name,
       category: 'Security Standard',
-      status: getStatus(key),
-      lastModified: getLastRefresh(key),
-      standardKey: key,
+      status: getStatus(standardKey),
+      lastModified: getLastRefresh(standardKey),
+      standardKey,
     }))
 
   // Process Intune Templates

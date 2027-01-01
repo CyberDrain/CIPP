@@ -35,14 +35,14 @@ BeforeAll {
     }
 
     function New-MfaPolicy {
-        param([string]$Name, [string[]]$IncludeUsers = @('All'), [string[]]$ExcludeUsers = @(), $ExcludeGuests, $IncludeGuests, [string[]]$Controls = @('mfa'))
+        param([string]$Name, [string[]]$IncludeUsers = @('All'), [string[]]$ExcludeUsers = @(), $ExcludeGuests, $IncludeGuests, [string[]]$Controls = @('mfa'), [string[]]$Apps = @('All'), [string[]]$UserActions = @(), [string]$State = 'enabled')
         [pscustomobject]@{
             id            = [guid]::NewGuid().ToString()
             displayName   = $Name
-            state         = 'enabled'
+            state         = $State
             conditions    = [pscustomobject]@{
                 users        = [pscustomobject]@{ includeUsers = $IncludeUsers; excludeUsers = $ExcludeUsers; excludeGuestsOrExternalUsers = $ExcludeGuests; includeGuestsOrExternalUsers = $IncludeGuests }
-                applications = [pscustomobject]@{ includeApplications = @('All') }
+                applications = [pscustomobject]@{ includeApplications = $Apps; includeUserActions = $UserActions }
             }
             grantControls = [pscustomobject]@{ builtInControls = $Controls }
         }
@@ -153,7 +153,7 @@ Describe 'Test-CIPPCAGapGuestExclusion other-policy coverage' {
     It 'counts another policy that covers the exempt guest type for every organization' {
         $Policies = @(
             (New-MfaPolicy -Name 'MFA for all users' -ExcludeGuests ([pscustomobject]@{ guestOrExternalUserTypes = 'serviceProvider'; externalTenants = [pscustomobject]@{ membershipKind = 'all' } })),
-            (New-MfaPolicy -Name 'Block legacy auth' -Controls @('block') -ExcludeGuests ([pscustomobject]@{ guestOrExternalUserTypes = 'b2bDirectConnectUser'; externalTenants = [pscustomobject]@{ membershipKind = 'all' } }))
+            (New-MfaPolicy -Name 'MFA for guests' -ExcludeGuests ([pscustomobject]@{ guestOrExternalUserTypes = 'b2bDirectConnectUser'; externalTenants = [pscustomobject]@{ membershipKind = 'all' } }))
         )
         $Finding = Get-PolicyFinding (Test-CIPPCAGapGuestExclusion -Context (New-Context -Policies $Policies)) 'MFA for all users'
         $Finding.title | Should -Not -BeLike '*no other policy covering them*'
@@ -172,10 +172,35 @@ Describe 'Test-CIPPCAGapGuestExclusion other-policy coverage' {
     It 'does not count a policy that covers the exempt guests only for some organizations' {
         $Policies = @(
             (New-MfaPolicy -Name 'MFA for all users' -ExcludeGuests ([pscustomobject]@{ guestOrExternalUserTypes = 'serviceProvider'; externalTenants = [pscustomobject]@{ membershipKind = 'all' } })),
-            (New-MfaPolicy -Name 'Block legacy auth' -Controls @('block') -ExcludeGuests ([pscustomobject]@{ guestOrExternalUserTypes = 'serviceProvider'; externalTenants = [pscustomobject]@{ membershipKind = 'enumerated'; members = @('11111111-1111-1111-1111-111111111111') } }))
+            (New-MfaPolicy -Name 'MFA for guests' -ExcludeGuests ([pscustomobject]@{ guestOrExternalUserTypes = 'serviceProvider'; externalTenants = [pscustomobject]@{ membershipKind = 'enumerated'; members = @('11111111-1111-1111-1111-111111111111') } }))
         )
         $Finding = Get-PolicyFinding (Test-CIPPCAGapGuestExclusion -Context (New-Context -Policies $Policies)) 'MFA for all users'
         $Finding.title | Should -BeLike '*no other policy covering them*'
+    }
+
+    It 'judges cover for <Exempting> by <Cover> as <Severity>' -ForEach @(
+        @{ Exempting = 'an all-apps MFA policy'; Cover = 'MFA for a single app'; Severity = 'High'; Policy = @{}; Other = @{ Apps = 'SingleApp' } }
+        @{ Exempting = 'an all-apps MFA policy'; Cover = 'MFA for all apps'; Severity = 'Medium'; Policy = @{}; Other = @{} }
+        @{ Exempting = 'an all-apps MFA policy'; Cover = 'report-only MFA for all apps'; Severity = 'High'; Policy = @{}; Other = @{ State = 'enabledForReportingButNotEnforced' } }
+        @{ Exempting = 'an all-apps block'; Cover = 'MFA for all apps'; Severity = 'High'; Policy = @{ Controls = 'block' }; Other = @{} }
+        @{ Exempting = 'an all-apps block'; Cover = 'a block for all apps'; Severity = 'Medium'; Policy = @{ Controls = 'block' }; Other = @{ Controls = 'block' } }
+        @{ Exempting = 'MFA for security info registration'; Cover = 'MFA for a single app'; Severity = 'High'; Policy = @{ Apps = @(); UserActions = 'urn:user:registersecurityinfo' }; Other = @{ Apps = 'SingleApp' } }
+        @{ Exempting = 'MFA for security info registration'; Cover = 'MFA for the same action'; Severity = 'Medium'; Policy = @{ Apps = @(); UserActions = 'urn:user:registersecurityinfo' }; Other = @{ Apps = @(); UserActions = 'urn:user:registersecurityinfo' } }
+        @{ Exempting = 'MFA for one app'; Cover = 'MFA for the app group it is in'; Severity = 'Low'; Policy = @{ Apps = '00000002-0000-0ff1-ce00-000000000000' }; Other = @{ Apps = 'Office365' } }
+    ) {
+        $Policies = @(
+            (New-MfaPolicy -Name 'Exempts guests' -ExcludeUsers @('GuestsOrExternalUsers') @Policy),
+            (New-MfaPolicy -Name 'Covers guests' -IncludeUsers @('GuestsOrExternalUsers') @Other)
+        )
+        $Finding = Get-PolicyFinding (Test-CIPPCAGapGuestExclusion -Context (New-Context -Policies $Policies)) 'Exempts guests'
+        $Finding.severity | Should -Be $Severity
+    }
+
+    It 'does not offer the guest MFA template for an exemption from a block' {
+        $Policy = New-MfaPolicy -Name 'Block legacy auth' -Controls @('block') -ExcludeUsers @('GuestsOrExternalUsers')
+        $Finding = Get-PolicyFinding (Test-CIPPCAGapGuestExclusion -Context (New-Context -Policies @($Policy))) 'Block legacy auth'
+        $Finding.remediation | Should -BeLike '*block the same access for these guests*'
+        $Finding.fix | Should -BeNullOrEmpty
     }
 }
 

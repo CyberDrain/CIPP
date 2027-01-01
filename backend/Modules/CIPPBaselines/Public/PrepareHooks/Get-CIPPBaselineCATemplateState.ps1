@@ -29,8 +29,8 @@ function Get-CIPPBaselineCATemplateState {
         - 'Vacation Exclusion*' groups are removed from excludeGroups on both sides
           (New-CIPPCAPolicy re-adds them on every deploy - deliberate, not drift)
         - grantControls.authenticationStrength collapses to @{ displayName } on both sides
-          (deploy matches strengths by displayName; ids and allowedCombinations order are
-          tenant-specific noise)
+          (deploy matches strengths by displayName; ids are tenant-specific noise), plus the
+          sorted allowedCombinations when the template defines a custom strength's methods
         - state: expected = the configured state (lowercase); 'donotchange' adopts the live
           state so state never drifts
         - the live policy is matched by the TEMPLATE's displayName (never a stale selector
@@ -81,10 +81,12 @@ function Get-CIPPBaselineCATemplateState {
     foreach ($Location in $TenantLocations) {
         if ($Location.id -and $Location.displayName -and -not $NameById.ContainsKey("$($Location.id)")) { $NameById["$($Location.id)"] = "$($Location.displayName)" }
     }
-    $StrengthNameById = @{}
+    $StrengthById = @{}
     foreach ($Strength in @(@(New-CIPPDbRequest -TenantFilter $TenantFilter -Type 'AuthenticationStrengths').Where({ $_ }))) {
-        if ($Strength.id -and $Strength.displayName) { $StrengthNameById["$($Strength.id)"] = "$($Strength.displayName)" }
+        if ($Strength.id) { $StrengthById["$($Strength.id)"] = $Strength }
     }
+    $TemplateStrength = $Template.grantControls.authenticationStrength
+    $CompareCombinations = $TemplateStrength.policyType -eq 'custom' -and @($TemplateStrength.allowedCombinations).Count -gt 0
     $UserNames = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
 
     $TranslateSet = {
@@ -119,12 +121,18 @@ function Get-CIPPBaselineCATemplateState {
         # Same-depth JSON round trip: a private deep clone both sides share.
         $Policy = $Policy | ConvertTo-Json -Depth 100 -Compress | ConvertFrom-Json -Depth 100
 
-        # authenticationStrength -> displayName only, resolved via the tenant cache for
-        # live policies that carry just an id.
+        # authenticationStrength -> displayName (and the methods of a custom strength), resolved via
+        # the tenant cache for live policies that carry just an id.
         if ($Policy.grantControls.authenticationStrength) {
             $Strength = $Policy.grantControls.authenticationStrength
-            $StrengthName = $Strength.displayName ?? $StrengthNameById["$($Strength.id)"]
-            $Policy.grantControls.authenticationStrength = [PSCustomObject]@{ displayName = $StrengthName ?? "$($Strength.id)" }
+            $Cached = $StrengthById["$($Strength.id)"]
+            $Shaped = [ordered]@{ displayName = $Strength.displayName ?? $Cached.displayName ?? "$($Strength.id)" }
+            if ($CompareCombinations) {
+                $Combinations = $Strength.allowedCombinations
+                if (-not $Combinations) { $Combinations = $Cached.allowedCombinations }
+                $Shaped.allowedCombinations = @($Combinations | Sort-Object) -join ', '
+            }
+            $Policy.grantControls.authenticationStrength = [PSCustomObject]$Shaped
         }
 
         if ($Policy.conditions.locations) {

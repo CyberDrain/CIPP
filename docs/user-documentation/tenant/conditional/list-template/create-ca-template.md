@@ -123,6 +123,8 @@ Scopes the policy to service principals instead of users, which is what turns it
 
 A grant operator is required as soon as any of these carry a value, custom controls included.
 
+An authentication strength is matched in the target tenant by display name when the template is deployed, and created there if it does not exist. When a custom strength of that name already exists but allows different methods, an overwriting deployment updates it to the template's methods. This changes the strength for every policy in that tenant that uses it.
+
 ## Session Controls
 
 Collapsed by default, since most policies do not use these.

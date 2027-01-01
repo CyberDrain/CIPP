@@ -262,6 +262,25 @@ Describe 'Get-CIPPBaselineCATemplateState' {
             $State.Current.grantControls.authenticationStrength.displayName | Should -Be 'Auth Strength - Baseline MFA'
             @(Compare-CIPPIntuneObject -ReferenceObject $State.Expected -DifferenceObject $State.Current | Where-Object { $_ }) | Should -BeNullOrEmpty
         }
+
+        It 'drifts when the tenant strength allows different methods than the template, read <Name>' -ForEach @(
+            @{ Name = 'from the policy'; IdOnly = $false }
+            @{ Name = 'from the strengths cache'; IdOnly = $true }
+        ) {
+            $Saved = $script:LivePolicy
+            $script:LivePolicy = $Saved | ConvertTo-Json -Depth 20 | ConvertFrom-Json
+            if ($IdOnly) { $script:LivePolicy.grantControls.authenticationStrength = [pscustomobject]@{ id = $script:StrengthId } }
+            $TemplateStrength = $script:StrengthJSON | ConvertFrom-Json
+            $TemplateStrength.allowedCombinations = @('windowsHelloForBusiness', 'fido2')
+            $script:TemplateJSON = '{{"displayName":"Variable test policy","state":"disabled","conditions":{{"users":{{"includeUsers":["All"]}}}},"grantControls":{{"operator":"OR","builtInControls":[],"customAuthenticationFactors":[],"termsOfUse":[],"authenticationStrength":{0}}}}}' -f ($TemplateStrength | ConvertTo-Json -Compress)
+            try {
+                $State = Get-CIPPBaselineCATemplateState -Item @{ Variables = @{ caTemplate = 'tpl-1'; state = 'donotchange' } } -TenantFilter 'customer.example.com'
+            } finally { $script:LivePolicy = $Saved }
+
+            $State.Expected.grantControls.authenticationStrength.allowedCombinations | Should -Be 'fido2, windowsHelloForBusiness'
+            $State.Current.grantControls.authenticationStrength.allowedCombinations | Should -Be 'fido2, password,microsoftAuthenticatorPush'
+            @(Compare-CIPPIntuneObject -ReferenceObject $State.Expected -DifferenceObject $State.Current | Where-Object { $_ }).Property | Should -Be 'grantControls.authenticationStrength.allowedCombinations'
+        }
     }
 
     Context 'named location contents' {

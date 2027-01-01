@@ -364,7 +364,8 @@ function Compare-CIPPIntuneObject {
         # the strength fully expanded on read. Comparing those two shapes reported displayName,
         # description, policyType, requirementsSatisfied and allowedCombinations as drift on every
         # run, which remediation could never clear because none of them are writable through the CA
-        # policy. Collapse both sides to the display name, the identity deployment matches on.
+        # policy. Collapse both sides to the display name, the identity deployment matches on, plus the
+        # sorted allowedCombinations when the reference is a custom strength (deployment updates those).
         if ($CompareType -contains 'ca' -and $obj1 -and $obj2) {
             # Clone first - the callers keep using their objects after the compare.
             $obj1 = $obj1 | ConvertTo-Json -Depth 100 -Compress | ConvertFrom-Json -Depth 100
@@ -376,12 +377,16 @@ function Compare-CIPPIntuneObject {
                 if ($Strength -isnot [System.Management.Automation.PSCustomObject]) { continue }
                 if ($Strength.id -and $Strength.displayName) { $StrengthNames["$($Strength.id)"] = "$($Strength.displayName)" }
             }
+            $ReferenceStrength = $obj1.grantControls.authenticationStrength
+            $CompareCombinations = $ReferenceStrength.policyType -eq 'custom' -and @($ReferenceStrength.allowedCombinations).Count -gt 0
             foreach ($Side in @($obj1, $obj2)) {
                 $Strength = $Side.grantControls.authenticationStrength
                 if ($Strength -isnot [System.Management.Automation.PSCustomObject]) { continue }
-                $Side.grantControls.authenticationStrength = [PSCustomObject]@{
+                $Shaped = [ordered]@{
                     displayName = if ($Strength.displayName) { "$($Strength.displayName)" } else { $StrengthNames["$($Strength.id)"] ?? "$($Strength.id)" }
                 }
+                if ($CompareCombinations) { $Shaped.allowedCombinations = @($Strength.allowedCombinations | Sort-Object) -join ', ' }
+                $Side.grantControls.authenticationStrength = [PSCustomObject]$Shaped
             }
         }
 

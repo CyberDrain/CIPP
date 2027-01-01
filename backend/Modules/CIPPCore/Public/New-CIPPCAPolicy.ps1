@@ -173,6 +173,13 @@ function New-CIPPCAPolicy {
                     Write-Warning "Multiple authentication strength policies found with display name '$StrengthName'. Using the first match: $($ExistingStrength[0].id). IDs found: $($ExistingStrength.id -join ', ')"
                     Write-LogMessage -Tenant $TenantFilter -Headers $Headers -API $APIName -message "Multiple authentication strength policies found with display name '$StrengthName'. Using first match: $($ExistingStrength[0].id)" -Sev 'Warning'
                 }
+                $Strength = $JSONobj.GrantControls.authenticationStrength
+                $WantedCombinations = @($Strength.allowedCombinations | Sort-Object) -join ','
+                if ($Overwrite -and $Strength.policyType -eq 'custom' -and $WantedCombinations -and $WantedCombinations -ne (@($ExistingStrength[0].allowedCombinations | Sort-Object) -join ',')) {
+                    $Body = ConvertTo-Json -Compress -InputObject @{ allowedCombinations = @($Strength.allowedCombinations) }
+                    $null = New-GraphPOSTRequest -uri "https://graph.microsoft.com/beta/identity/conditionalAccess/authenticationStrength/policies/$($ExistingStrength[0].id)/updateAllowedCombinations" -body $Body -Type POST -tenantid $TenantFilter -asApp $true
+                    Write-LogMessage -Tenant $TenantFilter -Headers $Headers -API $APIName -message "Updated the allowed methods of Authentication Strength Policy: $StrengthName" -Sev 'Info'
+                }
                 $JSONobj.GrantControls.authenticationStrength = @{ id = $ExistingStrength[0].id }
 
             } else {

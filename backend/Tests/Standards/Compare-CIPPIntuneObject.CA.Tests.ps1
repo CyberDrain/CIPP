@@ -93,6 +93,32 @@ Describe "Compare-CIPPIntuneObject -CompareType 'ca'" {
         $Compare[0].Property | Should -Be 'state'
     }
 
+    It 'reports drift when a custom strength allows different methods' {
+        $TemplateStrength = New-ExpandedStrength -DisplayName 'Custom MFA'
+        $TemplateStrength.policyType = 'custom'
+        $TemplateStrength.allowedCombinations = @('windowsHelloForBusiness', 'fido2')
+        $LiveStrength = New-ExpandedStrength -DisplayName 'Custom MFA'
+        $LiveStrength.policyType = 'custom'
+        $LiveStrength.allowedCombinations = @('fido2')
+
+        $Compare = @(Compare-CIPPIntuneObject -ReferenceObject (New-CAPolicy -Strength $TemplateStrength) -DifferenceObject (New-CAPolicy -Strength $LiveStrength) -CompareType 'ca')
+
+        $Compare.Count | Should -Be 1
+        $Compare[0].Property | Should -Be 'grantControls.authenticationStrength.allowedCombinations'
+        $Compare[0].ExpectedValue | Should -Be 'fido2, windowsHelloForBusiness'
+        $Compare[0].ReceivedValue | Should -Be 'fido2'
+    }
+
+    It 'reports no drift when a custom strength lists the same methods in another order' {
+        $TemplateStrength = New-ExpandedStrength -DisplayName 'Custom MFA'
+        $TemplateStrength.policyType = 'custom'
+        $LiveStrength = New-ExpandedStrength -DisplayName 'Custom MFA'
+        $LiveStrength.policyType = 'custom'
+        $LiveStrength.allowedCombinations = @('password,sms', 'x509CertificateMultiFactor', 'fido2', 'windowsHelloForBusiness')
+
+        Compare-CIPPIntuneObject -ReferenceObject (New-CAPolicy -Strength $TemplateStrength) -DifferenceObject (New-CAPolicy -Strength $LiveStrength) -CompareType 'ca' | Should -BeNullOrEmpty
+    }
+
     It 'does not mutate the objects it was given' {
         $Live = New-CAPolicy -Strength (New-ExpandedStrength)
 

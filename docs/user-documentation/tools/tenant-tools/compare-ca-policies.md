@@ -51,7 +51,7 @@ Where the policies differ, a table lists one row per setting:
 Below the table, the full configuration of each side is shown as expandable JSON, so a difference can be read in context. Each side carries the label from the summary banner.
 
 {% hint style="info" %}
-Authentication strengths are compared by name only. A template stores just the strength's ID, while a live policy returns the strength fully expanded, so the extra detail on the live side is not reported as a difference.
+Authentication strengths are compared by name. A template stores just the strength's ID, while a live policy returns the strength fully expanded, so the extra detail on the live side is not reported as a difference. When the left side is a custom strength that lists its allowed methods, those methods are compared too, in any order.
 {% endhint %}
 
 {% include "../../../../.gitbook/includes/feature-request.md" %}

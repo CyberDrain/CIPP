@@ -29,6 +29,7 @@ BeforeAll {
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Functions/Get-CIPPCAPolicyByName.ps1')
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/New-CIPPCAPolicy.ps1')
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Get-CippErrorStatusCode.ps1')
+    . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Resolve-CIPPCADependencies.ps1')
 
     $script:Managed = 'Microsoft-managed: Block legacy authentication'
     function New-Policy($Id, $Name, $TemplateId) { [pscustomobject]@{ id = $Id; displayName = $Name; templateId = $TemplateId; state = 'enabled' } }
@@ -95,5 +96,49 @@ Describe 'New-CIPPCAPolicy with policies sharing the name' {
     It 'creates the policy when none has the name' {
         $null = Invoke-Deploy 'Block legacy' @((New-Policy 'b' 'Other'))
         @($script:GraphWrites.Where({ $_.Uri -like '*/conditionalAccess/policies*' }).Type) | Should -Be @('POST')
+    }
+}
+
+Describe 'Deploying a template whose custom authentication strength already exists by name' {
+    BeforeAll {
+        function New-StrengthTemplate($Combinations) {
+            [ordered]@{
+                displayName   = 'Require strong MFA'
+                state         = 'disabled'
+                conditions    = @{ users = @{ includeUsers = @('All') }; applications = @{ includeApplications = @('All') }; clientAppTypes = @('all') }
+                grantControls = @{ operator = 'OR'; builtInControls = @(); authenticationStrength = @{ displayName = 'Strong MFA'; policyType = 'custom'; requirementsSatisfied = 'mfa'; allowedCombinations = $Combinations } }
+            }
+        }
+        $script:TenantStrengths = @([pscustomobject]@{ id = 'strength-1'; displayName = 'Strong MFA'; policyType = 'custom'; allowedCombinations = @('fido2') })
+    }
+    BeforeEach {
+        $script:GraphWrites = [System.Collections.Generic.List[object]]::new()
+        $script:Logs = [System.Collections.Generic.List[object]]::new()
+        Mock New-GraphGETRequest { if ($uri -like '*authenticationStrength/policies*') { $script:TenantStrengths } else { @() } }
+    }
+
+    It 'updates the strength''s methods when they differ, through <Path>' -ForEach @(@{ Path = 'New-CIPPCAPolicy' }, @{ Path = 'Resolve-CIPPCADependencies' }) {
+        $Template = New-StrengthTemplate @('windowsHelloForBusiness', 'fido2')
+        if ($Path -eq 'New-CIPPCAPolicy') {
+            $null = New-CIPPCAPolicy -RawJSON ($Template | ConvertTo-Json -Depth 10) -TenantFilter 'contoso.com' -State 'disabled' -Overwrite $true -DisableSD $true -PreloadedCAPolicies @()
+        } else {
+            $Map = Resolve-CIPPCADependencies -TenantFilter 'contoso.com' -PolicyObjects @(($Template | ConvertTo-Json -Depth 10 | ConvertFrom-Json)) -AllAuthStrengthPolicies $script:TenantStrengths
+            $Map.AuthStrength['Strong MFA'] | Should -Be 'strength-1'
+        }
+
+        $Update = @($script:GraphWrites.Where({ $_.Uri -like '*/policies/strength-1/updateAllowedCombinations' }))
+        $Update.Count | Should -Be 1
+        @(($Update[0].Body | ConvertFrom-Json).allowedCombinations) | Should -Be @('windowsHelloForBusiness', 'fido2')
+        $script:GraphWrites.Where({ $_.Uri -like '*authenticationStrength/policies' }).Count | Should -Be 0
+        $script:Logs.Message | Should -Contain 'Updated the allowed methods of Authentication Strength Policy: Strong MFA'
+    }
+
+    It 'leaves the strength alone when it already allows the same methods' {
+        $script:TenantStrengths[0].allowedCombinations = @('fido2', 'windowsHelloForBusiness')
+        try {
+            $null = New-CIPPCAPolicy -RawJSON (New-StrengthTemplate @('windowsHelloForBusiness', 'fido2') | ConvertTo-Json -Depth 10) -TenantFilter 'contoso.com' -State 'disabled' -Overwrite $true -DisableSD $true -PreloadedCAPolicies @()
+        } finally { $script:TenantStrengths[0].allowedCombinations = @('fido2') }
+
+        $script:GraphWrites.Where({ $_.Uri -like '*updateAllowedCombinations' }).Count | Should -Be 0
     }
 }

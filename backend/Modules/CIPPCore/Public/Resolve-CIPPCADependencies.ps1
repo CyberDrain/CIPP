@@ -64,6 +64,17 @@ function Resolve-CIPPCADependencies {
             $ExistingStrength = $AllAuthStrengthPolicies | Where-Object -Property displayName -EQ $Name | Select-Object -First 1
             if ($ExistingStrength) {
                 $AuthStrengthMap[$Name] = $ExistingStrength.id
+                $WantedCombinations = @($Strength.allowedCombinations | Sort-Object) -join ','
+                if ($Overwrite -and $Strength.policyType -eq 'custom' -and $WantedCombinations -and $WantedCombinations -ne (@($ExistingStrength.allowedCombinations | Sort-Object) -join ',')) {
+                    $Body = ConvertTo-Json -Compress -InputObject @{ allowedCombinations = @($Strength.allowedCombinations) }
+                    try {
+                        $null = New-GraphPOSTRequest -uri "https://graph.microsoft.com/beta/identity/conditionalAccess/authenticationStrength/policies/$($ExistingStrength.id)/updateAllowedCombinations" -body $Body -Type POST -tenantid $TenantFilter -asApp $true
+                        Write-LogMessage -Headers $Headers -API $APIName -tenant $TenantFilter -message "Updated the allowed methods of Authentication Strength Policy: $Name" -Sev 'Info'
+                    } catch {
+                        $ErrorMessage = Get-CippException -Exception $_
+                        throw "Failed to update authentication strength policy '$Name': $($ErrorMessage.NormalizedError)"
+                    }
+                }
             } else {
                 $Body = ConvertTo-Json -InputObject $Strength -Depth 10
                 try {

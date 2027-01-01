@@ -329,9 +329,9 @@ describe('CippWizardVacationActions', () => {
       expect(formApi.getValues('oooOOFEventSubject')).toBe('Stored subject')
     })
 
-    const switchTo = async (upn) => {
+    const switchTo = async (...upns) => {
       act(() => setShown(false))
-      await setField('Users', [user(upn)])
+      await setField('Users', upns.map(user))
       act(() => setShown(true))
     }
     const mockMailboxes = (mailboxes) =>
@@ -340,6 +340,8 @@ describe('CippWizardVacationActions', () => {
           ? { isSuccess: true, isFetching: false, data: mailboxes[data.UserId] }
           : { isSuccess: false, isFetching: false }
       )
+    // What Exchange returned for a cleared message.
+    const cleared = '<html>\n<body>\n<p></p>\n</body>\n</html>\n'
     const messages = () => formApi.getValues(['oooInternalMessage', 'oooExternalMessage'])
 
     it("replaces one mailbox's messages with the next one's, even after an edit", async () => {
@@ -359,9 +361,22 @@ describe('CippWizardVacationActions', () => {
       expect(messages()).toEqual(['', ''])
     })
 
+    it("does not load one user's messages for several users", async () => {
+      mockMailboxes({
+        'a@contoso.com': { InternalMessage: '<p>A in</p>', ExternalMessage: cleared },
+      })
+      renderWithProviders(<BackHarness />)
+      await waitFor(() => expect(messages()).toEqual(['<p>A in</p>', cleared]))
+
+      await switchTo('a@contoso.com', 'b@contoso.com')
+      expect(messages()).toEqual(['', ''])
+
+      await setField('oooInternalMessage', '<p>Office closed</p>')
+      await switchTo('a@contoso.com', 'b@contoso.com')
+      expect(messages()).toEqual(['<p>Office closed</p>', ''])
+    })
+
     it('keeps a message the operator wrote in an empty field for the next user', async () => {
-      // What Exchange returned for a cleared message.
-      const cleared = '<html>\n<body>\n<p></p>\n</body>\n</html>\n'
       mockMailboxes({
         'a@contoso.com': { InternalMessage: cleared, ExternalMessage: cleared },
         'b@contoso.com': { InternalMessage: '<p>B in</p>', ExternalMessage: '<p>B out</p>' },

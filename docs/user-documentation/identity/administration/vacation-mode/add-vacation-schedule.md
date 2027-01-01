@@ -97,6 +97,10 @@ Sets automatic replies for the duration.
 | Decline and cancel my meetings during this period        | Declines and cancels meetings already booked, with an optional message to organisers.                             |
 
 {% hint style="info" %}
+With several users selected, the messages start empty, because what you write is set for all of them. If you leave the external message empty, nobody outside the organisation gets a reply.
+{% endhint %}
+
+{% hint style="info" %}
 Turning automatic replies off at the end date preserves whatever the message says at that point, so a user who edits their own reply while away does not have it overwritten.
 {% endhint %}
 {% endstep %}

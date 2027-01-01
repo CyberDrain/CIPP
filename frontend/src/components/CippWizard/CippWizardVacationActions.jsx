@@ -59,7 +59,8 @@ export const CippWizardVacationActions = (props) => {
     enableGroupMembership
 
   const users = useWatch({ control: formControl.control, name: 'Users' })
-  const firstUser = Array.isArray(users) && users.length > 0 ? users[0] : null
+  // Every selected user gets the same messages, so only load a stored one when it is the user's own.
+  const firstUser = Array.isArray(users) && users.length === 1 ? users[0] : null
   const firstUserUpn = firstUser?.addedFields?.userPrincipalName || firstUser?.value || null
   const forwardOption = useWatch({ control: formControl.control, name: 'forwardOption' })
   const createTravelPolicy = useWatch({ control: formControl.control, name: 'createTravelPolicy' })
@@ -127,7 +128,10 @@ export const CippWizardVacationActions = (props) => {
     if (formControl.getValues('HIDDEN_appliedOOOForUser') === firstUserUpn) return
     // Clear what came from the previous mailbox, edited or not, even if this one cannot be read.
     const loaded = formControl.getValues('HIDDEN_loadedOOOMessages') || []
-    loaded.forEach((name) => formControl.setValue(name, ''))
+    const names = ['oooInternalMessage', 'oooExternalMessage']
+    names
+      .filter((name) => loaded.includes(name) || !hasText(formControl.getValues(name)))
+      .forEach((name) => formControl.setValue(name, ''))
     formControl.setValue('HIDDEN_loadedOOOMessages', [])
     formControl.setValue('HIDDEN_appliedOOOForUser', null)
     if (oooData.isSuccess && !oooData.isFetching && oooData.data) {
@@ -824,6 +828,9 @@ export const CippWizardVacationActions = (props) => {
                     Out of office will be enabled with the messages below at the start date and
                     automatically disabled at the end date. The disable task preserves any message
                     updates the user may have made during their vacation.
+                    {Array.isArray(users) &&
+                      users.length > 1 &&
+                      ' Several users are selected, so their saved messages are not filled in. What you write here is set for all of them. If you leave the external message empty, nobody outside the organisation gets a reply.'}
                   </Alert>
                 </Grid>
                 <Grid size={{ xs: 12 }}>

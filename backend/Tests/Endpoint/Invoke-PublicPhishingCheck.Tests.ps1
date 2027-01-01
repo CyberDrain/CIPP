@@ -20,8 +20,8 @@ BeforeAll {
     . ([ScriptBlock]::Create("using namespace System.Net`n" + (Get-Content -LiteralPath $EndpointPath -Raw)))
 
     function New-Request {
-        param([hashtable]$Body)
-        [pscustomobject]@{ Params = @{ CIPPEndpoint = 'PublicPhishingCheck' }; Headers = @{}; Body = [pscustomobject]$Body }
+        param([hashtable]$Body, $ContentLength = '512')
+        [pscustomobject]@{ Params = @{ CIPPEndpoint = 'PublicPhishingCheck' }; Headers = @{ 'content-length' = $ContentLength }; Body = [pscustomobject]$Body }
     }
 }
 
@@ -46,7 +46,19 @@ Describe 'PublicPhishingCheck tenant lookup' {
         @{ TenantId = 'contoso.onmicrosoft.com' }
     ) {
         Invoke-PublicPhishingCheck -Request (New-Request @{ TenantId = $TenantId; source = 'ext' }) | Out-Null
-        Should -Invoke Add-CIPPAzDataTableEntity -Times 1 -ParameterFilter { $Entity.tenantFilter -eq 'contoso.com' }
+        Should -Invoke Add-CIPPAzDataTableEntity -Times 1 -ParameterFilter { $Entity.tenantFilter -eq 'contoso.com' -and -not $Entity.ContainsKey('rawBody') }
+    }
+
+    It 'refuses a report that is too large or has no length, before any lookup or write' -ForEach @(
+        @{ ContentLength = '32769' }
+        @{ ContentLength = $null }
+        @{ ContentLength = 'abc' }
+    ) {
+        $Response = Invoke-PublicPhishingCheck -Request (New-Request @{ TenantId = 'contoso.onmicrosoft.com'; source = 'ext'; Cloned = $true; AlertMessage = 'x' } -ContentLength $ContentLength)
+        $Response.StatusCode | Should -Be 413
+        Should -Invoke Get-Tenants -Times 0
+        Should -Invoke Add-CIPPAzDataTableEntity -Times 0
+        Should -Invoke Write-AlertMessage -Times 0
     }
 
     It 'raises a cloned-site alert for a known customerId' {

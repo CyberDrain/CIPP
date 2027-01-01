@@ -10,6 +10,15 @@ function Invoke-PublicPhishingCheck {
     #this has been switched to the external free service by cyberdrain at clone.cipp.app due to extreme numbers of executions if selfhosted.
     param($Request, $TriggerMetadata)
 
+    # A Check extension report is about 1 KB plus the page URL, which can run to several KB.
+    $ContentLength = $Request.Headers.'content-length' -as [long]
+    if (-not $Request.Headers.'content-length' -or $null -eq $ContentLength -or $ContentLength -gt 32768) {
+        return [HttpResponseContext]@{
+            StatusCode = [HttpStatusCode]::RequestEntityTooLarge
+            Body       = 'Report too large'
+        }
+    }
+
     $Tenant = (Get-CIPPTenantLookup)[[string]$Request.body.TenantId]
 
     if ($Request.body.Cloned -and $Tenant.customerId -eq $Request.body.TenantId) {
@@ -31,7 +40,6 @@ function Invoke-PublicPhishingCheck {
             potentialUserName        = [string]$request.body.userEmail
             potentialUserDisplayName = [string]$request.body.userDisplayName
             reportedByIP             = [string]$Request.headers.'x-forwarded-for'
-            rawBody                  = "$($Request.body | ConvertTo-Json)"
         }
         $null = Add-CIPPAzDataTableEntity @table -Entity $TableBody -Force
         # One event per call: append it without resolving earlier reports.

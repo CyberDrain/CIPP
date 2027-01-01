@@ -50,7 +50,10 @@ function Invoke-CIPPStandardAssignmentFilterTemplate {
 
     $Table = Get-CippTable -tablename 'templates'
     $Filter = "PartitionKey eq 'AssignmentFilterTemplate' and (RowKey eq '$($Settings.TemplateList.value -join "' or RowKey eq '")')"
-    $AssignmentFilterTemplates = (Get-CIPPAzDataTableEntity @Table -Filter $Filter).JSON | ConvertFrom-Json
+    # New-GraphPostRequest fills in %variables% on create, so the tenant holds the resolved values. Compare against those.
+    $AssignmentFilterTemplates = Get-CIPPAzDataTableEntity @Table -Filter $Filter | ForEach-Object {
+        Get-CIPPTextReplacement -TenantFilter $Tenant -Text $_.JSON -EscapeForJson | ConvertFrom-Json
+    }
 
     $CreatedFilters = [System.Collections.Generic.List[string]]::new()
 
@@ -61,7 +64,7 @@ function Invoke-CIPPStandardAssignmentFilterTemplate {
                 $filterobj = $Template
 
                 # Check if filter already exists
-                $CheckExisting = $existingFilters | Where-Object -Property displayName -EQ $filterobj.displayName
+                $CheckExisting = $existingFilters | Where-Object -Property displayName -EQ $filterobj.displayName | Select-Object -First 1
 
                 if (!$CheckExisting) {
                     Write-Information 'Creating assignment filter'
@@ -122,10 +125,8 @@ function Invoke-CIPPStandardAssignmentFilterTemplate {
     }
     if ($Settings.report -eq $true) {
         $MissingFilters = @(foreach ($Filter in $AssignmentFilterTemplates) {
-                # New-GraphPostRequest fills in %variables% on create, so the tenant holds the resolved name.
-                $FilterName = Get-CIPPTextReplacement -TenantFilter $Tenant -Text $Filter.displayName
-                if ($FilterName -notin $existingFilters.displayName -and $Filter.displayName -notin $CreatedFilters) {
-                    $FilterName
+                if ($Filter.displayName -notin $existingFilters.displayName -and $Filter.displayName -notin $CreatedFilters) {
+                    $Filter.displayName
                 }
             })
         $ExpectedValue = [PSCustomObject]@{ state = 'Configured correctly' }

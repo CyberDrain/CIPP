@@ -9,7 +9,7 @@ BeforeAll {
     function Write-LogMessage { [CmdletBinding()] param($API, $tenant, $message, $sev, $LogData) }
     function Get-NormalizedError { [CmdletBinding()] param($Message) $Message }
     function New-CIPPAssignmentFilter { [CmdletBinding()] param($FilterObject, $TenantFilter, $APIName, $ExecutingUser) }
-    function Get-CIPPTextReplacement { [CmdletBinding()] param($TenantFilter, $Text) $Text -replace '%tenantname%', 'Contoso' }
+    function Get-CIPPTextReplacement { [CmdletBinding()] param($TenantFilter, $Text, [switch]$EscapeForJson) $Text -replace '%tenantname%', 'Contoso' }
     . (Join-Path $RepoRoot 'Modules/CIPPStandards/Public/Standards/Invoke-CIPPStandardAssignmentFilterTemplate.ps1')
     $script:Tenant = 'contoso.onmicrosoft.com'
 }
@@ -47,6 +47,17 @@ Describe 'Invoke-CIPPStandardAssignmentFilterTemplate report' {
         Mock New-GraphGetRequest { [pscustomobject]@{ id = '1'; displayName = 'Contoso filter' } }
         Invoke-CIPPStandardAssignmentFilterTemplate -Tenant $script:Tenant -Settings $script:Settings
         $script:Current | Should -Be $script:Expected
+    }
+
+    It 'updates a filter with a variable in its name instead of creating it again, also when copies exist' {
+        $script:TemplateName = '%tenantname% filter'
+        $script:Settings.remediate = $true
+        Mock New-GraphGetRequest { '1', '2' | ForEach-Object { [pscustomobject]@{ id = $_; displayName = 'Contoso filter'; description = 'old' } } }
+        Mock New-GraphPostRequest { }
+        Mock New-CIPPAssignmentFilter { [pscustomobject]@{ Success = $true } }
+        Invoke-CIPPStandardAssignmentFilterTemplate -Tenant $script:Tenant -Settings $script:Settings
+        Should -Invoke New-CIPPAssignmentFilter -Times 0 -Exactly
+        Should -Invoke New-GraphPostRequest -Times 1 -Exactly -ParameterFilter { $type -eq 'PATCH' -and $uri -like '*/assignmentFilters/1' }
     }
 
     It 'reports a run that creates the filter as <Name>' -ForEach @(

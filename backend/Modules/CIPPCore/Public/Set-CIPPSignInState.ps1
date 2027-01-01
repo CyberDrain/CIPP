@@ -9,12 +9,14 @@ function Set-CIPPSignInState {
     )
 
     try {
+        # A guest's name holds '#EXT#', which must be escaped in the address.
+        $UserPath = [uri]::EscapeDataString($UserID)
         $body = @{
             accountEnabled = [bool]$AccountEnabled
         }
         $body = ConvertTo-Json -InputObject $body -Compress -Depth 5
-        $UserDetails = New-GraphGetRequest -uri "https://graph.microsoft.com/v1.0/users/$($UserID)?`$select=onPremisesSyncEnabled" -noPagination $true -tenantid $TenantFilter -verbose
-        $null = New-GraphPostRequest -uri "https://graph.microsoft.com/v1.0/users/$($UserID)" -tenantid $TenantFilter -type PATCH -body $body -verbose
+        $UserDetails = New-GraphGetRequest -uri "https://graph.microsoft.com/v1.0/users/$($UserPath)?`$select=onPremisesSyncEnabled" -noPagination $true -tenantid $TenantFilter -verbose
+        $null = New-GraphPostRequest -uri "https://graph.microsoft.com/v1.0/users/$($UserPath)" -tenantid $TenantFilter -type PATCH -body $body -verbose
         Write-LogMessage -headers $Headers -API $APIName -message "Successfully set account enabled state to $AccountEnabled for $UserID" -Sev 'Info' -tenant $TenantFilter
 
         if ($UserDetails.onPremisesSyncEnabled -eq $true) {

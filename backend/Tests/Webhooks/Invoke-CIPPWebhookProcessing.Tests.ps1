@@ -382,6 +382,13 @@ Describe 'Invoke-CippWebhookProcessing' {
             Should -Invoke Invoke-CIPPBecContainment -Times 0 -Exactly
         }
 
+        It 'looks a guest up by its escaped name' {
+            $script:Record.UserId = 'alice_fabrikam.com#EXT#@contoso.onmicrosoft.com'
+            Mock -CommandName Invoke-CIPPBecContainment -MockWith { }
+            Invoke-CippWebhookProcessing -TenantFilter 'contoso.com' -Data $script:Record -CIPPURL 'https://cipp.invalid'
+            Should -Invoke New-GraphGetRequest -Times 1 -Exactly -ParameterFilter { $uri -eq 'https://graph.microsoft.com/beta/users/alice_fabrikam.com%23EXT%23%40contoso.onmicrosoft.com' }
+        }
+
         It 'says Completed only when no step failed (<State>)' -ForEach @(
             @{ State = 'success'; Completed = $true }
             @{ State = 'error'; Completed = $false }

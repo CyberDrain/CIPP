@@ -11,13 +11,15 @@ function Set-CIPPResetPassword {
 
     try {
         $password = New-passwordString
+        # A guest's name holds '#EXT#', which must be escaped in the address.
+        $UserPath = [uri]::EscapeDataString($UserID)
 
-        $UserDetails = New-GraphGetRequest -uri "https://graph.microsoft.com/v1.0/users/$($UserID)?`$select=onPremisesSyncEnabled" -noPagination $true -tenantid $TenantFilter -verbose
+        $UserDetails = New-GraphGetRequest -uri "https://graph.microsoft.com/v1.0/users/$($UserPath)?`$select=onPremisesSyncEnabled" -noPagination $true -tenantid $TenantFilter -verbose
         $IsSynced = $UserDetails.onPremisesSyncEnabled -eq $true
 
         if ($IsSynced) {
             $ResetBody = @{ 'newPassword' = $password } | ConvertTo-Json -Compress
-            $null = New-GraphPostRequest -uri "https://graph.microsoft.com/beta/users/$($UserID)/authentication/methods/28c10230-6103-485e-b985-444c60001490/resetPassword" -tenantid $TenantFilter -type POST -body $ResetBody -verbose
+            $null = New-GraphPostRequest -uri "https://graph.microsoft.com/beta/users/$($UserPath)/authentication/methods/28c10230-6103-485e-b985-444c60001490/resetPassword" -tenantid $TenantFilter -type POST -body $ResetBody -verbose
         } else {
             $passwordProfile = @{
                 'passwordProfile' = @{
@@ -26,7 +28,7 @@ function Set-CIPPResetPassword {
                 }
             } | ConvertTo-Json -Compress
 
-            $null = New-GraphPostRequest -uri "https://graph.microsoft.com/v1.0/users/$($UserID)" -tenantid $TenantFilter -type PATCH -body $passwordProfile -verbose
+            $null = New-GraphPostRequest -uri "https://graph.microsoft.com/v1.0/users/$($UserPath)" -tenantid $TenantFilter -type PATCH -body $passwordProfile -verbose
         }
 
         #PWPush

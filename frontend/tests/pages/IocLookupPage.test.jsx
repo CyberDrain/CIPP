@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '../test-utils'
-import { api, getResult, postResult } from '../mocks/api-call'
+import { api, getResult, paginatedResult, postResult } from '../mocks/api-call'
 
 const tableProps = vi.hoisted(() => ({ current: null }))
 
@@ -46,8 +46,11 @@ const enter = (text) =>
 
 beforeEach(() => {
   api.get = getResult({ data: [] })
+  api.paginated = paginatedResult()
   api.post = postResult()
 })
+const daysAgo = (days) =>
+  new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
 
 describe('IOC Lookup page', () => {
   it('lists lookups and offers to view results, search again and delete', () => {
@@ -96,15 +99,22 @@ describe('IOC Lookup page', () => {
   })
 
   it('fills in the name and indicators of a published incident when one is picked', async () => {
-    api.get = getResult({
-      data: [
-        {
-          id: 'mspbots-2026-12',
-          name: 'MSPbots (December 2026)',
-          summary: 'Activity through the MSPbots integration.',
-          indicators: ['192.34.22.4', 'AppName: MSPbots'],
-        },
-      ],
+    // the incident picker reads the collection page by page; ListIocCollection answers with a list
+    api.paginated = paginatedResult([], {
+      data: {
+        pages: [
+          [
+            {
+              id: 'mspbots-2026-12',
+              name: 'MSPbots (December 2026)',
+              summary: 'Activity through the MSPbots integration.',
+              start: daysAgo(10),
+              end: daysAgo(9),
+              indicators: ['192.34.22.4', 'AppName: MSPbots'],
+            },
+          ],
+        ],
+      },
     })
     open()
     fireEvent.mouseDown(
@@ -122,8 +132,14 @@ describe('IOC Lookup page', () => {
       screen.getByText('Looking for 1 IP address, 1 app name')
     ).toBeVisible()
     expect(
-      screen.getByText('Activity through the MSPbots integration.')
+      screen.getByText(
+        /^Activity through the MSPbots integration\. Reported activity: /
+      )
     ).toBeVisible()
+    // the search starts at least a day before the reported start
+    expect(
+      screen.getByRole('combobox', { name: 'How far back to search' }).value
+    ).toBe('Last 14 days')
 
     enter('192.34.22.4\n47.74.8.171')
     fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), {

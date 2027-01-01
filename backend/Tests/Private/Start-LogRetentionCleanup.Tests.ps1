@@ -15,6 +15,7 @@ BeforeAll {
     function Get-CIPPAzDataTableEntity { param($TableName, $Filter) }
     function Get-AzDataTableEntity { param($TableName, $Filter, $Property, $First) }
     function Remove-CIPPAzDataTableEntity { param($TableName, $Entity, [switch]$Force) }
+    function Remove-AzDataTableEntity { param($TableName, $Entity, [switch]$Force) }
     function Write-LogMessage { param($API, $message, $Sev, $LogData) }
     function Get-CippException { param($Exception) @{ NormalizedError = "$Exception" } }
 
@@ -27,6 +28,7 @@ Describe 'Start-LogRetentionCleanup' {
         Mock Get-CIPPAzDataTableEntity { $null }
         Mock Get-AzDataTableEntity { @() }
         Mock Remove-CIPPAzDataTableEntity {}
+        Mock Remove-AzDataTableEntity {}
         Mock Write-LogMessage {}
     }
 
@@ -48,7 +50,7 @@ Describe 'Start-LogRetentionCleanup' {
         Should -Invoke Test-CIPPRerun -ParameterFilter { $Interval -eq 82800 }
     }
 
-    It 'keeps deleting while full batches come back' {
+    It 'keeps deleting raw rows while full batches come back' {
         $script:Calls = 0
         Mock Get-AzDataTableEntity -ParameterFilter { $TableName -eq 'AuditLogCoverage' } { @() }
         Mock Get-AzDataTableEntity -ParameterFilter { $TableName -eq 'CippLogs' } {
@@ -57,7 +59,8 @@ Describe 'Start-LogRetentionCleanup' {
             1..$Size | ForEach-Object { [pscustomobject]@{ PartitionKey = '20200101'; RowKey = "$_" } }
         }
         Start-LogRetentionCleanup
-        Should -Invoke Remove-CIPPAzDataTableEntity -Times 2 -Exactly
+        Should -Invoke Remove-AzDataTableEntity -Times 2 -Exactly -ParameterFilter { $TableName -eq 'CippLogs' }
+        Should -Invoke Remove-CIPPAzDataTableEntity -Times 0 -Exactly -ParameterFilter { $TableName -eq 'CippLogs' }
         Should -Invoke Write-LogMessage -ParameterFilter { $message -like 'Deleted 5010 old log entries in 2 batch*' }
     }
 

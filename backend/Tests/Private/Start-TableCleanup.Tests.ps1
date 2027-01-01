@@ -20,7 +20,7 @@ Describe 'Start-TableCleanup Graph request cache tables' {
     It 'adds a 24 hour, keys-only, 1000-row rule for each Graph cache table and none for fixed cache tables' {
         Start-TableCleanup
         Should -Invoke Start-CIPPOrchestrator -Times 1 -Exactly -ParameterFilter {
-            $Rules = @($InputObject.Batch | Where-Object { $_.RawDelete })
+            $Rules = @($InputObject.Batch | Where-Object { $_.RawDelete -and $_.TableName -like 'cache*' })
             $Cutoff = (Get-Date).AddHours(-24).ToUniversalTime().ToString('yyyy-MM-ddTHH')
             $Rules.Count -eq 2 -and
             ($Rules.TableName -join ',') -eq 'cacheusers,cacheauditLogssignInsfilteripAddresseq1' -and
@@ -29,11 +29,19 @@ Describe 'Start-TableCleanup Graph request cache tables' {
         }
     }
 
+    It 'deletes day-partitioned history raw, since a partition range already returns every part row' {
+        Start-TableCleanup
+        Should -Invoke Start-CIPPOrchestrator -Times 1 -Exactly -ParameterFilter {
+            $Rules = @($InputObject.Batch | Where-Object { $_.TableName -in 'TableStatistics', 'AlertRunHistory' })
+            $Rules.Count -eq 2 -and @($Rules | Where-Object { $_.RawDelete -and $_.DataTableProps.Filter -like 'PartitionKey lt *' }).Count -eq 2
+        }
+    }
+
     It 'still queues the other cleanup rules when listing tables fails' {
         Mock Get-AzDataTable { throw 'boom' }
         Start-TableCleanup 3>$null
         Should -Invoke Start-CIPPOrchestrator -Times 1 -Exactly -ParameterFilter {
-            @($InputObject.Batch | Where-Object { $_.RawDelete }).Count -eq 0 -and @($InputObject.Batch | Where-Object { $_.TableName -eq 'CippReportingDB' }).Count -eq 1
+            @($InputObject.Batch | Where-Object { $_.RawDelete -and $_.TableName -like 'cache*' }).Count -eq 0 -and @($InputObject.Batch | Where-Object { $_.TableName -eq 'CippReportingDB' }).Count -eq 1
         }
     }
 }

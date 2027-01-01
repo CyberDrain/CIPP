@@ -74,7 +74,8 @@ function Start-LogRetentionCleanup {
 
                 if ($OldLogs -and ($OldLogs | Measure-Object).Count -gt 0) {
                     $BatchCount = ($OldLogs | Measure-Object).Count
-                    Remove-CIPPAzDataTableEntity @CippLogsTable -Entity $OldLogs -Force
+                    # The partition range returns part rows with their roots, so a raw delete needs no per-row part lookup
+                    Remove-AzDataTableEntity @CippLogsTable -Entity $OldLogs -Force
                     $TotalDeletedCount += $BatchCount
                     Write-Information "Batch $BatchNumber`: Deleted $BatchCount log entries"
 

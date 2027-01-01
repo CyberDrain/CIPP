@@ -291,6 +291,7 @@ function Start-TableCleanup {
             FunctionName   = 'TableCleanupTask'
             Type           = 'CleanupRule'
             TableName      = 'TableStatistics'
+            RawDelete      = $true
             DataTableProps = @{
                 Filter   = "PartitionKey lt '$((Get-Date).AddDays(-90).ToUniversalTime().ToString('yyyyMMdd'))'"
                 First    = 10000
@@ -299,9 +300,11 @@ function Start-TableCleanup {
         }
         @{
             # Scripted alert run history, one partition per UTC day. The range leaves the 'LastRun' markers alone.
+            # A partition range returns part rows with their roots, so raw deletes need no per-row part lookup.
             FunctionName   = 'TableCleanupTask'
             Type           = 'CleanupRule'
             TableName      = 'AlertRunHistory'
+            RawDelete      = $true
             DataTableProps = @{
                 Filter   = "PartitionKey lt '$((Get-Date).AddDays(-30).ToUniversalTime().ToString('yyyyMMdd'))'"
                 First    = 10000

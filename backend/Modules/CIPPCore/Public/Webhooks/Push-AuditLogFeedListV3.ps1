@@ -37,6 +37,14 @@ function Push-AuditLogFeedListV3 {
     # '<tenant id>|<content type>' -> the feed's listing state.
     $Feeds = @{}
     foreach ($Query in $Queries) { $Feeds['{0}|{1}' -f $Query.TenantId, $Query.ContentType] = @{ Query = $Query; Blobs = 0; Listed = $false; Failure = $null; Subscribed = $false } }
+    # Tenant id -> the earliest window start of its feeds, and the blob keys already on its partition from there on. One
+    # partition holds every content type's blobs, so the keys are read once per tenant, when a listing first returns blobs.
+    $ListFrom = @{}
+    foreach ($Query in $Queries) {
+        $TenantId = [string]$Query.TenantId
+        if (-not $ListFrom.ContainsKey($TenantId) -or $Query.StartTime -lt $ListFrom[$TenantId]) { $ListFrom[$TenantId] = $Query.StartTime }
+    }
+    $KnownByTenant = @{}
     try {
         Get-CIPPAuditLogContent -Queries $Queries -ListOnly -MaxConcurrency 20 | ForEach-Object {
             $Feed = $Feeds['{0}|{1}' -f $_.TenantId, $_.ContentType]
@@ -66,15 +74,20 @@ function Push-AuditLogFeedListV3 {
             if ($_.Error) { $Feed.Failure ??= @{ Code = $_.ErrorCode; Message = $_.Error }; return }
             # The range is listed again until its start passes it, so a blob already on the table (pending, or done and kept
             # until then) is left alone.
-            if ($null -eq $Feed.Known) {
-                $Feed.Known = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
-                $SafeTenant = ConvertTo-CIPPODataFilterValue -Value ([string]$Feed.Query.TenantId) -Type String
-                foreach ($Existing in @(Get-CIPPAzDataTableEntity @BlobTable -Filter ("PartitionKey eq '{0}' and RowKey ge '{1:D19}'" -f $SafeTenant, $Feed.Query.StartTime.Ticks) -Property @('PartitionKey', 'RowKey'))) { [void]$Feed.Known.Add([string]$Existing.RowKey) }
+            if ($_.Complete) { $Feed.Listed = $true }
+            if (@($_.Blobs).Count -eq 0) { return }
+            $TenantId = [string]$Feed.Query.TenantId
+            $Known = $KnownByTenant[$TenantId]
+            if ($null -eq $Known) {
+                $Known = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+                $SafeTenant = ConvertTo-CIPPODataFilterValue -Value $TenantId -Type String
+                foreach ($Existing in @(Get-CIPPAzDataTableEntity @BlobTable -Filter ("PartitionKey eq '{0}' and RowKey ge '{1:D19}'" -f $SafeTenant, $ListFrom[$TenantId].Ticks) -Property @('PartitionKey', 'RowKey'))) { [void]$Known.Add([string]$Existing.RowKey) }
+                $KnownByTenant[$TenantId] = $Known
             }
             $Rows = @(foreach ($Blob in $_.Blobs) {
                     $Created = if ($Blob.contentCreated) { ([datetimeoffset]$Blob.contentCreated).UtcDateTime } else { $Feed.Query.StartTime }
                     $Key = '{0:D19}${1}' -f $Created.Ticks, $Blob.contentId
-                    if (-not $Feed.Known.Add($Key)) { continue }
+                    if (-not $Known.Add($Key)) { continue }
                     @{
                         PartitionKey = [string]$Feed.Query.TenantId; RowKey = $Key
                         TenantFilter = [string]$Feed.Query.TenantFilter; ContentType = [string]$Feed.Query.ContentType; ContentUri = [string]$Blob.contentUri
@@ -85,7 +98,6 @@ function Push-AuditLogFeedListV3 {
                 Add-CIPPAzDataTableEntity @BlobTable -Entity $Rows
                 $Feed.Blobs += $Rows.Count
             }
-            if ($_.Complete) { $Feed.Listed = $true }
         }
     } catch {
         foreach ($Feed in $Feeds.Values) { $Feed.Failure ??= @{ Code = 'Listing'; Message = $_.Exception.Message } }

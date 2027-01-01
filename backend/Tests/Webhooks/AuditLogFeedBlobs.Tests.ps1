@@ -112,6 +112,37 @@ Describe 'Push-AuditLogFeedListV3' {
         @($Cursors.PartitionKey | Sort-Object -Unique) | Should -Be @('Audit.AzureActiveDirectory', 'Audit.Exchange')
     }
 
+    It 'reads a tenant''s blob keys once, from its earliest window, however many of its feeds and pages return blobs' {
+        $Early = Get-Minute ([datetime]::UtcNow.AddHours(-1.5))
+        $script:Pages = { param($Queries) foreach ($Query in $Queries) { foreach ($Page in 1, 2) { [pscustomobject]@{ TenantFilter = $Query.TenantFilter; TenantId = $Query.TenantId; ContentType = $Query.ContentType; Complete = $Page -eq 2; Blobs = @([pscustomobject]@{ contentId = "c-$($Query.ContentType)-$Page"; contentUri = 'https://manage.office.com/b'; contentCreated = '2026-10-24T10:00:00Z' }) } } } }
+        Mock Get-CIPPAzDataTableEntity {}
+        Push-AuditLogFeedListV3 -Item ([pscustomobject]@{ Tenants = @(
+                    [pscustomobject]@{ TenantFilter = 'a.com'; TenantId = 'id-a'; ContentTypes = @('Audit.Exchange', 'Audit.AzureActiveDirectory'); Cursors = @{ 'Audit.AzureActiveDirectory' = @{ ListedThroughUtc = $Early } } }
+                    [pscustomobject]@{ TenantFilter = 'b.com'; TenantId = 'id-b'; ContentTypes = @('Audit.Exchange'); Cursors = @{} }
+                ) })
+        Should -Invoke Get-CIPPAzDataTableEntity -Times 2 -Exactly -ParameterFilter { $TableName -eq 'AuditLogFeedBlobs' }
+        Should -Invoke Get-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { $TableName -eq 'AuditLogFeedBlobs' -and $Filter -eq ("PartitionKey eq 'id-a' and RowKey ge '{0:D19}'" -f $Early.Ticks) }
+        @($script:Writes.Where({ $_.Table -eq 'AuditLogFeedBlobs' }).Entity) | Should -HaveCount 6
+    }
+
+    It 'reads no blob keys for a listing with no blobs, and still moves the feed on' {
+        $script:Pages = { param($Queries) foreach ($Query in $Queries) { [pscustomobject]@{ TenantFilter = $Query.TenantFilter; TenantId = $Query.TenantId; ContentType = $Query.ContentType; Complete = $true; Blobs = @() } } }
+        Mock Get-CIPPAzDataTableEntity {}
+        Push-AuditLogFeedListV3 -Item ([pscustomobject]@{ Tenants = @([pscustomobject]@{ TenantFilter = 'a.com'; TenantId = 'id-a'; ContentTypes = @('Audit.Exchange', 'Audit.General'); Cursors = @{} }) })
+        Should -Invoke Get-CIPPAzDataTableEntity -Times 0 -Exactly
+        @($script:Writes.Where({ $_.Table -eq 'AuditLogFeedBlobs' })) | Should -HaveCount 0
+        $Cursors = @($script:Writes.Where({ $_.Table -eq 'AuditLogFeedCursor' }).Entity)
+        $Cursors | Should -HaveCount 2
+        @($Cursors.Where({ $_.ListedThroughUtc })) | Should -HaveCount 2
+    }
+
+    It 'skips a blob already on the table, whichever feed of the tenant wrote it' {
+        $Key = '{0:D19}$c-Audit.Exchange' -f ([datetime]'2026-10-24T10:00:00Z').ToUniversalTime().Ticks
+        Mock Get-CIPPAzDataTableEntity { [pscustomobject]@{ PartitionKey = 'id-a'; RowKey = $Key } }
+        Push-AuditLogFeedListV3 -Item ([pscustomobject]@{ Tenants = @([pscustomobject]@{ TenantFilter = 'a.com'; TenantId = 'id-a'; ContentTypes = @('Audit.Exchange', 'Audit.AzureActiveDirectory'); Cursors = @{} }) })
+        @($script:Writes.Where({ $_.Table -eq 'AuditLogFeedBlobs' }).Entity.RowKey) | Should -Be @('{0:D19}$c-Audit.AzureActiveDirectory' -f ([datetime]'2026-10-24T10:00:00Z').ToUniversalTime().Ticks)
+    }
+
     It 'lists from ListedThroughUtc and moves it to the end of the window once the listing is complete' {
         $Listed = Get-Minute ([datetime]::UtcNow.AddHours(-2))
         Push-AuditLogFeedListV3 -Item ([pscustomobject]@{ Tenants = @([pscustomobject]@{ TenantFilter = 'a.com'; TenantId = 'id-a'; ContentTypes = @('Audit.Exchange'); Cursors = @{ 'Audit.Exchange' = @{ LastEndUtc = [datetime]::UtcNow.AddHours(-5); ListedThroughUtc = $Listed } } }) })

@@ -1,5 +1,8 @@
 import { useEffect } from 'react'
 import { useRouter } from 'next/router'
+import Link from 'next/link'
+import { Button, Container } from '@mui/material'
+import { CippIcons } from '../../../../utils/icon-registry'
 import { useForm } from 'react-hook-form'
 import CippFormPage from '../../../../components/CippFormPages/CippFormPage'
 import {
@@ -44,26 +47,39 @@ const Page = () => {
   ])
 
   return (
-    <CippFormPage
-      resetForm={false}
-      queryKey="ListAudienceTemplates*"
-      formControl={formControl}
-      title="Audience"
-      formPageType="Edit"
-      postUrl="/api/AddAudienceTemplate"
-      isFetching={audiences.isFetching || properties.isFetching}
-      customDataformatter={(values) =>
-        audienceFormToBody(values, properties.data ?? [])
-      }
-    >
-      <CippAudienceForm
+    <>
+      <Container maxWidth="lg" sx={{ mb: 1 }}>
+        <Button
+          component={Link}
+          href="/identity/administration/audiences"
+          color="inherit"
+          size="small"
+          startIcon={<CippIcons.ArrowBack fontSize="small" />}
+        >
+          Back to Audiences
+        </Button>
+      </Container>
+      <CippFormPage
+        resetForm={false}
+        queryKey="ListAudienceTemplates*"
         formControl={formControl}
-        properties={properties.data ?? []}
-        audiences={audiences.data ?? []}
-        audienceId={id}
-        editing
-      />
-    </CippFormPage>
+        title="Audience"
+        formPageType="Edit"
+        postUrl="/api/AddAudienceTemplate"
+        isFetching={audiences.isFetching || properties.isFetching}
+        customDataformatter={(values) =>
+          audienceFormToBody(values, properties.data ?? [])
+        }
+      >
+        <CippAudienceForm
+          formControl={formControl}
+          properties={properties.data ?? []}
+          audiences={audiences.data ?? []}
+          audienceId={id}
+          editing
+        />
+      </CippFormPage>
+    </>
   )
 }
 

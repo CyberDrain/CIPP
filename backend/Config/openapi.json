@@ -20381,7 +20381,14 @@
                     "type": "string"
                   },
                   "standard": {
-                    "type": "string"
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "standardType": {
+                    "type": "string",
+                    "description": "Runs every configured instance of one standard, such as AudienceTemplate for every audience."
                   },
                   "templateId": {
                     "type": "string"

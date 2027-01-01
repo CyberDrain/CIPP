@@ -68,7 +68,25 @@ function Get-CIPPTenantAlignment {
             $Tenants = Get-Tenants -IncludeErrors
             $AllStandards | Where-Object { $_.PartitionKey -in $Tenants.defaultDomainName }
         }
-        $TagTemplates = Get-CIPPAzDataTableEntity @TemplateTable -Filter "PartitionKey eq 'IntuneTemplate'"
+        # Only ids and Package are read, so the template JSON is left on the table. Projected without split markers, a split
+        # template arrives as raw rows: each part row is folded into its root, the root's values first.
+        $TemplateRows = @{}
+        foreach ($Partition in 'IntuneTemplate', 'CATemplate', 'IntuneReusableSettingTemplate') {
+            $ById = [ordered]@{}
+            foreach ($Row in Get-CIPPAzDataTableEntity @TemplateTable -Filter "PartitionKey eq '$Partition'" -Property @('PartitionKey', 'RowKey', 'GUID', 'Package')) {
+                $Id = $Row.RowKey -replace '-part\d+$'
+                $Template = $ById[$Id]
+                if ($null -eq $Template) {
+                    $Template = [PSCustomObject]@{ RowKey = $Id; GUID = $null; Package = $null }
+                    $ById[$Id] = $Template
+                }
+                $IsRoot = $Row.RowKey -ceq $Id
+                if ($Row.GUID -and ($IsRoot -or -not $Template.GUID)) { $Template.GUID = $Row.GUID }
+                if ($Row.Package -and ($IsRoot -or -not $Template.Package)) { $Template.Package = $Row.Package }
+            }
+            $TemplateRows[$Partition] = @($ById.Values)
+        }
+        $TagTemplates = $TemplateRows['IntuneTemplate']
         # Build a hashtable indexed by Package for O(1) tag lookup
         $TemplatesByPackage = @{}
         foreach ($t in $TagTemplates) {
@@ -79,7 +97,7 @@ function Get-CIPPTenantAlignment {
                 $TemplatesByPackage[$t.Package].Add($t)
             }
         }
-        $CATagTemplates = Get-CIPPAzDataTableEntity @TemplateTable -Filter "PartitionKey eq 'CATemplate'"
+        $CATagTemplates = $TemplateRows['CATemplate']
         $CATemplatesByPackage = @{}
         foreach ($t in $CATagTemplates) {
             if ($t.Package) {
@@ -108,7 +126,7 @@ function Get-CIPPTenantAlignment {
         }
         $KnownIntuneTemplateIds = Get-TemplateIdSet -Rows $TagTemplates
         $KnownCATemplateIds = Get-TemplateIdSet -Rows $CATagTemplates
-        $KnownReusableTemplateIds = Get-TemplateIdSet -Rows (Get-CIPPAzDataTableEntity @TemplateTable -Filter "PartitionKey eq 'IntuneReusableSettingTemplate'")
+        $KnownReusableTemplateIds = Get-TemplateIdSet -Rows $TemplateRows['IntuneReusableSettingTemplate']
         function Get-MissingTemplateMessage {
             param([string]$Kind, $Reference, [System.Collections.Generic.HashSet[string]]$KnownIds)
             $Id = [string]$Reference.value

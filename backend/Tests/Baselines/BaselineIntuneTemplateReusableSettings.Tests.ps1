@@ -18,6 +18,7 @@ BeforeAll {
     foreach ($Name in 'Get-CIPPIntuneTemplateType', 'Get-CIPPIntunePolicyName', 'Repair-CIPPIntuneTemplateNesting', 'Compare-CIPPIntuneObject', 'Find-CIPPFuzzyPolicyMatch', 'Get-CIPPLevenshteinDistance') {
         Get-ChildItem $Core -Recurse -Filter "$Name.ps1" | ForEach-Object { . $_.FullName }
     }
+    . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/ConvertTo-CIPPODataFilterValue.ps1')
     . (Join-Path $RepoRoot 'Modules/CIPPBaselines/Public/PrepareHooks/Get-CIPPBaselineIntuneTemplateState.ps1')
 
     $script:Tpl1 = '11111111-1111-4111-8111-111111111111'

@@ -651,6 +651,7 @@ Describe 'Invoke-CIPPBaselineQuarantineRequestAlert' {
 
 Describe 'Invoke-CIPPBaselineIntuneTemplate assignment mode' {
     BeforeAll {
+        . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/ConvertTo-CIPPODataFilterValue.ps1')
         . (Join-Path $script:RepoRoot 'Modules/CIPPBaselines/Public/Executors/Invoke-CIPPBaselineIntuneTemplate.ps1')
         . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Get-CIPPIntuneAssignTarget.ps1')
         function Get-CippTable { param($tablename) @{} }

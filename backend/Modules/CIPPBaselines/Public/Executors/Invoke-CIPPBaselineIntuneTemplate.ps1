@@ -23,7 +23,9 @@ function Invoke-CIPPBaselineIntuneTemplate {
 
     $TemplateRef = "$($Remediate.intuneTemplate)"
     $Table = Get-CippTable -tablename 'templates'
-    $TemplateRow = Get-CIPPAzDataTableEntity @Table -Filter "PartitionKey eq 'IntuneTemplate'" | Where-Object { $_.RowKey -like "$TemplateRef*" } | Select-Object -First 1
+    # A RowKey range reads only the template, and its split part rows, instead of the whole partition
+    $SafeRef = ConvertTo-CIPPODataFilterValue -Value $TemplateRef
+    $TemplateRow = Get-CIPPAzDataTableEntity @Table -Filter "PartitionKey eq 'IntuneTemplate' and RowKey ge '$SafeRef' and RowKey lt '$SafeRef~'" | Select-Object -First 1
     if (-not $TemplateRow) { throw "Intune template '$TemplateRef' was not found in the template store." }
     $Template = Repair-CIPPIntuneTemplateNesting -Template ($TemplateRow.JSON | ConvertFrom-Json -Depth 100) -Table $Table
 

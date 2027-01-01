@@ -122,9 +122,38 @@ function Add-CIPPDbItem {
     }
 
     end {
+        $CountRows = 0
+        if ($Count.IsPresent -or $AddCount.IsPresent) {
+            $NewCount = $TotalProcessed + $Batch.Count
+            # The existing count row is read when appending (to add to its count) and when this call
+            # sampled no rows (a count-only call after the rows went in separately), so a shape
+            # already recorded is kept rather than wiped.
+            $ExistingCount = $null
+            if ($Append.IsPresent -or $ShapeFields.PSBase.Count -eq 0) {
+                $Filter = "PartitionKey eq '{0}' and RowKey eq '{1}-Count'" -f (ConvertTo-CIPPODataFilterValue -Value $TenantFilter), (ConvertTo-CIPPODataFilterValue -Value $Type)
+                $ExistingCount = Get-CIPPAzDataTableEntity @Table -Filter $Filter
+            }
+            if ($Append.IsPresent -and $ExistingCount.DataCount) { $NewCount += [int]$ExistingCount.DataCount }
+            if (($Append.IsPresent -or $ShapeFields.PSBase.Count -eq 0) -and $ExistingCount.Shape) {
+                try {
+                    foreach ($Known in @((ConvertFrom-Json -InputObject "$($ExistingCount.Shape)").fields)) {
+                        if ($Known.name -and -not $ShapeFields.Contains([string]$Known.name)) { $ShapeFields[[string]$Known.name] = [string]$Known.type }
+                    }
+                } catch { Write-Verbose "Unreadable shape on $Type-Count; recording afresh." }
+            }
+            $ShapeJson = ConvertTo-Json -InputObject @{
+                fields    = @(foreach ($Name in $ShapeFields.PSBase.Keys) { @{ name = $Name; type = $ShapeFields[$Name] } })
+                sampledAt = (Get-Date).ToUniversalTime().ToString('o')
+            } -Depth 5 -Compress
+            # Rides in the final data batch (same partition); the CippCounts copy lets count reads skip the data rows
+            $Batch.Add(@{ PartitionKey = $TenantFilter; RowKey = "$Type-Count"; DataCount = [int]$NewCount; Type = $Type; Shape = [string]$ShapeJson })
+            $Batch.Add(@{ PartitionKey = 'CippCounts'; RowKey = "$Type|$TenantFilter"; Tenant = $TenantFilter; DataCount = [int]$NewCount; Type = $Type; Shape = [string]$ShapeJson })
+            $CountRows = 2
+        }
+
         if ($Batch.Count -gt 0) {
             $null = Add-CIPPAzDataTableEntity @Table -Entity $Batch.ToArray() -Force
-            $TotalProcessed += $Batch.Count
+            $TotalProcessed += $Batch.Count - $CountRows
         }
 
         # Clean up orphaned rows (entities that no longer exist in the new dataset).
@@ -166,35 +195,6 @@ function Add-CIPPDbItem {
                     $null = Remove-AzDataTableEntity @Table -Entity $Orphans -Force
                 }
             }
-        }
-
-        if ($Count.IsPresent -or $AddCount.IsPresent) {
-            $NewCount = $TotalProcessed
-            # The existing count row is read when appending (to add to its count) and when this call
-            # sampled no rows (a count-only call after the rows went in separately), so a shape
-            # already recorded is kept rather than wiped.
-            $ExistingCount = $null
-            if ($Append.IsPresent -or $ShapeFields.PSBase.Count -eq 0) {
-                $Filter = "PartitionKey eq '{0}' and RowKey eq '{1}-Count'" -f (ConvertTo-CIPPODataFilterValue -Value $TenantFilter), (ConvertTo-CIPPODataFilterValue -Value $Type)
-                $ExistingCount = Get-CIPPAzDataTableEntity @Table -Filter $Filter
-            }
-            if ($Append.IsPresent -and $ExistingCount.DataCount) { $NewCount += [int]$ExistingCount.DataCount }
-            if (($Append.IsPresent -or $ShapeFields.PSBase.Count -eq 0) -and $ExistingCount.Shape) {
-                try {
-                    foreach ($Known in @((ConvertFrom-Json -InputObject "$($ExistingCount.Shape)").fields)) {
-                        if ($Known.name -and -not $ShapeFields.Contains([string]$Known.name)) { $ShapeFields[[string]$Known.name] = [string]$Known.type }
-                    }
-                } catch { Write-Verbose "Unreadable shape on $Type-Count; recording afresh." }
-            }
-            $ShapeJson = ConvertTo-Json -InputObject @{
-                fields    = @(foreach ($Name in $ShapeFields.PSBase.Keys) { @{ name = $Name; type = $ShapeFields[$Name] } })
-                sampledAt = (Get-Date).ToUniversalTime().ToString('o')
-            } -Depth 5 -Compress
-            # The CippCounts copy lets count reads skip the data rows; '<Type>|<tenant>' keeps a type's counts together
-            $null = Add-CIPPAzDataTableEntity @Table -Entity @(
-                @{ PartitionKey = $TenantFilter; RowKey = "$Type-Count"; DataCount = [int]$NewCount; Type = $Type; Shape = [string]$ShapeJson }
-                @{ PartitionKey = 'CippCounts'; RowKey = "$Type|$TenantFilter"; Tenant = $TenantFilter; DataCount = [int]$NewCount; Type = $Type; Shape = [string]$ShapeJson }
-            ) -Force
         }
 
         Write-LogMessage -API 'CIPPDbItem' -tenant $TenantFilter -message "Added $TotalProcessed items of type $Type" -sev Debug

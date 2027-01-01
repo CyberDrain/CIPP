@@ -55,8 +55,10 @@ Describe 'Set-CIPPDBCacheDefenderCVEs flush semantics' {
         # selecting it.
         function Get-DataBatches {
             $Result = [System.Collections.Generic.List[object]]::new()
+            # The count rows ride in the last data batch; keep only the data rows of each write
             foreach ($Write in $script:Writes) {
-                if ($Write[0].RowKey -notlike '*-Count') { $Result.Add($Write) }
+                $DataRows = @(foreach ($E in $Write) { if ($E.RunId) { $E } })
+                if ($DataRows.Count) { $Result.Add($DataRows) }
             }
             # ,$Result — a bare return would unroll the list and, for a single batch,
             # hand back the batch array itself.
@@ -143,7 +145,7 @@ Describe 'Set-CIPPDBCacheDefenderCVEs flush semantics' {
         # drifts, only the foreign row may go.
         Mock -CommandName Get-CIPPAzDataTableEntity -MockWith {
             $OwnRows = foreach ($Write in $script:Writes) {
-                foreach ($E in $Write) { if ($E.RowKey -notlike '*-Count') { $E } }
+                foreach ($E in $Write) { if ($E.RunId) { $E } }
             }
             @([pscustomobject]@{ PartitionKey = 'contoso.onmicrosoft.com'; RowKey = 'DefenderCVEs-from-earlier-run'; ETag = '*' }) + @($OwnRows)
         }

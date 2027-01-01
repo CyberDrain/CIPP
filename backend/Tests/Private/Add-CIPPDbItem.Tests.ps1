@@ -77,7 +77,7 @@ Describe 'Add-CIPPDbItem authoritative empty collections' {
                     RowKey       = 'IntuneIntents-earlier-run'
                     ETag         = '*'
                 }
-            ) + @($script:Flushed | Where-Object { $_.RowKey -ne 'IntuneIntents-Count' })
+            ) + @($script:Flushed | Where-Object { $_.PartitionKey -eq 'contoso.onmicrosoft.com' -and $_.RowKey -ne 'IntuneIntents-Count' })
         }
 
         $Policy = [PSCustomObject]@{ id = 'new-policy'; displayName = 'New policy' }
@@ -152,6 +152,34 @@ Describe 'Add-CIPPDbItem authoritative empty collections' {
         )
 
         @($script:Flushed | Where-Object { $_.RowKey -ne 'ExoPhishSimUrlAllowItems-Count' }).Count | Should -Be 2
+    }
+}
+
+Describe 'Add-CIPPDbItem count row' {
+    BeforeEach {
+        Mock Write-LogMessage {}
+        Mock Get-CIPPAzDataTableEntity {}
+        Mock Remove-AzDataTableEntity {}
+        $script:Calls = [System.Collections.Generic.List[object]]::new()
+        Mock Add-CIPPAzDataTableEntity { $script:Calls.Add(@($Entity)) }
+    }
+
+    It 'rides in the last data batch (<Rows> rows)' -ForEach @(
+        @{ Rows = 1; Calls = 1; LastData = 1 }
+        @{ Rows = 137; Calls = 2; LastData = 37 }
+        @{ Rows = 100; Calls = 2; LastData = 0 }
+        @{ Rows = 0; Calls = 1; LastData = 0 }
+    ) {
+        $Data = @(foreach ($i in 1..$Rows) { if ($Rows) { [PSCustomObject]@{ id = "p$i" } } })
+        Add-CIPPDbItem -TenantFilter 'contoso.onmicrosoft.com' -Type 'Policies' -Data $Data -AddCount -ClearOnEmpty
+
+        $script:Calls.Count | Should -Be $Calls
+        $Last = $script:Calls[-1]
+        @($Last | Where-Object { $_.RunId }).Count | Should -Be $LastData
+        $Last[-2].RowKey | Should -Be 'Policies-Count'
+        $Last[-2].DataCount | Should -Be $Rows
+        $Last[-1].PartitionKey | Should -Be 'CippCounts'
+        @($script:Calls | ForEach-Object { $_ } | Where-Object { $_.RowKey -eq 'Policies-Count' }).Count | Should -Be 1
     }
 }
 

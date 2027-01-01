@@ -754,9 +754,11 @@ function Invoke-EditGroup {
         }
     }
 
+    # Each change reports on its own line, and a failed one starts with one of these
+    $Failed = @($Results).Where({ $_ -match '^(Error - |Failed to |You cannot )' }).Count
     $body = @{'Results' = @($Results) }
     return ([HttpResponseContext]@{
-            StatusCode = [HttpStatusCode]::OK
+            StatusCode = Get-CippBulkStatusCode -Total $Results.Count -Failed $Failed
             Body       = $Body
         })
 

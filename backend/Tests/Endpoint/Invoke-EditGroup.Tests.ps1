@@ -55,6 +55,7 @@ BeforeAll {
     if (-not $MailboxPermissionPath) { throw 'Could not locate Set-CIPPMailboxPermission.ps1 under Modules/' }
     . $MailboxPermissionPath
 
+    . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Get-CippBulkStatusCode.ps1')
     . $FunctionPath
 
     # The Edit Group page posts the group as an autocomplete option carrying its type.
@@ -261,6 +262,7 @@ Describe 'Invoke-EditGroup - membership' {
             $Response = Invoke-EditGroup -Request $Request
 
             $Response.Body.Results | Should -Contain 'Success - Added member sseck@contoso.com to All Office group'
+            $Response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::OK)
         }
 
         It 'renders a structured Graph error as its message, not as a hashtable dump' {
@@ -304,6 +306,7 @@ Describe 'Invoke-EditGroup - membership' {
             $Response = Invoke-EditGroup -Request $Request
 
             $Response.Body.Results | Should -Contain 'Error - Failed to add member sseck@contoso.com to All Office group: Cannot Update a mail-enabled security groups and or distribution list.'
+            $Response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::InternalServerError)
         }
     }
 

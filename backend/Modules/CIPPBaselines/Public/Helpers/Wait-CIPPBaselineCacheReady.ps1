@@ -92,8 +92,13 @@ function Wait-CIPPBaselineCacheReady {
         Add-CIPPAzDataTableEntity @LockTable -Entity @{ PartitionKey = $LockPartition; RowKey = $LockKey; LockedAt = $Now; RunId = "$RunId" }
         $Claimed = $true
     } catch {
+        $ClaimError = $_.Exception.Message
         $ExistingLock = Get-CIPPAzDataTableEntity @LockTable -Filter "PartitionKey eq '$SafeTenant' and RowKey eq '$SafeLockKey'" | Select-Object -First 1
-        if ($ExistingLock -and [int64]($ExistingLock.LockedAt ?? 0) -lt ($Now - 600)) {
+        if (-not $ExistingLock) {
+            # No peer holds the lock, so the insert failed for another reason: collect rather than wait on nobody.
+            Write-Information "Wait-CIPPBaselineCacheReady: could not claim the $LockKey lock on ${TenantFilter}: $ClaimError"
+            $Claimed = $true
+        } elseif ([int64]($ExistingLock.LockedAt ?? 0) -lt ($Now - 600)) {
             # The holder died mid-collection: steal the lock and collect ourselves.
             try {
                 Add-CIPPAzDataTableEntity @LockTable -Entity @{ PartitionKey = $LockPartition; RowKey = $LockKey; LockedAt = $Now; RunId = "$RunId" } -Force

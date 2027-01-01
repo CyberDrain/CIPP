@@ -2,18 +2,71 @@
 
 ## Supported Versions
 
-The current [release](https://github.com/CyberDrain/CIPP/releases) is the only "supported version" and should not have any security bugs. However if you find a security issue in an older release feel free to also report this in case of regression, We'd rather know we made a mistake at one point in time and avoid that in the future.
+The current [release](https://github.com/CyberDrain/CIPP/releases) is the only "supported version". However if you find a security issue in an older release feel free to also report this in case of regression, We'd rather know we made a mistake at one point in time and avoid that in the future.
 
 ## Reporting a Vulnerability
 
 Reporting a vulnerability is best done by emailing [security@cyberdrain.com](mailto:security@cyberdrain.com?subject=CIPP%20Security%20Issue) but you can also message an admin directly on the CyberDrain Discord. All relevant contributors will be alerted and can discuss the issue in private and address it if appropriate. It will help in making the fix available as soon as possible without endangering other users of the product.
 
-We will publicly release any security report after the resolution, including all communications. If you would rather have only the bug report public, please let us know in the report.
+After an issue is resolved we may publish a summary of it. We leave out instance details, and we only name you if you ask us to.
 
-## Notifications and security advisories
+### What a report must include
 
-We report any security notification via the GitHub notification and advisory system. Subscribers that are hosted will also receive a notification in case a major bug has been found.
+- The Azure App Service name of the instance you tested, for example `cipp12345x`.
+- The date and time of your testing, with the time zone.
+- The version of the CIPP image the instance was running.
+- The steps to reproduce the issue, a proof of concept we can run, and what an attacker gains from it.
+
+We decline reports that are based only on reading the code and were not tested on a running instance, and reports that come without this instance data.
+
+## Scope
+
+### In scope
+
+- The CIPP code in this repository: the current [release](https://github.com/CyberDrain/CIPP/releases) and the `dev` branch.
+- [Craft](https://github.com/CyberDrain/Craft), the runtime CIPP runs on.
+- The official container image, `ghcr.io/cyberdrain/cipp`.
+
+Test on your own CIPP instance, self-hosted in your own Azure environment and set up the way the CIPP documentation recommends.
+
+The reports that matter most to us are:
+
+- getting into a CIPP instance without signing in, or around the sign-in, when the instance runs the configuration recommended in the CIPP documentation;
+- reaching a tenant or another customer's data that your account has no access to;
+- doing something your CIPP role does not allow;
+- running code on the server;
+- reading secrets such as tokens, keys or credentials.
+
+### Out of scope
+
+- CIPP instances hosted by CyberDrain, including your own. Microsoft's policies do not allow testing on them. Self-host CIPP in your own Azure environment to test.
+- CIPP instances that belong to someone else.
+- Instances that do not run the configuration recommended in the CIPP documentation: local Docker installs, conversions, and instances with other changes to EasyAuth.
+- Microsoft 365, Entra ID, Azure, GitHub, Discord and other services we do not run. Report those to the vendor.
+- Forks, modified copies, and issues in an older release that are fixed in the current one.
+- A self-hosted instance its owner configured insecurely, such as one published without authentication.
+- Anything a role is meant to be able to do. A CIPP admin changing settings or managing the tenants they have access to is not a vulnerability.
+- Denial of service, load testing, brute forcing and spam.
+- Social engineering, phishing or physical attacks on our staff, contributors or customers.
+- Attacks that need a device, browser or account that is already compromised.
+- Findings without a demonstrated security impact: missing security headers or cookie flags, SPF, DKIM or DMARC settings, TLS cipher choices, version banners, clickjacking on pages without a sensitive action, self-XSS, logout CSRF, missing rate limits, and open redirects that lead nowhere further.
+- An outdated dependency without a working exploit against CIPP.
+- Output from a scanner or an AI tool that you have not verified yourself.
+- Issues that are already reported, already in a published advisory, or already in the public issue tracker.
 
 ## Bounties and Rewards
 
-This project is a subscription-funded open-source effort, which makes it hard to create a monetary reward without breaking the bank very quickly. For *critical* level bugs, such as RCE or API data leaks, we will reward up to $50 worth of official CyberDrain swag, such as a T-shirt or hoodie. Other valid reports may be rewarded with swag at our discretion :)
+This project is a subscription-funded open-source effort, so we cannot pay for every report. For a *critical* exploit, such as RCE or an API data leak, we pay a reward of $1,000. CyberDrain decides whether a report is critical, not the reporter. Other valid reports may be rewarded with official CyberDrain swag, such as a T-shirt or hoodie, at our discretion :)
+
+### Rules for rewards
+
+- Send the full report first. We do not discuss rewards before we have the details, and we do not answer messages that only ask whether we pay bounties or that say a bug exists without saying what it is.
+- A report that lacks anything listed under "What a report must include" does not qualify.
+- Rewards cannot be exchanged or negotiated. CyberDrain decides the severity of a report and whether it qualifies.
+- Only the first report of an issue qualifies. Out-of-scope findings do not.
+- There is one reward per root cause, however many ways it can be exploited or reported.
+- A reward is paid after we have confirmed and fixed the issue.
+- CyberDrain staff, and contributors reporting code they wrote themselves, cannot claim a reward. Neither can anyone we are not legally allowed to pay.
+- We can change or end the rewards at any time.
+- We do not pay invoices for research or audits we did not order.
+- Asking for payment in return for details, or tying a disclosure deadline to payment, is extortion. We close those reports without a reply and report them to the authorities, and the Safe Harbor in our Vulnerability Disclosure Policy does not cover them.

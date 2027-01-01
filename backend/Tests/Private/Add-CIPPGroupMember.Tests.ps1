@@ -46,6 +46,11 @@ BeforeAll {
     . $GroupTypePath
 
     . $FunctionPath
+    # The protected-group rule itself, over tables that map no groups
+    . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Authentication/Test-CippPrivilegedGroup.ps1')
+    . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/ConvertTo-CIPPODataFilterValue.ps1')
+    function Get-CIPPTable { param($TableName) @{ TableName = $TableName } }
+    function Get-CIPPAzDataTableEntity { param($TableName, $Filter) }
 
     function New-ResolvedDirectoryObject {
         param($InputIdentity, $Id, $Upn, $DisplayName, [string]$Type = 'User', [bool]$Resolved = $true)

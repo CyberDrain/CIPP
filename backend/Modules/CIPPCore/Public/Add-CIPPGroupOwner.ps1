@@ -37,9 +37,9 @@ function Add-CIPPGroupOwner {
 
     $Group = Get-CIPPGroupType -GroupId $GroupId -TenantFilter $TenantFilter
     $GroupName = $Group.DisplayName
-    # A group that grants admin roles, or one Graph could not read, is refused to a caller who cannot manage privileged users.
-    if (-not $Group.IsExchangeBacked -and ($null -eq $Group.GroupObject -or $Group.GroupObject.isAssignableToRole -eq $true) -and (Test-CippPrivilegedUserRestricted)) {
-        $Message = "Could not add owners to $GroupName`: it grants admin roles to its members, which needs the Identity.PrivilegedUser.ReadWrite permission."
+    # A group that gives admin access, or one Graph could not read, is refused to a caller who cannot manage privileged users.
+    if ((Test-CippPrivilegedUserRestricted) -and (($null -eq $Group.GroupObject -and -not $Group.IsExchangeBacked) -or (Test-CippPrivilegedGroup -GroupId $Group.GroupId -DisplayName $GroupName -IsAssignableToRole ($Group.GroupObject.isAssignableToRole -eq $true)))) {
+        $Message = "Could not add owners to $GroupName`: it gives its members admin access, which needs the Identity.PrivilegedUser.ReadWrite permission."
         Write-LogMessage -headers $Headers -API $APIName -tenant $TenantFilter -message $Message -Sev 'Warning'
         throw [System.UnauthorizedAccessException]::new($Message)
     }

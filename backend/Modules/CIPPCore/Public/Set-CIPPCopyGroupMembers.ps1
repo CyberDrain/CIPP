@@ -59,8 +59,8 @@ function Set-CIPPCopyGroupMembers {
     foreach ($Group in @($CopyFromMemberships | Where-Object { $_.'@odata.type' -eq '#microsoft.graph.group' })) {
         if ($GroupIds -and $GroupIds -notcontains $Group.id) { continue }
         $GroupLabel = if ([string]::IsNullOrWhiteSpace($Group.displayName)) { $Group.id } else { $Group.displayName }
-        if ($SkipRoleAssignable -and $Group.isAssignableToRole -eq $true) {
-            $Skipped.Add("Skipped $($GroupLabel): it grants admin roles to its members, which needs the Identity.PrivilegedUser.ReadWrite permission.")
+        if ($SkipRoleAssignable -and (Test-CippPrivilegedGroup -GroupId $Group.id -DisplayName $Group.displayName -IsAssignableToRole ($Group.isAssignableToRole -eq $true))) {
+            $Skipped.Add("Skipped $($GroupLabel): it gives its members admin access, which needs the Identity.PrivilegedUser.ReadWrite permission.")
         } elseif ($Group.groupTypes -contains 'DynamicMembership') {
             $Skipped.Add("Skipped $($GroupLabel): its membership is set by a dynamic rule, so members cannot be added directly.")
         } elseif ($Group.onPremisesSyncEnabled -eq $true) {

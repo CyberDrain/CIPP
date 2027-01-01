@@ -57,6 +57,11 @@ BeforeAll {
 
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Get-CippBulkStatusCode.ps1')
     . $FunctionPath
+    # The protected-group rule itself, over tables that map no groups
+    . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Authentication/Test-CippPrivilegedGroup.ps1')
+    . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/ConvertTo-CIPPODataFilterValue.ps1')
+    function Get-CIPPTable { param($TableName) @{ TableName = $TableName } }
+    function Get-CIPPAzDataTableEntity { param($TableName, $Filter) }
 
     # The Edit Group page posts the group as an autocomplete option carrying its type.
     # groupName rather than displayName: displayName also triggers the separate group-properties
@@ -780,6 +785,23 @@ Describe 'Invoke-EditGroup - groups that grant admin roles' {
         $Response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::Forbidden)
         Should -Invoke New-GraphBulkRequest -Times 0 -Exactly
         Should -Invoke Write-LogMessage -Times 1 -Exactly -ParameterFilter { $Sev -eq 'Warning' }
+    }
+
+    It 'refuses a restricted caller adding to <Case>, which gives admin access without holding a role' -ForEach @(
+        @{ Case = 'AdminAgents'; Name = 'AdminAgents'; Id = 'agents-guid' }
+        @{ Case = 'a group mapped to a CIPP role'; Name = 'CIPP Super Admin'; Id = 'cipp-role-guid' }
+    ) {
+        Mock -CommandName Test-CippPrivilegedUserRestricted -MockWith { $true }
+        Mock -CommandName New-GraphGetRequest -MockWith {
+            [pscustomobject]@{ id = $Id; displayName = $Name; groupTypes = @(); mailEnabled = $false; securityEnabled = $true; isAssignableToRole = $false }
+        }
+        Mock -CommandName Get-CIPPAzDataTableEntity -MockWith { if ($Filter -like "*GroupId eq 'cipp-role-guid'") { [pscustomobject]@{ GroupId = 'cipp-role-guid' } } }
+        $Request = New-GroupRequest -Body @{ AddMember = @(New-Member -Upn 'me@contoso.com' -Value 'me-guid') }
+
+        $Response = Invoke-EditGroup -Request $Request
+
+        $Response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::Forbidden)
+        Should -Invoke New-GraphBulkRequest -Times 0 -Exactly
     }
 
     It 'adds members for a caller with the permission' {

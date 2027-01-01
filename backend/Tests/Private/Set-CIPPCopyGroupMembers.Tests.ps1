@@ -24,6 +24,11 @@ BeforeAll {
     function Get-CippException { param($Exception) @{ NormalizedError = "$Exception" } }
 
     . $FunctionPath
+    # The protected-group rule itself, over tables that map no groups
+    . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Authentication/Test-CippPrivilegedGroup.ps1')
+    . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/ConvertTo-CIPPODataFilterValue.ps1')
+    function Get-CIPPTable { param($TableName) @{ TableName = $TableName } }
+    function Get-CIPPAzDataTableEntity { param($TableName, $Filter) }
 
     # A group as it comes back from users/{id}/memberOf.
     function New-Group {

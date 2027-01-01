@@ -43,15 +43,16 @@ function Invoke-CIPPStandardSensitivityLabelTemplate {
 
     $Table = Get-CippTable -tablename 'templates'
     $Filter = "PartitionKey eq 'SensitivityLabelTemplate' and (RowKey eq '$($TemplateIds -join "' or RowKey eq '")')"
-    $Templates = (Get-CIPPAzDataTableEntity @Table -Filter $Filter).JSON | ConvertFrom-Json
+    $TemplateRows = @(Get-CIPPAzDataTableEntity @Table -Filter $Filter -ErrorAction Stop)
+    $Templates = $TemplateRows | ForEach-Object { $_.JSON | ConvertFrom-Json }
 
-    if (-not $Templates) {
-        Write-LogMessage -API 'Standards' -tenant $Tenant -message 'No sensitivity label templates resolved from the selected IDs.' -sev Error
-        return
+    $MissingTemplates = @($TemplateSelection | Where-Object { ($_.value ?? $_) -notin $TemplateRows.RowKey } | ForEach-Object { $_.label ?? $_.value ?? $_ })
+    if ($MissingTemplates.Count -gt 0) {
+        Write-LogMessage -API 'Standards' -tenant $Tenant -message "Selected sensitivity label templates no longer exist: $($MissingTemplates -join ', '). Re-select them in the standards template." -sev Error
     }
 
     if ($Settings.remediate -eq $true) {
-        foreach ($Template in @($Templates)) {
+        foreach ($Template in $Templates) {
             $null = Set-CIPPSensitivityLabel -TenantFilter $Tenant -Template $Template -APIName 'Standards'
         }
     }
@@ -65,24 +66,25 @@ function Invoke-CIPPStandardSensitivityLabelTemplate {
         return
     }
 
-    $MissingLabels = @(foreach ($Template in @($Templates)) {
+    $MissingLabels = @(foreach ($Template in $Templates) {
             $TemplateName = $Template.Name ?? $Template.name
             if (-not ($ExistingLabels | Where-Object { $_.Name -eq $TemplateName -or $_.DisplayName -eq $TemplateName })) { $TemplateName }
         })
 
     if ($Settings.alert -eq $true) {
-        if ($MissingLabels.Count -eq 0) {
+        if ($MissingLabels.Count -eq 0 -and $MissingTemplates.Count -eq 0) {
             Write-LogMessage -API 'Standards' -tenant $Tenant -message 'All selected sensitivity label templates are deployed.' -sev Info
         } else {
-            $AlertMessage = "Sensitivity labels not deployed in tenant: $($MissingLabels -join ', ')"
-            Write-StandardsAlert -message $AlertMessage -object @{ MissingLabels = $MissingLabels } -tenant $Tenant -standardName 'SensitivityLabelTemplate' -standardId $Settings.standardId
+            $Summary = @($MissingLabels; $MissingTemplates | ForEach-Object { "$_ (template no longer exists in CIPP)" })
+            $AlertMessage = "Sensitivity labels not deployed in tenant: $($Summary -join ', ')"
+            Write-StandardsAlert -message $AlertMessage -object @{ MissingLabels = $MissingLabels; MissingTemplates = $MissingTemplates } -tenant $Tenant -standardName 'SensitivityLabelTemplate' -standardId $Settings.standardId
             Write-LogMessage -API 'Standards' -tenant $Tenant -message $AlertMessage -sev Info
         }
     }
 
     if ($Settings.report -eq $true) {
-        $CurrentValue = @{ MissingLabels = $MissingLabels }
-        $ExpectedValue = @{ MissingLabels = @() }
+        $CurrentValue = @{ MissingLabels = $MissingLabels; MissingTemplates = $MissingTemplates }
+        $ExpectedValue = @{ MissingLabels = @(); MissingTemplates = @() }
 
         Set-CIPPStandardsCompareField -FieldName 'standards.SensitivityLabelTemplate' -CurrentValue $CurrentValue -ExpectedValue $ExpectedValue -TenantFilter $Tenant
     }

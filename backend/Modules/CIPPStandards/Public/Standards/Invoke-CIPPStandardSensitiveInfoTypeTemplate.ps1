@@ -43,17 +43,18 @@ function Invoke-CIPPStandardSensitiveInfoTypeTemplate {
 
     $Table = Get-CippTable -tablename 'templates'
     $Filter = "PartitionKey eq 'SensitiveInfoTypeTemplate' and (RowKey eq '$($TemplateIds -join "' or RowKey eq '")')"
-    $Templates = (Get-CIPPAzDataTableEntity @Table -Filter $Filter).JSON | ConvertFrom-Json
+    $TemplateRows = @(Get-CIPPAzDataTableEntity @Table -Filter $Filter -ErrorAction Stop)
+    $Templates = $TemplateRows | ForEach-Object { $_.JSON | ConvertFrom-Json }
 
-    if (-not $Templates) {
-        Write-LogMessage -API 'Standards' -tenant $Tenant -message 'No sensitive information type templates resolved from the selected IDs.' -sev Error
-        return
+    $MissingTemplates = @($TemplateSelection | Where-Object { ($_.value ?? $_) -notin $TemplateRows.RowKey } | ForEach-Object { $_.label ?? $_.value ?? $_ })
+    if ($MissingTemplates.Count -gt 0) {
+        Write-LogMessage -API 'Standards' -tenant $Tenant -message "Selected sensitive information type templates no longer exist: $($MissingTemplates -join ', '). Re-select them in the standards template." -sev Error
     }
 
     # Compare each template against the live SIT's rule pack and remediate only what drifts (or is
     # missing). After a successful remediation, re-compare so the report/alert reflect the fixed state.
     $ReadFailed = $false
-    $Comparisons = foreach ($Template in @($Templates)) {
+    $Comparisons = foreach ($Template in $Templates) {
         try {
             $Comparison = Compare-CIPPSensitiveInfoType -TenantFilter $Tenant -Template $Template
 
@@ -81,7 +82,7 @@ function Invoke-CIPPStandardSensitiveInfoTypeTemplate {
     $NonCompliant = @($Comparisons | Where-Object { $_.State -in @('Missing', 'Drift', 'Invalid') })
 
     if ($Settings.alert -eq $true) {
-        if ($NonCompliant.Count -eq 0) {
+        if ($NonCompliant.Count -eq 0 -and $MissingTemplates.Count -eq 0) {
             if (-not $ReadFailed) { Write-LogMessage -API 'Standards' -tenant $Tenant -message 'All selected Sensitive Information Type templates are deployed and in sync.' -sev Info }
         } else {
             $Summary = $NonCompliant | ForEach-Object {
@@ -92,16 +93,17 @@ function Invoke-CIPPStandardSensitiveInfoTypeTemplate {
                     "$($_.Name): $($_.State)"
                 }
             }
+            $Summary = @($Summary; $MissingTemplates | ForEach-Object { "$_ (template no longer exists in CIPP)" })
             $AlertMessage = "Sensitive Information Type templates not in sync: $($Summary -join '; ')"
-            Write-StandardsAlert -message $AlertMessage -object @{ NonCompliantSensitiveInfoTypes = $NonCompliant } -tenant $Tenant -standardName 'SensitiveInfoTypeTemplate' -standardId $Settings.standardId
+            Write-StandardsAlert -message $AlertMessage -object @{ NonCompliantSensitiveInfoTypes = $NonCompliant; MissingTemplates = $MissingTemplates } -tenant $Tenant -standardName 'SensitiveInfoTypeTemplate' -standardId $Settings.standardId
             Write-LogMessage -API 'Standards' -tenant $Tenant -message $AlertMessage -sev Info
         }
     }
 
     if ($Settings.report -eq $true -and -not $ReadFailed) {
         # Expose the actual drift (per SIT: state + the differing fields with expected vs current values).
-        $CurrentValue = @{ NonCompliantSensitiveInfoTypes = $NonCompliant }
-        $ExpectedValue = @{ NonCompliantSensitiveInfoTypes = @() }
+        $CurrentValue = @{ NonCompliantSensitiveInfoTypes = $NonCompliant; MissingTemplates = $MissingTemplates }
+        $ExpectedValue = @{ NonCompliantSensitiveInfoTypes = @(); MissingTemplates = @() }
 
         Set-CIPPStandardsCompareField -FieldName 'standards.SensitiveInfoTypeTemplate' -CurrentValue $CurrentValue -ExpectedValue $ExpectedValue -TenantFilter $Tenant
     }

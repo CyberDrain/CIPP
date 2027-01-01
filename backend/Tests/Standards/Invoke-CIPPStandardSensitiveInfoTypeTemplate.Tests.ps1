@@ -23,7 +23,7 @@ Describe 'Invoke-CIPPStandardSensitiveInfoTypeTemplate report and alert' {
         Mock Write-StandardsAlert { }
         Mock Write-LogMessage { }
         Mock Set-CIPPSensitiveInfoType { 'Created' }
-        Mock Get-CIPPAzDataTableEntity { [pscustomobject]@{ JSON = '{"Name":"A","Pattern":"1"}' }; [pscustomobject]@{ JSON = '{"Name":"B","Pattern":"2"}' } }
+        Mock Get-CIPPAzDataTableEntity { [pscustomobject]@{ RowKey = 'tpl-1'; JSON = '{"Name":"A","Pattern":"1"}' }; [pscustomobject]@{ JSON = '{"Name":"B","Pattern":"2"}' } }
         $script:Sits = 'A', 'B'
         $script:Packs = @{ A = 'A=1'; B = 'B=2' }
         Mock New-ExoRequest { $script:Sits | ForEach-Object { [pscustomobject]@{ Name = $_; RulePackId = $_; Publisher = 'CIPP' } } } -ParameterFilter { $cmdlet -eq 'Get-DlpSensitiveInformationType' }
@@ -35,6 +35,15 @@ Describe 'Invoke-CIPPStandardSensitiveInfoTypeTemplate report and alert' {
         Invoke-CIPPStandardSensitiveInfoTypeTemplate -Tenant $script:Tenant -Settings $script:Settings
         $script:Current | Should -Be $script:Expected
         Should -Invoke Write-StandardsAlert -Times 0 -Exactly
+    }
+
+    It 'reports and alerts on a deleted template when <Left> selected template is left' -ForEach @(@{ Left = 'another' }; @{ Left = 'no' }) {
+        $script:Settings.sensitiveInfoTypeTemplate = @([pscustomobject]@{ value = 'tpl-2'; label = 'Deleted template' }; if ($Left -eq 'another') { [pscustomobject]@{ value = 'tpl-1' } })
+        if ($Left -eq 'no') { Mock Get-CIPPAzDataTableEntity { } }
+        Invoke-CIPPStandardSensitiveInfoTypeTemplate -Tenant $script:Tenant -Settings $script:Settings
+        ($script:Current | ConvertFrom-Json).MissingTemplates | Should -Be 'Deleted template'
+        $script:Current | Should -Not -Be $script:Expected
+        Should -Invoke Write-StandardsAlert -Times 1 -Exactly -ParameterFilter { $message -like '*: Deleted template (template no longer exists in CIPP)' }
     }
 
     It 'still reports a type that is really missing' {
@@ -57,7 +66,7 @@ Describe 'Invoke-CIPPStandardSensitiveInfoTypeTemplate report and alert' {
     }
 
     It 'does not alert or report when the check after a successful deploy fails' {
-        Mock Get-CIPPAzDataTableEntity { [pscustomobject]@{ JSON = '{"Name":"A","Pattern":"1"}' } }
+        Mock Get-CIPPAzDataTableEntity { [pscustomobject]@{ RowKey = 'tpl-1'; JSON = '{"Name":"A","Pattern":"1"}' } }
         $script:Packs.A = 'A=changed'
         Mock Set-CIPPSensitiveInfoType { $script:Packs = $null; 'Updated' }
         Mock New-ExoRequest { throw 'HTTP 503' } -ParameterFilter { $null -eq $script:Packs }

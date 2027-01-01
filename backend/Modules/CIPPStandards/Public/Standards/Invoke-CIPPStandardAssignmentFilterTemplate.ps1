@@ -50,8 +50,13 @@ function Invoke-CIPPStandardAssignmentFilterTemplate {
 
     $Table = Get-CippTable -tablename 'templates'
     $Filter = "PartitionKey eq 'AssignmentFilterTemplate' and (RowKey eq '$($Settings.TemplateList.value -join "' or RowKey eq '")')"
+    $TemplateRows = @(Get-CIPPAzDataTableEntity @Table -Filter $Filter -ErrorAction Stop)
+    $MissingTemplates = @($Settings.TemplateList | Where-Object { $_.value -and $_.value -notin $TemplateRows.RowKey } | ForEach-Object { $_.label ?? $_.value } | Select-Object -Unique)
+    if ($MissingTemplates.Count -gt 0) {
+        Write-LogMessage -API 'Standards' -tenant $tenant -message "Selected assignment filter templates no longer exist: $($MissingTemplates -join ', '). Re-select them in the standards template." -sev 'Error'
+    }
     # New-GraphPostRequest fills in %variables% on create, so the tenant holds the resolved values. Compare against those.
-    $AssignmentFilterTemplates = Get-CIPPAzDataTableEntity @Table -Filter $Filter | ForEach-Object {
+    $AssignmentFilterTemplates = $TemplateRows | ForEach-Object {
         Get-CIPPTextReplacement -TenantFilter $Tenant -Text $_.JSON -EscapeForJson | ConvertFrom-Json
     }
 
@@ -130,7 +135,7 @@ function Invoke-CIPPStandardAssignmentFilterTemplate {
                 }
             })
         $ExpectedValue = [PSCustomObject]@{ state = 'Configured correctly' }
-        $CurrentValue = if ($MissingFilters.Count -eq 0) { $ExpectedValue } else { [PSCustomObject]@{ MissingFilters = $MissingFilters } }
+        $CurrentValue = if ($MissingFilters.Count -eq 0 -and $MissingTemplates.Count -eq 0) { $ExpectedValue } else { [PSCustomObject]@{ MissingFilters = $MissingFilters; MissingTemplates = $MissingTemplates } }
 
         Set-CIPPStandardsCompareField -FieldName 'standards.AssignmentFilterTemplate' -CurrentValue $CurrentValue -ExpectedValue $ExpectedValue -Tenant $Tenant
     }

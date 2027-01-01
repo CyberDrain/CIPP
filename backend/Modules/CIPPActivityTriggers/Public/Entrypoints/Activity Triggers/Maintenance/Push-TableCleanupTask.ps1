@@ -70,6 +70,45 @@ function Push-TableCleanupTask {
                 }
             } while (!$CleanupCompleted)
             Write-Information "#### $($Type) task complete for $($Item.TableName). Rows removed: $RowsRemoved"
+        } elseif ($Type -eq 'ScheduledTaskParts') {
+            # Scheduler state writes update only a split task's root row. A TaskState left on a part row keeps matching the
+            # scheduler's pickup filter, so every poll reassembles the whole task. Reassembly already takes the root's value.
+            try {
+                $Table = Get-CIPPTable -tablename 'ScheduledTasks'
+                $Rows = Get-AzDataTableEntity @Table -Filter "PartitionKey eq 'ScheduledTask'" -Property @('PartitionKey', 'RowKey', 'ETag', 'OriginalEntityId', 'TaskState')
+                $ByRowKey = @{}
+                foreach ($Row in $Rows) {
+                    if ($Row.PartitionKey -ceq 'ScheduledTask' -and $Row.RowKey) { $ByRowKey[[string]$Row.RowKey] = $Row }
+                }
+                $OrphansByRoot = @{}
+                $Stale = [System.Collections.Generic.List[object]]::new()
+                foreach ($Row in $ByRowKey.Values) {
+                    $RootKey = [string]$Row.OriginalEntityId
+                    # Only rows named the way the splitter names parts; a root row carries its own RowKey as OriginalEntityId.
+                    if (-not $RootKey -or $Row.RowKey -cnotmatch "^$([regex]::Escape($RootKey))-part\d+$") { continue }
+                    $Root = $ByRowKey[$RootKey]
+                    if ($null -eq $Root) {
+                        if (-not $OrphansByRoot.ContainsKey($RootKey)) { $OrphansByRoot[$RootKey] = [System.Collections.Generic.List[object]]::new() }
+                        $OrphansByRoot[$RootKey].Add(@{ PartitionKey = $Row.PartitionKey; RowKey = $Row.RowKey })
+                    } elseif ($Root.TaskState -and $Row.TaskState) {
+                        $Stale.Add(@{ PartitionKey = $Row.PartitionKey; RowKey = $Row.RowKey; ETag = $Row.ETag; TaskState = '' })
+                    }
+                }
+                # A listing that missed a root must not cost a live task its parts, so each root is confirmed gone by its own read.
+                $Orphans = [System.Collections.Generic.List[object]]::new()
+                foreach ($RootKey in $OrphansByRoot.Keys) {
+                    $Found = Get-AzDataTableEntity @Table -Filter "PartitionKey eq 'ScheduledTask' and RowKey eq '$(ConvertTo-CIPPODataFilterValue -Value $RootKey)'" -Property @('PartitionKey', 'RowKey')
+                    if (-not $Found) { $Orphans.AddRange($OrphansByRoot[$RootKey]) }
+                }
+                if ($Orphans.Count -gt 0) { Remove-AzDataTableEntity @Table -Entity $Orphans.ToArray() -Force }
+                # UpdateMerge with the listed ETag fails on a row that changed or no longer exists, instead of writing it.
+                if ($Stale.Count -gt 0) { Update-AzDataTableEntity @Table -Entity $Stale.ToArray() -OperationType UpdateMerge }
+                if ($Orphans.Count -gt 0 -or $Stale.Count -gt 0) {
+                    Write-LogMessage -API 'TableCleanup' -tenant 'Global' -message "Scheduled tasks: removed $($Orphans.Count) orphaned part rows and cleared a stale state on $($Stale.Count)" -sev Info
+                }
+            } catch {
+                Write-LogMessage -API 'TableCleanup' -tenant 'Global' -message 'Failed to clean up scheduled task part rows' -sev Error -LogData (Get-CippException -Exception $_)
+            }
         } else {
             Write-Warning "Unknown task type: $Type"
         }

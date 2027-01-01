@@ -189,6 +189,11 @@ function Start-TableCleanup {
             }
         }
         @{
+            # Part rows of split tasks: drop orphans, and clear a stale TaskState the scheduler poll would keep matching.
+            FunctionName = 'TableCleanupTask'
+            Type         = 'ScheduledTaskParts'
+        }
+        @{
             FunctionName   = 'TableCleanupTask'
             Type           = 'CleanupRule'
             TableName      = 'CippStandardsReports'

@@ -21,6 +21,10 @@ import { ApiGetCall } from '../../api/ApiCall'
 import { getCippValidator } from '../../utils/get-cipp-validator'
 import countryList from '../../data/countryList.json'
 
+// Exchange and the editor both return markup for an empty message.
+const hasText = (html) =>
+  !!new DOMParser().parseFromString(html || '', 'text/html').body.textContent.trim()
+
 export const CippWizardVacationActions = (props) => {
   const { formControl, onPreviousStep, onNextStep, currentStep, lastStep } = props
 
@@ -121,15 +125,22 @@ export const CippWizardVacationActions = (props) => {
   // Back remounts this step: apply a mailbox's settings once per user, so edits are not overwritten.
   useEffect(() => {
     if (formControl.getValues('HIDDEN_appliedOOOForUser') === firstUserUpn) return
+    // Clear what came from the previous mailbox, edited or not, even if this one cannot be read.
+    const loaded = formControl.getValues('HIDDEN_loadedOOOMessages') || []
+    loaded.forEach((name) => formControl.setValue(name, ''))
+    formControl.setValue('HIDDEN_loadedOOOMessages', [])
+    formControl.setValue('HIDDEN_appliedOOOForUser', null)
     if (oooData.isSuccess && !oooData.isFetching && oooData.data) {
-      const currentInternal = formControl.getValues('oooInternalMessage')
-      const currentExternal = formControl.getValues('oooExternalMessage')
-      if (!currentInternal) {
-        formControl.setValue('oooInternalMessage', oooData.data.InternalMessage || '')
+      const stored = {
+        oooInternalMessage: oooData.data.InternalMessage || '',
+        oooExternalMessage: oooData.data.ExternalMessage || '',
       }
-      if (!currentExternal) {
-        formControl.setValue('oooExternalMessage', oooData.data.ExternalMessage || '')
-      }
+      const empty = Object.keys(stored).filter((name) => !hasText(formControl.getValues(name)))
+      empty.forEach((name) => formControl.setValue(name, stored[name]))
+      formControl.setValue(
+        'HIDDEN_loadedOOOMessages',
+        empty.filter((name) => hasText(stored[name]))
+      )
       // Pre-populate calendar options from existing config
       if (oooData.data.CreateOOFEvent != null) {
         formControl.setValue('oooCreateOOFEvent', !!oooData.data.CreateOOFEvent)

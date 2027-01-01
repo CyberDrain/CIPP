@@ -328,6 +328,51 @@ describe('CippWizardVacationActions', () => {
       await waitFor(() => expect(formApi.getValues('oooCreateOOFEvent')).toBe(false))
       expect(formApi.getValues('oooOOFEventSubject')).toBe('Stored subject')
     })
+
+    const switchTo = async (upn) => {
+      act(() => setShown(false))
+      await setField('Users', [user(upn)])
+      act(() => setShown(true))
+    }
+    const mockMailboxes = (mailboxes) =>
+      ApiGetCall.mockImplementation(({ url, data }) =>
+        url === '/api/ListOoO' && mailboxes[data.UserId]
+          ? { isSuccess: true, isFetching: false, data: mailboxes[data.UserId] }
+          : { isSuccess: false, isFetching: false }
+      )
+    const messages = () => formApi.getValues(['oooInternalMessage', 'oooExternalMessage'])
+
+    it("replaces one mailbox's messages with the next one's, even after an edit", async () => {
+      mockMailboxes({
+        'a@contoso.com': { InternalMessage: '<p>A in</p>', ExternalMessage: '<p>A out</p>' },
+        'b@contoso.com': { InternalMessage: '<p>B in</p>', ExternalMessage: '' },
+      })
+      renderWithProviders(<BackHarness />)
+      await waitFor(() => expect(messages()).toEqual(['<p>A in</p>', '<p>A out</p>']))
+      await setField('oooInternalMessage', '<p>A in, edited</p>')
+
+      await switchTo('b@contoso.com')
+      expect(messages()).toEqual(['<p>B in</p>', ''])
+
+      // This mailbox cannot be read.
+      await switchTo('c@contoso.com')
+      expect(messages()).toEqual(['', ''])
+    })
+
+    it('keeps a message the operator wrote in an empty field for the next user', async () => {
+      // What Exchange returned for a cleared message.
+      const cleared = '<html>\n<body>\n<p></p>\n</body>\n</html>\n'
+      mockMailboxes({
+        'a@contoso.com': { InternalMessage: cleared, ExternalMessage: cleared },
+        'b@contoso.com': { InternalMessage: '<p>B in</p>', ExternalMessage: '<p>B out</p>' },
+      })
+      renderWithProviders(<BackHarness />)
+      await waitFor(() => expect(messages()).toEqual([cleared, cleared]))
+      await setField('oooInternalMessage', '<p>Office closed</p>')
+
+      await switchTo('b@contoso.com')
+      expect(messages()).toEqual(['<p>Office closed</p>', '<p>B out</p>'])
+    })
   })
 
   describe('tenant vacation defaults', () => {

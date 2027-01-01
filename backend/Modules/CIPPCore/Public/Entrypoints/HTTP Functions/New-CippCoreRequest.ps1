@@ -73,26 +73,6 @@ function New-CippCoreRequest {
             })
     }
 
-    # The stored frontend version is kept in the process environment, shared by every worker, so a client on that version costs no table read
-    if ($Request.Headers.'X-CIPP-Version' -and $Request.Headers.'X-CIPP-Version' -ne [System.Environment]::GetEnvironmentVariable('CIPP_FRONTEND_VERSION')) {
-        $Table = Get-CippTable -tablename 'Version'
-        $FrontendVer = Get-CIPPAzDataTableEntity @Table -Filter "PartitionKey eq 'Version' and RowKey eq 'frontend'"
-
-        if (!$FrontendVer -or ([semver]$FrontendVer.Version -lt [semver]$Request.Headers.'X-CIPP-Version')) {
-            Add-CIPPAzDataTableEntity @Table -Entity ([pscustomobject]@{
-                    PartitionKey = 'Version'
-                    RowKey       = 'frontend'
-                    Version      = $Request.Headers.'X-CIPP-Version'
-                }) -Force
-            [System.Environment]::SetEnvironmentVariable('CIPP_FRONTEND_VERSION', [string]$Request.Headers.'X-CIPP-Version')
-        } else {
-            [System.Environment]::SetEnvironmentVariable('CIPP_FRONTEND_VERSION', [string]$FrontendVer.Version)
-            if ([semver]$FrontendVer.Version -gt [semver]$Request.Headers.'X-CIPP-Version') {
-                Write-Warning "Client version $($Request.Headers.'X-CIPP-Version') is older than the current frontend version $($FrontendVer.Version)"
-            }
-        }
-    }
-
     # A request names a tenant (tenantFilter) or a tenant group (tenantGroup), in the query or the body, never both. A group
     # runs the endpoint's All Tenants path with the request scope narrowed to the group, so endpoints see
     # tenantFilter=AllTenants and tenantGroup in the query, on a copy.

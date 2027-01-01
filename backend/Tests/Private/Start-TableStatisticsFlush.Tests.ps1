@@ -12,13 +12,19 @@ namespace Craft.Services {
         public static string Regex;
         public static string Search;
         public static string Level;
-        public static int Tail;
+        public static string[] Lines = new string[0];
         public static string GetLogDirectory() { return Directory; }
+        static string[] Cut(int tail, bool newest) {
+            var lines = (string[])Lines.Clone();
+            if (newest) System.Array.Reverse(lines);
+            if (tail <= 0 || tail >= lines.Length) return lines;
+            return newest ? lines[..tail] : lines[^tail..];
+        }
         public static string[] ReadLog(int tail, string level, string search, string file, System.DateTime? from, System.DateTime? to, string exclude, string regex, bool newest) {
-            Tail = tail; Level = level; Search = search; Regex = regex; return new string[0];
+            Level = level; Search = search; Regex = regex; return Cut(tail, newest);
         }
         public static string[] SearchAllFiles(string search, string level, System.DateTime? from, System.DateTime? to, int tail, string exclude, string regex, bool newest) {
-            Tail = tail; Level = level; Search = search; Regex = regex; return new string[0];
+            Level = level; Search = search; Regex = regex; return Cut(tail, newest);
         }
     }
 }

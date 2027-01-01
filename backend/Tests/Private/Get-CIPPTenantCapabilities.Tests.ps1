@@ -63,6 +63,19 @@ Describe 'Get-CIPPTenantCapabilities' {
         $script:Reads | Should -Be 2
     }
 
+    It 'keeps a result for 30 minutes and a failure for 2, so a fixed tenant recovers quickly' {
+        $null = Get-CIPPTenantCapabilities -TenantFilter 'contoso.com'
+        $Kept = $script:CIPPTenantCapabilitiesCache['contoso.com'].Expires - [datetime]::UtcNow
+        $Kept.TotalMinutes | Should -BeGreaterThan 29
+        $Kept.TotalMinutes | Should -BeLessOrEqual 30
+
+        Mock Get-CIPPAzDataTableEntity {}
+        Mock New-GraphGetRequest { throw 'AADSTS7000215: Invalid client secret provided' }
+        { Get-CIPPTenantCapabilities -TenantFilter 'fabrikam.com' } | Should -Throw
+        $Failed = $script:CIPPTenantCapabilitiesCache['fabrikam.com'].Expires - [datetime]::UtcNow
+        $Failed.TotalMinutes | Should -BeLessOrEqual 2
+    }
+
     It 'rethrows a failed Graph lookup without requesting it again while fresh' {
         Mock Get-CIPPAzDataTableEntity { $script:Reads++ }
         Mock New-GraphGetRequest { throw 'AADSTS53003: blocked by Conditional Access' }

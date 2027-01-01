@@ -6,7 +6,8 @@ function Get-CIPPTenantCapabilities {
         $APIName = 'Get Tenant Capabilities',
         $Headers
     )
-    # License checks call this for every standard and test: one read per tenant per worker every few minutes
+    # License checks call this for every standard and test. The stored row is trusted for a day, so each worker keeps it
+    # for 30 minutes: one read per tenant per worker per half hour
     $script:CIPPTenantCapabilitiesCache ??= @{}
     $CacheKey = "$TenantFilter"
     $Cached = $script:CIPPTenantCapabilitiesCache[$CacheKey]
@@ -48,6 +49,6 @@ function Get-CIPPTenantCapabilities {
         if ($Plan.provisioningStatus -ne 'disabled') { $Results["$($Plan.servicePlanName)"] = $true }
     }
     $Capabilities = [PSCustomObject]$Results
-    $script:CIPPTenantCapabilitiesCache[$CacheKey] = @{ Value = $Capabilities; Expires = [datetime]::UtcNow.AddMinutes(5) }
+    $script:CIPPTenantCapabilitiesCache[$CacheKey] = @{ Value = $Capabilities; Expires = [datetime]::UtcNow.AddMinutes(30) }
     $Capabilities
 }

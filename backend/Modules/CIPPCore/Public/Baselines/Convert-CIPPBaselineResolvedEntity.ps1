@@ -45,8 +45,8 @@ function Convert-CIPPBaselineResolvedEntity {
             # License-skip and disabled rows store the raw work-item tiers, which carry variables, not value.
             $Value = $Effective.value.$($Definition.instanceIdentity) ?? $Effective.variables.$($Definition.instanceIdentity)
             # .value ?? works on option objects AND hashtable-shaped rows alike; plain
-            # strings have no .value and fall through.
-            $Value.value ?? $Value
+            # strings have no .value and fall through. A role id has no template to name it.
+            ($Definition.variables.$($Definition.instanceIdentity).type -eq 'AdminRoleSelect' ? $Value.label : $null) ?? $Value.value ?? $Value
         }
         $ExpectedParsed.displayName ?? $ExpectedParsed.name ?? $FromVariables
     }

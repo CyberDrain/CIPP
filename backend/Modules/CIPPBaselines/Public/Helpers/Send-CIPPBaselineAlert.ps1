@@ -35,6 +35,8 @@ function Send-CIPPBaselineAlert {
         $FriendlySetting = {
             param($PropertyName)
             if ($SettingLabels.ContainsKey("$PropertyName")) { return $SettingLabels["$PropertyName"] }
+            # A name that ends in its id, like 'Jane Doe (jane@contoso.com)', is not a property path.
+            if ("$PropertyName" -match ' \(\S+\)$') { return "$PropertyName" }
             $Leaf = @("$PropertyName" -split '\.')[-1]
             $Spaced = $Leaf -creplace '([a-z0-9])([A-Z])', '$1 $2'
             if ($Spaced.Length -gt 0) { $Spaced.Substring(0, 1).ToUpper() + $Spaced.Substring(1) } else { "$PropertyName" }

@@ -247,7 +247,7 @@ function Get-CIPPBaselineAlignment {
                     $Suffix = $(try {
                             $Effective = @($Resolved.Inheritance | ConvertFrom-Json) | Where-Object { $_.effective } | Select-Object -First 1
                             $Value = $Effective.value.$($ResolvedDefinition.instanceIdentity)
-                            $Value.value ?? $Value
+                            ($ResolvedDefinition.variables.$($ResolvedDefinition.instanceIdentity).type -eq 'AdminRoleSelect' ? $Value.label : $null) ?? $Value.value ?? $Value
                         } catch { $null })
                 }
                 if ($Suffix) {
@@ -407,7 +407,7 @@ function Get-CIPPBaselineAlignment {
                         $Config.variables.taskName
                     } elseif ($Definition.instanceIdentity) {
                         $IdentityValue = $Config.variables.$($Definition.instanceIdentity)
-                        $IdentityValue = $IdentityValue.value ?? $IdentityValue
+                        $IdentityValue = ($Definition.variables.$($Definition.instanceIdentity).type -eq 'AdminRoleSelect' ? $IdentityValue.label : $null) ?? $IdentityValue.value ?? $IdentityValue
                         $Partition = "$($Definition.identity.partition ?? $Definition.remediate.executor)"
                         $NameField = "$($Definition.identity.nameField ?? 'displayName')"
                         (& $ResolveTemplateName $Partition "$IdentityValue" $NameField) ?? $IdentityValue

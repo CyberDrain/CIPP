@@ -42,13 +42,13 @@ const savedConfig = {
   alertOnRemediate: false,
 }
 
-const Harness = ({ config, startExpanded = true }) => {
+const Harness = ({ config, startExpanded = true, standard = mailContactsStandard }) => {
   const formControl = useForm({ mode: 'onBlur' })
   const [expanded, setExpanded] = React.useState(startExpanded)
   return (
     <CippBaselineStandardItem
-      standard={mailContactsStandard}
-      instanceId="MailContacts"
+      standard={standard}
+      instanceId={standard.name}
       savedConfig={config}
       formControl={formControl}
       expanded={expanded}
@@ -89,5 +89,24 @@ describe('CippBaselineStandardItem saved-variable seeding', () => {
     renderWithProviders(<Harness config={savedConfig} startExpanded={false} />)
     await user.click(screen.getByText('Set contact e-mails'))
     await waitFor(expectSeeded)
+  })
+
+  it('titles an admin role standard with the role name while the value is its id', async () => {
+    const standard = {
+      ...mailContactsStandard,
+      name: 'AdminRoleLimit',
+      label: 'Limit',
+      instanceIdentity: 'role',
+      variables: {
+        role: {
+          type: 'AdminRoleSelect',
+          label: 'Admin role',
+          default: { label: 'Global Administrator', value: '62e90394-69f5-4237-9190-012177145e10' },
+        },
+      },
+    }
+    renderWithProviders(<Harness standard={standard} />)
+    expect(await screen.findByText('Limit - Global Administrator')).toBeInTheDocument()
+    expect(screen.getByRole('combobox')).toHaveValue('Global Administrator')
   })
 })

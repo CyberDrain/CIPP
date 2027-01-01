@@ -115,21 +115,23 @@ const toOptionArray = (value) => {
 const unwrapValue = (value) =>
   value && typeof value === 'object' && 'value' in value ? value.value : value
 
+const cleanOption = (item) =>
+  item && typeof item === 'object' && 'value' in item
+    ? { label: item.label ?? String(item.value), value: item.value }
+    : item
+
 // Multi-select option arrays keep {label, value} so re-editing shows names without
 // an option lookup, but shed everything else (addedFields, rawData) - persisting a
 // full template object into the baseline bloats storage and the expected-value views.
-const cleanVariableValue = (value) =>
-  Array.isArray(value)
-    ? value.map((item) =>
-        item && typeof item === 'object' && 'value' in item
-          ? { label: item.label ?? String(item.value), value: item.value }
-          : item
-      )
-    : unwrapValue(value)
+// A single admin role keeps its label too: the standard is titled by the role's name.
+const cleanVariableValue = (value, type) => {
+  if (Array.isArray(value)) return value.map(cleanOption)
+  return type === 'AdminRoleSelect' ? cleanOption(value) : unwrapValue(value)
+}
 
 // One standard's saved configuration, built from its live form values. Used by the save and
 // by moving a standard between stages, so a moved standard seeds exactly what a save stores.
-const toStandardConfig = (instanceKey, formValues, standardConfigs) => {
+const toStandardConfig = (instanceKey, formValues, standardConfigs, definition) => {
   const config = formValues ?? {}
   // A standard the operator never expanded never mounts its settings fields,
   // so its variables never enter the form - serialize the SAVED variables for
@@ -143,7 +145,7 @@ const toStandardConfig = (instanceKey, formValues, standardConfigs) => {
     variables: Object.fromEntries(
       Object.entries(config.variables ?? savedVariables).map(([key, value]) => [
         key,
-        cleanVariableValue(value),
+        cleanVariableValue(value, definition?.variables?.[key]?.type),
       ])
     ),
     // Report-only unless the operator explicitly enabled remediation - a
@@ -317,7 +319,8 @@ const StagePanel = ({
     const config = toStandardConfig(
       instanceKey,
       formControl.getValues(instanceKey),
-      stage.standardConfigs
+      stage.standardConfigs,
+      catalogByName[instanceKey.split('#')[0]]
     )
     formControl.unregister(instanceKey)
     onMoveStandard(stageIndex, targetIndex, instanceKey, config)
@@ -327,7 +330,8 @@ const StagePanel = ({
     const config = toStandardConfig(
       instanceKey,
       formControl.getValues(instanceKey),
-      stage.standardConfigs
+      stage.standardConfigs,
+      catalogByName[instanceKey.split('#')[0]]
     )
     onCopyStandard(
       targetIndex,
@@ -439,7 +443,12 @@ const StagePanel = ({
         conditions: primaryGroup.conditions,
         conditionGroups: extraGroups,
         standards: stage.standards.map((instanceKey) =>
-          toStandardConfig(instanceKey, values[instanceKey], stage.standardConfigs)
+          toStandardConfig(
+            instanceKey,
+            values[instanceKey],
+            stage.standardConfigs,
+            catalogByName[instanceKey.split('#')[0]]
+          )
         ),
       }
     })

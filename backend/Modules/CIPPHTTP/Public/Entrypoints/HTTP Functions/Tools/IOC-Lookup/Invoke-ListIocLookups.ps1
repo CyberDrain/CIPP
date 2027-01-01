@@ -89,6 +89,8 @@ function Invoke-ListIocLookups {
                         Operation   = [string]$Row.Operation
                         Result      = [string]$Row.Result
                         Detail      = [string]$Row.Detail
+                        AppId       = [string]$Row.AppId
+                        ServicePrincipalId = [string]$Row.ServicePrincipalId
                         UserAgent   = [string]$Row.UserAgent
                     }
                 })

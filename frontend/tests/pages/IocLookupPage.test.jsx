@@ -95,6 +95,37 @@ describe('IOC Lookup page', () => {
     })
   })
 
+  it('fills in the name and indicators of a published incident when one is picked', async () => {
+    api.get = getResult({
+      data: [
+        {
+          id: 'mspbots-2026-12',
+          name: 'MSPbots (December 2026)',
+          summary: 'Activity through the MSPbots integration.',
+          indicators: ['192.34.22.4', 'AppName: MSPbots'],
+        },
+      ],
+    })
+    open()
+    fireEvent.mouseDown(
+      screen.getByRole('combobox', { name: 'Start from a published incident' })
+    )
+    fireEvent.click(await screen.findByText('MSPbots (December 2026)'))
+
+    await waitFor(() =>
+      expect(indicatorBox().value).toBe('192.34.22.4\nAppName: MSPbots')
+    )
+    expect(screen.getByRole('textbox', { name: 'Name' }).value).toBe(
+      'MSPbots (December 2026)'
+    )
+    expect(
+      screen.getByText('Looking for 1 IP address, 1 app name')
+    ).toBeVisible()
+    expect(
+      screen.getByText('Activity through the MSPbots integration.')
+    ).toBeVisible()
+  })
+
   it('adds the indicators of an imported JSON file to those already entered', async () => {
     open()
     enter('47.74.8.171')

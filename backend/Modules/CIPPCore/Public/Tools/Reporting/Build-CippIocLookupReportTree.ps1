@@ -25,6 +25,7 @@ function Build-CippIocLookupReportTree {
         SignIns      = 'Sign-ins to your accounts, including those made in the background and by apps'
         AuditLog     = 'Activity in Microsoft 365 from the reported addresses'
         AppInstalled = 'Whether a reported app is present in your environment, and what it is allowed to do'
+        AppCredentials = 'Secrets or certificates added to a reported app'
         AppChanges   = 'Changes made to a reported app, such as new access or new credentials'
         AppActivity  = 'Changes a reported app made in your environment'
     }

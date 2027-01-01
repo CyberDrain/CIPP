@@ -5,9 +5,9 @@ function Push-IocLookupTenant {
         .SYNOPSIS
         Searches one tenant for the indicators of an IOC lookup and records what was found and what was checked.
         .DESCRIPTION
-        Addresses, ranges, user agents and application ids are looked for in the sign-in log. Addresses, and
+        Addresses, ranges, user agents and application ids are looked for in the sign-in log. An app given by name is first looked up in the tenant and then treated as its application id. Addresses, and
         addresses inside a range that signed in, are looked for in the audit log. For an application id the
-        tenant is also checked for the app itself, its permissions, the changes made to it and what it changed
+        tenant is also checked for the app itself, its permissions, secrets and certificates added to it, the changes made to it and what it changed
         in the directory. Only who, when, from where and which operation is kept: never what a file or message was.
     #>
     param($Item)
@@ -35,6 +35,9 @@ function Push-IocLookupTenant {
         $Addresses = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
         $Apps = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
         $Networks = [System.Collections.Generic.List[object]]::new()
+        $AppNames = [System.Collections.Generic.List[string]]::new()
+        $AppLabel = @{}
+        $NameProblems = [System.Collections.Generic.List[string]]::new()
         $Agents = [System.Collections.Generic.List[object]]::new()
         # one list of filter clauses per kind: a request only ever joins clauses on the same property
         $Clauses = @{ IP = [System.Collections.Generic.List[string]]::new(); Range = [System.Collections.Generic.List[string]]::new(); UserAgent = [System.Collections.Generic.List[string]]::new(); AppId = [System.Collections.Generic.List[string]]::new() }
@@ -44,6 +47,7 @@ function Push-IocLookupTenant {
             switch ([string]$Indicator.Type) {
                 'IP' { $null = $Addresses.Add($Value); $Clauses.IP.Add("ipAddress eq '$Quoted'") }
                 'AppId' { $null = $Apps.Add($Value); $Clauses.AppId.Add("appId eq '$Quoted'") }
+                'AppName' { $AppNames.Add($Value) }
                 'UserAgent' {
                     # attackers change the version or wrap the name: Python-urllib/3.6 also finds Python-urllib/3.11
                     $Name = $Value -replace '[/ ]v?\d[\d.]*$'
@@ -60,6 +64,20 @@ function Push-IocLookupTenant {
                         $Count = if ($Bits -ge 24) { 1 } else { [int][math]::Pow(2, 24 - $Bits) }
                         for ($Third = [int]$Octets[2]; $Third -lt [int]$Octets[2] + $Count; $Third++) { $Clauses.Range.Add("startswith(ipAddress,'$($Octets[0]).$($Octets[1]).$Third.')") }
                     }
+                }
+            }
+        }
+
+        if ($AppNames.Count -gt 0) {
+            # a notice often names an app without its id: find the apps in this tenant whose name starts with it
+            $NameRequests = @(for ($i = 0; $i -lt $AppNames.Count; $i++) { @{ id = "n$i"; method = 'GET'; url = "servicePrincipals?`$filter=startswith(displayName,'$(ConvertTo-CIPPODataFilterValue -Value $AppNames[$i] -Type String)')&`$select=appId,displayName&`$top=20" } })
+            foreach ($Response in @(New-GraphBulkRequest -Requests $NameRequests -tenantid $TenantFilter -asapp $true -Version 'beta')) {
+                if ([int]$Response.status -ge 400) { $NameProblems.Add([string]$Response.body.error.message); continue }
+                $Name = $AppNames[[int]([string]$Response.id).Substring(1)]
+                foreach ($Principal in @($Response.body.value)) {
+                    if (-not $Principal.appId -or -not $Apps.Add([string]$Principal.appId)) { continue }
+                    $AppLabel[[string]$Principal.appId] = "AppName: $Name"
+                    $Clauses.AppId.Add("appId eq '$($Principal.appId)'")
                 }
             }
         }
@@ -119,7 +137,7 @@ function Push-IocLookupTenant {
                         UserAgent   = $Agent
                         Operation   = if ([int]$SignIn.status.errorCode -eq 0) { 'Signed in' } else { 'Sign-in that did not succeed' }
                         Result      = if ([int]$SignIn.status.errorCode -eq 0) { 'Succeeded' } else { "Failed ($($SignIn.status.errorCode))" }
-                        Indicator   = $Found
+                        Indicator   = $AppLabel[$Found] ?? $Found
                     })
             }
         }
@@ -160,34 +178,71 @@ function Push-IocLookupTenant {
         }
 
         $Installed = 0
-        if ($Apps.Count -gt 0) {
+        if ($Apps.Count -gt 0 -or $AppNames.Count -gt 0) {
             $AuditWindow = "activityDateTime ge $FromText and activityDateTime le $ToText"
             $AppList = @($Apps)
             $AppRequests = [System.Collections.Generic.List[object]]::new()
             for ($i = 0; $i -lt $AppList.Count; $i += 15) {
                 $In = @(foreach ($AppId in $AppList[$i..([math]::Min($i + 14, $AppList.Count - 1))]) { "'$AppId'" }) -join ','
                 $AppRequests.Add(@{ id = "sp$i"; method = 'GET'; url = "servicePrincipals?`$filter=appId in ($In)&`$select=id,appId,displayName,accountEnabled,createdDateTime,passwordCredentials,keyCredentials" })
+                # an app the tenant registered itself, such as one made for a vendor's single sign-on, keeps its secrets on the registration
+                $AppRequests.Add(@{ id = "ap$i"; method = 'GET'; url = "applications?`$filter=appId in ($In)&`$select=id,appId,displayName,passwordCredentials,keyCredentials" })
             }
             foreach ($AppId in $AppList) { $AppRequests.Add(@{ id = "by|$AppId"; method = 'GET'; url = "auditLogs/directoryAudits?`$filter=initiatedBy/app/appId eq '$AppId' and $AuditWindow&`$top=999" }) }
-            $AppProblems = @{ AppInstalled = [System.Collections.Generic.SortedSet[string]]::new(); AppChanges = [System.Collections.Generic.SortedSet[string]]::new(); AppActivity = [System.Collections.Generic.SortedSet[string]]::new() }
+            $AppProblems = @{ AppInstalled = [System.Collections.Generic.SortedSet[string]]::new(); AppCredentials = [System.Collections.Generic.SortedSet[string]]::new(); AppChanges = [System.Collections.Generic.SortedSet[string]]::new(); AppActivity = [System.Collections.Generic.SortedSet[string]]::new() }
             $SeenAudits = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
             $Principals = [System.Collections.Generic.List[object]]::new()
+            $Registrations = [System.Collections.Generic.List[object]]::new()
+            $PrincipalIds = @{}
             $AuditRecords = [System.Collections.Generic.List[object]]::new()
-            foreach ($Response in @(New-GraphBulkRequest -Requests @($AppRequests) -tenantid $TenantFilter -asapp $true -Version 'beta')) {
-                $IsLookup = ([string]$Response.id).StartsWith('sp')
+            foreach ($Problem in $NameProblems) { $null = $AppProblems.AppInstalled.Add($Problem) }
+            foreach ($Response in @(if ($AppRequests.Count -gt 0) { New-GraphBulkRequest -Requests @($AppRequests) -tenantid $TenantFilter -asapp $true -Version 'beta' })) {
+                $Kind = ([string]$Response.id).Substring(0, 2)
                 if ([int]$Response.status -ge 400) {
-                    $null = $AppProblems[$IsLookup ? 'AppInstalled' : 'AppActivity'].Add([string]$Response.body.error.message)
+                    $null = $AppProblems[@{ sp = 'AppInstalled'; ap = 'AppCredentials'; by = 'AppActivity' }[$Kind]].Add([string]$Response.body.error.message)
                     continue
                 }
                 foreach ($Entry in @($Response.body.value)) {
                     if (-not $Entry) { continue }
-                    if ($IsLookup) { $Principals.Add($Entry) } else { $AuditRecords.Add(@{ Record = $Entry; Kind = 'Done by the app'; AppId = ([string]$Response.id).Substring(3) }) }
+                    switch ($Kind) {
+                        'sp' { $Principals.Add($Entry); $PrincipalIds[[string]$Entry.appId] = [string]$Entry.id }
+                        'ap' { $Registrations.Add($Entry) }
+                        'by' { $AuditRecords.Add(@{ Record = $Entry; Kind = 'Done by the app'; AppId = ([string]$Response.id).Substring(3) }) }
+                    }
                 }
             }
 
             $Installed = $Principals.Count
-            if ($Principals.Count -gt 0) {
+            # secrets and certificates added in the period, on the app in the tenant or on its registration
+            $SeenKeys = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+            foreach ($List in $Principals, $Registrations) {
+                foreach ($App in $List) {
+                    foreach ($Kind in 'passwordCredentials', 'keyCredentials') {
+                        foreach ($Credential in @($App.$Kind)) {
+                            if (-not $Credential.startDateTime -or -not $SeenKeys.Add([string]$Credential.keyId)) { continue }
+                            $Started = ([datetimeoffset]$Credential.startDateTime).UtcDateTime
+                            if ($Started -lt $From -or $Started -gt $To) { continue }
+                            $Rows.Add(@{
+                                    Time               = $Started.ToString('o')
+                                    Source             = 'Credential added to the app'
+                                    Account            = [string]$App.displayName
+                                    Application        = [string]$App.displayName
+                                    Operation          = if ($Kind -eq 'passwordCredentials') { 'Secret added' } else { 'Certificate added' }
+                                    Detail             = (@($(if ($Credential.displayName) { "Named $($Credential.displayName)." }), $(if ($Credential.endDateTime) { "Valid until $(([datetimeoffset]$Credential.endDateTime).UtcDateTime.ToString('yyyy-MM-dd'))." })).Where({ $_ }) -join ' ')
+                                    Indicator          = $AppLabel[[string]$App.appId] ?? [string]$App.appId
+                                    AppId              = [string]$App.appId
+                                    ServicePrincipalId = [string]$PrincipalIds[[string]$App.appId]
+                                })
+                        }
+                    }
+                }
+            }
+
+            if ($Principals.Count + $Registrations.Count -gt 0) {
                 $DetailRequests = [System.Collections.Generic.List[object]]::new()
+                foreach ($Registration in $Registrations) {
+                    $DetailRequests.Add(@{ id = "ta|$($Registration.appId)"; method = 'GET'; url = "auditLogs/directoryAudits?`$filter=targetResources/any(t: t/id eq '$($Registration.id)') and $AuditWindow&`$top=999" })
+                }
                 foreach ($Principal in $Principals) {
                     $DetailRequests.Add(@{ id = "to|$($Principal.appId)"; method = 'GET'; url = "auditLogs/directoryAudits?`$filter=targetResources/any(t: t/id eq '$($Principal.id)') and $AuditWindow&`$top=999" })
                     $DetailRequests.Add(@{ id = "dg|$($Principal.appId)"; method = 'GET'; url = "servicePrincipals/$($Principal.id)/oauth2PermissionGrants" })
@@ -200,13 +255,13 @@ function Push-IocLookupTenant {
                     $AppId = ([string]$Response.id).Substring(3)
                     if (-not $Delegated[$AppId]) { $Delegated[$AppId] = [System.Collections.Generic.SortedSet[string]]::new(); $Granted[$AppId] = [System.Collections.Generic.SortedSet[string]]::new() }
                     if ([int]$Response.status -ge 400) {
-                        $null = $AppProblems[$Kind -eq 'to' ? 'AppChanges' : 'AppInstalled'].Add([string]$Response.body.error.message)
+                        $null = $AppProblems[($Kind -in 'to', 'ta') ? 'AppChanges' : 'AppInstalled'].Add([string]$Response.body.error.message)
                         continue
                     }
                     foreach ($Entry in @($Response.body.value)) {
                         if (-not $Entry) { continue }
                         switch ($Kind) {
-                            'to' { $AuditRecords.Add(@{ Record = $Entry; Kind = 'Change to the app'; AppId = $AppId }) }
+                            { $_ -in 'to', 'ta' } { $AuditRecords.Add(@{ Record = $Entry; Kind = 'Change to the app'; AppId = $AppId }) }
                             'dg' { foreach ($Scope in ([string]$Entry.scope).Split(' ', [System.StringSplitOptions]::RemoveEmptyEntries)) { $null = $Delegated[$AppId].Add($Scope) } }
                             'ar' { if ($Entry.resourceDisplayName) { $null = $Granted[$AppId].Add([string]$Entry.resourceDisplayName) } }
                         }
@@ -231,7 +286,9 @@ function Push-IocLookupTenant {
                             Operation   = 'App is installed in this tenant'
                             Result      = if ($Principal.accountEnabled -eq $false) { 'Disabled' } else { 'Enabled' }
                             Detail      = $Detail
-                            Indicator   = $AppId
+                            Indicator   = $AppLabel[$AppId] ?? $AppId
+                            AppId              = $AppId
+                            ServicePrincipalId = [string]$Principal.id
                         })
                 }
             }
@@ -248,10 +305,12 @@ function Push-IocLookupTenant {
                         Operation = [string]$Record.activityDisplayName
                         Result    = [string]$Record.result
                         Detail    = if ($Target) { "$($Target.type): $($Target.userPrincipalName ?? $Target.displayName)" } else { '' }
-                        Indicator = $Entry.AppId
+                        Indicator = $AppLabel[$Entry.AppId] ?? $Entry.AppId
+                        AppId              = [string]$Entry.AppId
+                        ServicePrincipalId = [string]$PrincipalIds[[string]$Entry.AppId]
                     })
             }
-            foreach ($Name in 'AppInstalled', 'AppChanges', 'AppActivity') {
+            foreach ($Name in 'AppInstalled', 'AppCredentials', 'AppChanges', 'AppActivity') {
                 $Problems = @($AppProblems[$Name])
                 $Checks.Add(@{ Check = $Name; Status = if ($Problems.Count -gt 0) { 'Partial' } else { 'Done' }; Note = $Problems -join ' ' })
                 foreach ($Problem in $Problems) { $Notes.Add("An app check could not be completed: $Problem") }
@@ -262,8 +321,10 @@ function Push-IocLookupTenant {
         $Reached = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
         $Tried = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
         $AppEvents = 0
+        $Credentials = 0
         foreach ($Row in $Rows) {
             if ($Row.Source -in 'Change to the app', 'Done by the app') { $AppEvents++ }
+            elseif ($Row.Source -eq 'Credential added to the app') { $Credentials++ }
             elseif ($Row.Source -eq 'App in the tenant') { continue }
             elseif ($Row.Source -eq 'Audit log' -or $Row.Result -eq 'Succeeded') { $null = $Reached.Add([string]$Row.Account) }
             else { $null = $Tried.Add([string]$Row.Account) }
@@ -273,10 +334,11 @@ function Push-IocLookupTenant {
             if ($Reached.Count -eq 1) { '1 account had activity' } elseif ($Reached.Count -gt 1) { "$($Reached.Count) accounts had activity" }
             if ($Tried.Count -eq 1) { 'Sign-in was tried on 1 account and did not succeed' } elseif ($Tried.Count -gt 1) { "Sign-in was tried on $($Tried.Count) accounts and did not succeed" }
             if ($Installed -eq 1) { '1 app from the list is installed' } elseif ($Installed -gt 1) { "$Installed apps from the list are installed" }
+            if ($Credentials -eq 1) { '1 secret or certificate was added to those apps' } elseif ($Credentials -gt 1) { "$Credentials secrets or certificates were added to those apps" }
             if ($AppEvents -eq 1) { '1 change was made by or to those apps' } elseif ($AppEvents -gt 1) { "$AppEvents changes were made by or to those apps" }
         ) -join '. '
         $State.Finding = if ($Finding) { "$Finding." } else { '' }
-        $State.Level = if ($Reached.Count + $AppEvents -gt 0) { 'Activity found' } elseif ($Installed -gt 0) { 'App installed' } elseif ($Tried.Count -gt 0) { 'Attempts only' } else { '' }
+        $State.Level = if ($Reached.Count + $AppEvents + $Credentials -gt 0) { 'Activity found' } elseif ($Installed -gt 0) { 'App installed' } elseif ($Tried.Count -gt 0) { 'Attempts only' } else { '' }
         $State.AccountsReached = $Reached.Count
         $State.AccountsTried = $Tried.Count
         $State.AppsInstalled = $Installed
@@ -295,7 +357,7 @@ function Push-IocLookupTenant {
             $null = Add-CIPPAzDataTableEntity @ResultTable -Entity @($Rows.GetRange($i, [math]::Min(100, $Rows.Count - $i))) -Force
         }
 
-        $State.Status = if ($Requests.Count -gt 0 -and $Failed -eq $Requests.Count -and $Addresses.Count -eq 0 -and $Apps.Count -eq 0) { 'Failed' } else { 'Done' }
+        $State.Status = if ($Requests.Count -gt 0 -and $Failed -eq $Requests.Count -and $Addresses.Count -eq 0 -and $Apps.Count -eq 0 -and $AppNames.Count -eq 0) { 'Failed' } else { 'Done' }
         $State.Matches = $Rows.Count
     } catch {
         $State.Status = 'Failed'

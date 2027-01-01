@@ -13,12 +13,14 @@ Starting, repeating or deleting a lookup needs the `Identity.User.ReadWrite` per
 
 Select **New lookup** and fill in:
 
+* **Start from a published incident:** choose an incident from the [MSP IOC collection](https://github.com/CyberDrain/MSP-IOC-Collection) to fill in its name and indicators. You can still change them before starting. The note under the field says what to keep in mind for that incident.
 * **Name:** something to recognise the lookup by, for example the vendor and the date of the advisory.
 * **Indicators, one per line:** what to look for. You can enter
   * IP addresses, for example `192.34.22.4`. Addresses written so they cannot be clicked, such as `192.34.22[.]4`, are read as normal addresses.
   * IPv4 ranges from `/16` to `/32`, for example `102.206.48.0/22`.
   * User agents (the program that signed in), for example `Python-urllib/3.6`. A sign-in matches when its user agent contains the name, whatever the version, so `Python-urllib/3.11` is found too.
   * Application ids.
+  * App names, written as `AppName: Foxit`. Apps in the tenant whose name starts with it are checked the same way as an application id.
   You can paste straight from an advisory: bullets, numbering, labels such as `IP:` and bold, code or quote marks around a value are removed.
 * **Import from JSON:** adds the indicators from a file to the ones already entered. The file holds a list of indicators, or an `indicators` list.
 * **Tenants to search:** All Tenants, or the tenants you choose.
@@ -33,6 +35,7 @@ The list shows each lookup with what it looked for, such as "12 IP addresses, 1 
 The results page shows:
 
 * **What we found** lists each tenant with a finding and one sentence that sums it up. Open a tenant to see what happened there: every sign-in, action and app change with its time, account, address and result.
+  Rows about an app have the action **Start NHI compromise investigation**, which opens a compromise investigation for that app in that tenant.
 * **What we checked, and how** lists each check that was done and in how many tenants it was completed. A check that could not be completed everywhere names the tenants and the reason, so you know where the result may be missing something.
 * **What we looked for** shows the period, the tenants and the indicators.
 
@@ -49,7 +52,7 @@ The report says in plain language what was checked and why, whether anything was
 | IP address | Sign-ins from the address, and anything done from it according to the Microsoft 365 audit log. |
 | IP range | Sign-ins from any address in the range. Addresses in the range that signed in are then also looked up in the audit log. |
 | User agent | Sign-ins made with that program. |
-| Application id | Sign-ins by or through the app, whether the app is installed in the tenant, when it was added, what it is allowed to do, the secrets and certificates set on it, changes made to it (consent, new secrets or certificates, settings) and what the app itself changed in the directory. |
+| Application id or app name | Sign-ins by or through the app, whether the app is installed in the tenant, when it was added, what it is allowed to do, secrets and certificates added to it in the period (on the app or on its registration), changes made to it (consent, new secrets or certificates, settings) and what the app itself changed in the directory. |
 
 Sign-ins always cover interactive sign-ins, non-interactive sign-ins and app sign-ins. The sign-in log needs Microsoft Entra ID P1 or P2 in the tenant. Tenants without it are still checked in the other ways, and the results say that sign-ins could not be checked there.
 

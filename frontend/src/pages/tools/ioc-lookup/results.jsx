@@ -37,6 +37,7 @@ const typeLabels = {
   Range: 'IP ranges',
   UserAgent: 'Programs (user agents)',
   AppId: 'Apps',
+  AppName: 'Apps by name',
 }
 
 const Page = () => {
@@ -141,6 +142,15 @@ const Page = () => {
               data: events.filter((event) => event.Tenant === row.Tenant),
               isFetching: eventsRequest.isFetching,
               refreshFunction: () => eventsRequest.refetch(),
+              actions: [
+                {
+                  label: 'Start NHI compromise investigation',
+                  icon: <CippIcons.TravelExplore />,
+                  link: '/tenant/administration/nhi/case?servicePrincipalId=[ServicePrincipalId]&tenantFilter=[Tenant]&start=true',
+                  multiPost: false,
+                  condition: (row) => !!row.ServicePrincipalId,
+                },
+              ],
               simpleColumns: [
                 'EventDateTime',
                 'Source',

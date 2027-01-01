@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { Alert, Button, Stack, Typography } from '@mui/material'
 import { Layout as DashboardLayout } from '../../../layouts/index'
@@ -22,6 +22,7 @@ const dayOptions = [1, 3, 7, 14, 30].map((days) => ({
   value: days,
 }))
 const defaults = {
+  Incident: null,
   Name: '',
   Indicators: '',
   Tenants: [],
@@ -34,10 +35,20 @@ const NewLookupDrawer = () => {
   const [visible, setVisible] = useState(false)
   const [importError, setImportError] = useState('')
   const formControl = useForm({ mode: 'onChange', defaultValues: defaults })
-  const [text, tenants] = useWatch({
+  const [text, tenants, incident] = useWatch({
     control: formControl.control,
-    name: ['Indicators', 'Tenants'],
+    name: ['Indicators', 'Tenants', 'Incident'],
   })
+  // picking a published incident fills in its name and indicators, which can still be edited
+  useEffect(() => {
+    if (!incident?.value) return
+    formControl.setValue('Name', incident.label ?? '')
+    formControl.setValue(
+      'Indicators',
+      (incident.addedFields?.indicators ?? []).join('\n'),
+      { shouldDirty: true }
+    )
+  }, [incident, formControl])
   const indicators = parseIndicatorText(text)
   const start = ApiPostCall({ relatedQueryKeys: [queryKey] })
 
@@ -132,6 +143,25 @@ const NewLookupDrawer = () => {
             advisory. The search runs in the background.
           </Typography>
           <CippFormComponent
+            type="autoComplete"
+            name="Incident"
+            label="Start from a published incident"
+            placeholder="Choose an incident, or enter indicators below"
+            multiple={false}
+            creatable={false}
+            api={{
+              url: '/api/ListIocCollection',
+              queryKey: 'ListIocCollection',
+              labelField: 'name',
+              valueField: 'id',
+              addedField: { indicators: 'indicators', summary: 'summary' },
+            }}
+            formControl={formControl}
+          />
+          {incident?.addedFields?.summary && (
+            <Alert severity="info">{incident.addedFields.summary}</Alert>
+          )}
+          <CippFormComponent
             type="textField"
             name="Name"
             label="Name"
@@ -142,7 +172,7 @@ const NewLookupDrawer = () => {
             type="textField"
             name="Indicators"
             label="Indicators, one per line"
-            helperText="IP addresses, IPv4 ranges such as 102.206.48.0/22, user agents such as Python-urllib/3.6, and application ids."
+            helperText="IP addresses, IPv4 ranges such as 102.206.48.0/22, user agents such as Python-urllib/3.6, application ids, and app names written as AppName: Foxit."
             multiline
             rows={8}
             formControl={formControl}

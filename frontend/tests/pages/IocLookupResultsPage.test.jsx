@@ -121,6 +121,13 @@ describe('IOC Lookup results page', () => {
     expect(found[0].statusColor).toBe('error.main')
     expect(found[0].table.data).toEqual([events[0]])
     expect(found[0].table.simpleColumns).toContain('Operation')
+    const action = found[0].table.actions[0]
+    expect(action.label).toBe('Start NHI compromise investigation')
+    expect(action.link).toBe(
+      '/tenant/administration/nhi/case?servicePrincipalId=[ServicePrincipalId]&tenantFilter=[Tenant]&start=true'
+    )
+    expect(action.condition({ ServicePrincipalId: 'sp-1' })).toBe(true)
+    expect(action.condition({ ServicePrincipalId: '' })).toBe(false)
   })
 
   it('explains each check that applies to the indicators, and names tenants where one could not be done', () => {
@@ -146,6 +153,7 @@ describe('IOC Lookup results page', () => {
       'SignIns',
       'AuditLog',
       'AppInstalled',
+      'AppCredentials',
       'AppChanges',
       'AppActivity',
     ])

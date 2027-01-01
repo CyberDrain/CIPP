@@ -67,8 +67,9 @@ describe('indicator summary', () => {
         '102.206.48.0/22',
         '04b07795-8ddb-461a-bbee-02f9e1bf7b46',
         'Python-urllib/3.6',
+        'AppName: Foxit',
       ].map(indicatorType)
-    ).toEqual(['IP', 'IP', 'Range', 'AppId', 'UserAgent'])
+    ).toEqual(['IP', 'IP', 'Range', 'AppId', 'UserAgent', 'AppName'])
   })
 
   it('counts each kind in a fixed order and leaves out kinds that are not there', () => {

@@ -66,7 +66,7 @@ function Invoke-ExecIocLookup {
                 throw 'None of the tenants of this lookup can be searched any more'
             }
         } elseif ($Action -eq 'Start') {
-            # The indicators to search for: IP addresses, IPv4 ranges such as 102.206.48.0/22, user agents and application ids
+            # The indicators to search for: IP addresses, IPv4 ranges such as 102.206.48.0/22, user agents, application ids and app names written as 'AppName: Foxit'
             $Entered = @(foreach ($Entry in $Request.Body.Indicators) { [string]($Entry.value ?? $Entry) })
             $Indicators = [System.Collections.Generic.List[object]]::new()
             $Refused = [System.Collections.Generic.List[string]]::new()
@@ -79,7 +79,11 @@ function Invoke-ExecIocLookup {
                 $Value = $Value.Replace('[.]', '.').Replace('(.)', '.').Replace('[:]', ':')
                 if (-not $Value) { continue }
                 $Address = $null
-                $Type = if ($Value -match '^(\d{1,3}\.){3}\d{1,3}/(\d{1,2})$') {
+                $Type = if ($Value -match '^app ?name\s*[:=]\s*(.*)$') {
+                    $Value = $Matches[1].Trim()
+                    if ($Value.Length -lt 3) { $Refused.Add("AppName: $Value (an app name needs at least 3 characters)"); continue }
+                    'AppName'
+                } elseif ($Value -match '^(\d{1,3}\.){3}\d{1,3}/(\d{1,2})$') {
                     $Bits = [int]$Matches[2]
                     try {
                         if ($Bits -lt 16 -or $Bits -gt 32) { throw 'size' }

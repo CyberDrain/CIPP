@@ -33575,7 +33575,7 @@
                     "items": {
                       "$ref": "#/components/schemas/LabelValue"
                     },
-                    "description": "The indicators to search for: IP addresses, IPv4 ranges such as 102.206.48.0/22, user agents and application ids"
+                    "description": "The indicators to search for: IP addresses, IPv4 ranges such as 102.206.48.0/22, user agents, application ids and app names written as 'AppName: Foxit'"
                   },
                   "Name": {
                     "type": "string",
@@ -71876,6 +71876,71 @@
         "x-cipp-any-tenant": true
       }
     },
+    "/api/ListIocCollection": {
+      "get": {
+        "summary": "Lists the published incidents an IOC lookup can start from.",
+        "operationId": "ListIocCollection",
+        "tags": [
+          "Tools > IOC-Lookup"
+        ],
+        "description": "Reads the CyberDrain MSP IOC collection on GitHub: one entry per vendor incident, with its name, date, a summary, its sources and its indicators.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Derived from the fields the endpoint selects onto each record. The response may carry more; these are the ones known to exist.",
+                    "properties": {
+                      "date": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "id": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "indicators": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "name": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "sources": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "summary": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "vendor": {
+                        "x-cipp-field-source": "backend"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing bearer token"
+          },
+          "403": {
+            "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-cipp-role": "Identity.User.Read",
+        "x-cipp-any-tenant": true
+      }
+    },
     "/api/ListIocLookups": {
       "get": {
         "summary": "Lists IOC lookups, or the matches and per-tenant progress of one lookup.",
@@ -71924,6 +71989,9 @@
                         "x-cipp-field-source": "backend"
                       },
                       "Address": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "AppId": {
                         "x-cipp-field-source": "backend"
                       },
                       "Application": {
@@ -71999,6 +72067,9 @@
                         "x-cipp-field-source": "backend"
                       },
                       "SearchStartDate": {
+                        "x-cipp-field-source": "backend"
+                      },
+                      "ServicePrincipalId": {
                         "x-cipp-field-source": "backend"
                       },
                       "Source": {

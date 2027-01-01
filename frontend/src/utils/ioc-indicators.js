@@ -64,6 +64,10 @@ export const iocChecks = {
     title: 'App installed',
     how: 'When it was added, its permissions and its secrets and certificates.',
   },
+  AppCredentials: {
+    title: 'Credentials added to the app',
+    how: 'Secrets and certificates added in the period.',
+  },
   AppChanges: {
     title: 'Changes to the app',
     how: 'Consent, new secrets or certificates, and settings.',
@@ -77,8 +81,8 @@ export const iocChecks = {
 export const iocChecksFor = (types) => [
   'SignIns',
   ...(types.includes('IP') || types.includes('Range') ? ['AuditLog'] : []),
-  ...(types.includes('AppId')
-    ? ['AppInstalled', 'AppChanges', 'AppActivity']
+  ...(types.includes('AppId') || types.includes('AppName')
+    ? ['AppInstalled', 'AppCredentials', 'AppChanges', 'AppActivity']
     : []),
 ]
 
@@ -88,6 +92,7 @@ export const indicatorType = (entry) => {
     .replaceAll('[.]', '.')
     .replaceAll('(.)', '.')
     .replaceAll('[:]', ':')
+  if (/^app ?name\s*[:=]/i.test(value)) return 'AppName'
   if (/^(\d{1,3}\.){3}\d{1,3}\/\d{1,2}$/.test(value)) return 'Range'
   if (/^(\d{1,3}\.){3}\d{1,3}$/.test(value)) return 'IP'
   if (/^[0-9a-f:]+$/i.test(value) && value.split(':').length > 2) return 'IP'
@@ -100,6 +105,7 @@ const typeNames = [
   ['Range', 'IP range', 'IP ranges'],
   ['UserAgent', 'user agent', 'user agents'],
   ['AppId', 'app id', 'app ids'],
+  ['AppName', 'app name', 'app names'],
 ]
 
 // "12 IP addresses, 15 IP ranges, 1 user agent, 1 app id"

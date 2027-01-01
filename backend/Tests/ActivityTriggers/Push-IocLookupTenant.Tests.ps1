@@ -178,19 +178,78 @@ Describe 'Push-IocLookupTenant' {
         $State.Level | Should -Be 'Activity found'
         $State.Finding | Should -Be '1 app from the list is installed. 2 changes were made by or to those apps.'
         $State.AppsInstalled | Should -Be 1
-        @(($State.Checks | ConvertFrom-Json).Check) | Should -Be @('SignIns', 'AppInstalled', 'AppChanges', 'AppActivity')
+        @(($State.Checks | ConvertFrom-Json).Check) | Should -Be @('SignIns', 'AppInstalled', 'AppCredentials', 'AppChanges', 'AppActivity')
+        $App.ServicePrincipalId | Should -Be 'sp-1'
+        $Did.ServicePrincipalId | Should -Be 'sp-1'
         Should -Invoke Search-CIPPBecAuditLog -Times 0 -Exactly
+    }
+
+    It 'finds an app by the start of its name and checks it like an app id, named as it was entered' {
+        $script:Indicators = @(@{ Type = 'AppName'; Value = 'Foxit' })
+        $script:Answers = {
+            param($Request)
+            switch -Wildcard ($Request.url) {
+                "servicePrincipals?`$filter=startswith(displayName,'Foxit')*" { [pscustomobject]@{ appId = '11111111-1111-1111-1111-111111111111'; displayName = 'Foxit PDF Editor' } }
+                'servicePrincipals?$filter=appId in*' { [pscustomobject]@{ id = 'sp-9'; appId = '11111111-1111-1111-1111-111111111111'; displayName = 'Foxit PDF Editor'; accountEnabled = $true; passwordCredentials = @(); keyCredentials = @() } }
+                "*t eq 'servicePrincipal'*" { & $script:SignIn 's1' '203.0.113.9' 'x' '11111111-1111-1111-1111-111111111111' }
+            }
+        }
+        Push-IocLookupTenant -Item $script:Item
+
+        [string]$script:Sent[0].url | Should -BeLike "*(appId eq '11111111-1111-1111-1111-111111111111')*"
+        $Found = @(& $script:Matches)
+        @($Found.ForEach({ $_['Source'] }) | Sort-Object) | Should -Be @('App in the tenant', 'App sign-in')
+        @($Found.ForEach({ $_['Indicator'] }) | Sort-Object -Unique) | Should -Be @('AppName: Foxit')
+        (& $script:State).AppsInstalled | Should -Be 1
+    }
+
+    It 'records the app checks as done when no app has the name' {
+        $script:Indicators = @(@{ Type = 'AppName'; Value = 'Foxit' })
+        Push-IocLookupTenant -Item $script:Item
+
+        $State = & $script:State
+        $State.Status | Should -Be 'Done'
+        @(($State.Checks | ConvertFrom-Json).Check) | Should -Be @('SignIns', 'AppInstalled', 'AppCredentials', 'AppChanges', 'AppActivity')
+    }
+
+    It 'reports a secret added in the period to an app registration, and leaves out older ones' {
+        $AppId = '04b07795-8ddb-461a-bbee-02f9e1bf7b46'
+        $script:Indicators = @(@{ Type = 'AppId'; Value = $AppId })
+        $script:Answers = {
+            param($Request)
+            switch -Wildcard ($Request.url) {
+                'servicePrincipals?*' { [pscustomobject]@{ id = 'sp-1'; appId = '04b07795-8ddb-461a-bbee-02f9e1bf7b46'; displayName = 'Foxit SSO'; passwordCredentials = @(); keyCredentials = @() } }
+                'applications?*' {
+                    [pscustomobject]@{ id = 'app-1'; appId = '04b07795-8ddb-461a-bbee-02f9e1bf7b46'; displayName = 'Foxit SSO'; keyCredentials = @(); passwordCredentials = @(
+                            [pscustomobject]@{ keyId = 'k-new'; displayName = 'sync'; startDateTime = '2026-12-26T10:00:00Z'; endDateTime = '2027-12-26T10:00:00Z' }
+                            [pscustomobject]@{ keyId = 'k-old'; displayName = 'original'; startDateTime = '2026-01-05T10:00:00Z' }
+                        )
+                    }
+                }
+            }
+        }
+        Push-IocLookupTenant -Item $script:Item
+
+        @($script:AppSent.url -like "*targetResources/any(t: t/id eq 'app-1')*").Count | Should -Be 1
+        $Added = @(& $script:Matches).Where({ $_.Source -eq 'Credential added to the app' })
+        $Added.Count | Should -Be 1
+        $Added[0].Operation | Should -Be 'Secret added'
+        $Added[0].Detail | Should -Be 'Named sync. Valid until 2027-12-26.'
+        $Added[0].ServicePrincipalId | Should -Be 'sp-1'
+        $State = & $script:State
+        $State.Level | Should -Be 'Activity found'
+        $State.Finding | Should -Be '1 app from the list is installed. 1 secret or certificate was added to those apps.'
     }
 
     It 'says the app is not there when the tenant does not have it, and asks nothing more about it' {
         $script:Indicators = @(@{ Type = 'AppId'; Value = '04b07795-8ddb-461a-bbee-02f9e1bf7b46' })
         Push-IocLookupTenant -Item $script:Item
 
-        $script:AppSent.Count | Should -Be 2
+        $script:AppSent.Count | Should -Be 3
         $State = & $script:State
         $State.Level | Should -Be ''
         $State.Matches | Should -Be 0
-        @(($State.Checks | ConvertFrom-Json).Status) | Should -Be @('Done', 'Done', 'Done', 'Done')
+        @(($State.Checks | ConvertFrom-Json).Status) | Should -Be @('Done', 'Done', 'Done', 'Done', 'Done')
     }
 
     It 'sums a tenant up: who had activity, who was only tried, and which checks could not be done' {

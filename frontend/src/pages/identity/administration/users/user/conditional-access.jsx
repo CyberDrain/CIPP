@@ -1,5 +1,5 @@
 import { CippHead } from "../../../../../components/CippComponents/CippHead";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CippIcons } from "../../../../../utils/icon-registry"
 import { Layout as DashboardLayout } from "../../../../../layouts/index";
 import { useSettings } from "../../../../../hooks/use-settings";
@@ -78,6 +78,12 @@ const Page = () => {
   const postRequest = ApiPostCall({
     relatedQueryKeys: `ExecCACheck-${tenant}-${userId}-${JSON.stringify(formParams)}`,
   });
+
+  // The result belongs to the user it was run for, so drop it when another user is opened.
+  useEffect(() => {
+    postRequest.reset();
+  }, [userId]);
+
   const onSubmit = (data) => {
     //add userId and tenantFilter to the object
     data.userId = {};

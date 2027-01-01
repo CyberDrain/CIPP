@@ -3,8 +3,26 @@
 BeforeAll {
     $RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
     Add-Type -Path (Join-Path $RepoRoot 'Shared/CIPPSharp/bin/CIPPSharp.dll')
+    # Same stand-in as Invoke-ListContainerLogs.Tests.ps1: the first file to load defines the type for the run.
     if (-not ('Craft.Services.LogBridge' -as [type])) {
-        Add-Type -TypeDefinition 'namespace Craft.Services { public static class LogBridge { public static string Directory = ""; public static string GetLogDirectory() { return Directory; } } }'
+        Add-Type -TypeDefinition @'
+namespace Craft.Services {
+    public static class LogBridge {
+        public static string Directory = "";
+        public static string Regex;
+        public static string Search;
+        public static string Level;
+        public static int Tail;
+        public static string GetLogDirectory() { return Directory; }
+        public static string[] ReadLog(int tail, string level, string search, string file, System.DateTime? from, System.DateTime? to, string exclude, string regex, bool newest) {
+            Tail = tail; Level = level; Search = search; Regex = regex; return new string[0];
+        }
+        public static string[] SearchAllFiles(string search, string level, System.DateTime? from, System.DateTime? to, int tail, string exclude, string regex, bool newest) {
+            Tail = tail; Level = level; Search = search; Regex = regex; return new string[0];
+        }
+    }
+}
+'@
     }
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/Entrypoints/Timer Functions/Start-TableStatisticsFlush.ps1')
 

@@ -5,7 +5,7 @@ BeforeAll {
     $BackendRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
     $EntrypointRoot = Join-Path $BackendRoot 'Modules/CIPPHTTP/Public/Entrypoints/HTTP Functions'
     $TemplatesTable = [regex]::new('(?i)tablename\s+[''"]?templates\b|Set-CIPPIntuneTemplate')
-    $PackageWrite = [regex]::new('(?im)(^|[\s{;.])Package\s*=\s*(?!\$null)')
+    $PackageWrite = [regex]::new('(?im)(^|[\s{;.])Package\s*=(?!\s*\$null)')
 
     $script:Writers = @(foreach ($File in (Get-ChildItem -Path $EntrypointRoot -Filter 'Invoke-*.ps1' -File -Recurse)) {
             if ($File.BaseName -like 'Invoke-List*') { continue }

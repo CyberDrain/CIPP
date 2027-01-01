@@ -3,8 +3,7 @@ function New-GraphBulkRequest {
     .FUNCTIONALITY
     Internal
     #>
-    # A stray positional argument would otherwise bind to NoAuthCheck and skip the tenant check
-    [CmdletBinding(PositionalBinding = $false)]
+    [CmdletBinding(PositionalBinding = $false)] # a stray positional argument would otherwise bind to NoAuthCheck and skip the tenant check
     param(
         $tenantid,
         $NoAuthCheck,

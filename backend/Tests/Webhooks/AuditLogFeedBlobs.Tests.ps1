@@ -107,7 +107,9 @@ Describe 'Push-AuditLogFeedListV3' {
         $Rows[0].RowKey | Should -Be ('{0:D19}$c-Audit.Exchange' -f ([datetime]'2026-10-24T10:00:00Z').ToUniversalTime().Ticks)
         $Rows[0].ContentUri | Should -Be 'https://manage.office.com/b'
         $Rows.Where({ $_.PartitionKey -eq 'id-b' })[0].TenantFilter | Should -Be 'b.com'
-        @($script:Writes.Where({ $_.Table -eq 'AuditLogFeedCursor' }).Entity.PartitionKey | Sort-Object -Unique) | Should -Be @('id-a', 'id-b')
+        $Cursors = @($script:Writes.Where({ $_.Table -eq 'AuditLogFeedCursor' }).Entity)
+        @($Cursors.RowKey | Sort-Object -Unique) | Should -Be @('id-a', 'id-b')
+        @($Cursors.PartitionKey | Sort-Object -Unique) | Should -Be @('Audit.AzureActiveDirectory', 'Audit.Exchange')
     }
 
     It 'lists from ListedThroughUtc and moves it to the end of the window once the listing is complete' {
@@ -295,9 +297,9 @@ Describe 'Push-AuditLogFeedCursorV3' {
     It 'moves each feed to just before its oldest pending blob, or to where it was listed through' {
         $Listed = [datetime]'2026-10-24T11:00:00Z'
         $script:Cursors = @(
-            [pscustomobject]@{ PartitionKey = 'id-a.com'; RowKey = 'Audit.Exchange'; ListedThroughUtc = $Listed; LastEndUtc = [datetime]'2026-10-24T08:00:00Z' }
-            [pscustomobject]@{ PartitionKey = 'id-b.com'; RowKey = 'Audit.Exchange'; ListedThroughUtc = $Listed; LastEndUtc = [datetime]'2026-10-24T08:00:00Z' }
-            [pscustomobject]@{ PartitionKey = 'id-c.com'; RowKey = 'Audit.Exchange'; LastEndUtc = [datetime]'2026-10-24T08:00:00Z' }
+            [pscustomobject]@{ PartitionKey = 'Audit.Exchange'; RowKey = 'id-a.com'; ListedThroughUtc = $Listed; LastEndUtc = [datetime]'2026-10-24T08:00:00Z' }
+            [pscustomobject]@{ PartitionKey = 'Audit.Exchange'; RowKey = 'id-b.com'; ListedThroughUtc = $Listed; LastEndUtc = [datetime]'2026-10-24T08:00:00Z' }
+            [pscustomobject]@{ PartitionKey = 'Audit.Exchange'; RowKey = 'id-c.com'; LastEndUtc = [datetime]'2026-10-24T08:00:00Z' }
         )
         $script:Pending = @(
             New-Row -Tenant 'a.com' -Created ([datetime]'2026-10-24T09:30:00Z') -Id 'later'
@@ -306,9 +308,9 @@ Describe 'Push-AuditLogFeedCursorV3' {
         Push-AuditLogFeedCursorV3 -Item @{ Parameters = @{ CycleId = 'c1' } }
         $Updates = @($script:Writes[0])
         $Updates | Should -HaveCount 2
-        $Updates.Where({ $_.PartitionKey -eq 'id-a.com' })[0].LastEndUtc | Should -Be ([datetime]'2026-10-24T08:59:59Z').ToUniversalTime()
-        $Updates.Where({ $_.PartitionKey -eq 'id-a.com' })[0].LastEndUtc.Kind | Should -Be 'Utc'
-        $Updates.Where({ $_.PartitionKey -eq 'id-b.com' })[0].LastEndUtc | Should -Be $Listed.ToUniversalTime()
+        $Updates.Where({ $_.RowKey -eq 'id-a.com' })[0].LastEndUtc | Should -Be ([datetime]'2026-10-24T08:59:59Z').ToUniversalTime()
+        $Updates.Where({ $_.RowKey -eq 'id-a.com' })[0].LastEndUtc.Kind | Should -Be 'Utc'
+        $Updates.Where({ $_.RowKey -eq 'id-b.com' })[0].LastEndUtc | Should -Be $Listed.ToUniversalTime()
         Should -Invoke Push-AuditLogFeedFanOutV3 -Times 0 -Exactly
     }
 
@@ -324,7 +326,7 @@ Describe 'Push-AuditLogFeedCursorV3' {
 
     It 'drops finished blob rows from before every feed''s listing start and keeps the rest, without logging an error' {
         Mock Write-LogMessage {}
-        $script:Cursors = @([pscustomobject]@{ PartitionKey = 'id-a.com'; RowKey = 'Audit.Exchange'; ListedThroughUtc = [datetime]'2026-10-24T11:00:00Z'; ListFromUtc = [datetime]'2026-10-24T10:00:00Z' })
+        $script:Cursors = @([pscustomobject]@{ PartitionKey = 'Audit.Exchange'; RowKey = 'id-a.com'; ListedThroughUtc = [datetime]'2026-10-24T11:00:00Z'; ListFromUtc = [datetime]'2026-10-24T10:00:00Z' })
         $Old = New-Row -Tenant 'a.com' -Created ([datetime]'2026-10-24T09:00:00Z') -Id 'old'
         $Recent = New-Row -Tenant 'a.com' -Created ([datetime]'2026-10-24T10:30:00Z') -Id 'recent'
         $Pending = New-Row -Tenant 'a.com' -Created ([datetime]'2026-10-24T09:10:00Z') -Id 'pending'
@@ -337,7 +339,7 @@ Describe 'Push-AuditLogFeedCursorV3' {
 
     It 'finishes in seconds for thousands of cursors, as it must for an instance of a thousand tenants' {
         $Listed = [datetime]'2026-10-24T11:00:00Z'
-        $script:Cursors = @(foreach ($i in 0..3999) { [pscustomobject]@{ PartitionKey = "t$i.example"; RowKey = 'Audit.Exchange'; ListedThroughUtc = $Listed; LastEndUtc = [datetime]'2026-10-24T08:00:00Z'; ListFromUtc = [datetime]'2026-10-24T09:00:00Z' } })
+        $script:Cursors = @(foreach ($i in 0..3999) { [pscustomobject]@{ PartitionKey = 'Audit.Exchange'; RowKey = "t$i.example"; ListedThroughUtc = $Listed; LastEndUtc = [datetime]'2026-10-24T08:00:00Z'; ListFromUtc = [datetime]'2026-10-24T09:00:00Z' } })
         $Elapsed = Measure-Command { Push-AuditLogFeedCursorV3 -Item @{ Parameters = @{ CycleId = 'c1' } } }
         @($script:Writes[0]) | Should -HaveCount 4000
         # Looking each cursor up in the list of updates by scanning it took 16 s for 4000; a lookup table takes well under one.

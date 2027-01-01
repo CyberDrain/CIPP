@@ -94,7 +94,7 @@ function Push-AuditLogFeedListV3 {
     $CursorUpdates = foreach ($Feed in $Feeds.Values) {
         $Query = $Feed.Query
         if ($Feed.Subscribed -or ($Feed.Listed -and -not $Feed.Failure)) {
-            $Update = @{ PartitionKey = [string]$Query.TenantId; RowKey = $Query.ContentType; ListFromUtc = $Query.StartTime; ListedThroughUtc = $Query.EndTime; LastPolledUtc = $Now; LastSuccessUtc = $Now; Blobs = $Feed.Blobs; Attempts = 0; NextAttemptUtc = $Now; LastErrorCode = ''; LastError = ''; BehindAlertedAt = '' }
+            $Update = @{ PartitionKey = $Query.ContentType; RowKey = [string]$Query.TenantId; ListFromUtc = $Query.StartTime; ListedThroughUtc = $Query.EndTime; LastPolledUtc = $Now; LastSuccessUtc = $Now; Blobs = $Feed.Blobs; Attempts = 0; NextAttemptUtc = $Now; LastErrorCode = ''; LastError = ''; BehindAlertedAt = '' }
             if ($Feed.Blobs -gt 0) { $Update.LastEventUtc = $Now }
             $Update
             continue
@@ -108,7 +108,7 @@ function Push-AuditLogFeedListV3 {
             Write-LogMessage -API 'AuditLogFeedV3' -tenant $Query.TenantFilter -message "Could not read the $($Query.ContentType) audit log feed: $($Failure.Message)" -sev ($Parked ? 'Warning' : 'Error')
         }
         @{
-            PartitionKey = [string]$Query.TenantId; RowKey = $Query.ContentType; LastPolledUtc = $Now
+            PartitionKey = $Query.ContentType; RowKey = [string]$Query.TenantId; LastPolledUtc = $Now
             Attempts = $Attempts; NextAttemptUtc = ($Parked ? $Now.AddDays(1) : (Get-CippAuditLogNextAttempt -Attempts $Attempts))
             LastErrorCode = [string]$Failure.Code; LastError = [string]$Failure.Message; LastErrorUtc = $Now
         }

@@ -24,15 +24,15 @@ function Start-AccountMonitorHealthCheck {
         foreach ($Row in Get-CIPPAzDataTableEntity @PausedTable -Filter "RowKey eq 'Paused'") { $Paused[[string]$Row.PartitionKey] = $true }
         $Behind = [System.Collections.Generic.List[object]]::new()
         $Rows = foreach ($Row in @(Get-CIPPAzDataTableEntity @Table)) {
-            $Tenant = $Tenants[[string]$Row.PartitionKey]
-            if (-not $Tenant -or -not $Logs.ContainsKey([string]$Row.RowKey) -or $Paused[[string]$Tenant.Tenant.customerId] -or $Row.BehindAlertedAt) { continue }
+            $Tenant = $Tenants[[string]$Row.RowKey]
+            if (-not $Tenant -or -not $Logs.ContainsKey([string]$Row.PartitionKey) -or $Paused[[string]$Tenant.Tenant.customerId] -or $Row.BehindAlertedAt) { continue }
             $LastRead = if ($Row.LastSuccessUtc) { ([datetimeoffset]$Row.LastSuccessUtc).UtcDateTime }
             $Status = if ($Row.LastErrorCode) { 'Failed' } elseif ($LastRead -and $LastRead -le $Now.AddHours(-1)) { 'Behind' }
             if (-not $Status) { continue }
             $Behind.Add([pscustomobject]@{
                     Tenant           = $Tenant.Tenant.defaultDomainName
                     Destinations     = [string]$Tenant.Settings.AlertDestinations
-                    Logs             = $Logs[[string]$Row.RowKey]
+                    Logs             = $Logs[[string]$Row.PartitionKey]
                     Status           = $Status
                     'Last collected' = if ($LastRead) { $LastRead.ToString('u') } else { 'Never' }
                     Error            = [string]$Row.Error

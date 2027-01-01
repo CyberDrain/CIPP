@@ -43,7 +43,7 @@ function Invoke-ListAuditLogFeedStatus {
         $AllowedTenants = Test-CIPPAccess -Request $Request -TenantList
         $CursorTable = Get-CippTable -TableName 'AuditLogFeedCursor'
         $Cursors = @{}
-        foreach ($Row in @(Get-CIPPAzDataTableEntity @CursorTable)) { $Cursors['{0}|{1}' -f $Row.PartitionKey, $Row.RowKey] = $Row }
+        foreach ($Row in @(Get-CIPPAzDataTableEntity @CursorTable)) { $Cursors['{0}|{1}' -f $Row.RowKey, $Row.PartitionKey] = $Row }
         $BlobTable = Get-CippTable -TableName 'AuditLogFeedBlobs'
         $Pending = @{}
         foreach ($Row in @(Get-CIPPAzDataTableEntity @BlobTable -Property @('PartitionKey', 'RowKey', 'ContentType', 'Attempts', 'LastError'))) {

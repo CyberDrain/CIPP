@@ -19,23 +19,9 @@ function Start-CIPPAuditLogFeedListRun {
     $CycleId = $Now.ToString('yyyyMMddHHmmss')
     $CursorTable = Get-CippTable -TableName 'AuditLogFeedCursor'
     $Cursors = @{}
-    foreach ($Row in @(Get-CIPPAzDataTableEntity @CursorTable)) { $Cursors['{0}|{1}' -f $Row.PartitionKey, $Row.RowKey] = $Row }
+    foreach ($Row in @(Get-CIPPAzDataTableEntity @CursorTable)) { $Cursors['{0}|{1}' -f $Row.RowKey, $Row.PartitionKey] = $Row }
     $GrantType = if ([System.Environment]::GetEnvironmentVariable('CertificateAuthMode')) { 'refresh_token_certificate' } else { 'refresh_token' }
     $CanKeyTokens = $null -ne ('CIPP.CIPPTokenCache' -as [type])
-    # Cursors used to be keyed by the tenant's default domain: a tenant's are moved to its customerId the first time it is seen.
-    $Moved = [System.Collections.Generic.List[object]]::new()
-    foreach ($Tenant in $Tenants) {
-        foreach ($ContentType in $Tenant.ContentTypes) {
-            $Old = $Cursors['{0}|{1}' -f $Tenant.defaultDomainName, $ContentType]
-            $NewKey = '{0}|{1}' -f $Tenant.customerId, $ContentType
-            if (-not $Old -or $Cursors.ContainsKey($NewKey)) { continue }
-            $Copy = @{}
-            foreach ($Property in $Old.PSObject.Properties) { if ($Property.Name -notin 'ETag', 'Timestamp') { $Copy[$Property.Name] = $Property.Value } }
-            $Copy.PartitionKey = [string]$Tenant.customerId
-            $Moved.Add(@{ Old = @{ PartitionKey = [string]$Old.PartitionKey; RowKey = [string]$Old.RowKey }; New = $Copy })
-            $Cursors[$NewKey] = [pscustomobject]$Copy
-        }
-    }
 
     $Due = foreach ($Tenant in $Tenants) {
         if ($CanKeyTokens) {
@@ -55,10 +41,6 @@ function Start-CIPPAuditLogFeedListRun {
     }
     $Due = @($Due)
     if (-not $PSCmdlet.ShouldProcess('AuditLogFeedListV3', "List the audit log feed for $($Due.Count) tenant(s)")) { return 0 }
-    if ($Moved.Count -gt 0) {
-        Add-CIPPAzDataTableEntity @CursorTable -Entity @($Moved.New) -Force
-        Remove-CIPPAzDataTableEntity @CursorTable -Entity @($Moved.Old) -Force
-    }
     if ($Due.Count -eq 0) {
         Push-AuditLogFeedFanOutV3 -Item @{ Parameters = @{ CycleId = $CycleId; CycleStartUtc = $Now.ToString('o'); Run = 0 } }
         return 0

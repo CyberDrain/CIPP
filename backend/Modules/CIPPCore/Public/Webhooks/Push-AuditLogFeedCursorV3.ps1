@@ -29,7 +29,7 @@ function Push-AuditLogFeedCursorV3 {
         $MovedFrom = @{}
         $Updates = foreach ($Cursor in $Cursors) {
             if (-not $Cursor.ListedThroughUtc) { continue }
-            $Pending = $Oldest['{0}|{1}' -f $Cursor.PartitionKey, $Cursor.RowKey]
+            $Pending = $Oldest['{0}|{1}' -f $Cursor.RowKey, $Cursor.PartitionKey]
             $End = if ($Pending) { [datetime]::new([long]$Pending.Substring(0, 19), [System.DateTimeKind]::Utc).AddSeconds(-1) } else { ([datetimeoffset]$Cursor.ListedThroughUtc).UtcDateTime }
             # The listing start stays put while the feed is read, and moves in one step once everything up to 15 minutes
             # before the alerts' end is a whole 30 minutes past it: content published late is listed again until then.
@@ -42,7 +42,7 @@ function Push-AuditLogFeedCursorV3 {
             $Moved = $NewFrom -ne $ListFrom
             if (-not $Moved -and $Cursor.LastEndUtc -and ([datetimeoffset]$Cursor.LastEndUtc).UtcDateTime -eq $End) { continue }
             $Update = @{ PartitionKey = $Cursor.PartitionKey; RowKey = $Cursor.RowKey; LastEndUtc = $End; CheckpointUtc = $Now }
-            if ($Moved) { $Update.ListFromUtc = $NewFrom; $MovedFrom['{0}|{1}' -f $Cursor.PartitionKey, $Cursor.RowKey] = $NewFrom }
+            if ($Moved) { $Update.ListFromUtc = $NewFrom; $MovedFrom['{0}|{1}' -f $Cursor.RowKey, $Cursor.PartitionKey] = $NewFrom }
             $Update
         }
         $Updates = @($Updates)
@@ -50,7 +50,7 @@ function Push-AuditLogFeedCursorV3 {
         # A blob done and past every feed's listing start can no longer be listed again, so its row is not needed.
         $Starts = @{}
         foreach ($Cursor in $Cursors) {
-            $Key = '{0}|{1}' -f $Cursor.PartitionKey, $Cursor.RowKey
+            $Key = '{0}|{1}' -f $Cursor.RowKey, $Cursor.PartitionKey
             $From = $MovedFrom[$Key] ?? $Cursor.ListFromUtc
             if ($From) { $Starts[$Key] = ([datetimeoffset]$From).UtcDateTime.Ticks }
         }

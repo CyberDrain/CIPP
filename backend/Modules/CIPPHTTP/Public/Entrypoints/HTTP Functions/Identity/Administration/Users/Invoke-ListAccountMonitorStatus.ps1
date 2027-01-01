@@ -28,8 +28,8 @@ function Invoke-ListAccountMonitorStatus {
         $FeedState = @{}
         $CursorTable = Get-CIPPTable -TableName 'AuditLogFeedCursor'
         foreach ($Row in Get-CIPPAzDataTableEntity @CursorTable) {
-            if (-not $FeedState[[string]$Row.PartitionKey]) { $FeedState[[string]$Row.PartitionKey] = @{} }
-            $FeedState[[string]$Row.PartitionKey][[string]$Row.RowKey] = $Row
+            if (-not $FeedState[[string]$Row.RowKey]) { $FeedState[[string]$Row.RowKey] = @{} }
+            $FeedState[[string]$Row.RowKey][[string]$Row.PartitionKey] = $Row
         }
 
         $Healthy = @{}

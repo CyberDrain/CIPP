@@ -245,11 +245,11 @@ Describe 'Invoke-ListAccountMonitorStatus' {
         Mock Get-CIPPAzDataTableEntity {
             if ($TableName -eq 'Settings') { return $script:All, $script:Gold, $script:Own }
             if ($TableName -eq 'AuditLogFeedCursor') {
-                # Where each log is read up to is in the audit log feed's cursors, by tenant default domain.
-                [pscustomobject]@{ PartitionKey = 'g1'; RowKey = 'Audit.AzureActiveDirectory'; LastSuccessUtc = [datetime]::UtcNow.AddMinutes(-2).ToString('o'); LastEventUtc = [datetime]::UtcNow.AddMinutes(-5).ToString('o') }
-                [pscustomobject]@{ PartitionKey = 'g1'; RowKey = 'Audit.Exchange'; LastSuccessUtc = [datetime]::UtcNow.AddMinutes(-2).ToString('o') }
-                [pscustomobject]@{ PartitionKey = 'g2'; RowKey = 'Audit.AzureActiveDirectory'; LastSuccessUtc = [datetime]::UtcNow.AddMinutes(-2).ToString('o') }
-                [pscustomobject]@{ PartitionKey = 'g2'; RowKey = 'Audit.Exchange'; LastErrorCode = 'NoAuditLog'; LastError = 'The service principal is disabled' }
+                # Where each log is read up to is in the audit log feed's cursors: content type, then customerId.
+                [pscustomobject]@{ PartitionKey = 'Audit.AzureActiveDirectory'; RowKey = 'g1'; LastSuccessUtc = [datetime]::UtcNow.AddMinutes(-2).ToString('o'); LastEventUtc = [datetime]::UtcNow.AddMinutes(-5).ToString('o') }
+                [pscustomobject]@{ PartitionKey = 'Audit.Exchange'; RowKey = 'g1'; LastSuccessUtc = [datetime]::UtcNow.AddMinutes(-2).ToString('o') }
+                [pscustomobject]@{ PartitionKey = 'Audit.AzureActiveDirectory'; RowKey = 'g2'; LastSuccessUtc = [datetime]::UtcNow.AddMinutes(-2).ToString('o') }
+                [pscustomobject]@{ PartitionKey = 'Audit.Exchange'; RowKey = 'g2'; LastErrorCode = 'NoAuditLog'; LastError = 'The service principal is disabled' }
                 return
             }
             [pscustomobject]@{ PartitionKey = 'g1'; RowKey = 'Learning'; Status = 'Learned'; StartedAt = '2026-12-18T09:00:00.0000000Z'; CompletedAt = '2026-12-18T09:04:00.0000000Z'; Accounts = 42 }
@@ -307,8 +307,8 @@ Describe 'Invoke-ExecAccountMonitorCollection' {
         )
         $script:Entry = [pscustomobject]@{ PartitionKey = 'AccountMonitor'; RowKey = 'AllTenants'; Type = 'AllTenants'; Label = 'All Tenants'; CaseLevel = 'High' }
         $script:Cursors = @(
-            [pscustomobject]@{ PartitionKey = 'g1'; RowKey = 'Audit.Exchange'; Attempts = 4; NextAttemptUtc = [datetime]::UtcNow.AddHours(1); LastErrorCode = 'Listing' }
-            [pscustomobject]@{ PartitionKey = 'g1'; RowKey = 'Audit.AzureActiveDirectory'; LastSuccessUtc = [datetime]::UtcNow }
+            [pscustomobject]@{ PartitionKey = 'Audit.Exchange'; RowKey = 'g1'; Attempts = 4; NextAttemptUtc = [datetime]::UtcNow.AddHours(1); LastErrorCode = 'Listing' }
+            [pscustomobject]@{ PartitionKey = 'Audit.AzureActiveDirectory'; RowKey = 'g1'; LastSuccessUtc = [datetime]::UtcNow }
         )
         Mock Get-CIPPAzDataTableEntity { if ($TableName -eq 'Settings') { $script:Entry } elseif ($TableName -eq 'AuditLogFeedCursor') { $script:Cursors } else { $script:Rows } }
         Mock Add-CIPPAzDataTableEntity { $script:Written.Add($Entity) }
@@ -334,9 +334,9 @@ Describe 'Invoke-ExecAccountMonitorCollection' {
         $Response.StatusCode | Should -Be 200
         Should -Invoke Remove-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { $Entity.RowKey -eq 'Paused' }
         $script:Written.Count | Should -Be 1
-        $script:Written[0].RowKey | Should -Be 'Audit.Exchange'
-        $script:Written[0].PartitionKey | Should -Be 'g1'
-        Should -Invoke Get-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { $TableName -eq 'AuditLogFeedCursor' -and $Filter -eq "PartitionKey eq 'g1'" }
+        $script:Written[0].PartitionKey | Should -Be 'Audit.Exchange'
+        $script:Written[0].RowKey | Should -Be 'g1'
+        Should -Invoke Get-CIPPAzDataTableEntity -Times 1 -Exactly -ParameterFilter { $TableName -eq 'AuditLogFeedCursor' -and $Filter -eq "RowKey eq 'g1'" }
         $script:Written[0].Attempts | Should -Be 0
         $script:Written[0].NextAttemptUtc | Should -BeLessOrEqual ([datetime]::UtcNow)
     }

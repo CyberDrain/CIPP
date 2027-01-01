@@ -46,8 +46,8 @@ Describe 'Push-IocLookupTenant' {
         Push-IocLookupTenant -Item $script:Item
 
         $script:Sent.Count | Should -Be 9
-        @($script:Sent.url -like "*(ipAddress eq '192.34.22.4' or ipAddress eq '47.74.8.171') and createdDateTime ge 2026-12-21T00:00:00Z and createdDateTime le 2026-12-28T00:00:00Z*").Count | Should -Be 3
-        @($script:Sent.url -like "*(contains(userAgent,'Python-urllib'))*").Count | Should -Be 3
+        @($script:Sent.url -like "*(ipAddress eq '192.34.22.4' or ipAddress eq '192.34.22.X' or ipAddress eq '47.74.8.171' or ipAddress eq '47.74.8.XXX') and createdDateTime ge 2026-12-21T00:00:00Z and createdDateTime le 2026-12-28T00:00:00Z*").Count | Should -Be 3
+        @($script:Sent.url -like "*(contains(userAgent,'Python-urllib/3.6'))*").Count | Should -Be 3
         @($script:Sent.url -like "*(appId eq '04b07795-8ddb-461a-bbee-02f9e1bf7b46')*").Count | Should -Be 3
         foreach ($Kind in 'interactiveUser', 'nonInteractiveUser', 'servicePrincipal') { @($script:Sent.url -like "*t eq '$Kind'*").Count | Should -Be 3 }
         Should -Invoke New-GraphBulkRequest -Times 2 -Exactly -ParameterFilter { $tenantid -eq 'contoso.com' -and $asapp -eq $true -and $Version -eq 'beta' }
@@ -119,14 +119,77 @@ Describe 'Push-IocLookupTenant' {
         ($Row.Values -join ' ') | Should -Not -Match 'Payroll'
     }
 
-    It 'finds a user agent whatever its version or what is around it, and names the indicator as it was entered' {
+    It 'finds a user agent that contains the text as entered, so a version finds only that version' {
         $script:Indicators = @(@{ Type = 'UserAgent'; Value = 'Python-urllib/3.6' }, @{ Type = 'UserAgent'; Value = 'Mozilla/5.0 (X11) EvilTool' })
-        $script:Answers = { param($Request) if ($Request.url -like "*t eq 'interactiveUser'*") { & $script:SignIn 's1' '203.0.113.9' 'Mozilla/5.0 python-urllib/3.11' } }
+        $script:Answers = {
+            param($Request)
+            if ($Request.url -like "*t eq 'interactiveUser'*") {
+                & $script:SignIn 's1' '203.0.113.9' 'Mozilla/5.0 python-urllib/3.11'
+                & $script:SignIn 's2' '203.0.113.9' 'Mozilla/5.0 python-urllib/3.6 extra'
+            }
+        }
         Push-IocLookupTenant -Item $script:Item
 
-        [string]$script:Sent[0].url | Should -BeLike "*(contains(userAgent,'Python-urllib') or contains(userAgent,'Mozilla/5.0 (X11) EvilTool'))*"
+        [string]$script:Sent[0].url | Should -BeLike "*(contains(userAgent,'Python-urllib/3.6') or contains(userAgent,'Mozilla/5.0 (X11) EvilTool'))*"
         @($script:Sent.url -like '*$select*').Count | Should -Be 0
-        @(& $script:Matches)[0].Indicator | Should -Be 'Python-urllib/3.6'
+        $Found = @(& $script:Matches)
+        $Found.Count | Should -Be 1
+        $Found[0].UserAgent | Should -Be 'Mozilla/5.0 python-urllib/3.6 extra'
+        $Found[0].Indicator | Should -Be 'Python-urllib/3.6'
+    }
+
+    It 'finds a partner sign-in whose address the log hides, by the digits still shown, and says so' {
+        $script:Indicators = @(@{ Type = 'IP'; Value = '192.34.22.4' }, @{ Type = 'IP'; Value = '52.147.33.140' }, @{ Type = 'Range'; Value = '38.179.74.0/24' }, @{ Type = 'Range'; Value = '31.58.214.16/28' })
+        $script:Answers = {
+            param($Request)
+            if ($Request.url -like "*t eq 'nonInteractiveUser'*") {
+                & $script:SignIn 'p1' '192.34.22.X'
+                & $script:SignIn 'p2' '38.179.74.XXX'
+                & $script:SignIn 'p3' '31.58.214.XX'
+                & $script:SignIn 'p4' '31.58.214.XXX'
+                & $script:SignIn 'p5' '52.147.33.XX'
+            }
+        }
+        Push-IocLookupTenant -Item $script:Item
+
+        @($script:Sent.url -like "*(ipAddress eq '192.34.22.4' or ipAddress eq '192.34.22.X' or ipAddress eq '52.147.33.140' or ipAddress eq '52.147.33.XXX')*").Count | Should -Be 3
+        $Found = & $script:Matches
+        @($Found.ForEach({ "$($_['Address'])=$($_['Indicator'])" }) | Sort-Object) | Should -Be @('192.34.22.X=192.34.22.4', '31.58.214.XX=31.58.214.16/28', '38.179.74.XXX=38.179.74.0/24')
+        foreach ($Row in $Found) { $Row.Detail | Should -BeLike "*hides the end of a partner's address*" }
+        Should -Invoke Search-CIPPBecAuditLog -Times 1 -Exactly -ParameterFilter { (@($IPAddresses) | Sort-Object) -join ',' -eq '192.34.22.4,52.147.33.140' }
+    }
+
+    It 'finds accounts by the start of their name: sign-ins, accounts also deleted ones, and changes to and by them' {
+        $script:Indicators = @(@{ Type = 'UserName'; Value = 'zz' })
+        $script:Answers = {
+            param($Request)
+            switch -Wildcard ($Request.url) {
+                "auditLogs/signIns*t eq 'interactiveUser'*" { & $script:SignIn 's1' '203.0.113.9' 'Mozilla/5.0' 'app-0' 0 'zzpt7046@contoso.com' }
+                'users?*' { [pscustomobject]@{ id = 'u1'; userPrincipalName = 'zzpt7046@contoso.com'; displayName = 'ZZ PT 7046'; createdDateTime = '2026-12-20T01:00:00Z'; accountEnabled = $true } }
+                'directory/deletedItems*' { [pscustomobject]@{ id = 'u2'; userPrincipalName = 'zz7906probe@contoso.com'; displayName = 'zz7906probe'; createdDateTime = '2026-12-19T01:00:00Z'; deletedDateTime = '2026-12-20T02:00:00Z' } }
+                'auditLogs/directoryAudits?*targetResources*' { [pscustomobject]@{ id = 'a1'; activityDateTime = '2026-12-20T01:00:00Z'; activityDisplayName = 'Add user'; result = 'success'; initiatedBy = [pscustomobject]@{ user = [pscustomobject]@{ userPrincipalName = 'user_1@partner.example'; ipAddress = '' } }; targetResources = @([pscustomobject]@{ type = 'User'; userPrincipalName = 'zzpt7046@contoso.com' }) } }
+                'auditLogs/directoryAudits?*initiatedBy*' { [pscustomobject]@{ id = 'a2'; activityDateTime = '2026-12-20T01:10:00Z'; activityDisplayName = 'Add member to role'; result = 'success'; initiatedBy = [pscustomobject]@{ user = [pscustomobject]@{ userPrincipalName = 'zzpt7046@contoso.com'; ipAddress = '38.179.74.9' } }; targetResources = @([pscustomobject]@{ type = 'Role'; displayName = 'Global Administrator' }) } }
+            }
+        }
+        Push-IocLookupTenant -Item $script:Item
+
+        $script:Sent.Count | Should -Be 2
+        @($script:Sent.url -like "*(startswith(userPrincipalName,'zz'))*").Count | Should -Be 2
+        @($script:Sent.url -like "*t eq 'servicePrincipal'*").Count | Should -Be 0
+        @($script:AppSent.url -like "users?*startswith(displayName,'zz')*").Count | Should -Be 1
+        $Found = & $script:Matches
+        @($Found.ForEach({ "$($_['Source'])|$($_['Account'])|$($_['Indicator'])" }) | Sort-Object) | Should -Be @(
+            'Account in the tenant|zz7906probe@contoso.com|UserName: zz'
+            'Account in the tenant|zzpt7046@contoso.com|UserName: zz'
+            'Change to the account|user_1@partner.example|UserName: zz'
+            'Done by the account|zzpt7046@contoso.com|UserName: zz'
+            'Interactive sign-in|zzpt7046@contoso.com|UserName: zz'
+        )
+        $Found.Where({ $_.Result -eq 'Deleted' })[0].Detail | Should -Be 'Display name zz7906probe. Deleted on 2026-12-20.'
+        $State = & $script:State
+        $State.Level | Should -Be 'Activity found'
+        $State.Finding | Should -BeLike '*2 accounts have a reported name. 2 changes were made by or to accounts with a reported name.'
+        @(($State.Checks | ConvertFrom-Json).Check) | Should -Be @('SignIns', 'Accounts', 'AccountActivity')
     }
 
     It 'also searches the audit log for an address inside a range that signed in, and names the range' {
@@ -271,6 +334,18 @@ Describe 'Push-IocLookupTenant' {
         $Checks = $State.Checks | ConvertFrom-Json
         @($Checks.Check) | Should -Be @('SignIns', 'AuditLog')
         @($Checks.Status) | Should -Be @('Done', 'Partial')
+    }
+
+    It 'keeps the newest of each indicator in turn when a tenant has too many matches' {
+        $script:Indicators = @(@{ Type = 'IP'; Value = '192.34.22.4' }, @{ Type = 'UserName'; Value = 'zz' })
+        $script:Audit = [pscustomobject]@{ Complete = $true; Records = @(foreach ($i in 1..2100) { [pscustomobject]@{ CreationDate = '2026-12-27T00:00:00'; Operation = 'UserLoggedIn'; UserId = "u$i@contoso.com"; AuditData = [pscustomobject]@{ ClientIP = '192.34.22.4'; ResultStatus = 'Succeeded' } } }) }
+        $script:Answers = { param($Request) if ($Request.url -like 'users?*') { [pscustomobject]@{ id = 'u1'; userPrincipalName = 'zzpt7046@contoso.com'; displayName = 'ZZ PT 7046'; createdDateTime = '2026-12-19T01:00:00Z'; accountEnabled = $true } } }
+        Push-IocLookupTenant -Item $script:Item
+
+        $Found = @(& $script:Matches)
+        $Found.Count | Should -Be 2000
+        @($Found.Where({ $_.Source -eq 'Account in the tenant' })).Count | Should -Be 1
+        (& $script:State).Notes | Should -BeLike '*2101 matches; the newest of each indicator are kept, 2000 in all.*'
     }
 
     It 'does not search the audit log when there is no single address' {

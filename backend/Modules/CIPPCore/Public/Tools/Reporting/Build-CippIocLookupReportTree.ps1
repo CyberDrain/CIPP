@@ -28,14 +28,16 @@ function Build-CippIocLookupReportTree {
         AppCredentials = 'Secrets or certificates added to a reported app'
         AppChanges   = 'Changes made to a reported app, such as new access or new credentials'
         AppActivity  = 'Changes a reported app made in your environment'
+        Accounts     = 'Accounts, including deleted ones, with a name from the notice'
+        AccountActivity = 'Changes made to or by those accounts'
     }
 
     $Blocks = [System.Collections.Generic.List[object]]::new()
     $Blocks.Add((New-CippReportPage -Title 'Summary' -Subtitle 'What we checked and what we found'))
-    $Blocks.Add((New-CippReportParagraph -Html ('<p>Following <b>{0}</b>, we checked the Microsoft 365 environment of <b>{1}</b> for any activity from the addresses, programs and apps named in that notice. We looked for {2}, from {3} to {4}.</p>' -f [System.Net.WebUtility]::HtmlEncode([string]$Lookup.Name), $Encoded, [System.Net.WebUtility]::HtmlEncode([string]$Lookup.LookedFor), $From, $To)))
+    $Blocks.Add((New-CippReportParagraph -Html ('<p>Following <b>{0}</b>, we checked the Microsoft 365 environment of <b>{1}</b> for any activity from the addresses, programs, apps and accounts named in that notice. We looked for {2}, from {3} to {4}.</p>' -f [System.Net.WebUtility]::HtmlEncode([string]$Lookup.Name), $Encoded, [System.Net.WebUtility]::HtmlEncode([string]$Lookup.LookedFor), $From, $To)))
 
     switch ($Level) {
-        'Activity found' { $Blocks.Add((New-CippReportAlertBox -Title 'We found activity in your environment' -Content 'One or more of your accounts were signed in to or used from a reported address, or a reported app made changes. The details are on the next page. We recommend acting on this today.')) }
+        'Activity found' { $Blocks.Add((New-CippReportAlertBox -Title 'We found activity in your environment' -Content 'One or more of your accounts were signed in to or used from a reported address, an account with a reported name is present, or a reported app made changes. The details are on the next page. We recommend acting on this today.')) }
         'App installed' { $Blocks.Add((New-CippReportInfoBox -Tone warn -Title 'A reported app is present, with no sign of misuse' -Content 'An app named in the notice is installed in your environment. We found no sign-in and no change by it in the period we checked. We recommend reviewing whether it is still needed.')) }
         'Attempts only' { $Blocks.Add((New-CippReportInfoBox -Tone ok -Title 'Sign-ins were attempted, and none succeeded' -Content 'Someone tried to sign in to your accounts from a reported address. Every attempt was stopped. No account was accessed.')) }
         default { $Blocks.Add((New-CippReportClearBox -Title 'We found no activity in your environment' -Content 'None of the reported addresses, programs or apps appear in your sign-ins or activity for the period we checked.')) }

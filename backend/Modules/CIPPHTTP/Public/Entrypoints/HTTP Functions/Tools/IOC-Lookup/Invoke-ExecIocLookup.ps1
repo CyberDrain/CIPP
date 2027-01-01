@@ -7,7 +7,7 @@ function Invoke-ExecIocLookup {
     .SYNOPSIS
         Starts, repeats or deletes an IOC lookup: a search of tenants' sign-in and audit logs for indicators of compromise.
     .DESCRIPTION
-        POST with Action=Start searches the sign-in log and the audit log of the chosen tenants for the indicators given: IP addresses, IPv4 ranges, user agents and application ids. One search runs per tenant in the background and the matches are kept with the lookup. POST with Action=Rerun and the Id of an earlier lookup searches again as a new lookup. POST with Action=Delete removes a lookup and its matches.
+        POST with Action=Start searches the sign-in log and the audit log of the chosen tenants for the indicators given: IP addresses, IPv4 ranges, user agents, application ids, app names and user names. One search runs per tenant in the background and the matches are kept with the lookup. POST with Action=Rerun and the Id of an earlier lookup searches again as a new lookup. POST with Action=Delete removes a lookup and its matches.
     #>
     [CmdletBinding()]
     param($Request, $TriggerMetadata)
@@ -66,7 +66,7 @@ function Invoke-ExecIocLookup {
                 throw 'None of the tenants of this lookup can be searched any more'
             }
         } elseif ($Action -eq 'Start') {
-            # The indicators to search for: IP addresses, IPv4 ranges such as 102.206.48.0/22, user agents, application ids and app names written as 'AppName: Foxit'
+            # The indicators to search for: IP addresses, IPv4 ranges such as 102.206.48.0/22, user agents, application ids, app names written as 'AppName: Foxit' and the start of user names written as 'UserName: zz'
             $Entered = @(foreach ($Entry in $Request.Body.Indicators) { [string]($Entry.value ?? $Entry) })
             $Indicators = [System.Collections.Generic.List[object]]::new()
             $Refused = [System.Collections.Generic.List[string]]::new()
@@ -81,8 +81,12 @@ function Invoke-ExecIocLookup {
                 $Address = $null
                 $Type = if ($Value -match '^app ?name\s*[:=]\s*(.*)$') {
                     $Value = $Matches[1].Trim()
-                    if ($Value.Length -lt 3) { $Refused.Add("AppName: $Value (an app name needs at least 3 characters)"); continue }
+                    if ($Value.Length -lt 2) { $Refused.Add("AppName: $Value (an app name needs at least 2 characters)"); continue }
                     'AppName'
+                } elseif ($Value -match '^user ?name\s*[:=]\s*(.*)$') {
+                    $Value = $Matches[1].Trim()
+                    if ($Value.Length -lt 2) { $Refused.Add("UserName: $Value (a user name needs at least 2 characters)"); continue }
+                    'UserName'
                 } elseif ($Value -match '^(\d{1,3}\.){3}\d{1,3}/(\d{1,2})$') {
                     $Bits = [int]$Matches[2]
                     try {

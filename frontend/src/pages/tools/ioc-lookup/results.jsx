@@ -38,6 +38,7 @@ const typeLabels = {
   UserAgent: 'Programs (user agents)',
   AppId: 'Apps',
   AppName: 'Apps by name',
+  UserName: 'Accounts by name',
 }
 
 const Page = () => {

@@ -5,10 +5,11 @@ function Push-IocLookupTenant {
         .SYNOPSIS
         Searches one tenant for the indicators of an IOC lookup and records what was found and what was checked.
         .DESCRIPTION
-        Addresses, ranges, user agents and application ids are looked for in the sign-in log. An app given by name is first looked up in the tenant and then treated as its application id. Addresses, and
+        Addresses, ranges, user agents, application ids and user names are looked for in the sign-in log. An app given by name is first looked up in the tenant and then treated as its application id. Addresses, and
         addresses inside a range that signed in, are looked for in the audit log. For an application id the
         tenant is also checked for the app itself, its permissions, secrets and certificates added to it, the changes made to it and what it changed
-        in the directory. Only who, when, from where and which operation is kept: never what a file or message was.
+        in the directory. For a user name the tenant is checked for accounts, also deleted ones, whose name starts with it, the changes made
+        to them and what they changed. Only who, when, from where and which operation is kept: never what a file or message was.
     #>
     param($Item)
 
@@ -38,23 +39,27 @@ function Push-IocLookupTenant {
         $AppNames = [System.Collections.Generic.List[string]]::new()
         $AppLabel = @{}
         $NameProblems = [System.Collections.Generic.List[string]]::new()
-        $Agents = [System.Collections.Generic.List[object]]::new()
+        $Agents = [System.Collections.Generic.List[string]]::new()
+        $UserNames = [System.Collections.Generic.List[string]]::new()
+        # a partner's sign-in shows in the customer's log with the end of its address hidden, one X per digit: 31.20.120.XXX
+        $Hidden = @{}
         # one list of filter clauses per kind: a request only ever joins clauses on the same property
-        $Clauses = @{ IP = [System.Collections.Generic.List[string]]::new(); Range = [System.Collections.Generic.List[string]]::new(); UserAgent = [System.Collections.Generic.List[string]]::new(); AppId = [System.Collections.Generic.List[string]]::new() }
+        $Clauses = @{ IP = [System.Collections.Generic.List[string]]::new(); Range = [System.Collections.Generic.List[string]]::new(); UserAgent = [System.Collections.Generic.List[string]]::new(); AppId = [System.Collections.Generic.List[string]]::new(); UserName = [System.Collections.Generic.List[string]]::new() }
         foreach ($Indicator in @([string]$Lookup.Indicators | ConvertFrom-Json)) {
             $Value = [string]$Indicator.Value
             $Quoted = ConvertTo-CIPPODataFilterValue -Value $Value -Type String
             switch ([string]$Indicator.Type) {
-                'IP' { $null = $Addresses.Add($Value); $Clauses.IP.Add("ipAddress eq '$Quoted'") }
+                'IP' {
+                    $null = $Addresses.Add($Value); $Clauses.IP.Add("ipAddress eq '$Quoted'")
+                    if ($Value -match '^(\d+\.\d+\.\d+\.)(\d+)$') {
+                        $Masked = $Matches[1] + ('X' * $Matches[2].Length)
+                        if (-not $Hidden[$Masked]) { $Hidden[$Masked] = $Value; $Clauses.IP.Add("ipAddress eq '$Masked'") }
+                    }
+                }
+                'UserName' { $UserNames.Add($Value); $Clauses.UserName.Add("startswith(userPrincipalName,'$Quoted')") }
                 'AppId' { $null = $Apps.Add($Value); $Clauses.AppId.Add("appId eq '$Quoted'") }
                 'AppName' { $AppNames.Add($Value) }
-                'UserAgent' {
-                    # attackers change the version or wrap the name: Python-urllib/3.6 also finds Python-urllib/3.11
-                    $Name = $Value -replace '[/ ]v?\d[\d.]*$'
-                    if ($Name.Length -lt 4) { $Name = $Value }
-                    $Agents.Add(@{ Value = $Value; Name = $Name })
-                    $Clauses.UserAgent.Add("contains(userAgent,'$(ConvertTo-CIPPODataFilterValue -Value $Name -Type String)')")
-                }
+                'UserAgent' { $Agents.Add($Value); $Clauses.UserAgent.Add("contains(userAgent,'$Quoted')") }
                 'Range' {
                     $Networks.Add(@{ Value = $Value; Network = [System.Net.IPNetwork]::Parse($Value) })
                     # the log matches an address on its first characters: one prefix per /24, or per /16 for a whole /16
@@ -86,10 +91,13 @@ function Push-IocLookupTenant {
         $Kinds = [ordered]@{ interactiveUser = 'Interactive sign-in'; nonInteractiveUser = 'Non-interactive sign-in'; servicePrincipal = 'App sign-in' }
         $Requests = [System.Collections.Generic.List[object]]::new()
         $KindOf = @{}
-        foreach ($List in $Clauses.Values) {
+        foreach ($Property in $Clauses.Keys) {
+            $List = $Clauses[$Property]
             for ($i = 0; $i -lt $List.Count; $i += 10) {
                 $Any = $List.GetRange($i, [math]::Min(10, $List.Count - $i)) -join ' or '
                 foreach ($Kind in $Kinds.Keys) {
+                    # an app signs in without a user
+                    if ($Property -eq 'UserName' -and $Kind -eq 'servicePrincipal') { continue }
                     $RequestId = "r$($Requests.Count)"
                     $KindOf[$RequestId] = $Kinds[$Kind]
                     # no `$select: the log refuses a field list on background sign-ins (Unsupported Query)
@@ -120,8 +128,25 @@ function Push-IocLookupTenant {
                 # a prefix asked for a whole /24: keep only what one of the indicators really covers
                 $Address = [string]$SignIn.ipAddress
                 $Agent = [string]$SignIn.userAgent
+                $Upn = [string]$SignIn.userPrincipalName
+                $Detail = ''
                 $Found = if ($Addresses.Contains($Address)) { $Address } elseif ($Apps.Contains([string]$SignIn.appId)) { [string]$SignIn.appId }
-                if (-not $Found) { foreach ($Entry in $Agents) { if ($Agent.Contains($Entry.Name, [System.StringComparison]::OrdinalIgnoreCase)) { $Found = $Entry.Value; break } } }
+                if (-not $Found) { foreach ($Entry in $Agents) { if ($Agent.Contains($Entry, [System.StringComparison]::OrdinalIgnoreCase)) { $Found = $Entry; break } } }
+                if (-not $Found) { foreach ($Entry in $UserNames) { if ($Upn.StartsWith($Entry, [System.StringComparison]::OrdinalIgnoreCase)) { $Found = "UserName: $Entry"; break } } }
+                if (-not $Found -and $Address -match '^(\d+\.\d+\.\d+\.)(X{1,3})$') {
+                    # the hidden digits narrow the address to 0-9, 10-99 or 100-255 in its /24
+                    $Found = $Hidden[$Address]
+                    $Low = [System.Net.IPAddress]::Parse($Matches[1] + @(0, 10, 100)[$Matches[2].Length - 1])
+                    $High = [System.Net.IPAddress]::Parse($Matches[1] + @(9, 99, 255)[$Matches[2].Length - 1])
+                    if (-not $Found) {
+                        foreach ($Range in $Networks) {
+                            $Base = $Range.Network.BaseAddress.GetAddressBytes()
+                            $Inside = $Base[3] -ge $Low.GetAddressBytes()[3] -and $Base[3] -le $High.GetAddressBytes()[3] -and $Range.Value.StartsWith($Matches[1])
+                            if ($Range.Network.Contains($Low) -or $Range.Network.Contains($High) -or $Inside) { $Found = $Range.Value; break }
+                        }
+                    }
+                    if ($Found) { $Detail = "Microsoft hides the end of a partner's address in your tenant's log: this sign-in came from $Address, which may not be $Found itself." }
+                }
                 if (-not $Found -and $Networks.Count -gt 0) {
                     $Parsed = $null
                     if ([System.Net.IPAddress]::TryParse($Address, [ref]$Parsed)) { foreach ($Range in $Networks) { if ($Range.Network.Contains($Parsed)) { $Found = $Range.Value; $null = $AuditAddresses.Add($Address); break } } }
@@ -130,13 +155,14 @@ function Push-IocLookupTenant {
                 $Rows.Add(@{
                         Time        = [string]$SignIn.createdDateTime
                         Source      = $KindOf[[string]$Response.id]
-                        Account     = if ($SignIn.userPrincipalName) { [string]$SignIn.userPrincipalName } else { [string]$SignIn.servicePrincipalName }
+                        Account     = if ($Upn) { $Upn } else { [string]$SignIn.servicePrincipalName }
                         Application = [string]$SignIn.appDisplayName
                         Address     = $Address
                         Country     = [string]$SignIn.location.countryOrRegion
                         UserAgent   = $Agent
                         Operation   = if ([int]$SignIn.status.errorCode -eq 0) { 'Signed in' } else { 'Sign-in that did not succeed' }
                         Result      = if ([int]$SignIn.status.errorCode -eq 0) { 'Succeeded' } else { "Failed ($($SignIn.status.errorCode))" }
+                        Detail      = $Detail
                         Indicator   = $AppLabel[$Found] ?? $Found
                     })
             }
@@ -317,13 +343,72 @@ function Push-IocLookupTenant {
             }
         }
 
+        if ($UserNames.Count -gt 0) {
+            $AuditWindow = "activityDateTime ge $FromText and activityDateTime le $ToText"
+            $UserRequests = [System.Collections.Generic.List[object]]::new()
+            for ($i = 0; $i -lt $UserNames.Count; $i++) {
+                $Quoted = ConvertTo-CIPPODataFilterValue -Value $UserNames[$i] -Type String
+                # display names are written spaced out as well, "ZZ PT 7046", which still starts with the name
+                $Either = "startswith(userPrincipalName,'$Quoted') or startswith(displayName,'$Quoted')"
+                $UserRequests.Add(@{ id = "us|$i"; method = 'GET'; url = "users?`$filter=$Either&`$select=id,userPrincipalName,displayName,createdDateTime,accountEnabled&`$top=999" })
+                $UserRequests.Add(@{ id = "ud|$i"; method = 'GET'; url = "directory/deletedItems/microsoft.graph.user?`$filter=$Either&`$select=id,userPrincipalName,displayName,createdDateTime,deletedDateTime&`$top=999" })
+                $UserRequests.Add(@{ id = "ut|$i"; method = 'GET'; url = "auditLogs/directoryAudits?`$filter=targetResources/any(t: startswith(t/userPrincipalName,'$Quoted')) and $AuditWindow&`$top=999" })
+                $UserRequests.Add(@{ id = "ub|$i"; method = 'GET'; url = "auditLogs/directoryAudits?`$filter=startswith(initiatedBy/user/userPrincipalName,'$Quoted') and $AuditWindow&`$top=999" })
+            }
+            $UserProblems = @{ Accounts = [System.Collections.Generic.SortedSet[string]]::new(); AccountActivity = [System.Collections.Generic.SortedSet[string]]::new() }
+            $SeenUsers = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+            foreach ($Response in @(New-GraphBulkRequest -Requests @($UserRequests) -tenantid $TenantFilter -asapp $true -Version 'beta')) {
+                $Kind = ([string]$Response.id).Substring(0, 2)
+                $Label = "UserName: $($UserNames[[int]([string]$Response.id).Substring(3)])"
+                if ([int]$Response.status -ge 400) {
+                    $null = $UserProblems[($Kind -in 'us', 'ud') ? 'Accounts' : 'AccountActivity'].Add([string]$Response.body.error.message)
+                    continue
+                }
+                foreach ($Entry in @($Response.body.value)) {
+                    if (-not $Entry -or -not $SeenUsers.Add("$Kind|$($Entry.id)")) { continue }
+                    if ($Kind -in 'us', 'ud') {
+                        $Rows.Add(@{
+                                Time      = [string]$Entry.createdDateTime
+                                Source    = 'Account in the tenant'
+                                Account   = [string]$Entry.userPrincipalName
+                                Operation = if ($Kind -eq 'ud') { 'Deleted account' } else { 'Account exists in this tenant' }
+                                Result    = if ($Kind -eq 'ud') { 'Deleted' } elseif ($Entry.accountEnabled -eq $false) { 'Disabled' } else { 'Enabled' }
+                                Detail    = @("Display name $($Entry.displayName)."; if ($Entry.deletedDateTime) { "Deleted on $(([datetimeoffset]$Entry.deletedDateTime).UtcDateTime.ToString('yyyy-MM-dd'))." }) -join ' '
+                                Indicator = $Label
+                            })
+                        continue
+                    }
+                    $Target = foreach ($Resource in @($Entry.targetResources)) { if ($Resource) { $Resource; break } }
+                    $Rows.Add(@{
+                            Time      = [string]$Entry.activityDateTime
+                            Source    = if ($Kind -eq 'ut') { 'Change to the account' } else { 'Done by the account' }
+                            Account   = [string]($Entry.initiatedBy.user.userPrincipalName ?? $Entry.initiatedBy.app.displayName)
+                            Address   = [string]$Entry.initiatedBy.user.ipAddress
+                            Operation = [string]$Entry.activityDisplayName
+                            Result    = [string]$Entry.result
+                            Detail    = if ($Target) { "$($Target.type): $($Target.userPrincipalName ?? $Target.displayName)" } else { '' }
+                            Indicator = $Label
+                        })
+                }
+            }
+            foreach ($Name in 'Accounts', 'AccountActivity') {
+                $Problems = @($UserProblems[$Name])
+                $Checks.Add(@{ Check = $Name; Status = if ($Problems.Count -gt 0) { 'Partial' } else { 'Done' }; Note = $Problems -join ' ' })
+                foreach ($Problem in $Problems) { $Notes.Add("An account check could not be completed: $Problem") }
+            }
+        }
+
         # what this tenant comes down to, for the summary
         $Reached = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
         $Tried = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
         $AppEvents = 0
         $Credentials = 0
+        $AccountsFound = 0
+        $AccountEvents = 0
         foreach ($Row in $Rows) {
             if ($Row.Source -in 'Change to the app', 'Done by the app') { $AppEvents++ }
+            elseif ($Row.Source -in 'Change to the account', 'Done by the account') { $AccountEvents++ }
+            elseif ($Row.Source -eq 'Account in the tenant') { $AccountsFound++ }
             elseif ($Row.Source -eq 'Credential added to the app') { $Credentials++ }
             elseif ($Row.Source -eq 'App in the tenant') { continue }
             elseif ($Row.Source -eq 'Audit log' -or $Row.Result -eq 'Succeeded') { $null = $Reached.Add([string]$Row.Account) }
@@ -336,17 +421,29 @@ function Push-IocLookupTenant {
             if ($Installed -eq 1) { '1 app from the list is installed' } elseif ($Installed -gt 1) { "$Installed apps from the list are installed" }
             if ($Credentials -eq 1) { '1 secret or certificate was added to those apps' } elseif ($Credentials -gt 1) { "$Credentials secrets or certificates were added to those apps" }
             if ($AppEvents -eq 1) { '1 change was made by or to those apps' } elseif ($AppEvents -gt 1) { "$AppEvents changes were made by or to those apps" }
+            if ($AccountsFound -eq 1) { '1 account has a reported name' } elseif ($AccountsFound -gt 1) { "$AccountsFound accounts have a reported name" }
+            if ($AccountEvents -eq 1) { '1 change was made by or to accounts with a reported name' } elseif ($AccountEvents -gt 1) { "$AccountEvents changes were made by or to accounts with a reported name" }
         ) -join '. '
         $State.Finding = if ($Finding) { "$Finding." } else { '' }
-        $State.Level = if ($Reached.Count + $AppEvents + $Credentials -gt 0) { 'Activity found' } elseif ($Installed -gt 0) { 'App installed' } elseif ($Tried.Count -gt 0) { 'Attempts only' } else { '' }
+        $State.Level = if ($Reached.Count + $AppEvents + $Credentials + $AccountsFound + $AccountEvents -gt 0) { 'Activity found' } elseif ($Installed -gt 0) { 'App installed' } elseif ($Tried.Count -gt 0) { 'Attempts only' } else { '' }
         $State.AccountsReached = $Reached.Count
         $State.AccountsTried = $Tried.Count
         $State.AppsInstalled = $Installed
 
         if ($Rows.Count -gt $MaxMatches) {
-            $Notes.Add("This tenant has $($Rows.Count) matches; the newest $MaxMatches are kept.")
+            $Notes.Add("This tenant has $($Rows.Count) matches; the newest of each indicator are kept, $MaxMatches in all.")
             $Rows.Sort([System.Comparison[object]] { param($A, $B) [string]::CompareOrdinal([string]$B.Time, [string]$A.Time) })
-            $Rows.RemoveRange($MaxMatches, $Rows.Count - $MaxMatches)
+            # take each indicator's newest in turn, so one busy address does not crowd out an account or app found once
+            $ByIndicator = [ordered]@{}
+            foreach ($Row in $Rows) {
+                if (-not $ByIndicator.Contains([string]$Row.Indicator)) { $ByIndicator[[string]$Row.Indicator] = [System.Collections.Generic.List[object]]::new() }
+                $ByIndicator[[string]$Row.Indicator].Add($Row)
+            }
+            $Kept = [System.Collections.Generic.List[object]]::new($MaxMatches)
+            for ($Turn = 0; $Kept.Count -lt $MaxMatches; $Turn++) {
+                foreach ($Group in $ByIndicator.Values) { if ($Turn -lt $Group.Count -and $Kept.Count -lt $MaxMatches) { $Kept.Add($Group[$Turn]) } }
+            }
+            $Rows = $Kept
         }
         for ($i = 0; $i -lt $Rows.Count; $i++) {
             $Rows[$i].PartitionKey = $LookupId
@@ -357,7 +454,7 @@ function Push-IocLookupTenant {
             $null = Add-CIPPAzDataTableEntity @ResultTable -Entity @($Rows.GetRange($i, [math]::Min(100, $Rows.Count - $i))) -Force
         }
 
-        $State.Status = if ($Requests.Count -gt 0 -and $Failed -eq $Requests.Count -and $Addresses.Count -eq 0 -and $Apps.Count -eq 0 -and $AppNames.Count -eq 0) { 'Failed' } else { 'Done' }
+        $State.Status = if ($Requests.Count -gt 0 -and $Failed -eq $Requests.Count -and $Addresses.Count -eq 0 -and $Apps.Count -eq 0 -and $AppNames.Count -eq 0 -and $UserNames.Count -eq 0) { 'Failed' } else { 'Done' }
         $State.Matches = $Rows.Count
     } catch {
         $State.Status = 'Failed'

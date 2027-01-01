@@ -74,6 +74,7 @@ Describe 'Invoke-ExecIocLookup' {
         @{ Entry = "$([char]0x2022) App ID: 04B07795-8DDB-461A-BBEE-02F9E1BF7B46."; Expected = '04b07795-8ddb-461a-bbee-02f9e1bf7b46' }
         @{ Entry = 'python_requests/2.31'; Expected = 'python_requests/2.31' }
         @{ Entry = '- AppName: Foxit'; Expected = 'Foxit' }
+        @{ Entry = 'UserName: zz'; Expected = 'zz' }
     ) {
         $null = & $script:Start @($Entry)
 
@@ -84,7 +85,8 @@ Describe 'Invoke-ExecIocLookup' {
         @{ Entry = '10.0.0.0/8' }
         @{ Entry = '102.206.48.7/22' }
         @{ Entry = 'ab' }
-        @{ Entry = 'AppName: Fo' }
+        @{ Entry = 'AppName: F' }
+        @{ Entry = 'UserName: z' }
     ) {
         $Response = & $script:Start @('47.74.8.171', $Entry)
 

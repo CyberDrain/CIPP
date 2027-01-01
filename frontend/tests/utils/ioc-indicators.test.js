@@ -68,14 +68,23 @@ describe('indicator summary', () => {
         '04b07795-8ddb-461a-bbee-02f9e1bf7b46',
         'Python-urllib/3.6',
         'AppName: Foxit',
+        'UserName: zz',
       ].map(indicatorType)
-    ).toEqual(['IP', 'IP', 'Range', 'AppId', 'UserAgent', 'AppName'])
+    ).toEqual([
+      'IP',
+      'IP',
+      'Range',
+      'AppId',
+      'UserAgent',
+      'AppName',
+      'UserName',
+    ])
   })
 
   it('counts each kind in a fixed order and leaves out kinds that are not there', () => {
-    expect(summariseIndicators(['AppId', 'IP', 'IP', 'Range'])).toBe(
-      '2 IP addresses, 1 IP range, 1 app id'
-    )
+    expect(
+      summariseIndicators(['UserName', 'AppId', 'IP', 'IP', 'Range'])
+    ).toBe('2 IP addresses, 1 IP range, 1 app id, 1 user name')
     expect(summariseIndicators([])).toBe('')
   })
 })

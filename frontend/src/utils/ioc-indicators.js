@@ -76,6 +76,14 @@ export const iocChecks = {
     title: 'Changes made by the app',
     how: 'Users, roles and apps it added or changed.',
   },
+  Accounts: {
+    title: 'Accounts with the name',
+    how: 'Accounts whose sign-in or display name starts with it, also deleted ones.',
+  },
+  AccountActivity: {
+    title: 'Changes to and by those accounts',
+    how: 'Who created or changed them, and what they changed.',
+  },
 }
 
 export const iocChecksFor = (types) => [
@@ -84,6 +92,7 @@ export const iocChecksFor = (types) => [
   ...(types.includes('AppId') || types.includes('AppName')
     ? ['AppInstalled', 'AppCredentials', 'AppChanges', 'AppActivity']
     : []),
+  ...(types.includes('UserName') ? ['Accounts', 'AccountActivity'] : []),
 ]
 
 // The same sorting the backend does, so the form can say what was recognised before it is sent.
@@ -93,6 +102,7 @@ export const indicatorType = (entry) => {
     .replaceAll('(.)', '.')
     .replaceAll('[:]', ':')
   if (/^app ?name\s*[:=]/i.test(value)) return 'AppName'
+  if (/^user ?name\s*[:=]/i.test(value)) return 'UserName'
   if (/^(\d{1,3}\.){3}\d{1,3}\/\d{1,2}$/.test(value)) return 'Range'
   if (/^(\d{1,3}\.){3}\d{1,3}$/.test(value)) return 'IP'
   if (/^[0-9a-f:]+$/i.test(value) && value.split(':').length > 2) return 'IP'
@@ -106,6 +116,7 @@ const typeNames = [
   ['UserAgent', 'user agent', 'user agents'],
   ['AppId', 'app id', 'app ids'],
   ['AppName', 'app name', 'app names'],
+  ['UserName', 'user name', 'user names'],
 ]
 
 // "12 IP addresses, 15 IP ranges, 1 user agent, 1 app id"

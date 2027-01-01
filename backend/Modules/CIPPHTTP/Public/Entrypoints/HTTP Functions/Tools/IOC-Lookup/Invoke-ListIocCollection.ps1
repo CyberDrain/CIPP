@@ -7,7 +7,7 @@ function Invoke-ListIocCollection {
     .SYNOPSIS
         Lists the published incidents an IOC lookup can start from.
     .DESCRIPTION
-        Reads the CyberDrain MSP IOC collection on GitHub: one entry per vendor incident, with its name, date, a summary, its sources and its indicators.
+        Reads the CyberDrain MSP IOC collection on GitHub: one entry per vendor incident, with its name, date, when the reported activity started and ended, a summary, its sources and its indicators.
     #>
     [CmdletBinding()]
     param($Request, $TriggerMetadata)
@@ -21,6 +21,8 @@ function Invoke-ListIocCollection {
                     name       = [string]$Entry.name
                     vendor     = [string]$Entry.vendor
                     date       = [string]$Entry.date
+                    start      = [string]$Entry.start
+                    end        = [string]$Entry.end
                     summary    = [string]$Entry.summary
                     sources    = @($Entry.sources)
                     indicators = @($Entry.indicators)

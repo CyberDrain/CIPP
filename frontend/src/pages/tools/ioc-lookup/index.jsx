@@ -21,6 +21,11 @@ const dayOptions = [1, 3, 7, 14, 30].map((days) => ({
   label: days === 1 ? 'Last 24 hours' : `Last ${days} days`,
   value: days,
 }))
+const dayMs = 24 * 60 * 60 * 1000
+// days from the reported start until now, plus one so the search starts a day before it
+const daysSince = (start) =>
+  Math.ceil((Date.now() - Date.parse(start)) / dayMs) + 1
+const showTime = (value) => value.replace('T', ' ').replace('Z', '')
 const defaults = {
   Incident: null,
   Name: '',
@@ -39,8 +44,10 @@ const NewLookupDrawer = () => {
     control: formControl.control,
     name: ['Indicators', 'Tenants', 'Incident'],
   })
-  // picking a published incident fills in its name and indicators once, so they can still be edited
+  // picking a published incident fills in its name, indicators and a period that covers the
+  // reported activity once, so they can all still be edited
   const filledFrom = useRef(null)
+  const reported = incident?.addedFields ?? {}
   useEffect(() => {
     if (!incident?.value || filledFrom.current === incident.value) return
     filledFrom.current = incident.value
@@ -50,6 +57,14 @@ const NewLookupDrawer = () => {
       (incident.addedFields?.indicators ?? []).join('\n'),
       { shouldDirty: true }
     )
+    const start = incident.addedFields?.start
+    if (start && !Number.isNaN(Date.parse(start))) {
+      formControl.setValue(
+        'Days',
+        dayOptions.find((option) => option.value >= daysSince(start)) ??
+          dayOptions[dayOptions.length - 1]
+      )
+    }
   }, [incident, formControl])
   const indicators = parseIndicatorText(text)
   const start = ApiPostCall({ relatedQueryKeys: [queryKey] })
@@ -157,12 +172,24 @@ const NewLookupDrawer = () => {
               queryKey: 'ListIocCollection',
               labelField: 'name',
               valueField: 'id',
-              addedField: { indicators: 'indicators', summary: 'summary' },
+              addedField: {
+                indicators: 'indicators',
+                summary: 'summary',
+                start: 'start',
+                end: 'end',
+              },
             }}
             formControl={formControl}
           />
-          {incident?.addedFields?.summary && (
-            <Alert severity="info">{incident.addedFields.summary}</Alert>
+          {reported.summary && (
+            <Alert severity="info">
+              {reported.summary}
+              {reported.start &&
+                ` Reported activity: ${showTime(reported.start)}${reported.end ? ` to ${showTime(reported.end)}` : ''} UTC.`}
+              {reported.start &&
+                daysSince(reported.start) > 30 &&
+                ' The sign-in log only goes back 30 days, so the start of this activity can no longer be searched there.'}
+            </Alert>
           )}
           <CippFormComponent
             type="textField"
@@ -175,7 +202,7 @@ const NewLookupDrawer = () => {
             type="textField"
             name="Indicators"
             label="Indicators, one per line"
-            helperText="IP addresses, IPv4 ranges such as 102.206.48.0/22, user agents such as Python-urllib/3.6, application ids, and app names written as AppName: Foxit."
+            helperText="IP addresses, IPv4 ranges such as 102.206.48.0/22, user agents such as Python-urllib (add the version to match only that version), application ids, app names written as AppName: Foxit, and the start of user names written as UserName: zz."
             multiline
             rows={8}
             formControl={formControl}

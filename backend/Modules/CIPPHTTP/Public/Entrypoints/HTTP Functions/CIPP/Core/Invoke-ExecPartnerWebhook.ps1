@@ -51,7 +51,11 @@ function Invoke-ExecPartnerWebhook {
             # opposite of what warmup reconciles the stored URL to.
             $CurrentHostname = Get-CIPPHostname -Headers $Request.Headers -PreferCustomDomain
             if ($CurrentHostname) {
-                $Results | Add-Member -MemberType NoteProperty -Name 'expectedWebhookUrl' -Value "https://$CurrentHostname/api/PublicWebhooks?CIPPID=$($PartnerTenantId)&Type=PartnerCenter" -Force
+                $WebhookTable = Get-CIPPTable -TableName 'webhookTable'
+                $Secret = @(Get-CIPPAzDataTableEntity @WebhookTable -Filter "PartitionKey eq '$PartnerTenantId'").Where({ $_.Resource -eq 'PartnerCenter' -and $_.RowKey -ne $PartnerTenantId }, 'First')[0].RowKey
+                # With no secret yet the subscription always reads as stale, so saving the settings issues one
+                $ExpectedWebhookUrl = if ($Secret) { "https://$CurrentHostname/api/PublicWebhooks?CIPPID=$($Secret)&Type=PartnerCenter" } else { "https://$CurrentHostname/api/PublicWebhooks" }
+                $Results | Add-Member -MemberType NoteProperty -Name 'expectedWebhookUrl' -Value $ExpectedWebhookUrl -Force
                 $Results | Add-Member -MemberType NoteProperty -Name 'instanceHostname' -Value $CurrentHostname -Force
             }
 

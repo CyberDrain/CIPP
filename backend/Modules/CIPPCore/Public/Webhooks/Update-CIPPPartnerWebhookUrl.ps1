@@ -12,8 +12,9 @@ function Update-CIPPPartnerWebhookUrl {
         published on. Reconciles each configured partner tenant's subscription independently.
 
         Deliberately conservative, because this writes to an external service. Per partner it does
-        nothing unless automated onboarding is enabled for that partner, ARM authoritatively
-        confirmed the bound hostname, and Partner Center is actually holding a different URL.
+        nothing unless automated onboarding is enabled for that partner (or its existing subscription
+        still uses the partner tenant id instead of a secret), ARM authoritatively confirmed the bound
+        hostname, and Partner Center is actually holding a different URL.
         Registered event types are carried across so a repair never narrows the subscription.
 
         Never throws; warmup steps are soft-fail by design.
@@ -34,6 +35,7 @@ function Update-CIPPPartnerWebhookUrl {
         }
 
         $ConfigTable = Get-CIPPTable -TableName 'Config'
+        $WebhookTable = Get-CIPPTable -TableName 'webhookTable'
         $SiteState = $null
 
         foreach ($Partner in @(Get-CIPPPartnerTenant)) {
@@ -50,12 +52,16 @@ function Update-CIPPPartnerWebhookUrl {
             $States.Add($State)
 
             $WebhookConfig = Get-CIPPAzDataTableEntity @ConfigTable -Filter "RowKey eq '$ConfigRowKey'"
-            if ($WebhookConfig.Enabled -ne $true) {
+            $PartnerWebhooks = @(Get-CIPPAzDataTableEntity @WebhookTable -Filter "PartitionKey eq '$PartnerTenantId'").Where({ $_.Resource -eq 'PartnerCenter' })
+            # A subscription keyed on the public partner tenant id can be forged, so it moves to a secret even when onboarding is off
+            $HasLegacyWebhook = $PartnerWebhooks.Where({ $_.RowKey -eq $PartnerTenantId }, 'First').Count -gt 0
+            $Secret = $PartnerWebhooks.Where({ $_.RowKey -ne $PartnerTenantId }, 'First')[0].RowKey
+            $State.Enabled = $WebhookConfig.Enabled -eq $true
+            if (-not $State.Enabled -and -not $HasLegacyWebhook) {
                 $State.Reason = 'Automated onboarding is disabled - leaving the Partner Center subscription alone'
                 Write-Information "[Partner-Webhook] [$PartnerTenantId] $($State.Reason)"
                 continue
             }
-            $State.Enabled = $true
 
             if (-not $SiteState) {
                 $SiteState = Get-CIPPSiteHostname -IncludeStatus -NoFallback
@@ -69,7 +75,8 @@ function Update-CIPPPartnerWebhookUrl {
                 }
             }
             $Hostname = $SiteState.PreferredHostname
-            $State.ExpectedUrl = "https://$Hostname/api/PublicWebhooks?CIPPID=$($PartnerTenantId)&Type=PartnerCenter"
+            # Without a secret yet, nothing Partner Center holds can match, so it is re-registered with a new one
+            $State.ExpectedUrl = if ($Secret) { "https://$Hostname/api/PublicWebhooks?CIPPID=$($Secret)&Type=PartnerCenter" } else { "https://$Hostname/api/PublicWebhooks" }
 
             # Read before write: never "repair" a subscription whose current state we could not read
             try {
@@ -80,6 +87,11 @@ function Update-CIPPPartnerWebhookUrl {
                 continue
             }
             $State.CurrentUrl = $Existing.webhookUrl
+            if (-not $State.Enabled -and -not $Existing.webhookUrl) {
+                $State.Reason = 'Automated onboarding is disabled and Partner Center holds no subscription - not creating one'
+                Write-Information "[Partner-Webhook] [$PartnerTenantId] $($State.Reason)"
+                continue
+            }
 
             if ($Existing.webhookUrl -eq $State.ExpectedUrl) {
                 $State.Reason = "Partner Center already points at $($State.ExpectedUrl)"

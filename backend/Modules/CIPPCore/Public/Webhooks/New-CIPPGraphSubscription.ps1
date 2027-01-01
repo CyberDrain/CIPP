@@ -21,8 +21,12 @@ function New-CIPPGraphSubscription {
             if (!$PartnerTenantId) { $PartnerTenantId = $env:TenantID }
             $WebhookFilter = "PartitionKey eq '$($PartnerTenantId)'"
             $ExistingWebhooks = Get-CIPPAzDataTableEntity @WebhookTable -Filter $WebhookFilter
-            $CIPPID = $PartnerTenantId
-            $MatchedWebhook = $ExistingWebhooks | Where-Object { $_.Resource -eq 'PartnerCenter' -and $_.RowKey -eq $CIPPID }
+            $PartnerWebhooks = @($ExistingWebhooks).Where({ $_.Resource -eq 'PartnerCenter' })
+            # The CIPPID in the URL is the only thing authenticating Partner Center's calls, so it is a random
+            # secret. Rows keyed on the partner tenant id are from before that, and anyone can look that id up.
+            $LegacyWebhooks = $PartnerWebhooks.Where({ $_.RowKey -eq $PartnerTenantId })
+            $MatchedWebhook = $PartnerWebhooks.Where({ $_.RowKey -ne $PartnerTenantId }, 'First')[0]
+            if ($MatchedWebhook) { $CIPPID = $MatchedWebhook.RowKey }
 
             # Required event types
             $EventList = [System.Collections.Generic.List[string]]@('test-created', 'granular-admin-relationship-approved')
@@ -70,7 +74,7 @@ function New-CIPPGraphSubscription {
                     $GraphRequest = New-GraphPOSTRequest -uri $Uri -type $Method -tenantid $PartnerTenantId -scope 'https://api.partnercenter.microsoft.com/.default' -body ($Body | ConvertTo-Json) -NoAuthCheck $true
 
                     $WebhookRow = @{
-                        PartitionKey           = [string]$CIPPID
+                        PartitionKey           = [string]$PartnerTenantId
                         RowKey                 = [string]$CIPPID
                         EventType              = [string](ConvertTo-Json -InputObject $EventList)
                         Resource               = [string]'PartnerCenter'
@@ -79,13 +83,14 @@ function New-CIPPGraphSubscription {
                         WebhookNotificationUrl = [string]$Body.WebhookUrl
                     }
                     $null = Add-CIPPAzDataTableEntity @WebhookTable -Entity $WebhookRow -Force
+                    if ($LegacyWebhooks) { Remove-CIPPAzDataTableEntity @WebhookTable -Entity $LegacyWebhooks -Force }
                     Write-LogMessage -headers $Headers -API $APIName -message "$Action Partner Center Webhook subscription" -Sev 'Info' -tenant 'PartnerTenant'
                     return "$Action Partner Center Webhook subscription"
                 } else {
                     # Partner Center already points at the right URL - make sure our own record agrees
                     if ($MatchedWebhook.WebhookNotificationUrl -ne $DesiredWebhookUrl) {
                         $WebhookRow = @{
-                            PartitionKey           = [string]$CIPPID
+                            PartitionKey           = [string]$PartnerTenantId
                             RowKey                 = [string]$CIPPID
                             EventType              = [string](ConvertTo-Json -InputObject $EventList)
                             Resource               = [string]'PartnerCenter'
@@ -95,6 +100,7 @@ function New-CIPPGraphSubscription {
                         }
                         $null = Add-CIPPAzDataTableEntity @WebhookTable -Entity $WebhookRow -Force
                     }
+                    if ($LegacyWebhooks) { Remove-CIPPAzDataTableEntity @WebhookTable -Entity $LegacyWebhooks -Force }
                     Write-LogMessage -headers $Headers -API $APIName -message 'Existing Partner Center Webhook subscription found' -Sev 'Info' -tenant 'PartnerTenant'
                     return 'Existing Partner Center Webhook subscription found'
                 }

@@ -28,10 +28,12 @@ Describe 'Update-CIPPPartnerWebhookUrl' {
         $env:TenantID = $script:TenantId
 
         $script:Enabled = $true
-        $script:RegisteredUrl = "https://old.cipp.example/api/PublicWebhooks?CIPPID=$script:TenantId&Type=PartnerCenter"
+        $script:Secret = '5f0c8a31-7b2e-4d69-9a14-3c6e2f8b1d07'
+        $script:WebhookRows = @([PSCustomObject]@{ PartitionKey = $script:TenantId; RowKey = $script:Secret; Resource = 'PartnerCenter' })
+        $script:RegisteredUrl = "https://old.cipp.example/api/PublicWebhooks?CIPPID=$script:Secret&Type=PartnerCenter"
         $script:RegisteredEvents = @('test-created', 'granular-admin-relationship-approved', 'subscription-updated')
 
-        Mock -CommandName Get-CIPPTable -MockWith { @{ Context = 'Config' } }
+        Mock -CommandName Get-CIPPTable -MockWith { @{ Context = $TableName } }
         # Single-partner default: the only configured partner is the primary env tenant.
         Mock -CommandName Get-CIPPPartnerTenant -MockWith {
             [PSCustomObject]@{
@@ -44,7 +46,7 @@ Describe 'Update-CIPPPartnerWebhookUrl' {
             }
         }
         Mock -CommandName Get-CIPPAzDataTableEntity -MockWith {
-            [PSCustomObject]@{ RowKey = 'PartnerWebhookOnboarding'; Enabled = $script:Enabled }
+            if ($Context -eq 'webhookTable') { $script:WebhookRows } else { [PSCustomObject]@{ RowKey = 'PartnerWebhookOnboarding'; Enabled = $script:Enabled } }
         }
         Mock -CommandName Get-CIPPSiteHostname -MockWith {
             [PSCustomObject]@{
@@ -72,7 +74,7 @@ Describe 'Update-CIPPPartnerWebhookUrl' {
             $Result = Update-CIPPPartnerWebhookUrl
 
             $Result.Updated | Should -BeTrue
-            $Result.ExpectedUrl | Should -Be "https://$script:CustomHostA/api/PublicWebhooks?CIPPID=$script:TenantId&Type=PartnerCenter"
+            $Result.ExpectedUrl | Should -Be "https://$script:CustomHostA/api/PublicWebhooks?CIPPID=$script:Secret&Type=PartnerCenter"
             Should -Invoke New-CIPPGraphSubscription -Times 1 -Exactly -ParameterFilter {
                 $PartnerCenter -eq $true -and $BaseURL -eq $script:CustomHostA
             }
@@ -117,7 +119,7 @@ Describe 'Update-CIPPPartnerWebhookUrl' {
 
     Context 'When the subscription is already correct' {
         BeforeEach {
-            $script:RegisteredUrl = "https://$script:CustomHostA/api/PublicWebhooks?CIPPID=$script:TenantId&Type=PartnerCenter"
+            $script:RegisteredUrl = "https://$script:CustomHostA/api/PublicWebhooks?CIPPID=$script:Secret&Type=PartnerCenter"
         }
 
         It 'does not write' {
@@ -129,6 +131,38 @@ Describe 'Update-CIPPPartnerWebhookUrl' {
 
         It 'ignores casing differences rather than re-registering every warmup' {
             $script:RegisteredUrl = $script:RegisteredUrl.ToUpper()
+
+            Update-CIPPPartnerWebhookUrl | Out-Null
+
+            Should -Invoke New-CIPPGraphSubscription -Times 0 -Exactly
+        }
+    }
+
+    Context 'When the subscription still uses the public partner tenant id' {
+        BeforeEach {
+            $script:WebhookRows = @([PSCustomObject]@{ PartitionKey = $script:TenantId; RowKey = $script:TenantId; Resource = 'PartnerCenter' })
+            $script:RegisteredUrl = "https://$script:CustomHostA/api/PublicWebhooks?CIPPID=$script:TenantId&Type=PartnerCenter"
+        }
+
+        It 're-registers on the right host so it gets a secret' {
+            $Result = Update-CIPPPartnerWebhookUrl
+
+            $Result.Updated | Should -BeTrue
+            Should -Invoke New-CIPPGraphSubscription -Times 1 -Exactly -ParameterFilter { $BaseURL -eq $script:CustomHostA }
+        }
+
+        It 'moves it to a secret even when automated onboarding is disabled' {
+            $script:Enabled = $false
+
+            $Result = Update-CIPPPartnerWebhookUrl
+
+            $Result.Enabled | Should -BeFalse
+            Should -Invoke New-CIPPGraphSubscription -Times 1 -Exactly
+        }
+
+        It 'does not create a subscription Partner Center no longer holds when onboarding is disabled' {
+            $script:Enabled = $false
+            Mock -CommandName New-GraphGetRequest -MockWith { $null }
 
             Update-CIPPPartnerWebhookUrl | Out-Null
 

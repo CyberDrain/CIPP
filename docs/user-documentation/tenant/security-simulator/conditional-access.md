@@ -39,7 +39,7 @@ Each cell shows one of these states:
 | Partly covered | For guests: the enabled policies that apply this control exempt some guest types, or apply to some guest types from only some external organisations. For Multifactor authentication: the enabled policies that require it do not cover all applications. Hover the cell to see what each policy leaves out. |
 | Report-only    | Only a report-only policy applies it, so nothing is enforced yet.                                                                         |
 | No policy      | No policy applies it.                                                                                                                     |
-| Unlicensed     | The tenant lacks the licence the control needs: Entra ID P2 for the risk controls, Intune for Managed device, or Workload ID Premium for workload identity sign-in risk. |
+| Unlicensed     | The tenant lacks the licence the control needs: Entra ID P2 for the risk controls, Intune for Managed device, or Workload ID Premium for workload identities. |
 | Not applicable | The control is not expected for this persona.                                                                                             |
 
 ## Policy findings

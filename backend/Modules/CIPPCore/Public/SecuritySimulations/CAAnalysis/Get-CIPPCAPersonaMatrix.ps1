@@ -14,7 +14,7 @@ function Get-CIPPCAPersonaMatrix {
         ReportOnly when only a report-only policy does, Missing otherwise,
         NotApplicable when the persona does not need that control, and Unlicensed when the tenant cannot
         implement it: risk-based controls need Entra ID P2, compliant-device controls need Intune,
-        workload-identity risk needs Workload Identities Premium - a tenant is never marked as missing a
+        workload-identity policies need Workload Identities Premium - a tenant is never marked as missing a
         control it cannot buy into.
     .FUNCTIONALITY
         Internal
@@ -56,7 +56,7 @@ function Get-CIPPCAPersonaMatrix {
         if (@($U.includeRoles).Count -gt 0 -or ($All -and -not $ExcludesPrivilegedRole)) { $Out.Add('admins') }
         if ($All) { $Out.Add('users') }
         if ($GuestCoverage["$($P.id)"].coverage -ne 'None') { $Out.Add('guests') }
-        if (@($P.conditions.clientApplications.includeServicePrincipals).Count -gt 0) { $Out.Add('workloadIdentities') }
+        if ($P.conditions.clientApplications.includeServicePrincipals) { $Out.Add('workloadIdentities') }
         $Out.ToArray()
     }
 
@@ -121,7 +121,7 @@ function Get-CIPPCAPersonaMatrix {
                 $Cells.Add([PSCustomObject]@{ persona = $Persona.label; control = $ControlLabel; state = 'NotApplicable'; policies = [string[]]@() })
                 continue
             }
-            $Unlicensed = ($Unavailable -contains $Control) -or ($Persona.id -eq 'workloadIdentities' -and $Control -eq 'SignInRisk' -and -not $WorkloadRiskAvailable)
+            $Unlicensed = ($Unavailable -contains $Control) -or ($Persona.id -eq 'workloadIdentities' -and -not $WorkloadRiskAvailable -and ($Control -eq 'SignInRisk' -or $Assigned.Where({ $_.state -ne 'disabled' }, 'First').Count -eq 0))
             if ($Unlicensed) {
                 $Cells.Add([PSCustomObject]@{ persona = $Persona.label; control = $ControlLabel; state = 'Unlicensed'; policies = [string[]]@() })
                 continue

@@ -263,3 +263,30 @@ Describe 'Get-CIPPCAPersonaMatrix multifactor coverage by application' {
         $Cells.policies | Sort-Object -Unique | Should -Be 'MFA for all apps'
     }
 }
+
+Describe 'Get-CIPPCAPersonaMatrix workload identities' {
+    It 'shows a country block for <Target> as <State> when the Workload ID Premium licence is <Licensed>' -ForEach @(
+        @{ Target = 'users only'; ClientApplications = $null; Licensed = $true; State = 'Missing' }
+        @{ Target = 'users only'; ClientApplications = $null; Licensed = $false; State = 'Unlicensed' }
+        @{ Target = 'service principals'; ClientApplications = [pscustomobject]@{ includeServicePrincipals = @('ServicePrincipalsInMyTenant') }; Licensed = $false; State = 'Enforced' }
+        @{ Target = 'service principals (disabled)'; ClientApplications = [pscustomobject]@{ includeServicePrincipals = @('ServicePrincipalsInMyTenant') }; Licensed = $false; PolicyState = 'disabled'; State = 'Unlicensed' }
+    ) {
+        $Policy = [pscustomobject]@{
+            id            = 'country-block'
+            displayName   = 'Block outside trusted countries'
+            state         = $PolicyState ?? 'enabled'
+            conditions    = [pscustomobject]@{
+                users              = [pscustomobject]@{ includeUsers = @('All') }
+                applications       = [pscustomobject]@{ includeApplications = @('All') }
+                locations          = [pscustomobject]@{ includeLocations = @('All'); excludeLocations = @('33333333-3333-3333-3333-333333333333') }
+                clientApplications = $ClientApplications
+            }
+            grantControls = [pscustomobject]@{ operator = 'OR'; builtInControls = @('block') }
+        }
+        $Label = "$($script:CoverageControls.BlockCountries.label)"
+        $Context = New-Context -RawPolicies @($Policy)
+        $Context.Licenses.HasWorkloadIdPremium = $Licensed
+        $Cell = (Get-CIPPCAPersonaMatrix -Context $Context).cells | Where-Object { $_.persona -eq 'Workload identities' -and $_.control -eq $Label }
+        $Cell.state | Should -Be $State
+    }
+}

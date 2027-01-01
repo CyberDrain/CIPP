@@ -22,7 +22,7 @@ function Push-ScheduledTaskPostExecution {
     $Table = Get-CippTable -tablename 'ScheduledTasks'
 
     # Get the parent task
-    $ParentTask = Get-AzDataTableEntity @Table -Filter "RowKey eq '$($Parameters.TaskRowKey)'"
+    $ParentTask = Get-AzDataTableEntity @Table -Filter "PartitionKey eq 'ScheduledTask' and RowKey eq '$($Parameters.TaskRowKey)'"
     if (!$ParentTask) {
         Write-Warning "Parent task $($Parameters.TaskRowKey) not found in ScheduledTasks table"
         return

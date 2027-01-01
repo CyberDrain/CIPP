@@ -127,6 +127,17 @@ const Page = () => {
         delete values[f]
       }
     })
+    // Custom data has no fixed list of fields, so each emptied one is reported by its path. A field
+    // without a value holds null, only one the user emptied holds an empty text.
+    const emptiedPaths = (part, path) =>
+      Object.entries(part ?? {}).flatMap(([key, value]) => {
+        if (value === '') return [`${path}.${key}`]
+        return typeof value === 'object' ? emptiedPaths(value, `${path}.${key}`) : []
+      })
+    clearProperties.push(...emptiedPaths(values.customData, 'customData'))
+    // The form page strips empty values from what is returned here. Hand it a copy, so an emptied
+    // custom data field stays empty in the form instead of being filled in again after the save.
+    if (values.customData) values.customData = structuredClone(values.customData)
     if (clearProperties.length) values.clearProperties = clearProperties
     return values
   }

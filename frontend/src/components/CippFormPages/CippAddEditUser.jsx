@@ -67,9 +67,6 @@ export const sharePointSiteApi = (tenantDomain) => ({
   },
 })
 
-const isBooleanMapping = (mapping) =>
-  mapping.customDataAttribute?.addedFields?.dataType?.toLowerCase() === 'boolean'
-
 const CippAddEditUser = (props) => {
   // savedState and onStateChange are for a wizard step, which is mounted again on Back: with them
   // the template and the generated display name and username are not filled in over edits again.
@@ -228,8 +225,8 @@ const CippAddEditUser = (props) => {
     name: manualAttributeNames,
   })
   const manualAttributeValuesKey = JSON.stringify(manualAttributeValues ?? [])
-  // A switch puts `false` in the form when it mounts, which looks like a value the user entered.
-  // So in edit mode the switches are only shown once the stored values of this user are filled in.
+  // A field puts `false` or an empty text in the form when it mounts, which looks like a value the
+  // user entered. So in edit mode the fields are only shown once the stored values are filled in.
   const [prefilledUserId, setPrefilledUserId] = useState(null)
   useEffect(() => {
     if (
@@ -242,14 +239,10 @@ const CippAddEditUser = (props) => {
       const attribute = mapping.customDataAttribute?.value
       if (!attribute) return
       const existing = formControl.getValues(`customData.${attribute}`)
-      if (existing !== undefined && existing !== null && existing !== '') return
+      if (existing !== undefined && existing !== null) return
       const value = formControl.getValues(attribute)
-      if (value !== undefined && value !== null) {
-        formControl.setValue(`customData.${attribute}`, value)
-      } else if (isBooleanMapping(mapping)) {
-        // null shows as off but is not sent on save, so a user without a value does not get one
-        formControl.setValue(`customData.${attribute}`, null)
-      }
+      // null shows as off or empty but is not sent on save, so a user without a value does not get one
+      formControl.setValue(`customData.${attribute}`, value ?? null)
     })
     setPrefilledUserId(currentUserObjectId)
   }, [
@@ -1419,7 +1412,6 @@ const CippAddEditUser = (props) => {
 
             if (
               formType !== 'add' &&
-              isBooleanMapping(mapping) &&
               prefilledUserId !== currentUserObjectId
             ) {
               return null
@@ -1433,6 +1425,10 @@ const CippAddEditUser = (props) => {
                   label={fieldLabel}
                   name={fieldName}
                   formControl={formControl}
+                  // The stored value, so that emptying the field counts as a change
+                  defaultValue={formControl.getValues(
+                    mapping.customDataAttribute.value
+                  )}
                   placeholder={`Enter ${fieldLabel.toLowerCase()}`}
                 />
               </Grid>

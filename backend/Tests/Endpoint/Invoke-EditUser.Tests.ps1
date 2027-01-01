@@ -99,6 +99,19 @@ Describe 'Invoke-EditUser body construction' {
 
         $script:lastBody | Should -Not -Match '"displayName":(null|"")'
     }
+
+    It 'clears listed custom data and keeps the other values of the same schema extension' {
+        $request = New-EditRequest -Extra @{
+            customData      = [pscustomobject]@{ ext_schema = [pscustomobject]@{ hasBadge = $true } }
+            clearProperties = @('customData.ext_schema.badge', 'customData.extension_0123_badge', 'customData.manager')
+        }
+
+        $null = Invoke-EditUser -Request $request -TriggerMetadata $null
+
+        $script:lastBody | Should -Match '"ext_schema":\{"hasBadge":true,"badge":null\}'
+        $script:lastBody | Should -Match '"extension_0123_badge":null'
+        $script:lastBody | Should -Not -Match 'manager'
+    }
 }
 
 Describe 'Invoke-EditUser scheduling' {

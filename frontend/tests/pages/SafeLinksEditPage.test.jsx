@@ -100,6 +100,17 @@ describe('Edit Safe Links policy page', () => {
     )
   })
 
+  it('asks for the whole name when it holds &, # or +', () => {
+    router.query = { PolicyName: 'R&D #1 + test', RuleName: 'R&D #1 + test_Rule' }
+    let requested
+    serve((url) => {
+      requested = Object.fromEntries(new URL(url, 'http://localhost').searchParams)
+      return noData
+    })
+    renderPage()
+    expect(requested).toEqual({ ...router.query, tenantFilter: 'contoso.com' })
+  })
+
   it('loads the policy again on every visit and after a save', () => {
     const result = getResult({ data: details('x') })
     serve(() => result)

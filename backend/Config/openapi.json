@@ -59539,9 +59539,6 @@
                         "type": "string",
                         "x-cipp-field-source": "storage"
                       },
-                      "rawBody": {
-                        "x-cipp-field-source": "storage"
-                      },
                       "reason": {
                         "type": "string",
                         "x-cipp-field-source": "storage"
@@ -91209,6 +91206,9 @@
           },
           "403": {
             "description": "Forbidden - caller lacks the required RBAC role"
+          },
+          "413": {
+            "description": "RequestEntityTooLarge"
           }
         },
         "security": [

@@ -76,4 +76,21 @@ Describe 'New-CIPPApplicationCopy' {
         New-CIPPApplicationCopy -App $script:AppId -Tenant $script:Tenant
         Should -Invoke Add-CIPPDelegatedPermission -Times 1 -ParameterFilter { $RequiredResourceAccess.resourceAccess.type -eq 'Scope' -and $RequiredResourceAccess.resourceAccess.id -eq 'User.Read.All' }
     }
+
+    It 'fails, and stays inside its caller''s loop, when the partner app has no consented permissions' {
+        Mock New-GraphGETRequest {
+            switch -Wildcard ($uri) {
+                '*v1.0/servicePrincipals?*' { @([pscustomobject]@{ appId = $script:AppId; id = 'partner-sp' }) }
+                '*applications(appId=*' { throw 'not found' }
+                default { @() }
+            }
+        }
+        $Reached = 0
+        foreach ($App in @($script:AppId)) {
+            { New-CIPPApplicationCopy -App $App -Tenant $script:Tenant } | Should -Throw '*does not have any consented permissions*'
+            $Reached++
+        }
+        $Reached | Should -Be 1
+        Should -Invoke New-GraphPostRequest -Times 0
+    }
 }

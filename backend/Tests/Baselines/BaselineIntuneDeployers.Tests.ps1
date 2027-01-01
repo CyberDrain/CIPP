@@ -1271,6 +1271,17 @@ Describe 'Get-CIPPBaselineAppDeployState' {
         Invoke-CIPPBaselineAppDeploy -Remediate ([PSCustomObject]@{ mode = 'copy'; appids = 'aaa,bbb' }) -TenantFilter $script:Tenant -Current $null
         Should -Invoke New-CIPPApplicationCopy -Times 2 -Exactly
     }
+
+    It 'template mode fails the run only when every template fails' {
+        Mock New-CIPPDbRequest { @() }
+        Mock New-GraphPostRequest { [PSCustomObject]@{ id = 'sp-new'; appId = 'ent-1' } }
+        Mock Get-CIPPAzDataTableEntity { if ($Filter -match "RowKey eq 't-ent'") { [PSCustomObject]@{ JSON = '{"AppType":"EnterpriseApp","AppId":"ent-1","AppName":"Enterprise App"}' } } }
+
+        { Invoke-CIPPBaselineAppDeploy -Remediate ([PSCustomObject]@{ mode = 'template'; templateIds = @('t-gone') }) -TenantFilter $script:Tenant -Current $null } |
+            Should -Throw '*t-gone*was not found*'
+        { Invoke-CIPPBaselineAppDeploy -Remediate ([PSCustomObject]@{ mode = 'template'; templateIds = @('t-gone', 't-ent') }) -TenantFilter $script:Tenant -Current $null } |
+            Should -Not -Throw
+    }
 }
 
 Describe 'Defender policy assignment to groups: <Name>' -ForEach @(

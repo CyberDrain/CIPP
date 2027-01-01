@@ -27,8 +27,7 @@ function New-CIPPApplicationCopy {
             $Type = 'ServicePrincipal'
         }
         if (!$ExistingApp -and !$ExistingAppRoleAssignments) {
-            Write-LogMessage -message "Failed to add $App to tenant. This app does not exist or does not have any consented permissions." -tenant $tenant -API 'Application Copy' -sev Error
-            continue
+            throw "Failed to add $App to tenant. This app does not exist or does not have any consented permissions."
         }
         if ($Type -eq 'Application') {
             Write-Information 'App type: Application'

@@ -8,7 +8,7 @@ function Invoke-CIPPBaselineAppDeploy {
         gallery templates instantiate then copy permissions, application manifests create the
         app+SP and consent the manifest's permissions (or reconcile permissions on an
         existing same-name app), enterprise apps create the SP and apply the template's
-        permissions and directory roles (add-only). Per-app failures log and continue, as the classic continued.
+        permissions and directory roles (add-only). Per-app failures log and continue, as the classic continued; the run fails only when every app fails.
     .FUNCTIONALITY
         Internal
     #>
@@ -55,22 +55,18 @@ function Invoke-CIPPBaselineAppDeploy {
 
     $TemplateIds = @($Remediate.templateIds | ForEach-Object { "$($_.value ?? $_)" } | Where-Object { $_ })
     $Table = Get-CIPPTable -TableName 'templates'
+    $FailedTemplates = [System.Collections.Generic.List[string]]::new()
+    $LastError = $null
     foreach ($TemplateId in $TemplateIds) {
         try {
             $Template = Get-CIPPAzDataTableEntity @Table -Filter "PartitionKey eq 'AppApprovalTemplate' and RowKey eq '$TemplateId'"
-            if (-not $Template) {
-                Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "App approval template $TemplateId was not found." -Sev 'Error'
-                continue
-            }
+            if (-not $Template) { throw "App approval template $TemplateId was not found." }
             $TemplateData = $Template.JSON | ConvertFrom-Json
             $AppType = "$($TemplateData.AppType ?? 'EnterpriseApp')"
 
             if ($AppType -eq 'GalleryTemplate') {
                 $GalleryTemplateId = "$($TemplateData.GalleryTemplateId)"
-                if (-not $GalleryTemplateId) {
-                    Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "Gallery template id missing on template $($TemplateData.TemplateName)." -Sev 'Error'
-                    continue
-                }
+                if (-not $GalleryTemplateId) { throw "Gallery template id missing on template $($TemplateData.TemplateName)." }
                 if ($GalleryTemplateId -in @($ServicePrincipals.applicationTemplateId)) {
                     Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "Gallery template app $($TemplateData.AppName) already exists." -Sev 'Info'
                     continue
@@ -81,14 +77,11 @@ function Invoke-CIPPBaselineAppDeploy {
                     New-CIPPApplicationCopy -App $InstantiateResult.application.appId -Tenant $TenantFilter
                     Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "Deployed gallery template $($TemplateData.AppName) as $($InstantiateResult.application.appId)." -Sev 'Info'
                 } else {
-                    Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "Gallery template deployment returned no application id for $($TemplateData.AppName)." -Sev 'Warning'
+                    throw "Gallery template deployment returned no application id for $($TemplateData.AppName)."
                 }
             } elseif ($AppType -eq 'ApplicationManifest') {
                 $ApplicationManifest = $TemplateData.ApplicationManifest
-                if (-not $ApplicationManifest) {
-                    Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "Application manifest missing on template $($TemplateData.TemplateName)." -Sev 'Error'
-                    continue
-                }
+                if (-not $ApplicationManifest) { throw "Application manifest missing on template $($TemplateData.TemplateName)." }
                 $ExistingApp = $ServicePrincipals | Where-Object { "$($_.displayName)" -eq "$($TemplateData.AppName)" } | Select-Object -First 1
                 if ($ExistingApp) {
                     # Same-name app: reconcile permissions instead of creating a duplicate.
@@ -119,7 +112,7 @@ function Invoke-CIPPBaselineAppDeploy {
                     }
                     Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "Deployed application manifest $($TemplateData.AppName) as $($CreatedApp.appId)." -Sev 'Info'
                 } else {
-                    Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "Application manifest deployment returned no application id for $($TemplateData.AppName)." -Sev 'Error'
+                    throw "Application manifest deployment returned no application id for $($TemplateData.AppName)."
                 }
             } else {
                 $AppId = "$($TemplateData.AppId)"
@@ -136,7 +129,12 @@ function Invoke-CIPPBaselineAppDeploy {
                 }
             }
         } catch {
-            Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "Failed to deploy template ${TemplateId}: $($_.Exception.Message)" -Sev 'Error'
+            $FailedTemplates.Add($TemplateId)
+            $LastError = "$($_.Exception.Message)"
+            try { Write-LogMessage -API 'Baselines' -tenant $TenantFilter -message "Failed to deploy template ${TemplateId}: $($_.Exception.Message)" -Sev 'Error' } catch { $null = $_ }
         }
+    }
+    if ($TemplateIds.Count -gt 0 -and $FailedTemplates.Count -eq $TemplateIds.Count) {
+        throw "AppDeploy: deploying app approval template(s) $($FailedTemplates -join ', ') failed. Last error: $LastError"
     }
 }

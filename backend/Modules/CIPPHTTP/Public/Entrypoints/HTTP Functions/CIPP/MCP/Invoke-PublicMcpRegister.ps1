@@ -150,6 +150,8 @@ function Invoke-PublicMcpRegister {
     $PublicClientId = "$($McpClient.RowKey)"
 
     $ClientName = "$($Body.client_name ?? 'MCP client')"
+    # Anonymous callers choose this, and it lands in the logbook
+    if ($ClientName.Length -gt 100) { $ClientName = $ClientName.Substring(0, 100) }
     Write-LogMessage -API 'PublicMcpRegister' -message "MCP client registration served: '$ClientName' -> client_id $PublicClientId (resource app $($McpClient.RowKey), $($RedirectUris.Count) redirect URI(s))" -Sev 'Info'
 
     $Response = [ordered]@{

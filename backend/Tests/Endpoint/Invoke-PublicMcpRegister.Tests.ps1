@@ -40,13 +40,13 @@ BeforeAll {
     # Loopback callback passes redirect validation directly, so no redirect-URI Graph call fires and
     # the tests isolate the app-registration existence check.
     function New-RegisterRequest {
-        param([string[]]$RedirectUris = @('http://127.0.0.1:52100/callback'))
+        param([string[]]$RedirectUris = @('http://127.0.0.1:52100/callback'), [string]$ClientName = 'Test MCP client')
         [pscustomobject]@{
             Method  = 'POST'
             Headers = @{}
             Params  = @{ CIPPEndpoint = 'PublicMcpRegister' }
             Body    = [pscustomobject]@{
-                client_name   = 'Test MCP client'
+                client_name   = $ClientName
                 redirect_uris = $RedirectUris
             }
         }
@@ -82,6 +82,18 @@ Describe 'Invoke-PublicMcpRegister - advertising a live MCP resource client' {
 
         $Response.StatusCode | Should -Be ([System.Net.HttpStatusCode]::Created)
         ($Response.Body | ConvertFrom-Json).client_id | Should -Be 'live-app'
+    }
+
+    It 'keeps only the first 100 characters of the caller-chosen client name' {
+        Mock -CommandName Get-CIPPAzDataTableEntity -MockWith {
+            @([pscustomobject]@{ RowKey = 'live-app'; MCPAllowed = $true; Enabled = $true })
+        }
+        Mock -CommandName New-GraphGetRequest -MockWith { [pscustomobject]@{ appId = 'live-app' } }
+
+        $Response = Invoke-PublicMcpRegister -Request (New-RegisterRequest -ClientName ('x' * 5000))
+
+        ($Response.Body | ConvertFrom-Json).client_name.Length | Should -Be 100
+        Should -Invoke Write-LogMessage -ParameterFilter { $message.Length -lt 400 }
     }
 
     It 'refuses to advertise a stale holder whose app registration is gone' {

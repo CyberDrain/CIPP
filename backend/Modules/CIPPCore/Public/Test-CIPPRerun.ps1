@@ -48,10 +48,9 @@ function Test-CIPPRerun {
 
         $RerunData = Get-CIPPAzDataTableEntity @RerunTable -filter $FilterString
         if ($ClearAll.IsPresent) {
-            $AllRerunData = Get-CIPPAzDataTableEntity @RerunTable
-            if ($AllRerunData) {
+            if ($RerunData) {
                 Write-Information "Clearing all rerun cache entries for $($Type)_$($API)"
-                Remove-CIPPAzDataTableEntity @RerunTable -Entity $AllRerunData -Force
+                Remove-CIPPAzDataTableEntity @RerunTable -Entity $RerunData -Force
             }
             return $false
         }

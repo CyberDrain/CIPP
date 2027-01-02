@@ -54,6 +54,8 @@ export default function CSVReader({ config, onDrop, onRemove }) {
       config={config}
       onUploadAccepted={(results, file) => {
         console.log('File accepted:', file.name);
+        // A header cell left empty gives a column named "", which crashes the preview tables
+        results.data.forEach((row) => delete row[""]);
         onDrop(results.data);
         setZoneHover(false);
         setStoredFile(file);

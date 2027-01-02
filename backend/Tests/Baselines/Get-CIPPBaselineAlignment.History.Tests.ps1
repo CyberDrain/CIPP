@@ -10,6 +10,7 @@ BeforeAll {
     function ConvertTo-CIPPODataFilterValue { param($Value) "$Value" -replace "'", "''" }
     function Get-CIPPBaselineDefinition { }
     function Get-CIPPBaseline { param($ID) }
+    function Get-CIPPBaselineStageStandards { param($Baseline, $Definitions) }
     function Get-TenantGroups { }
     function Get-Tenants { param($TenantFilter, [switch]$IncludeErrors) @() }
     . (Join-Path $RepoRoot 'Modules/CIPPCore/Public/ConvertTo-CIPPTableKey.ps1')
@@ -95,6 +96,33 @@ Describe 'Get-CIPPBaselineAlignment history reads' {
         $Bound = '{0:D19}' -f ([DateTime]::MaxValue.Ticks - [DateTimeOffset]::FromUnixTimeSeconds($Since).UtcTicks)
         $HistoryCall = @($script:Calls | Where-Object TableName -EQ 'BaselineHistory')
         $HistoryCall[0].Filter | Should -Be ("PartitionKey ge 't1.com_' and PartitionKey lt 't1.com``' and RowKey lt '$Bound' and (Outcome eq 'Drift' or Outcome eq 'Denied - Remediation Ordered') and (Mode eq 'run')")
+    }
+}
+
+Describe 'Get-CIPPBaselineAlignment admin role titles' {
+    It 'names the role instead of its id before the first run, after it and in the history' {
+        $Role = [pscustomobject]@{ label = 'Global Administrator'; value = 'role-id' }
+        Mock Get-CIPPBaselineDefinition { @([pscustomobject]@{ name = 'AdminRoleLimit'; label = 'Limit'; instanceIdentity = 'role'; variables = [pscustomobject]@{ role = [pscustomobject]@{ type = 'AdminRoleSelect' } } }) }
+        Mock Get-CIPPBaseline {
+            $Configs = foreach ($Key in 'AdminRoleLimit#ran', 'AdminRoleLimit#new') { [pscustomobject]@{ standard = 'AdminRoleLimit'; instance = $Key; variables = [pscustomobject]@{ role = [pscustomobject]@{ label = "Global Administrator"; value = "id-$Key" } } } }
+            [pscustomobject]@{
+                GUID = 'b1'; templateName = 'B'; assignedTenants = @('t1.com'); excludedTenants = @()
+                tenantStates = @([pscustomobject]@{ tenantFilter = 't1.com'; tenantName = 'T1'; currentStage = 1 })
+                stages = @([pscustomobject]@{ name = 'Stage 1'; standards = @($Configs.instance); standardsConfig = @($Configs) })
+            }
+        }
+        Mock Get-CIPPAzDataTableEntity {
+            if ($TableName -eq 'BaselineAlignment') {
+                [pscustomobject]@{ PartitionKey = 't1.com'; RowKey = 'AdminRoleLimit~ran'; StandardName = 'AdminRoleLimit#ran'; Status = 'Drift'; ExpectedValue = '{}'; Inheritance = (ConvertTo-Json -Depth 5 -InputObject @(@{ effective = $true; value = @{ role = $Role } })) }
+            } elseif ($TableName -eq 'BaselineHistory') {
+                [pscustomobject]@{ PartitionKey = 't1.com_AdminRoleLimit~ran'; RowKey = ('{0:D19}-r' -f 100); StandardName = 'AdminRoleLimit#ran'; Timestamp = 100; Outcome = 'Drift' }
+            }
+        }
+
+        $Rows = @((Get-CIPPBaselineAlignment -TenantFilter 't1.com').rows)
+        $Rows.standardName | Sort-Object | Should -Be @('AdminRoleLimit#new', 'AdminRoleLimit#ran')
+        $Rows.standardLabel | Should -Be @('Limit - Global Administrator', 'Limit - Global Administrator')
+        (Get-CIPPBaselineAlignment -TenantFilter 't1.com' -History).events.standardLabel | Should -Be 'Limit - Global Administrator'
     }
 }
 

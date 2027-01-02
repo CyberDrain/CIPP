@@ -59,7 +59,7 @@ const localeOptions = Object.values(
   }, {}),
 ).sort((a, b) => a.label.localeCompare(b.label));
 
-// Built-in Entra admin roles keyed by role template id, used by the AdminRolesMultiSelect type.
+// Built-in Entra admin roles keyed by role template id, used by the AdminRoleSelect and AdminRolesMultiSelect types.
 // Static so the picker works without a tenant (template/baseline editors) and never hits Graph.
 const adminRoleOptions = GDAPRoles.map((role) => ({
   label: role.Name,
@@ -698,6 +698,15 @@ export const CippFormComponent = (props) => {
         ...other,
         options: adminRoleOptions,
         multiple: true,
+        creatable: false,
+      });
+
+    // Single built-in Entra admin role (the AdminRoleLimit standard).
+    case "AdminRoleSelect":
+      return renderAutoCompleteField({
+        ...other,
+        options: adminRoleOptions,
+        multiple: false,
         creatable: false,
       });
 

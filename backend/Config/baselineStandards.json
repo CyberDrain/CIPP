@@ -187,6 +187,54 @@
     ]
   },
   {
+    "name": "standards.AdminRoleLimit",
+    "cat": "Entra (AAD) Standards",
+    "tag": [],
+    "helpText": "Raises a deviation when more accounts hold an Entra admin role than the maximum you set, for example more than two Global Administrators. Every account holding the role is listed as its own deviation, so you can accept the ones you know. Accounts that are PIM eligible and the members of a group holding the role are counted too. Add one instance per role. Report-only - no account ever loses its role automatically.",
+    "docsDescription": "One instance per role. The standard counts every user account holding the role, active or PIM eligible, and by default every app as well. An account holding the role in more than one way counts once. When a group holds the role its members, and the users PIM eligible for the group, are counted instead of the group; if CIPP does not know the members, the group counts as one. Partner access through GDAP is not counted. At or below the maximum the standard is compliant. Above it, every account holding the role becomes its own deviation: accept the known ones one by one with Accept this property only, and an account added later shows as new drift. Accept Deviation accepts the whole standard, later accounts included. The standard never removes a role assignment.",
+    "executiveText": "Keeps the number of people and apps with powerful admin rights small. Every extra administrator account is another way in for an attacker, so this check raises each account for review when a tenant has more of them than agreed.",
+    "label": "Limit accounts in an admin role",
+    "impact": "Low Impact",
+    "impactColour": "info",
+    "addedDate": "2027-01-01",
+    "powershellEquivalent": "Get-MgDirectoryRoleMember",
+    "recommendedBy": [],
+    "requiredCapabilities": [],
+    "multiple": true,
+    "secureScoreImpact": 0,
+    "addedComponent": [
+      {
+        "name": "standards.AdminRoleLimit.role",
+        "type": "AdminRoleSelect",
+        "label": "Admin role",
+        "required": true,
+        "default": {
+          "label": "Global Administrator",
+          "value": "62e90394-69f5-4237-9190-012177145e10"
+        }
+      },
+      {
+        "name": "standards.AdminRoleLimit.maximumAccounts",
+        "type": "number",
+        "label": "Maximum number of accounts",
+        "required": true,
+        "default": 2,
+        "validators": {
+          "min": {
+            "value": 0,
+            "message": "Minimum value is 0"
+          }
+        }
+      },
+      {
+        "name": "standards.AdminRoleLimit.countApps",
+        "type": "switch",
+        "label": "Count apps (service principals) that hold the role",
+        "default": true
+      }
+    ]
+  },
+  {
     "name": "standards.AdminSSPR",
     "cat": "Entra (AAD) Standards",
     "tag": [

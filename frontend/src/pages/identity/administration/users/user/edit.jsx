@@ -28,6 +28,10 @@ const Page = () => {
     waiting: waiting,
   })
 
+  // The browser can still hold an older copy of this user. Wait for the read done since the page
+  // opened: custom data filled in from the old copy would count as entered and be kept and saved.
+  const isUserLoaded = userRequest.isSuccess && userRequest.isFetchedAfterMount
+
   // add useEffect to refetch user data when userId changes - also set waiting to false if userId is undefined
   useEffect(() => {
     if (userId !== undefined) {
@@ -56,7 +60,7 @@ const Page = () => {
   }, [userId])
 
   useEffect(() => {
-    if (userRequest.isSuccess) {
+    if (isUserLoaded) {
       const user = userRequest.data?.[0]
       //if we have userSettingsDefaults.userAttributes set, grab the .label from each userSsettingsDefaults, then set defaultAttributes.${label}.value to user.${label}
       let defaultAttributes = {}
@@ -90,7 +94,7 @@ const Page = () => {
       })
       formControl.trigger()
     }
-  }, [userRequest.isSuccess, userRequest.data, userRequest.isLoading])
+  }, [isUserLoaded, userRequest.data, userRequest.isLoading])
 
   // Profile fields where blanking the box should clear the property in Entra.
   // Only fields the user actively emptied (dirty) are reported in clearProperties so untouched-empty
@@ -123,6 +127,17 @@ const Page = () => {
         delete values[f]
       }
     })
+    // Custom data has no fixed list of fields, so each emptied one is reported by its path. A field
+    // without a value holds null, only one the user emptied holds an empty text.
+    const emptiedPaths = (part, path) =>
+      Object.entries(part ?? {}).flatMap(([key, value]) => {
+        if (value === '') return [`${path}.${key}`]
+        return typeof value === 'object' ? emptiedPaths(value, `${path}.${key}`) : []
+      })
+    clearProperties.push(...emptiedPaths(values.customData, 'customData'))
+    // The form page strips empty values from what is returned here. Hand it a copy, so an emptied
+    // custom data field stays empty in the form instead of being filled in again after the save.
+    if (values.customData) values.customData = structuredClone(values.customData)
     if (clearProperties.length) values.clearProperties = clearProperties
     return values
   }
@@ -196,7 +211,7 @@ const Page = () => {
         customDataformatter={formatEditUser}
       >
         {userRequest.isFetching && <CippFormSkeleton layout={[2, 1, 2, 1, 1, 1, 2, 2, 2, 2, 3]} />}
-        {!userRequest.isFetching && userRequest.isSuccess && (
+        {!userRequest.isFetching && isUserLoaded && (
           <Box sx={{ my: 2 }}>
             <CippAddEditUser
               formControl={formControl}

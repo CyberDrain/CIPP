@@ -72,7 +72,7 @@ Group changes are applied in the order they appear above: the copy runs first, t
 
 ## Custom attributes and custom data
 
-Any directory attributes added under [user-settings.md](../../../../shared-features/menu-bar/user-settings.md "mention") appear here as their own fields, pre-filled with the account's current values. [custom-data](../../../../cipp/custom-data/ "mention") attributes mapped for manual entry against users in this tenant appear under a **Custom Data** heading, with the field type matching how the attribute was defined.
+Any directory attributes added under [user-settings.md](../../../../shared-features/menu-bar/user-settings.md "mention") appear here as their own fields, pre-filled with the account's current values. [custom-data](../../../../cipp/custom-data/ "mention") attributes mapped for manual entry against users in this tenant appear under a **Custom Data** heading, with the field type matching how the attribute was defined. Emptying a text field under **Custom Data** clears the value in Entra ID.
 
 ## Scheduling and notifications
 

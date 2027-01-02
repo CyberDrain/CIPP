@@ -92,6 +92,17 @@ function Set-CIPPUser {
                 }
             }
         }
+        # Emptied custom data is listed as customData.<directory extension> or customData.<schema extension>.<property>.
+        # Extension names always contain an underscore, built-in user properties never do.
+        foreach ($Prop in $ClearList) {
+            if ($Prop -notmatch '^customData\.(?<Name>\w+_\w+)(\.(?<Property>\w+))?$') { continue }
+            $ClearValue = $null
+            if ($Matches.Property) {
+                $ClearValue = $BodyToShip.($Matches.Name) ?? [pscustomobject]@{}
+                $ClearValue | Add-Member -NotePropertyName $Matches.Property -NotePropertyValue $null -Force
+            }
+            $BodyToShip | Add-Member -NotePropertyName $Matches.Name -NotePropertyValue $ClearValue -Force
+        }
         $bodyToShip = ConvertTo-Json -Depth 10 -InputObject $BodyToship -Compress
         $null = New-GraphPostRequest -uri "https://graph.microsoft.com/beta/users/$($UserObj.id)" -tenantid $UserObj.tenantFilter -type PATCH -body $BodyToship -verbose
         $UserEdited = $true

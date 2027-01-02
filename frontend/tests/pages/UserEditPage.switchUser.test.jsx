@@ -28,7 +28,7 @@ vi.mock('../../src/components/CippFormPages/CippAddEditUser', () => ({
 
 import Page from '../../src/pages/identity/administration/users/user/edit.jsx'
 
-const userRead = (id, jobTitle) => getResult({ data: [{ id, jobTitle, assignedLicenses: [] }] })
+const userRead = (id, jobTitle) => getResult({ isFetchedAfterMount: true, data: [{ id, jobTitle, assignedLicenses: [] }] })
 const loading = getResult({ isSuccess: false, isFetching: true })
 const users = { a: userRead('a', 'Job A'), b: loading }
 api.get = (opts) => users[new URLSearchParams(opts?.url?.split('?')[1]).get('UserId')] ?? getResult()

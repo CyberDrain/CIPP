@@ -48,8 +48,9 @@ function Invoke-ListAuditLogRuleMatches {
         if ($Records.Count -eq 0) { throw [System.Management.Automation.ItemNotFoundException]::new('The saved alert has no audit record to check') }
         $Operations = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
         foreach ($Record in $Records) { [void]$Operations.Add([string]$Record.Operation) }
-        # The log the record came from, by its workload: an alert reading another log never sees it.
-        $RecordLog = switch ([string]$Records[0].Workload) {
+        # The log the record came from, by its workload: an alert reading another log never sees it. A record from an
+        # audit log search keeps its workload under auditData.
+        $RecordLog = switch ([string]($Records[0].auditData ?? $Records[0]).Workload) {
             'AzureActiveDirectory' { 'Audit.AzureActiveDirectory' }
             'Exchange' { 'Audit.Exchange' }
             { $_ -in 'SharePoint', 'OneDrive' } { 'Audit.SharePoint' }

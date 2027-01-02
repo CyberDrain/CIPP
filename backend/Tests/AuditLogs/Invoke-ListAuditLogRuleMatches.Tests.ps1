@@ -104,6 +104,14 @@ Describe 'Invoke-ListAuditLogRuleMatches' {
         $Response.Body.Metadata.Operation | Should -Be 'New-InboxRule'
     }
 
+    It 'reads the log of a record saved from an audit log search, which keeps its workload under auditData' {
+        $Record = @{ id = 'r1'; operation = 'New-InboxRule'; auditData = @{ Workload = 'Exchange'; Operation = 'New-InboxRule' } }
+        $Response = Invoke-Check
+        $Response.Body.Metadata.Log | Should -Be 'Exchange'
+        $Response.Body.Results.Where({ $_.Alert -eq 'First match' }).Outcome | Should -Be 'Fires'
+        $Response.Body.Results.Where({ $_.Alert -eq 'Reads SharePoint' }).Outcome | Should -Be 'OtherLog'
+    }
+
     It 'returns 404 for a saved alert that does not exist' {
         Mock Get-CIPPAzDataTableEntity {}
         (Invoke-Check -LogId 'missing').StatusCode | Should -Be 404

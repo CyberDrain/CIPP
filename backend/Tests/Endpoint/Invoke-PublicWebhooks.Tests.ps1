@@ -3,14 +3,9 @@
 BeforeAll {
     $RepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
 
-    class HttpResponseContext {
-        [int]$StatusCode
-        [object]$Body
-        [string]$ContentType
-    }
-
     $EndpointPath = Join-Path $RepoRoot 'Modules/CIPPHTTP/Public/Entrypoints/HTTP Functions/Tenant/Administration/Alerts/Invoke-PublicWebhooks.ps1'
-    . ([ScriptBlock]::Create("using namespace System.Net`n" + (Get-Content -LiteralPath $EndpointPath -Raw)))
+    $ResponseStub = 'class HttpResponseContext { [int]$StatusCode; [object]$Body; [object]$ContentType }'
+    . ([ScriptBlock]::Create("using namespace System.Net`n$ResponseStub`n" + (Get-Content -LiteralPath $EndpointPath -Raw)))
 
     function New-Request {
         param([hashtable]$Query = @{}, $Body)

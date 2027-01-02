@@ -14,11 +14,15 @@ function Invoke-ListContainerLogs {
     $Action = $Request.Query.Action ?? 'ReadLog'
 
     # ── Helper: parse raw log lines into structured objects ──
+    # Takes every matching line, newest first. The limit counts entries here: LogBridge would also count
+    # the lines skipped below, so one long stack trace could use up most of it.
     function ConvertTo-LogEntry {
-        param([string[]]$Lines)
-        foreach ($Line in $Lines) {
+        param([string[]]$Lines, [int]$Tail, [bool]$SortNewest)
+        $Count = 0
+        $Entries = @(foreach ($Line in $Lines) {
             if ([string]::IsNullOrWhiteSpace($Line)) { continue }
             if ($Line.Length -gt 0 -and [char]::IsWhiteSpace($Line[0])) { continue }
+            if ($Tail -gt 0 -and $Count++ -ge $Tail) { break }
             # ISO 8601: "2026-05-13T10:30:00.000Z [INF] message"
             if ($Line -match '^\s*(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z)\s+\[(\w+)\]\s+(.*)$') {
                 [PSCustomObject]@{
@@ -43,7 +47,9 @@ function Invoke-ListContainerLogs {
                     Raw       = $Line
                 }
             }
-        }
+        })
+        if (-not $SortNewest) { [array]::Reverse($Entries) }
+        $Entries
     }
 
     # ── Helper: parse a KQL-subset query into LogBridge parameters ──
@@ -217,8 +223,8 @@ function Invoke-ListContainerLogs {
                 $RegexParam = if ([string]::IsNullOrEmpty($Regex)) { $null } else { $Regex }
                 $SortNewest = $SortDesc -eq 'true'
 
-                $Lines = [Craft.Services.LogBridge]::ReadLog($Tail, $LevelParam, $SearchParam, $FileParam, $From, $To, $ExcludeParam, $RegexParam, $SortNewest)
-                $Results = ConvertTo-LogEntry -Lines $Lines
+                $Lines = [Craft.Services.LogBridge]::ReadLog(0, $LevelParam, $SearchParam, $FileParam, $From, $To, $ExcludeParam, $RegexParam, $true)
+                $Results = ConvertTo-LogEntry -Lines $Lines -Tail $Tail -SortNewest $SortNewest
                 $Body = @{ Results = @($Results) }
             }
             'SearchAll' {
@@ -240,8 +246,8 @@ function Invoke-ListContainerLogs {
                 $RegexParam = if ([string]::IsNullOrEmpty($Regex)) { $null } else { $Regex }
                 $SortNewest = $SortDesc -eq 'true'
 
-                $Lines = [Craft.Services.LogBridge]::SearchAllFiles($SearchParam, $LevelParam, $From, $To, $Tail, $ExcludeParam, $RegexParam, $SortNewest)
-                $Results = ConvertTo-LogEntry -Lines $Lines
+                $Lines = [Craft.Services.LogBridge]::SearchAllFiles($SearchParam, $LevelParam, $From, $To, 0, $ExcludeParam, $RegexParam, $true)
+                $Results = ConvertTo-LogEntry -Lines $Lines -Tail $Tail -SortNewest $SortNewest
                 $Body = @{ Results = @($Results) }
             }
             'Query' {
@@ -262,12 +268,12 @@ function Invoke-ListContainerLogs {
                 $FileParam = if ([string]::IsNullOrEmpty($p.File)) { $null } else { $p.File }
 
                 if ($p.SearchAll) {
-                    $Lines = [Craft.Services.LogBridge]::SearchAllFiles($SearchParam, $LevelParam, $p.From, $p.To, $p.Tail, $ExcludeParam, $RegexParam, $p.SortNewest)
+                    $Lines = [Craft.Services.LogBridge]::SearchAllFiles($SearchParam, $LevelParam, $p.From, $p.To, 0, $ExcludeParam, $RegexParam, $true)
                 } else {
-                    $Lines = [Craft.Services.LogBridge]::ReadLog($p.Tail, $LevelParam, $SearchParam, $FileParam, $p.From, $p.To, $ExcludeParam, $RegexParam, $p.SortNewest)
+                    $Lines = [Craft.Services.LogBridge]::ReadLog(0, $LevelParam, $SearchParam, $FileParam, $p.From, $p.To, $ExcludeParam, $RegexParam, $true)
                 }
 
-                $Results = ConvertTo-LogEntry -Lines $Lines
+                $Results = ConvertTo-LogEntry -Lines $Lines -Tail $p.Tail -SortNewest $p.SortNewest
                 $Body = @{ Results = @($Results) }
             }
             'GetInfo' {

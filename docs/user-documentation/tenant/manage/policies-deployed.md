@@ -34,11 +34,11 @@ The Status column in each section describes how the item stands against the tena
 
 ## Security Standards
 
-Every item in the template other than Intune and Conditional Access templates.
+Every item in the template other than Intune and Conditional Access templates. Each quarantine policy and each reusable setting in the template has its own row.
 
 | Column        | Description                                                                                  |
 | ------------- | -------------------------------------------------------------------------------------------- |
-| Name          | The standard's display name, taken from the standards list.                                  |
+| Name          | The standard's display name, or the name of the quarantine policy or reusable setting.       |
 | Category      | Always Security Standard in this section.                                                    |
 | Status        | How the standard stands against the tenant. See Status Values above.                         |
 | Last Modified | The date the comparison data for this standard was last refreshed, or N/A where none exists. |

@@ -26,7 +26,7 @@ const Page = () => {
   // Get existing policy and rule data
   const queryKey = `SafeLinksPolicy-${userSettingsDefaults.currentTenant}-${PolicyName}-${RuleName}`;
   const policyData = ApiGetCall({
-    url: `/api/ListSafeLinksPolicyDetails?PolicyName=${PolicyName}&RuleName=${RuleName}&tenantFilter=${userSettingsDefaults.currentTenant}`,
+    url: `/api/ListSafeLinksPolicyDetails?PolicyName=${encodeURIComponent(PolicyName)}&RuleName=${encodeURIComponent(RuleName)}&tenantFilter=${userSettingsDefaults.currentTenant}`,
     queryKey: queryKey,
     waiting: !!PolicyName,
     // The row actions change the rule too, so never start from cached values

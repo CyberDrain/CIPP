@@ -7,7 +7,8 @@ function Test-CIPPCAGapGuestExclusion {
         Per policy (any state): a policy targeting All users that excludes GuestsOrExternalUsers, either the
         simple sentinel or the structured excludeGuestsOrExternalUsers object, produces a finding whose
         severity depends on what the policy enforces (security-info registration, block, MFA on all apps, or
-        other) and on whether another non-disabled policy covers guests.
+        other) and on whether another policy holds those guests to the same block or MFA requirement. Cover
+        for a policy on all apps has to target all apps too.
     .FUNCTIONALITY
         Internal
     #>
@@ -60,12 +61,22 @@ function Test-CIPPCAGapGuestExclusion {
         $TargetsSecurityRegistration = @($Policy.conditions.applications.includeUserActions) -contains $RegisterSecurityInfo
         $TargetsAllApps = @($Policy.conditions.applications.includeApplications) -contains 'All'
 
-        # Another policy only covers these guests when it applies to every type this one exempts, for every external organization
+        # Another policy only covers these guests when it applies to every type this one exempts, for every external organization,
+        # with the same block or MFA requirement
         $CoveredHere = $GuestCoverage["$($Policy.id)"].fullTypes
         $ExemptHere = @(foreach ($Type in $AllKnownTypes) { if ($CoveredHere -notcontains $Type) { $Type } })
         $HasGuestCoveragePolicy = $false
         foreach ($Other in @($Context.Policies)) {
             if ($Other.id -eq $Policy.id -or $Other.state -eq 'disabled') { continue }
+            # report-only cover is no cover for an exemption from a policy that is enforced
+            if ($Policy.state -eq 'enabled' -and $Other.state -ne 'enabled') { continue }
+            $OtherControls = @($Other.grantControls.builtInControls)
+            if ($Blocks) {
+                if ($OtherControls -notcontains 'block') { continue }
+            } elseif ($RequiresMfa -and $OtherControls -notcontains 'mfa' -and $null -eq $Other.grantControls.authenticationStrength) { continue }
+            # a policy for some applications is no cover for an exemption from one for every application or for security info registration
+            $SameAction = $TargetsSecurityRegistration -and @($Other.conditions.applications.includeUserActions) -contains $RegisterSecurityInfo
+            if (($TargetsAllApps -or $TargetsSecurityRegistration) -and -not $SameAction -and @($Other.conditions.applications.includeApplications) -notcontains 'All') { continue }
             $CoveredThere = $GuestCoverage["$($Other.id)"].fullTypes
             if ($ExemptHere.Where({ $CoveredThere -notcontains $_ }, 'First').Count -eq 0) { $HasGuestCoveragePolicy = $true; break }
         }
@@ -127,7 +138,7 @@ function Test-CIPPCAGapGuestExclusion {
             $ContextDetail = "This policy applies to all users, yet $GuestDescription are exempt from it and its requirements do not reach them."
         }
         if (-not $HasGuestCoveragePolicy) {
-            $ContextDetail += ' No other policy applies comparable requirements to guests, so they are left without this protection.'
+            $ContextDetail += ' No other policy holds these guests to the same requirement for all of the same applications, so they are left without this protection.'
         }
 
         $TypesText = if ($ExcludesGuestsSimple) {
@@ -139,6 +150,8 @@ function Test-CIPPCAGapGuestExclusion {
 
         $Remediation = if ($HasGuestCoveragePolicy) {
             'Confirm that the policy covering guests applies the same requirements to the same applications, and trust the multifactor authentication guests complete in their home organization so they can meet it.'
+        } elseif ($Blocks) {
+            'Remove the exemption from this policy, or block the same access for these guests through a dedicated policy.'
         } else {
             "Require multifactor authentication from guests through a dedicated policy such as ""$($Reference.templates.mfaB2BGuest)"" or ""$($Reference.templates.mfaMixedGuests)"", or remove the exemption from this policy, and trust the multifactor authentication guests complete in their home organization."
         }
@@ -155,7 +168,7 @@ function Test-CIPPCAGapGuestExclusion {
             AffectedPolicies = @($Policy.displayName)
             DocumentationUrl = 'https://learn.microsoft.com/entra/identity/conditional-access/policy-old-require-mfa-guest'
         }
-        if (-not $HasGuestCoveragePolicy) { $Params['CaTemplate'] = "$($Reference.templates.mfaB2BGuest)" }
+        if (-not $HasGuestCoveragePolicy -and -not $Blocks) { $Params['CaTemplate'] = "$($Reference.templates.mfaB2BGuest)" }
         $Findings.Add((New-CIPPCAGapFinding @Params))
     }
 

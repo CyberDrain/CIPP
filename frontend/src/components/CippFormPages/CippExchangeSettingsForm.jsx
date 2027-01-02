@@ -102,14 +102,14 @@ const CippExchangeSettingsForm = (props) => {
 
     // Format data for recipient limits
     if (type === "recipientLimits") {
-      data.Identity = currentSettings.Mailbox[0].Identity;
+      data.Identity = currentSettings.Mailbox[0].ExchangeGuid;
       data.recipientLimit = values[type].MaxRecipients;
       delete data.MaxRecipients;
     }
 
     // Selective custom attributes — only rows present; empty value clears that attr
     if (type === "customAttributes") {
-      data.Identity = currentSettings.Mailbox[0].Identity;
+      data.Identity = currentSettings.Mailbox[0].ExchangeGuid;
       (values.attributeRows || []).forEach((row) => {
         const attrName = row?.attribute?.value ?? row?.attribute;
         if (attrName) {

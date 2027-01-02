@@ -50,7 +50,15 @@ function Invoke-CIPPStandardAssignmentFilterTemplate {
 
     $Table = Get-CippTable -tablename 'templates'
     $Filter = "PartitionKey eq 'AssignmentFilterTemplate' and (RowKey eq '$($Settings.TemplateList.value -join "' or RowKey eq '")')"
-    $AssignmentFilterTemplates = (Get-CIPPAzDataTableEntity @Table -Filter $Filter).JSON | ConvertFrom-Json
+    $TemplateRows = @(Get-CIPPAzDataTableEntity @Table -Filter $Filter -ErrorAction Stop)
+    $MissingTemplates = @($Settings.TemplateList | Where-Object { $_.value -and $_.value -notin $TemplateRows.RowKey } | ForEach-Object { $_.label ?? $_.value } | Select-Object -Unique)
+    if ($MissingTemplates.Count -gt 0) {
+        Write-LogMessage -API 'Standards' -tenant $tenant -message "Selected assignment filter templates no longer exist: $($MissingTemplates -join ', '). Re-select them in the standards template." -sev 'Error'
+    }
+    # New-GraphPostRequest fills in %variables% on create, so the tenant holds the resolved values. Compare against those.
+    $AssignmentFilterTemplates = $TemplateRows | ForEach-Object {
+        Get-CIPPTextReplacement -TenantFilter $Tenant -Text $_.JSON -EscapeForJson | ConvertFrom-Json
+    }
 
     $CreatedFilters = [System.Collections.Generic.List[string]]::new()
 
@@ -61,7 +69,7 @@ function Invoke-CIPPStandardAssignmentFilterTemplate {
                 $filterobj = $Template
 
                 # Check if filter already exists
-                $CheckExisting = $existingFilters | Where-Object -Property displayName -EQ $filterobj.displayName
+                $CheckExisting = $existingFilters | Where-Object -Property displayName -EQ $filterobj.displayName | Select-Object -First 1
 
                 if (!$CheckExisting) {
                     Write-Information 'Creating assignment filter'
@@ -122,14 +130,12 @@ function Invoke-CIPPStandardAssignmentFilterTemplate {
     }
     if ($Settings.report -eq $true) {
         $MissingFilters = @(foreach ($Filter in $AssignmentFilterTemplates) {
-                # New-GraphPostRequest fills in %variables% on create, so the tenant holds the resolved name.
-                $FilterName = Get-CIPPTextReplacement -TenantFilter $Tenant -Text $Filter.displayName
-                if ($FilterName -notin $existingFilters.displayName -and $Filter.displayName -notin $CreatedFilters) {
-                    $FilterName
+                if ($Filter.displayName -notin $existingFilters.displayName -and $Filter.displayName -notin $CreatedFilters) {
+                    $Filter.displayName
                 }
             })
         $ExpectedValue = [PSCustomObject]@{ state = 'Configured correctly' }
-        $CurrentValue = if ($MissingFilters.Count -eq 0) { $ExpectedValue } else { [PSCustomObject]@{ MissingFilters = $MissingFilters } }
+        $CurrentValue = if ($MissingFilters.Count -eq 0 -and $MissingTemplates.Count -eq 0) { $ExpectedValue } else { [PSCustomObject]@{ MissingFilters = $MissingFilters; MissingTemplates = $MissingTemplates } }
 
         Set-CIPPStandardsCompareField -FieldName 'standards.AssignmentFilterTemplate' -CurrentValue $CurrentValue -ExpectedValue $ExpectedValue -Tenant $Tenant
     }

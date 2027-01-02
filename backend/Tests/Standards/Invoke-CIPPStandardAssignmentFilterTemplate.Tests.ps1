@@ -9,7 +9,7 @@ BeforeAll {
     function Write-LogMessage { [CmdletBinding()] param($API, $tenant, $message, $sev, $LogData) }
     function Get-NormalizedError { [CmdletBinding()] param($Message) $Message }
     function New-CIPPAssignmentFilter { [CmdletBinding()] param($FilterObject, $TenantFilter, $APIName, $ExecutingUser) }
-    function Get-CIPPTextReplacement { [CmdletBinding()] param($TenantFilter, $Text) $Text -replace '%tenantname%', 'Contoso' }
+    function Get-CIPPTextReplacement { [CmdletBinding()] param($TenantFilter, $Text, [switch]$EscapeForJson) $Text -replace '%tenantname%', 'Contoso' }
     . (Join-Path $RepoRoot 'Modules/CIPPStandards/Public/Standards/Invoke-CIPPStandardAssignmentFilterTemplate.ps1')
     $script:Tenant = 'contoso.onmicrosoft.com'
 }
@@ -19,21 +19,21 @@ Describe 'Invoke-CIPPStandardAssignmentFilterTemplate report' {
         Mock Set-CIPPStandardsCompareField { $script:Current = $CurrentValue | ConvertTo-Json -Compress -Depth 5; $script:Expected = $ExpectedValue | ConvertTo-Json -Compress -Depth 5 }
         Mock Write-LogMessage { }
         Mock New-GraphGetRequest { [pscustomobject]@{ id = '1'; displayName = 'Existing filter' } }
-        Mock Get-CIPPAzDataTableEntity { [pscustomobject]@{ JSON = "{`"displayName`":`"$script:TemplateName`"}" } }
+        Mock Get-CIPPAzDataTableEntity { [pscustomobject]@{ RowKey = 'tpl-1'; JSON = "{`"displayName`":`"$script:TemplateName`"}" } }
         $script:Settings = [pscustomobject]@{ assignmentFilterTemplate = [pscustomobject]@{ value = 'tpl-1' }; remediate = $false; report = $true }
     }
 
     It 'names the filter that is missing when the tenant has other filters' {
         $script:TemplateName = 'Wanted filter'
         Invoke-CIPPStandardAssignmentFilterTemplate -Tenant $script:Tenant -Settings $script:Settings
-        $script:Current | Should -Be '{"MissingFilters":["Wanted filter"]}'
+        $script:Current | Should -Be '{"MissingFilters":["Wanted filter"],"MissingTemplates":[]}'
         $script:Current | Should -Not -Be $script:Expected
     }
 
     It 'names every missing filter, with variables filled in' {
-        Mock Get-CIPPAzDataTableEntity { '%tenantname% filter', 'Existing filter', 'Wanted filter' | ForEach-Object { [pscustomobject]@{ JSON = "{`"displayName`":`"$_`"}" } } }
+        Mock Get-CIPPAzDataTableEntity { '%tenantname% filter', 'Existing filter', 'Wanted filter' | ForEach-Object { [pscustomobject]@{ RowKey = 'tpl-1'; JSON = "{`"displayName`":`"$_`"}" } } }
         Invoke-CIPPStandardAssignmentFilterTemplate -Tenant $script:Tenant -Settings $script:Settings
-        $script:Current | Should -Be '{"MissingFilters":["Contoso filter","Wanted filter"]}'
+        $script:Current | Should -Be '{"MissingFilters":["Contoso filter","Wanted filter"],"MissingTemplates":[]}'
     }
 
     It 'is compliant when the filter exists' {
@@ -47,6 +47,24 @@ Describe 'Invoke-CIPPStandardAssignmentFilterTemplate report' {
         Mock New-GraphGetRequest { [pscustomobject]@{ id = '1'; displayName = 'Contoso filter' } }
         Invoke-CIPPStandardAssignmentFilterTemplate -Tenant $script:Tenant -Settings $script:Settings
         $script:Current | Should -Be $script:Expected
+    }
+
+    It 'reports a selected template that no longer exists' {
+        $script:TemplateName = 'Existing filter'
+        $script:Settings.assignmentFilterTemplate = @([pscustomobject]@{ value = 'tpl-1' }; [pscustomobject]@{ value = 'tpl-2'; label = 'Deleted template' })
+        Invoke-CIPPStandardAssignmentFilterTemplate -Tenant $script:Tenant -Settings $script:Settings
+        $script:Current | Should -Be '{"MissingFilters":[],"MissingTemplates":["Deleted template"]}'
+    }
+
+    It 'updates a filter with a variable in its name instead of creating it again, also when copies exist' {
+        $script:TemplateName = '%tenantname% filter'
+        $script:Settings.remediate = $true
+        Mock New-GraphGetRequest { '1', '2' | ForEach-Object { [pscustomobject]@{ id = $_; displayName = 'Contoso filter'; description = 'old' } } }
+        Mock New-GraphPostRequest { }
+        Mock New-CIPPAssignmentFilter { [pscustomobject]@{ Success = $true } }
+        Invoke-CIPPStandardAssignmentFilterTemplate -Tenant $script:Tenant -Settings $script:Settings
+        Should -Invoke New-CIPPAssignmentFilter -Times 0 -Exactly
+        Should -Invoke New-GraphPostRequest -Times 1 -Exactly -ParameterFilter { $type -eq 'PATCH' -and $uri -like '*/assignmentFilters/1' }
     }
 
     It 'reports a run that creates the filter as <Name>' -ForEach @(

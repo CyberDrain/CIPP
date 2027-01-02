@@ -17,7 +17,7 @@ Describe 'Invoke-CIPPStandardSensitivityLabelTemplate report and alert' {
         Mock Set-CIPPStandardsCompareField { $script:Current = $CurrentValue | ConvertTo-Json -Compress -Depth 5; $script:Expected = $ExpectedValue | ConvertTo-Json -Compress -Depth 5 }
         Mock Write-StandardsAlert { }
         Mock Write-LogMessage { }
-        Mock Get-CIPPAzDataTableEntity { [pscustomobject]@{ JSON = '{"Name":"General"}' } }
+        Mock Get-CIPPAzDataTableEntity { [pscustomobject]@{ RowKey = 'tpl-1'; JSON = '{"Name":"General"}' } }
         $script:Settings = [pscustomobject]@{ sensitivityLabelTemplate = @([pscustomobject]@{ value = 'tpl-1' }); remediate = $false; alert = $true; report = $true }
     }
 
@@ -29,6 +29,16 @@ Describe 'Invoke-CIPPStandardSensitivityLabelTemplate report and alert' {
         Invoke-CIPPStandardSensitivityLabelTemplate -Tenant $script:Tenant -Settings $script:Settings
         ($script:Current -eq $script:Expected) | Should -Be $Compliant
         Should -Invoke Write-StandardsAlert -Times ([int](-not $Compliant)) -Exactly
+    }
+
+    It 'reports and alerts on a deleted template when <Left> selected template is left' -ForEach @(@{ Left = 'another' }; @{ Left = 'no' }) {
+        $script:Settings.sensitivityLabelTemplate = @([pscustomobject]@{ value = 'tpl-2'; label = 'Deleted template' }; if ($Left -eq 'another') { [pscustomobject]@{ value = 'tpl-1' } })
+        if ($Left -eq 'no') { Mock Get-CIPPAzDataTableEntity { } }
+        Mock New-ExoRequest { [pscustomobject]@{ Name = 'General'; DisplayName = 'General' } }
+        Invoke-CIPPStandardSensitivityLabelTemplate -Tenant $script:Tenant -Settings $script:Settings
+        ($script:Current | ConvertFrom-Json).MissingTemplates | Should -Be 'Deleted template'
+        $script:Current | Should -Not -Be $script:Expected
+        Should -Invoke Write-StandardsAlert -Times 1 -Exactly -ParameterFilter { $message -like '*: Deleted template (template no longer exists in CIPP)' }
     }
 
     It 'keeps the last result and sends no alert when Purview cannot be read' {
